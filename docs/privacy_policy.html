@@ -130,9 +130,9 @@
             <strong>Simple Debt Book</strong> Android application ("the App").
         </p>
         <div class="highlight">
-            <strong>Short version:</strong> Simple Debt Book stores all your financial data
-            exclusively on your device and, optionally, in your personal Google Drive account.
-            We do not collect, transmit, or store your personal or financial data on our servers.
+            <strong>Short version:</strong> Simple Debt Book stores your debt and personal finance records
+            on your device and, optionally, in your personal Google Drive account.
+            The RuStore version can send purchase information to our payments server to verify and restore ad removal.
         </div>
     </div>
 
@@ -202,12 +202,28 @@
     </div>
 
     <div class="card">
+        <h2>Ad Removal Purchases in RuStore</h2>
+        <p>
+            The App sends a randomly generated recovery code to our payments server over HTTPS to
+            check, restore, or create an ad removal purchase. The server keeps a hash of that code,
+            the invoice number and amount, and purchase or refund status. We keep these records to
+            restore purchases, reconcile refunds, and support customers. The App keeps your code and
+            the last confirmed purchase status on your device, outside its backups.
+        </p>
+        <p>
+            Payment takes place on Robokassa's payment page. Robokassa processes the payment details
+            and the contact you provide for the receipt under its privacy policy. We do not store
+            the receipt contact from Robokassa or receive your card details.
+            <a href="https://robokassa.com/privacy-policy/">Robokassa Privacy Policy</a>.
+        </p>
+    </div>
+
+    <div class="card">
         <h2>Data We Do NOT Collect</h2>
         <ul>
-            <li>We do <strong>not</strong> operate any servers that receive your data.</li>
             <li>We do <strong>not</strong> use crash reporting services.</li>
             <li>We do <strong>not</strong> sell or share your data with any third parties,
-                except as described under Advertising and Install and session analytics.</li>
+                except as described under Advertising, Install and session analytics, and Ad Removal Purchases in RuStore.</li>
         </ul>
     </div>
 

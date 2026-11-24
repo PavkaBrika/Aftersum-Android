@@ -46,6 +46,10 @@ bash ./gradlew :app:bundleRelease
 
 `verifyReleaseSigning` проверяет наличие полного набора параметров и файла и блокирует `androiddebugkey`. Доступность ключа и корректность пароля проверяет Android Gradle Plugin при подписи. В каталоге с AAB проверьте подпись командой `jarsigner -verify 'SimpleDebtBook-v4.6.5(44)-release.aab'`, затем сравните SHA-256 из `keytool -printcert -jarfile 'SimpleDebtBook-v4.6.5(44)-release.aab'` с сертификатом **ключа загрузки** в Play Console. При отсутствии конфигурации сборка release останавливается до упаковки.
 
+## Сборка RuStore с оплатой
+
+Сборка по умолчанию предназначена для Google Play. Для RuStore добавьте к обычной команде подписанной сборки `-PsimpleDebtDistribution=rustore -PsimpleDebtRuStorePaymentsUrl=https://pay.example.com` с рабочим адресом сервера. Имя APK и AAB получает суффикс `-rustore`. Доступность покупки определяется каналом сборки. Источник установки Android зависит от устройства и способа установки. Для debug используйте только `simpleDebtRuStoreTestPaymentsUrl`. Настройка сервиса, приёмка и декларация платёжной системы описаны в [инструкции Robokassa](../payments/README.md).
+
 ## Условия перед выпуском
 
 1. В Google Play Console и RuStore Консоли проверить максимальный загруженный versionCode и использовать свободный больший номер.

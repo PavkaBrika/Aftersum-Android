@@ -62,7 +62,7 @@ AuthorizationActivity
         ├── FinanceFragment → CreateFinanceFragment / FinanceDetailsFragment
         │                      CreateFinanceFragment → CreateFinanceCategoryFragment
         ├── GoalsFragment → CreateGoalsFragment / GoalDetailsFragment
-        └── SettingsFragment → SynchronizationFragment
+        └── SettingsFragment → SynchronizationFragment / RemoveAdsFragment (RuStore)
 ```
 
 ## Пакетная структура app
