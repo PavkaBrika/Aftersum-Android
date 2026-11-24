@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="remove_ads">Remove ads</string>
+    <string name="remove_ads_unavailable">Purchase is currently unavailable</string>
+    <string name="remove_ads_offer">Remove all ads</string>
+    <string name="remove_ads_purchase_type">One-time purchase</string>
+    <string name="remove_ads_buy">Buy for %1$s ₽</string>
+    <string name="remove_ads_pay">Continue to payment</string>
+    <string name="remove_ads_continue">Continue payment · %1$s ₽</string>
+    <string name="remove_ads_check">Check status</string>
+    <string name="remove_ads_pending">Waiting for payment confirmation.</string>
+    <string name="remove_ads_refunded">Purchase refunded.</string>
+    <string name="remove_ads_owned">Ads are turned off</string>
+    <string name="remove_ads_recovery_title">Recovery code</string>
+    <string name="remove_ads_recovery_hint">Save this code somewhere safe to restore your purchase after reinstalling or on a new device.</string>
+    <string name="remove_ads_copy">Copy code</string>
+    <string name="remove_ads_copied">Code copied</string>
+    <string name="remove_ads_restore">Restore purchase</string>
+    <string name="remove_ads_restore_action">Restore</string>
+    <string name="remove_ads_restore_not_found">No active purchase found for this code.</string>
+    <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
+    <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>
+    <string name="remove_ads_terms">Terms of purchase (in Russian)</string>
+</resources>

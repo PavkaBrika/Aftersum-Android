@@ -20,7 +20,9 @@ import androidx.navigation.fragment.findNavController
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainViewModel
+import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class SettingsFragment : Fragment() {
@@ -30,6 +32,8 @@ class SettingsFragment : Fragment() {
         fun onTickVibration()
         fun onTabSelected(id: Int)
     }
+
+    @Inject internal lateinit var removeAdsPurchase: RemoveAdsPurchase
 
     private val vm by viewModels<SettingsViewModel>()
     private val main by activityViewModels<MainViewModel>()
@@ -55,6 +59,9 @@ class SettingsFragment : Fragment() {
                     onAppSecurity = { openSettingsPage(R.id.action_settingsFragment_to_appSecurityFragment) },
                     onDefaultCurrency = { openSettingsPage(R.id.action_settingsFragment_to_defaultCurrencyFragment) },
                     onAppearance = { openSettingsPage(R.id.action_settingsFragment_to_appearanceFragment) },
+                    onRemoveAds = if (removeAdsPurchase.available) {
+                        { openSettingsPage(R.id.action_settingsFragment_to_removeAdsFragment) }
+                    } else null,
                     onExternal = ::openExternal,
                 )
             }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remove_ads">Отключить рекламу</string>
+    <string name="remove_ads_unavailable">Покупка пока недоступна</string>
+    <string name="remove_ads_offer">Отключить всю рекламу</string>
+    <string name="remove_ads_purchase_type">Разовая покупка</string>
+    <string name="remove_ads_buy">Купить за %1$s ₽</string>
+    <string name="remove_ads_pay">Перейти к оплате</string>
+    <string name="remove_ads_continue">Продолжить оплату · %1$s ₽</string>
+    <string name="remove_ads_check">Проверить статус</string>
+    <string name="remove_ads_pending">Ждём подтверждения оплаты.</string>
+    <string name="remove_ads_refunded">Деньги за покупку возвращены.</string>
+    <string name="remove_ads_owned">Реклама отключена</string>
+    <string name="remove_ads_recovery_title">Код восстановления</string>
+    <string name="remove_ads_recovery_hint">Сохраните код, чтобы восстановить покупку после переустановки или на новом устройстве.</string>
+    <string name="remove_ads_copy">Скопировать код</string>
+    <string name="remove_ads_copied">Код скопирован</string>
+    <string name="remove_ads_restore">Восстановить покупку</string>
+    <string name="remove_ads_restore_action">Восстановить</string>
+    <string name="remove_ads_restore_not_found">По этому коду нет активной покупки.</string>
+    <string name="remove_ads_connection_error">Не удалось проверить покупку. Проверьте подключение и попробуйте снова.</string>
+    <string name="remove_ads_price_changed">Цена изменилась. Проверьте её перед оплатой.</string>
+    <string name="remove_ads_terms">Публичная оферта</string>
+</resources>

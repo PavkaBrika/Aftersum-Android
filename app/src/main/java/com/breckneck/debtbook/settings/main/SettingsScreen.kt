@@ -31,6 +31,7 @@ internal fun SettingsScreen(
     onAppSecurity: () -> Unit,
     onDefaultCurrency: () -> Unit,
     onAppearance: () -> Unit,
+    onRemoveAds: (() -> Unit)?,
     onExternal: (Int) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -51,6 +52,10 @@ internal fun SettingsScreen(
                 SettingsRow(stringResource(R.string.default_currency), value = currencyLabel(defaultCurrency), onClick = onDefaultCurrency)
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.app_theme), value = stringResource(AppTheme.fromPreference(theme).label), onClick = onAppearance)
+                if (onRemoveAds != null) {
+                    HorizontalDivider(color = colors.border)
+                    SettingsRow(stringResource(R.string.remove_ads), onClick = onRemoveAds)
+                }
             }
             BubbleSectionTitle(stringResource(R.string.settings_data_security))
             BubbleGroup {

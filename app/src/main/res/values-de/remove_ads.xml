@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remove_ads">Werbung entfernen</string>
+    <string name="remove_ads_unavailable">Der Kauf ist derzeit nicht verfügbar</string>
+    <string name="remove_ads_offer">Alle Werbung entfernen</string>
+    <string name="remove_ads_purchase_type">Einmaliger Kauf</string>
+    <string name="remove_ads_buy">Für %1$s ₽ kaufen</string>
+    <string name="remove_ads_pay">Weiter zur Zahlung</string>
+    <string name="remove_ads_continue">Zahlung fortsetzen · %1$s ₽</string>
+    <string name="remove_ads_check">Status prüfen</string>
+    <string name="remove_ads_pending">Die Zahlung wird noch bestätigt.</string>
+    <string name="remove_ads_refunded">Der Kauf wurde erstattet.</string>
+    <string name="remove_ads_owned">Werbung ist deaktiviert</string>
+    <string name="remove_ads_recovery_title">Wiederherstellungscode</string>
+    <string name="remove_ads_recovery_hint">Speichern Sie diesen Code, um den Kauf nach einer Neuinstallation oder auf einem neuen Gerät wiederherzustellen.</string>
+    <string name="remove_ads_copy">Code kopieren</string>
+    <string name="remove_ads_copied">Code kopiert</string>
+    <string name="remove_ads_restore">Kauf wiederherstellen</string>
+    <string name="remove_ads_restore_action">Wiederherstellen</string>
+    <string name="remove_ads_restore_not_found">Kein aktiver Kauf für diesen Code gefunden.</string>
+    <string name="remove_ads_connection_error">Der Kauf konnte nicht geprüft werden. Stellen Sie eine Verbindung her und versuchen Sie es erneut.</string>
+    <string name="remove_ads_price_changed">Der Preis hat sich geändert. Prüfen Sie ihn vor der Zahlung.</string>
+    <string name="remove_ads_terms">Kaufbedingungen (auf Russisch)</string>
+</resources>

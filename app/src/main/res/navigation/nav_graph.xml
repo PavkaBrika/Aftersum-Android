@@ -61,6 +61,13 @@
             app:exitAnim="@animator/goal_fade_out"
             app:popEnterAnim="@animator/goal_fade_in"
             app:popExitAnim="@animator/goal_pop_exit" />
+        <action
+            android:id="@+id/action_settingsFragment_to_removeAdsFragment"
+            app:destination="@id/removeAdsFragment"
+            app:enterAnim="@animator/goal_enter"
+            app:exitAnim="@animator/goal_fade_out"
+            app:popEnterAnim="@animator/goal_fade_in"
+            app:popExitAnim="@animator/goal_pop_exit" />
     </fragment>
     <fragment
         android:id="@+id/newDebtFragment"
@@ -154,6 +161,10 @@
         android:id="@+id/appearanceFragment"
         android:name="com.breckneck.debtbook.settings.main.AppearanceFragment"
         android:label="@string/app_theme" />
+    <fragment
+        android:id="@+id/removeAdsFragment"
+        android:name="com.breckneck.debtbook.settings.ads.RemoveAdsFragment"
+        android:label="@string/remove_ads" />
     <fragment
         android:id="@+id/appSecurityFragment"
         android:name="com.breckneck.debtbook.settings.security.AppSecurityFragment"

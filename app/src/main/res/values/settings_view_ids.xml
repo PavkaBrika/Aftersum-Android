@@ -6,4 +6,5 @@
     <item type="id" name="defaultCurrencyComposeView" />
     <item type="id" name="currencyPickerComposeView" />
     <item type="id" name="appearanceComposeView" />
+    <item name="removeAdsComposeView" type="id" />
 </resources>

@@ -1,0 +1,204 @@
+package com.breckneck.debtbook.settings.ads
+
+import android.content.Context
+import android.util.AtomicFile
+import androidx.core.net.toUri
+import com.breckneck.debtbook.BuildConfig
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONException
+import org.json.JSONObject
+
+private val recoveryCodePattern = Regex("[0-9a-f]{32}")
+private const val PRICE_KOPECKS = 29_900
+
+internal enum class PurchaseState(val apiName: String) {
+    Available("available"),
+    Pending("pending"),
+    Owned("owned"),
+    Refunded("refunded"),
+}
+
+internal data class RemoveAdsStatus(
+    val state: PurchaseState,
+    val priceKopecks: Int,
+    val checkoutUrl: String? = null,
+)
+
+@Singleton
+internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context: Context) {
+    private val endpoint = BuildConfig.RUSTORE_PAYMENTS_URL.takeIf { it.isNotEmpty() }
+    private val file = AtomicFile(File(context.noBackupFilesDir, "robokassa-remove-ads.json"))
+    private val mutex = Mutex()
+    private var local = readLocal()
+    private val _owned = MutableStateFlow(local?.let { it.origin == endpoint && it.state == PurchaseState.Owned } == true)
+    val owned = _owned.asStateFlow()
+    val available: Boolean get() = endpoint != null
+
+    suspend fun cachedStatus(): RemoveAdsStatus = withContext(Dispatchers.IO) {
+        mutex.withLock { RemoveAdsStatus(currentLocal()?.state ?: PurchaseState.Available, PRICE_KOPECKS) }
+    }
+
+    suspend fun status(): RemoveAdsStatus = withLocalPurchase { code ->
+        updateStatus(code, request(code))
+    }
+
+    suspend fun startCheckout(expectedPriceKopecks: Int): RemoveAdsStatus = withLocalPurchase { code ->
+        if (!owned.value) saveOwnership(code, PurchaseState.Pending)
+        updateStatus(code, request(code, expectedPriceKopecks))
+    }
+
+    suspend fun restore(input: String): RemoveAdsStatus? {
+        val code = input.filterNot { it.isWhitespace() || it == '-' }.lowercase()
+        if (!recoveryCodePattern.matches(code)) return null
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val saved = currentLocal()
+                if (saved?.state == PurchaseState.Owned || saved?.state == PurchaseState.Pending) return@withLock null
+                val purchase = request(code)
+                if (purchase.state != PurchaseState.Owned) return@withLock null
+                saveOwnership(code, purchase.state)
+                purchase
+            }
+        }
+    }
+
+    suspend fun recoveryCode(): String = withLocalPurchase(::formatCode)
+
+    suspend fun prepareCheckout(): String = withLocalPurchase { code ->
+        // A refunded recovery code remains revoked on every device. A new purchase gets a new code.
+        val next = if (currentLocal()?.state == PurchaseState.Refunded) newCode() else code
+        formatCode(next)
+    }
+
+    private fun formatCode(code: String) = code.chunked(8).joinToString("-")
+
+    suspend fun refreshSavedPurchase() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val saved = currentLocal() ?: return@withLock
+            if (saved.state != PurchaseState.Pending && saved.state != PurchaseState.Owned) return@withLock
+            try {
+                updateStatus(saved.code, request(saved.code))
+            } catch (_: IOException) {
+                // Preserve verified ownership and the pending purchase when offline.
+            }
+        }
+    }
+
+    private fun updateStatus(code: String, status: RemoveAdsStatus): RemoveAdsStatus {
+        if (currentLocal()?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
+            return status.copy(state = PurchaseState.Owned, checkoutUrl = null)
+        }
+        saveOwnership(code, status.state)
+        return status
+    }
+
+    private suspend fun <T> withLocalPurchase(block: (String) -> T): T =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                block(currentLocal()?.code ?: newCode())
+            }
+        }
+
+    private fun currentLocal() = local?.takeIf { it.origin == endpoint }
+
+    private fun newCode(): String =
+        UUID.randomUUID().toString().replace("-", "").also { saveOwnership(it, PurchaseState.Available) }
+
+    private fun saveOwnership(code: String, state: PurchaseState) {
+        val next = LocalPurchase(endpoint ?: throw IOException("Purchase unavailable"), code, state)
+        if (local == next) return
+        val output = file.startWrite()
+        try {
+            val data = JSONObject().put("origin", next.origin).put("code", next.code).put("state", next.state.apiName)
+            output.write(data.toString().toByteArray(Charsets.UTF_8))
+            file.finishWrite(output)
+        } catch (error: IOException) {
+            file.failWrite(output)
+            throw error
+        }
+        local = next
+        _owned.value = next.state == PurchaseState.Owned
+    }
+
+    private fun readLocal(): LocalPurchase? = try {
+        val data = JSONObject(String(file.readFully(), Charsets.UTF_8))
+        val state = PurchaseState.entries.single { it.apiName == data.getString("state") }
+        LocalPurchase(data.getString("origin"), data.getString("code"), state)
+            .takeIf { recoveryCodePattern.matches(it.code) }
+    } catch (_: IOException) {
+        null
+    } catch (_: JSONException) {
+        null
+    } catch (_: NoSuchElementException) {
+        null
+    }
+
+    private fun request(code: String, expectedPriceKopecks: Int? = null): RemoveAdsStatus {
+        val origin = endpoint ?: throw IOException("Purchase unavailable")
+        val path = if (expectedPriceKopecks != null) "/v1/remove-ads/checkout" else "/v1/remove-ads"
+        val connection = URI.create(origin + path).toURL().openConnection() as HttpURLConnection
+        return try {
+            connection.connectTimeout = 12_000
+            connection.readTimeout = 20_000
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("Authorization", "Bearer $code")
+            connection.setRequestProperty("Accept", "application/json")
+            if (expectedPriceKopecks != null) {
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { stream ->
+                    val body = JSONObject().put("priceKopecks", expectedPriceKopecks)
+                    stream.write(body.toString().toByteArray(Charsets.UTF_8))
+                }
+            }
+            if (connection.responseCode != 200) throw IOException("Purchase status unavailable")
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val body = JSONObject(reader.readText())
+                val price = body.getInt("priceKopecks")
+                val state = PurchaseState.entries.singleOrNull { it.apiName == body.getString("state") }
+                val mode = if (BuildConfig.DEBUG) "test" else "live"
+                if (state == null || price <= 0 || body.getString("mode") != mode) {
+                    throw IOException("Invalid purchase status")
+                }
+                val url = body.optString("checkoutUrl").takeIf { it.isNotEmpty() }?.let(::checkedCheckoutUrl)
+                RemoveAdsStatus(state, price, url)
+            }
+        } catch (error: JSONException) {
+            throw IOException("Invalid purchase status", error)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun checkedCheckoutUrl(url: String): String {
+        val uri = try {
+            URI.create(url)
+        } catch (error: IllegalArgumentException) {
+            throw IOException("Invalid checkout URL", error)
+        }
+        if (uri.scheme != "https" || uri.rawAuthority != "auth.robokassa.ru" ||
+            uri.rawPath != "/Merchant/Index.aspx" || uri.rawFragment != null
+        ) {
+            throw IOException("Invalid checkout URL")
+        }
+        val expectedFlags = if (BuildConfig.DEBUG) listOf("1") else emptyList()
+        if (url.toUri().getQueryParameters("IsTest") != expectedFlags) throw IOException("Invalid checkout mode")
+        return url
+    }
+
+    private data class LocalPurchase(val origin: String, val code: String, val state: PurchaseState)
+}

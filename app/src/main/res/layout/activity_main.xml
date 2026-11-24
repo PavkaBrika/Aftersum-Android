@@ -27,15 +27,7 @@
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <ViewStub
-            android:id="@+id/bannerAdSlot"
-            android:inflatedId="@id/bannerAdSlot"
-            android:layout="@layout/view_ad_banner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-    </LinearLayout>
+        app:layout_constraintStart_toStartOf="parent" />
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/appRatingHost"

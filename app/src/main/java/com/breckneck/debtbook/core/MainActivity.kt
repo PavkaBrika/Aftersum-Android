@@ -14,6 +14,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.ui.onNavDestinationSelected
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import android.content.Intent
@@ -21,7 +22,7 @@ import android.os.*
 import android.util.Log
 import android.view.Menu
 import android.view.View
-import android.view.ViewStub
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.debt.details.DebtDetailsFragment
@@ -51,6 +53,7 @@ import com.breckneck.debtbook.finance.main.FinanceFragment
 import com.breckneck.debtbook.goal.create.CreateGoalsFragment
 import com.breckneck.debtbook.goal.details.GoalDetailsFragment
 import com.breckneck.debtbook.goal.main.GoalsFragment
+import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.main.SettingsFragment
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
@@ -71,6 +74,7 @@ import com.yandex.mobile.ads.interstitial.InterstitialAdLoadListener
 import com.yandex.mobile.ads.interstitial.InterstitialAdLoader
 import androidx.activity.viewModels
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlin.math.roundToInt
 
 @AndroidEntryPoint
@@ -80,6 +84,8 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     FinanceFragment.OnButtonClickListener, CreateFinanceFragment.OnClickListener,
     CreateFinanceCategoryFragment.OnClickListener, FinanceDetailsFragment.OnClickListener,
     GoalsFragment.OnClickListener, CreateGoalsFragment.OnButtonClickListener, GoalDetailsFragment.OnClickListener {
+
+    @Inject internal lateinit var removeAdsPurchase: RemoveAdsPurchase
 
     private var bannerAd: BannerAdView? = null
     private var interstitialAd: InterstitialAd? = null
@@ -132,40 +138,6 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
             AppCompatDelegate.setDefaultNightMode(AppTheme.fromPreference(theme).nightMode)
         }
 
-        if (!BuildConfig.DEBUG && vm.adsDisabled.value != true) {
-            var adWidthPixels = findViewById<ConstraintLayout>(R.id.rootLayout).width
-            if (adWidthPixels == 0) {
-                adWidthPixels = resources.displayMetrics.widthPixels
-            }
-            val adWidth = (adWidthPixels / resources.displayMetrics.density).roundToInt()
-
-            val bannerSlot = findViewById<ViewStub>(R.id.bannerAdSlot)
-            bannerAd = (bannerSlot.inflate() as BannerAdView).apply {
-                setAdSize(BannerAdSize.sticky(this@MainActivity, adWidth))
-                setBannerAdEventListener(object : BannerAdEventListener {
-                    override fun onAdLoaded() {
-                        Log.e(bannerTAG, "BANNER LOADED")
-                    }
-
-                    override fun onAdFailedToLoad(error: AdRequestError) {
-                        Log.e(bannerTAG, "Banner load failed: ${error.description}")
-                    }
-
-                    override fun onAdClicked() {
-                        Log.e(bannerTAG, "BANNER CLICKED")
-                    }
-
-                    override fun onImpression(impressionData: ImpressionData?) {
-                        Log.e(bannerTAG, "BANNER IMPRESSION")
-                    }
-                })
-                loadAd(AdRequest.Builder("R-M-1753297-1").build())
-            }
-
-            interstitialAdLoader = InterstitialAdLoader(applicationContext)
-            loadInterstitialAd()
-        }
-
         //NAVIGATION
 
         val navHostFragment =
@@ -173,6 +145,12 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
         navController = navHostFragment.navController
 
         configureHostInsets()
+        vm.adsDisabled.observe(this) { updateAds() }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                removeAdsPurchase.owned.collect { updateAds() }
+            }
+        }
         // NavigationUI keeps each tab's saved back stack. The destination draws its own bar.
         tabMenu = PopupMenu(this, findViewById<View>(R.id.bottomDock)).apply { inflate(R.menu.menu_bottom_nav) }.menu
 
@@ -238,6 +216,9 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
         super.onResume()
         DebtReminders.get(this).refresh()
         openReminderWhenUnlocked()
+        if (removeAdsPurchase.available && navController.currentDestination?.id != R.id.removeAdsFragment) {
+            lifecycleScope.launch { removeAdsPurchase.refreshSavedPurchase() }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -287,8 +268,58 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
         super.onStop()
     }
 
+    private fun adsEnabled(): Boolean {
+        if (removeAdsPurchase.available) return !removeAdsPurchase.owned.value
+        return !BuildConfig.DEBUG && vm.adsDisabled.value != true
+    }
+
+    private fun updateAds() {
+        if (!adsEnabled()) {
+            stopAds()
+            return
+        }
+        if (bannerAd != null) return
+
+        (application as App).initializeAds()
+        var adWidthPixels = findViewById<ConstraintLayout>(R.id.rootLayout).width
+        if (adWidthPixels == 0) {
+            adWidthPixels = resources.displayMetrics.widthPixels
+        }
+        val adWidth = (adWidthPixels / resources.displayMetrics.density).roundToInt()
+
+        val dock = findViewById<LinearLayout>(R.id.bottomDock)
+        val banner = layoutInflater.inflate(R.layout.view_ad_banner, dock, false) as BannerAdView
+        bannerAd = banner
+        dock.addView(banner)
+        banner.apply {
+            setAdSize(BannerAdSize.sticky(this@MainActivity, adWidth))
+            setBannerAdEventListener(object : BannerAdEventListener {
+                override fun onAdLoaded() {
+                    Log.e(bannerTAG, "BANNER LOADED")
+                }
+
+                override fun onAdFailedToLoad(error: AdRequestError) {
+                    Log.e(bannerTAG, "Banner load failed: ${error.description}")
+                }
+
+                override fun onAdClicked() {
+                    Log.e(bannerTAG, "BANNER CLICKED")
+                }
+
+                override fun onImpression(impressionData: ImpressionData?) {
+                    Log.e(bannerTAG, "BANNER IMPRESSION")
+                }
+            })
+            val unit = if (BuildConfig.DEBUG) "demo-banner-yandex" else "R-M-1753297-1"
+            loadAd(AdRequest.Builder(unit).build())
+        }
+
+        interstitialAdLoader = InterstitialAdLoader(applicationContext)
+        loadInterstitialAd()
+    }
+
     private fun maybeShowInterstitial() {
-        if (vm.adsDisabled.value == true || interstitialAd == null ||
+        if (!adsEnabled() || interstitialAd == null ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             navController.currentDestination?.id !in TOP_LEVEL_DESTINATIONS ||
             vm.appRating != null) return
@@ -300,9 +331,13 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     }
 
     private fun loadInterstitialAd() {
-        val request = AdRequest.Builder("R-M-1753297-2").build()
-        interstitialAdLoader?.loadAd(request, object : InterstitialAdLoadListener {
+        if (!adsEnabled()) return
+        val loader = interstitialAdLoader ?: return
+        val unit = if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2"
+        val request = AdRequest.Builder(unit).build()
+        loader.loadAd(request, object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
+                if (!adsEnabled() || loader != interstitialAdLoader) return
                 Log.i(interstitialTAG, "Interstitial ad load success")
                 this@MainActivity.interstitialAd = interstitialAd
             }
@@ -347,12 +382,21 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
         }
     }
 
-    override fun onDestroy() {
-        bannerAd?.destroy()
+    private fun stopAds() {
+        bannerAd?.let { banner ->
+            findViewById<LinearLayout>(R.id.bottomDock).removeView(banner)
+            banner.setBannerAdEventListener(null)
+            banner.destroy()
+        }
+        bannerAd = null
         interstitialAdLoader?.cancelLoading()
         interstitialAdLoader = null
         destroyInterstitialAd()
         adPolicy.finish()
+    }
+
+    override fun onDestroy() {
+        stopAds()
         super.onDestroy()
     }
 
@@ -407,7 +451,7 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     }
 
     override fun onFilterButtonLongClick() {
-        if (BuildConfig.DEBUG) return
+        if (BuildConfig.DEBUG || removeAdsPurchase.available) return
         vm.toggleAdsDisabled()
         val isNowDisabled = vm.adsDisabled.value == true
         Toast.makeText(this, if (isNowDisabled) "✓" else "✗", Toast.LENGTH_SHORT).show()

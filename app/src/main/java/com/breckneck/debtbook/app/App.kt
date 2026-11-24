@@ -10,19 +10,23 @@ import io.appmetrica.analytics.AppMetricaConfig
 
 @HiltAndroidApp
 class App: Application() {
+    private var adsInitialized = false
 
     override fun onCreate() {
         super.onCreate()
 
         com.breckneck.debtbook.debt.reminders.DebtReminders.get(this).start()
 
-        if (!BuildConfig.DEBUG) {
-            YandexAds.setUserConsent(false)
-            YandexAds.setAppAdAnalyticsReporting(false)
-            activateAppMetrica()
-            YandexAds.initialize(this) {
-                Log.i("YandexAds", "Yandex initialized")
-            }
+        if (!BuildConfig.DEBUG) activateAppMetrica()
+    }
+
+    internal fun initializeAds() {
+        if (adsInitialized) return
+        adsInitialized = true
+        YandexAds.setUserConsent(false)
+        YandexAds.setAppAdAnalyticsReporting(false)
+        YandexAds.initialize(this) {
+            Log.i("YandexAds", "Yandex initialized")
         }
     }
 

@@ -34,6 +34,31 @@ if (localPropertiesFile.isFile()) {
 def appMetricaApiKey = (providers.environmentVariable('SIMPLEDEBT_APPMETRICA_API_KEY').orNull
     ?: localProperties.getProperty('appMetricaApiKey', '')).trim()
 
+// Keep the Google Play artifact as the default for existing build and CI commands.
+def distribution = providers.gradleProperty('simpleDebtDistribution').getOrElse('play')
+if (!(distribution in ['play', 'rustore'])) {
+    throw new GradleException('simpleDebtDistribution must be play or rustore.')
+}
+def paymentsOrigin = { String property, boolean debug ->
+    def value = providers.gradleProperty(property).getOrElse('').trim().replaceAll('/+$', '')
+    if (value.isEmpty()) return ''
+    if (distribution != 'rustore') {
+        throw new GradleException('Payment URLs require -PsimpleDebtDistribution=rustore.')
+    }
+    def uri = new URI(value)
+    def emulator = debug && uri.scheme == 'http' && uri.host == '10.0.2.2' && uri.port in 1..65535
+    if ((!emulator && (uri.scheme != 'https' || uri.host == null)) || uri.rawUserInfo != null ||
+        uri.rawPath || uri.rawQuery != null || uri.rawFragment != null) {
+        throw new GradleException("${property} must be an HTTPS origin (debug also allows http://10.0.2.2:PORT).")
+    }
+    return value
+}
+def testPaymentsOrigin = paymentsOrigin('simpleDebtRuStoreTestPaymentsUrl', true)
+def livePaymentsOrigin = paymentsOrigin('simpleDebtRuStorePaymentsUrl', false)
+if (livePaymentsOrigin && livePaymentsOrigin == testPaymentsOrigin) {
+    throw new GradleException('Use separate origins for the Robokassa test and live services.')
+}
+
 android {
     namespace "com.breckneck.debtbook"
     compileSdk 36
@@ -45,6 +70,7 @@ android {
         versionCode 44
         versionName "4.6.5"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
+        buildConfigField 'String', 'RUSTORE_PAYMENTS_URL', '""'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -64,7 +90,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField 'String', 'RUSTORE_PAYMENTS_URL', groovy.json.JsonOutput.toJson(testPaymentsOrigin)
+        }
         release {
+            buildConfigField 'String', 'RUSTORE_PAYMENTS_URL', groovy.json.JsonOutput.toJson(livePaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaApiKey)
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -129,7 +159,8 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
 }
 
 base {
-    archivesName = "SimpleDebtBook-v${android.defaultConfig.versionName}(${android.defaultConfig.versionCode})"
+    def suffix = distribution == 'rustore' ? '-rustore' : ''
+    archivesName = "SimpleDebtBook-v${android.defaultConfig.versionName}(${android.defaultConfig.versionCode})${suffix}"
 }
 
 androidComponents {
