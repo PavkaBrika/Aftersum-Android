@@ -9,6 +9,7 @@ import sqlite3
 import click
 from flask import Flask, Response, abort, g, jsonify, request
 
+from google_play import GooglePlay, PlayUnavailable
 from robokassa import Robokassa
 
 PRICE_KOPECKS = 29_900
@@ -17,11 +18,13 @@ INVOICE = re.compile(r"[1-9][0-9]{0,15}")
 AMOUNT = re.compile(r"[0-9]{1,10}(?:\.[0-9]{1,6})?")
 
 
-def create_app(database_path=None, gateway=None):
+def create_app(database_path=None, gateway=None, google_play=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     gateway = gateway if gateway is not None else Robokassa.from_env()
     database_path = database_path or os.environ["PAYMENTS_DB_PATH"]
+    if google_play is None and os.environ.get("PAYMENTS_GOOGLE_PLAY_ENABLED") == "1":
+        google_play = GooglePlay(gateway.mode)
 
     def connect():
         connection = sqlite3.connect(database_path, timeout=5)
@@ -136,6 +139,25 @@ def create_app(database_path=None, gateway=None):
                 )
                 order = order_by_invoice(invoice)
         return status_response(order, include_checkout=expected_price == order["amount"])
+
+    @app.get("/v1/play/remove-ads")
+    def play_availability():
+        return jsonify(enabled=google_play is not None, mode=gateway.mode)
+
+    @app.post("/v1/play/remove-ads")
+    def play_status():
+        if google_play is None:
+            abort(503)
+        body = request.get_json(silent=True)
+        token = body.get("token") if isinstance(body, dict) else None
+        if not isinstance(token, str) or not 1 <= len(token) <= 4096 or not token.isascii():
+            abort(400)
+        try:
+            state = google_play.verify_purchase(token)
+        except PlayUnavailable:
+            # Upstream errors may include a purchase token in the URL.
+            return jsonify(error="play_unavailable"), 503
+        return jsonify(state=state, mode=gateway.mode)
 
     @app.post("/webhooks/robokassa/result")
     def result():
