@@ -50,7 +50,7 @@ bash ./gradlew :app:bundleRelease
 
 Сборка по умолчанию предназначена для Google Play. Добавьте `-PsimpleDebtPaymentsUrl=https://pay.example.com` к обычной подписанной сборке для обоих магазинов. Для RuStore добавьте `-PsimpleDebtDistribution=rustore`. Имя RuStore APK и AAB получает суффикс `-rustore`. Один рабочий адрес позволяет восстановить покупку Robokassa по коду в обеих сборках. Для debug укажите `simpleDebtTestPaymentsUrl`. Сборка без адреса сервера скрывает экран покупки. Параметры `simpleDebtRuStorePaymentsUrl` и `simpleDebtRuStoreTestPaymentsUrl` также действуют для RuStore.
 
-У пользователей Play со страной аккаунта RU используется Robokassa. В остальных странах нативная покупка доступна при настроенных товаре и серверной проверке Google Play. Настройка сервиса, приёмка и декларация платёжной системы описаны в [инструкции платежей](../payments/README.md).
+Robokassa принимает оплату в сборке RuStore и в сборке Play для страны аккаунта RU. В других странах и при неизвестной стране в сборке Play доступно восстановление по коду. Настройка сервиса, приёмка и декларация платёжной системы описаны в [инструкции платежей](../payments/README.md).
 
 
 ## Условия перед выпуском
