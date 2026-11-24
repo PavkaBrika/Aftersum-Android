@@ -21,8 +21,4 @@
     <string name="remove_ads_connection_error">Der Kauf konnte nicht geprüft werden. Stellen Sie eine Verbindung her und versuchen Sie es erneut.</string>
     <string name="remove_ads_price_changed">Der Preis hat sich geändert. Prüfen Sie ihn vor der Zahlung.</string>
     <string name="remove_ads_terms">Kaufbedingungen (auf Russisch)</string>
-    <string name="remove_ads_play_buy">Bei Google Play kaufen · %1$s</string>
-    <string name="remove_ads_restore_play">Über Google Play wiederherstellen</string>
-    <string name="remove_ads_restore_code">Mit Code wiederherstellen</string>
-    <string name="remove_ads_play_restore_not_found">In diesem Google-Play-Konto gibt es keinen aktiven Kauf.</string>
 </resources>

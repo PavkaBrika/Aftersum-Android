@@ -72,7 +72,6 @@ android {
         versionName "4.6.5"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'String', 'PAYMENTS_URL', '""'
-        buildConfigField 'boolean', 'PLAY_PAYMENTS_BUILD', (distribution == 'play').toString()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -88,6 +87,7 @@ android {
     }
 
     sourceSets {
+        main.kotlin.directories.add("src/${distribution}/kotlin")
         androidTest.assets.srcDirs += ["$rootDir/data/schemas"]
     }
 
@@ -234,7 +234,9 @@ dependencies {
     implementation "io.coil-kt.coil3:coil-compose:3.1.0"
     implementation "io.coil-kt.coil3:coil-network-okhttp:3.1.0"
 
-    implementation "com.android.billingclient:billing-ktx:8.3.0"
+    if (distribution == 'play') {
+        implementation "com.android.billingclient:billing:8.3.0"
+    }
 
     //Yandex Mobile Ads
     implementation 'com.yandex.android:mobileads:8.6.0'

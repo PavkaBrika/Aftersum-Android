@@ -101,9 +101,7 @@ class RemoveAdsFragment : Fragment() {
         val colors = bubbleColors()
         var restoreDialog by remember { mutableStateOf(false) }
         val status = state.purchase
-        val owned = status?.state == PurchaseState.Owned || state.playState == PurchaseState.Owned
-        val pending = status?.state == PurchaseState.Pending || state.playState == PurchaseState.Pending
-        val headline = if (owned) {
+        val headline = if (status?.state == PurchaseState.Owned) {
             R.string.remove_ads_owned
         } else {
             R.string.remove_ads_offer
@@ -121,16 +119,15 @@ class RemoveAdsFragment : Fragment() {
                     Text(stringResource(R.string.remove_ads_unavailable), color = colors.muted)
                     return@Column
                 }
-                val robokassa = state.route == PaymentRoute.Robokassa
-                val playOffer = state.playOffer.takeIf { state.route == PaymentRoute.GooglePlay }
-                val info = state.message ?: when {
-                    owned -> null
-                    pending -> R.string.remove_ads_pending
-                    status?.state == PurchaseState.Refunded || state.playState == PurchaseState.Refunded ->
-                        R.string.remove_ads_refunded
-                    robokassa || playOffer != null -> R.string.remove_ads_purchase_type
-                    !state.busy -> R.string.remove_ads_unavailable
-                    else -> null
+                val info = state.message ?: when (status?.state) {
+                    PurchaseState.Pending -> R.string.remove_ads_pending
+                    PurchaseState.Refunded -> R.string.remove_ads_refunded
+                    PurchaseState.Owned -> null
+                    else -> when {
+                        state.canPay -> R.string.remove_ads_purchase_type
+                        !state.busy -> R.string.remove_ads_unavailable
+                        else -> null
+                    }
                 }
                 info?.let {
                     Text(
@@ -140,44 +137,39 @@ class RemoveAdsFragment : Fragment() {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (!owned && robokassa && status != null && state.playState != PurchaseState.Pending) {
-                    TextButton(onClick = ::openOffer) {
+                if (state.canPay && status != null && status.state != PurchaseState.Owned) {
+                    TextButton(onClick = ::openOffer, enabled = !state.busy) {
                         Text(stringResource(R.string.remove_ads_terms))
                     }
-                    val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
-                    if (status.state == PurchaseState.Pending) {
-                        BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                            Text(stringResource(R.string.remove_ads_continue, price))
+                }
+                if (state.canPay) {
+                    when (status?.state) {
+                        PurchaseState.Available, PurchaseState.Refunded -> {
+                            val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
+                            BubbleButton(viewModel::showCheckoutCode, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                                Text(stringResource(R.string.remove_ads_buy, price))
+                            }
                         }
-                    } else {
-                        BubbleButton(viewModel::showCheckoutCode, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                            Text(stringResource(R.string.remove_ads_buy, price))
+                        PurchaseState.Pending -> {
+                            val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
+                            BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                                Text(stringResource(R.string.remove_ads_continue, price))
+                            }
                         }
+                        else -> Unit
                     }
                 }
-                if (!owned && !pending && playOffer != null) {
-                    BubbleButton(
-                        { viewModel.startPlayCheckout(requireActivity()) },
-                        Modifier.fillMaxWidth(),
-                        enabled = !state.busy,
-                    ) {
-                        Text(stringResource(R.string.remove_ads_play_buy, playOffer.price))
-                    }
-                }
-                if (owned || pending || state.message != null || !robokassa) {
+                if (!state.canPay || status?.state == PurchaseState.Pending || status?.state == PurchaseState.Owned || state.message != null) {
                     BubbleOutlinedButton(viewModel::refresh, Modifier.fillMaxWidth(), enabled = !state.busy) {
                         Text(stringResource(R.string.remove_ads_check))
                     }
                 }
-                state.recoveryCode?.let { code -> RecoveryCode(code) }
-                if (!owned && !pending) {
-                    if (viewModel.canRestoreFromPlay) {
-                        BubbleOutlinedButton(viewModel::restoreFromPlay, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                            Text(stringResource(R.string.remove_ads_restore_play))
-                        }
-                    }
+                state.recoveryCode?.let { code ->
+                    RecoveryCode(code)
+                }
+                if (status?.state == PurchaseState.Available || status?.state == PurchaseState.Refunded) {
                     BubbleOutlinedButton({ restoreDialog = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                        Text(stringResource(if (viewModel.canRestoreFromPlay) R.string.remove_ads_restore_code else R.string.remove_ads_restore))
+                        Text(stringResource(R.string.remove_ads_restore))
                     }
                 }
             }
