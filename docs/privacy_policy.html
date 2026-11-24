@@ -132,7 +132,7 @@
         <div class="highlight">
             <strong>Short version:</strong> Simple Debt Book stores your debt and personal finance records
             on your device and, optionally, in your personal Google Drive account.
-            The RuStore version can send purchase information to our payments server to verify and restore ad removal.
+            The App can send purchase information to our payments server to verify and restore ad removal.
         </div>
     </div>
 
@@ -202,7 +202,7 @@
     </div>
 
     <div class="card">
-        <h2>Ad Removal Purchases in RuStore</h2>
+        <h2>Ad Removal Purchases</h2>
         <p>
             The App sends a randomly generated recovery code to our payments server over HTTPS to
             check, restore, or create an ad removal purchase. The server keeps a hash of that code,
@@ -216,6 +216,13 @@
             the receipt contact from Robokassa or receive your card details.
             <a href="https://robokassa.com/privacy-policy/">Robokassa Privacy Policy</a>.
         </p>
+        <p>
+            In the Google Play version, the App asks Google Play for the current account country
+            to choose an available payment method. The App does not store that country.
+            For a purchase through Google Play, our server uses the purchase token to check
+            and acknowledge the purchase with Google. The App keeps the token and purchase status
+            locally to verify access. Google Play processes the payment.
+        </p>
     </div>
 
     <div class="card">
@@ -223,7 +230,7 @@
         <ul>
             <li>We do <strong>not</strong> use crash reporting services.</li>
             <li>We do <strong>not</strong> sell or share your data with any third parties,
-                except as described under Advertising, Install and session analytics, and Ad Removal Purchases in RuStore.</li>
+                except as described under Advertising, Install and session analytics, and Ad Removal Purchases.</li>
         </ul>
     </div>
 
