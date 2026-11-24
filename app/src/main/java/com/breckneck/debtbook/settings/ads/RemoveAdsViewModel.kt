@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.settings.ads
 
+import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +17,9 @@ import kotlinx.coroutines.launch
 
 internal data class RemoveAdsUiState(
     val purchase: RemoveAdsStatus? = null,
+    val route: PaymentRoute = PaymentRoute.Unavailable,
+    val playOffer: PlayAdsOffer? = null,
+    val playState: PurchaseState = PurchaseState.Available,
     val busy: Boolean = false,
     val recoveryCode: String? = null,
     val checkoutCode: String? = null,
@@ -23,16 +27,63 @@ internal data class RemoveAdsUiState(
 )
 
 @HiltViewModel
-internal class RemoveAdsViewModel @Inject constructor(private val purchase: RemoveAdsPurchase) : ViewModel() {
-    val available = purchase.available
-    private val _state = MutableStateFlow(RemoveAdsUiState())
+internal class RemoveAdsViewModel @Inject constructor(
+    private val purchase: RemoveAdsPurchase,
+    private val play: GooglePlayAdsPurchase,
+    private val access: RemoveAdsAccess,
+) : ViewModel() {
+    val available = access.available
+    val canRestoreFromPlay = play.available
+    private val _state = MutableStateFlow(RemoveAdsUiState(playState = play.state.value))
     val state = _state.asStateFlow()
     private val _checkout = Channel<String>(Channel.BUFFERED)
     val checkout = _checkout.receiveAsFlow()
 
-    fun refresh() = runPurchaseAction {
-        if (_state.value.purchase == null) showStatus(purchase.cachedStatus())
-        showStatus(purchase.status())
+    init {
+        viewModelScope.launch {
+            play.state.collect { state -> _state.update { it.copy(playState = state) } }
+        }
+    }
+
+    fun refresh() = runPurchaseAction(::refreshPurchaseOptions)
+
+    private suspend fun refreshPurchaseOptions() {
+        val cached = purchase.cachedStatus()
+        showStatus(cached)
+        val route = play.route()
+        _state.update { it.copy(route = route, playOffer = null) }
+        if (route == PaymentRoute.Robokassa || cached.state in setOf(PurchaseState.Pending, PurchaseState.Owned)) {
+            showStatus(purchase.status())
+        }
+        if (route == PaymentRoute.GooglePlay) {
+            play.refresh()
+            if (!access.isOwned && play.state.value != PurchaseState.Pending &&
+                _state.value.purchase?.state != PurchaseState.Pending
+            ) {
+                val offer = play.offer()
+                _state.update { it.copy(playOffer = offer) }
+            }
+        } else {
+            play.refreshSavedPurchase()
+        }
+    }
+
+    fun startPlayCheckout(activity: Activity) = runPurchaseAction {
+        val offeredPrice = _state.value.playOffer?.price ?: return@runPurchaseAction
+        refreshPurchaseOptions()
+        val offer = _state.value.playOffer ?: return@runPurchaseAction
+        if (offer.price != offeredPrice) {
+            _state.update { it.copy(message = R.string.remove_ads_price_changed) }
+        } else {
+            play.launch(activity, offer)
+        }
+    }
+
+    fun restoreFromPlay() = runPurchaseAction {
+        if (!play.refresh() && play.state.value != PurchaseState.Owned) throw IOException("Play account unavailable")
+        if (play.state.value != PurchaseState.Owned && play.state.value != PurchaseState.Pending) {
+            _state.update { it.copy(message = R.string.remove_ads_play_restore_not_found) }
+        }
     }
 
     fun showCheckoutCode() = runPurchaseAction {
@@ -48,6 +99,11 @@ internal class RemoveAdsViewModel @Inject constructor(private val purchase: Remo
         closeCheckoutCode()
         runPurchaseAction {
             val previous = _state.value.purchase ?: return@runPurchaseAction
+            val route = play.route()
+            if (route != PaymentRoute.Robokassa || access.isOwned || play.state.value == PurchaseState.Pending) {
+                refreshPurchaseOptions()
+                return@runPurchaseAction
+            }
             val status = purchase.startCheckout(previous.priceKopecks)
             showStatus(status)
             if (status.priceKopecks != previous.priceKopecks) {

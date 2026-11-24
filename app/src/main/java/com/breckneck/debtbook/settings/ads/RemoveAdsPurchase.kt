@@ -39,7 +39,7 @@ internal data class RemoveAdsStatus(
 
 @Singleton
 internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context: Context) {
-    private val endpoint = BuildConfig.RUSTORE_PAYMENTS_URL.takeIf { it.isNotEmpty() }
+    private val endpoint = BuildConfig.PAYMENTS_URL.takeIf { it.isNotEmpty() }
     private val file = AtomicFile(File(context.noBackupFilesDir, "robokassa-remove-ads.json"))
     private val mutex = Mutex()
     private var local = readLocal()

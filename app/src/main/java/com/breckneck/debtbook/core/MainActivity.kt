@@ -53,7 +53,7 @@ import com.breckneck.debtbook.finance.main.FinanceFragment
 import com.breckneck.debtbook.goal.create.CreateGoalsFragment
 import com.breckneck.debtbook.goal.details.GoalDetailsFragment
 import com.breckneck.debtbook.goal.main.GoalsFragment
-import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
+import com.breckneck.debtbook.settings.ads.RemoveAdsAccess
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.main.SettingsFragment
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     CreateFinanceCategoryFragment.OnClickListener, FinanceDetailsFragment.OnClickListener,
     GoalsFragment.OnClickListener, CreateGoalsFragment.OnButtonClickListener, GoalDetailsFragment.OnClickListener {
 
-    @Inject internal lateinit var removeAdsPurchase: RemoveAdsPurchase
+    @Inject internal lateinit var removeAdsAccess: RemoveAdsAccess
 
     private var bannerAd: BannerAdView? = null
     private var interstitialAd: InterstitialAd? = null
@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
         vm.adsDisabled.observe(this) { updateAds() }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                removeAdsPurchase.owned.collect { updateAds() }
+                removeAdsAccess.ownershipChanges.collect { updateAds() }
             }
         }
         // NavigationUI keeps each tab's saved back stack. The destination draws its own bar.
@@ -216,8 +216,8 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
         super.onResume()
         DebtReminders.get(this).refresh()
         openReminderWhenUnlocked()
-        if (removeAdsPurchase.available && navController.currentDestination?.id != R.id.removeAdsFragment) {
-            lifecycleScope.launch { removeAdsPurchase.refreshSavedPurchase() }
+        if (removeAdsAccess.available && navController.currentDestination?.id != R.id.removeAdsFragment) {
+            lifecycleScope.launch { removeAdsAccess.refreshSavedPurchases() }
         }
     }
 
@@ -269,7 +269,7 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     }
 
     private fun adsEnabled(): Boolean {
-        if (removeAdsPurchase.available) return !removeAdsPurchase.owned.value
+        if (removeAdsAccess.available) return !removeAdsAccess.isOwned
         return !BuildConfig.DEBUG && vm.adsDisabled.value != true
     }
 
@@ -451,7 +451,7 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     }
 
     override fun onFilterButtonLongClick() {
-        if (BuildConfig.DEBUG || removeAdsPurchase.available) return
+        if (BuildConfig.DEBUG || removeAdsAccess.available) return
         vm.toggleAdsDisabled()
         val isNowDisabled = vm.adsDisabled.value == true
         Toast.makeText(this, if (isNowDisabled) "✓" else "✗", Toast.LENGTH_SHORT).show()

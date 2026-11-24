@@ -21,4 +21,8 @@
     <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
     <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>
     <string name="remove_ads_terms">Terms of purchase (in Russian)</string>
+    <string name="remove_ads_play_buy">Buy in Google Play · %1$s</string>
+    <string name="remove_ads_restore_play">Restore from Google Play</string>
+    <string name="remove_ads_restore_code">Restore by code</string>
+    <string name="remove_ads_play_restore_not_found">No active purchase in this Google Play account.</string>
 </resources>

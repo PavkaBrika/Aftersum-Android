@@ -39,12 +39,13 @@ def distribution = providers.gradleProperty('simpleDebtDistribution').getOrElse(
 if (!(distribution in ['play', 'rustore'])) {
     throw new GradleException('simpleDebtDistribution must be play or rustore.')
 }
-def paymentsOrigin = { String property, boolean debug ->
-    def value = providers.gradleProperty(property).getOrElse('').trim().replaceAll('/+$', '')
-    if (value.isEmpty()) return ''
-    if (distribution != 'rustore') {
-        throw new GradleException('Payment URLs require -PsimpleDebtDistribution=rustore.')
+def paymentsOrigin = { String property, String legacyProperty, boolean debug ->
+    def legacy = providers.gradleProperty(legacyProperty).getOrElse('').trim()
+    if (legacy && distribution != 'rustore') {
+        throw new GradleException("Use ${property} for a Google Play build.")
     }
+    def value = providers.gradleProperty(property).getOrElse(legacy).trim().replaceAll('/+$', '')
+    if (value.isEmpty()) return ''
     def uri = new URI(value)
     def emulator = debug && uri.scheme == 'http' && uri.host == '10.0.2.2' && uri.port in 1..65535
     if ((!emulator && (uri.scheme != 'https' || uri.host == null)) || uri.rawUserInfo != null ||
@@ -53,10 +54,10 @@ def paymentsOrigin = { String property, boolean debug ->
     }
     return value
 }
-def testPaymentsOrigin = paymentsOrigin('simpleDebtRuStoreTestPaymentsUrl', true)
-def livePaymentsOrigin = paymentsOrigin('simpleDebtRuStorePaymentsUrl', false)
+def testPaymentsOrigin = paymentsOrigin('simpleDebtTestPaymentsUrl', 'simpleDebtRuStoreTestPaymentsUrl', true)
+def livePaymentsOrigin = paymentsOrigin('simpleDebtPaymentsUrl', 'simpleDebtRuStorePaymentsUrl', false)
 if (livePaymentsOrigin && livePaymentsOrigin == testPaymentsOrigin) {
-    throw new GradleException('Use separate origins for the Robokassa test and live services.')
+    throw new GradleException('Use separate origins for the test and live payment services.')
 }
 
 android {
@@ -70,7 +71,8 @@ android {
         versionCode 44
         versionName "4.6.5"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
-        buildConfigField 'String', 'RUSTORE_PAYMENTS_URL', '""'
+        buildConfigField 'String', 'PAYMENTS_URL', '""'
+        buildConfigField 'boolean', 'PLAY_PAYMENTS_BUILD', (distribution == 'play').toString()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -91,10 +93,10 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField 'String', 'RUSTORE_PAYMENTS_URL', groovy.json.JsonOutput.toJson(testPaymentsOrigin)
+            buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(testPaymentsOrigin)
         }
         release {
-            buildConfigField 'String', 'RUSTORE_PAYMENTS_URL', groovy.json.JsonOutput.toJson(livePaymentsOrigin)
+            buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(livePaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaApiKey)
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -231,6 +233,8 @@ dependencies {
     //Coil (image loading for Compose)
     implementation "io.coil-kt.coil3:coil-compose:3.1.0"
     implementation "io.coil-kt.coil3:coil-network-okhttp:3.1.0"
+
+    implementation "com.android.billingclient:billing-ktx:8.3.0"
 
     //Yandex Mobile Ads
     implementation 'com.yandex.android:mobileads:8.6.0'
