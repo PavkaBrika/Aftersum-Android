@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -117,11 +118,13 @@ class PartialRepaymentScreenTest {
     @Test fun receiveAndRepayMultiplePaymentsCloseAndCancelFromHistory() {
         for (sign in listOf(1, -1)) {
             seed(sign)
+            val due = "2099-12-31"
+            dao.setDebtDueDate(originalId, due, null, null, System.currentTimeMillis())
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 open(scenario)
                 compose.record(originalId).performClick()
                 compose.onNodeWithTag("repaymentButton")
-                    .assertTextEquals(context.getString(if (sign > 0) R.string.repayment_received else R.string.repayment_paid))
+                    .assertTextContains(context.getString(R.string.debt_repay))
                     .performClick()
                 compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("101")
                 compose.onNodeWithTag("repaymentSaveButton").performClick()
@@ -150,6 +153,17 @@ class PartialRepaymentScreenTest {
                 val last = dao.getAllDebtsById(humanId).maxBy { it.id }
                 compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("settledDebtsTab"))
                 compose.onNodeWithTag("settledDebtsTab").performClick()
+                compose.record(originalId).assertTextContains(context.getString(R.string.repayment_closed)).performClick()
+                compose.onNodeWithTag("dueSettingsButton").assertDoesNotExist()
+                compose.onNodeWithTag("repaymentButton").assertDoesNotExist()
+                compose.onNodeWithTag("editButton").performClick()
+                compose.awaitTag("createDebtDue").performScrollTo().assert(hasClickAction().not())
+                compose.onNodeWithTag("createDebtReminder").assertDoesNotExist()
+                compose.awaitTag("debtInfoEditText").performScrollTo().performTextReplacement("Settled note")
+                compose.awaitTag("setFinanceButton").performClick()
+                compose.awaitTag("personHistory")
+                assertEquals(due, dao.getAllDebtsById(humanId).single { it.id == originalId }.dueDay)
+                compose.record(originalId).assertTextContains("Settled note")
                 compose.record(last.id).performClick()
                 compose.onNodeWithTag("dueSettingsButton").assertDoesNotExist()
                 compose.onNode(hasText(context.getString(R.string.repayment_cancel)) and hasClickAction()).performClick()
@@ -159,10 +173,64 @@ class PartialRepaymentScreenTest {
                 assertEquals(3, dao.getAllDebtsById(humanId).size)
                 compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("openDebtsTab"))
                 compose.onNodeWithTag("openDebtsTab").performClick()
-                compose.record(originalId)
+                compose.record(originalId).performClick()
+                compose.onNodeWithTag("dueSettingsButton").assertIsEnabled()
+                compose.onNodeWithTag("debtActionsCancel").performClick()
                 screenshot("cancelled-$sign")
+
+                compose.record(last.id).performClick()
+                compose.awaitTag("restoreRepaymentButton").performClick()
+                compose.awaitTag("restoreRepaymentConfirm").performClick()
+                await("restore not stored") { dao.getAllDebtsById(humanId).any { it.id == last.id && !it.cancelled } }
+                ready(scenario)
+                assertAmount(0)
+                assertEquals(last, dao.getAllDebtsById(humanId).single { it.id == last.id })
             }
             cleanup()
+        }
+    }
+
+    @Test fun restoreShowsWhyACancelledPaymentNoLongerFits() {
+        seed(1)
+        dao.saveDebt(Debt(0, (-60).toBigDecimal(), humanId, null, "2026-11-16", repaymentOfId = originalId,
+            operationId = "restore-test-request-1"))
+        val first = dao.getAllDebtsById(humanId).single { it.repaymentOfId != null }
+        dao.removeDebt(first)
+        dao.saveDebt(Debt(0, (-50).toBigDecimal(), humanId, null, "2026-11-16", repaymentOfId = originalId,
+            operationId = "restore-test-request-2"))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            open(scenario)
+            compose.record(first.id).performClick()
+            compose.awaitTag("restoreRepaymentButton").performClick()
+            compose.awaitTag("restoreRepaymentConfirm").performClick()
+            compose.awaitTag("restoreRepaymentError").assertIsDisplayed()
+            assertAmount(50)
+            assertTrue(dao.getAllDebtsById(humanId).single { it.id == first.id }.cancelled)
+        }
+    }
+
+    @Test fun progressInterpolatesWhileAnOpenLoanRefreshes() {
+        seed(1)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            open(scenario)
+            val progress = compose.record(originalId).let { compose.onNodeWithTag("repaymentProgress-$originalId") }
+            fun fraction() = progress.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+            assertEquals(0f, fraction(), .001f)
+            openPayment(scenario)
+            compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("60")
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onNodeWithTag("repaymentSaveButton").performSemanticsAction(SemanticsActions.OnClick)
+                await("payment not stored") { dao.getAllDebtsById(humanId).size == 2 }
+                ready(scenario)
+                compose.mainClock.advanceTimeBy(160)
+                val intermediate = fraction()
+                assertTrue("Intermediate fraction: $intermediate", intermediate > 0f && intermediate < .6f)
+                compose.mainClock.advanceTimeBy(420)
+                assertEquals(.6f, fraction(), .001f)
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
         }
     }
 

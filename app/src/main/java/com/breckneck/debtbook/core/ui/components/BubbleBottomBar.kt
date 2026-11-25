@@ -1,24 +1,22 @@
 package com.breckneck.debtbook.core.ui.components
 
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -32,16 +30,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
@@ -56,6 +60,19 @@ private val barTabs = listOf(
     BarTab(R.id.settingsFragment, R.string.settings, Icons.Outlined.Tune),
 )
 
+internal val LocalHostedTabBarHeight = compositionLocalOf<Dp?> { null }
+
+/** A nested Fragment transition includes the root tab bar in the outgoing screen or back preview. */
+@Composable
+internal fun BubbleScreenTabs(destination: Int, onDestinationSelected: (Int) -> Unit) {
+    val hostedHeight = LocalHostedTabBarHeight.current
+    if (hostedHeight == null) {
+        BubbleBottomBar(destination, onDestinationSelected)
+    } else {
+        Spacer(Modifier.height(hostedHeight))
+    }
+}
+
 /** Place above the system gesture inset. The host supplies the current nav graph destination. */
 @Composable
 internal fun BubbleBottomBar(
@@ -67,9 +84,15 @@ internal fun BubbleBottomBar(
     if (selectedIndex < 0) return
 
     val colors = bubbleColors()
+    val layoutDirection = LocalLayoutDirection.current
+    val position by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        label = "Selected tab",
+    )
 
     Box(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag("bubbleBottomBar-$destination"),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -79,15 +102,16 @@ internal fun BubbleBottomBar(
             border = BorderStroke(1.dp, colors.border),
             shadowElevation = 3.dp,
         ) {
-            BoxWithConstraints(Modifier.padding(6.dp)) {
-                val tabWidth = maxWidth / barTabs.size
-                val offset by animateDpAsState(
-                    targetValue = tabWidth * selectedIndex,
-                    animationSpec = tween(240, easing = CubicBezierEasing(.2f, .8f, .2f, 1f)),
-                    label = "Selected destination",
-                )
+            Box(Modifier.padding(6.dp)) {
                 Box(Modifier.matchParentSize()) {
-                    Box(Modifier.offset(x = offset).width(tabWidth).fillMaxHeight().background(colors.selectedTab, CircleShape))
+                    Box(
+                        Modifier.fillMaxWidth(1f / barTabs.size).fillMaxHeight()
+                            .graphicsLayer {
+                                val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
+                                translationX = direction * size.width * position
+                            }
+                            .background(colors.selectedTab, CircleShape).testTag("bottomTabIndicator"),
+                    )
                 }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
                     barTabs.forEach { tab ->
@@ -96,6 +120,7 @@ internal fun BubbleBottomBar(
                         Column(
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 50.dp)
                                 .clip(CircleShape)
+                                .testTag("bottomTab-${tab.destination}")
                                 .selectable(selected, role = Role.Tab) { onDestinationSelected(tab.destination) }
                                 .padding(horizontal = 1.dp, vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

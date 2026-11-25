@@ -7,17 +7,26 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.screenAnimationsEnabled
+import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -76,7 +85,8 @@ class BubbleDebtJourneyTest {
         if (::main.isInitialized) onActivity { it.finish() }
         for (id in listOf(anna, other, euro)) { dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id) }
         prefs.edit().apply {
-            for (key in listOf("app_theme", "ads_disabled", "default_currency", "pin_code_is_enabled", "debts_quantity_for_app_rate_dialog_show")) {
+            for (key in listOf("app_theme", "ads_disabled", "default_currency", "pin_code_is_enabled",
+                "debts_quantity_for_app_rate_dialog_show", "human_order_attribute", "human_order_by_increase")) {
                 when (val value = old[key]) {
                     is Boolean -> putBoolean(key, value)
                     is String -> putString(key, value)
@@ -110,7 +120,38 @@ class BubbleDebtJourneyTest {
         File(context.getExternalFilesDir(null), "debt-$name.png").outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         image.recycle()
     }
-    private fun dueRemaining(amount: String) = context.getString(R.string.debt_remaining, amount, "RUB")
+    private fun remainingAmount(id: Int, amount: String, label: Int = R.string.debt_remaining_to_receive) {
+        compose.record(id)
+        val panel = hasAnyAncestor(hasTestTag("loanRemaining-$id"))
+        compose.onNode(panel and hasText(context.getString(label)), useUnmergedTree = true).assertExists()
+        compose.onNode(panel and hasText("$amount\u00a0₽"), useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun personRowOpensHistoryFromItsChevron() {
+        val rowTag = hasTestTag("person-$anna")
+        compose.awaitTag("peopleList").performScrollToNode(rowTag)
+        val row = compose.onNode(rowTag).assertIsDisplayed()
+        row.assertHasClickAction().assert(!SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        capture("people-chevron")
+        row.performTouchInput { click(centerRight - Offset(23.dp.toPx(), 0f)) }
+        awaitDestination(R.id.debtDetailsFragment)
+        val record = hasTestTag("record-$anna")
+        compose.awaitTag("personHistory").performScrollToNode(record)
+        compose.onNode(record).assertIsDisplayed()
+    }
+
+    @Test fun repeatedTapDuringPersonEntryOpensOneHistory() {
+        compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-$anna"))
+        val onClick = requireNotNull(compose.onNodeWithTag("person-$anna")
+            .fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        compose.runOnIdle {
+            onClick()
+            onClick()
+        }
+        compose.awaitTag("personHistory").assertIsDisplayed()
+        pressBack()
+        awaitDestination(R.id.mainFragment)
+    }
 
     @Test fun currencyScreenFiltersDebtsAndPreservesTheNewDebtDraft() {
         balance("+18 300")
@@ -153,6 +194,179 @@ class BubbleDebtJourneyTest {
         compose.waitUntil(8000) { compose.onAllNodes(title).fetchSemanticsNodes(false).isNotEmpty() }
     }
 
+    @Test fun newDebtSuggestsAnExistingPersonAndKeepsTheirCurrency() {
+        val peopleCount = dao.getAllHuman().size
+        compose.awaitTag("addHumanButton").performClick()
+        val name = compose.awaitTag("humanNameEditText")
+        val contacts = compose.awaitTag("pickDebtContact").performScrollTo().assertIsDisplayed()
+        assertEquals(
+            name.fetchSemanticsNode().boundsInWindow.center.y,
+            contacts.fetchSemanticsNode().boundsInWindow.center.y,
+            2f,
+        )
+        name.performTextReplacement("clai")
+        compose.awaitTag("debtPerson-$euro").performScrollTo().performClick()
+        text("Claire").assertExists()
+        text("EUR").assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.select_currency)).assertDoesNotExist()
+        compose.awaitTag("directionNegative").performScrollTo().performClick().assertIsSelected()
+        compose.awaitTag("debtSumEditText").performTextReplacement("10")
+        capture("existing-person-form")
+        compose.awaitTag("setFinanceButton").performClick()
+        awaitDestination(R.id.debtDetailsFragment)
+        assertEquals(peopleCount, dao.getAllHuman().size)
+        assertEquals(2, dao.getAllDebtsById(euro).size)
+        assertEquals(0, dao.getHumanSumDebt(euro).compareTo(800.toBigDecimal()))
+    }
+
+    @Test fun ambiguousPersonErrorReturnsToNameAndHighlightsTheChoices() {
+        val duplicate = 921004
+        dao.insertHuman(Human(duplicate, "Анна", BigDecimal.ZERO, "RUB"))
+        try {
+            compose.awaitTag("addHumanButton").performClick()
+            compose.awaitTag("humanNameEditText").performTextReplacement("Анна")
+            compose.awaitTag("debtSumEditText").performTextReplacement("20")
+            compose.awaitTag("setFinanceButton").performClick()
+            val message = context.getString(R.string.debt_choose_matching_person)
+            compose.waitUntil(8000) { compose.onAllNodesWithText(message).fetchSemanticsNodes(false).isNotEmpty() }
+            text(message).assertIsDisplayed()
+            compose.awaitTag("debtPersonSuggestions").assertIsDisplayed()
+            compose.onNodeWithTag("pickDebtPhoto").assertDoesNotExist()
+            capture("person-choice-error")
+            compose.awaitTag("debtPerson-$duplicate").performScrollTo().performClick()
+            compose.onNodeWithTag("debtPersonSuggestions").assertDoesNotExist()
+            text(message).assertDoesNotExist()
+            compose.awaitTag("setFinanceButton").performClick()
+            awaitDestination(R.id.debtDetailsFragment)
+            assertEquals(1, dao.getAllDebtsById(duplicate).size)
+        } finally {
+            dao.deleteDebtsByHumanId(duplicate)
+            dao.deleteHumanById(duplicate)
+        }
+    }
+
+    @Test fun saveShowsAmountAndNameErrorsBesideTheirFields() {
+        val peopleCount = dao.getAllHuman().size
+        compose.awaitTag("addHumanButton").performClick()
+        val amount = compose.awaitTag("debtSumEditText")
+        val name = compose.awaitTag("humanNameEditText")
+        val save = compose.awaitTag("setFinanceButton")
+        val hint = compose.onNodeWithTag("debtAmountError")
+        val missingAmount = context.getString(R.string.debt_amount_required)
+        val missingName = context.getString(R.string.debt_name_required)
+        val zero = context.getString(R.string.zerodebt)
+        fun fieldError(message: String) = SemanticsMatcher.expectValue(SemanticsProperties.Error, message)
+
+        compose.awaitTag("createDebtDue").performScrollTo()
+        save.performClick()
+        amount.assertIsDisplayed().assert(fieldError(missingAmount))
+        name.assert(fieldError(missingName))
+        hint.assertIsDisplayed().assertTextEquals(missingAmount)
+        assertTrue(hint.fetchSemanticsNode().boundsInWindow.top >= amount.fetchSemanticsNode().boundsInWindow.bottom)
+        assertTrue(hint.fetchSemanticsNode().boundsInWindow.bottom <= name.fetchSemanticsNode().boundsInWindow.top)
+
+        amount.performTextReplacement("0")
+        save.performClick()
+        amount.assert(fieldError(zero))
+        hint.assertTextEquals(zero)
+        capture("inline-amount-zero")
+
+        amount.performTextReplacement("25")
+        save.performClick()
+        hint.assertDoesNotExist()
+        name.assertIsDisplayed().assert(fieldError(missingName))
+        assertEquals(peopleCount, dao.getAllHuman().size)
+
+        name.performTextReplacement("Анна")
+        name.assert(!fieldError(missingName))
+        save.performClick()
+        awaitDestination(R.id.debtDetailsFragment)
+        assertEquals(peopleCount, dao.getAllHuman().size)
+        assertEquals(2, dao.getAllDebtsById(anna).size)
+    }
+
+    @Test fun personActionsAndHistoryFiltersStayAvailableAcrossNewDebt() {
+        val borrowed = anna + 100
+        val settled = anna + 101
+        dao.saveDebt(Debt(borrowed, (-40).toBigDecimal(), anna, "Borrowed", today, recordedAsLoan = true))
+        dao.saveDebt(Debt(settled, 50.toBigDecimal(), anna, "Settled", today, recordedAsLoan = true))
+        dao.saveDebt(Debt(0, (-50).toBigDecimal(), anna, null, today, repaymentOfId = settled, operationId = "details-polish-payment"))
+        person()
+        fun control(tag: String): SemanticsNodeInteraction {
+            compose.awaitTag("personHistory").performScrollToNode(hasTestTag(tag))
+            return compose.onNodeWithTag(tag)
+        }
+        val add = compose.awaitTag("addDebtButton").assertIsDisplayed()
+        val manage = compose.onNodeWithContentDescription(context.getString(R.string.debt_manage)).assertIsDisplayed()
+        val share = compose.awaitTag("shareHumanButton").assertIsDisplayed()
+        assertEquals(manage.fetchSemanticsNode().boundsInWindow.center.y, share.fetchSemanticsNode().boundsInWindow.center.y, 2f)
+        assertTrue(share.fetchSemanticsNode().boundsInWindow.center.x < manage.fetchSemanticsNode().boundsInWindow.center.x)
+        assertTrue(add.fetchSemanticsNode().boundsInWindow.top > manage.fetchSemanticsNode().boundsInWindow.bottom)
+        manage.performClick()
+        text(context.getString(R.string.edit)).assertIsDisplayed()
+        text(context.getString(R.string.debt_choose_photo)).assertDoesNotExist()
+        text(context.getString(R.string.person_delete_action)).assertIsDisplayed()
+        pressBack()
+
+        val tabs = control("debtHistoryTabs").fetchSemanticsNode().boundsInWindow
+        val sort = compose.onNodeWithTag("sortButton").fetchSemanticsNode().boundsInWindow
+        assertTrue(tabs.right <= sort.left)
+        assertEquals(tabs.center.y, sort.center.y, 2f)
+        capture("history-tabs")
+        control("settledDebtsTab").performClick().assertIsSelected()
+        compose.record(settled).assertTextContains("Settled")
+        add.performClick()
+        awaitDestination(R.id.newDebtFragment)
+        pressBack()
+        awaitDestination(R.id.debtDetailsFragment)
+        control("settledDebtsTab").assertIsSelected()
+        compose.record(settled).assertTextContains("Settled")
+        compose.onNodeWithTag("personHistoryLoading").assertDoesNotExist()
+
+        control("openDebtsTab").performClick().assertIsSelected()
+        control("historyFilter-NEGATIVE").performClick()
+        compose.record(borrowed).assertTextContains("Borrowed")
+        compose.onNodeWithTag("record-$anna").assertDoesNotExist()
+        control("sortButton").performClick()
+        text(context.getString(R.string.debt_history_order)).assertIsDisplayed()
+        val choice = text(context.getString(R.string.debt_order_amount_lowest)).performScrollTo()
+        choice.performClick()
+        text(context.getString(R.string.debt_history_order)).assertDoesNotExist()
+        control("sortButton").performClick()
+        text(context.getString(R.string.debt_order_amount_lowest)).performScrollTo().assertIsSelected()
+        pressBack()
+
+        add.performClick()
+        val amount = compose.awaitTag("debtSumEditText")
+        amount.performTextReplacement("25")
+        amount.assertTextContains("25")
+        compose.awaitTag("setFinanceButton").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        awaitDestination(R.id.debtDetailsFragment)
+        val newId = dao.getAllDebtsById(anna).single { it.sum.compareTo(25.toBigDecimal()) == 0 }.id
+        control("openDebtsTab").assertIsSelected()
+        compose.record(newId).assertExists()
+        assertEquals(0, dao.getHumanSumDebt(anna).compareTo(12385.toBigDecimal()))
+    }
+
+    @Test fun debtFormScrollDrawsBehindTheSaveButtonWhileTheKeyboardIsOpen() {
+        compose.awaitTag("addHumanButton").performClick()
+        val amount = compose.awaitTag("debtSumEditText").performClick()
+        compose.waitUntil(10_000) {
+            var imeVisible = false
+            onActivity { imeVisible = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+            imeVisible
+        }
+        val save = compose.awaitTag("setFinanceButton").assertIsDisplayed()
+        val form = compose.awaitTag("debtFormScroll")
+        assertTrue(form.fetchSemanticsNode().boundsInWindow.bottom > save.fetchSemanticsNode().boundsInWindow.bottom)
+        val originalSaveBounds = save.fetchSemanticsNode().boundsInWindow
+        form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 160f) }
+        assertEquals(originalSaveBounds, save.fetchSemanticsNode().boundsInWindow)
+        capture("form-ime-edge")
+        amount.performScrollTo().assertIsDisplayed()
+        pressBack()
+    }
+
     @Test fun earliestDeadlineUsesIndividualOpenLoansAcrossFilters() {
         val yesterday = com.breckneck.debtbook.debt.reminders.testDay(-1)
         val before = com.breckneck.debtbook.debt.reminders.testDay(-2)
@@ -179,39 +393,130 @@ class BubbleDebtJourneyTest {
         compose.onNodeWithContentDescription(context.getString(R.string.find_person)).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("Бор")
         compose.waitUntil(8000) { compose.onAllNodesWithTag("person-$anna").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("debtBalance").assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.clear_currency_search)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.close_currency_search)).performClick()
         balance("+12 400")
+    }
+
+    @Test fun orderSheetAppliesEachChoiceAndCanRememberIt() {
+        balance("+18 300")
+        val list = compose.awaitTag("peopleList")
+        val orderButton = compose.onNodeWithTag("filterHumanButton")
+        val sheetTitle = text(context.getString(R.string.people_order_title))
+        val older = compose.onNodeWithTag("person-$anna")
+        val newer = compose.onNodeWithTag("person-$other")
+        val rememberChoice = text(context.getString(R.string.remember_choice))
+        val originalOrder = prefs.all.filterKeys { it.startsWith("human_order_") }
+        for ((label, annaFirst) in listOf(
+            R.string.people_order_newest to false,
+            R.string.people_order_oldest to true,
+            R.string.people_order_lowest_balance to false,
+            R.string.people_order_highest_balance to true,
+        )) {
+            list.performScrollToIndex(0)
+            orderButton.performClick()
+            sheetTitle.assertIsDisplayed()
+            if (label == R.string.people_order_highest_balance) rememberChoice.performClick()
+            text(context.getString(label)).performClick()
+            compose.waitUntil(8000) {
+                compose.onAllNodesWithText(context.getString(R.string.people_order_title)).fetchSemanticsNodes(false).isEmpty()
+            }
+            list.performScrollToIndex(3)
+            assertEquals(annaFirst, older.fetchSemanticsNode().boundsInWindow.top < newer.fetchSemanticsNode().boundsInWindow.top)
+            if (label != R.string.people_order_highest_balance) {
+                assertEquals(originalOrder, prefs.all.filterKeys { it.startsWith("human_order_") })
+            }
+        }
+        assertEquals(false, prefs.all["human_order_by_increase"])
+        list.performScrollToIndex(0)
+        orderButton.performClick()
+        text(context.getString(R.string.people_order_highest_balance)).assertIsSelected()
+        capture("people-order")
+        pressBack()
+        sheetTitle.assertDoesNotExist()
+    }
+
+    @Test fun searchReplacesTheHeaderAndRestoresTheBalanceOnBack() {
+        balance("+18 300")
+        val search = compose.onNodeWithContentDescription(context.getString(R.string.find_person))
+        val searchCenter = search.fetchSemanticsNode().boundsInWindow.center
+        val balanceCard = compose.onNodeWithTag("debtBalance")
+        val originalHeight = balanceCard.fetchSemanticsNode().boundsInWindow.height
+        search.performClick()
+        val field = compose.onNode(hasContentDescription(context.getString(R.string.find_person)) and hasSetTextAction())
+        field.assertIsFocused()
+        val close = compose.onNodeWithContentDescription(context.getString(R.string.close_currency_search))
+        val closeCenter = close.fetchSemanticsNode().boundsInWindow.center
+        assertEquals(searchCenter.x, closeCenter.x, 1f)
+        assertEquals(searchCenter.y, closeCenter.y, 1f)
+        balanceCard.assertDoesNotExist()
+        val tabs = compose.onNodeWithTag("bubbleBottomBar-${R.id.mainFragment}")
+        tabs.assertDoesNotExist()
+
+        field.performTextReplacement("бОр")
+        compose.waitUntil(8000) { compose.onAllNodesWithTag("person-$anna").fetchSemanticsNodes(false).isEmpty() }
+        text("Борис").assertIsDisplayed()
+        compose.onNodeWithTag("person-$other").assertHasClickAction()
+            .assert(!SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        capture("people-search")
+
+        fun imeVisible(): Boolean {
+            var visible = false
+            onActivity {
+                visible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            return visible
+        }
+        compose.waitUntil(8000, ::imeVisible)
+        pressBack()
+        compose.waitUntil(8000) { !imeVisible() }
+        field.assertTextContains("бОр")
+        pressBack()
+        search.assertIsDisplayed()
+        tabs.assertIsDisplayed()
+        assertEquals(originalHeight, balanceCard.fetchSemanticsNode().boundsInWindow.height, 1f)
+        balance("+18 300")
     }
 
     @Test fun annaRepaymentAndUndoUpdateWholeCurrency() {
         balance("+18 300")
         capture("list")
         person()
-        compose.record(anna).assertTextContains(dueRemaining("12 400"))
+        remainingAmount(anna, "12 400")
         text(context.getString(R.string.debt_today)).performClick()
         compose.onNodeWithTag("dueSaveButton").assertExists()
-        pressBack()
+        compose.onNodeWithTag("dueCancelButton").performClick()
+        compose.onNodeWithTag("debtDueSheet").assertDoesNotExist()
         compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         compose.onNodeWithTag("repay-$anna").performClick()
         compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("2400")
         text(context.getString(R.string.debt_after_repayment, "10 000\u00a0₽")).assertExists()
         compose.onNodeWithTag("repaymentSaveButton").performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).size == 2 }
-        compose.record(anna).assertTextContains(dueRemaining("10 000"))
+        remainingAmount(anna, "10 000")
         capture("partial")
         pressBack()
+        awaitDestination(R.id.mainFragment)
+        compose.awaitTag("peopleList").performScrollToIndex(0)
         balance("+15 900")
         person()
         val payment = dao.getAllDebtsById(anna).single { it.repaymentOfId == anna }
         compose.record(payment.id).performClick()
         compose.onNode(hasText(context.getString(R.string.repayment_cancel)) and hasClickAction()).performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).any { it.cancelled } }
-        compose.record(anna).assertTextContains(dueRemaining("12 400"))
+        remainingAmount(anna, "12 400")
         compose.record(payment.id).assertTextContains(context.getString(R.string.repayment_cancelled))
         capture("undone")
         pressBack()
+        awaitDestination(R.id.mainFragment)
+        compose.awaitTag("peopleList").performScrollToIndex(0)
         balance("+18 300")
-        text("RUB").performClick()
-        compose.onNodeWithText("EUR", substring = true).performClick()
+        compose.onNode(hasText("RUB") and hasClickAction()).performClick()
+        awaitDestination(R.id.currencyPickerFragment)
+        awaitCurrencyScreen()
+        text(context.getString(R.string.eur)).performClick()
         compose.awaitTag("peopleList").performScrollToNode(hasText("Claire"))
         compose.onNodeWithTag("person-$euro").assertTextContains("Claire")
         compose.onNodeWithTag("person-$anna").assertDoesNotExist()
@@ -219,6 +524,60 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("addHumanButton").performClick()
         compose.awaitTag("setFinanceButton")
         text("RUB").assertIsDisplayed()
+    }
+
+    @Test fun balanceAndLoanColorsFollowTheirOwnDirections() {
+        val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
+        val green = if (dark) 0xFF314E39.toInt() else 0xFFDBEDCD.toInt()
+        val red = if (dark) 0xFF4B352F.toInt() else 0xFFF9E5D9.toInt()
+        val neutral = if (dark) 0xFF2C3B30.toInt() else 0xFFE9EDE2.toInt()
+        fun checkFill(tag: String, expected: Int) {
+            val node = compose.onNodeWithTag(tag, useUnmergedTree = true)
+            node.performScrollTo().assertIsDisplayed()
+            val bounds = node.fetchSemanticsNode().boundsInWindow
+            val screen = IntArray(2)
+            val window = IntArray(2)
+            onActivity {
+                it.window.decorView.getLocationOnScreen(screen)
+                it.window.decorView.getLocationInWindow(window)
+            }
+            val x = (bounds.left + bounds.width * .8f).toInt() + screen[0] - window[0]
+            val y = bounds.center.y.toInt() + screen[1] - window[1]
+            // UiAutomation can sample the visible screen on API 23 as well.
+            val screenshot = inst.uiAutomation.takeScreenshot()
+            try {
+                assertEquals(tag, expected, screenshot.getPixel(x, y))
+            } finally {
+                screenshot.recycle()
+            }
+        }
+        fun checkBalance(label: Int, amount: String, expectedColor: Int) {
+            val card = compose.awaitTag("personBalanceCard")
+            card.assertIsDisplayed()
+            val panel = hasAnyAncestor(hasTestTag("personBalanceCard"))
+            compose.onNode(panel and hasText(context.getString(label) + " · RUB"), useUnmergedTree = true).assertExists()
+            compose.onNode(panel and hasText("$amount\u00a0₽"), useUnmergedTree = true).assertExists()
+            checkFill("personBalanceCard", expectedColor)
+        }
+
+        person()
+        checkBalance(R.string.show_positive, "12 400", green)
+        pressBack()
+        val borrowed = anna + 100
+        dao.saveDebt(Debt(borrowed, (-12400).toBigDecimal(), anna, "Borrowed", today, recordedAsLoan = true))
+        person()
+        checkBalance(R.string.debt_person_balance, "0", neutral)
+        pressBack()
+        dao.saveDebt(Debt(borrowed + 1, (-2500).toBigDecimal(), anna, null, today, recordedAsLoan = true))
+        person()
+        checkBalance(R.string.show_negative, "2 500", red)
+        capture("balance-debit")
+        remainingAmount(anna, "12 400")
+        checkFill("loanRemaining-$anna", green)
+        capture("remaining-credit")
+        remainingAmount(borrowed, "12 400", R.string.debt_remaining_to_repay)
+        checkFill("loanRemaining-$borrowed", red)
+        capture("remaining-debit")
     }
 
     @Test fun earlyOnlyCardKeepsItsCommentAndBalanceUntilDeletionIsConfirmed() {
@@ -229,7 +588,9 @@ class BubbleDebtJourneyTest {
         dao.updateHuman(requireNotNull(dao.getHuman(euro)).copy(openingAdjustment = opening, sumDebt = opening + entry.sum))
 
         text("RUB").performClick()
-        compose.onNodeWithText("EUR", substring = true).performClick()
+        awaitDestination(R.id.currencyPickerFragment)
+        awaitCurrencyScreen()
+        text(context.getString(R.string.eur)).performClick()
         compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-$euro"))
         compose.onNodeWithTag("person-$euro").performClick()
         compose.awaitTag("earlyEntriesTab").assertIsSelected()
@@ -259,7 +620,7 @@ class BubbleDebtJourneyTest {
         dao.updateHuman(requireNotNull(dao.getHuman(anna)).copy(openingAdjustment = opening, sumDebt = opening + principal))
         person()
         balance(MoneyDisplay.formatExact(opening + principal, "RUB"))
-        compose.record(anna).assertTextContains(dueRemaining(MoneyDisplay.formatExact(principal, "RUB")))
+        remainingAmount(anna, MoneyDisplay.formatExact(principal, "RUB"))
         compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         compose.onNodeWithTag("repay-$anna").performClick()
         compose.awaitTag("repaymentFullButton").performClick()
@@ -270,24 +631,119 @@ class BubbleDebtJourneyTest {
         balance(MoneyDisplay.formatExact(opening, "RUB"))
         assertEquals(0, dao.getAllDebtsById(anna).single { it.repaymentOfId == anna }.sum.compareTo(-principal))
         fun manage(action: Int) {
-            val button = context.getString(R.string.debt_manage)
-            compose.awaitTag("personHistory").performScrollToNode(hasText(button))
-            text(button).performClick()
+            val trigger = hasContentDescription(context.getString(R.string.debt_manage)) and hasClickAction()
+            compose.waitUntil(8000) { compose.onAllNodes(trigger).fetchSemanticsNodes(false).size == 1 }
+            compose.onNode(trigger).performClick()
             text(context.getString(action)).performClick()
         }
-        manage(R.string.person_rename)
-        compose.onNode(hasSetTextAction()).performTextReplacement("Anna QA")
-        text(context.getString(R.string.save)).performClick()
+        manage(R.string.edit)
+        awaitDestination(R.id.editDebtPersonFragment)
+        compose.awaitTag("editDebtPersonName").performTextReplacement("Cancel this change")
+        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
+        awaitDestination(R.id.debtDetailsFragment)
+        assertEquals("Анна", dao.getHuman(anna)?.name)
+        manage(R.string.edit)
+        val nameField = compose.awaitTag("editDebtPersonName")
+        capture("person-edit")
+        nameField.performTextReplacement("Anna QA")
+        compose.awaitTag("saveDebtPerson").performSemanticsAction(SemanticsActions.OnClick)
+        awaitDestination(R.id.debtDetailsFragment)
         compose.waitUntil(8000) { dao.getHuman(anna)?.name == "Anna QA" }
-        text("Anna QA").assertIsDisplayed()
+        val renamedTitle = compose.onNode(hasText("Anna QA") and !hasSetTextAction())
+        compose.waitUntil(8000) { renamedTitle.isDisplayed() }
         manage(R.string.person_delete_action)
-        val confirm = androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.okButton))
-            .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
-        SystemClock.sleep(500)
-        confirm.perform(androidx.test.espresso.action.ViewActions.click())
+        compose.awaitTag("personDeleteSheet").assertIsDisplayed()
+        text(context.getString(R.string.person_delete_title, "Anna QA")).assertIsDisplayed()
+        capture("person-delete")
+        compose.onNode(hasClickAction() and hasText(context.getString(R.string.cancel))).performClick()
+        compose.waitUntil(8000) { compose.onAllNodesWithTag("personDeleteSheet").fetchSemanticsNodes(false).isEmpty() }
+        assertNotNull(dao.getHuman(anna))
+        manage(R.string.person_delete_action)
+        compose.onNode(hasClickAction() and hasText(context.getString(R.string.delete))).performClick()
         compose.awaitTag("addHumanButton")
         assertNull(dao.getHuman(anna))
         assertTrue(dao.getAllDebtsById(anna).isEmpty())
+    }
+
+    @Test fun deletesLoanAndItsPaymentsAfterConfirmation() {
+        val sibling = anna + 200
+        dao.saveDebt(Debt(sibling, 500.toBigDecimal(), anna, "Other loan", today, recordedAsLoan = true))
+        dao.saveDebt(Debt(0, (-400).toBigDecimal(), anna, null, today,
+            repaymentOfId = anna, operationId = "cascade-current-payment"))
+        dao.saveDebt(Debt(0, (-100).toBigDecimal(), anna, null, today,
+            repaymentOfId = anna, operationId = "cascade-cancelled"))
+        dao.removeDebt(dao.getAllDebtsById(anna).first { it.operationId == "cascade-cancelled" })
+        person()
+        fun confirmation() {
+            compose.record(anna).performClick()
+            compose.awaitTag("deleteButton").performScrollTo().performClick()
+            text(context.getString(R.string.debt_delete_with_repayments_question)).assertIsDisplayed()
+        }
+        confirmation()
+        capture("delete-with-repayments")
+        compose.onNode(hasClickAction() and hasText(context.getString(R.string.cancel))).performClick()
+        compose.awaitTag("debtActionsCancel").performClick()
+        assertEquals(4, dao.getAllDebtsById(anna).size)
+        confirmation()
+        compose.onNode(hasClickAction() and hasText(context.getString(R.string.delete))).performClick()
+        compose.waitUntil(8000) { dao.getAllDebtsById(anna).map { it.id } == listOf(sibling) }
+        compose.record(sibling).assertTextContains("Other loan")
+        assertEquals(0, 500.toBigDecimal().compareTo(dao.getHumanSumDebt(anna)))
+    }
+
+    @Test fun rootTabIndicatorSlidesAndActionsShareBounds() {
+        fun indicator(destination: Int) = compose.onNode(
+            hasTestTag("bottomTabIndicator") and hasAnyAncestor(hasTestTag("bubbleBottomBar-$destination")),
+            useUnmergedTree = true,
+        )
+        val originalIndicator = indicator(R.id.mainFragment).fetchSemanticsNode()
+        val original = originalIndicator.boundsInWindow
+        val debt = compose.awaitTag("addHumanButton").fetchSemanticsNode().boundsInWindow
+        fun title(label: Int): SemanticsNodeInteraction {
+            val title = hasTestTag("bubbleRootTitle") and hasText(context.getString(label))
+            compose.waitUntil(8000) { compose.onAllNodes(title).fetchSemanticsNodes(false).size == 1 }
+            return compose.onNode(title).assertIsDisplayed()
+        }
+        val debtTitle = title(R.string.debts).fetchSemanticsNode().boundsInWindow
+        capture("root-title-debts")
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithTag("bottomTab-${R.id.financeFragment}").performSemanticsAction(SemanticsActions.OnClick)
+            awaitDestination(R.id.financeFragment)
+            compose.mainClock.advanceTimeBy(80)
+            compose.awaitTag("bubbleBottomBar-${R.id.financeFragment}")
+            val movingIndicator = indicator(R.id.financeFragment).fetchSemanticsNode()
+            assertEquals("The same indicator should move between tabs", originalIndicator.id, movingIndicator.id)
+            val halfway = movingIndicator.boundsInWindow
+            compose.mainClock.advanceTimeBy(320)
+            val end = indicator(R.id.financeFragment).fetchSemanticsNode().boundsInWindow
+            assertTrue("Indicator position ${original.left} → ${halfway.left} → ${end.left}",
+                original.left < halfway.left && halfway.left < end.left)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        val finance = compose.awaitTag("addFinanceButton").fetchSemanticsNode().boundsInWindow
+        val financeTitle = title(R.string.finances).fetchSemanticsNode().boundsInWindow
+        capture("root-title-finance")
+        compose.awaitTag("bottomTab-${R.id.goalsFragment}").performClick()
+        awaitDestination(R.id.goalsFragment)
+        val goal = compose.awaitTag("addGoalButton").fetchSemanticsNode().boundsInWindow
+        val goalsTitle = title(R.string.goals).fetchSemanticsNode().boundsInWindow
+        capture("root-title-goals")
+        for (bounds in listOf(finance, goal)) {
+            assertEquals(debt.left, bounds.left, 2f)
+            assertEquals(debt.right, bounds.right, 2f)
+            assertEquals(debt.bottom, bounds.bottom, 2f)
+        }
+        compose.awaitTag("bottomTab-${R.id.settingsFragment}").performClick()
+        awaitDestination(R.id.settingsFragment)
+        val settingsTitle = title(R.string.settings).fetchSemanticsNode().boundsInWindow
+        capture("root-title-settings")
+        for (bounds in listOf(financeTitle, goalsTitle, settingsTitle)) {
+            assertEquals(debtTitle.left, bounds.left, 2f)
+            assertEquals(debtTitle.top, bounds.top, 2f)
+            assertEquals(debtTitle.height, bounds.height, 2f)
+        }
     }
 
     @Test fun talkBackCanFocusDebtActions() {
@@ -352,7 +808,7 @@ class BubbleDebtJourneyTest {
         pressBack()
         compose.awaitTag("addHumanButton")
         for ((tab, action, destination) in listOf(
-            Triple(R.string.finances, R.string.finance_add_expense, R.id.createFinanceFragment),
+            Triple(R.string.finances, R.string.finance_add_income, R.id.createFinanceFragment),
             Triple(R.string.goals, R.string.goal_new, R.id.createGoalsFragment),
             Triple(R.string.settings, R.string.synchronization, R.id.synchronizationFragment))) {
             compose.onNode(hasText(context.getString(tab)) and hasClickAction()).performClick()
@@ -361,8 +817,8 @@ class BubbleDebtJourneyTest {
             val actionNode = compose.onNode(matcher)
             if (tab == R.string.settings) actionNode.performScrollTo()
             actionNode.performClick()
-            awaitDestination(destination)
-            pressBack()
+            awaitResumed(destination)
+            returnFromForm()
             compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
         }
         compose.onNode(hasText(context.getString(R.string.debts)) and hasClickAction()).performClick()
@@ -374,6 +830,93 @@ class BubbleDebtJourneyTest {
             var current = false
             onActivity { current = it.navController.currentDestination?.id == id }
             current
+        }
+    }
+
+    private fun returnFromForm() {
+        compose.hideKeyboardBeforeBack(main.window)
+        pressBack()
+    }
+
+    private fun awaitResumed(destination: Int) {
+        compose.waitUntil(8000) {
+            var resumed = false
+            onActivity {
+                val entry = it.navController.currentBackStackEntry
+                resumed = entry?.destination?.id == destination && entry.lifecycle.currentState == Lifecycle.State.RESUMED
+            }
+            resumed
+        }
+    }
+
+    @Test fun repeatedFinanceTapDuringFormEntryOpensOneForm() {
+        compose.awaitTag("bottomTab-${R.id.financeFragment}").performClick()
+        awaitResumed(R.id.financeFragment)
+        val center = compose.awaitTag("addFinanceButton").assertIsDisplayed().fetchSemanticsNode().boundsInWindow.center
+        onActivity { activity ->
+            val decor = activity.window.decorView
+            val origin = IntArray(2).also(decor::getLocationInWindow)
+            fun tap() {
+                val down = SystemClock.uptimeMillis()
+                for (action in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                        center.x - origin[0], center.y - origin[1], 0)
+                    try {
+                        event.source = InputDevice.SOURCE_TOUCHSCREEN
+                        decor.dispatchTouchEvent(event)
+                    } finally {
+                        event.recycle()
+                    }
+                }
+            }
+            tap()
+            assertEquals(R.id.createFinanceFragment, activity.navController.currentDestination?.id)
+            assertTrue(activity.findViewById<View>(R.id.financeSummaryView).isShown)
+            assertNull(activity.findViewById<View>(R.id.financeFormView))
+            tap()
+        }
+        awaitResumed(R.id.createFinanceFragment)
+        returnFromForm()
+        awaitResumed(R.id.financeFragment)
+    }
+
+    @Test fun debtAndFinanceFormsDrawDuringPushAndPop() {
+        Assume.assumeTrue("System animator scale is disabled", context.screenAnimationsEnabled())
+
+        fun checkForm(formId: Int, destination: Int, previous: Int, open: () -> Unit) {
+            var form: View? = null
+            val entering = mutableListOf<Float>()
+            val returning = mutableListOf<Float>()
+            var samples = entering
+            val listener = ViewTreeObserver.OnDrawListener {
+                // FragmentContainerView keeps drawing the exiting view after removing it from its children.
+                val view = form ?: main.findViewById<View>(formId)?.also { form = it }
+                if (view != null && view.isLaidOut && view.isAttachedToWindow && view.alpha > 0f) {
+                    samples.add(view.translationX)
+                }
+            }
+            onActivity { it.window.decorView.viewTreeObserver.addOnDrawListener(listener) }
+            try {
+                open()
+                awaitResumed(destination)
+                onActivity { samples = returning }
+                returnFromForm()
+                awaitResumed(previous)
+            } finally {
+                onActivity { it.window.decorView.viewTreeObserver.removeOnDrawListener(listener) }
+            }
+            val name = context.resources.getResourceEntryName(destination)
+            assertTrue("$name entry drew positions $entering", entering.zipWithNext().any { (a, b) -> a > b && b > 0f })
+            assertTrue("$name return drew positions $returning", returning.zipWithNext().any { (a, b) -> b > a && a > 0f })
+        }
+
+        checkForm(R.id.debtDueForm, R.id.newDebtFragment, R.id.mainFragment) {
+            compose.awaitTag("addHumanButton").performClick()
+        }
+        compose.awaitTag("bottomTab-${R.id.financeFragment}").performClick()
+        awaitResumed(R.id.financeFragment)
+        checkForm(R.id.financeFormView, R.id.createFinanceFragment, R.id.financeFragment) {
+            compose.awaitTag("addFinanceButton").performClick()
         }
     }
 

@@ -2,27 +2,35 @@ package com.breckneck.debtbook.core.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
+import androidx.lifecycle.SavedStateHandle
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.Filter
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import com.breckneck.debtbook.debt.main.DebtListBalance
+import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.debtbook.debt.DebtUpgradeProgress
+import com.breckneck.debtbook.debt.DebtUpgradeTopics
 import com.breckneck.debtbook.debt.main.DebtViewModel
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.usecase.Debt.GetAllDebts
 import com.breckneck.deptbook.domain.usecase.Human.GetAllHumansUseCase
-import com.breckneck.deptbook.domain.usecase.Human.UpdateHuman
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetHumanOrder
 import com.breckneck.deptbook.domain.usecase.Settings.SetHumanOrder
 import com.breckneck.deptbook.domain.util.HumanOrderAttribute
+import com.breckneck.deptbook.domain.util.ScreenState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -39,9 +47,9 @@ class DebtViewModelTest {
     private val getAllDebts = Mockito.mock(GetAllDebts::class.java)
     private val getAllHumansUseCase = Mockito.mock(GetAllHumansUseCase::class.java)
     private val getDefaultCurrency = Mockito.mock(GetDefaultCurrency::class.java)
-    private val updateHuman = Mockito.mock(UpdateHuman::class.java)
     private val setHumanOrder = Mockito.mock(SetHumanOrder::class.java)
     private val getHumanOrder = Mockito.mock(GetHumanOrder::class.java)
+    private val upgradeGuidance = Mockito.mock(DebtUpgradeGuidance::class.java)
 
     private lateinit var viewModel: DebtViewModel
 
@@ -52,26 +60,28 @@ class DebtViewModelTest {
         whenever(getDefaultCurrency.execute()).thenReturn("RUB")
         whenever(getAllHumansUseCase.execute()).thenReturn(emptyList())
         whenever(getAllDebts.execute()).thenReturn(emptyList())
-        viewModel = DebtViewModel(
-            saved = androidx.lifecycle.SavedStateHandle(),
-            getAllDebts = getAllDebts,
-            transaction = object : DataTransaction {
-                override fun <T> run(block: () -> T): T = block()
-            },
-            getAllHumansUseCase = getAllHumansUseCase,
-            getDefaultCurrency = getDefaultCurrency,
-            getHumanOrder = getHumanOrder,
-            setHumanOrder = setHumanOrder,
-            updateHuman = updateHuman
-        )
+        whenever(upgradeGuidance.progress).thenReturn(MutableStateFlow(null))
+        viewModel = createViewModel()
     }
+
+    private fun createViewModel(transaction: DataTransaction = object : DataTransaction {
+        override fun <T> run(block: () -> T): T = block()
+    }) = DebtViewModel(
+        saved = SavedStateHandle(),
+        getAllDebts = getAllDebts,
+        transaction = transaction,
+        getAllHumansUseCase = getAllHumansUseCase,
+        getDefaultCurrency = getDefaultCurrency,
+        getHumanOrder = getHumanOrder,
+        setHumanOrder = setHumanOrder,
+        upgradeGuidance = upgradeGuidance,
+    )
 
     @After
     fun tearDown() {
         Mockito.reset(
             getAllHumansUseCase,
             getDefaultCurrency,
-            updateHuman,
             setHumanOrder,
             getHumanOrder,
         )
@@ -105,6 +115,126 @@ class DebtViewModelTest {
             assertEquals(setOf(legacy, opposite, adjustmentOnly, mixed), viewModel.resultedHumanList.value!!.toSet())
         } finally {
             viewModel.resultedHumanList.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `balance is published after the first read and retained until a refresh completes`() {
+        val reads = LinkedBlockingQueue<CountDownLatch>()
+        val vm = createViewModel(object : DataTransaction {
+            override fun <T> run(block: () -> T): T {
+                val proceed = CountDownLatch(1)
+                reads.add(proceed)
+                check(proceed.await(5, TimeUnit.SECONDS))
+                return block()
+            }
+        })
+        val published = LinkedBlockingQueue<DebtListBalance>()
+        val observer = Observer<DebtListBalance> { published.add(it) }
+        val loaded = CountDownLatch(1)
+        val stateObserver = Observer<ScreenState> { if (it == ScreenState.SUCCESS) loaded.countDown() }
+        vm.balance.observeForever(observer)
+        vm.screenState.observeForever(stateObserver)
+        try {
+            vm.setListStateLoading()
+            val firstRead = requireNotNull(reads.poll(5, TimeUnit.SECONDS))
+            val lender = HumanDomain(1, "Anna", 400.toBigDecimal(), "RUB")
+            val borrower = HumanDomain(2, "Paul", (-100).toBigDecimal(), "RUB")
+            whenever(getAllHumansUseCase.execute()).thenReturn(listOf(lender, borrower))
+            vm.onStartSearch()
+            assertNull(vm.balance.value)
+            assertEquals(ScreenState.LOADING, vm.screenState.value)
+            vm.onStopSearch()
+            firstRead.countDown()
+            val first = requireNotNull(published.poll(5, TimeUnit.SECONDS))
+            assertEquals("RUB", first.currency)
+            assertEquals(400.toBigDecimal(), first.receivable)
+            assertEquals((-100).toBigDecimal(), first.payable)
+            assertEquals(300.toBigDecimal(), first.total)
+            assertTrue(loaded.await(5, TimeUnit.SECONDS))
+
+            vm.setListStateLoading()
+            val refresh = requireNotNull(reads.poll(5, TimeUnit.SECONDS))
+            assertEquals(first, vm.balance.value)
+            assertEquals(ScreenState.SUCCESS, vm.screenState.value)
+            assertNull(published.poll())
+            whenever(getAllHumansUseCase.execute()).thenReturn(listOf(lender.copy(sumDebt = 500.toBigDecimal()), borrower))
+            refresh.countDown()
+            val updated = requireNotNull(published.poll(5, TimeUnit.SECONDS))
+            assertEquals(400.toBigDecimal(), updated.total)
+        } finally {
+            vm.balance.removeObserver(observer)
+            vm.screenState.removeObserver(stateObserver)
+        }
+    }
+
+    @Test
+    fun `upgrade topics use recorded currencies and complete only after explicit valid selection`() {
+        val person = HumanDomain(1, "Maria", "-75.40".toBigDecimal(), "EUR")
+        val entry = DebtDomain(1, person.sumDebt, person.id, "Tickets", "2026-11-25")
+        val topics = DebtUpgradeTopics(otherCurrencies = true, earlyEntries = true)
+        whenever(getDefaultCurrency.execute()).thenReturn("USD")
+        whenever(getAllHumansUseCase.execute()).thenReturn(listOf(person))
+        whenever(getAllDebts.execute()).thenReturn(listOf(entry))
+        whenever(upgradeGuidance.progress).thenReturn(MutableStateFlow(DebtUpgradeProgress(topics)))
+        val model = createViewModel()
+        val loaded = CountDownLatch(1)
+        val observer = Observer<DebtUpgradeTopics?> { if (it != null) loaded.countDown() }
+        model.availableUpgradeTopics.observeForever(observer)
+        try {
+            model.setListStateLoading()
+            assertTrue(loaded.await(5, TimeUnit.SECONDS))
+            assertTrue(model.resultedHumanList.value!!.isEmpty())
+            assertEquals(listOf("USD", "EUR"), model.overviewCurrencies.value)
+            model.onSetHumanSort(Filter.POSITIVE, HumanOrderAttribute.Sum to true)
+            model.onStartSearch()
+            model.setSearchQuery("No match")
+            model.recordFirstDebtListVisit()
+            Mockito.verify(upgradeGuidance).recordFirstVisit(topics)
+
+            model.selectCurrencyFromPicker("USD")
+            model.selectCurrency("EUR")
+            assertEquals(DebtUpgradeTopics(earlyEntries = true), model.availableUpgradeTopics.value)
+            model.selectCurrencyFromPicker("USD")
+            Mockito.verify(upgradeGuidance, Mockito.never()).completeCurrencyHint()
+            model.selectCurrencyFromPicker("EUR")
+            Mockito.verify(upgradeGuidance).completeCurrencyHint()
+        } finally {
+            model.availableUpgradeTopics.removeObserver(observer)
+        }
+    }
+
+    @Test
+    fun `a picker restored before debts finish loading still acknowledges a valid choice`() {
+        val proceed = CountDownLatch(1)
+        val person = HumanDomain(1, "Maria", "-75.40".toBigDecimal(), "EUR")
+        val topics = DebtUpgradeTopics(otherCurrencies = true)
+        whenever(getDefaultCurrency.execute()).thenReturn("USD")
+        whenever(getAllHumansUseCase.execute()).thenReturn(listOf(person))
+        whenever(getAllDebts.execute()).thenReturn(
+            listOf(DebtDomain(1, person.sumDebt, person.id, "Tickets", "2026-11-25", recordedAsLoan = true))
+        )
+        whenever(upgradeGuidance.progress).thenReturn(MutableStateFlow(DebtUpgradeProgress(topics)))
+        val model = createViewModel(object : DataTransaction {
+            override fun <T> run(block: () -> T): T {
+                check(proceed.await(5, TimeUnit.SECONDS))
+                return block()
+            }
+        })
+        val loaded = CountDownLatch(1)
+        val observer = Observer<DebtUpgradeTopics?> { if (it != null) loaded.countDown() }
+        model.availableUpgradeTopics.observeForever(observer)
+        try {
+            model.setListStateLoading()
+            model.selectCurrencyFromPicker("EUR")
+            Mockito.verify(upgradeGuidance, Mockito.never()).completeCurrencyHint()
+            proceed.countDown()
+            assertTrue(loaded.await(5, TimeUnit.SECONDS))
+            Mockito.verify(upgradeGuidance).completeCurrencyHint()
+            assertEquals("EUR", model.balance.value?.currency)
+        } finally {
+            proceed.countDown()
+            model.availableUpgradeTopics.removeObserver(observer)
         }
     }
 

@@ -6,11 +6,13 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.debtbook.debt.DebtUpgradeTopics
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.usecase.Debt.GetAllDebts
-import com.breckneck.deptbook.domain.usecase.Human.*
+import com.breckneck.deptbook.domain.usecase.Human.GetAllHumansUseCase
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetHumanOrder
 import com.breckneck.deptbook.domain.usecase.Settings.SetHumanOrder
@@ -30,6 +32,14 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal data class DebtListBalance(
+    val currency: String,
+    val receivable: BigDecimal,
+    val payable: BigDecimal,
+) {
+    val total: BigDecimal get() = receivable + payable
+}
+
 @HiltViewModel
 @OptIn(FlowPreview::class)
 class DebtViewModel @Inject constructor(
@@ -40,7 +50,7 @@ class DebtViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     private val getHumanOrder: GetHumanOrder,
     private val setHumanOrder: SetHumanOrder,
-    private val updateHuman: UpdateHuman
+    private val upgradeGuidance: DebtUpgradeGuidance,
 ) : ViewModel() {
 
     private val TAG = "MainFragmentViewModel"
@@ -50,21 +60,44 @@ class DebtViewModel @Inject constructor(
         get() = _screenState
     private var refreshJob: Job? = null
 
-    private val _currency = MutableLiveData(saved.get<String>("listCurrency") ?: getDefaultCurrency.execute())
-    val currency: LiveData<String> get() = _currency
-    private val _mainSums = MutableLiveData<Pair<BigDecimal, BigDecimal>>()
-    val mainSums: LiveData<Pair<BigDecimal, BigDecimal>> get() = _mainSums
-    private var people = emptyList<HumanDomain>()
+    internal var selectedCurrency = saved.get<String>("listCurrency") ?: getDefaultCurrency.execute()
+        private set
+    private val _balance = MutableLiveData<DebtListBalance>()
+    internal val balance: LiveData<DebtListBalance> get() = _balance
+    private var people: List<HumanDomain>? = null
     private var histories = emptyMap<Int, PersonDebtHistory>()
+    private var currenciesWithDebts = emptySet<String>()
+    private var hasEarlyEntries = false
+    private val _availableUpgradeTopics = MutableLiveData<DebtUpgradeTopics?>()
+    internal val availableUpgradeTopics: LiveData<DebtUpgradeTopics?> = _availableUpgradeTopics
+    internal val upgradeProgress = upgradeGuidance.progress
     val overviewCurrencies = MutableLiveData<List<String>>()
     val loadFailed = MutableLiveData(false)
     val deadlines = MutableLiveData<Map<Int, String?>>()
     val settled = MutableLiveData<Set<Int>>()
     fun selectCurrency(value: String) {
         saved["listCurrency"] = value.takeUnless { it == getDefaultCurrency.execute() }
-        _currency.value = value
+        selectedCurrency = value
         publishHumans()
+        if (_availableUpgradeTopics.value != null) publishUpgradeTopics()
     }
+
+    internal fun selectCurrencyFromPicker(value: String) {
+        if (value != selectedCurrency && upgradeProgress.value?.showCurrencyHint == true) {
+            // A restored picker can send its result before the list has reloaded.
+            if (people == null) saved["pendingCurrencyHintChoice"] = value
+            else if (value in currenciesWithDebts) upgradeGuidance.completeCurrencyHint()
+        }
+        selectCurrency(value)
+    }
+
+    internal fun recordFirstDebtListVisit() {
+        _availableUpgradeTopics.value?.let(upgradeGuidance::recordFirstVisit)
+    }
+
+    internal fun dismissUpgradeNotice() = upgradeGuidance.dismissNotice()
+
+    internal fun dismissCurrencyHint() = upgradeGuidance.completeCurrencyHint()
 
     private val _resultedHumanList = MutableLiveData<List<HumanDomain>>()
     val resultedHumanList: LiveData<List<HumanDomain>>
@@ -77,16 +110,9 @@ class DebtViewModel @Inject constructor(
     val humanOrder: LiveData<Pair<HumanOrderAttribute, Boolean>>
         get() = _humanOrder
 
-    private val _isSortDialogOpened = MutableLiveData<Boolean>()
+    private val _isSortDialogOpened = saved.getLiveData("listOrderOpen", false)
     val isSortDialogOpened: LiveData<Boolean>
         get() = _isSortDialogOpened
-    private val _isChangeDebtNameDialogOpened = MutableLiveData<Boolean>()
-    val isChangeDebtNameDialogOpened: LiveData<Boolean>
-        get() = _isChangeDebtNameDialogOpened
-
-    private val _changedHuman = MutableLiveData<HumanDomain>()
-    val changedHuman: LiveData<HumanDomain>
-        get() = _changedHuman
     private val _isSearching = saved.getLiveData("listSearching", false)
     val isSearching: LiveData<Boolean>
         get() = _isSearching
@@ -95,7 +121,6 @@ class DebtViewModel @Inject constructor(
 
     init {
         getHumanOrder()
-        setListStateLoading()
         viewModelScope.launch {
             _searchQuery.debounce(500).collectLatest {
                 if (_isSearching.value == true) publishHumans()
@@ -106,32 +131,43 @@ class DebtViewModel @Inject constructor(
     /** A refresh is a request, including when the previous result was empty. */
     fun setListStateLoading() {
         refreshJob?.cancel()
+        if (upgradeProgress.value == null) _availableUpgradeTopics.value = null
         refreshJob = viewModelScope.launch {
-            _screenState.value = ScreenState.LOADING
+            if (people == null) {
+                loadFailed.value = false
+                _screenState.value = ScreenState.LOADING
+            }
             try {
-                val (persons, loans) = withContext(Dispatchers.IO) {
+                val (persons, loans, recordedCurrencies) = withContext(Dispatchers.IO) {
                     val (persons, rows) = transaction.run { getAllHumansUseCase.execute() to getAllDebts.execute() }
                     val rowsByPerson = rows.groupBy { it.idHuman }
-                    persons to persons.associate { it.id to PersonDebtHistory.from(rowsByPerson[it.id].orEmpty()) }
+                    val histories = persons.associate { it.id to PersonDebtHistory.from(rowsByPerson[it.id].orEmpty()) }
+                    val currencies = persons.filter { it.id in rowsByPerson }.mapTo(mutableSetOf()) { it.currency }
+                    Triple(persons, histories, currencies)
                 }
                 val defaultCurrency = getDefaultCurrency.execute()
                 val currencies = (listOf(defaultCurrency) + persons.map { it.currency }).distinct()
                 overviewCurrencies.value = currencies
                 val selected = saved.get<String>("listCurrency")?.takeIf { it in currencies && it != defaultCurrency }
                 saved["listCurrency"] = selected
-                _currency.value = selected ?: defaultCurrency
+                selectedCurrency = selected ?: defaultCurrency
                 loadFailed.value = false
                 people = persons
                 histories = loans
+                currenciesWithDebts = recordedCurrencies
+                hasEarlyEntries = loans.values.any { it.earlyEntries.isNotEmpty() }
+                if (saved.remove<String>("pendingCurrencyHintChoice") in recordedCurrencies) {
+                    upgradeGuidance.completeCurrencyHint()
+                }
                 deadlines.value = loans.mapValues { (_, history) -> history.openLoans.mapNotNull { it.original.dueDay }.minOrNull() }
                 settled.value = loans.filterValues { it.openLoans.isEmpty() && it.settledLoans.isNotEmpty() }.keys
                 publishHumans()
+                publishUpgradeTopics()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 loadFailed.value = true
                 Log.e(TAG, "Could not refresh debts", e)
-                publishHumans()
             }
         }
     }
@@ -151,9 +187,12 @@ class DebtViewModel @Inject constructor(
     }
 
     private fun publishHumans() {
-        val inCurrency = people.filter { it.currency == currency.value }
-        _mainSums.value = inCurrency.filter { it.sumDebt.signum() > 0 }.sumOf { it.sumDebt } to
-            inCurrency.filter { it.sumDebt.signum() < 0 }.sumOf { it.sumDebt }
+        val inCurrency = people?.filter { it.currency == selectedCurrency } ?: return
+        _balance.value = DebtListBalance(
+            currency = selectedCurrency,
+            receivable = inCurrency.filter { it.sumDebt.signum() > 0 }.sumOf { it.sumDebt },
+            payable = inCurrency.filter { it.sumDebt.signum() < 0 }.sumOf { it.sumDebt },
+        )
         val filter = humanFilter.value ?: Filter.ALL
         val sorted = orderHumans(inCurrency.filter { histories.getValue(it.id).matches(filter, it.sumDebt) })
         val query = if (_isSearching.value == true) _searchQuery.value.trim() else ""
@@ -170,23 +209,15 @@ class DebtViewModel @Inject constructor(
         publishHumans()
     }
 
-    fun saveHumanOrder(order: Pair<HumanOrderAttribute, Boolean>) {
-        setHumanOrder.execute(order = order)
+    private fun publishUpgradeTopics() {
+        _availableUpgradeTopics.value = DebtUpgradeTopics(
+            otherCurrencies = currenciesWithDebts.any { it != selectedCurrency },
+            earlyEntries = hasEarlyEntries,
+        )
     }
 
-    fun updateHuman(human: HumanDomain) {
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) { transaction.run {
-                    val current = getAllHumansUseCase.execute().first { it.id == human.id }
-                    updateHuman.execute(current.copy(name = human.name))
-                } }
-                setListStateLoading()
-                Log.e(TAG, "human updated")
-            } catch (e: Exception) {
-                Log.e(TAG, e.stackTraceToString())
-            }
-        }
+    fun saveHumanOrder(order: Pair<HumanOrderAttribute, Boolean>) {
+        setHumanOrder.execute(order = order)
     }
 
     fun onHumanSortDialogOpen() {
@@ -195,15 +226,6 @@ class DebtViewModel @Inject constructor(
 
     fun onHumanSortDialogClose() {
         _isSortDialogOpened.value = false
-    }
-
-    fun onChangeDebtNameDialogOpen(humanDomain: HumanDomain) {
-        _isChangeDebtNameDialogOpened.value = true
-        _changedHuman.value = humanDomain
-    }
-
-    fun onChangeDebtNameDialogClose() {
-        _isChangeDebtNameDialogOpened.value = false
     }
 
     fun setSearchQuery(query: String) {

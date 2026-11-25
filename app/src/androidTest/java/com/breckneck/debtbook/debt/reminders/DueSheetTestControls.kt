@@ -1,7 +1,7 @@
 package com.breckneck.debtbook.debt.reminders
 
 import android.text.format.DateFormat
-import androidx.compose.material3.R as MaterialR
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
+import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -24,7 +25,7 @@ internal fun ActivityScenario<MainActivity>.screenString(id: Int): String {
 }
 
 internal fun ComposeTestRule.enterDebtDate(scenario: ActivityScenario<MainActivity>, date: String) {
-    val inputMode = hasContentDescription(scenario.screenString(MaterialR.string.m3c_date_picker_switch_to_input_mode))
+    val inputMode = hasTestTag("debtCalendarMode") and hasContentDescription(scenario.screenString(R.string.debt_calendar_input))
     val dateInput = hasSetTextAction() and hasAnyAncestor(hasTestTag("dueDatePicker"))
     waitUntil(5_000) { onAllNodes(dateInput or inputMode).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
     if (onAllNodes(dateInput).fetchSemanticsNodes().isEmpty()) onNode(inputMode).performClick()
@@ -39,8 +40,19 @@ internal fun ComposeTestRule.enterDebtDate(scenario: ActivityScenario<MainActivi
 }
 
 internal fun ComposeTestRule.openDueCalendarInForm() {
-    awaitTag("createDebtDue").performScrollTo().performClick()
+    clickDebtFormAction("createDebtDue")
     awaitTag("dueDatePicker").assertExists()
+}
+
+internal fun ComposeTestRule.clickDebtFormAction(tag: String): SemanticsNodeInteraction =
+    revealDebtFormAction(tag).performSemanticsAction(SemanticsActions.OnClick)
+
+internal fun ComposeTestRule.revealDebtFormAction(tag: String): SemanticsNodeInteraction {
+    val action = awaitTag(tag).performScrollTo()
+    val saveTop = awaitTag("setFinanceButton").fetchSemanticsNode().boundsInWindow.top
+    val overlap = action.fetchSemanticsNode().boundsInWindow.bottom - saveTop
+    if (overlap > 0f) awaitTag("debtFormScroll").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, overlap + 8f) }
+    return action
 }
 
 internal fun testDay(offset: Int) = LedgerDate.fromDate(GregorianCalendar().apply { add(java.util.Calendar.DAY_OF_MONTH, offset) }.time)
