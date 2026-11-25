@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="developer_menu">Меню разработчика</string>
+    <string name="developer_show_test_ads">Показывать тестовую рекламу</string>
+    <string name="developer_test_ads_purchase_hint">Активная покупка отключает рекламу.</string>
+</resources>

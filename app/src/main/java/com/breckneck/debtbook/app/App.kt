@@ -8,10 +8,12 @@ import com.yandex.mobile.ads.common.YandexAds
 import dagger.hilt.android.HiltAndroidApp
 import io.appmetrica.analytics.AppMetrica
 import io.appmetrica.analytics.AppMetricaConfig
+import kotlinx.coroutines.CompletableDeferred
 
 @HiltAndroidApp
 class App: Application() {
-    private var adsInitialized = false
+    internal val debugAds by lazy { DebugAdsSettings(this) }
+    private var adsInitialization: CompletableDeferred<Unit>? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -21,14 +23,17 @@ class App: Application() {
         if (!BuildConfig.DEBUG) activateAppMetrica()
     }
 
-    internal fun initializeAds() {
-        if (adsInitialized) return
-        adsInitialized = true
-        YandexAds.setUserConsent(false)
-        YandexAds.setAppAdAnalyticsReporting(false)
-        YandexAds.initialize(this) {
-            Log.i("YandexAds", "Yandex initialized")
+    internal suspend fun awaitAdsInitialization() {
+        val initialization = adsInitialization ?: CompletableDeferred<Unit>().also {
+            adsInitialization = it
+            YandexAds.setUserConsent(false)
+            YandexAds.setAppAdAnalyticsReporting(false)
+            YandexAds.initialize(this) {
+                Log.i("YandexAds", "Yandex initialized")
+                it.complete(Unit)
+            }
         }
+        initialization.await()
     }
 
     private fun activateAppMetrica() {

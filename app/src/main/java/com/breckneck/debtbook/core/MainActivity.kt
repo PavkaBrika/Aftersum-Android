@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import androidx.core.net.toUri
 import com.breckneck.debtbook.settings.openSettingsIntent
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +102,7 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     private var bannerAd: BannerAdView? = null
     private var interstitialAd: InterstitialAd? = null
     private var interstitialAdLoader: InterstitialAdLoader? = null
+    private var adInitializationJob: Job? = null
     private var vib: Vibrator? = null
 
     private val TAG = "MainActivity"
@@ -169,6 +171,9 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
         vm.adsDisabled.observe(this) { updateAds() }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                if (BuildConfig.DEBUG) {
+                    launch { (application as App).debugAds.enabled.collect { updateAds() } }
+                }
                 removeAdsPurchase.owned.collect { updateAds() }
             }
         }
@@ -357,8 +362,10 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     }
 
     private fun adsEnabled(): Boolean {
-        if (removeAdsPurchase.available) return !removeAdsPurchase.owned.value
-        return !BuildConfig.DEBUG && vm.adsDisabled.value != true
+        if (BuildConfig.DEBUG) {
+            return (application as App).debugAds.enabled.value && !removeAdsPurchase.owned.value
+        }
+        return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true
     }
 
     private fun updateAds() {
@@ -366,9 +373,15 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
             stopAds()
             return
         }
-        if (bannerAd != null) return
+        if (bannerAd != null || adInitializationJob?.isActive == true) return
 
-        (application as App).initializeAds()
+        adInitializationJob = lifecycleScope.launch {
+            (application as App).awaitAdsInitialization()
+            if (adsEnabled()) startAds()
+        }
+    }
+
+    private fun startAds() {
         var adWidthPixels = findViewById<ConstraintLayout>(R.id.rootLayout).width
         if (adWidthPixels == 0) {
             adWidthPixels = resources.displayMetrics.widthPixels
@@ -471,6 +484,8 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     }
 
     private fun stopAds() {
+        adInitializationJob?.cancel()
+        adInitializationJob = null
         bannerAd?.let { banner ->
             findViewById<LinearLayout>(R.id.bottomDock).removeView(banner)
             banner.setBannerAdEventListener(null)

@@ -21,4 +21,5 @@
     <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
     <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>
     <string name="remove_ads_terms">Terms of purchase (in Russian)</string>
+    <string name="remove_ads_test_server_required">Set simpleDebtTestPaymentsUrl when building the debug APK to test the purchase.</string>
 </resources>
