@@ -59,7 +59,7 @@ class SettingsFragment : Fragment() {
                     onAppSecurity = { openSettingsPage(R.id.action_settingsFragment_to_appSecurityFragment) },
                     onDefaultCurrency = { openSettingsPage(R.id.action_settingsFragment_to_defaultCurrencyFragment) },
                     onAppearance = { openSettingsPage(R.id.action_settingsFragment_to_appearanceFragment) },
-                    onRemoveAds = if (BuildConfig.DEBUG || removeAdsPurchase.available) {
+                    onRemoveAds = if (removeAdsPurchase.available) {
                         { openSettingsPage(R.id.action_settingsFragment_to_removeAdsFragment) }
                     } else null,
                     onExternal = ::openExternal,

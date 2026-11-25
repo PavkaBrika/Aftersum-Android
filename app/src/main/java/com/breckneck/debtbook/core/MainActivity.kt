@@ -362,9 +362,7 @@ class MainActivity : AppCompatActivity(), DebtFragment.OnButtonClickListener,
     }
 
     private fun adsEnabled(): Boolean {
-        if (BuildConfig.DEBUG) {
-            return (application as App).debugAds.enabled.value && !removeAdsPurchase.owned.value
-        }
+        if (BuildConfig.DEBUG && !(application as App).debugAds.enabled.value) return false
         return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true
     }
 

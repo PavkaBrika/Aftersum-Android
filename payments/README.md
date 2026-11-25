@@ -25,7 +25,9 @@ export PAYMENTS_DB_PATH="$PWD/local.sqlite3"
 .venv/bin/gunicorn --bind 127.0.0.1:8765 --threads 4 'service:create_app()'
 ```
 
-Из корня репозитория соберите APK с `./gradlew :app:assembleDebug -PsimpleDebtDistribution=rustore -PsimpleDebtTestPaymentsUrl=http://10.0.2.2:8765`. В debug реклама управляется через «Настройки → Меню разработчика → Показывать тестовую рекламу». С настроенным тестовым сервером она по умолчанию включена. Обычный debug начинает с выключенной рекламы. Используются тестовые рекламные блоки Yandex. Для сборки Google Play используйте `./gradlew :app:assembleDebug -PsimpleDebtTestPaymentsUrl=http://10.0.2.2:8765`. При недоступной стране Google Play ссылка Robokassa скрыта. Пункт «Отключить рекламу» виден и без адреса сервера. Экран объясняет, как указать тестовый адрес при сборке.
+Из корня репозитория соберите APK с `./gradlew :app:assembleDebug -PsimpleDebtDistribution=rustore -PsimpleDebtTestPaymentsUrl=http://10.0.2.2:8765`. Для сборки Google Play используйте `./gradlew :app:assembleDebug -PsimpleDebtTestPaymentsUrl=http://10.0.2.2:8765`. Адрес тестового сервера включает пункт «Отключить рекламу». При недоступной стране Google Play ссылка Robokassa скрыта.
+
+На чистой установке debug показывает тестовые объявления Yandex. Их можно выключить в «Настройки → Меню разработчика → Показывать тестовую рекламу».
 
 ## Тестовая интеграция с магазином
 

@@ -49,7 +49,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.bubbleScreen
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -117,8 +116,7 @@ class RemoveAdsFragment : Fragment() {
                 )
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (!viewModel.available) {
-                    val message = if (BuildConfig.DEBUG) R.string.remove_ads_test_server_required else R.string.remove_ads_unavailable
-                    Text(stringResource(message), color = colors.muted)
+                    Text(stringResource(R.string.remove_ads_unavailable), color = colors.muted)
                     return@Column
                 }
                 val info = state.message ?: when (status?.state) {

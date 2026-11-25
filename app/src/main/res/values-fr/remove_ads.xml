@@ -21,5 +21,4 @@
     <string name="remove_ads_connection_error">Impossible de vérifier l’achat. Vérifiez la connexion et réessayez.</string>
     <string name="remove_ads_price_changed">Le prix a changé. Vérifiez-le avant de payer.</string>
     <string name="remove_ads_terms">Conditions d’achat (en russe)</string>
-    <string name="remove_ads_test_server_required">Pour tester un achat, renseignez simpleDebtTestPaymentsUrl lors de la compilation de l’APK de débogage.</string>
 </resources>
