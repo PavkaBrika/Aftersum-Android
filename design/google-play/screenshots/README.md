@@ -1,5 +1,23 @@
 # Галереи SimpleDebt для Google Play
 
+## Текущая русская серия
+
+[Пять PNG для Google Play](variants/art-direction-04/simpledebt-ru-pixel8.zip) · [Вся серия](variants/art-direction-04/gallery.jpg) · [Широкий разворот](variants/art-direction-04/spread.jpg) · [Исходные захваты](variants/art-direction-04/raw)
+
+Пять экранов версии 4.6.5 (44) сняты на профиле Pixel 8 с Android 16 при 420 dpi. Захваты имеют размер 1080 × 2400, PNG для магазина — 1080 × 1920. Для пересборки запустите `python3 design/google-play/screenshots/variants/art-direction-04/render.py` из корня репозитория. Нужны Pillow и рамка `skins/pixel_8` из Android SDK.
+
+[План съёмки](../../../.cursor/plans/google_play_screenshots.plan.md) · [Разбор оформления 21 приложения](variants/art-direction-04/references.md) · [Исходная выборка конкурентов](../../../docs/simpledebt-competitive-research.md)
+
+## Ранние варианты
+
+| Серия | Материалы |
+|---|---|
+| Три порядка показа | [Сравнение](variants/simpledebt-play-variants.html) · [15 PNG](variants/simpledebt-play-ru.zip) |
+| Панорама и увеличенные детали | [Панорама](variants/art-direction-02/panorama-all.jpg) · [Детали](variants/art-direction-02/details-all.jpg) · [10 PNG](variants/art-direction-02/simpledebt-ru-new.zip) |
+| Фронтальный разворот | [Предпросмотр](variants/art-direction-03/gallery.jpg) · [5 PNG](variants/art-direction-03/simpledebt-ru-frontal.zip) |
+
+## Первая русская и английская галереи
+
 [Русский лист предпросмотра](preview/ru-RU.png) · [English (US) contact sheet](preview/en-US.png)
 
 | Порядок | ru-RU | en-US |
