@@ -39,9 +39,13 @@ internal fun PersonAvatar(id: Int, photo: String?, size: Dp = 38.dp) {
     }
 }
 
-internal suspend fun encodePersonPhoto(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+internal suspend fun encodePersonPhoto(context: Context, uri: Uri): String = encodePhoto(context, uri)
+
+internal suspend fun encodePersonPhoto(context: Context, bytes: ByteArray): String = encodePhoto(context, bytes)
+
+private suspend fun encodePhoto(context: Context, source: Any): String = withContext(Dispatchers.IO) {
     val request = ImageRequest.Builder(context)
-        .data(uri).size(192).scale(Scale.FIT).precision(Precision.EXACT).allowHardware(false)
+        .data(source).size(192).scale(Scale.FIT).precision(Precision.EXACT).allowHardware(false)
         .memoryCachePolicy(CachePolicy.DISABLED).diskCachePolicy(CachePolicy.DISABLED)
         .build()
     val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image

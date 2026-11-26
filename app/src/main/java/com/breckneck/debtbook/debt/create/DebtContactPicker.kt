@@ -1,0 +1,133 @@
+package com.breckneck.debtbook.debt.create
+
+import android.Manifest.permission.READ_CONTACTS
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.ContentResolver
+import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Photo
+import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Data
+import android.widget.Toast
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.auth.DebtSystemPicker
+import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.debt.encodePersonPhoto
+
+// Public contact picker constants from API 37. This app compiles against API 36.
+private const val PICK_CONTACTS = "android.provider.action.PICK_CONTACTS"
+private const val USE_SYSTEM_PICKER = "android.intent.extra.USE_SYSTEM_CONTACTS_PICKER"
+private const val REQUESTED_FIELDS = "android.provider.extra.PICK_CONTACTS_REQUESTED_DATA_FIELDS"
+private const val SESSION_AUTHORITY = "com.android.contacts.picker.sessions"
+private const val SYSTEM_CONTACT_PICKER_API = 37
+
+@Composable
+internal fun rememberDebtContactPicker(
+    onContact: (String) -> Unit,
+    onPhoto: (String, suspend () -> String) -> Unit,
+): () -> Unit {
+    val host = LocalActivity.current as? MainActivity ?: return {}
+    val context = host.applicationContext
+    val picker = DebtSystemPicker.CONTACT
+    var pendingName by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val requestPhotoAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val name = pendingName
+        val uri = pendingPhoto
+        pendingName = null
+        pendingPhoto = null
+        if (granted && name != null && uri != null) onPhoto(name) { encodePersonPhoto(context, uri) }
+    }
+
+    fun showPickerError() = Toast.makeText(host, R.string.no_permission, Toast.LENGTH_SHORT).show()
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data?.takeIf {
+            result.resultCode == Activity.RESULT_OK && it.scheme == ContentResolver.SCHEME_CONTENT
+        }
+        val contact = try {
+            // The system can prefix the authority with the Android user ID.
+            when (uri?.host) {
+                SESSION_AUTHORITY -> host.contentResolver.readPickerSession(uri)
+                ContactsContract.AUTHORITY -> host.contentResolver.readLegacyContact(uri)
+                else -> null
+            }
+        } catch (_: SecurityException) {
+            showPickerError()
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        host.completeDebtPicker(picker, contact != null)
+        if (contact != null) {
+            onContact(contact.name)
+            val thumbnail = contact.thumbnail
+            when {
+                contact.photo != null -> onPhoto(contact.name) { encodePersonPhoto(context, contact.photo) }
+                thumbnail == null -> Unit
+                host.checkSelfPermission(READ_CONTACTS) == PERMISSION_GRANTED || host.checkUriPermission(
+                    thumbnail, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                ) == PERMISSION_GRANTED -> onPhoto(contact.name) { encodePersonPhoto(context, thumbnail) }
+                Build.VERSION.SDK_INT < SYSTEM_CONTACT_PICKER_API -> {
+                    pendingName = contact.name
+                    pendingPhoto = thumbnail
+                    requestPhotoAccess.launch(READ_CONTACTS)
+                }
+            }
+        }
+    }
+
+    return {
+        try {
+            val systemPicker = Intent(PICK_CONTACTS).putExtra(USE_SYSTEM_PICKER, true)
+                .putStringArrayListExtra(REQUESTED_FIELDS, arrayListOf(StructuredName.CONTENT_ITEM_TYPE, Photo.CONTENT_ITEM_TYPE))
+            val intent = systemPicker.takeIf {
+                Build.VERSION.SDK_INT >= SYSTEM_CONTACT_PICKER_API && it.resolveActivity(host.packageManager) != null
+            } ?: ActivityResultContracts.PickContact().createIntent(host, null)
+            launcher.launch(host.prepareDebtPickerIntent(picker, intent))
+        } catch (_: ActivityNotFoundException) {
+            host.completeDebtPicker(picker, false)
+            showPickerError()
+        } catch (_: SecurityException) {
+            host.completeDebtPicker(picker, false)
+            showPickerError()
+        }
+    }
+}
+
+private class PickedContact(val name: String, val photo: ByteArray? = null, val thumbnail: Uri? = null)
+
+private fun ContentResolver.readLegacyContact(uri: Uri): PickedContact? =
+    query(uri, arrayOf(Contacts.DISPLAY_NAME, Contacts.PHOTO_THUMBNAIL_URI), null, null, null)?.use { cursor ->
+        if (!cursor.moveToFirst()) return@use null
+        val name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: return@use null
+        val thumbnail = cursor.getString(1)?.let(Uri::parse)?.takeIf {
+            it.scheme == ContentResolver.SCHEME_CONTENT && it.host == ContactsContract.AUTHORITY
+        }
+        PickedContact(name, thumbnail = thumbnail)
+    }
+
+private fun ContentResolver.readPickerSession(uri: Uri): PickedContact? =
+    query(uri, arrayOf(Contacts.DISPLAY_NAME_PRIMARY, Data.MIMETYPE, Photo.PHOTO), null, null, null)?.use { cursor ->
+        if (!cursor.moveToFirst()) return@use null
+        val name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: return@use null
+        var photo: ByteArray? = null
+        do {
+            if (cursor.getString(1) == Photo.CONTENT_ITEM_TYPE) photo = cursor.getBlob(2)
+        } while (photo == null && cursor.moveToNext())
+        PickedContact(name, photo = photo)
+    }

@@ -49,9 +49,13 @@ class CreateDebtViewModelTest {
         whenever(people.getAllHumans()).thenReturn(emptyList())
     }
     @After fun teardown() = Dispatchers.resetMain()
-    private fun vm(route: DebtForm = DebtForm(), saveTransaction: DataTransaction = transaction) =
+    private fun vm(
+        route: DebtForm = DebtForm(),
+        saveTransaction: DataTransaction = transaction,
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ) =
         CreateDebtViewModel(defaults, date, setHuman, latest, setDebt, editDebt, getDebts, addSum,
-            saveTransaction, SavedStateHandle(), people, analytics, route)
+            saveTransaction, savedState, people, analytics, route)
 
     @Test fun `duplicate save is ignored and navigation waits for persistence`() {
         val started = CountDownLatch(1)
@@ -149,6 +153,51 @@ class CreateDebtViewModelTest {
         model.saveDebt(-1, -1, "New person", BigDecimal.TEN, "14 Nov 2026", "")
         model.savedOwner.await { it?.name == "New person" }
         verify(setHuman).execute("New person", BigDecimal.ZERO, "EUR", "/9j/2Q==")
+    }
+
+    @Test fun `contact photo follows the selected name across draft restoration`() {
+        val state = SavedStateHandle()
+        val model = vm(savedState = state)
+        model.selectContact("New person")
+        model.setContactPhoto("New person") { "contact photo" }
+
+        val restored = vm(savedState = state)
+        restored.saveDebt(-1, -1, "  New Person  ", BigDecimal.TEN, "2026-11-14", "")
+        restored.savedOwner.await { it?.name == "New Person" }
+        verify(setHuman).execute("New Person", BigDecimal.ZERO, "EUR", "contact photo")
+    }
+
+    @Test fun `an imported photo is discarded when saving under a different name`() {
+        val model = vm()
+        model.selectContact("New person")
+        model.setContactPhoto("New person") { "contact photo" }
+
+        model.saveDebt(-1, -1, "Other person", BigDecimal.TEN, "2026-11-14", "")
+        model.savedOwner.await { it?.name == "Other person" }
+        verify(setHuman).execute("Other person", BigDecimal.ZERO, "EUR", null)
+    }
+
+    @Test fun `a late photo from a previously selected contact is ignored`() {
+        val model = vm()
+        model.selectContact("New person")
+        model.setContactPhoto("New person") { "contact photo" }
+        model.selectContact("Other person")
+        model.setContactPhoto("New person") { error("Previous contact must no longer be read") }
+
+        assertNull(model.draftPhoto.value)
+        assertEquals(false, model.photoError.value)
+    }
+
+    @Test fun `a reused card keeps its own photo when adding a debt from contacts`() {
+        whenever(people.getAllHumans()).thenReturn(listOf(existing.copy(photo = "existing photo")))
+        val model = vm()
+        model.selectContact("Person")
+        model.setContactPhoto("Person") { "contact photo" }
+
+        model.saveDebt(-1, -1, "Person", BigDecimal.TEN, "2026-11-14", "")
+        model.savedOwner.await { it?.id == 7 }
+        verify(people, never()).updateHuman(any())
+        verifyNoInteractions(setHuman)
     }
 
     private fun <T> LiveData<T>.await(predicate: (T?) -> Boolean) {
