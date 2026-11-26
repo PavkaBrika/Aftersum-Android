@@ -9,9 +9,9 @@
     <string name="due_notification_settings">Настройки уведомлений</string>
     <string name="due_future_required">Для напоминания выберите сегодня или более позднюю дату.</string>
     <string name="due_off">Напоминание выключено</string>
-    <string name="due_channel">Личные напоминания о долгах</string>
-    <string name="due_notification_title">Проверьте долг</string>
-    <string name="due_notification_text">Наступил срок возврата. Нажмите, чтобы открыть долг.</string>
+    <string name="due_channel">Напоминания о долгах</string>
+    <string name="due_notification_title">Срок возврата долга</string>
+    <string name="due_notification_text">Нажмите, чтобы открыть долг и посмотреть подробности.</string>
     <string name="due_missing">Этот долг удалён</string>
     <string name="due_apply">Применить</string>
     <string name="due_save_failed">Не удалось сохранить срок. Попробуйте ещё раз.</string>

@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="invalid_decimal_amount">Betrag mit Punkt oder Komma und der für diese Währung erlaubten Genauigkeit eingeben.</string></resources>
+<resources><string name="invalid_decimal_amount">Geben Sie einen Betrag ein. Verwenden Sie als Dezimaltrennzeichen einen Punkt oder ein Komma und beachten Sie die für diese Währung zulässigen Nachkommastellen.</string></resources>

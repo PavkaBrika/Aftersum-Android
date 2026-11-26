@@ -9,17 +9,17 @@
     <string name="due_notification_settings">Notification settings</string>
     <string name="due_future_required">Choose today or a future date to turn on the reminder.</string>
     <string name="due_off">Reminder off</string>
-    <string name="due_channel">Personal debt reminders</string>
-    <string name="due_notification_title">Check your debt</string>
-    <string name="due_notification_text">A debt is due. Tap to open it.</string>
+    <string name="due_channel">Debt reminders</string>
+    <string name="due_notification_title">Debt repayment due</string>
+    <string name="due_notification_text">Tap to view the debt details.</string>
     <string name="due_missing">This debt was deleted</string>
     <string name="due_apply">Apply</string>
     <string name="due_save_failed">Could not save this due date. Try again.</string>
     <string name="debt_delete_question">Delete this debt?</string>
     <string name="due_optional">Optional</string>
-    <string name="debt_entry_date">Debt date</string>
+    <string name="debt_entry_date">Entry date</string>
     <string name="due_reminder_on">Reminder on</string>
-    <string name="debt_delete_with_repayments_question">The loan and all its repayments will be deleted.</string>
+    <string name="debt_delete_with_repayments_question">The debt and all its repayments will be deleted.</string>
     <string name="debt_calendar_input">Enter date</string>
     <string name="debt_calendar_show">Show calendar</string>
 </resources>

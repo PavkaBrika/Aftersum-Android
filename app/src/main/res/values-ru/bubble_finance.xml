@@ -2,13 +2,13 @@
     <string name="finance_add_expense">Добавить расход</string>
     <string name="finance_add_income">Добавить доход</string>
     <string name="finance_categories">Категории</string>
-    <string name="finance_category_shares">Доли</string>
-    <string name="finance_collapse_shares">Свернуть доли категорий</string>
+    <string name="finance_category_shares">Доли категорий</string>
+    <string name="finance_collapse_shares">Свернуть разбивку по категориям</string>
     <string name="finance_next_sector">Следующий сектор</string>
     <string name="finance_previous">Предыдущий период</string>
     <string name="finance_next">Следующий период</string>
     <string name="finance_current_period">К текущему периоду</string>
-    <string name="finance_period_total">Итог за период</string>
+    <string name="finance_period_total">Баланс за период</string>
     <string name="finance_empty_period">За этот период записей нет.</string>
     <string name="finance_new_expense">Новый расход</string>
     <string name="finance_new_income">Новый доход</string>
@@ -28,7 +28,7 @@
     <string name="finance_period_day">Дата</string>
     <string name="finance_period_month_day">Любая дата этого месяца</string>
     <string name="finance_period_year_day">Любая дата этого года</string>
-    <string name="finance_period_preview">Будет показано: %1$s</string>
+    <string name="finance_period_preview">Период: %1$s</string>
     <string name="finance_apply_period">Показать</string>
     <string name="finance_entry_date">Дата операции</string>
     <string name="finance_date_range">Диапазон дат</string>
