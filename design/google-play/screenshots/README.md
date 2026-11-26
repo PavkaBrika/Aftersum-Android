@@ -2,9 +2,9 @@
 
 ## Русский макет на согласование
 
-[Серия без заголовков](variants/art-direction-05/gallery.jpg) · [5 PNG](variants/art-direction-05/simpledebt-ru-no-headlines.zip) · [Разворот](variants/art-direction-05/spread.jpg) · [Пример с прежним текстом](variants/art-direction-05/headline-placement.jpg) · [Подписи на согласование](variants/art-direction-05/captions.md)
+[Серия без заголовков](variants/art-direction-06/gallery.jpg) · [Пять PNG](variants/art-direction-06/simpledebt-ru-review.zip) · [Восстановленный разворот](variants/art-direction-06/spread.jpg) · [Пример со старыми подписями](variants/art-direction-06/headline-placement.jpg) · [Новые варианты подписей](variants/art-direction-06/captions.md)
 
-На первых двух плитках один Pixel 8 в перспективе. Остальные три используют фронтальные экраны из предыдущей серии. Для пересборки запустите `python3 design/google-play/screenshots/variants/art-direction-05/render_review.py` с теми же Pillow и рамкой Pixel 8, что и для предыдущей версии.
+На развороте восстановлены обе плитки первой версии с рамкой Pixel 8. На фоне цели линия переходит во флаг, у возврата — в стрелку. Для пересборки запустите `python3 design/google-play/screenshots/variants/art-direction-06/render_revision.py` из корня репозитория.
 
 ## Русская серия с фронтальными телефонами
 
@@ -20,6 +20,7 @@
 |---|---|
 | Три порядка показа | [Сравнение](variants/simpledebt-play-variants.html) · [15 PNG](variants/simpledebt-play-ru.zip) |
 | Панорама и увеличенные детали | [Панорама](variants/art-direction-02/panorama-all.jpg) · [Детали](variants/art-direction-02/details-all.jpg) · [10 PNG](variants/art-direction-02/simpledebt-ru-new.zip) |
+| Один телефон на два кадра, Pixel 8 | [Предпросмотр](variants/art-direction-05/gallery.jpg) · [5 PNG](variants/art-direction-05/simpledebt-ru-no-headlines.zip) · [Первый набор подписей](variants/art-direction-05/captions.md) |
 | Фронтальный разворот | [Предпросмотр](variants/art-direction-03/gallery.jpg) · [5 PNG](variants/art-direction-03/simpledebt-ru-frontal.zip) |
 
 ## Первая русская и английская галереи
