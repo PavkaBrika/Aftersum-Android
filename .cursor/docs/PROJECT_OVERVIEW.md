@@ -88,7 +88,7 @@ com.breckneck.debtbook
 - Суммы `BigDecimal` (Room TEXT), календарные даты долгов ISO с сохранением старой строки. Миграции 5→16 централизованы, destructive fallback отсутствует.
 - Google Drive — резервное копирование/замена локальной базы, не автоматическая многопользовательская синхронизация.
 - Ресурсы языков: default, RU, en-US, DE, FR; региональные ресурсы валют не означают отдельные переводы интерфейса.
-- В исходном manifest удаляются location permissions SDK; используются READ_CONTACTS, VIBRATE и FileProvider. Итоговые разрешения проверяются в merged manifest.
+- В исходном manifest удаляются location permissions SDK. `READ_CONTACTS` ограничен API 36 и запрашивается для фото выбранного контакта, когда для чтения фото нужен отдельный доступ. Используются `VIBRATE` и FileProvider. Итоговые разрешения проверяются в merged manifest.
 
 ## Проверки и CI
 

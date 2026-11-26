@@ -325,7 +325,7 @@ AES шифрование через Android Keystore (minSdk 23). Alias: `"PIN"`
 Поддержка: `ru`, `en-US`, `de`, `fr`, `ru-BY`, `ru-KG`, `ru-KZ`, `ru-MD`, `ru-UA`
 
 ### Permissions (AndroidManifest)
-- `READ_CONTACTS` — доступ к контактам для подсказки имён
+- `READ_CONTACTS` (API 23–36) — по запросу для чтения фото выбранного контакта, если системный выбор предоставил доступ только к его строке
 - `VIBRATE` — вибрация при ошибке ввода PIN
 
 ### Другие XML-ресурсы
