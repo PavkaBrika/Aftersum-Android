@@ -1,8 +1,10 @@
 package com.breckneck.debtbook.auth
 
+import android.Manifest.permission.READ_CONTACTS
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -182,12 +184,18 @@ class AuthAccessTest {
             compose.openDebts()
             compose.awaitTag("addHumanButton").performClick()
             compose.awaitTag("debtSumEditText").performTextReplacement("42")
+            val needsPermission = needsContactPermission()
             compose.awaitTag("pickDebtContact").performClick()
+            if (needsPermission) {
+                compose.onNodeWithText(context.getString(R.string.debt_contact_photo_access_message)).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.debt_contact_name_only)).performClick()
+            }
             selectContactByName(contact, pickerTap)
             compose.awaitTag("humanNameEditText").assertTextContains(contact)
             compose.awaitTag("debtSumEditText").assertTextContains("42")
             compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
             assertTrue(AuthSession.isUnlocked)
+            if (needsPermission) assertTrue(needsContactPermission())
         }
     }
 
@@ -256,6 +264,7 @@ class AuthAccessTest {
         assumeTrue("Seed contacts and a gallery photo on a disposable emulator", !contact.isNullOrBlank() && !plain.isNullOrBlank())
         val name = requireNotNull(contact)
         val deny = args.getString("denyContactPhotoAccess") == "true"
+        assumeTrue("Start with contact permission unset to test refusal", !deny || needsContactPermission())
         val dao = AppDataBase(context).appDao()
         fun person() = dao.getAllHuman().firstOrNull { it.name == name }
         val choose = context.getString(R.string.debt_choose_photo)
@@ -271,16 +280,17 @@ class AuthAccessTest {
                 compose.awaitTag("addHumanButton").performClick()
                 compose.awaitTag("debtSumEditText").performTextReplacement("42")
                 fun pick(displayName: String) {
+                    val needsPermission = needsContactPermission()
                     compose.awaitTag("pickDebtContact").performScrollTo().performClick()
+                    if (needsPermission) {
+                        compose.onNodeWithText(context.getString(R.string.debt_contact_photo_access_message)).assertIsDisplayed()
+                        compose.onNodeWithText(context.getString(R.string.continue_b)).performClick()
+                        tapSystemNode(if (deny) "Deny" else "Allow")
+                    }
                     val coordinates = args.getString(if (displayName == name) "debtContactPhotoTap" else "debtContactTap")
                     selectContactByName(displayName, coordinates)
                 }
                 pick(name)
-                if (Build.VERSION.SDK_INT < 37 && context.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) !=
-                    android.content.pm.PackageManager.PERMISSION_GRANTED
-                ) {
-                    tapSystemNode(if (deny) "Deny" else "Allow")
-                }
                 compose.awaitTag("humanNameEditText").assertTextContains(name)
                 compose.awaitTag("debtSumEditText").assertTextContains("42")
                 compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
@@ -338,6 +348,9 @@ class AuthAccessTest {
             }
         }
     }
+
+    private fun needsContactPermission(): Boolean = Build.VERSION.SDK_INT < 37 &&
+        context.checkSelfPermission(READ_CONTACTS) != PERMISSION_GRANTED
 
     private fun selectContactByName(name: String, coordinates: String?) {
         val systemPicker = "com.android.contactspicker"

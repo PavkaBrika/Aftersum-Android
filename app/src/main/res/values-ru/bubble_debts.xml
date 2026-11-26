@@ -43,6 +43,9 @@
     <string name="debt_change_person">Изменить выбор человека</string>
     <string name="debt_choose_matching_person">Выберите нужного человека из совпадений.</string>
     <string name="debt_contacts_short">Контакты</string>
+    <string name="debt_contact_photo_access_title">Добавить фото из контактов?</string>
+    <string name="debt_contact_photo_access_message">Доступ к контактам нужен, чтобы подставить фото выбранного человека.</string>
+    <string name="debt_contact_name_only">Только имя</string>
     <string name="debt_existing_people">Добавить долг к существующему человеку</string>
     <string name="debt_choose_photo">Выбрать фото</string>
     <string name="debt_replace_photo">Заменить фото</string>

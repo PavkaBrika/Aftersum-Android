@@ -18,15 +18,22 @@ import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.DebtSystemPicker
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.encodePersonPhoto
+import kotlinx.coroutines.launch
 
 // Public contact picker constants from API 37. This app compiles against API 36.
 private const val PICK_CONTACTS = "android.provider.action.PICK_CONTACTS"
@@ -43,15 +50,7 @@ internal fun rememberDebtContactPicker(
     val host = LocalActivity.current as? MainActivity ?: return {}
     val context = host.applicationContext
     val picker = DebtSystemPicker.CONTACT
-    var pendingName by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val requestPhotoAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val name = pendingName
-        val uri = pendingPhoto
-        pendingName = null
-        pendingPhoto = null
-        if (granted && name != null && uri != null) onPhoto(name) { encodePersonPhoto(context, uri) }
-    }
+    var showExplanation by rememberSaveable { mutableStateOf(false) }
 
     fun showPickerError() = Toast.makeText(host, R.string.no_permission, Toast.LENGTH_SHORT).show()
 
@@ -79,19 +78,15 @@ internal fun rememberDebtContactPicker(
             when {
                 contact.photo != null -> onPhoto(contact.name) { encodePersonPhoto(context, contact.photo) }
                 thumbnail == null -> Unit
-                host.checkSelfPermission(READ_CONTACTS) == PERMISSION_GRANTED || host.checkUriPermission(
-                    thumbnail, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                ) == PERMISSION_GRANTED -> onPhoto(contact.name) { encodePersonPhoto(context, thumbnail) }
-                Build.VERSION.SDK_INT < SYSTEM_CONTACT_PICKER_API -> {
-                    pendingName = contact.name
-                    pendingPhoto = thumbnail
-                    requestPhotoAccess.launch(READ_CONTACTS)
-                }
+                host.checkSelfPermission(READ_CONTACTS) == PERMISSION_GRANTED ||
+                    Build.VERSION.SDK_INT >= SYSTEM_CONTACT_PICKER_API && host.checkUriPermission(
+                        thumbnail, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    ) == PERMISSION_GRANTED -> onPhoto(contact.name) { encodePersonPhoto(context, thumbnail) }
             }
         }
     }
 
-    return {
+    fun openPicker() {
         try {
             val systemPicker = Intent(PICK_CONTACTS).putExtra(USE_SYSTEM_PICKER, true)
                 .putStringArrayListExtra(REQUESTED_FIELDS, arrayListOf(StructuredName.CONTENT_ITEM_TYPE, Photo.CONTENT_ITEM_TYPE))
@@ -105,6 +100,45 @@ internal fun rememberDebtContactPicker(
         } catch (_: SecurityException) {
             host.completeDebtPicker(picker, false)
             showPickerError()
+        }
+    }
+
+    val scope = rememberCoroutineScope()
+    val requestPhotoAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        scope.launch {
+            host.awaitResumeAfterPinCheck()
+            if (host.canAccessApp()) openPicker()
+        }
+    }
+    if (showExplanation) {
+        val colors = bubbleColors()
+        AlertDialog(
+            onDismissRequest = { showExplanation = false },
+            containerColor = colors.paper,
+            titleContentColor = colors.ink,
+            textContentColor = colors.ink,
+            title = { Text(stringResource(R.string.debt_contact_photo_access_title)) },
+            text = { Text(stringResource(R.string.debt_contact_photo_access_message)) },
+            confirmButton = {
+                TextButton({
+                    showExplanation = false
+                    requestPhotoAccess.launch(READ_CONTACTS)
+                }) { Text(stringResource(R.string.continue_b), color = colors.action) }
+            },
+            dismissButton = {
+                TextButton({
+                    showExplanation = false
+                    openPicker()
+                }) { Text(stringResource(R.string.debt_contact_name_only), color = colors.action) }
+            },
+        )
+    }
+
+    return {
+        if (Build.VERSION.SDK_INT < SYSTEM_CONTACT_PICKER_API && host.checkSelfPermission(READ_CONTACTS) != PERMISSION_GRANTED) {
+            showExplanation = true
+        } else {
+            openPicker()
         }
     }
 }

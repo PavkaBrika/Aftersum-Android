@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +56,7 @@ internal fun CreateDebtPersonFields(
 ) {
     val colors = bubbleColors()
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current.applicationContext
     val people by vm.availablePeople.observeAsState(emptyList())
     val selectedId by vm.selectedPersonId.observeAsState()
@@ -129,7 +131,11 @@ internal fun CreateDebtPersonFields(
                     { true }, { vm.selectPerson(null) }, Modifier.testTag("humanNameEditText").bringIntoViewRequester(nameRequester),
                     trailing = {
                         TextButton(
-                            onClick = { focus.clearFocus(); chooseContact() },
+                            onClick = {
+                                focus.clearFocus()
+                                keyboard?.hide()
+                                chooseContact()
+                            },
                             enabled = !saving && !loadingPhoto,
                             modifier = Modifier.testTag("pickDebtContact"),
                             contentPadding = PaddingValues(horizontal = 6.dp),
