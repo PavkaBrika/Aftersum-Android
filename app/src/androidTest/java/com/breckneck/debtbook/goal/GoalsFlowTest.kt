@@ -253,7 +253,7 @@ class GoalsFlowTest {
             scrollToGoalContent(R.string.goal_top_up).performClick()
             textField(R.string.sum).performTextReplacement("1000")
             compose.onNodeWithTag("goal_adjustment_confirm").performClick()
-            scrollToGoalContent(R.string.goal_deposit).assertIsDisplayed()
+            awaitGoalContent(R.string.goal_deposit)
             assertBalance(name, "1000", 1)
             ordinaryBack("Goals")
         }
@@ -699,18 +699,21 @@ class GoalsFlowTest {
     }
     private fun awaitText(id: Int) = awaitGoal(context.getString(id))
     private fun awaitHistory() {
+        awaitGoalContent(R.string.goal_withdrawal)
+        for (amount in listOf("2500", "1000")) {
+            scrollToGoalContent(amount.toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
+        }
+    }
+    private fun awaitGoalContent(id: Int) {
         // A narrow viewport may only compose the heading. Scroll to the actual
         // movement while waiting for the asynchronous history refresh.
         compose.waitUntil(8000) {
             try {
-                scrollToGoalContent(R.string.goal_withdrawal).assertIsDisplayed()
+                scrollToGoalContent(id).assertIsDisplayed()
                 true
             } catch (_: AssertionError) {
                 false
             }
-        }
-        for (amount in listOf("2500", "1000")) {
-            scrollToGoalContent(amount.toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         }
     }
     private fun scrollToGoalContent(id: Int): SemanticsNodeInteraction =

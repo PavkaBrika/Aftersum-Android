@@ -7,8 +7,10 @@ import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -20,7 +22,6 @@ import database.AppDataBase
 import entity.GoalData
 import entity.GoalDepositData
 import java.io.File
-import java.text.NumberFormat
 import java.util.Date
 import org.junit.After
 import org.junit.Assert.*
@@ -99,8 +100,8 @@ class CompletedGoalJourneyTest {
         backTo("Goals")
         text(R.string.goal_top_up).performScrollTo()
         topUp("1500")
-        val amount = NumberFormat.getNumberInstance().format(18_000)
-        val caption = str(R.string.goal_balance, "$amount\u00a0₽")
+        val amount = 18_000.toBigDecimal().formatGoalMoney("RUB")
+        val caption = str(R.string.goal_balance, amount)
         waitText(caption)
         capture("list")
         text(R.string.goal_top_up).assertDoesNotExist()
@@ -144,8 +145,8 @@ class CompletedGoalJourneyTest {
         openGoals(name)
         compose.onNodeWithContentDescription(str(R.string.goal_s_photo)).assertDoesNotExist()
         topUp("35.25")
-        val number = NumberFormat.getNumberInstance().format("125.25".toBigDecimal())
-        waitText(str(R.string.goal_balance, "$number\u00a0€"))
+        val amount = "125.25".toBigDecimal().formatGoalMoney("EUR")
+        waitText(str(R.string.goal_balance, amount))
         assertTrue(dao.getGoal(id)!!.savedSum.compareTo("125.25".toBigDecimal()) == 0)
         trash(name).performClick()
         confirmSheet(name)
@@ -271,7 +272,10 @@ class CompletedGoalJourneyTest {
         val movement = compose.onAllNodesWithText(oldLabel)
         val initialTop = movement.fetchSemanticsNodes().single().positionInWindow.y
         text(R.string.goal_top_up).performClick()
-        compose.onNode(hasSetTextAction()).performTextReplacement("30")
+        // Keep the history visible while measuring placement. The keyboard has separate coverage.
+        compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) {
+            it(AnnotatedString("30"))
+        }
         val title = compose.onAllNodesWithText(str(R.string.goal_add_money))
         val initialSheetTop = title.fetchSemanticsNodes().single().positionInWindow.y
 
@@ -339,7 +343,7 @@ class CompletedGoalJourneyTest {
     private fun topUp(amount: String) {
         text(R.string.goal_top_up).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement(amount)
-        compose.onNodeWithTag("goal_adjustment_confirm").performClick()
+        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo().assertIsDisplayed().performClick()
     }
 
     private fun trash(name: String) = compose.onNodeWithContentDescription(str(R.string.goal_delete_named, name))
