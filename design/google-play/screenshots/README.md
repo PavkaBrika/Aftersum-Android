@@ -2,6 +2,17 @@
 
 ## Готовые серии для Google Play
 
+| Язык | Все пять кадров | PNG 1080 × 1920 | Исходные экраны |
+|---|---|---|---|
+| Русский · RUB | [Посмотреть](variants/develop-e2a9a3e1/ru-RU/gallery.jpg) | [Скачать ZIP](variants/develop-e2a9a3e1/ru-RU/simpledebt-ru.zip) | [ru-RU](variants/develop-e2a9a3e1/ru-RU/raw) |
+| English (US) · USD | [Full gallery](variants/develop-e2a9a3e1/en-US/gallery.jpg) | [Download ZIP](variants/develop-e2a9a3e1/en-US/simpledebt-en-US.zip) | [en-US](variants/develop-e2a9a3e1/en-US/raw) |
+
+Серии для **4.6.6 (45)** используют интерфейс локального `develop_main` на ревизии `e2a9a3e1`. Кадры показывают месячные расходы, запись покупки, накопления на поездку, частичное погашение долга и годовой баланс. На третьем кадре видна кнопка пополнения внутри обновлённой карточки цели.
+
+Для пересборки обеих серий из сохранённых захватов запустите `python3 design/google-play/screenshots/variants/develop-e2a9a3e1/export_galleries.py` из корня репозитория. Нужны Pillow и рамка `skins/pixel_8` из Android SDK.
+
+## Предыдущие серии для 4.6.5 (44)
+
 | Язык | Предпросмотр | Пять PNG 1080 × 1920 | Исходные захваты Pixel 8 |
 |---|---|---|---|
 | Русский | [Вся серия](variants/art-direction-06/titled/gallery.jpg) | [Скачать](variants/art-direction-06/titled/simpledebt-ru.zip) | [ru-RU, RUB](variants/art-direction-04/raw) |

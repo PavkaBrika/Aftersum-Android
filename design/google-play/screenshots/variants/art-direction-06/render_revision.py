@@ -73,11 +73,11 @@ def scene_with_line(name, colors, center, geometry, detail, path, color, opacity
 
 
 def posters(captures=pixel.RAW, *, expenses=(9250, 3700, 1850),
-            year_totals=(191_000, 43_750)):
+            year_totals=(191_000, 43_750), goal_box=(44,348,1037,687), goal_width=820):
     scenes = opening_pair(captures, expenses)
     scenes.append(scene_with_line(
         captures/'03-goal.png', ('#163D31','#315F46','#14392F','#78A563'), (.78,.48),
-        (187,420,703), ((44,348,1037,687),820,130,57,0),
+        (187,420,703), (goal_box, goal_width, (1080 - goal_width) // 2, 57, 0),
         goal_line, '#BFE2A1', .38))
     scenes.append(scene_with_line(
         captures/'04-debt.png', ('#412C2A','#71453D','#422D2C','#B76955'), (.26,.61),
