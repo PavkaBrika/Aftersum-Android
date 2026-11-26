@@ -218,6 +218,5 @@
     <string name="goal_empty_list">Aucun objectif pour le moment. Créez votre premier objectif d’épargne.</string>
     <string name="goal_invalid_saved_amount">Saisissez un montant inférieur au montant cible.</string>
     <string name="goal_top_up">Verser</string>
-    <string name="goal_edit_action">Modifier</string>
     <string name="goal_date_future">Choisissez une date à partir de demain.</string>
 </resources>

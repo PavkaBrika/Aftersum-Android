@@ -1,20 +1,17 @@
 package com.breckneck.debtbook.goal.main.screen
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,7 +49,7 @@ import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
-import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
+import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.model.GoalUi
@@ -69,7 +65,6 @@ internal fun GoalItem(
     goal: GoalUi,
     onOpen: () -> Unit,
     onAdd: () -> Unit,
-    onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -84,49 +79,26 @@ internal fun GoalItem(
         transitionSpec = { tween(160, FullProgressHoldMillis + CollapseMillis) }, label = "Completion check",
     ) { if (it) 1f else 0f }
 
-    Column(modifier) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
-            color = lerp(colors.mint, colors.paper, fold),
-            contentColor = colors.onMint,
-            border = if (fold == 0f) null else BorderStroke(1.dp, colors.border.copy(alpha = colors.border.alpha * fold)),
-        ) {
-            completion.AnimatedContent(
-                contentAlignment = Alignment.TopStart,
-                transitionSpec = {
-                    (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
-                        fadeOut(tween(140, FullProgressHoldMillis))).using(
-                        SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
-                    )
-                },
-            ) { compact ->
-                if (compact) {
-                    CompletedGoalRow(goal, check, onOpen, onDelete)
-                } else {
-                    GoalBalanceContent(goal, progress, onOpen)
-                }
-            }
-        }
-        completion.AnimatedVisibility(
-            visible = { !it },
-            exit = fadeOut(tween(140, FullProgressHoldMillis)) + shrinkVertically(
-                animationSpec = tween(CollapseMillis, FullProgressHoldMillis), shrinkTowards = Alignment.Top,
-            ),
-        ) {
-            FlowRow(
-                modifier = Modifier.padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                BubbleOutlinedButton(onClick = onAdd, enabled = !goal.isReached) {
-                    Icon(Icons.Outlined.Add, null, Modifier.padding(end = 5.dp).size(18.dp))
-                    Text(stringResource(R.string.goal_top_up))
-                }
-                BubbleOutlinedButton(onClick = onEdit, enabled = !goal.isReached) {
-                    Icon(Icons.Outlined.Edit, null, Modifier.padding(end = 5.dp).size(18.dp))
-                    Text(stringResource(R.string.goal_edit_action))
-                }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
+        color = lerp(colors.mint, colors.paper, fold),
+        contentColor = colors.onMint,
+        border = if (fold == 0f) null else BorderStroke(1.dp, colors.border.copy(alpha = colors.border.alpha * fold)),
+    ) {
+        completion.AnimatedContent(
+            contentAlignment = Alignment.TopStart,
+            transitionSpec = {
+                (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
+                    fadeOut(tween(140, FullProgressHoldMillis))).using(
+                    SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
+                )
+            },
+        ) { compact ->
+            if (compact) {
+                CompletedGoalRow(goal, check, onOpen, onDelete)
+            } else {
+                GoalBalanceContent(goal, progress, onOpen, onTopUp = onAdd)
             }
         }
     }
@@ -161,15 +133,42 @@ private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Un
 }
 
 @Composable
-internal fun GoalBalanceCard(goal: GoalUi, modifier: Modifier = Modifier) {
+internal fun GoalBalanceCard(goal: GoalUi, onTopUp: () -> Unit, modifier: Modifier = Modifier) {
     val colors = bubbleColors()
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = colors.mint, contentColor = colors.onMint) {
-        GoalBalanceContent(goal, rememberAnimatedProgress(goal.progress), onOpen = null)
+        GoalBalanceContent(
+            goal,
+            rememberAnimatedProgress(goal.progress),
+            onOpen = null,
+            onTopUp = onTopUp.takeUnless { goal.isReached },
+        )
     }
 }
 
 @Composable
-private fun GoalBalanceContent(goal: GoalUi, progress: State<Float>, onOpen: (() -> Unit)?) {
+private fun GoalBalanceContent(
+    goal: GoalUi,
+    progress: State<Float>,
+    onOpen: (() -> Unit)?,
+    onTopUp: (() -> Unit)?,
+) {
+    Column {
+        GoalBalanceSummary(goal, progress, onOpen)
+        if (onTopUp != null) {
+            BubbleButton(
+                onClick = onTopUp,
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+                enabled = !goal.isReached,
+            ) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                Text(stringResource(R.string.goal_top_up), Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (() -> Unit)?) {
     val colors = bubbleColors()
     val cardModifier = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)
     val status = when {

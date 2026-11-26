@@ -37,7 +37,7 @@ class GoalProgressTest {
         val visit = mutableIntStateOf(0)
         compose.setContent {
             key(visit.intValue) {
-                GoalItem(card.value, {}, {}, {}, {}, Modifier.testTag("goal"))
+                GoalItem(card.value, {}, {}, {}, Modifier.testTag("goal"))
             }
         }
         val bar = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
@@ -85,7 +85,7 @@ class GoalProgressTest {
             currency = "EUR", photoPath = null, creationDate = Date(), goalDate = null,
         )
         val card = mutableStateOf(goal.toUi())
-        compose.setContent { GoalBalanceCard(card.value) }
+        compose.setContent { GoalBalanceCard(card.value, onTopUp = {}) }
         val bar = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
         val formatter = NumberFormat.getPercentInstance()
         fun fill() = bar.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current

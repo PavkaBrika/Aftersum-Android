@@ -22,7 +22,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -138,6 +140,12 @@ class GoalsFlowTest {
         assertEquals(goal.creationDate, openingDeposit.date)
         assertEquals(0, goal.savedSum.compareTo(openingDeposit.sum))
         compose.waitUntil(10000) { !keyboardVisible() }
+        val goalCard = hasTestTag("goal-card-${goal.id}")
+        val topUp = hasText(context.getString(R.string.goal_top_up)) and hasClickAction()
+        compose.onNode(topUp and hasAnyAncestor(goalCard)).assertIsDisplayed()
+        compose.onAllNodes(hasClickAction() and hasAnyAncestor(goalCard)).assertCountEquals(2)
+        node(R.string.goal_edit).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.goal_actions)).assertDoesNotExist()
         capture("active")
         openGoal(initialName)
         for (label in listOf(R.string.goal_top_up, R.string.goal_withdraw)) {
@@ -146,11 +154,12 @@ class GoalsFlowTest {
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertEquals(context.getString(label), 1, layouts.single().lineCount)
         }
+        capture("active-details")
         scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
         scrollToGoalContent("1000".toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         ordinaryBack("Goals")
 
-        click(R.string.goal_top_up)
+        compose.onNode(topUp).performTouchInput { click(center) }
         node(R.string.goal_add_money).assertIsDisplayed()
         capture("deposit-sheet")
         textField(R.string.sum).performTextReplacement("99")
@@ -184,16 +193,6 @@ class GoalsFlowTest {
         assertDisplayedAmount("16800")
         capture("details")
 
-        ordinaryBack("Goals")
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
-        click(R.string.goal_edit_action)
-        compose.awaitRoute("GoalForm")
-        textField(R.string.name).performTextReplacement(editedName)
-        click(R.string.goal_save)
-        compose.awaitRoute("Goals")
-        openGoal(editedName)
-        awaitHistory()
-        assertBalance(editedName, "3200", 3)
         chooseGoalAction(R.string.goal_edit)
         compose.awaitRoute("GoalForm")
         textField(R.string.name).performTextReplacement(finalName)
@@ -201,6 +200,9 @@ class GoalsFlowTest {
         compose.awaitRoute("GoalDetails")
         compose.onNodeWithText(finalName).assertIsDisplayed()
         awaitHistory()
+        assertBalance(finalName, "3200", 3)
+        ordinaryBack("Goals")
+        openGoal(finalName)
 
         // Scroll back to the balance actions before completing the goal.
         scrollToGoalContent(R.string.goal_top_up).performClick()
@@ -291,8 +293,8 @@ class GoalsFlowTest {
         capture("list-under-bars")
         list.performScrollToIndex(scrollGoals.size + 1)
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, screenHeight.toFloat()) }
-        val lastEdit = compose.onAllNodesWithText(context.getString(R.string.goal_edit_action)).fetchSemanticsNodes().last()
-        assertTrue("Last edit action must clear the fixed button", lastEdit.boundsInRoot.bottom <= createButton.top)
+        val lastTopUp = compose.onAllNodesWithText(context.getString(R.string.goal_top_up)).fetchSemanticsNodes().last()
+        assertTrue("Last top-up button must clear the fixed button", lastTopUp.boundsInRoot.bottom <= createButton.top)
         capture("list-end")
     }
 
@@ -494,12 +496,11 @@ class GoalsFlowTest {
         capture("form-keyboard")
         click(R.string.goal_save)
         compose.awaitRoute("Goals")
-        awaitGoal(initialName)
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
-        click(R.string.goal_edit_action)
+        openGoal(initialName)
+        chooseGoalAction(R.string.goal_edit)
         compose.awaitRoute("GoalForm")
         verifyForm(R.string.goal_edit)
-        ordinaryBack("Goals")
+        ordinaryBack("GoalDetails")
     }
 
     @Test fun keyboardKeepsEveryCharacterWhenMovingBetweenGoalFields() {
@@ -598,13 +599,6 @@ class GoalsFlowTest {
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
         click(R.string.goal_save)
-        compose.awaitRoute("Goals")
-        awaitGoal(initialName)
-
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
-        click(R.string.goal_edit_action)
-        compose.awaitRoute("GoalForm")
-        swipeBack(current = "GoalForm", previous = "Goals", label = "edit-from-list")
         compose.awaitRoute("Goals")
         openGoal(initialName)
         chooseGoalAction(R.string.goal_edit)
