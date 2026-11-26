@@ -2,10 +2,10 @@
     <string name="settings_data_security">Données et sécurité</string>
     <string name="pin_on">PIN activé</string>
     <string name="pin_off">PIN désactivé</string>
-    <string name="enable_pin">Définir le PIN</string>
-    <string name="disable_pin">Désactiver le PIN</string>
-    <string name="backup_local_title">Sauvegarde locale</string>
-    <string name="settings_rating">Noter %1$d sur 5</string>
+    <string name="enable_pin">Définir un code PIN</string>
+    <string name="disable_pin">Désactiver le code PIN</string>
+    <string name="backup_local_title">Fichier de sauvegarde</string>
+    <string name="settings_rating">Donner %1$d sur 5</string>
     <string name="settings_no_handler">Aucune application disponible pour cette action.</string>
     <string name="backup_formats">Drive / Fichier</string>
 </resources>

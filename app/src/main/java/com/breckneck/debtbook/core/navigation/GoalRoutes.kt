@@ -51,7 +51,6 @@ internal fun NavGraphBuilder.goalDestinations(
             vm, insets(),
             onAdd = { openGoal(GoalForm(), main) },
             onOpen = { openGoal(GoalDetails(it), main) },
-            onEdit = { openGoal(GoalForm(it), main) },
         )
     }
 

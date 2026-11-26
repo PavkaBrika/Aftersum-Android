@@ -18,6 +18,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.annotation.VisibleForTesting
+import androidx.compose.runtime.key
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -27,13 +28,16 @@ import androidx.navigation.NavHostController
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.wasUpdated
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.DebtSystemPicker
 import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
+import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
+import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
@@ -50,6 +54,7 @@ import com.yandex.mobile.ads.interstitial.InterstitialAdLoader
 import dagger.hilt.android.AndroidEntryPoint
 import database.AppDataBase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,6 +88,7 @@ class MainActivity : AppCompatActivity() {
         private set
     private var openingReminder = false
     private var handledReminder: String? = null
+    private var resumeChecksCompleted = CompletableDeferred<Unit>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,10 +107,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         val preferences = getPreferences(MODE_PRIVATE)
-        val launchTab = if (savedInstanceState == null && intent.action == ACTION_OPEN_FROM_LAUNCHER) {
-            val lastTab = preferences.getString(LAST_TAB, null)
-            MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
-        } else null
+        val restoreNavigation = savedInstanceState?.getBoolean(FINANCES_ROOT_STATE) == true
+        val fromLauncher = intent.action == ACTION_OPEN_FROM_LAUNCHER ||
+            (savedInstanceState != null && intent.action == null)
 
         vm.debtQuantity.observe(this) { vm.showAppRating(fromSettings = false) }
         vm.getAppTheme()
@@ -125,8 +130,33 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) { openReminderWhenUnlocked() }
         }
-        setContent {
-            DebtBookHost(this, vm, launchTab, preferences)
+        lifecycleScope.launch {
+            val launchTab = if (!restoreNavigation && fromLauncher) {
+                val lastTab = preferences.getString(LAST_TAB, null)
+                when {
+                    lastTab != null -> MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
+                        ?: MainTab.FINANCES
+                    wasUpdated() -> hasExistingDebtBook()?.let { hasPeople ->
+                        if (hasPeople) MainTab.DEBTS else MainTab.FINANCES
+                    }
+                    else -> MainTab.FINANCES
+                }
+            } else null
+            setContent {
+                // A saved controller from the previous graph can still have Debts as its root.
+                key(Finances) { DebtBookHost(this@MainActivity, vm, launchTab, preferences) }
+            }
+        }
+    }
+
+    private suspend fun hasExistingDebtBook(): Boolean? = withContext(Dispatchers.IO) {
+        try {
+            AppDataBase(this@MainActivity).appDao().hasDebtPeople()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w("MainActivity", "Unable to read the existing debt book at launch", error)
+            null
         }
     }
 
@@ -151,9 +181,17 @@ class MainActivity : AppCompatActivity() {
     override fun onPostResume() {
         super.onPostResume()
         authGate.onPostResume()
+        resumeChecksCompleted.complete(Unit)
+    }
+
+    override fun onPause() {
+        resumeChecksCompleted = CompletableDeferred()
+        super.onPause()
     }
 
     internal fun canAccessApp() = authGate.canAccess()
+
+    internal suspend fun awaitResumeAfterPinCheck() = resumeChecksCompleted.await()
 
     internal fun prepareDebtPickerIntent(picker: DebtSystemPicker, intent: Intent): Intent {
         val handler = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
@@ -203,6 +241,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this@MainActivity, R.string.due_missing, Toast.LENGTH_SHORT).show()
                 } else {
                     nav.popBackStack<Debts>(inclusive = false)
+                    nav.selectTab(MainTab.DEBTS)
                     nav.navigate(DebtPerson(result.id, result.currency, result.name, openDebtId = id))
                 }
             } catch (cancelled: CancellationException) {
@@ -351,6 +390,7 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         authGate.onSaveInstanceState(outState)
         outState.putString(HANDLED_REMINDER, handledReminder)
+        outState.putBoolean(FINANCES_ROOT_STATE, navController != null)
     }
 
     internal fun onFilterButtonLongClick() {
@@ -388,6 +428,7 @@ class MainActivity : AppCompatActivity() {
         internal const val LAST_TAB = "last_tab"
         internal const val REMINDER_REQUEST = "reminderRequest"
         private const val HANDLED_REMINDER = "handledReminder"
+        private const val FINANCES_ROOT_STATE = "financesRootState"
         private val adPolicy = InterstitialPolicy(SystemClock.elapsedRealtime())
     }
 }

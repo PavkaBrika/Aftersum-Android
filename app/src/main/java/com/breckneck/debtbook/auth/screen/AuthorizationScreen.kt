@@ -103,7 +103,7 @@ internal fun AuthorizationScreen(
         onContact = {
             emailLauncher.launch(Intent(Intent.ACTION_SENDTO).apply {
                 data = "mailto:pavlikbrichkin@yandex.ru".toUri()
-                putExtra(Intent.EXTRA_SUBJECT, "${activity.getString(R.string.email_subject)} ${BuildConfig.VERSION_NAME}")
+                putExtra(Intent.EXTRA_SUBJECT, activity.getString(R.string.email_subject, BuildConfig.VERSION_NAME))
             })
         },
     )

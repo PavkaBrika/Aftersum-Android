@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,6 +43,7 @@ import com.breckneck.debtbook.debt.encodePersonPhoto
 import com.breckneck.debtbook.debt.rememberDebtPhotoPicker
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.HumanDomain
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun CreateDebtPersonFields(
@@ -51,29 +53,19 @@ internal fun CreateDebtPersonFields(
     selectedPerson: HumanDomain?,
     nameMissing: Boolean,
     nameRequester: BringIntoViewRequester,
-    onContactClick: () -> Unit,
 ) {
     val colors = bubbleColors()
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current.applicationContext
     val people by vm.availablePeople.observeAsState(emptyList())
     val selectedId by vm.selectedPersonId.observeAsState()
     val currency by vm.currency.observeAsState("")
     val saving by vm.isSaving.observeAsState(false)
     val loadingPhoto by vm.loadingPhoto.observeAsState(false)
-    val photo by vm.draftPhoto.observeAsState()
+    val draftPhoto by vm.draftPhoto.observeAsState()
     val photoError by vm.photoError.observeAsState(false)
     val needsChoice by vm.needsPersonChoice.observeAsState(false)
-    val pickedContact by vm.pickedContact.observeAsState()
-
-    LaunchedEffect(pickedContact) {
-        pickedContact?.let {
-            vm.selectPerson(null)
-            name.setTextAndPlaceCursorAtEnd(it)
-            vm.pickedContact.value = null
-            nameRequester.bringIntoView()
-        }
-    }
     LaunchedEffect(needsChoice) {
         if (needsChoice) nameRequester.bringIntoView()
     }
@@ -86,6 +78,7 @@ internal fun CreateDebtPersonFields(
     }
 
     val query = name.text.toString().trim()
+    val photo = draftPhoto.takeIf { vm.photoMatchesName(query) }
     val matches = remember(people, query, currency, selectedId) {
         if (selectedId != null || query.isBlank()) emptyList()
         else {
@@ -97,6 +90,15 @@ internal fun CreateDebtPersonFields(
         }
     }
     val canAddPhoto = selectedId == null && matches.none { it.currency == currency && it.name.trim().equals(query, ignoreCase = true) }
+    val scope = rememberCoroutineScope()
+    val chooseContact = rememberDebtContactPicker(
+        onContact = { contactName ->
+            vm.selectContact(contactName)
+            name.setTextAndPlaceCursorAtEnd(contactName)
+            scope.launch { nameRequester.bringIntoView() }
+        },
+        onPhoto = vm::setContactPhoto,
+    )
     val choosePhoto = rememberDebtPhotoPicker(onFailure = { vm.photoError.value = true }) { uri ->
         vm.setPhoto { encodePersonPhoto(context, uri) }
     }
@@ -129,8 +131,12 @@ internal fun CreateDebtPersonFields(
                     { true }, { vm.selectPerson(null) }, Modifier.testTag("humanNameEditText").bringIntoViewRequester(nameRequester),
                     trailing = {
                         TextButton(
-                            onClick = { focus.clearFocus(); onContactClick() },
-                            enabled = !saving,
+                            onClick = {
+                                focus.clearFocus()
+                                keyboard?.hide()
+                                chooseContact()
+                            },
+                            enabled = !saving && !loadingPhoto,
                             modifier = Modifier.testTag("pickDebtContact"),
                             contentPadding = PaddingValues(horizontal = 6.dp),
                         ) { Text(stringResource(R.string.debt_contacts_short), style = MaterialTheme.typography.labelMedium) }
@@ -181,7 +187,7 @@ internal fun CreateDebtPersonFields(
                             )
                         }
                         if (loadingPhoto) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        if (photoError) Text(
+                        if (photoError && vm.photoMatchesName(query)) Text(
                             stringResource(R.string.debt_photo_failed),
                             Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                                 .semantics { liveRegion = LiveRegionMode.Polite },

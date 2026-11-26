@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.breckneck.debtbook.core.navigation.DebtForm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.repository.DataTransaction
@@ -29,6 +30,9 @@ import kotlinx.coroutines.withContext
 
 internal data class SavedDebtOwner(val id: Int, val name: String, val currency: String)
 
+private const val CONTACT_PHOTO_NAME = "draftContactPhotoName"
+private const val DRAFT_PHOTO = "draftPersonPhoto"
+
 @HiltViewModel(assistedFactory = CreateDebtViewModel.Factory::class)
 class CreateDebtViewModel @AssistedInject internal constructor(
     private val getDefaultCurrency: GetDefaultCurrency,
@@ -42,6 +46,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
     private val transaction: DataTransaction,
     private val savedState: SavedStateHandle,
     private val people: HumanRepository,
+    private val debtUsageAnalytics: DebtUsageAnalytics,
     @Assisted private val route: DebtForm,
 ) : ViewModel() {
     @AssistedFactory
@@ -52,10 +57,9 @@ class CreateDebtViewModel @AssistedInject internal constructor(
 
     val isSaving = MutableLiveData(false)
     val saveError = MutableLiveData(false)
-    internal val draftPhoto = savedState.getLiveData<String?>("draftPersonPhoto", null)
+    internal val draftPhoto = savedState.getLiveData<String?>(DRAFT_PHOTO, null)
     internal val loadingPhoto = MutableLiveData(false)
     internal val photoError = MutableLiveData(false)
-    internal val pickedContact = MutableLiveData<String?>()
     internal val savedOwner = MutableLiveData<SavedDebtOwner>()
     internal val needsPersonChoice = MutableLiveData(false)
     private val _availablePeople = MutableLiveData<List<HumanDomain>>(emptyList())
@@ -91,13 +95,31 @@ class CreateDebtViewModel @AssistedInject internal constructor(
         needsPersonChoice.value = false
     }
 
-    internal fun setPhoto(readPhoto: suspend () -> String?) {
+    internal fun selectContact(name: String) {
+        selectPerson(null)
+        savedState[CONTACT_PHOTO_NAME] = name
+        savedState.set<String?>(DRAFT_PHOTO, null)
+        photoError.value = false
+    }
+
+    internal fun photoMatchesName(name: String): Boolean =
+        savedState.get<String>(CONTACT_PHOTO_NAME)?.trim()?.equals(name.trim(), ignoreCase = true) != false
+
+    internal fun setContactPhoto(name: String, readPhoto: suspend () -> String) {
+        if (savedState.get<String>(CONTACT_PHOTO_NAME) == name) loadPhoto(name, readPhoto)
+    }
+
+    internal fun setPhoto(readPhoto: suspend () -> String?) = loadPhoto(null, readPhoto)
+
+    private fun loadPhoto(contactName: String?, readPhoto: suspend () -> String?) {
         if (isSaving.value == true || loadingPhoto.value == true) return
         loadingPhoto.value = true
         photoError.value = false
         viewModelScope.launch {
             try {
-                savedState["draftPersonPhoto"] = readPhoto()
+                val photo = readPhoto()
+                savedState[CONTACT_PHOTO_NAME] = contactName
+                savedState[DRAFT_PHOTO] = photo
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -137,7 +159,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
                  date: String, info: String) {
         if (isSaving.value == true || loadingPhoto.value == true || savedOwner.value != null) return
         val draftCurrency = requireNotNull(currency.value)
-        val photo = draftPhoto.value
+        val photo = draftPhoto.value.takeIf { photoMatchesName(name) }
         val selectedDay = dueDay.value
         val reminderEnabled = remind.value == true
         val selectedMinute = minute.value.takeIf { reminderEnabled }
@@ -147,19 +169,28 @@ class CreateDebtViewModel @AssistedInject internal constructor(
         needsPersonChoice.value = false
         viewModelScope.launch {
             try {
-                val owner = withContext(Dispatchers.IO) { transaction.run {
-                    val owner = resolveOwner(humanId, name.trim(), draftCurrency, photo)
-                    val id = owner.id
-                    if (debtId > 0) {
-                        val previous = requireNotNull(getDebts.execute(id).firstOrNull { it.id == debtId })
-                        editDebt.execute(debtId, sum, id, info.ifBlank { null }, date, due)
-                        addSum.execute(id, sum - previous.sum)
-                    } else {
-                        setDebt.execute(sum, id, info.ifBlank { null }, date, selectedDay, selectedMinute)
-                        addSum.execute(id, sum)
+                val owner = withContext(Dispatchers.IO) {
+                    val (owner, reminderChanged) = transaction.run {
+                        val owner = resolveOwner(humanId, name.trim(), draftCurrency, photo)
+                        val id = owner.id
+                        val reminderChanged = if (debtId > 0) {
+                            val previous = requireNotNull(getDebts.execute(id).firstOrNull { it.id == debtId })
+                            editDebt.execute(debtId, sum, id, info.ifBlank { null }, date, due)
+                            addSum.execute(id, sum - previous.sum)
+                            due?.schedulesReminderComparedTo(previous) == true
+                        } else {
+                            setDebt.execute(sum, id, info.ifBlank { null }, date, selectedDay, selectedMinute)
+                            addSum.execute(id, sum)
+                            false
+                        }
+                        owner to reminderChanged
+                    }
+                    when {
+                        debtId <= 0 -> debtUsageAnalytics.debtCreated()
+                        reminderChanged -> debtUsageAnalytics.existingDebtActionSaved()
                     }
                     owner
-                } }
+                }
                 savedOwner.value = owner
             } catch (_: AmbiguousDebtOwner) {
                 needsPersonChoice.value = true

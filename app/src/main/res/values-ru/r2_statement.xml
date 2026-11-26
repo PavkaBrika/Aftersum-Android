@@ -6,18 +6,18 @@
     <string name="statement_i_owe">Мой долг — %1$s</string>
     <string name="statement_even">Баланс — %1$s</string>
     <string name="statement_all">Операции:</string>
-    <string name="statement_positive">Операции (мои займы):</string>
-    <string name="statement_negative">Операции (ваши займы):</string>
+    <string name="statement_positive">Операции (деньги, которые я одолжил):</string>
+    <string name="statement_negative">Операции (деньги, которые я занял):</string>
     <string name="statement_entry">Запись · %1$s</string>
-    <string name="statement_lent">Мой заём — %1$s</string>
-    <string name="statement_borrowed">Ваш заём — %1$s</string>
+    <string name="statement_lent">Я одолжил вам %1$s</string>
+    <string name="statement_borrowed">Вы одолжили мне %1$s</string>
     <string name="statement_cancelled">Отменённый возврат — %1$s</string>
     <string name="statement_repaid">Возвращено — %1$s</string>
     <string name="statement_remaining">Остаток — %1$s</string>
-    <string name="statement_positive_entries">Операции (мои займы и записи ≥ 0):</string>
-    <string name="statement_negative_entries">Операции (ваши займы и записи ≤ 0):</string>
+    <string name="statement_positive_entries">Операции (деньги, которые я одолжил, и записи с суммой ≥ 0):</string>
+    <string name="statement_negative_entries">Операции (деньги, которые я занял, и записи с суммой ≤ 0):</string>
     <string name="statement_include_settled">Включить погашенные долги</string>
-    <string name="statement_include_early_entries">Добавить ранние записи</string>
+    <string name="statement_include_early_entries">Включить прежние записи</string>
     <string name="statement_empty">Нет операций</string>
     <string name="statement_payment">Возврат — %1$s</string>
 </resources>

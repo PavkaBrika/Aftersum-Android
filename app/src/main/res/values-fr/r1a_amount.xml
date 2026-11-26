@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="invalid_decimal_amount">Saisissez un montant avec un point ou une virgule et la précision autorisée pour cette devise.</string></resources>
+<resources><string name="invalid_decimal_amount">Saisissez un montant avec un point ou une virgule comme séparateur décimal. Le nombre de décimales dépend de la devise.</string></resources>

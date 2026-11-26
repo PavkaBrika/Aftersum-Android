@@ -117,7 +117,7 @@
 
 <header>
     <h1>Privacy Policy</h1>
-    <p>Simple Debt Book &nbsp;·&nbsp; Last updated: November 24, 2026</p>
+    <p>Simple Debt Book &nbsp;·&nbsp; Last updated: November 26, 2026</p>
 </header>
 
 <div class="container">
@@ -148,10 +148,12 @@
 
         <p><span class="badge badge-blue">Optional</span> <strong>Contacts</strong></p>
         <p>
-            The App may request access to your device contacts (<code>READ_CONTACTS</code>)
-            to let you pick a contact name when creating a new debt record. We do not upload,
-            copy, or store your contacts anywhere. Contact data is used only in-memory at the
-            moment of selection.
+            When you pick a contact for a new debt, the App reads the selected name and, when
+            available, the contact photo. On Android 16 and earlier, if access has not been granted,
+            the App explains why it requests <code>READ_CONTACTS</code> before opening the picker.
+            You can decline and still use the selected name. If you save a new person's card, the
+            name and photo you kept are saved on your device and included in any backup you create. You can
+            replace or remove the photo by editing the person's card.
         </p>
 
         <p><span class="badge badge-blue">Optional</span> <strong>Biometric data</strong></p>
@@ -169,15 +171,22 @@
             <a href="https://yandex.com/legal/confidential/" target="_blank">yandex.com/legal/confidential</a>.
         </p>
 
-        <p><span class="badge badge-yellow">Third-party</span> <strong>Install and session analytics</strong></p>
+        <p><span class="badge badge-yellow">Third-party</span> <strong>Install, session, and usage analytics</strong></p>
         <p>
             The Google Play and RuStore versions use <strong>Yandex AppMetrica</strong> to count
             new installs and sessions and measure which app stores and advertising campaigns
-            bring users to the App. Yandex receives installation and session timestamps,
+            bring users to the App. Yandex receives installation, session, and event timestamps,
             the installer and campaign referral information when available, technical
             identifiers, IP address, and information such as the app version, device model,
-            and Android version. The App keeps debt records, names, amounts, and notes
-            outside analytics.
+            and Android version.
+        </p>
+        <p>
+            On a new installation, the App records when you first save a debt manually and when
+            you first save another debt, record a repayment, or set or change a reminder on a
+            later calendar day. We use these two events to measure whether people start tracking
+            debts and return to do so. The App sends each event by name only. Names, contacts,
+            amounts, notes, dates entered in debt records, and debt identifiers stay outside
+            analytics.
             <a href="https://yandex.com/legal/confidential/" target="_blank">Yandex Privacy Policy</a>.
         </p>
     </div>
@@ -227,7 +236,7 @@
         <ul>
             <li>We do <strong>not</strong> use crash reporting services.</li>
             <li>We do <strong>not</strong> sell or share your data with any third parties,
-                except as described under Advertising, Install and session analytics, and Ad Removal Purchases.</li>
+                except as described in the sections on advertising, analytics, and ad removal purchases.</li>
         </ul>
     </div>
 

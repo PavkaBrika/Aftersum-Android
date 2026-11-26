@@ -12,11 +12,15 @@
         tools:node="remove" />
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" android:maxSdkVersion="36" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
+        <intent>
+            <action android:name="android.provider.action.PICK_CONTACTS" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PICK" />
             <data android:mimeType="vnd.android.cursor.dir/contact" />
@@ -75,7 +79,11 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".debt.reminders.ReminderEntryActivity" android:exported="false" />
+        <activity
+            android:name=".debt.reminders.ReminderEntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
 
         <receiver android:name=".debt.reminders.DebtReminderReceiver" android:exported="false">
             <intent-filter>

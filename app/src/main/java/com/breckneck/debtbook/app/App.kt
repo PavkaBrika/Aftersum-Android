@@ -9,9 +9,12 @@ import dagger.hilt.android.HiltAndroidApp
 import io.appmetrica.analytics.AppMetrica
 import io.appmetrica.analytics.AppMetricaConfig
 import kotlinx.coroutines.CompletableDeferred
+import javax.inject.Inject
 
 @HiltAndroidApp
 class App: Application() {
+    @Inject lateinit var debtUsageAnalytics: DebtUsageAnalytics
+
     internal val debugAds by lazy { DebugAdsSettings(this) }
     private var adsInitialization: CompletableDeferred<Unit>? = null
 
@@ -20,14 +23,14 @@ class App: Application() {
 
         com.breckneck.debtbook.debt.reminders.DebtReminders.get(this).start()
 
-        if (!BuildConfig.DEBUG) activateAppMetrica()
+        YandexAds.setUserConsent(false)
+        YandexAds.setAppAdAnalyticsReporting(false)
+        if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) activateAppMetrica()
     }
 
     internal suspend fun awaitAdsInitialization() {
         val initialization = adsInitialization ?: CompletableDeferred<Unit>().also {
             adsInitialization = it
-            YandexAds.setUserConsent(false)
-            YandexAds.setAppAdAnalyticsReporting(false)
             YandexAds.initialize(this) {
                 Log.i("YandexAds", "Yandex initialized")
                 it.complete(Unit)
@@ -37,8 +40,10 @@ class App: Application() {
     }
 
     private fun activateAppMetrica() {
+        val updated = wasUpdated()
+        debtUsageAnalytics.initialize(updated)
         val config = AppMetricaConfig.newConfigBuilder(BuildConfig.APPMETRICA_API_KEY)
-            .handleFirstActivationAsUpdate(wasUpdated())
+            .handleFirstActivationAsUpdate(updated)
             .withSessionsAutoTrackingEnabled(true)
             .withLocationTracking(false)
             .withAdvIdentifiersTracking(false)

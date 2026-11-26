@@ -43,7 +43,6 @@ internal fun GoalsScreen(
     hostInsets: PaddingValues,
     onAdd: () -> Unit,
     onOpen: (Int) -> Unit,
-    onEdit: (Int) -> Unit,
 ) {
     val state by vm.collectAsState()
     val onAction = vm::onAction
@@ -87,10 +86,9 @@ internal fun GoalsScreen(
                 ListState.RECEIVED -> items(state.goalList, key = { it.goalId }) { goal ->
                     GoalItem(
                         goal,
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.animateItem().testTag("goal-card-${goal.goalId}"),
                         onOpen = { onOpen(goal.goalId) },
                         onAdd = { onAction(GoalsAction.ShowAddDepositPopup(goal.goalId)) },
-                        onEdit = { onEdit(goal.goalId) },
                         onDelete = { onAction(GoalsAction.ConfirmDelete(goal.goalId)) },
                     )
                 }

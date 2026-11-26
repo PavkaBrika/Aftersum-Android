@@ -1,5 +1,5 @@
 <resources>
-    <string name="pin_lock_delay_title">Блокировка после ухода из приложения</string>
+    <string name="pin_lock_delay_title">Блокировать после выхода из приложения</string>
     <string name="pin_lock_immediately">Сразу</string>
     <string name="pin_lock_30_seconds">Через 30 секунд</string>
     <string name="pin_lock_1_minute">Через 1 минуту</string>

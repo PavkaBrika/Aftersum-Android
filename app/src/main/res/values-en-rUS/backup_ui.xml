@@ -1,15 +1,15 @@
 <resources>
-    <string name="backup_undo_hint">Return to the records from before the last restore on this phone.</string>
+    <string name="backup_undo_hint">Restore the records that were on this phone before the last restore.</string>
     <string name="backup_confirm_restore">Replace records</string>
     <string name="backup_confirm_restore_title">Restore this backup?</string>
-    <string name="backup_drive_choose">Choose a Drive backup</string>
-    <string name="backup_drive_versions_hint">Choose the latest or previous backup. Each new save makes the current latest backup the previous one, replacing the older previous backup. Tap a card to see backup details.</string>
+    <string name="backup_drive_choose">Choose a Google Drive backup</string>
+    <string name="backup_drive_versions_hint">Choose the latest or previous backup. When you save a new backup, the latest one takes the place of the previous one. Tap a backup to see its date and contents.</string>
     <string name="backup_drive_latest">Latest backup</string>
     <string name="backup_drive_previous">Previous backup</string>
     <string name="backup_before_restore">Records before the last restore</string>
     <string name="backup_drive_empty">No backups in this account yet. Save a backup to Google Drive first.</string>
-    <string name="backup_copy_unreadable">This backup cannot be read. It cannot be used to restore records.</string>
-    <string name="backup_drive_save_confirm">Account: %1$s\n\nSave the records on this phone to Google Drive? The new backup will become the latest. If a latest backup already exists, it will become the previous backup and replace the older previous one.\n\nRecords on this phone will stay as they are.</string>
+    <string name="backup_copy_unreadable">This backup could not be read. Choose another backup to restore.</string>
+    <string name="backup_drive_save_confirm">Account: %1$s\n\nSave the records on this phone to Google Drive? The new backup will be the latest. If there’s already a backup, it will take the place of the previous one.\n\nThe records on this phone will stay as they are.</string>
     <string name="backup_file_saved">Backup file saved</string>
     <string name="backup_drive_saved">Backup saved to Google Drive</string>
     <string name="backup_records_restored">Records restored</string>

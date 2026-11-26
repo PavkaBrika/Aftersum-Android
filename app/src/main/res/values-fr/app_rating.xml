@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rating_review_title">Que pouvons-nous améliorer ?</string>
+    <string name="rating_review_title">Que pouvons-nous améliorer ?</string>
     <string name="rating_review_hint">Votre avis</string>
-    <string name="rating_email_subject">Avis sur SimpleDebt %1$s</string>
-    <string name="rating_score">Note : %1$d/5</string>
+    <string name="rating_email_subject">Avis sur Debt Book %1$s</string>
+    <string name="rating_score">Note : %1$d/5</string>
 </resources>

@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues, args: DebtForm, back: () -> Unit, feedback: () -> Unit,
-    onContactClick: () -> Unit, onCurrencyClick: (String) -> Unit, saved: (Int, String, String, Boolean) -> Unit) {
+    onCurrencyClick: (String) -> Unit, saved: (Int, String, String, Boolean) -> Unit) {
     val context = LocalContext.current
     val colors = bubbleColors()
     val focus = LocalFocusManager.current
@@ -177,7 +177,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 }
             }
             BubbleGroup {
-                CreateDebtPersonFields(vm, personId > 0, name, selectedPerson, showFieldErrors && nameMissing, nameRequester, onContactClick)
+                CreateDebtPersonFields(vm, personId > 0, name, selectedPerson, showFieldErrors && nameMissing, nameRequester)
                 HorizontalDivider(color = colors.border)
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), note, stringResource(R.string.debt_note_hint), !busy, null,
                     { true }, {}, Modifier.testTag("debtInfoEditText"))

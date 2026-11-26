@@ -2,8 +2,8 @@
     <string name="finance_add_expense">Ausgabe hinzufügen</string>
     <string name="finance_add_income">Einnahme hinzufügen</string>
     <string name="finance_categories">Kategorien</string>
-    <string name="finance_category_shares">Anteile</string>
-    <string name="finance_collapse_shares">Kategorieanteile einklappen</string>
+    <string name="finance_category_shares">Nach Kategorie</string>
+    <string name="finance_collapse_shares">Aufschlüsselung nach Kategorie einklappen</string>
     <string name="finance_next_sector">Nächstes Segment</string>
     <string name="finance_previous">Vorheriger Zeitraum</string>
     <string name="finance_next">Nächster Zeitraum</string>
@@ -22,12 +22,12 @@
     <string name="finance_add_entry">Buchung hinzufügen</string>
     <string name="finance_delete_entry">Buchung löschen</string>
     <string name="finance_delete_entry_message">Die Kategoriesumme wird neu berechnet.</string>
-    <string name="finance_share_of_total">%1$d%% der Summe</string>
-    <string name="finance_icon_set">Symbolgruppe</string>
+    <string name="finance_share_of_total">%1$d %% der Summe</string>
+    <string name="finance_icon_set">Symbolsammlung</string>
     <string name="finance_period">Zeitraum</string>
     <string name="finance_period_day">Datum</string>
-    <string name="finance_period_month_day">Ein Datum im Monat</string>
-    <string name="finance_period_year_day">Ein Datum im Jahr</string>
+    <string name="finance_period_month_day">Beliebiges Datum im gewünschten Monat</string>
+    <string name="finance_period_year_day">Beliebiges Datum im gewünschten Jahr</string>
     <string name="finance_period_preview">Ausgewählter Zeitraum: %1$s</string>
     <string name="finance_apply_period">Anzeigen</string>
     <string name="finance_entry_date">Buchungsdatum</string>

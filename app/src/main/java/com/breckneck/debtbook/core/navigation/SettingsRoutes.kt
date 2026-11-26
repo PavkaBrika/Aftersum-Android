@@ -186,7 +186,7 @@ internal fun NavGraphBuilder.settingsDestinations(
 private fun MainActivity.openSettingsLink(action: Int) {
     val intent = when (action) {
         R.string.write_email_to_developer -> Intent(Intent.ACTION_SENDTO, "mailto:pavlikbrichkin@yandex.ru".toUri())
-            .putExtra(Intent.EXTRA_SUBJECT, "${getString(R.string.email_subject)} ${BuildConfig.VERSION_NAME}")
+            .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject, BuildConfig.VERSION_NAME))
         R.string.support_us -> Intent(Intent.ACTION_VIEW, "https://pay.cloudtips.ru/p/5c867537".toUri())
         else -> Intent(Intent.ACTION_VIEW, getString(R.string.privacy_policy_url).toUri())
     }

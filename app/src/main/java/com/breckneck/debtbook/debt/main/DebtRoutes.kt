@@ -1,13 +1,5 @@
 package com.breckneck.debtbook.debt.main
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.ContentResolver
-import android.provider.ContactsContract
-import android.provider.ContactsContract.Contacts
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -15,8 +7,6 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
-import com.breckneck.debtbook.R
-import com.breckneck.debtbook.auth.DebtSystemPicker
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.navigation.CURRENCY_RESULT
@@ -71,10 +61,8 @@ internal fun NavGraphBuilder.debtDestinations(
         val route = entry.toRoute<DebtForm>()
         val vm = hiltViewModel<CreateDebtViewModel, CreateDebtViewModel.Factory>(entry) { it.create(route) }
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
-        val openContactPicker = rememberContactPicker(activity) { vm.pickedContact.value = it }
         CreateDebtScreen(
             vm, insets(), route, ::back, activity::startTickVibration,
-            onContactClick = openContactPicker,
             onCurrencyClick = { open(Currencies(it)) },
         ) { id, currency, name, positive ->
             if (!isCurrent) return@CreateDebtScreen
@@ -94,41 +82,6 @@ internal fun NavGraphBuilder.debtDestinations(
     destination<EditDebtPerson>(nav) {
         EditDebtPersonScreen(hiltViewModel(entry), insets(), ::back) {
             returnResult(DEBT_PERSON_RESULT, 0)
-        }
-    }
-}
-
-@Composable
-private fun rememberContactPicker(host: MainActivity, onContact: (String) -> Unit): () -> Unit {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri = result.data?.data?.takeIf {
-            result.resultCode == Activity.RESULT_OK && it.scheme == ContentResolver.SCHEME_CONTENT &&
-                it.authority == ContactsContract.AUTHORITY
-        }
-        val name = try {
-            uri?.let {
-                host.contentResolver.query(it, arrayOf(Contacts.DISPLAY_NAME), null, null, null)
-                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-            }
-        } catch (_: SecurityException) {
-            Toast.makeText(host, R.string.no_permission, Toast.LENGTH_SHORT).show()
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-        host.completeDebtPicker(DebtSystemPicker.CONTACT, !name.isNullOrBlank())
-        if (!name.isNullOrBlank()) onContact(name)
-    }
-    return {
-        try {
-            val intent = ActivityResultContracts.PickContact().createIntent(host, null)
-            launcher.launch(host.prepareDebtPickerIntent(DebtSystemPicker.CONTACT, intent))
-        } catch (_: ActivityNotFoundException) {
-            host.completeDebtPicker(DebtSystemPicker.CONTACT, false)
-            Toast.makeText(host, R.string.no_permission, Toast.LENGTH_SHORT).show()
-        } catch (_: SecurityException) {
-            host.completeDebtPicker(DebtSystemPicker.CONTACT, false)
-            Toast.makeText(host, R.string.no_permission, Toast.LENGTH_SHORT).show()
         }
     }
 }
