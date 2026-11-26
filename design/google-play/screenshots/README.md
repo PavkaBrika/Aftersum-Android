@@ -1,6 +1,12 @@
 # Галереи SimpleDebt для Google Play
 
-## Текущая русская серия
+## Русский макет на согласование
+
+[Серия без заголовков](variants/art-direction-05/gallery.jpg) · [5 PNG](variants/art-direction-05/simpledebt-ru-no-headlines.zip) · [Разворот](variants/art-direction-05/spread.jpg) · [Пример с прежним текстом](variants/art-direction-05/headline-placement.jpg) · [Подписи на согласование](variants/art-direction-05/captions.md)
+
+На первых двух плитках один Pixel 8 в перспективе. Остальные три используют фронтальные экраны из предыдущей серии. Для пересборки запустите `python3 design/google-play/screenshots/variants/art-direction-05/render_review.py` с теми же Pillow и рамкой Pixel 8, что и для предыдущей версии.
+
+## Русская серия с фронтальными телефонами
 
 [Пять PNG для Google Play](variants/art-direction-04/simpledebt-ru-pixel8.zip) · [Вся серия](variants/art-direction-04/gallery.jpg) · [Широкий разворот](variants/art-direction-04/spread.jpg) · [Исходные захваты](variants/art-direction-04/raw)
 
