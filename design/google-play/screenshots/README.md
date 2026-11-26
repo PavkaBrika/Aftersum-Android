@@ -1,6 +1,12 @@
 # Галереи SimpleDebt для Google Play
 
-## Русский макет на согласование
+## Готовая русская серия
+
+[Все пять кадров](variants/art-direction-06/titled/gallery.jpg) · [Скачать PNG 1080 × 1920](variants/art-direction-06/titled/simpledebt-ru.zip) · [Кадр «Сколько мне ещё должны?»](variants/art-direction-06/titled/04-debt.png)
+
+Для пересборки подписанной серии из чистых PNG запустите `python3 design/google-play/screenshots/variants/art-direction-06/export_ru.py`.
+
+## Макет без заголовков
 
 [Серия без заголовков](variants/art-direction-06/gallery.jpg) · [Пять PNG](variants/art-direction-06/simpledebt-ru-review.zip) · [Восстановленный разворот](variants/art-direction-06/spread.jpg) · [Пример со старыми подписями](variants/art-direction-06/headline-placement.jpg) · [Новые варианты подписей](variants/art-direction-06/captions.md)
 
