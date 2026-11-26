@@ -1,4 +1,4 @@
-"""Export the revised Russian review gallery from the previous Pixel 8 compositions."""
+"""Render the shared Pixel 8 poster layout and the Russian review proofs."""
 from pathlib import Path
 import sys
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -9,17 +9,18 @@ OUT = Path(__file__).resolve().parent
 V5 = OUT.parent / 'art-direction-05'
 sys.path.insert(0, str(V5))
 import render_review as previous
-from motifs import _at, _cubic, _stroke, _tint
+from motifs import _at, _cubic, _stroke, _tint, year_columns
 
 pixel = previous.pixel
 
 
-def opening_pair():
+def opening_pair(captures=pixel.RAW, expenses=(9250, 3700, 1850)):
     canvas = pixel.chart_arc(pixel.field(2160, '#0E302A', '#255841', '#0A3129',
-                                         '#55965C', (.5, .53)))
-    pixel.hero(canvas)
-    y, scale = pixel.upright(canvas, pixel.NAMES[1], 1354, 469, 662)
-    pixel.upright_focus(canvas, pixel.NAMES[1], y, scale,
+                                         '#55965C', (.5, .53)), expenses)
+    pixel.hero(canvas, captures/'01-month.png')
+    purchase = captures/'02-expense.png'
+    y, scale = pixel.upright(canvas, purchase, 1354, 469, 662)
+    pixel.upright_focus(canvas, purchase, y, scale,
                         (43,521,1036,756), 842,1240,62,1)
     return [canvas.crop((0, 0, 1080, 1920)), canvas.crop((1080, 0, 2160, 1920))]
 
@@ -71,19 +72,35 @@ def scene_with_line(name, colors, center, geometry, detail, path, color, opacity
     return canvas
 
 
-def posters():
-    scenes = opening_pair()
+def posters(captures=pixel.RAW, *, expenses=(9250, 3700, 1850),
+            year_totals=(191_000, 43_750)):
+    scenes = opening_pair(captures, expenses)
     scenes.append(scene_with_line(
-        '03-goal', ('#163D31','#315F46','#14392F','#78A563'), (.78,.48),
+        captures/'03-goal.png', ('#163D31','#315F46','#14392F','#78A563'), (.78,.48),
         (187,420,703), ((44,348,1037,687),820,130,57,0),
         goal_line, '#BFE2A1', .38))
     scenes.append(scene_with_line(
-        '04-debt', ('#412C2A','#71453D','#422D2C','#B76955'), (.26,.61),
+        captures/'04-debt.png', ('#412C2A','#71453D','#422D2C','#B76955'), (.26,.61),
         (196,421,687), ((87,1642,1033,1793),892,94,67,0),
         repayment_line, '#F7B49C', .36))
-    with Image.open(V5/'05-year.png') as approved:
-        scenes.append(approved.copy())
+    year = captures/'05-year.png'
+    canvas = pixel.field(1080, '#10302D','#245346','#12362F','#589578', (.76,.45))
+    year_columns(canvas, *year_totals)
+    y, scale = pixel.upright(canvas, year, 192,420,696)
+    pixel.upright_focus(canvas, year, y, scale,(44,314,1036,495),864,108,58,3)
+    scenes.append(canvas)
     return scenes
+
+
+def export_titled(scenes, headlines, output, archive_name):
+    output.mkdir(exist_ok=True)
+    with ZipFile(output / archive_name, "w") as archive:
+        for name, scene in zip(pixel.NAMES, scenes, strict=True):
+            pixel.title(scene, 84, headlines[name], pixel.PEACH if name == "04-debt" else pixel.LIME)
+            path = output / f"{name}.png"
+            scene.save(path, optimize=True)
+            archive.writestr(ZipInfo(path.name), path.read_bytes(), compress_type=ZIP_DEFLATED)
+    previous.review_sheet(scenes).save(output / "gallery.jpg", quality=95, subsampling=0)
 
 
 def export():

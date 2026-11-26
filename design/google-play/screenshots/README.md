@@ -1,10 +1,15 @@
 # Галереи SimpleDebt для Google Play
 
-## Готовая русская серия
+## Готовые серии для Google Play
 
-[Все пять кадров](variants/art-direction-06/titled/gallery.jpg) · [Скачать PNG 1080 × 1920](variants/art-direction-06/titled/simpledebt-ru.zip) · [Кадр «Сколько мне ещё должны?»](variants/art-direction-06/titled/04-debt.png)
+| Язык | Предпросмотр | Пять PNG 1080 × 1920 | Исходные захваты Pixel 8 |
+|---|---|---|---|
+| Русский | [Вся серия](variants/art-direction-06/titled/gallery.jpg) | [Скачать](variants/art-direction-06/titled/simpledebt-ru.zip) | [ru-RU, RUB](variants/art-direction-04/raw) |
+| English (US) | [Full gallery](variants/art-direction-06/en-US/gallery.jpg) | [Download](variants/art-direction-06/en-US/simpledebt-en-US.zip) | [en-US, USD](variants/art-direction-06/en-US/raw) |
 
-Для пересборки подписанной серии из чистых PNG запустите `python3 design/google-play/screenshots/variants/art-direction-06/export_ru.py`.
+Обе серии используют экран Pixel 8, 1080 × 2400 при 420 dpi, Android 16 и интерфейс SimpleDebt 4.6.5 (44). Английские формы, категории, цель Weekend trip и долг Anna сняты с установленной локалью en-US и валютой USD. На развороте доли месячных расходов составляют 60%, 28% и 12%. Высоты годовых столбцов соответствуют доходу $7,150 и расходам $1,432.
+
+Для пересборки русской серии запустите `python3 design/google-play/screenshots/variants/art-direction-06/export_ru.py`, для английской — `python3 design/google-play/screenshots/variants/art-direction-06/export_en.py`. Нужны Pillow и рамка `skins/pixel_8` из Android SDK.
 
 ## Макет без заголовков
 

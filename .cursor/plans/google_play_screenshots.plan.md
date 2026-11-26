@@ -62,3 +62,5 @@
 ## Рабочая ветка галереи
 
 Текущая серия Pixel 8 и предыдущие варианты собраны в ветке `codex/google-play-screenshots`. [Галереи, исходники и скрипты сборки](../../design/google-play/screenshots/README.md).
+
+Для утверждённого русского макета подготовлена английская серия en-US с валютой USD. Пять экранов сняты на Pixel 8, Android 16, в SimpleDebt 4.6.5 (44) из `972595be`. [Русская галерея](../../design/google-play/screenshots/variants/art-direction-06/titled/gallery.jpg) · [English gallery](../../design/google-play/screenshots/variants/art-direction-06/en-US/gallery.jpg).

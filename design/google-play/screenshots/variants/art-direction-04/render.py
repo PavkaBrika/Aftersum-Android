@@ -63,22 +63,24 @@ def mask(size, radius):
     return m.resize(size, RESAMPLE)
 
 
-def chart_arc(canvas):
+def chart_arc(canvas, expenses=(9250, 3700, 1850)):
     # Overscale the November chart as a quiet two-tile background motif.
     overlay = canvas.copy()
     draw = ImageDraw.Draw(overlay)
     bounds = (142, 378, 1976, 2212)
     start = -90
-    for value,ink in ((9250,'#82B983'),(3700,'#BA8873'),(1850,'#64959A')):
-        end = start + value * 360 / 14800
+    total = sum(expenses)
+    for value,ink in zip(expenses, ('#82B983','#BA8873','#64959A')):
+        end = start + value * 360 / total
         draw.arc(bounds, start, end, fill=ink, width=114)
         start=end
     return Image.blend(canvas,overlay,.29)
 
 
 @lru_cache
-def read_capture(name):
-    with Image.open(RAW/(name+'.png')) as im:
+def read_capture(name_or_path):
+    path = name_or_path if isinstance(name_or_path, Path) else RAW/(name_or_path+'.png')
+    with Image.open(path) as im:
         assert im.size==(1080,2400)
         return im.convert('RGB')
 
@@ -175,10 +177,10 @@ def upright_focus(canvas,name,origin_y,scale,box,width,x,radius,dy):
     canvas.paste(p,position,p)
 
 
-def hero(canvas):
+def hero(canvas, month=NAMES[0]):
     pose=DevicePose((756,1172),752,-12,-10,6)
     edge=pose.plane((0,0,*ASSET_SIZE))
-    front,xy=project(handset(NAMES[0]),edge)
+    front,xy=project(handset(month),edge)
     alpha=front.getchannel('A')
     paste_shadow(canvas,alpha,xy,blur=41,offset=(9,32),opacity=.47)
     # The actual Pixel casing supplies the front profile. A narrow side wall joins the rear plane.
@@ -193,7 +195,7 @@ def hero(canvas):
 
     # The leading-category row lifts off the screen along the same camera plane.
     box=(44,1448,1037,1590)
-    patch=card(NAMES[0],box,54)
+    patch=card(month,box,54)
     scale_up=1.38
     half_w=patch.width*scale_up/2
     half_h=patch.height*scale_up/2

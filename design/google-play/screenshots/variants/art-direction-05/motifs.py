@@ -91,10 +91,9 @@ def _debt(canvas):
     _tint(canvas, mask, "#FFB9A3", .44)
 
 
-def _year(canvas):
+def year_columns(canvas, income=191_000, spending=43_750):
     # Both columns end on one baseline; their length ratio comes from the capture.
     baseline = 1660
-    income, spending = 191_000, 43_750
     long_column = 1050
     short_column = round(long_column * spending / income)
     for x, width, height, color, strength in (
@@ -116,6 +115,6 @@ def backdrop(name, canvas):
     if canvas.size != _SIZE:
         raise ValueError(f"Expected an {_SIZE[0]}×{_SIZE[1]} backdrop, got {canvas.size}")
     artwork = canvas.convert("RGB")
-    draw_motif = {"03-goal": _goal, "04-debt": _debt, "05-year": _year}[name]
+    draw_motif = {"03-goal": _goal, "04-debt": _debt, "05-year": year_columns}[name]
     draw_motif(artwork)
     return artwork
