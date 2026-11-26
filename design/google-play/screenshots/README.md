@@ -2,6 +2,17 @@
 
 ## Готовые серии для Google Play
 
+| Язык | Все пять кадров | PNG 1080 × 1920 | Исходные экраны | Демоданные для повторной съёмки |
+|---|---|---|---|---|
+| Русский · RUB | [Посмотреть](variants/develop-e2a9a3e1-expanded/ru-RU/gallery.jpg) | [Скачать ZIP](variants/develop-e2a9a3e1-expanded/ru-RU/simpledebt-ru.zip) | [ru-RU](variants/develop-e2a9a3e1-expanded/ru-RU/raw) | [Резервная копия](variants/develop-e2a9a3e1-expanded/ru-RU/demo.json) |
+| English (US) · USD | [Full gallery](variants/develop-e2a9a3e1-expanded/en-US/gallery.jpg) | [Download ZIP](variants/develop-e2a9a3e1-expanded/en-US/simpledebt-en-US.zip) | [en-US](variants/develop-e2a9a3e1-expanded/en-US/raw) | [Backup file](variants/develop-e2a9a3e1-expanded/en-US/demo.json) |
+
+Приложение **4.6.6 (45)**, `develop_main` на ревизии `e2a9a3e1`. В расходах за ноябрь видны продукты, кафе, транспорт и дом. В доходах за год — зарплата, подработка, подарки и проценты. Между ноутбуком и велосипедом выделена поездка с прогрессом 40%. Покупка уже учтена в демоданных.
+
+Захваты Pixel 8 с Android 16 имеют размер 1080 × 2400. Для финансовых обзоров использовано 360 dpi, для целей — 370 dpi. Форма покупки и история долга взяты из первой съёмки этой же сборки. Для экспорта обеих серий из корня репозитория запустите `python3 design/google-play/screenshots/variants/develop-e2a9a3e1-expanded/render_series.py` с Pillow и установленной рамкой Android SDK `skins/pixel_8`.
+
+## Первый вариант для 4.6.6 (45)
+
 | Язык | Все пять кадров | PNG 1080 × 1920 | Исходные экраны |
 |---|---|---|---|
 | Русский · RUB | [Посмотреть](variants/develop-e2a9a3e1/ru-RU/gallery.jpg) | [Скачать ZIP](variants/develop-e2a9a3e1/ru-RU/simpledebt-ru.zip) | [ru-RU](variants/develop-e2a9a3e1/ru-RU/raw) |

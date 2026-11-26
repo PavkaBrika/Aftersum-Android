@@ -70,7 +70,8 @@ def chart_arc(canvas, expenses=(9250, 3700, 1850)):
     bounds = (142, 378, 1976, 2212)
     start = -90
     total = sum(expenses)
-    for value,ink in zip(expenses, ('#82B983','#BA8873','#64959A')):
+    inks = ('#82B983','#BA8873','#64959A','#918FB3')
+    for value,ink in zip(expenses, inks[:len(expenses)], strict=True):
         end = start + value * 360 / total
         draw.arc(bounds, start, end, fill=ink, width=114)
         start=end
@@ -177,7 +178,7 @@ def upright_focus(canvas,name,origin_y,scale,box,width,x,radius,dy):
     canvas.paste(p,position,p)
 
 
-def hero(canvas, month=NAMES[0]):
+def hero(canvas, month=NAMES[0], category_box=(44,1448,1037,1590)):
     pose=DevicePose((756,1172),752,-12,-10,6)
     edge=pose.plane((0,0,*ASSET_SIZE))
     front,xy=project(handset(month),edge)
@@ -194,7 +195,7 @@ def hero(canvas, month=NAMES[0]):
     canvas.paste(front,xy,front)
 
     # The leading-category row lifts off the screen along the same camera plane.
-    box=(44,1448,1037,1590)
+    box=category_box
     patch=card(month,box,54)
     scale_up=1.38
     half_w=patch.width*scale_up/2

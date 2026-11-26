@@ -1,0 +1,377 @@
+{
+  "format": "SimpleDebtBackup",
+  "formatVersion": 6,
+  "createdAt": 1795680000000,
+  "recordCount": 46,
+  "data": {
+    "humanList": [
+      {
+        "id": 1,
+        "name": "Anna",
+        "sumDebt": "100",
+        "openingAdjustment": "0",
+        "currency": "USD"
+      }
+    ],
+    "debtList": [
+      {
+        "id": 1,
+        "sum": "124",
+        "idHuman": 1,
+        "info": "For the tickets",
+        "date": "2026-11-20",
+        "cancelled": false,
+        "reminderDelivered": false,
+        "recordedAsLoan": true
+      },
+      {
+        "id": 2,
+        "sum": "-24",
+        "idHuman": 1,
+        "date": "2026-11-26",
+        "repaymentOfId": 1,
+        "operationId": "demo-repayment-20261126",
+        "cancelled": false,
+        "reminderDelivered": false,
+        "recordedAsLoan": false
+      }
+    ],
+    "financeCategoryList": [
+      {
+        "id": 1,
+        "name": "Health",
+        "state": "EXPENSE",
+        "color": "#EF9A9A",
+        "image": 10084
+      },
+      {
+        "id": 2,
+        "name": "Entertainment",
+        "state": "EXPENSE",
+        "color": "#CE93D8",
+        "image": 127916
+      },
+      {
+        "id": 3,
+        "name": "Home",
+        "state": "EXPENSE",
+        "color": "#9FA8DA",
+        "image": 127968
+      },
+      {
+        "id": 4,
+        "name": "Education",
+        "state": "EXPENSE",
+        "color": "#81D4FA",
+        "image": 127891
+      },
+      {
+        "id": 5,
+        "name": "Gifts",
+        "state": "EXPENSE",
+        "color": "#80CBC4",
+        "image": 127873
+      },
+      {
+        "id": 6,
+        "name": "Food",
+        "state": "EXPENSE",
+        "color": "#C5E1A5",
+        "image": 127869
+      },
+      {
+        "id": 7,
+        "name": "Other",
+        "state": "EXPENSE",
+        "color": "#FFF59D",
+        "image": 127853
+      },
+      {
+        "id": 8,
+        "name": "Salary",
+        "state": "INCOME",
+        "color": "#EF9A9A",
+        "image": 128181
+      },
+      {
+        "id": 9,
+        "name": "Gifts",
+        "state": "INCOME",
+        "color": "#CE93D8",
+        "image": 127873
+      },
+      {
+        "id": 10,
+        "name": "Investments",
+        "state": "INCOME",
+        "color": "#CE93D8",
+        "image": 128188
+      },
+      {
+        "id": 11,
+        "name": "Other",
+        "state": "INCOME",
+        "color": "#FFF59D",
+        "image": 128203
+      },
+      {
+        "id": 12,
+        "name": "Groceries",
+        "state": "EXPENSE",
+        "color": "#A5D6A7",
+        "image": 127869
+      },
+      {
+        "id": 13,
+        "name": "Cafés",
+        "state": "EXPENSE",
+        "color": "#FFAB91",
+        "image": 9749
+      },
+      {
+        "id": 14,
+        "name": "Transport",
+        "state": "EXPENSE",
+        "color": "#90CAF9",
+        "image": 128663
+      },
+      {
+        "id": 15,
+        "name": "Freelance",
+        "state": "INCOME",
+        "color": "#80CBC4",
+        "image": 128187
+      },
+      {
+        "id": 16,
+        "name": "Interest",
+        "state": "INCOME",
+        "color": "#90CAF9",
+        "image": 128200
+      }
+    ],
+    "financeList": [
+      {
+        "id": 1,
+        "sum": "281.50",
+        "date": 1794470400000,
+        "calendarDay": "2026-11-12",
+        "financeCategoryId": 12,
+        "currency": "USD"
+      },
+      {
+        "id": 2,
+        "sum": "100",
+        "date": 1794556800000,
+        "calendarDay": "2026-11-13",
+        "financeCategoryId": 13,
+        "currency": "USD"
+      },
+      {
+        "id": 3,
+        "sum": "60",
+        "date": 1794643200000,
+        "calendarDay": "2026-11-14",
+        "financeCategoryId": 14,
+        "currency": "USD"
+      },
+      {
+        "id": 4,
+        "sum": "1800",
+        "date": 1793865600000,
+        "calendarDay": "2026-11-05",
+        "financeCategoryId": 8,
+        "currency": "USD"
+      },
+      {
+        "id": 5,
+        "sum": "1850",
+        "date": 1791187200000,
+        "calendarDay": "2026-10-05",
+        "financeCategoryId": 8,
+        "currency": "USD"
+      },
+      {
+        "id": 6,
+        "sum": "1750",
+        "date": 1788595200000,
+        "calendarDay": "2026-09-05",
+        "financeCategoryId": 8,
+        "currency": "USD"
+      },
+      {
+        "id": 7,
+        "sum": "515",
+        "date": 1791619200000,
+        "calendarDay": "2026-10-10",
+        "financeCategoryId": 12,
+        "currency": "USD"
+      },
+      {
+        "id": 8,
+        "sum": "417",
+        "date": 1789027200000,
+        "calendarDay": "2026-09-10",
+        "financeCategoryId": 12,
+        "currency": "USD"
+      },
+      {
+        "id": 9,
+        "sum": "40",
+        "date": 1794124800000,
+        "calendarDay": "2026-11-08",
+        "financeCategoryId": 3,
+        "currency": "USD"
+      },
+      {
+        "id": 10,
+        "sum": "18.50",
+        "date": 1795680000000,
+        "calendarDay": "2026-11-26",
+        "financeCategoryId": 12,
+        "currency": "USD"
+      },
+      {
+        "id": 11,
+        "sum": "400",
+        "date": 1794729600000,
+        "calendarDay": "2026-11-15",
+        "financeCategoryId": 15,
+        "currency": "USD"
+      },
+      {
+        "id": 12,
+        "sum": "125",
+        "date": 1794384000000,
+        "calendarDay": "2026-11-11",
+        "financeCategoryId": 9,
+        "currency": "USD"
+      },
+      {
+        "id": 13,
+        "sum": "75",
+        "date": 1795161600000,
+        "calendarDay": "2026-11-20",
+        "financeCategoryId": 16,
+        "currency": "USD"
+      },
+      {
+        "id": 14,
+        "sum": "400",
+        "date": 1792051200000,
+        "calendarDay": "2026-10-15",
+        "financeCategoryId": 15,
+        "currency": "USD"
+      },
+      {
+        "id": 15,
+        "sum": "125",
+        "date": 1791705600000,
+        "calendarDay": "2026-10-11",
+        "financeCategoryId": 9,
+        "currency": "USD"
+      },
+      {
+        "id": 16,
+        "sum": "75",
+        "date": 1792483200000,
+        "calendarDay": "2026-10-20",
+        "financeCategoryId": 16,
+        "currency": "USD"
+      },
+      {
+        "id": 17,
+        "sum": "400",
+        "date": 1789459200000,
+        "calendarDay": "2026-09-15",
+        "financeCategoryId": 15,
+        "currency": "USD"
+      },
+      {
+        "id": 18,
+        "sum": "100",
+        "date": 1789113600000,
+        "calendarDay": "2026-09-11",
+        "financeCategoryId": 9,
+        "currency": "USD"
+      },
+      {
+        "id": 19,
+        "sum": "50",
+        "date": 1789891200000,
+        "calendarDay": "2026-09-20",
+        "financeCategoryId": 16,
+        "currency": "USD"
+      }
+    ],
+    "goalList": [
+      {
+        "id": 1,
+        "name": "Laptop",
+        "sum": "1200",
+        "savedSum": "300",
+        "currency": "USD",
+        "creationDate": 1794124800000,
+        "openingAdjustment": "0"
+      },
+      {
+        "id": 2,
+        "name": "Weekend trip",
+        "sum": "800",
+        "savedSum": "320",
+        "currency": "USD",
+        "creationDate": 1793779200000,
+        "openingAdjustment": "0"
+      },
+      {
+        "id": 3,
+        "name": "Bike",
+        "sum": "600",
+        "savedSum": "390",
+        "currency": "USD",
+        "creationDate": 1792483200000,
+        "openingAdjustment": "0"
+      },
+      {
+        "id": 4,
+        "name": "Headphones",
+        "sum": "180",
+        "savedSum": "180",
+        "currency": "USD",
+        "creationDate": 1791014400000,
+        "openingAdjustment": "0"
+      }
+    ],
+    "goalDepositList": [
+      {
+        "id": 1,
+        "sum": "300",
+        "date": 1794124800000,
+        "goalId": 1,
+        "isInitial": true
+      },
+      {
+        "id": 2,
+        "sum": "320",
+        "date": 1793779200000,
+        "goalId": 2,
+        "isInitial": true
+      },
+      {
+        "id": 3,
+        "sum": "390",
+        "date": 1792483200000,
+        "goalId": 3,
+        "isInitial": true
+      },
+      {
+        "id": 4,
+        "sum": "180",
+        "date": 1791014400000,
+        "goalId": 4,
+        "isInitial": true
+      }
+    ]
+  },
+  "photos": {}
+}

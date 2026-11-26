@@ -14,10 +14,10 @@ from motifs import _at, _cubic, _stroke, _tint, year_columns
 pixel = previous.pixel
 
 
-def opening_pair(captures=pixel.RAW, expenses=(9250, 3700, 1850)):
+def opening_pair(captures=pixel.RAW, expenses=(9250, 3700, 1850), category_box=(44,1448,1037,1590)):
     canvas = pixel.chart_arc(pixel.field(2160, '#0E302A', '#255841', '#0A3129',
                                          '#55965C', (.5, .53)), expenses)
-    pixel.hero(canvas, captures/'01-month.png')
+    pixel.hero(canvas, captures/'01-month.png', category_box)
     purchase = captures/'02-expense.png'
     y, scale = pixel.upright(canvas, purchase, 1354, 469, 662)
     pixel.upright_focus(canvas, purchase, y, scale,
@@ -73,8 +73,9 @@ def scene_with_line(name, colors, center, geometry, detail, path, color, opacity
 
 
 def posters(captures=pixel.RAW, *, expenses=(9250, 3700, 1850),
-            year_totals=(191_000, 43_750), goal_box=(44,348,1037,687), goal_width=820):
-    scenes = opening_pair(captures, expenses)
+            year_totals=(191_000, 43_750), goal_box=(44,348,1037,687), goal_width=820,
+            category_box=(44,1448,1037,1590), year_detail=((44,314,1036,495),864,108,58,3)):
+    scenes = opening_pair(captures, expenses, category_box)
     scenes.append(scene_with_line(
         captures/'03-goal.png', ('#163D31','#315F46','#14392F','#78A563'), (.78,.48),
         (187,420,703), (goal_box, goal_width, (1080 - goal_width) // 2, 57, 0),
@@ -87,7 +88,7 @@ def posters(captures=pixel.RAW, *, expenses=(9250, 3700, 1850),
     canvas = pixel.field(1080, '#10302D','#245346','#12362F','#589578', (.76,.45))
     year_columns(canvas, *year_totals)
     y, scale = pixel.upright(canvas, year, 192,420,696)
-    pixel.upright_focus(canvas, year, y, scale,(44,314,1036,495),864,108,58,3)
+    pixel.upright_focus(canvas, year, y, scale, *year_detail)
     scenes.append(canvas)
     return scenes
 
