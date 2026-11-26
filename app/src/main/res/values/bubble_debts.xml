@@ -43,6 +43,9 @@
     <string name="debt_change_person">Select a different person</string>
     <string name="debt_choose_matching_person">Choose the person from the matching cards.</string>
     <string name="debt_contacts_short">Contacts</string>
+    <string name="debt_contact_photo_access_title">Add a photo from contacts?</string>
+    <string name="debt_contact_photo_access_message">Allow access to contacts to use the photo of the person you pick.</string>
+    <string name="debt_contact_name_only">Name only</string>
     <string name="debt_existing_people">Add debt to an existing profile</string>
     <string name="debt_choose_photo">Choose photo</string>
     <string name="debt_replace_photo">Replace photo</string>

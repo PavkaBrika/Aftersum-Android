@@ -52,6 +52,7 @@ import com.yandex.mobile.ads.interstitial.InterstitialAdLoader
 import dagger.hilt.android.AndroidEntryPoint
 import database.AppDataBase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         private set
     private var openingReminder = false
     private var handledReminder: String? = null
+    private var resumeChecksCompleted = CompletableDeferred<Unit>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -165,9 +167,17 @@ class MainActivity : AppCompatActivity() {
     override fun onPostResume() {
         super.onPostResume()
         authGate.onPostResume()
+        resumeChecksCompleted.complete(Unit)
+    }
+
+    override fun onPause() {
+        resumeChecksCompleted = CompletableDeferred()
+        super.onPause()
     }
 
     internal fun canAccessApp() = authGate.canAccess()
+
+    internal suspend fun awaitResumeAfterPinCheck() = resumeChecksCompleted.await()
 
     internal fun prepareDebtPickerIntent(picker: DebtSystemPicker, intent: Intent): Intent {
         val handler = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo

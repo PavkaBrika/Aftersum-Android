@@ -148,10 +148,12 @@
 
         <p><span class="badge badge-blue">Optional</span> <strong>Contacts</strong></p>
         <p>
-            The App may request access to your device contacts (<code>READ_CONTACTS</code>)
-            to let you pick a contact name when creating a new debt record. We do not upload,
-            copy, or store your contacts anywhere. Contact data is used only in-memory at the
-            moment of selection.
+            When you pick a contact for a new debt, the App reads the selected name and, when
+            available, the contact photo. On Android 16 and earlier, if access has not been granted,
+            the App explains why it requests <code>READ_CONTACTS</code> before opening the picker.
+            You can decline and still use the selected name. If you save a new person's card, the
+            name and photo you kept are saved on your device and included in any backup you create. You can
+            replace or remove the photo by editing the person's card.
         </p>
 
         <p><span class="badge badge-blue">Optional</span> <strong>Biometric data</strong></p>

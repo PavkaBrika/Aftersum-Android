@@ -30,6 +30,9 @@ import kotlinx.coroutines.withContext
 
 internal data class SavedDebtOwner(val id: Int, val name: String, val currency: String)
 
+private const val CONTACT_PHOTO_NAME = "draftContactPhotoName"
+private const val DRAFT_PHOTO = "draftPersonPhoto"
+
 @HiltViewModel(assistedFactory = CreateDebtViewModel.Factory::class)
 class CreateDebtViewModel @AssistedInject internal constructor(
     private val getDefaultCurrency: GetDefaultCurrency,
@@ -54,10 +57,9 @@ class CreateDebtViewModel @AssistedInject internal constructor(
 
     val isSaving = MutableLiveData(false)
     val saveError = MutableLiveData(false)
-    internal val draftPhoto = savedState.getLiveData<String?>("draftPersonPhoto", null)
+    internal val draftPhoto = savedState.getLiveData<String?>(DRAFT_PHOTO, null)
     internal val loadingPhoto = MutableLiveData(false)
     internal val photoError = MutableLiveData(false)
-    internal val pickedContact = MutableLiveData<String?>()
     internal val savedOwner = MutableLiveData<SavedDebtOwner>()
     internal val needsPersonChoice = MutableLiveData(false)
     private val _availablePeople = MutableLiveData<List<HumanDomain>>(emptyList())
@@ -93,13 +95,31 @@ class CreateDebtViewModel @AssistedInject internal constructor(
         needsPersonChoice.value = false
     }
 
-    internal fun setPhoto(readPhoto: suspend () -> String?) {
+    internal fun selectContact(name: String) {
+        selectPerson(null)
+        savedState[CONTACT_PHOTO_NAME] = name
+        savedState.set<String?>(DRAFT_PHOTO, null)
+        photoError.value = false
+    }
+
+    internal fun photoMatchesName(name: String): Boolean =
+        savedState.get<String>(CONTACT_PHOTO_NAME)?.trim()?.equals(name.trim(), ignoreCase = true) != false
+
+    internal fun setContactPhoto(name: String, readPhoto: suspend () -> String) {
+        if (savedState.get<String>(CONTACT_PHOTO_NAME) == name) loadPhoto(name, readPhoto)
+    }
+
+    internal fun setPhoto(readPhoto: suspend () -> String?) = loadPhoto(null, readPhoto)
+
+    private fun loadPhoto(contactName: String?, readPhoto: suspend () -> String?) {
         if (isSaving.value == true || loadingPhoto.value == true) return
         loadingPhoto.value = true
         photoError.value = false
         viewModelScope.launch {
             try {
-                savedState["draftPersonPhoto"] = readPhoto()
+                val photo = readPhoto()
+                savedState[CONTACT_PHOTO_NAME] = contactName
+                savedState[DRAFT_PHOTO] = photo
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -139,7 +159,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
                  date: String, info: String) {
         if (isSaving.value == true || loadingPhoto.value == true || savedOwner.value != null) return
         val draftCurrency = requireNotNull(currency.value)
-        val photo = draftPhoto.value
+        val photo = draftPhoto.value.takeIf { photoMatchesName(name) }
         val selectedDay = dueDay.value
         val reminderEnabled = remind.value == true
         val selectedMinute = minute.value.takeIf { reminderEnabled }

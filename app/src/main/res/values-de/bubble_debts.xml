@@ -43,6 +43,9 @@
     <string name="debt_change_person">Andere Person auswählen</string>
     <string name="debt_choose_matching_person">Wählen Sie die Person aus der Liste der Treffer aus.</string>
     <string name="debt_contacts_short">Kontakte</string>
+    <string name="debt_contact_photo_access_title">Ein Foto aus den Kontakten hinzufügen?</string>
+    <string name="debt_contact_photo_access_message">Erlaube den Zugriff auf Kontakte, um das Foto der ausgewählten Person zu übernehmen.</string>
+    <string name="debt_contact_name_only">Nur den Namen</string>
     <string name="debt_existing_people">Schuld zu einem bestehenden Profil hinzufügen</string>
     <string name="debt_choose_photo">Foto auswählen</string>
     <string name="debt_replace_photo">Foto ersetzen</string>

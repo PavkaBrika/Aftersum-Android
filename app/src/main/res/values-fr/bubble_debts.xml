@@ -43,6 +43,9 @@
     <string name="debt_change_person">Changer de personne</string>
     <string name="debt_choose_matching_person">Sélectionnez la bonne fiche parmi les résultats.</string>
     <string name="debt_contacts_short">Contacts</string>
+    <string name="debt_contact_photo_access_title">Ajouter une photo depuis les contacts ?</string>
+    <string name="debt_contact_photo_access_message">Autorisez l’accès aux contacts pour utiliser la photo de la personne choisie.</string>
+    <string name="debt_contact_name_only">Nom uniquement</string>
     <string name="debt_existing_people">Ajouter la dette à une fiche existante</string>
     <string name="debt_choose_photo">Choisir une photo</string>
     <string name="debt_replace_photo">Remplacer la photo</string>

@@ -1,15 +1,23 @@
 package com.breckneck.debtbook.auth
 
+import android.Manifest.permission.READ_CONTACTS
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
+import android.util.Base64
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -171,48 +179,23 @@ class AuthAccessTest {
         assumeTrue("Seed a contact on a disposable emulator", !fixture.isNullOrBlank())
         val contact = requireNotNull(fixture)
         val pickerTap = InstrumentationRegistry.getArguments().getString("debtContactTap")
-            ?.split(',')?.map(String::toInt)?.also { require(it.size == 2) }
         instrumentation.runOnMainSync { AuthSession.unlock() }
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.openDebts()
             compose.awaitTag("addHumanButton").performClick()
             compose.awaitTag("debtSumEditText").performTextReplacement("42")
+            val needsPermission = needsContactPermission()
             compose.awaitTag("pickDebtContact").performClick()
-            val automation = instrumentation.uiAutomation
-            automation.serviceInfo = automation.serviceInfo.apply {
-                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            if (needsPermission) {
+                compose.onNodeWithText(context.getString(R.string.debt_contact_photo_access_message)).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.debt_contact_name_only)).performClick()
             }
-            fun shell(command: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(
-                automation.executeShellCommand(command),
-            ).bufferedReader().use { it.readText() }
-            var chosen: AccessibilityNodeInfo? = null
-            compose.waitUntil(12_000) {
-                if (pickerTap != null) return@waitUntil shell("dumpsys window").lineSequence().any {
-                    "mCurrentFocus=" in it && ("com.google.android.contacts/" in it || "com.android.contacts/" in it)
-                }
-                val roots = listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root }
-                chosen = roots.asSequence().filter { it.packageName != context.packageName }
-                    .flatMap { it.findAccessibilityNodeInfosByText(contact).orEmpty().asSequence() }
-                    .firstOrNull { it.text?.toString() == contact || it.contentDescription?.toString() == contact }
-                chosen != null
-            }
-            val coordinates = pickerTap ?: Rect().also(requireNotNull(chosen)::getBoundsInScreen).let {
-                listOf(it.centerX(), it.centerY())
-            }
-            if (pickerTap != null) {
-                // Window focus can arrive before the system picker renders the seeded contact.
-                android.os.SystemClock.sleep(1200)
-                val screenshot = automation.takeScreenshot()
-                File(context.getExternalFilesDir(null), "debt-pin-contact-picker.png").outputStream().use {
-                    screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                }
-                screenshot.recycle()
-            }
-            shell("input tap ${coordinates[0]} ${coordinates[1]}")
+            selectContactByName(contact, pickerTap)
             compose.awaitTag("humanNameEditText").assertTextContains(contact)
             compose.awaitTag("debtSumEditText").assertTextContains("42")
             compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
             assertTrue(AuthSession.isUnlocked)
+            if (needsPermission) assertTrue(needsContactPermission())
         }
     }
 
@@ -271,6 +254,168 @@ class AuthAccessTest {
                 dao.deleteHumanById(it.id)
             }
         }
+    }
+
+    @Test fun importContactPhotoAndEditTheSavedCard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val args = InstrumentationRegistry.getArguments()
+        val contact = args.getString("debtContactPhotoFixture")
+        val plain = args.getString("debtContactFixture")
+        assumeTrue("Seed contacts and a gallery photo on a disposable emulator", !contact.isNullOrBlank() && !plain.isNullOrBlank())
+        val name = requireNotNull(contact)
+        val deny = args.getString("denyContactPhotoAccess") == "true"
+        assumeTrue("Start with contact permission unset to test refusal", !deny || needsContactPermission())
+        val dao = AppDataBase(context).appDao()
+        fun person() = dao.getAllHuman().firstOrNull { it.name == name }
+        val choose = context.getString(R.string.debt_choose_photo)
+        val replace = context.getString(R.string.debt_replace_photo)
+        fun photoLabel(label: String) {
+            compose.waitUntil(12_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes(false).isNotEmpty() }
+        }
+
+        try {
+            instrumentation.runOnMainSync { AuthSession.unlock() }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.openDebts()
+                compose.awaitTag("addHumanButton").performClick()
+                compose.awaitTag("debtSumEditText").performTextReplacement("42")
+                fun pick(displayName: String) {
+                    val needsPermission = needsContactPermission()
+                    compose.awaitTag("pickDebtContact").performScrollTo().performClick()
+                    if (needsPermission) {
+                        compose.onNodeWithText(context.getString(R.string.debt_contact_photo_access_message)).assertIsDisplayed()
+                        compose.onNodeWithText(context.getString(R.string.continue_b)).performClick()
+                        tapSystemNode(if (deny) "Deny" else "Allow")
+                    }
+                    val coordinates = args.getString(if (displayName == name) "debtContactPhotoTap" else "debtContactTap")
+                    selectContactByName(displayName, coordinates)
+                }
+                pick(name)
+                compose.awaitTag("humanNameEditText").assertTextContains(name)
+                compose.awaitTag("debtSumEditText").assertTextContains("42")
+                compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
+                assertTrue(AuthSession.isUnlocked)
+                if (deny) {
+                    photoLabel(choose)
+                    compose.awaitTag("setFinanceButton").performClick()
+                    compose.awaitTag("personHistory")
+                    assertNotNull(person())
+                    assertNull(person()?.photo)
+                    return
+                }
+
+                photoLabel(replace)
+                pick(requireNotNull(plain))
+                compose.awaitTag("humanNameEditText").assertTextContains(plain)
+                photoLabel(choose)
+                pick(name)
+                photoLabel(replace)
+                assertNull(person())
+                compose.awaitTag("setFinanceButton").performClick()
+                compose.awaitTag("personHistory")
+                val imported = requireNotNull(person()?.photo)
+                val bitmap = requireNotNull(Base64.decode(imported, Base64.NO_WRAP).let {
+                    BitmapFactory.decodeByteArray(it, 0, it.size)
+                })
+                val color = bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
+                bitmap.recycle()
+                assertTrue(Color.red(color) > 230 && Color.green(color) < 25 && Color.blue(color) < 25)
+
+                compose.onNodeWithContentDescription(context.getString(R.string.debt_manage)).performClick()
+                compose.onNodeWithText(context.getString(R.string.edit)).performClick()
+                compose.onNodeWithText(replace).performClick()
+                selectFixturePhoto()
+                compose.waitUntil(12_000) {
+                    compose.onAllNodes(hasTestTag("saveDebtPerson") and isEnabled()).fetchSemanticsNodes(false).isNotEmpty()
+                }
+                assertEquals(imported, person()?.photo)
+                compose.awaitTag("saveDebtPerson").performClick()
+                compose.awaitTag("personHistory")
+                val replaced = requireNotNull(person()?.photo)
+                assertNotEquals(imported, replaced)
+
+                compose.onNodeWithContentDescription(context.getString(R.string.debt_manage)).performClick()
+                compose.onNodeWithText(context.getString(R.string.edit)).performClick()
+                compose.onNodeWithText(context.getString(R.string.debt_remove_photo)).performClick()
+                compose.awaitTag("saveDebtPerson").performClick()
+                compose.awaitTag("personHistory")
+                assertNull(person()?.photo)
+            }
+        } finally {
+            person()?.let {
+                dao.deleteDebtsByHumanId(it.id)
+                dao.deleteHumanById(it.id)
+            }
+        }
+    }
+
+    private fun needsContactPermission(): Boolean = Build.VERSION.SDK_INT < 37 &&
+        context.checkSelfPermission(READ_CONTACTS) != PERMISSION_GRANTED
+
+    private fun selectContactByName(name: String, coordinates: String?) {
+        val systemPicker = "com.android.contactspicker"
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun shell(command: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand(command),
+        ).bufferedReader().use { it.readText() }
+        fun tap(value: String) {
+            val (x, y) = value.split(',').map(String::toInt).also { require(it.size == 2) }
+            shell("input tap $x $y")
+        }
+
+        val selected = if (coordinates == null) tapSystemNode(name) else {
+            val packages = listOf(systemPicker, "com.google.android.contacts", "com.android.contacts")
+            var focused: String? = null
+            compose.waitUntil(12_000) {
+                val focus = shell("dumpsys window").lineSequence().firstOrNull { "mCurrentFocus=" in it }.orEmpty()
+                focused = packages.firstOrNull { "$it/" in focus }
+                focused != null
+            }
+            // With coordinate fixtures, wait for the system picker to draw before tapping.
+            SystemClock.sleep(1200)
+            val screenshot = automation.takeScreenshot()
+            File(context.getExternalFilesDir(null), "debt-pin-contact-picker.png").outputStream().use {
+                screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+            screenshot.recycle()
+            tap(coordinates)
+            requireNotNull(focused)
+        }
+        if (selected == systemPicker) {
+            val done = InstrumentationRegistry.getArguments().getString("debtContactDoneTap")
+            if (done == null) tapSystemNode("Done", selected) else {
+                SystemClock.sleep(500)
+                tap(done)
+            }
+        }
+    }
+
+    private fun tapSystemNode(label: String, packageName: String? = null): String {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        fun nodes(root: AccessibilityNodeInfo): Sequence<AccessibilityNodeInfo> = sequence {
+            yield(root)
+            for (index in 0 until root.childCount) root.getChild(index)?.let { yieldAll(nodes(it)) }
+        }
+        var match: AccessibilityNodeInfo? = null
+        compose.waitUntil(25_000) {
+            val roots = listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root }
+            match = roots.asSequence()
+                .filter { it.packageName != context.packageName && (packageName == null || it.packageName == packageName) }
+                .flatMap(::nodes)
+                .firstOrNull {
+                    it.text?.toString().equals(label, ignoreCase = true) || it.contentDescription?.toString().equals(label, ignoreCase = true)
+                }
+            match != null
+        }
+        val node = requireNotNull(match)
+        val bounds = Rect().also(node::getBoundsInScreen)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("input tap ${bounds.centerX()} ${bounds.centerY()}"),
+        ).use { it.readBytes() }
+        return node.packageName.toString()
     }
 
     private fun selectFixturePhoto() {
