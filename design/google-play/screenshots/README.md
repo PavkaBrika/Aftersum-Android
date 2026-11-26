@@ -1,6 +1,15 @@
 # Галереи SimpleDebt для Google Play
 
-## Готовые серии для Google Play
+## Утверждённые серии для Google Play · 4.6.6 (45)
+
+| Язык | Предпросмотр | Пять PNG 1080 × 1920 | Отдельные файлы |
+|---|---|---|---|
+| Русский · RUB | [Вся серия](approved/ru-RU/gallery.jpg) | [Скачать ZIP](approved/ru-RU/simpledebt-ru.zip) | [Папка PNG](approved/ru-RU/) |
+| English (US) · USD | [Full gallery](approved/en-US/gallery.jpg) | [Download ZIP](approved/en-US/simpledebt-en-US.zip) | [PNG files](approved/en-US/) |
+
+Кадры 01–04 взяты из [первой серии 4.6.6](variants/develop-e2a9a3e1/). Кадр 05 «Весь год в цифрах» / “Your year in numbers” взят из [серии с четырьмя категориями дохода](variants/develop-e2a9a3e1-expanded/).
+
+## Вариант с расширенными финансами и целями для 4.6.6 (45)
 
 | Язык | Все пять кадров | PNG 1080 × 1920 | Исходные экраны | Демоданные для повторной съёмки |
 |---|---|---|---|---|
