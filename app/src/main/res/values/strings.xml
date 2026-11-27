@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Debt Book</string>
+    <string name="app_name" translatable="false">Aftersum</string>
     <string name="name">Name</string>
     <string name="sum">Amount</string>
     <string name="comment">Comment</string>
@@ -59,7 +59,7 @@
     <string name="system_theme">System</string>
     <string name="light_theme">Light</string>
     <string name="dark_theme">Dark</string>
-    <string name="email_subject">Question about Debt Book %1$s</string>
+    <string name="email_subject">Question about Aftersum %1$s</string>
     <string name="continue_b">Continue</string>
     <string name="app_already_rated_hint">You’ve already rated the app</string>
     <string name="default_currency">Default currency</string>
@@ -181,7 +181,7 @@
     <string name="confirm_your_pin">Enter your PIN again</string>
     <string name="pin_code_is_incorrect">Incorrect PIN</string>
     <string name="enter_new_pin">Enter new PIN</string>
-    <string name="login_in_the_debtbook">Unlock Debt Book</string>
+    <string name="login_in_the_debtbook">Unlock Aftersum</string>
     <string name="scan_your_fingerprint">Scan your fingerprint</string>
     <string name="authentication_error">Authentication failed. %1$s</string>
     <string name="authentication_failed">Authentication failed</string>

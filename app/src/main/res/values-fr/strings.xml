@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Debt Book</string>
     <string name="name">Nom</string>
     <string name="sum">Montant</string>
     <string name="comment">Commentaire</string>
@@ -35,7 +34,7 @@
     <string name="system_theme">Système</string>
     <string name="light_theme">Clair</string>
     <string name="dark_theme">Sombre</string>
-    <string name="email_subject">Question sur Debt Book %1$s</string>
+    <string name="email_subject">Question sur Aftersum %1$s</string>
     <string name="continue_b">Continuer</string>
     <string name="app_already_rated_hint">Vous avez déjà noté l’application</string>
     <string name="default_currency">Devise par défaut</string>
@@ -151,7 +150,7 @@
     <string name="confirm_your_pin">Saisissez à nouveau le code PIN</string>
     <string name="pin_code_is_incorrect">Le code PIN est incorrect</string>
     <string name="enter_new_pin">Saisissez un nouveau code PIN</string>
-    <string name="login_in_the_debtbook">Déverrouiller Debt Book</string>
+    <string name="login_in_the_debtbook">Déverrouiller Aftersum</string>
     <string name="scan_your_fingerprint">Scannez votre empreinte digitale</string>
     <string name="authentication_error">Échec de l’authentification. %1$s</string>
     <string name="authentication_failed">Échec de l’authentification</string>

@@ -5,7 +5,7 @@
     <string name="pin_save_failed_title">PIN не сохранён</string>
     <string name="pin_save_failed_message">Прежняя настройка PIN сохранена. Попробуйте ввести код ещё раз.</string>
     <string name="pin_recovery_verify">Подтвердить личность</string>
-    <string name="pin_recovery_system_description">Подтвердите, что это вы, чтобы задать новый PIN-код «Книги долгов». Ваши записи сохранятся.</string>
+    <string name="pin_recovery_system_description">Подтвердите, что это вы, чтобы задать новый PIN-код «Aftersum». Ваши записи сохранятся.</string>
     <string name="pin_recovery_unavailable">Не удалось подтвердить личность. Настройте блокировку экрана на этом устройстве и попробуйте снова. Ваши PIN-код и записи сохранены.</string>
     <string name="pin_recovery_cancelled">Подтверждение отменено. PIN и записи не изменены.</string>
     <string name="pin_recovery_mismatch">Коды не совпали. Введите новый PIN-код ещё раз.</string>

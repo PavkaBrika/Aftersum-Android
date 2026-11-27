@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Книга долгов</string>
     <string name="name">Название</string>
     <string name="sum">Сумма</string>
     <string name="comment">Комментарий</string>
@@ -35,7 +34,7 @@
     <string name="system_theme">Системная</string>
     <string name="light_theme">Светлая</string>
     <string name="dark_theme">Тёмная</string>
-    <string name="email_subject">Вопрос о приложении «Книга долгов» %1$s</string>
+    <string name="email_subject">Вопрос о приложении «Aftersum» %1$s</string>
     <string name="continue_b">Продолжить</string>
     <string name="app_already_rated_hint">Вы уже оценили приложение</string>
     <string name="default_currency">Валюта по умолчанию</string>
@@ -152,7 +151,7 @@
     <string name="confirm_your_pin">Введите PIN-код ещё раз</string>
     <string name="pin_code_is_incorrect">PIN-код неверный</string>
     <string name="enter_new_pin">Введите новый PIN-код</string>
-    <string name="login_in_the_debtbook">Разблокировка «Книги долгов»</string>
+    <string name="login_in_the_debtbook">Разблокировка «Aftersum»</string>
     <string name="scan_your_fingerprint">Отсканируйте отпечаток пальца</string>
     <string name="authentication_error">Не удалось подтвердить личность. %1$s</string>
     <string name="authentication_failed">Аутентификация не удалась</string>
