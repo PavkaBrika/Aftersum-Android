@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -150,6 +151,45 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("personHistory").assertIsDisplayed()
         pressBack()
         compose.awaitRoute("Debts")
+    }
+
+    @Test fun personBubbleStaysAsCloseToCenterAsItsWidthAllows() {
+        val human = requireNotNull(dao.getHuman(anna))
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val back = compose.onNodeWithContentDescription(context.getString(R.string.back))
+        val share = compose.onNodeWithTag("shareHumanButton")
+        val manage = compose.onNodeWithContentDescription(context.getString(R.string.debt_manage))
+        val gap = with(compose.density) { 8.dp.roundToPx() }
+
+        val names = listOf(
+            human.name to "centered-person-bubble",
+            "Анна Александровна Константинопольская" to "centered-person-bubble-long-name",
+        )
+        for ((name, screenshot) in names) {
+            dao.updateHuman(human.copy(name = name))
+            person()
+            compose.awaitRoute("DebtPerson")
+            val history = compose.awaitTag("personHistory").fetchSemanticsNode().boundsInWindow
+            val bubble = compose.onNode(hasText(name) and heading)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            val backEdge = back.assertIsEnabled().fetchSemanticsNode().boundsInWindow.right + gap
+            val shareEdge = share.assertIsEnabled().fetchSemanticsNode().boundsInWindow.left - gap
+            assertTrue(backEdge <= bubble.left)
+            assertTrue(bubble.right <= shareEdge)
+            val halfWidth = bubble.width / 2f
+            val expectedCenter = history.center.x.coerceIn(backEdge + halfWidth, shareEdge - halfWidth)
+            assertEquals(expectedCenter, bubble.center.x, 1f)
+            if (name == human.name && with(compose.density) { fontScale == 1f && history.width.toDp() >= 320.dp }) {
+                val textLayouts = mutableListOf<TextLayoutResult>()
+                compose.onNode(hasText(name) and hasAnyAncestor(heading), useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(textLayouts) }
+                assertEquals(1, textLayouts.single().lineCount)
+            }
+            manage.assertIsEnabled()
+            capture(screenshot)
+            back.performClick()
+            compose.awaitRoute("Debts")
+        }
     }
 
     @Test fun currencyScreenFiltersDebtsAndPreservesTheNewDebtDraft() {
