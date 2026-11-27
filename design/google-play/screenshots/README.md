@@ -1,5 +1,78 @@
 # Галереи SimpleDebt для Google Play
 
+## Утверждённые серии для Google Play · 4.6.6 (45)
+
+| Язык | Телефон · 1080 × 1920 | Планшет 7″ · 1224 × 2176 | Планшет 10″ · 1440 × 2560 |
+|---|---|---|---|
+| Русский · RUB | [Просмотр](approved/ru-RU/gallery.jpg) · [ZIP](approved/ru-RU/simpledebt-ru.zip) | [Просмотр](approved/tablet-7/ru-RU/gallery.jpg) · [ZIP](approved/tablet-7/ru-RU/simpledebt-tablet-7-ru-RU.zip) | [Просмотр](approved/tablet-10/ru-RU/gallery.jpg) · [ZIP](approved/tablet-10/ru-RU/simpledebt-tablet-10-ru-RU.zip) |
+| English (US) · USD | [Просмотр](approved/en-US/gallery.jpg) · [ZIP](approved/en-US/simpledebt-en-US.zip) | [Просмотр](approved/tablet-7/en-US/gallery.jpg) · [ZIP](approved/tablet-7/en-US/simpledebt-tablet-7-en-US.zip) | [Просмотр](approved/tablet-10/en-US/gallery.jpg) · [ZIP](approved/tablet-10/en-US/simpledebt-tablet-10-en-US.zip) |
+| Deutsch · EUR | [Просмотр](approved/de-DE/gallery.jpg) · [ZIP](approved/de-DE/simpledebt-de-DE.zip) | [Просмотр](approved/tablet-7/de-DE/gallery.jpg) · [ZIP](approved/tablet-7/de-DE/simpledebt-tablet-7-de-DE.zip) | [Просмотр](approved/tablet-10/de-DE/gallery.jpg) · [ZIP](approved/tablet-10/de-DE/simpledebt-tablet-10-de-DE.zip) |
+| Français · EUR | [Просмотр](approved/fr-FR/gallery.jpg) · [ZIP](approved/fr-FR/simpledebt-fr-FR.zip) | [Просмотр](approved/tablet-7/fr-FR/gallery.jpg) · [ZIP](approved/tablet-7/fr-FR/simpledebt-tablet-7-fr-FR.zip) | [Просмотр](approved/tablet-10/fr-FR/gallery.jpg) · [ZIP](approved/tablet-10/fr-FR/simpledebt-tablet-10-fr-FR.zip) |
+
+Каждый ZIP содержит пять PNG в порядке загрузки. Отдельные PNG лежат рядом с листом предпросмотра. Кадры 01–04 утверждённых телефонных серий RU и EN взяты из первой съёмки 4.6.6, а кадр 05 — из съёмки с четырьмя категориями дохода. [Первая серия](variants/develop-e2a9a3e1/) · [Расширенная серия](variants/develop-e2a9a3e1-expanded/)
+
+Серии DE и FR сняты на Android 16 с локалями de-DE и fr-FR и суммами в EUR. Планшетные кадры сделаны из захватов Android 16 на профилях шириной 612 и 823 dp. В формате 9:16 использованы отдельные рамки планшетов, цветные фоны, локализованные заголовки и увеличенные фрагменты настоящего интерфейса. Исходные полноэкранные захваты сохранены в `raw/` рядом с каждой планшетной серией. [Требования Play Console](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ru)
+
+Для пересборки новых серий и архивов запустите `python3 design/google-play/screenshots/export_localized.py` с Pillow и установленной рамкой Android SDK `skins/pixel_8`.
+
+## Вариант с расширенными финансами и целями для 4.6.6 (45)
+
+| Язык | Все пять кадров | PNG 1080 × 1920 | Исходные экраны | Демоданные для повторной съёмки |
+|---|---|---|---|---|
+| Русский · RUB | [Посмотреть](variants/develop-e2a9a3e1-expanded/ru-RU/gallery.jpg) | [Скачать ZIP](variants/develop-e2a9a3e1-expanded/ru-RU/simpledebt-ru.zip) | [ru-RU](variants/develop-e2a9a3e1-expanded/ru-RU/raw) | [Резервная копия](variants/develop-e2a9a3e1-expanded/ru-RU/demo.json) |
+| English (US) · USD | [Full gallery](variants/develop-e2a9a3e1-expanded/en-US/gallery.jpg) | [Download ZIP](variants/develop-e2a9a3e1-expanded/en-US/simpledebt-en-US.zip) | [en-US](variants/develop-e2a9a3e1-expanded/en-US/raw) | [Backup file](variants/develop-e2a9a3e1-expanded/en-US/demo.json) |
+
+Приложение **4.6.6 (45)**, `develop_main` на ревизии `e2a9a3e1`. В расходах за ноябрь видны продукты, кафе, транспорт и дом. В доходах за год — зарплата, подработка, подарки и проценты. Между ноутбуком и велосипедом выделена поездка с прогрессом 40%. Покупка уже учтена в демоданных.
+
+Захваты Pixel 8 с Android 16 имеют размер 1080 × 2400. Для финансовых обзоров использовано 360 dpi, для целей — 370 dpi. Форма покупки и история долга взяты из первой съёмки этой же сборки. Для экспорта обеих серий из корня репозитория запустите `python3 design/google-play/screenshots/variants/develop-e2a9a3e1-expanded/render_series.py` с Pillow и установленной рамкой Android SDK `skins/pixel_8`.
+
+## Первый вариант для 4.6.6 (45)
+
+| Язык | Все пять кадров | PNG 1080 × 1920 | Исходные экраны |
+|---|---|---|---|
+| Русский · RUB | [Посмотреть](variants/develop-e2a9a3e1/ru-RU/gallery.jpg) | [Скачать ZIP](variants/develop-e2a9a3e1/ru-RU/simpledebt-ru.zip) | [ru-RU](variants/develop-e2a9a3e1/ru-RU/raw) |
+| English (US) · USD | [Full gallery](variants/develop-e2a9a3e1/en-US/gallery.jpg) | [Download ZIP](variants/develop-e2a9a3e1/en-US/simpledebt-en-US.zip) | [en-US](variants/develop-e2a9a3e1/en-US/raw) |
+
+Серии для **4.6.6 (45)** используют интерфейс локального `develop_main` на ревизии `e2a9a3e1`. Кадры показывают месячные расходы, запись покупки, накопления на поездку, частичное погашение долга и годовой баланс. На третьем кадре видна кнопка пополнения внутри обновлённой карточки цели.
+
+Для пересборки обеих серий из сохранённых захватов запустите `python3 design/google-play/screenshots/variants/develop-e2a9a3e1/export_galleries.py` из корня репозитория. Нужны Pillow и рамка `skins/pixel_8` из Android SDK.
+
+## Предыдущие серии для 4.6.5 (44)
+
+| Язык | Предпросмотр | Пять PNG 1080 × 1920 | Исходные захваты Pixel 8 |
+|---|---|---|---|
+| Русский | [Вся серия](variants/art-direction-06/titled/gallery.jpg) | [Скачать](variants/art-direction-06/titled/simpledebt-ru.zip) | [ru-RU, RUB](variants/art-direction-04/raw) |
+| English (US) | [Full gallery](variants/art-direction-06/en-US/gallery.jpg) | [Download](variants/art-direction-06/en-US/simpledebt-en-US.zip) | [en-US, USD](variants/art-direction-06/en-US/raw) |
+
+Обе серии используют экран Pixel 8, 1080 × 2400 при 420 dpi, Android 16 и интерфейс SimpleDebt 4.6.5 (44). Английские формы, категории, цель Weekend trip и долг Anna сняты с установленной локалью en-US и валютой USD. На развороте доли месячных расходов составляют 60%, 28% и 12%. Высоты годовых столбцов соответствуют доходу $7,150 и расходам $1,432.
+
+Для пересборки русской серии запустите `python3 design/google-play/screenshots/variants/art-direction-06/export_ru.py`, для английской — `python3 design/google-play/screenshots/variants/art-direction-06/export_en.py`. Нужны Pillow и рамка `skins/pixel_8` из Android SDK.
+
+## Макет без заголовков
+
+[Серия без заголовков](variants/art-direction-06/gallery.jpg) · [Пять PNG](variants/art-direction-06/simpledebt-ru-review.zip) · [Восстановленный разворот](variants/art-direction-06/spread.jpg) · [Пример со старыми подписями](variants/art-direction-06/headline-placement.jpg) · [Новые варианты подписей](variants/art-direction-06/captions.md)
+
+На развороте восстановлены обе плитки первой версии с рамкой Pixel 8. На фоне цели линия переходит во флаг, у возврата — в стрелку. Для пересборки запустите `python3 design/google-play/screenshots/variants/art-direction-06/render_revision.py` из корня репозитория.
+
+## Русская серия с фронтальными телефонами
+
+[Пять PNG для Google Play](variants/art-direction-04/simpledebt-ru-pixel8.zip) · [Вся серия](variants/art-direction-04/gallery.jpg) · [Широкий разворот](variants/art-direction-04/spread.jpg) · [Исходные захваты](variants/art-direction-04/raw)
+
+Пять экранов версии 4.6.5 (44) сняты на профиле Pixel 8 с Android 16 при 420 dpi. Захваты имеют размер 1080 × 2400, PNG для магазина — 1080 × 1920. Для пересборки запустите `python3 design/google-play/screenshots/variants/art-direction-04/render.py` из корня репозитория. Нужны Pillow и рамка `skins/pixel_8` из Android SDK.
+
+[План съёмки](../../../.cursor/plans/google_play_screenshots.plan.md) · [Разбор оформления 21 приложения](variants/art-direction-04/references.md) · [Исходная выборка конкурентов](../../../docs/simpledebt-competitive-research.md)
+
+## Ранние варианты
+
+| Серия | Материалы |
+|---|---|
+| Три порядка показа | [Сравнение](variants/simpledebt-play-variants.html) · [15 PNG](variants/simpledebt-play-ru.zip) |
+| Панорама и увеличенные детали | [Панорама](variants/art-direction-02/panorama-all.jpg) · [Детали](variants/art-direction-02/details-all.jpg) · [10 PNG](variants/art-direction-02/simpledebt-ru-new.zip) |
+| Один телефон на два кадра, Pixel 8 | [Предпросмотр](variants/art-direction-05/gallery.jpg) · [5 PNG](variants/art-direction-05/simpledebt-ru-no-headlines.zip) · [Первый набор подписей](variants/art-direction-05/captions.md) |
+| Фронтальный разворот | [Предпросмотр](variants/art-direction-03/gallery.jpg) · [5 PNG](variants/art-direction-03/simpledebt-ru-frontal.zip) |
+
+## Первая русская и английская галереи
+
 [Русский лист предпросмотра](preview/ru-RU.png) · [English (US) contact sheet](preview/en-US.png)
 
 | Порядок | ru-RU | en-US |

@@ -1,0 +1,377 @@
+{
+  "format": "SimpleDebtBackup",
+  "formatVersion": 6,
+  "createdAt": 1795680000000,
+  "recordCount": 46,
+  "data": {
+    "humanList": [
+      {
+        "id": 1,
+        "name": "Анна",
+        "sumDebt": "10000",
+        "openingAdjustment": "0",
+        "currency": "RUB"
+      }
+    ],
+    "debtList": [
+      {
+        "id": 1,
+        "sum": "12400",
+        "idHuman": 1,
+        "info": "За билеты",
+        "date": "2026-11-20",
+        "cancelled": false,
+        "reminderDelivered": false,
+        "recordedAsLoan": true
+      },
+      {
+        "id": 2,
+        "sum": "-2400",
+        "idHuman": 1,
+        "date": "2026-11-26",
+        "repaymentOfId": 1,
+        "operationId": "demo-repayment-20261126",
+        "cancelled": false,
+        "reminderDelivered": false,
+        "recordedAsLoan": false
+      }
+    ],
+    "financeCategoryList": [
+      {
+        "id": 1,
+        "name": "Health",
+        "state": "EXPENSE",
+        "color": "#EF9A9A",
+        "image": 10084
+      },
+      {
+        "id": 2,
+        "name": "Entertainment",
+        "state": "EXPENSE",
+        "color": "#CE93D8",
+        "image": 127916
+      },
+      {
+        "id": 3,
+        "name": "Home",
+        "state": "EXPENSE",
+        "color": "#9FA8DA",
+        "image": 127968
+      },
+      {
+        "id": 4,
+        "name": "Education",
+        "state": "EXPENSE",
+        "color": "#81D4FA",
+        "image": 127891
+      },
+      {
+        "id": 5,
+        "name": "Gifts",
+        "state": "EXPENSE",
+        "color": "#80CBC4",
+        "image": 127873
+      },
+      {
+        "id": 6,
+        "name": "Food",
+        "state": "EXPENSE",
+        "color": "#C5E1A5",
+        "image": 127869
+      },
+      {
+        "id": 7,
+        "name": "Other",
+        "state": "EXPENSE",
+        "color": "#FFF59D",
+        "image": 127853
+      },
+      {
+        "id": 8,
+        "name": "Salary",
+        "state": "INCOME",
+        "color": "#EF9A9A",
+        "image": 128181
+      },
+      {
+        "id": 9,
+        "name": "Gifts",
+        "state": "INCOME",
+        "color": "#CE93D8",
+        "image": 127873
+      },
+      {
+        "id": 10,
+        "name": "Investments",
+        "state": "INCOME",
+        "color": "#CE93D8",
+        "image": 128188
+      },
+      {
+        "id": 11,
+        "name": "Other",
+        "state": "INCOME",
+        "color": "#FFF59D",
+        "image": 128203
+      },
+      {
+        "id": 12,
+        "name": "Продукты",
+        "state": "EXPENSE",
+        "color": "#A5D6A7",
+        "image": 127869
+      },
+      {
+        "id": 13,
+        "name": "Кафе",
+        "state": "EXPENSE",
+        "color": "#FFAB91",
+        "image": 9749
+      },
+      {
+        "id": 14,
+        "name": "Транспорт",
+        "state": "EXPENSE",
+        "color": "#90CAF9",
+        "image": 128663
+      },
+      {
+        "id": 15,
+        "name": "Подработка",
+        "state": "INCOME",
+        "color": "#80CBC4",
+        "image": 128187
+      },
+      {
+        "id": 16,
+        "name": "Проценты",
+        "state": "INCOME",
+        "color": "#90CAF9",
+        "image": 128200
+      }
+    ],
+    "financeList": [
+      {
+        "id": 1,
+        "sum": "8400",
+        "date": 1794470400000,
+        "calendarDay": "2026-11-12",
+        "financeCategoryId": 12,
+        "currency": "RUB"
+      },
+      {
+        "id": 2,
+        "sum": "2770",
+        "date": 1794556800000,
+        "calendarDay": "2026-11-13",
+        "financeCategoryId": 13,
+        "currency": "RUB"
+      },
+      {
+        "id": 3,
+        "sum": "1850",
+        "date": 1794643200000,
+        "calendarDay": "2026-11-14",
+        "financeCategoryId": 14,
+        "currency": "RUB"
+      },
+      {
+        "id": 4,
+        "sum": "47000",
+        "date": 1793865600000,
+        "calendarDay": "2026-11-05",
+        "financeCategoryId": 8,
+        "currency": "RUB"
+      },
+      {
+        "id": 5,
+        "sum": "44500",
+        "date": 1791187200000,
+        "calendarDay": "2026-10-05",
+        "financeCategoryId": 8,
+        "currency": "RUB"
+      },
+      {
+        "id": 6,
+        "sum": "40500",
+        "date": 1788595200000,
+        "calendarDay": "2026-09-05",
+        "financeCategoryId": 8,
+        "currency": "RUB"
+      },
+      {
+        "id": 7,
+        "sum": "14250",
+        "date": 1791619200000,
+        "calendarDay": "2026-10-10",
+        "financeCategoryId": 12,
+        "currency": "RUB"
+      },
+      {
+        "id": 8,
+        "sum": "14700",
+        "date": 1789027200000,
+        "calendarDay": "2026-09-10",
+        "financeCategoryId": 12,
+        "currency": "RUB"
+      },
+      {
+        "id": 9,
+        "sum": "930",
+        "date": 1794124800000,
+        "calendarDay": "2026-11-08",
+        "financeCategoryId": 3,
+        "currency": "RUB"
+      },
+      {
+        "id": 10,
+        "sum": "850",
+        "date": 1795680000000,
+        "calendarDay": "2026-11-26",
+        "financeCategoryId": 12,
+        "currency": "RUB"
+      },
+      {
+        "id": 11,
+        "sum": "11000",
+        "date": 1794729600000,
+        "calendarDay": "2026-11-15",
+        "financeCategoryId": 15,
+        "currency": "RUB"
+      },
+      {
+        "id": 12,
+        "sum": "4000",
+        "date": 1794384000000,
+        "calendarDay": "2026-11-11",
+        "financeCategoryId": 9,
+        "currency": "RUB"
+      },
+      {
+        "id": 13,
+        "sum": "3000",
+        "date": 1795161600000,
+        "calendarDay": "2026-11-20",
+        "financeCategoryId": 16,
+        "currency": "RUB"
+      },
+      {
+        "id": 14,
+        "sum": "11500",
+        "date": 1792051200000,
+        "calendarDay": "2026-10-15",
+        "financeCategoryId": 15,
+        "currency": "RUB"
+      },
+      {
+        "id": 15,
+        "sum": "4000",
+        "date": 1791705600000,
+        "calendarDay": "2026-10-11",
+        "financeCategoryId": 9,
+        "currency": "RUB"
+      },
+      {
+        "id": 16,
+        "sum": "4000",
+        "date": 1792483200000,
+        "calendarDay": "2026-10-20",
+        "financeCategoryId": 16,
+        "currency": "RUB"
+      },
+      {
+        "id": 17,
+        "sum": "12500",
+        "date": 1789459200000,
+        "calendarDay": "2026-09-15",
+        "financeCategoryId": 15,
+        "currency": "RUB"
+      },
+      {
+        "id": 18,
+        "sum": "6000",
+        "date": 1789113600000,
+        "calendarDay": "2026-09-11",
+        "financeCategoryId": 9,
+        "currency": "RUB"
+      },
+      {
+        "id": 19,
+        "sum": "3000",
+        "date": 1789891200000,
+        "calendarDay": "2026-09-20",
+        "financeCategoryId": 16,
+        "currency": "RUB"
+      }
+    ],
+    "goalList": [
+      {
+        "id": 1,
+        "name": "Ноутбук",
+        "sum": "120000",
+        "savedSum": "30000",
+        "currency": "RUB",
+        "creationDate": 1794124800000,
+        "openingAdjustment": "0"
+      },
+      {
+        "id": 2,
+        "name": "Поездка",
+        "sum": "80000",
+        "savedSum": "32000",
+        "currency": "RUB",
+        "creationDate": 1793779200000,
+        "openingAdjustment": "0"
+      },
+      {
+        "id": 3,
+        "name": "Велосипед",
+        "sum": "60000",
+        "savedSum": "39000",
+        "currency": "RUB",
+        "creationDate": 1792483200000,
+        "openingAdjustment": "0"
+      },
+      {
+        "id": 4,
+        "name": "Наушники",
+        "sum": "18000",
+        "savedSum": "18000",
+        "currency": "RUB",
+        "creationDate": 1791014400000,
+        "openingAdjustment": "0"
+      }
+    ],
+    "goalDepositList": [
+      {
+        "id": 1,
+        "sum": "30000",
+        "date": 1794124800000,
+        "goalId": 1,
+        "isInitial": true
+      },
+      {
+        "id": 2,
+        "sum": "32000",
+        "date": 1793779200000,
+        "goalId": 2,
+        "isInitial": true
+      },
+      {
+        "id": 3,
+        "sum": "39000",
+        "date": 1792483200000,
+        "goalId": 3,
+        "isInitial": true
+      },
+      {
+        "id": 4,
+        "sum": "18000",
+        "date": 1791014400000,
+        "goalId": 4,
+        "isInitial": true
+      }
+    ]
+  },
+  "photos": {}
+}
