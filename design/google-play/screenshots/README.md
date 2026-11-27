@@ -2,12 +2,18 @@
 
 ## Утверждённые серии для Google Play · 4.6.6 (45)
 
-| Язык | Предпросмотр | Пять PNG 1080 × 1920 | Отдельные файлы |
+| Язык | Телефон · 1080 × 1920 | Планшет 7″ · 1224 × 2176 | Планшет 10″ · 1440 × 2560 |
 |---|---|---|---|
-| Русский · RUB | [Вся серия](approved/ru-RU/gallery.jpg) | [Скачать ZIP](approved/ru-RU/simpledebt-ru.zip) | [Папка PNG](approved/ru-RU/) |
-| English (US) · USD | [Full gallery](approved/en-US/gallery.jpg) | [Download ZIP](approved/en-US/simpledebt-en-US.zip) | [PNG files](approved/en-US/) |
+| Русский · RUB | [Просмотр](approved/ru-RU/gallery.jpg) · [ZIP](approved/ru-RU/simpledebt-ru.zip) | [Просмотр](approved/tablet-7/ru-RU/gallery.jpg) · [ZIP](approved/tablet-7/ru-RU/simpledebt-tablet-7-ru-RU.zip) | [Просмотр](approved/tablet-10/ru-RU/gallery.jpg) · [ZIP](approved/tablet-10/ru-RU/simpledebt-tablet-10-ru-RU.zip) |
+| English (US) · USD | [Просмотр](approved/en-US/gallery.jpg) · [ZIP](approved/en-US/simpledebt-en-US.zip) | [Просмотр](approved/tablet-7/en-US/gallery.jpg) · [ZIP](approved/tablet-7/en-US/simpledebt-tablet-7-en-US.zip) | [Просмотр](approved/tablet-10/en-US/gallery.jpg) · [ZIP](approved/tablet-10/en-US/simpledebt-tablet-10-en-US.zip) |
+| Deutsch · EUR | [Просмотр](approved/de-DE/gallery.jpg) · [ZIP](approved/de-DE/simpledebt-de-DE.zip) | [Просмотр](approved/tablet-7/de-DE/gallery.jpg) · [ZIP](approved/tablet-7/de-DE/simpledebt-tablet-7-de-DE.zip) | [Просмотр](approved/tablet-10/de-DE/gallery.jpg) · [ZIP](approved/tablet-10/de-DE/simpledebt-tablet-10-de-DE.zip) |
+| Français · EUR | [Просмотр](approved/fr-FR/gallery.jpg) · [ZIP](approved/fr-FR/simpledebt-fr-FR.zip) | [Просмотр](approved/tablet-7/fr-FR/gallery.jpg) · [ZIP](approved/tablet-7/fr-FR/simpledebt-tablet-7-fr-FR.zip) | [Просмотр](approved/tablet-10/fr-FR/gallery.jpg) · [ZIP](approved/tablet-10/fr-FR/simpledebt-tablet-10-fr-FR.zip) |
 
-Кадры 01–04 взяты из [первой серии 4.6.6](variants/develop-e2a9a3e1/). Кадр 05 «Весь год в цифрах» / “Your year in numbers” взят из [серии с четырьмя категориями дохода](variants/develop-e2a9a3e1-expanded/).
+Каждый ZIP содержит пять PNG в порядке загрузки. Отдельные PNG лежат рядом с листом предпросмотра. Кадры 01–04 утверждённых телефонных серий RU и EN взяты из первой съёмки 4.6.6, а кадр 05 — из съёмки с четырьмя категориями дохода. [Первая серия](variants/develop-e2a9a3e1/) · [Расширенная серия](variants/develop-e2a9a3e1-expanded/)
+
+Серии DE и FR сняты на Android 16 с локалями de-DE и fr-FR и суммами в EUR. Планшетные кадры сняты на двух профилях Android 16 с шириной 612 и 823 dp. Их формат 9:16. На планшетах показан полноэкранный интерфейс с оформленной строкой состояния. [Требования Play Console](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ru)
+
+Для пересборки новых серий и архивов запустите `python3 design/google-play/screenshots/export_localized.py` с Pillow и установленной рамкой Android SDK `skins/pixel_8`.
 
 ## Вариант с расширенными финансами и целями для 4.6.6 (45)
 

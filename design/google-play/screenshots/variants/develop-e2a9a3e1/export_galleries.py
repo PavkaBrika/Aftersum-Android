@@ -15,8 +15,8 @@ NATIVE_INSET = 63
 FRAME_INSET = 132
 
 
-def reserve_camera_space(source, target):
-    """Fit the native 63 px status inset to the Pixel 8 frame's 132 px inset."""
+def reserve_camera_space(source, target, native_inset=NATIVE_INSET):
+    """Fit the native status inset to the Pixel 8 frame's 132 px inset."""
     with Image.open(source) as raw:
         screen = raw.convert("RGB")
     if screen.size != (1080, 2400):
@@ -24,13 +24,13 @@ def reserve_camera_space(source, target):
     background = screen.getpixel((0, FRAME_INSET))
     difference = ImageChops.difference(screen, Image.new("RGB", screen.size, background))
     occupied_rows = difference.getprojection()[1]
-    extra = FRAME_INSET - NATIVE_INSET
+    extra = FRAME_INSET - native_inset
     # Consume only blank space between the content and the pinned bottom controls.
     # The top content moves as one native-resolution block. The footer stays in place.
     for y in range(1970 - extra, 1000, -1):
         if not any(occupied_rows[y:y + extra]):
-            content = screen.crop((0, NATIVE_INSET, screen.width, y))
-            screen.paste(background, (0, NATIVE_INSET, screen.width, FRAME_INSET))
+            content = screen.crop((0, native_inset, screen.width, y))
+            screen.paste(background, (0, native_inset, screen.width, FRAME_INSET))
             screen.paste(content, (0, FRAME_INSET))
             screen.save(target)
             return

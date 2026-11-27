@@ -74,7 +74,8 @@ def scene_with_line(name, colors, center, geometry, detail, path, color, opacity
 
 def posters(captures=pixel.RAW, *, expenses=(9250, 3700, 1850),
             year_totals=(191_000, 43_750), goal_box=(44,348,1037,687), goal_width=820,
-            category_box=(44,1448,1037,1590), year_detail=((44,314,1036,495),864,108,58,3)):
+            category_box=(44,1448,1037,1590), repayment_box=(87,1642,1033,1793),
+            year_detail=((44,314,1036,495),864,108,58,3)):
     scenes = opening_pair(captures, expenses, category_box)
     scenes.append(scene_with_line(
         captures/'03-goal.png', ('#163D31','#315F46','#14392F','#78A563'), (.78,.48),
@@ -82,7 +83,7 @@ def posters(captures=pixel.RAW, *, expenses=(9250, 3700, 1850),
         goal_line, '#BFE2A1', .38))
     scenes.append(scene_with_line(
         captures/'04-debt.png', ('#412C2A','#71453D','#422D2C','#B76955'), (.26,.61),
-        (196,421,687), ((87,1642,1033,1793),892,94,67,0),
+        (196,421,687), (repayment_box,892,94,67,0),
         repayment_line, '#F7B49C', .36))
     year = captures/'05-year.png'
     canvas = pixel.field(1080, '#10302D','#245346','#12362F','#589578', (.76,.45))
