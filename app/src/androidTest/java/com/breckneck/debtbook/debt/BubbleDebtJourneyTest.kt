@@ -162,7 +162,7 @@ class BubbleDebtJourneyTest {
         val gap = with(compose.density) { 8.dp.roundToPx() }
 
         val names = listOf(
-            human.name to "centered-person-bubble",
+            "Алексей" to "centered-person-bubble",
             "Анна Александровна Константинопольская" to "centered-person-bubble-long-name",
         )
         for ((name, screenshot) in names) {
@@ -179,7 +179,7 @@ class BubbleDebtJourneyTest {
             val halfWidth = bubble.width / 2f
             val expectedCenter = history.center.x.coerceIn(backEdge + halfWidth, shareEdge - halfWidth)
             assertEquals(expectedCenter, bubble.center.x, 1f)
-            if (name == human.name && with(compose.density) { fontScale == 1f && history.width.toDp() >= 320.dp }) {
+            if (name == "Алексей" && with(compose.density) { fontScale == 1f && history.width.toDp() >= 320.dp }) {
                 val textLayouts = mutableListOf<TextLayoutResult>()
                 compose.onNode(hasText(name) and hasAnyAncestor(heading), useUnmergedTree = true)
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(textLayouts) }

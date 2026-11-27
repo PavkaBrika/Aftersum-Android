@@ -5,6 +5,7 @@ import com.breckneck.deptbook.data.storage.HumanStorage
 import entity.Human
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.repository.HumanRepository
+import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 
 class HumanRepositoryImpl(private val humanStorage: HumanStorage) : HumanRepository {
 
@@ -16,7 +17,7 @@ class HumanRepositoryImpl(private val humanStorage: HumanStorage) : HumanReposit
 
     override fun replaceAllHumans(humanList: List<HumanDomain>) {
         val humanDataList: List<Human> = humanList.map {
-            Human(id = it.id, name = it.name, sumDebt = it.sumDebt, currency = it.currency, openingAdjustment = it.openingAdjustment, photo = it.photo)
+            Human(id = it.id, name = it.name, sumDebt = it.sumDebt, currency = normalizeCurrencyCode(it.currency), openingAdjustment = it.openingAdjustment, photo = it.photo)
         }
         humanStorage.replaceAllHumans(humanList = humanDataList)
     }
@@ -43,7 +44,7 @@ class HumanRepositoryImpl(private val humanStorage: HumanStorage) : HumanReposit
                 id = humanDomain.id,
                 name = humanDomain.name,
                 sumDebt = humanDomain.sumDebt,
-                currency = humanDomain.currency, openingAdjustment = humanDomain.openingAdjustment, photo = humanDomain.photo
+                currency = normalizeCurrencyCode(humanDomain.currency), openingAdjustment = humanDomain.openingAdjustment, photo = humanDomain.photo
             )
         )
     }
@@ -74,7 +75,7 @@ class HumanRepositoryImpl(private val humanStorage: HumanStorage) : HumanReposit
                 id = human.id,
                 name = human.name,
                 sumDebt = human.sumDebt,
-                currency = human.currency, openingAdjustment = human.openingAdjustment, photo = human.photo
+                currency = normalizeCurrencyCode(human.currency), openingAdjustment = human.openingAdjustment, photo = human.photo
             )
         )
     }

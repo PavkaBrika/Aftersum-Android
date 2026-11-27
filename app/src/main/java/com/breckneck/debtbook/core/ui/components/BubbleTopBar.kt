@@ -83,7 +83,7 @@ internal fun BubbleTopBar(
                     .then(if (titleContent == null) Modifier.semantics(mergeDescendants = true) { heading() } else Modifier.fillMaxWidth())
                     .background(colors.headerBubble, CircleShape)
                     .border(1.dp, colors.border, CircleShape)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = if (leadingTitle == null) 14.dp else 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -115,12 +115,9 @@ internal fun BubbleTopBar(
         val titleStart = start + back.width + gap
         val titleEnd = (actionsStart - if (trailing.width > 0) gap else 0).coerceAtLeast(titleStart)
         val availableWidth = titleEnd - titleStart
-        val titleWidth = if (titleContent == null) {
+        val titleWidth = if (titleContent == null && leadingTitle == null) {
             val center = width / 2
-            val centeredWidth = 2 * minOf(center - titleStart, titleEnd - center)
-            // Leave room for a short name beside the avatar on narrow screens.
-            val minTitleWidth = if (leadingTitle != null) 112.dp.roundToPx() else 0
-            centeredWidth.coerceAtLeast(minTitleWidth).coerceAtMost(availableWidth)
+            (2 * minOf(center - titleStart, titleEnd - center)).coerceIn(0, availableWidth)
         } else {
             availableWidth
         }

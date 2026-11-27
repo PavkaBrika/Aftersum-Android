@@ -38,7 +38,12 @@ class BackupRoomTest {
         try {
             repo.replaceAllAppData(a)
             transfer.upload { assertEquals(a, codec.decode(it).data) }
-            transfer.restore { codec.encode(b) }
+            val decoratedCurrencies = b.copy(
+                humanList = b.humanList.map { it.copy(currency = "🇪🇺 EUR") },
+                financeList = b.financeList.map { it.copy(currency = "🇪🇺 EUR") },
+                goalList = b.goalList.map { it.copy(currency = "🇯🇵 JPY") },
+            )
+            transfer.restore { codec.encode(decoratedCurrencies) }
             assertEquals(a, codec.decode(previous).data)
             transfer.upload { assertEquals(b, codec.decode(it).data) }
             for (content in listOf("{}", codec.encode(a).replace("\"formatVersion\":${BackupCodec.VERSION}", "\"formatVersion\":99"))) {
