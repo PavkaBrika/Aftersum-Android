@@ -11,9 +11,10 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "variants" / "art-direction-06"))
 sys.path.insert(0, str(ROOT / "variants" / "develop-e2a9a3e1"))
-from export_galleries import reserve_camera_space
-from render_revision import export_titled, pixel, posters
+from export_galleries import ENGLISH, RUSSIAN, reserve_camera_space
+from render_revision import export_titled, pixel, posters, previous
 from hardware import _status_band
+from render_tablet import tablet_posters
 
 PHONE_HEADLINES = {
     "de-DE": (
@@ -32,6 +33,7 @@ PHONE_HEADLINES = {
     ),
 }
 LOCALES = ("ru-RU", "en-US", "de-DE", "fr-FR")
+TABLET_HEADLINES = {"ru-RU": tuple(RUSSIAN.values()), "en-US": tuple(ENGLISH.values()), **PHONE_HEADLINES}
 TABLETS = {"tablet-7": (1224, 2176), "tablet-10": (1440, 2560)}
 TABLET_STATUS_HEIGHTS = {"tablet-7": 48, "tablet-10": 42}
 PHONE_TALL_INSETS = {("de-DE", "04-debt"), ("de-DE", "05-year"), ("fr-FR", "05-year")}
@@ -53,17 +55,18 @@ def prepare_tablet(source, target, profile):
 
 def package_tablet(profile, locale, size):
     directory = ROOT / "approved" / profile / locale
-    preview = Image.new("RGB", (1200, 420), "#E1E8DF")
+    expenses = (9250, 3700, 1850) if locale == "ru-RU" else (300, 140, 60)
+    year_totals = (191000, 43750) if locale == "ru-RU" else (7150, 1432)
+    scenes = tablet_posters(directory / "raw", profile, TABLET_HEADLINES[locale], expenses, year_totals)
     with ZipFile(directory / f"simpledebt-{profile}-{locale}.zip", "w") as archive:
-        for index, name in enumerate(pixel.NAMES):
+        for name, scene in zip(pixel.NAMES, scenes, strict=True):
             path = directory / (name + ".png")
+            scene.resize(size, pixel.RESAMPLE).save(path, optimize=True)
             data = path.read_bytes()
-            with Image.open(path) as screenshot:
-                if screenshot.size != size or screenshot.mode != "RGB" or len(data) > 8_000_000:
-                    raise ValueError(f"Invalid tablet screenshot {path}")
-                preview.paste(screenshot.resize((225, 400), pixel.RESAMPLE), (12 + 238 * index, 10))
+            if scene.mode != "RGB" or len(data) > 8_000_000:
+                raise ValueError(f"Invalid tablet screenshot {path}")
             archive.writestr(ZipInfo(path.name), data, compress_type=ZIP_DEFLATED)
-    preview.save(directory / "gallery.jpg", quality=95, subsampling=0)
+    previous.review_sheet(scenes).save(directory / "gallery.jpg", quality=95, subsampling=0)
 
 
 def package_phone(locale, headlines):
@@ -99,7 +102,7 @@ if __name__ == "__main__":
     for profile, size in TABLETS.items():
         for locale in LOCALES:
             if captures:
-                directory = ROOT / "approved" / profile / locale
+                directory = ROOT / "approved" / profile / locale / "raw"
                 directory.mkdir(parents=True, exist_ok=True)
                 for name in pixel.NAMES:
                     filename = name + ".png"
