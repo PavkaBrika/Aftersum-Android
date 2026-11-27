@@ -15,6 +15,7 @@ import androidx.test.runner.intent.IntentMonitorRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.reminders.screenString
+import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
 import entity.Human
@@ -94,8 +95,12 @@ class DebtStatementJourneyTest {
                 compose.onNodeWithText(name).performClick()
                 compose.awaitTag("openDebtsTab").assertIsSelected()
                 tapTab("earlyEntriesTab")
-                compose.record(early.id).assertTextContains(earlyNote).assertTextContains("+250\u00a0₽")
-                    .assertTextContains(screen.screenString(R.string.early_entry)).performClick()
+                compose.record(early.id)
+                    .assertTextContains(earlyNote)
+                    .assertTextContains("+250\u00a0₽")
+                    .assertTextContains(LedgerDate.display(early.date))
+                    .assert(!hasText(screen.screenString(R.string.early_entry)))
+                    .performClick()
                 compose.awaitTag("editButton").assertExists()
                 compose.onNodeWithTag("repaymentButton").assertDoesNotExist()
                 compose.onNodeWithTag("debtActionsCancel").performClick()

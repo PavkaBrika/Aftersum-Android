@@ -293,8 +293,14 @@ private fun HistoryEntry(row: DebtDomain, currency: String, enabled: Boolean, mo
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted)
                 }
             }) {
-            Text(stringResource(row.historyTitle(early)), style = MaterialTheme.typography.titleSmall)
-            Text(LedgerDate.display(row.date), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            if (!early) {
+                Text(stringResource(row.historyTitle()), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                LedgerDate.display(row.date),
+                style = if (early) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
+                color = if (early) colors.ink else colors.muted,
+            )
             row.info?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
