@@ -283,9 +283,12 @@ interface AppDao {
 
     @Transaction
     fun updateGoalDetails(goal: GoalData) {
-        val totalDeposits = getGoalDepositsByGoalId(goal.id).fold(BigDecimal.ZERO) { total, row -> total + row.sum }
-        goal.openingAdjustment = goal.savedSum - totalDeposits
-        updateGoal(goal)
+        val current = requireNotNull(getGoal(goal.id))
+        updateGoal(goal.copy(
+            savedSum = current.savedSum,
+            openingAdjustment = current.openingAdjustment,
+            creationDate = current.creationDate,
+        ))
     }
 
     @Query("SELECT * FROM GoalData WHERE id = :id")

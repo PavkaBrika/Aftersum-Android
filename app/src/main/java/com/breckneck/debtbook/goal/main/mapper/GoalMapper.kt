@@ -36,9 +36,9 @@ fun Goal.toUi(): GoalUi {
     )
 }
 
-internal fun BigDecimal.formatGoalMoney(code: String, showPlus: Boolean = false): String {
+internal fun BigDecimal.formatGoalMoney(code: String, showPlus: Boolean = false, exact: Boolean = false): String {
     val locale = Locale.getDefault()
-    val amount = MoneyDisplay.format(this, code, locale)
+    val amount = if (exact) MoneyDisplay.formatExact(this, code, locale) else MoneyDisplay.format(this, code, locale)
     val symbol = if (code == "RUB") "₽"
         else runCatching { Currency.getInstance(code).getSymbol(locale) }.getOrDefault(code)
     val sign = if (showPlus && signum() > 0) "+" else ""

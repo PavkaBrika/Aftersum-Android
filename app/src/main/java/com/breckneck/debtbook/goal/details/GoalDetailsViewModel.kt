@@ -38,11 +38,9 @@ data class GoalDetailsState(
     val deletion: GoalDeletion? = null,
 )
 
-enum class GoalMovementType { INITIAL_SAVINGS, DEPOSIT, WITHDRAWAL }
+enum class GoalMovementType { INITIAL_SAVINGS, DEPOSIT, WITHDRAWAL, OPENING_ADJUSTMENT }
 
-data class GoalMovement(val id: Int, val amount: String, val date: String, val type: GoalMovementType) {
-    val isDeposit get() = type != GoalMovementType.WITHDRAWAL
-}
+data class GoalMovement(val id: Int, val amount: String, val date: String?, val type: GoalMovementType)
 
 sealed interface GoalDetailsEffect {
     data class BalanceChanged(val goal: Goal) : GoalDetailsEffect
@@ -62,7 +60,6 @@ class GoalDetailsViewModel @Inject constructor(
 
     private val goalId = savedState.toRoute<GoalDetails>().goalId
     private lateinit var currentGoal: Goal
-    private var deposits: List<GoalDeposit> = emptyList()
     private var historyLoad = 0
 
     override val container = container<GoalDetailsState, GoalDetailsEffect>(
@@ -163,8 +160,8 @@ class GoalDetailsViewModel @Inject constructor(
             }
             val (goal, rows) = records
             currentGoal = goal
-            deposits = rows.sortedWith(compareByDescending<GoalDeposit> { it.date }.thenByDescending { it.id })
-            reduce { state.copy(goal = goal.toUi(), history = formatHistory(goal.currency), isLoading = false) }
+            val history = formatHistory(goal, rows)
+            reduce { state.copy(goal = goal.toUi(), history = history, isLoading = false) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -172,12 +169,26 @@ class GoalDetailsViewModel @Inject constructor(
         }
     }
 
-    private fun formatHistory(currency: String): List<GoalMovement> = deposits.map {
-        val type = when {
-            it.isInitial -> GoalMovementType.INITIAL_SAVINGS
-            it.sum.signum() > 0 -> GoalMovementType.DEPOSIT
-            else -> GoalMovementType.WITHDRAWAL
+    private fun formatHistory(goal: Goal, rows: List<GoalDeposit>): List<GoalMovement> = buildList {
+        rows.sortedWith(compareByDescending<GoalDeposit> { it.date }.thenByDescending { it.id }).forEach { row ->
+            val type = when {
+                row.isInitial -> GoalMovementType.INITIAL_SAVINGS
+                row.sum.signum() > 0 -> GoalMovementType.DEPOSIT
+                else -> GoalMovementType.WITHDRAWAL
+            }
+            add(GoalMovement(
+                row.id, row.sum.formatGoalMoney(goal.currency, showPlus = true, exact = true),
+                row.date.toDMYFormat(), type,
+            ))
         }
-        GoalMovement(it.id, it.sum.formatGoalMoney(currency, showPlus = true), it.date.toDMYFormat(), type)
+        if (goal.openingAdjustment.signum() != 0) {
+            // Older goals stored this separately from movements, without an adjustment date.
+            add(GoalMovement(
+                id = 0,
+                amount = goal.openingAdjustment.formatGoalMoney(goal.currency, showPlus = true, exact = true),
+                date = null,
+                type = GoalMovementType.OPENING_ADJUSTMENT,
+            ))
+        }
     }
 }

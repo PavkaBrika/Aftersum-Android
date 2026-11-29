@@ -11,6 +11,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
+import com.breckneck.debtbook.goal.create.model.SumError
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.debtbook.goal.create.mapper.toCreateGoalUi
 import com.breckneck.debtbook.goal.create.mapper.toDomain
@@ -127,7 +128,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         return CreateGoalUi(
             name = savedStateHandle["draftName"] ?: "",
             sum = savedStateHandle["draftSum"] ?: "",
-            savedSum = savedStateHandle["draftSavedSum"] ?: "",
+            savedSum = if (route.goalId > 0) "" else savedStateHandle["draftSavedSum"] ?: "",
             currency = savedStateHandle["draftCurrency"] ?: fallback.currency,
             goalDate = savedStateHandle.get<Long>("draftDate")?.let(::Date),
             imageUri = savedStateHandle["draftImage"],
@@ -138,7 +139,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private fun persistDraft(goal: CreateGoalUi) {
         savedStateHandle["draftName"] = goal.name
         savedStateHandle["draftSum"] = goal.sum
-        savedStateHandle["draftSavedSum"] = goal.savedSum
+        if (route.goalId <= 0) savedStateHandle["draftSavedSum"] = goal.savedSum
         savedStateHandle["draftCurrency"] = goal.currency
         savedStateHandle["draftDate"] = goal.goalDate?.time
         savedStateHandle["draftImage"] = goal.imageUri
@@ -158,6 +159,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
     private fun onSavedSumChanged(value: String) = intent {
+        if (state.isEditMode) return@intent
         if (DecimalInput.isEditable(value, state.goal.currency)) {
             reduce { state.copy(goal = state.goal.copy(savedSum = value), savedSumError = null) }
         }
@@ -241,16 +243,23 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         val goal = state.goal
         val name = goal.name.trim()
         val sumText = goal.sum.trim()
-        val savedSumText = goal.savedSum.trim()
+        val original = originalGoal
 
         val nameError = CreateGoalsFormValidation.validateName(name)
-        val originalInCurrency = originalGoal?.takeIf { it.currency == goal.currency }
-        val (target, sumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, originalInCurrency?.sum)
-        val (saved, savedSumError) =
-            CreateGoalsFormValidation.validateSavedSum(savedSumText, target, goal.currency, originalInCurrency?.savedSum)
+        val previousTarget = original?.takeIf { it.currency == goal.currency }?.sum
+        val (target, parsedSumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, previousTarget)
+        val sumError = when {
+            parsedSumError != null -> parsedSumError
+            original != null && target != null && target.compareTo(original.sum) != 0 &&
+                target <= original.savedSum -> SumError.BELOW_SAVINGS
+            else -> null
+        }
+        val (saved, savedSumError) = if (original == null) {
+            CreateGoalsFormValidation.validateSavedSum(goal.savedSum.trim(), target, goal.currency)
+        } else original.savedSum to null
 
         val deadline = goal.goalDate?.let(LedgerDate::fromDate)
-        val originalDeadline = originalGoal?.presentationGoalDate?.let(LedgerDate::fromDate)
+        val originalDeadline = original?.presentationGoalDate?.let(LedgerDate::fromDate)
         val dateInvalid = deadline != null && deadline != originalDeadline && deadline <= LedgerDate.today()
         if (nameError != null || sumError != null || savedSumError != null || dateInvalid) {
             reduce {
@@ -268,10 +277,8 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
             state.copy(nameError = null, sumError = null, savedSumError = null,
                 isSaving = true, saveFailed = false, photoFailed = false, dateInvalid = false)
         }
-        val isEdit = state.isEditMode
         try {
-            val savedGoal = withContext(Dispatchers.IO) {
-                val original = if (isEdit) checkNotNull(originalGoal) else null
+            withContext(Dispatchers.IO) {
                 val newPhoto = goal.imageUri?.let(::savePhotoToInternalStorage)
                 try {
                     val savingGoal = goal.toDomain(
@@ -280,17 +287,14 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
                         photoPath = newPhoto?.absolutePath ?: goal.imagePath,
                         originalGoal = original,
                     )
-                    if (isEdit) updateGoal.execute(savingGoal) else setGoal.execute(savingGoal)
-                    savingGoal
+                    if (original != null) updateGoal.execute(savingGoal) else setGoal.execute(savingGoal)
                 } catch (failure: Exception) {
                     newPhoto?.delete()
                     throw failure
                 }
             }
             // Keep the save guard until this screen is removed, including rapid repeated taps.
-            postSideEffect(CreateGoalsSideEffect.NavigateBack(
-                editedGoal = savedGoal.takeIf { isEdit }, saved = true,
-            ))
+            postSideEffect(CreateGoalsSideEffect.NavigateBack(saved = true))
         } catch (cancelled: CancellationException) {
             reduce { state.copy(isSaving = false) }
             throw cancelled

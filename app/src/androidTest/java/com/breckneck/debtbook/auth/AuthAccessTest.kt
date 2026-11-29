@@ -46,6 +46,7 @@ import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.deptbook.domain.util.CRYPTO_FILE_NAME
 import database.AppDataBase
 import entity.GoalData
+import entity.GoalDepositData
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -250,16 +251,19 @@ class AuthAccessTest {
         originalPhoto.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
         val originalBytes = originalPhoto.readBytes()
-        val id = dao.insertGoal(GoalData(
+        dao.createGoal(GoalData(
             id = 0,
             name = name,
-            sum = BigDecimal("100"),
-            savedSum = BigDecimal.ZERO,
+            sum = BigDecimal("500"),
+            savedSum = BigDecimal("100"),
             currency = "USD",
             photoPath = originalPhoto.absolutePath,
             creationDate = Date(),
             goalDate = null,
-        )).toInt()
+        ))
+        val id = dao.getAllGoals().single { it.name == name }.id
+        dao.addGoalDeposit(GoalDepositData(0, BigDecimal("60"), Date(), id))
+        val history = dao.getGoalDepositsByGoalId(id)
         val replace = compose.onNodeWithText(context.getString(R.string.goal_photo_replace))
         try {
             instrumentation.runOnMainSync { AuthSession.unlock() }
@@ -289,7 +293,10 @@ class AuthAccessTest {
                 compose.awaitRoute("GoalDetails")
                 compose.onNodeWithText(name).assertIsDisplayed()
             }
-            val savedPhoto = File(requireNotNull(dao.getGoal(id)?.photoPath))
+            val updated = checkNotNull(dao.getGoal(id))
+            assertEquals(0, BigDecimal("160").compareTo(updated.savedSum))
+            assertEquals(history, dao.getGoalDepositsByGoalId(id))
+            val savedPhoto = File(requireNotNull(updated.photoPath))
             assertNotEquals(originalPhoto.absolutePath, savedPhoto.absolutePath)
             assertFalse(originalBytes.contentEquals(savedPhoto.readBytes()))
             assertNotNull(BitmapFactory.decodeFile(savedPhoto.absolutePath))

@@ -78,6 +78,7 @@ import com.breckneck.debtbook.goal.create.CreateGoalsState
 import com.breckneck.debtbook.goal.create.CreateGoalsViewModel
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SavedSumError
+import com.breckneck.debtbook.goal.create.model.SumError
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.util.Date
@@ -176,26 +177,32 @@ internal fun CreateGoalsContent(
                     placeholder = "0",
                     enabled = enabled,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                    errorMessage = state.sumError?.let { stringResource(R.string.goal_amount_invalid) },
+                    errorMessage = when (state.sumError) {
+                        SumError.BELOW_SAVINGS -> stringResource(R.string.goal_target_above_savings)
+                        null -> null
+                        else -> stringResource(R.string.goal_amount_invalid)
+                    },
                     accepts = { DecimalInput.isEditable(it, goal.currency) },
                     onChange = { onAction(CreateGoalsAction.SumChanged(it)) },
                 )
-                HorizontalDivider(color = colors.border)
-                BubbleTextFieldRow(
-                    icon = Icons.AutoMirrored.Outlined.CallReceived,
-                    label = stringResource(R.string.already_saved_sum),
-                    state = rememberTextFieldState(initialText = goal.savedSum),
-                    placeholder = "0",
-                    enabled = enabled,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    errorMessage = when (state.savedSumError) {
-                        SavedSumError.GREATER_THAN_SUM -> stringResource(R.string.goal_invalid_saved_amount)
-                        SavedSumError.INVALID, SavedSumError.NEGATIVE -> stringResource(R.string.goal_amount_invalid)
-                        null -> null
-                    },
-                    accepts = { DecimalInput.isEditable(it, goal.currency) },
-                    onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
-                )
+                if (!state.isEditMode) {
+                    HorizontalDivider(color = colors.border)
+                    BubbleTextFieldRow(
+                        icon = Icons.AutoMirrored.Outlined.CallReceived,
+                        label = stringResource(R.string.already_saved_sum),
+                        state = rememberTextFieldState(initialText = goal.savedSum),
+                        placeholder = "0",
+                        enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        errorMessage = when (state.savedSumError) {
+                            SavedSumError.GREATER_THAN_SUM -> stringResource(R.string.goal_invalid_saved_amount)
+                            SavedSumError.INVALID, SavedSumError.NEGATIVE -> stringResource(R.string.goal_amount_invalid)
+                            null -> null
+                        },
+                        accepts = { DecimalInput.isEditable(it, goal.currency) },
+                        onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
+                    )
+                }
                 HorizontalDivider(color = colors.border)
                 val currencyDescription = stringResource(R.string.a11y_currency_picker, currencyLabel(goal.currency))
                 BubbleFieldRow(

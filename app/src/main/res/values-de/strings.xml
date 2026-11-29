@@ -218,6 +218,8 @@
     <string name="goal_withdrawal">Entnahme</string>
     <string name="goal_empty_history">Einzahlungen und Entnahmen werden hier angezeigt.</string>
     <string name="goal_empty_list">Noch keine Sparziele. Legen Sie Ihr erstes Sparziel an.</string>
+    <string name="goal_opening_adjustment">Anpassung des Anfangssaldos</string>
+    <string name="goal_target_above_savings">Geben Sie einen Zielbetrag über dem bereits gesparten Betrag ein.</string>
     <string name="goal_invalid_saved_amount">Geben Sie einen Betrag unter dem Zielbetrag ein.</string>
     <string name="goal_top_up">Einzahlen</string>
     <string name="goal_date_future">Wählen Sie ein Datum ab morgen.</string>

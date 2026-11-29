@@ -57,13 +57,16 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.common.toDMYFormat
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
+import com.breckneck.deptbook.domain.util.LedgerDate
 import entity.GoalDepositData
 import entity.GoalData
 import java.util.Date
 import database.AppDataBase
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -236,6 +239,87 @@ class GoalsFlowTest {
         compose.awaitRoute("Goals")
         awaitText(R.string.goal_empty_list)
         assertTrue(dao.getAllGoals().none { it.name == finalName })
+    }
+
+    @Test fun editingGoalKeepsSavingsAndHistory() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        click(R.string.goal_new)
+        compose.awaitRoute("GoalForm")
+        awaitText(R.string.goal_target_amount)
+        textField(R.string.name).performTextReplacement(initialName)
+        textField(R.string.goal_target_amount).performTextReplacement("500")
+        textField(R.string.already_saved_sum).performTextReplacement("100")
+        click(R.string.goal_save)
+        compose.awaitRoute("Goals")
+        assertBalance(initialName, "100", 1)
+
+        val goal = dao.getAllGoals().single { it.name == initialName }
+        assertEquals("USD", goal.currency)
+        val deadline = "2099-12-31"
+        dao.updateGoalDetails(goal.copy(goalDay = deadline, goalDate = LedgerDate.localDate(deadline)))
+        launchGoalsFromLauncher()
+        openGoal(initialName)
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+
+        awaitGoal(initialName)
+        compose.onNode(hasAnyAncestor(hasTestTag("GoalForm")) and hasText(context.getString(R.string.already_saved_sum)))
+            .assertDoesNotExist()
+        dao.addGoalDeposit(GoalDepositData(0, "60".toBigDecimal(), Date(), goal.id))
+        textField(R.string.name).performTextReplacement(finalName)
+        compose.onNodeWithContentDescription(context.getString(R.string.goal_clear_date)).performScrollTo().performClick()
+        click(R.string.goal_save)
+        compose.awaitRoute("GoalDetails")
+        awaitGoal(finalName)
+        assertBalance(finalName, "160", 2)
+        assertNull(checkNotNull(dao.getGoal(goal.id)).goalDay)
+
+        ordinaryBack("Goals")
+        leaveMainScreen()
+        launchGoalsFromLauncher()
+        openGoal(finalName)
+        awaitGoalContent(R.string.goal_deposit)
+        scrollToGoalContent("60".toBigDecimal().formatGoalMoney("USD", showPlus = true)).assertIsDisplayed()
+        awaitGoalContent(R.string.already_saved_sum)
+        scrollToGoalContent("100".toBigDecimal().formatGoalMoney("USD", showPlus = true)).assertIsDisplayed()
+        compose.onAllNodesWithText(context.getString(R.string.already_saved_sum)).assertCountEquals(1)
+        node(R.string.goal_opening_adjustment).assertDoesNotExist()
+    }
+
+    @Test fun showsSignedOpeningAdjustmentsWithStoredDepositDates() {
+        val created = Date(1727740800000)
+        val deposited = Date(1728000000000)
+        val cases = listOf(
+            Triple(historyName, "80.25", "19.75"),
+            Triple(editedName, "-5.125", "6.125"),
+            Triple(finalName, "0", "12.5"),
+        )
+        for ((name, adjustment, deposit) in cases) {
+            val opening = adjustment.toBigDecimal()
+            val contribution = deposit.toBigDecimal()
+            val id = dao.insertGoal(GoalData(
+                0, name, "500".toBigDecimal(), opening + contribution, "USD", null, created, null,
+                openingAdjustment = opening,
+            )).toInt()
+            dao.insertGoalDeposit(GoalDepositData(0, contribution, deposited, id))
+        }
+
+        launchGoalsFromLauncher()
+        for ((name, adjustment, deposit) in cases) {
+            openGoal(name)
+            awaitGoalContent(R.string.goal_deposit)
+            scrollToGoalContent(deposited.toDMYFormat()).assertIsDisplayed()
+            scrollToGoalContent(deposit.toBigDecimal().formatGoalMoney("USD", showPlus = true, exact = true)).assertIsDisplayed()
+            val opening = adjustment.toBigDecimal()
+            if (opening.signum() == 0) {
+                node(R.string.goal_opening_adjustment).assertDoesNotExist()
+            } else {
+                scrollToGoalContent(R.string.goal_opening_adjustment).assertIsDisplayed()
+                scrollToGoalContent(opening.formatGoalMoney("USD", showPlus = true, exact = true)).assertIsDisplayed()
+            }
+            node(R.string.already_saved_sum).assertDoesNotExist()
+            ordinaryBack("Goals")
+        }
     }
 
     @Test fun goalsCreatedWithZeroOrBlankSavingsHaveEmptyHistory() {

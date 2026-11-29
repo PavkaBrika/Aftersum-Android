@@ -219,6 +219,8 @@
     <string name="goal_withdrawal">Retrait</string>
     <string name="goal_empty_history">Les versements et les retraits apparaîtront ici.</string>
     <string name="goal_empty_list">Aucun objectif pour le moment. Créez votre premier objectif d’épargne.</string>
+    <string name="goal_opening_adjustment">Ajustement du solde initial</string>
+    <string name="goal_target_above_savings">Saisissez un montant cible supérieur au montant déjà épargné.</string>
     <string name="goal_invalid_saved_amount">Saisissez un montant inférieur au montant cible.</string>
     <string name="goal_top_up">Verser</string>
     <string name="goal_date_future">Choisissez une date à partir de demain.</string>

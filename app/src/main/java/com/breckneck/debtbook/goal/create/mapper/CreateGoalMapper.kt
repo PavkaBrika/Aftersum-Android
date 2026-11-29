@@ -2,7 +2,6 @@ package com.breckneck.debtbook.goal.create.mapper
 
 import java.math.BigDecimal
 
-import com.breckneck.debtbook.common.empty
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.deptbook.domain.model.Goal
@@ -12,7 +11,6 @@ fun Goal.toCreateGoalUi(): CreateGoalUi =
     CreateGoalUi(
         name = name,
         sum = DecimalInput.format(sum, currency = currency),
-        savedSum = if (savedSum.signum() != 0) DecimalInput.format(savedSum, currency = currency) else String.empty,
         currency = currency,
         goalDate = presentationGoalDate,
         imagePath = photoPath,
@@ -33,5 +31,6 @@ fun CreateGoalUi.toDomain(
         photoPath = photoPath,
         creationDate = originalGoal?.creationDate ?: Calendar.getInstance().time,
         goalDate = goalDate,
+        openingAdjustment = originalGoal?.openingAdjustment ?: savedSum,
         goalDay = goalDate?.let(com.breckneck.deptbook.domain.util.LedgerDate::fromDate),
     )

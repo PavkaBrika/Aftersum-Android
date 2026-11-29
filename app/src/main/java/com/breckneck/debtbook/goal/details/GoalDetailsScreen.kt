@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -190,12 +191,12 @@ private fun GoalHistoryRow(row: GoalMovement, first: Boolean, last: Boolean, mod
             BubbleListRow(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 leading = {
-                    Icon(
-                        if (row.isDeposit) Icons.AutoMirrored.Outlined.CallReceived else Icons.AutoMirrored.Outlined.CallMade,
-                        null,
-                        Modifier.size(36.dp).background(if (row.isDeposit) colors.mint else colors.dangerContainer, CircleShape).padding(10.dp),
-                        tint = if (row.isDeposit) colors.onMint else colors.danger,
-                    )
+                    val (icon, background, tint) = when (row.type) {
+                        GoalMovementType.OPENING_ADJUSTMENT -> Triple(Icons.Outlined.Tune, colors.background, colors.muted)
+                        GoalMovementType.WITHDRAWAL -> Triple(Icons.AutoMirrored.Outlined.CallMade, colors.dangerContainer, colors.danger)
+                        else -> Triple(Icons.AutoMirrored.Outlined.CallReceived, colors.mint, colors.onMint)
+                    }
+                    Icon(icon, null, Modifier.size(36.dp).background(background, CircleShape).padding(10.dp), tint = tint)
                 },
                 trailing = {
                     if (!largeText) {
@@ -208,11 +209,12 @@ private fun GoalHistoryRow(row: GoalMovement, first: Boolean, last: Boolean, mod
                         GoalMovementType.INITIAL_SAVINGS -> R.string.already_saved_sum
                         GoalMovementType.DEPOSIT -> R.string.goal_deposit
                         GoalMovementType.WITHDRAWAL -> R.string.goal_withdrawal
+                        GoalMovementType.OPENING_ADJUSTMENT -> R.string.goal_opening_adjustment
                     }),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(row.date, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                row.date?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted) }
                 if (largeText) GoalMovementAmount(row)
             }
             if (!last) HorizontalDivider(color = colors.border)
@@ -222,9 +224,10 @@ private fun GoalHistoryRow(row: GoalMovement, first: Boolean, last: Boolean, mod
 
 @Composable
 private fun GoalMovementAmount(row: GoalMovement) {
+    val colors = bubbleColors()
     Text(
         row.amount,
-        color = if (row.isDeposit) bubbleColors().ink else bubbleColors().danger,
+        color = if (row.type == GoalMovementType.WITHDRAWAL) colors.danger else colors.ink,
         fontWeight = FontWeight.SemiBold,
     )
 }
