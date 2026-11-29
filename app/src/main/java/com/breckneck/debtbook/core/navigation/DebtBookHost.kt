@@ -94,8 +94,7 @@ internal fun DebtBookHost(
             CompositionLocalProvider(LocalHostedTabBarHeight provides tabHeight) {
                 PreparedScreenHost(
                     navController = nav,
-                    startDestination = Finances,
-                    initialize = { launchTab?.let(this::selectTab) },
+                    startDestination = launchTab?.route ?: Finances,
                     animate = animate,
                     tabBar = { entry, tab ->
                         val searching = tab == MainTab.DEBTS &&
@@ -224,18 +223,14 @@ private fun isTabTransition(from: NavDestination, to: NavDestination) =
 
 internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     if (currentDestination.mainTab() == tab) return false
-    if (tab == MainTab.FINANCES) return popBackStack<Finances>(inclusive = false, saveState = true)
 
-    val route = when (tab) {
-        MainTab.DEBTS -> Debts
-        MainTab.FINANCES -> Finances
-        MainTab.GOALS -> Goals
-        MainTab.SETTINGS -> Settings
-    }
-    navigate(route) {
-        launchSingleTop = true
+    val root = navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value.first()
+    navigate(tab.route) {
         restoreState = true
-        popUpTo<Finances> { saveState = true }
+        popUpTo(root.destination.id) {
+            inclusive = true
+            saveState = true
+        }
     }
     return true
 }

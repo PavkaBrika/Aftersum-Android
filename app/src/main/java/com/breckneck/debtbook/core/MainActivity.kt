@@ -34,7 +34,6 @@ import com.breckneck.debtbook.auth.DebtSystemPicker
 import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
-import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.debt.reminders.DebtReminders
@@ -96,7 +95,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val preferences = getPreferences(MODE_PRIVATE)
-        val restoreNavigation = savedInstanceState?.getBoolean(FINANCES_ROOT_STATE) == true
+        val restoreNavigation = savedInstanceState?.getBoolean(TAB_ROOT_STATE) == true
         val fromLauncher = intent.action == ACTION_OPEN_FROM_LAUNCHER ||
             (savedInstanceState != null && intent.action == null)
 
@@ -132,8 +131,8 @@ class MainActivity : AppCompatActivity() {
                 }
             } else null
             setContent {
-                // A saved controller from the previous graph can still have Debts as its root.
-                key(Finances) { DebtBookHost(this@MainActivity, vm, launchTab, preferences) }
+                // Saved stacks from older versions contain a fixed root under the current tab.
+                key(TAB_ROOT_STATE) { DebtBookHost(this@MainActivity, vm, launchTab, preferences) }
             }
         }
     }
@@ -344,7 +343,7 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         authGate.onSaveInstanceState(outState)
         outState.putString(HANDLED_REMINDER, handledReminder)
-        outState.putBoolean(FINANCES_ROOT_STATE, navController != null)
+        outState.putBoolean(TAB_ROOT_STATE, navController != null)
     }
 
     internal fun onFilterButtonLongClick() {
@@ -382,7 +381,7 @@ class MainActivity : AppCompatActivity() {
         internal const val LAST_TAB = "last_tab"
         internal const val REMINDER_REQUEST = "reminderRequest"
         private const val HANDLED_REMINDER = "handledReminder"
-        private const val FINANCES_ROOT_STATE = "financesRootState"
+        private const val TAB_ROOT_STATE = "tabRootState"
         private val adPolicy = InterstitialPolicy(SystemClock.elapsedRealtime())
     }
 }

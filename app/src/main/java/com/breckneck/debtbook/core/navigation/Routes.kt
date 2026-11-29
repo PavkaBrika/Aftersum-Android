@@ -2,11 +2,11 @@ package com.breckneck.debtbook.core.navigation
 
 import kotlinx.serialization.Serializable
 
-internal enum class MainTab(val key: String, val persisted: Boolean = true) {
-    DEBTS("debts"),
-    FINANCES("finances"),
-    GOALS("goals"),
-    SETTINGS("settings", persisted = false),
+internal enum class MainTab(val key: String, val route: Any, val persisted: Boolean = true) {
+    DEBTS("debts", Debts),
+    FINANCES("finances", Finances),
+    GOALS("goals", Goals),
+    SETTINGS("settings", Settings, persisted = false),
 }
 
 @Serializable internal data object Debts

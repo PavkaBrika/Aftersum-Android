@@ -187,8 +187,6 @@ class DriveBackupScreenTest {
         assertEquals(0, drive.writes)
         androidx.test.espresso.Espresso.pressBack()
         compose.awaitRoute("Settings")
-        androidx.test.espresso.Espresso.pressBack()
-        compose.awaitRoute("Finances")
         compose.openDebts()
         compose.waitUntil(10_000) { compose.onNodeWithText(latest.humanList.single().name).isDisplayed() }
     }

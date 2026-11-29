@@ -45,7 +45,6 @@ import kotlinx.coroutines.launch
 internal fun PreparedScreenHost(
     navController: NavHostController,
     startDestination: Any,
-    initialize: NavHostController.() -> Unit,
     animate: Boolean,
     tabBar: @Composable BoxScope.(NavBackStackEntry, MainTab) -> Unit,
     enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition,
@@ -59,12 +58,7 @@ internal fun PreparedScreenHost(
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     navController.setViewModelStore(checkNotNull(LocalViewModelStoreOwner.current).viewModelStore)
-    val hadBackStack = navController.currentBackStackEntry != null
     navController.graph = graph
-    if (!hadBackStack && navController.currentBackStackEntry != null) {
-        // Restore the launch tab before creating the visual transition state.
-        navController.initialize()
-    }
     val navigator = navController.navigatorProvider.getNavigator(ScreenNavigator::class.java)
     DisposableEffect(navigator, lifecycleOwner) {
         navController.setLifecycleOwner(lifecycleOwner)

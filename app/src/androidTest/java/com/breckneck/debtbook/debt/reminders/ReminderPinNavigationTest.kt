@@ -114,7 +114,14 @@ class ReminderPinNavigationTest {
                 compose.awaitRoute("Debts")
                 compose.awaitTag("addHumanButton").assertIsDisplayed()
                 systemBack()
-                compose.awaitRoute("Finances")
+                compose.waitUntil(10_000) {
+                    var mainIsResumed = false
+                    inst.runOnMainSync {
+                        mainIsResumed = ActivityLifecycleMonitorRegistry.getInstance()
+                            .getActivitiesInStage(Stage.RESUMED).any { it is MainActivity }
+                    }
+                    !mainIsResumed
+                }
             }
         } finally {
             if (android.os.Build.VERSION.SDK_INT >= 29) InstrumentationRegistry.getInstrumentation()

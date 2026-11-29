@@ -412,8 +412,7 @@ class GoalsFlowTest {
         compose.waitUntil(15_000) { onMain { it !== previous } == true }
         checkTab(R.string.debts, "Debts")
         tab(R.string.debts, "Debts")
-        ordinaryBack("Finances")
-        checkTab(R.string.finances, "Finances")
+        leaveMainScreen()
     }
 
     @Test fun launcherRestoresLastTabAfterTaskIsCleared() {
@@ -434,8 +433,8 @@ class GoalsFlowTest {
 
         for ((title, destination) in listOf(
             R.string.finances to "Finances",
-            R.string.goals to "Goals",
             R.string.debts to "Debts",
+            R.string.goals to "Goals",
         )) {
             tab(title, destination)
             relaunchOn(destination)
@@ -444,6 +443,7 @@ class GoalsFlowTest {
             relaunchOn(destination)
             compose.onNode(hasText(context.getString(title)) and isSelectable()).assertIsSelected()
         }
+        leaveMainScreen()
     }
 
     @Test fun launcherFallsBackToFinancesForAnUnknownTab() {
@@ -743,6 +743,10 @@ class GoalsFlowTest {
     private fun ordinaryBack(destination: String) {
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.awaitRoute(destination)
+    }
+    private fun leaveMainScreen() {
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitUntil(10_000) { onMain { true } == null }
     }
     private fun keyboardVisible(): Boolean = onMain {
         ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())
