@@ -16,6 +16,8 @@ import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -37,6 +39,7 @@ import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.util.CryptoManager
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.debt.openDebts
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.deptbook.domain.util.CRYPTO_FILE_NAME
@@ -196,6 +199,33 @@ class AuthAccessTest {
             compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
             assertTrue(AuthSession.isUnlocked)
             if (needsPermission) assertTrue(needsContactPermission())
+        }
+    }
+
+    @Test fun choosingSystemPhotoReturnsToUnlockedGoalDraft() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        assumeTrue("Seed a photo on a disposable emulator", InstrumentationRegistry.getArguments().getString("debtPhotoFixture") == "true")
+        val name = "Goal photo"
+        val nameField = compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.name)))
+        val replace = context.getString(R.string.goal_photo_replace)
+        instrumentation.runOnMainSync { AuthSession.unlock() }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.awaitTag("bottomTab-goals").performClick()
+            compose.awaitRoute("Goals")
+            compose.onNodeWithText(context.getString(R.string.goal_new)).performClick()
+            compose.awaitRoute("GoalForm")
+            nameField.performTextReplacement(name)
+            compose.onNodeWithText(context.getString(R.string.goal_photo_choose)).performScrollTo().performClick()
+
+            selectFixturePhoto()
+
+            compose.waitUntil(12_000) {
+                compose.onAllNodesWithText(replace).fetchSemanticsNodes(false).isNotEmpty()
+            }
+            compose.onNodeWithText(replace).assertIsDisplayed()
+            nameField.assertTextContains(name)
+            compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
+            assertTrue(AuthSession.isUnlocked)
         }
     }
 
@@ -430,7 +460,7 @@ class AuthAccessTest {
         fun pickerNodes() = (listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root })
             .asSequence().filter { it.packageName != context.packageName }.flatMap(::nodes)
         fun findThumbnail() = pickerNodes().firstOrNull {
-            it.viewIdResourceName == "com.android.documentsui:id/icon_thumb" ||
+            it.viewIdResourceName?.endsWith("documentsui:id/icon_thumb") == true ||
                 it.contentDescription?.startsWith("Photo taken on") == true
         }
         fun tap(node: AccessibilityNodeInfo) {

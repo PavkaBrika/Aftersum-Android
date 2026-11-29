@@ -30,7 +30,7 @@ import androidx.navigation.NavHostController
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.ActivityAuthGate
-import com.breckneck.debtbook.auth.DebtSystemPicker
+import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
 
     internal suspend fun awaitResumeAfterPinCheck() = resumeChecksCompleted.await()
 
-    internal fun prepareDebtPickerIntent(picker: DebtSystemPicker, intent: Intent): Intent {
+    internal fun prepareSystemPickerIntent(picker: SystemPicker, intent: Intent): Intent {
         val handler = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
         val systemFlags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
         if (handler != null && handler.exported && handler.packageName != "android" &&
@@ -190,7 +190,7 @@ class MainActivity : AppCompatActivity() {
         return intent
     }
 
-    internal fun completeDebtPicker(picker: DebtSystemPicker, selectionRead: Boolean) =
+    internal fun completeSystemPicker(picker: SystemPicker, selectionRead: Boolean) =
         authGate.completeSystemPicker(picker, selectionRead)
 
     override fun onNewIntent(intent: Intent) {
