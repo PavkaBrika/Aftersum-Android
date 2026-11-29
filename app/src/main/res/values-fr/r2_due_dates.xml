@@ -22,4 +22,7 @@
     <string name="debt_delete_with_repayments_question">La dette et tous les remboursements associés seront supprimés.</string>
     <string name="debt_calendar_input">Saisir la date</string>
     <string name="debt_calendar_show">Afficher le calendrier</string>
+    <string name="debt_date_input_format">Utilisez ce format de date : %1$s</string>
+    <string name="debt_date_input_nonexistent">Cette date n’existe pas.</string>
+    <string name="debt_date_input_range">Choisissez une date dans la période autorisée.</string>
 </resources>

@@ -22,4 +22,7 @@
     <string name="debt_delete_with_repayments_question">The debt and all its repayments will be deleted.</string>
     <string name="debt_calendar_input">Enter date</string>
     <string name="debt_calendar_show">Show calendar</string>
+    <string name="debt_date_input_format">Use this date format: %1$s</string>
+    <string name="debt_date_input_nonexistent">This date does not exist.</string>
+    <string name="debt_date_input_range">Choose a date within the allowed range.</string>
 </resources>
