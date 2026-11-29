@@ -27,7 +27,8 @@ internal fun <Input> rememberSystemPhotoPicker(
     val context = LocalContext.current
     val launch = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = contract.parseResult(result.resultCode, result.data)?.takeIf { isGrantedPhoto(context, it) }
-        host?.completeSystemPicker(picker, uri != null)
+        val goalSelectionCanceled = picker == SystemPicker.GOAL_PHOTO && result.resultCode == Activity.RESULT_CANCELED
+        host?.completeSystemPicker(picker, resumeSession = uri != null || goalSelectionCanceled)
         if (uri != null) onSelected(uri)
         else if (result.resultCode == Activity.RESULT_OK) onFailure()
     }

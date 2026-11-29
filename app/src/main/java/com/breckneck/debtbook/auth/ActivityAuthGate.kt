@@ -61,11 +61,11 @@ class ActivityAuthGate(
         pendingPicker = PickerRequest(picker, SystemClock.elapsedRealtime())
     }
 
-    internal fun completeSystemPicker(picker: SystemPicker, selectionRead: Boolean) {
+    internal fun completeSystemPicker(picker: SystemPicker, resumeSession: Boolean) {
         val request = pendingPicker?.takeIf { it.picker == picker } ?: return
         val elapsed = SystemClock.elapsedRealtime() - request.startedAt
         cancelSystemPicker()
-        if (selectionRead && elapsed in 0 until PICKER_WINDOW_MILLIS &&
+        if (resumeSession && elapsed in 0 until PICKER_WINDOW_MILLIS &&
             activity.getSystemService(PowerManager::class.java)?.isInteractive == true &&
             activity.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
         ) {

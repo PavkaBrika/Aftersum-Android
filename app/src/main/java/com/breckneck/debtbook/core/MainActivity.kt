@@ -190,8 +190,8 @@ class MainActivity : AppCompatActivity() {
         return intent
     }
 
-    internal fun completeSystemPicker(picker: SystemPicker, selectionRead: Boolean) =
-        authGate.completeSystemPicker(picker, selectionRead)
+    internal fun completeSystemPicker(picker: SystemPicker, resumeSession: Boolean) =
+        authGate.completeSystemPicker(picker, resumeSession)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
