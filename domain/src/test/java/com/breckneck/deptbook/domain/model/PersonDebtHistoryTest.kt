@@ -26,6 +26,20 @@ class PersonDebtHistoryTest {
         assertEquals(0, actual.compareTo(BigDecimal(expected)), "Expected $expected, got $actual")
     }
 
+    @Test fun `only reproducible legacy roundoff is omitted from the balance labels`() {
+        val credit = lent.copy(sum = BigDecimal("57.21"), legacyDate = lent.date, recordedAsLoan = false)
+        val debit = borrowed.copy(sum = BigDecimal("-12.34"), legacyDate = borrowed.date, recordedAsLoan = false)
+        val artifact = BigDecimal("0.000000000000005")
+        val history = PersonDebtHistory.from(listOf(debit, credit))
+        assertAmount(artifact.toPlainString(), history.openingRoundoff(artifact, "USD"))
+        assertAmount("0", history.openingRoundoff(BigDecimal("7.89"), "USD"))
+        assertAmount("0", history.openingRoundoff(BigDecimal("0.001"), "USD"))
+        val unrelated = PersonDebtHistory.from(listOf(credit.copy(legacyDate = null), debit.copy(legacyDate = null)))
+        assertAmount("0", unrelated.openingRoundoff(artifact, "USD"))
+        val subCent = PersonDebtHistory.from(listOf(credit.copy(sum = BigDecimal("0.001"))))
+        assertAmount("0", subCent.openingRoundoff(artifact, "USD"))
+    }
+
     @Test fun `opposite loans keep their own outstanding balance through closure reload and cancellation`() {
         val originals = listOf(lent, borrowed)
         val initial = PersonDebtHistory.from(originals)

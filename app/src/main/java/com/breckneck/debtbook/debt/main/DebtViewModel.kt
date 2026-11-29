@@ -64,6 +64,8 @@ class DebtViewModel @Inject constructor(
         private set
     private val _balance = MutableLiveData<DebtListBalance>()
     internal val balance: LiveData<DebtListBalance> get() = _balance
+    private val _summaryAmounts = MutableLiveData<Map<Int, BigDecimal>>()
+    internal val summaryAmounts: LiveData<Map<Int, BigDecimal>> get() = _summaryAmounts
     private var people: List<HumanDomain>? = null
     private var histories = emptyMap<Int, PersonDebtHistory>()
     private var currenciesWithDebts = emptySet<String>()
@@ -157,6 +159,9 @@ class DebtViewModel @Inject constructor(
                 loadFailed.value = false
                 people = persons
                 histories = loans
+                _summaryAmounts.value = persons.associate { person ->
+                    person.id to person.sumDebt - loans.getValue(person.id).openingRoundoff(person.openingAdjustment, person.currency)
+                }
                 currenciesWithDebts = recordedCurrencies
                 hasEarlyEntries = loans.values.any { it.earlyEntries.isNotEmpty() }
                 if (saved.remove<String>("pendingCurrencyHintChoice") in recordedCurrencies) {
@@ -191,11 +196,13 @@ class DebtViewModel @Inject constructor(
     }
 
     private fun publishBalance() {
-        val inCurrency = people?.filter { it.currency == selectedCurrency } ?: return
+        val inCurrency = people?.filter { it.currency == selectedCurrency }?.map {
+            _summaryAmounts.value?.get(it.id) ?: it.sumDebt
+        } ?: return
         _balance.value = DebtListBalance(
             currency = selectedCurrency,
-            receivable = inCurrency.filter { it.sumDebt.signum() > 0 }.sumOf { it.sumDebt },
-            payable = inCurrency.filter { it.sumDebt.signum() < 0 }.sumOf { it.sumDebt },
+            receivable = inCurrency.filter { it.signum() > 0 }.sumOf { it },
+            payable = inCurrency.filter { it.signum() < 0 }.sumOf { it },
         )
     }
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
@@ -41,6 +42,7 @@ import com.breckneck.debtbook.debt.DebtUpgradeNotice
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.debt.PersonAvatar
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.math.BigDecimal
@@ -89,6 +91,7 @@ internal fun DebtListScreen(
     val colors = bubbleColors()
     val today = localDay()
     val balance = vm.balance.observeAsState().value
+    val summaryAmounts by vm.summaryAmounts.observeAsState(emptyMap())
     val topics by vm.availableUpgradeTopics.observeAsState()
     val guidance by vm.upgradeProgress.collectAsState()
     LaunchedEffect(visible, topics) {
@@ -222,26 +225,8 @@ internal fun DebtListScreen(
             }
             itemsIndexed(people, key = { _, person -> person.id }, contentType = { _, _ -> "person" }) { index, person ->
                 BubbleGroupedRow(index, people.size, Modifier.animateItem(fadeInSpec = tween(180), placementSpec = null, fadeOutSpec = null)) {
-                    BubbleListRow(
-                        modifier = Modifier
-                            .clickable(role = Role.Button) { onPerson(person.id, person.currency, person.name) }
-                            .testTag("person-${person.id}").padding(14.dp),
-                        leading = { PersonAvatar(person.id, person.photo) },
-                        trailing = {
-                            Text(
-                                person.sumDebt.signedMoney(person.currency),
-                                fontWeight = FontWeight.Bold,
-                                color = if (person.sumDebt.signum() < 0) colors.danger else colors.onMint,
-                            )
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
-                        },
-                    ) {
-                        Text(person.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        val day = deadlines[person.id]
-                        Text(if (day != null) dueLabel(day, true, today) else stringResource(
-                            if (person.sumDebt.signum() == 0 && person.id in settled) R.string.repayment_closed else R.string.debt_no_due),
-                            style = MaterialTheme.typography.bodySmall, color = if (day != null && day < today) colors.danger else colors.muted)
-                    }
+                    DebtPersonRow(person, summaryAmounts[person.id] ?: person.sumDebt, deadlines[person.id],
+                        person.id in settled, today) { onPerson(person.id, person.currency, person.name) }
                 }
             }
         }
@@ -254,6 +239,56 @@ internal fun DebtListScreen(
             vm.onSetHumanSort(filter, choice)
             if (rememberChoice) vm.saveHumanOrder(choice)
             onTick()
+        }
+    }
+}
+
+@Composable
+private fun DebtPersonRow(
+    person: HumanDomain,
+    balance: BigDecimal,
+    dueDay: String?,
+    settled: Boolean,
+    today: String,
+    onClick: () -> Unit,
+) {
+    val colors = bubbleColors()
+    val amount = balance.signedMoney(person.currency)
+    val amountStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)
+    val amountText: @Composable () -> Unit = {
+        Text(amount, style = amountStyle, color = if (balance.signum() < 0) colors.danger else colors.onMint)
+    }
+    val avatarSize = 38.dp
+    val chevronSize = 18.dp
+    val spacing = 10.dp
+    val textMeasurer = rememberTextMeasurer()
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .testTag("person-${person.id}").padding(14.dp),
+    ) {
+        // Inline amounts leave at least a third of the available text width to the name.
+        val textWidth = (maxWidth - avatarSize - chevronSize - spacing * 3).coerceAtLeast(0.dp)
+        val inlineAmount = !textMeasurer.measure(
+            amount, style = amountStyle, maxLines = 1,
+            constraints = Constraints(maxWidth = with(LocalDensity.current) { (textWidth * 2 / 3).roundToPx() }),
+        ).hasVisualOverflow
+        BubbleListRow(
+            spacing = spacing,
+            leading = { PersonAvatar(person.id, person.photo, size = avatarSize) },
+            trailing = {
+                if (inlineAmount) amountText()
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(chevronSize), tint = colors.muted)
+            },
+        ) {
+            Text(person.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (dueDay != null) dueLabel(dueDay, true, today) else stringResource(
+                    if (person.sumDebt.signum() == 0 && settled) R.string.repayment_closed else R.string.debt_no_due,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (dueDay != null && dueDay < today) colors.danger else colors.muted,
+            )
+            if (!inlineAmount) Box(Modifier.padding(top = 4.dp)) { amountText() }
         }
     }
 }

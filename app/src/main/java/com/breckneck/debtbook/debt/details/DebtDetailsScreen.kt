@@ -77,13 +77,17 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val loadState by vm.screenState.observeAsState(DebtDetailsState.LOADING)
     var enteringWithLoader by remember { mutableStateOf(false) }
     val state = if (enteringWithLoader) DebtDetailsState.LOADING else loadState
-    val sum = if (enteringWithLoader) null else balance
     val busy by vm.isDeleting.observeAsState(false)
     val rows by vm.visibleDebtRows.observeAsState(emptyList())
     val loans by vm.loans.observeAsState()
     val section by vm.section.observeAsState(DebtSection.OPEN)
     val guidance by vm.upgradeProgress.collectAsState()
     val adjustment by vm.openingAdjustment.observeAsState(BigDecimal.ZERO)
+    val roundoff = remember(loans, adjustment, currency) {
+        loans?.openingRoundoff(adjustment, currency) ?: BigDecimal.ZERO
+    }
+    val sum = if (enteringWithLoader) null else balance?.minus(roundoff)
+    val visibleAdjustment = adjustment - roundoff
     val ready = !busy && state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY)
     val inEarlyEntries = section == DebtSection.EARLY
     val historyHint = rememberDebtUpgradeHintTransition(
@@ -165,9 +169,9 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
                             Text("${stringResource(label)} · $currency", style = MaterialTheme.typography.labelLarge)
                             AnimatedAmount(balance.abs(), balance.abs().financeMoney(currency), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
-                            if (adjustment.signum() != 0) {
-                                val amount = MoneyDisplay.formatExact(adjustment, currency)
-                                Text(stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$amount" else amount, currency),
+                            if (visibleAdjustment.signum() != 0) {
+                                val amount = MoneyDisplay.formatExact(visibleAdjustment, currency)
+                                Text(stringResource(R.string.opening_adjustment, if (visibleAdjustment.signum() > 0) "+$amount" else amount, currency),
                                     style = MaterialTheme.typography.bodySmall)
                             }
                         }
