@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_review_title">Что можно улучшить?</string>
+    <string name="rating_review_hint">Ваш отзыв</string>
+    <string name="rating_email_subject">Отзыв о приложении «Aftersum» %1$s</string>
+    <string name="rating_score">Оценка: %1$d/5</string>
+</resources>

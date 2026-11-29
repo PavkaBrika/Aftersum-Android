@@ -194,7 +194,7 @@ Key-value хранилище настроек:
 - Сортировка: `debtOrder` (Pair<DebtOrderAttribute, Boolean>), `humanOrder`
 - Безопасность: `PINCodeEnabled`, `PINCode`, `isFingerprintAuthEnabled`, `get/setPinLockDelayMillis` (Long)
 - Синхронизация: `isAuthorized`, `userData` (User), `lastSyncDate`
-- UI: `addSumInShareText`, `debtQuantityForAppRateDialogShow`, `appIsRated`
+- UI: `debtQuantityForAppRateDialogShow`, `appIsRated`
 
 ### `AdRepository`
 Хранение количества кликов по рекламе: `getClicks()`, `saveClicks()`.
@@ -229,8 +229,7 @@ Key-value хранилище настроек:
 | `DeleteDebtsByHumanIdUseCase` | Удалить все долги человека |
 | `GetDebtQuantity` | Количество |
 | `FilterDebts` | Фильтрация (ALL / POSITIVE / NEGATIVE) |
-| `FormatDebtSum` | Форматирование суммы для отображения |
-| `GetDebtShareString` | Текст для «поделиться» |
+| `MoneyDisplay.formatExact` | Форматирование суммы движения и остатка с сохранением точности |
 | `ExportDebtDataInExcelUseCase` | Экспорт в .xls (Apache POI) |
 | `GetCurrentDateUseCase` | Текущая дата |
 | `SetDateUseCase` | Установка даты |
@@ -305,7 +304,7 @@ Getter/Setter пары для каждой настройки. Примеры:
 | Файл | Покрытие |
 |------|---------|
 | `FilterDebtsTest.kt` | Фильтрация долгов (ALL/NEGATIVE/POSITIVE) |
-| `FormatDebtSumTest.kt` | Форматирование суммы |
+| `MoneyDisplayTest.kt` | Форматирование суммы |
 | `GetAllDebtsSumUseCaseTest.kt` | Агрегация сумм по валютам |
 | `GetAllHumansUseCaseTest.kt` | Загрузка списка людей |
 | `HumanUseCasesTest.kt` | SetHuman, Delete, GetSum, GetLastId, AddSum, Update, ReplaceAll |
@@ -328,7 +327,7 @@ Getter/Setter пары для каждой настройки. Примеры:
 
 `util/MoneyPolicy.kt`: точные десятичные суммы, допустимый ввод и явное HALF_EVEN; `util/LedgerDate.kt`: календарный ISO-день, строгое распознавание старых строк, отображение и стабильная сортировка без зависимости от зоны. Инварианты: `docs/r1b-data-contract.md`.
 
-Все денежные поля и контракты HumanRepository/AddSum/GetHumanSumDebt/SetDebt/EditDebt/FormatDebtSum теперь `BigDecimal`; DecimalInput парсит напрямую из строки и валидирует точность валюты. HumanDomain/Goal включают `openingAdjustment`, DebtDomain — `legacyDate`. GetCurrentDate/SetDate возвращают календарный ISO-день; sortDebts использует LedgerDate и сохраняет неизвестные даты.
+Все денежные поля и контракты HumanRepository/AddSum/GetHumanSumDebt/SetDebt/EditDebt теперь `BigDecimal`; DecimalInput парсит напрямую из строки и валидирует точность валюты. HumanDomain/Goal включают `openingAdjustment`, DebtDomain — `legacyDate`. GetCurrentDate/SetDate возвращают календарный ISO-день; sortDebts использует LedgerDate и сохраняет неизвестные даты.
 
 `backup/BackupCodec.kt`: версионированный JSON v2 (точные суммы строками, время epoch millis, дата/число записей/фото); строгая проверка структуры/дублей/ссылок/агрегатов, совместимый импорт старого плоского JSON. Старые даты без зоны требуют явно показанной пользователю интерпретации.
 

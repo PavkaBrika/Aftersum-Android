@@ -49,12 +49,16 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             payload = root.get("data").let { require(it?.isJsonObject == true); it.asJsonObject }
         }
         val humans = payload.rows("humanList").map { row ->
+            val photo = if (version >= 6) row.optionalString("photo")?.also {
+                require(it.startsWith("/9j/") && it.length % 4 == 0 && PHOTO_BASE64.matches(it)) { "Invalid person photo" }
+            } else null
             HumanDomain(row.id(), row.string("name"), row.money("sumDebt", legacy), row.string("currency"),
-                if (legacy) BigDecimal.ZERO else row.money("openingAdjustment", false))
+                if (legacy) BigDecimal.ZERO else row.money("openingAdjustment", false), photo)
         }
         val debts = payload.rows("debtList").map { row ->
             if (version < 3) require(listOf("repaymentOfId", "operationId", "cancelled").none { row.has(it) }) { "Repayment fields need backup v3" }
             if (version < 4) require(listOf("dueDay", "reminderMinute", "reminderToken", "reminderDelivered").none { row.has(it) }) { "Reminder fields need backup v4" }
+            if (version < 5) require(!row.has("recordedAsLoan")) { "Loan origin needs backup v5" }
             val rawDate = row.string("date")
             DebtDomain(row.id(), row.money("sum", legacy), row.integer("idHuman"), row.optionalString("info"),
                 if (legacy) LedgerDate.canonical(rawDate) ?: rawDate else rawDate,
@@ -65,7 +69,8 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
                 if (version >= 4) row.optionalDay("dueDay") else null,
                 if (version >= 4 && row.has("reminderMinute")) row.integer("reminderMinute") else null,
                 if (version >= 4) row.optionalString("reminderToken") else null,
-                if (version >= 4) row.boolean("reminderDelivered") else false)
+                if (version >= 4) row.boolean("reminderDelivered") else false,
+                version >= 5 && row.boolean("recordedAsLoan"))
         }
         val categories = payload.rows("financeCategoryList").map { row ->
             val color = row.string("color")
@@ -86,7 +91,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
                 if (legacy) BigDecimal.ZERO else row.money("openingAdjustment", false), row.optionalDay("goalDay"))
         }
         val deposits = payload.rows("goalDepositList").map { row ->
-            GoalDeposit(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.integer("goalId"))
+            if (version < 6) require(!row.has("isInitial")) { "Opening savings need backup v6" }
+            GoalDeposit(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.integer("goalId"),
+                isInitial = version >= 6 && row.boolean("isInitial"))
         }
         fun unique(ids: List<Int>): Set<Int> {
             require(ids.all { it > 0 } && ids.distinct().size == ids.size) { "Duplicate or invalid IDs" }
@@ -99,18 +106,27 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         RepaymentPolicy.validate(debts)
         debts.forEach(DebtReminderPolicy::validate)
         val debtTotals = debts.groupBy { it.idHuman }.mapValues { (_, rows) -> rows.fold(BigDecimal.ZERO) { total, row -> total + row.effectiveSum } }
-        val depositTotals = deposits.groupBy { it.goalId }.mapValues { (_, rows) -> rows.fold(BigDecimal.ZERO) { total, row -> total + row.sum } }
+        val depositsByGoal = deposits.groupBy { it.goalId }
+        val oldOpeningIds = mutableSetOf<Int>()
         humans.forEach {
             val total = debtTotals[it.id] ?: BigDecimal.ZERO
             if (legacy) it.openingAdjustment = (it.sumDebt - total).stripTrailingZeros()
             else require(it.sumDebt.compareTo(it.openingAdjustment + total) == 0) { "Inconsistent debt total" }
         }
-        goals.forEach {
-            val total = depositTotals[it.id] ?: BigDecimal.ZERO
-            if (legacy) it.openingAdjustment = (it.savedSum - total).stripTrailingZeros()
-            else require(it.savedSum.compareTo(it.openingAdjustment + total) == 0) { "Inconsistent savings total" }
+        goals.forEach { goal ->
+            val rows = depositsByGoal[goal.id].orEmpty()
+            val total = rows.fold(BigDecimal.ZERO) { sum, row -> sum + row.sum }
+            if (legacy) goal.openingAdjustment = (goal.savedSum - total).stripTrailingZeros()
+            else require(goal.savedSum.compareTo(goal.openingAdjustment + total) == 0) { "Inconsistent savings total" }
+            if (version == 5 && goal.openingAdjustment.signum() == 0) {
+                val first = rows.minByOrNull { it.id }
+                if (first != null && first.date == goal.creationDate && first.sum.signum() > 0) oldOpeningIds.add(first.id)
+            }
+            val opening = rows.filter { it.isInitial }
+            require(opening.size <= 1 && opening.all { it.sum.signum() > 0 && it.date == goal.creationDate }) { "Invalid opening savings" }
         }
-        val data = AppDataLists(humans, debts, finances, categories, goals, deposits)
+        val history = if (oldOpeningIds.isEmpty()) deposits else deposits.map { it.copy(isInitial = it.id in oldOpeningIds) }
+        val data = AppDataLists(humans, debts, finances, categories, goals, history)
         val photos = mutableMapOf<Int, String>()
         if (!legacy) {
             require(root.integer("recordCount") == count(data)) { "Invalid record count" }
@@ -220,12 +236,14 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         return Date(candidates.single())
     }
     companion object {
-        const val VERSION = 4
+        const val VERSION = 6
         const val FORMAT = "SimpleDebtBackup"
         const val MAX_CHARACTERS = 32 * 1024 * 1024
         const val MAX_PHOTO_CHARACTERS = 8 * 1024 * 1024
-        private const val MAX_FIELD_CHARACTERS = 64 * 1024
+        const val MAX_PERSON_PHOTO_CHARACTERS = 64 * 1024
+        private const val MAX_FIELD_CHARACTERS = MAX_PERSON_PHOTO_CHARACTERS
         private const val MAX_RECORDS = 100_000
+        private val PHOTO_BASE64 = Regex("[A-Za-z0-9+/]*={0,2}")
         fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size
     }
 }

@@ -1,0 +1,104 @@
+package com.breckneck.debtbook.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.gson.JsonParser
+import database.AppDataBase
+import database.DatabaseMigrations
+import entity.GoalDepositData
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import java.math.BigDecimal
+import java.util.Date
+
+class GoalSavingsRoomTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test fun editingMigratedGoalKeepsCurrentSavingsAndHistoryAfterReopen() {
+        val name = "goal-savings-room-18"
+        context.deleteDatabase(name)
+        try {
+            createRoom18Fixture(name)
+            fun withDatabase(test: (AppDataBase) -> Unit) {
+                val db = Room.databaseBuilder(context, AppDataBase::class.java, name)
+                    .addMigrations(*DatabaseMigrations.ALL).build()
+                try {
+                    test(db)
+                } finally {
+                    db.close()
+                }
+            }
+            withDatabase { db ->
+                val dao = db.appDao()
+                val draft = checkNotNull(dao.getGoal(1))
+                assertAmount("100", draft.savedSum)
+                assertAmount("80.25", draft.openingAdjustment)
+                assertAmount("19.75", dao.getGoalDepositsByGoalId(1).single().sum)
+
+                // The form was opened against the old balance before the other write.
+                dao.addGoalDeposit(GoalDepositData(0, "60".toBigDecimal(), Date(2000), 1))
+                dao.updateGoalDetails(draft.copy(
+                    name = "Renamed trip", photoPath = "/goal/replacement.png",
+                    goalDate = Date(4000), goalDay = "2099-12-31",
+                    openingAdjustment = BigDecimal.ZERO,
+                ))
+            }
+            withDatabase { db ->
+                val dao = db.appDao()
+                val goal = checkNotNull(dao.getGoal(1))
+                assertEquals("Renamed trip", goal.name)
+                assertEquals("/goal/replacement.png", goal.photoPath)
+                assertEquals("2099-12-31", goal.goalDay)
+                assertEquals(Date(4000), goal.goalDate)
+                assertEquals(Date(1000), goal.creationDate)
+                assertAmount("160", goal.savedSum)
+                assertAmount("80.25", goal.openingAdjustment)
+                assertAmount("-5.125", checkNotNull(dao.getGoal(2)).openingAdjustment)
+                assertAmount("0", checkNotNull(dao.getGoal(3)).openingAdjustment)
+                val rows = dao.getAllGoalDeposits().sortedBy { it.date }
+                assertEquals(listOf(1, 2, 3, 1), rows.map { it.goalId })
+                assertEquals(listOf(1100L, 1200L, 1300L, 2000L), rows.map { it.date.time })
+                assertEquals(listOf("19.75", "6.125", "12.5", "60"), rows.map { it.sum.toPlainString() })
+                rows.forEach { assertFalse(it.isInitial) }
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    private fun createRoom18Fixture(name: String) {
+        val schema = InstrumentationRegistry.getInstrumentation().context.assets
+            .open("database.AppDataBase/18.json").bufferedReader().use { JsonParser.parseReader(it) }
+            .asJsonObject.getAsJsonObject("database")
+        val path = context.getDatabasePath(name).apply { parentFile?.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+            schema.getAsJsonArray("entities").forEach { row ->
+                val entity = row.asJsonObject
+                val table = entity.get("tableName").asString
+                fun create(sql: String) = db.execSQL(sql.replace("\u0024{TABLE_NAME}", table))
+                create(entity.get("createSql").asString)
+                entity.getAsJsonArray("indices")?.forEach { create(it.asJsonObject.get("createSql").asString) }
+            }
+            db.execSQL("""
+                INSERT INTO GoalData VALUES
+                (1, 'Trip', '500', '100', 'USD', NULL, 1000, NULL, '80.25', NULL),
+                (2, 'Adjusted', '500', '1', 'USD', NULL, 1000, NULL, '-5.125', NULL),
+                (3, 'No adjustment', '500', '12.5', 'USD', NULL, 1000, NULL, '0', NULL)
+            """.trimIndent())
+            db.execSQL("""
+                INSERT INTO GoalDepositData VALUES
+                (1, '19.75', 1100, 1),
+                (2, '6.125', 1200, 2),
+                (3, '12.5', 1300, 3)
+            """.trimIndent())
+            db.version = 18
+        }
+    }
+
+    private fun assertAmount(expected: String, actual: BigDecimal) =
+        assertEquals(0, expected.toBigDecimal().compareTo(actual))
+}

@@ -1,0 +1,11 @@
+<resources>
+    <string name="settings_data_security">Data and security</string>
+    <string name="pin_on">PIN enabled</string>
+    <string name="pin_off">PIN disabled</string>
+    <string name="enable_pin">Set PIN</string>
+    <string name="disable_pin">Disable PIN</string>
+    <string name="backup_local_title">File backup</string>
+    <string name="settings_rating">Rate %1$d/5</string>
+    <string name="settings_no_handler">No app is available for this action.</string>
+    <string name="backup_formats">Drive / File</string>
+</resources>

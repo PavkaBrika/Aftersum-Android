@@ -1,5 +1,9 @@
 package com.breckneck.debtbook.debt.reminders
 
+import com.breckneck.debtbook.debt.openDebts
+import com.breckneck.debtbook.debt.awaitTag
+import androidx.compose.ui.test.*
+import com.breckneck.debtbook.debt.record
 import android.content.Context
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
@@ -12,12 +16,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.*
-import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.platform.app.InstrumentationRegistry
-import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import database.AppDataBase
 import entity.Debt
@@ -28,7 +29,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import java.math.BigDecimal
-import java.time.LocalDate
 
 /** Run separately after pm revoke + clear-permission-flags, API33+. */
 class DeniedReminderScreenTest {
@@ -54,14 +54,17 @@ class DeniedReminderScreenTest {
             dao.insertHuman(Human(id, "Denied reminder", BigDecimal.ZERO, "EUR"))
             dao.saveDebt(Debt(id, BigDecimal("100"), id, null, "2026-11-16"))
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                scenario.onActivity { it.onHumanClick(id, "EUR", "Denied reminder") }
-                waitFor("history missing") { try { onView(withTagValue(equalTo(id))).check(matches(isDisplayed())); true } catch (_: Exception) { false } }
-                onView(withTagValue(equalTo(id))).perform(click())
+                compose.openDebts()
+                compose.waitUntil(8000) { compose.onNodeWithText("Denied reminder").isDisplayed() }
+                compose.onNodeWithText("Denied reminder").performClick()
+                waitFor("history missing") { try { compose.record(id).assertIsDisplayed(); true } catch (_: Exception) { false } }
+                compose.record(id).performClick()
                 compose.onNodeWithTag("editButton").performClick()
                 compose.openDueCalendarInForm()
                 compose.onNodeWithTag("dueReminderSwitch").assertDoesNotExist()
-                compose.enterDebtDate(scenario, LocalDate.of(2099, 12, 31))
-                compose.onNodeWithTag("dueReminderSwitch").performClick()
+                compose.enterDebtDate(scenario, "2099-12-31")
+                compose.onNodeWithTag("dueSaveButton").performClick()
+                compose.onNodeWithTag("createDebtReminder").performScrollTo().performClick()
                 val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
                 automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
                 var button: AccessibilityNodeInfo? = null
@@ -78,19 +81,18 @@ class DeniedReminderScreenTest {
                 bitmap.recycle()
                 assertTrue(button!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
                 compose.waitUntil(15_000) {
-                    compose.onAllNodesWithTag("dueReminderSwitch")
+                    compose.onAllNodesWithTag("createDebtReminder")
                         .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
                 }
-                if (allow) compose.onNodeWithTag("dueReminderSwitch").assertIsOn()
+                if (allow) compose.onNodeWithTag("createDebtReminder").assertIsOn()
                 else {
-                    compose.onNodeWithTag("dueReminderSwitch").assertIsOff()
+                    compose.onNodeWithTag("createDebtReminder").assertIsOff()
                     compose.onNodeWithTag("duePermissionStatus").assertExists()
-                    compose.onNodeWithTag("dueTimeButton").assertDoesNotExist()
+                    compose.onNodeWithTag("createDebtReminderTime").assertDoesNotExist()
                 }
-                compose.onNodeWithTag("dueSaveButton").performClick()
-                compose.onNodeWithTag("debtDueSheet").assertDoesNotExist()
+                compose.onNodeWithTag("dueDatePicker").assertDoesNotExist()
                 assertNull(dao.getAllDebtsById(id).single().dueDay)
-                onView(withId(R.id.setFinanceButton)).perform(click())
+                compose.awaitTag("setFinanceButton").performClick()
                 waitFor("due date not saved after denial") { dao.getAllDebtsById(id).single().dueDay == "2099-12-31" }
                 val row = dao.getAllDebtsById(id).single()
                 if (allow) assertNotNull(row.reminderToken) else assertNull(row.reminderToken)

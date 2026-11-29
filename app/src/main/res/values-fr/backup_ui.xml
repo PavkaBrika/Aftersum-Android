@@ -1,17 +1,15 @@
 <resources>
-    <string name="backup_export_hint">Choisissez un dossier et enregistrez un fichier avec vos données et photos des objectifs.</string>
-    <string name="backup_import_hint">Choisissez un fichier enregistré. Vous pourrez vérifier la copie avant de remplacer les données.</string>
-    <string name="backup_undo_hint">Retrouver les données présentes avant la dernière restauration sur ce téléphone.</string>
+    <string name="backup_undo_hint">Rétablir les données qui étaient sur ce téléphone avant la dernière restauration.</string>
     <string name="backup_confirm_restore">Remplacer les données</string>
-    <string name="backup_confirm_restore_title">Restaurer cette sauvegarde ?</string>
-    <string name="backup_drive_choose">Choisir une sauvegarde Drive</string>
-    <string name="backup_drive_versions_hint">Choisissez la dernière copie ou la précédente. Chaque enregistrement fait de la dernière copie la précédente, en remplaçant la plus ancienne. Appuyez sur une carte pour voir les détails.</string>
-    <string name="backup_drive_latest">Dernière copie</string>
-    <string name="backup_drive_previous">Copie précédente</string>
+    <string name="backup_confirm_restore_title">Restaurer cette sauvegarde ?</string>
+    <string name="backup_drive_choose">Choisir une sauvegarde dans Google Drive</string>
+    <string name="backup_drive_versions_hint">Choisissez la dernière sauvegarde ou la copie de secours. Quand vous créez une sauvegarde, elle devient la dernière et la sauvegarde précédente remplace la copie de secours existante. Appuyez sur une carte pour voir les détails de la sauvegarde.</string>
+    <string name="backup_drive_latest">Dernière sauvegarde</string>
+    <string name="backup_drive_previous">Copie de secours</string>
     <string name="backup_before_restore">Données avant la dernière restauration</string>
-    <string name="backup_drive_empty">Aucune sauvegarde dans ce compte. Enregistrez d’abord une copie dans Google Drive.</string>
-    <string name="backup_copy_unreadable">Cette sauvegarde est illisible et ne peut pas être restaurée.</string>
-    <string name="backup_drive_save_confirm">Compte : %1$s\n\nEnregistrer les données de ce téléphone dans Google Drive ? La nouvelle copie deviendra la dernière. Si une dernière copie existe déjà, elle deviendra la précédente et remplacera l’ancienne copie précédente.\n\nLes données de ce téléphone resteront inchangées.</string>
+    <string name="backup_drive_empty">Ce compte ne contient aucune sauvegarde. Enregistrez d’abord une sauvegarde dans Google Drive.</string>
+    <string name="backup_copy_unreadable">Impossible de lire cette sauvegarde. Choisissez une autre sauvegarde à restaurer.</string>
+    <string name="backup_drive_save_confirm">Compte : %1$s\n\nEnregistrer les données de ce téléphone dans Google Drive ? La nouvelle sauvegarde deviendra la dernière. S’il y a déjà une sauvegarde, elle deviendra la copie de secours et remplacera l’ancienne copie de secours.\n\nLes données de ce téléphone resteront inchangées.</string>
     <string name="backup_file_saved">Fichier de sauvegarde enregistré</string>
     <string name="backup_drive_saved">Sauvegarde enregistrée dans Google Drive</string>
     <string name="backup_records_restored">Données restaurées</string>
@@ -19,6 +17,5 @@
     <string name="backup_drive_connecting">Connexion à Google Drive…</string>
     <string name="backup_drive_retry">Réessayer la connexion</string>
     <string name="backup_drive_connection_failed">Connexion impossible. Appuyez pour réessayer.</string>
-    <string name="backup_drive_save_hint">Mettre à jour la copie avec les données de ce téléphone. Une confirmation sera demandée.</string>
-    <string name="backup_back_to_copies">Retour aux copies</string>
+    <string name="backup_back_to_copies">Retour aux sauvegardes</string>
 </resources>

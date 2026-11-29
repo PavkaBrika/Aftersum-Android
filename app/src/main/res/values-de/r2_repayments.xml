@@ -1,18 +1,23 @@
 <resources>
     <string name="repayment_received">Rückzahlung erhalten</string>
-    <string name="repayment_paid">Ich habe zurückgezahlt</string>
+    <string name="repayment_paid">Rückzahlung geleistet</string>
     <string name="repayment_cancel">Rückzahlung stornieren</string>
-    <string name="repayment_cancelled">Rückzahlung storniert · ohne Saldoänderung</string>
-    <string name="debt_lent">Mir geschuldet</string>
-    <string name="debt_borrowed">Ich schulde</string>
-    <string name="debt_remaining">Offen: %1$s %2$s</string>
+    <string name="repayment_cancelled">Rückzahlung storniert · nicht im Saldo berücksichtigt</string>
+    <string name="debt_lent">Geld verliehen</string>
+    <string name="debt_borrowed">Geld geliehen</string>
+    <string name="debt_remaining_to_receive">Noch zu erhalten</string>
+    <string name="debt_remaining_to_repay">Noch zurückzuzahlen</string>
+    <string name="debt_remaining">Restbetrag: %1$s %2$s</string>
     <string name="debt_repaid">Zurückgezahlt: %1$s %2$s</string>
     <string name="repayment_context">Ursprüngliche Schuld: %1$s %2$s (%3$s)</string>
-    <string name="repayment_full">Restbetrag zurückzahlen</string>
-    <string name="repayment_invalid">Gib einen Betrag größer als null mit den Dezimalstellen der Währung ein.</string>
-    <string name="repayment_over">Die Rückzahlung übersteigt den Restbetrag von %1$s %2$s. Gib einen kleineren Betrag ein.</string>
+    <string name="repayment_full">Restbetrag übernehmen</string>
+    <string name="repayment_invalid">Geben Sie einen Betrag größer als null ein. Beachten Sie die für die Währung zulässigen Nachkommastellen.</string>
+    <string name="repayment_over">Die Rückzahlung übersteigt den Restbetrag von %1$s %2$s. Geben Sie einen kleineren Betrag ein.</string>
     <string name="repayment_save_failed">Die Rückzahlung konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
     <string name="repayment_closed">Vollständig zurückgezahlt</string>
-    <string name="repayment_cancel_confirm">Rückzahlung von %1$s %2$s stornieren? Der Betrag wird wieder zum Restbetrag addiert; die Rückzahlung bleibt im Verlauf.</string>
+    <string name="repayment_cancel_confirm">Rückzahlung von %1$s %2$s stornieren? Der Betrag wird wieder zum Restbetrag addiert. Die Rückzahlung bleibt im Verlauf.</string>
     <string name="repayment_amount">Rückzahlungsbetrag</string>
+    <string name="repayment_restore">Rückzahlung wiederherstellen</string>
+    <string name="repayment_restore_confirm">%1$s %2$s wieder auf die Schuld anrechnen?</string>
+    <string name="repayment_restore_over">Der Restbetrag beträgt %1$s %2$s. Die stornierte Rückzahlung übersteigt diesen Betrag.</string>
 </resources>

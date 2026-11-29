@@ -1,130 +1,202 @@
 package com.breckneck.debtbook.debt.create
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.theme.spacing
+import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.DebtDateSheet
+import com.breckneck.debtbook.debt.reminders.DebtReminderTimeDialog
+import com.breckneck.debtbook.debt.reminders.DebtReminders
+import com.breckneck.debtbook.debt.reminders.openNotificationSettings
+import com.breckneck.debtbook.debt.reminders.formatMinute
+import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
-import com.google.android.material.card.MaterialCardView
-
-private enum class DateField { DEBT, DUE }
 
 @Composable
-internal fun CreateDebtDates(vm: CreateDebtViewModel, neighboringCard: MaterialCardView) {
+internal fun DebtEntryDate(vm: CreateDebtViewModel) {
     val date by vm.date.observeAsState()
-    val draftDueDay by vm.dueDay.observeAsState()
-    val reminder by vm.remind.observeAsState(false)
+    val due by vm.dueDay.observeAsState()
     val saving by vm.isSaving.observeAsState(false)
-    var openField by rememberSaveable { mutableStateOf<DateField?>(null) }
-    val spacing = MaterialTheme.spacing
-    val dateLabel = stringResource(R.string.debt_entry_date)
-    val dueLabel = stringResource(R.string.due_settings)
-
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = spacing.space8, vertical = spacing.space8),
-        verticalArrangement = Arrangement.spacedBy(spacing.space8)
-    ) {
-        DebtDateCard(
-            dateLabel, date?.let(LedgerDate::display).orEmpty(), neighboringCard,
-            enabled = !saving && !vm.hasRepayments, tag = "createDebtDate", editable = !vm.hasRepayments
-        ) { openField = DateField.DEBT }
-        DebtDateCard(
-            dueLabel, draftDueDay?.let(LedgerDate::display) ?: stringResource(R.string.due_optional),
-            neighboringCard, !saving, "createDebtDue"
-        ) { openField = DateField.DUE }
+    var open by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val title = stringResource(R.string.debt_entry_date)
+    BubbleFieldRow(Icons.Outlined.DateRange, title, Modifier.testTag("createDebtDate")
+        .clickable(enabled = !saving && !vm.hasRepayments) { focus.clearFocus(); open = true }) {
+        Text(date?.let(LedgerDate::display).orEmpty())
     }
-    when (openField) {
-        DateField.DEBT -> {
-            val today = LedgerDate.today()
-            DebtDateSheet(
-                title = dateLabel,
-                initialDay = date,
-                maxDay = draftDueDay?.let { minOf(today, it) } ?: today,
-                confirmText = stringResource(R.string.due_apply),
-                onDismiss = { openField = null }
-            ) { day, _ -> vm.setStoredDate(day) }
-        }
-        DateField.DUE -> DebtDateSheet(
-            title = dueLabel,
-            initialDay = draftDueDay,
-            minDay = date?.let(LedgerDate::canonical),
-            initialReminder = reminder.takeIf { vm.canRemind },
-            confirmText = stringResource(R.string.due_apply),
-            onDismiss = { openField = null },
-            onSave = vm::setDueDraft
-        )
-        null -> Unit
+    if (open) {
+        val today = LedgerDate.today()
+        DebtDateSheet(title = title, initialDay = date, maxDay = due?.let { minOf(today, it) } ?: today,
+            confirmText = stringResource(R.string.due_apply), onDismiss = { open = false }
+        ) { day, _ -> day?.let(vm::setStoredDate) }
     }
 }
 
 @Composable
-private fun DebtDateCard(
-    title: String,
-    value: String,
-    neighboringCard: MaterialCardView,
-    enabled: Boolean,
-    tag: String,
-    editable: Boolean = true,
-    onClick: () -> Unit
-) {
-    val spacing = MaterialTheme.spacing
-    val density = LocalDensity.current
-    // Match the existing form cards while the rest of the form still uses Material Views.
-    val background = Color(neighboringCard.cardBackgroundColor.defaultColor)
-    val border = neighboringCard.strokeWidth.takeIf { it > 0 }?.let {
-        BorderStroke(with(density) { it.toDp() }, Color(neighboringCard.strokeColorStateList?.defaultColor ?: neighboringCard.strokeColor))
+internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () -> Unit) {
+    val due by vm.dueDay.observeAsState()
+    if (!vm.canRemind) {
+        BubbleFieldRow(Icons.Outlined.DateRange, stringResource(R.string.debt_deadline), Modifier.testTag("createDebtDue")) {
+            Text(due?.let(LedgerDate::display) ?: stringResource(R.string.debt_no_due))
+        }
+        return
     }
-    Card(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth().testTag(tag),
-        shape = RoundedCornerShape(with(density) { neighboringCard.radius.toDp() }),
-        colors = CardDefaults.cardColors(
-            containerColor = background,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            disabledContainerColor = background,
-            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (editable) 0.38f else 1f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = with(density) { neighboringCard.cardElevation.toDp() }),
-        border = border
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(spacing.space16),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.space12)
-        ) {
-            Icon(Icons.Outlined.DateRange, contentDescription = null)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    val date by vm.date.observeAsState()
+    val minute by vm.minute.observeAsState(DebtReminderPolicy.DEFAULT_MINUTE)
+    val reminder by vm.remind.observeAsState(false)
+    val saving by vm.isSaving.observeAsState(false)
+    var calendarOpen by rememberSaveable { mutableStateOf(false) }
+    var timeOpen by rememberSaveable { mutableStateOf(false) }
+    var revealTime by rememberSaveable { mutableStateOf(false) }
+    var requestedPermission by rememberSaveable { mutableStateOf(false) }
+    val colors = bubbleColors()
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val reminders = remember(context) { DebtReminders.get(context) }
+    var allowed by remember { mutableStateOf(reminders.allowed()) }
+    val schedulable = due?.let(DebtReminderPolicy::canSchedule) == true
+
+    fun enableReminder() {
+        if (due != null && schedulable) {
+            vm.setDueDraft(due, minute)
+            revealTime = true
+        }
+    }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        allowed = reminders.allowed()
+        if (allowed) enableReminder()
+    }
+    DisposableEffect(lifecycle, reminders) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) allowed = reminders.allowed()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    BubbleFieldRow(
+        Icons.Outlined.DateRange,
+        stringResource(R.string.debt_deadline),
+        Modifier.testTag("createDebtDue").clickable(enabled = !saving, role = Role.Button) { focus.clearFocus(); calendarOpen = true },
+    ) { Text(due?.let(LedgerDate::display) ?: stringResource(R.string.debt_no_due)) }
+
+    HorizontalDivider(color = colors.border)
+    val enabled = !saving && (schedulable || reminder)
+    BubbleFieldRow(
+        Icons.Outlined.Notifications,
+        stringResource(R.string.due_enable),
+        Modifier.testTag("createDebtReminder").toggleable(reminder, enabled = enabled, role = Role.Switch) { checked ->
+            if (!checked) {
+                revealTime = false
+                vm.setDueDraft(due, null)
+            } else {
+                allowed = reminders.allowed()
+                if (allowed) {
+                    enableReminder()
+                } else {
+                    requestedPermission = true
+                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.POST_NOTIFICATIONS,
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
             }
-            if (editable) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        },
+        trailing = { Switch(reminder, onCheckedChange = null, enabled = enabled) },
+    ) {}
+    val timeVisibility = remember { MutableTransitionState(reminder) }
+    timeVisibility.targetState = reminder
+    LaunchedEffect(revealTime, timeVisibility.isIdle, timeVisibility.currentState) {
+        if (revealTime && timeVisibility.isIdle && timeVisibility.currentState) {
+            withFrameNanos {}
+            revealTimeRow()
+            revealTime = false
+        }
+    }
+    AnimatedVisibility(visibleState = timeVisibility) {
+        Column {
+            HorizontalDivider(color = colors.border)
+            BubbleFieldRow(
+                Icons.Outlined.Schedule,
+                stringResource(R.string.debt_time),
+                Modifier.testTag("createDebtReminderTime").clickable(enabled = !saving, role = Role.Button) {
+                    focus.clearFocus()
+                    timeOpen = true
+                },
+            ) { Text(formatMinute(minute)) }
+            if (vm.hasPastReminder()) Text(
+                stringResource(R.string.debt_future_time),
+                Modifier.padding(horizontal = 14.dp, vertical = 6.dp).testTag("debtReminderTimeError")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                color = colors.danger,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+    if (requestedPermission && !allowed) {
+        Text(
+            stringResource(R.string.due_permission_denied),
+            Modifier.padding(horizontal = 14.dp, vertical = 6.dp).testTag("duePermissionStatus"),
+            color = colors.muted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        TextButton(onClick = { openNotificationSettings(context) }, enabled = !saving) {
+            Text(stringResource(R.string.due_notification_settings))
+        }
+    }
+
+    if (calendarOpen) {
+        DebtDateSheet(
+            title = stringResource(R.string.debt_deadline),
+            initialDay = due,
+            minDay = date?.let(LedgerDate::canonical),
+            clearable = true,
+            confirmText = stringResource(R.string.due_apply),
+            onDismiss = { calendarOpen = false },
+        ) { day, _ ->
+            val retainedMinute = minute.takeIf { reminder && day?.let(DebtReminderPolicy::canSchedule) == true }
+            vm.setDueDraft(day, retainedMinute)
+        }
+    }
+    if (timeOpen) {
+        DebtReminderTimeDialog(minute, { timeOpen = false }) {
+            vm.setDueDraft(due, it)
+            timeOpen = false
         }
     }
 }

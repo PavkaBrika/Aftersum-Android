@@ -105,20 +105,18 @@ class CreateGoalsFormValidationTest {
     }
 
     @Test
-    fun `locale decimal edit values round trip without grouping or truncation`() {
+    fun `locale target values round trip without grouping or truncation`() {
         val previousLocale = Locale.getDefault()
         try {
             listOf(Locale.US, Locale("ru", "RU"), Locale.GERMANY, Locale.FRANCE).forEach { locale ->
                 Locale.setDefault(locale)
                 val goal = Goal(id = 7, name = "Trip", sum = "12345.67".toBigDecimal().stripTrailingZeros(), savedSum = "1234.56".toBigDecimal().stripTrailingZeros(),
                     currency = "€", creationDate = Date(), goalDate = null, photoPath = null)
-                val ui = goal.toCreateGoalUi("EUR €")
+                val ui = goal.toCreateGoalUi()
                 val (sum, sumError) = CreateGoalsFormValidation.validateSum(ui.sum)
-                val (saved, savedError) = CreateGoalsFormValidation.validateSavedSum(ui.savedSum, sum)
                 assertEquals(goal.sum, sum!!)
-                assertEquals(goal.savedSum, saved!!)
+                assertEquals("", ui.savedSum)
                 assertNull(sumError)
-                assertNull(savedError)
                 assertEquals(0, ("12.34".toBigDecimal().stripTrailingZeros()).compareTo(CreateGoalsFormValidation.validateSum("12,34").first!!))
             }
         } finally {

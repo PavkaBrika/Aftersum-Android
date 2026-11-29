@@ -1,301 +1,238 @@
 package com.breckneck.debtbook.goal.main.screen
 
-import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.lerp
 import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
-import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
-import com.breckneck.debtbook.core.ui.theme.elevation
-import com.breckneck.debtbook.core.ui.theme.spacing
+import com.breckneck.debtbook.core.ui.components.AnimatedAmount
+import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
+import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.model.GoalUi
+import com.breckneck.debtbook.goal.ui.GoalDeleteButton
+import java.text.NumberFormat
+import java.util.Locale
+
+private const val FullProgressHoldMillis = 144
+private const val CollapseMillis = 300
 
 @Composable
-fun GoalItem(
-    goalUi: GoalUi,
-    onGoalClick: (GoalUi) -> Unit,
-    onAddClick: (GoalUi) -> Unit,
-    onDeleteClick: (GoalUi) -> Unit,
-    modifier: Modifier = Modifier
+internal fun GoalItem(
+    goal: GoalUi,
+    onOpen: () -> Unit,
+    onAdd: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val spacing = MaterialTheme.spacing
+    val colors = bubbleColors()
+    val progress = rememberAnimatedProgress(goal.progress)
+    val full by remember(progress) { derivedStateOf { progress.value == 1f } }
+    val completion = updateTransition(goal.isReached && full, label = "Goal completion")
+    val fold by completion.animateFloat(
+        transitionSpec = { tween(CollapseMillis, FullProgressHoldMillis) }, label = "Card collapse",
+    ) { if (it) 1f else 0f }
+    val check = completion.animateFloat(
+        transitionSpec = { tween(160, FullProgressHoldMillis + CollapseMillis) }, label = "Completion check",
+    ) { if (it) 1f else 0f }
 
-    val isDark = LocalDebtBookDarkTheme.current
-    Card(
-        onClick = { onGoalClick(goalUi) },
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh
-                             else MaterialTheme.colorScheme.surface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = MaterialTheme.elevation.card),
-        border = if (isDark) null
-                 else BorderStroke(MaterialTheme.elevation.borderHairline, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.space12, vertical = spacing.space4)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
+        color = lerp(colors.mint, colors.paper, fold),
+        contentColor = colors.onMint,
+        border = if (fold == 0f) null else BorderStroke(1.dp, colors.border.copy(alpha = colors.border.alpha * fold)),
     ) {
-        Column {
-            if (goalUi.hasPhoto) {
-                AsyncImage(
-                    model = goalUi.photoPath,
-                    contentDescription = null,
-                    contentScale = ContentScale.FillWidth,
-                    modifier = Modifier.fillMaxWidth()
+        completion.AnimatedContent(
+            contentAlignment = Alignment.TopStart,
+            transitionSpec = {
+                (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
+                    fadeOut(tween(140, FullProgressHoldMillis))).using(
+                    SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
+                )
+            },
+        ) { compact ->
+            if (compact) {
+                CompletedGoalRow(goal, check, onOpen, onDelete)
+            } else {
+                GoalBalanceContent(goal, progress, onOpen, onTopUp = onAdd)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Unit, onDelete: () -> Unit) {
+    val colors = bubbleColors()
+    val showCheck by remember(check) { derivedStateOf { check.value > 0f } }
+    Row(Modifier.fillMaxWidth().padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.history), onClick = onOpen)
+                .heightIn(min = 60.dp).padding(start = 14.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Outlined.Check, if (showCheck) stringResource(R.string.goal_reached) else null,
+                Modifier.size(20.dp).drawWithContent {
+                    clipRect(right = size.width * check.value) { this@drawWithContent.drawContent() }
+                }, tint = colors.onMint,
+            )
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Text(goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.ink)
+                Text(stringResource(R.string.goal_balance, goal.savedAmount), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
+        }
+        if (showCheck) GoalDeleteButton(goalName = goal.name, onDelete = onDelete)
+        else Spacer(Modifier.size(48.dp))
+    }
+}
+
+@Composable
+internal fun GoalBalanceCard(goal: GoalUi, onTopUp: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = bubbleColors()
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = colors.mint, contentColor = colors.onMint) {
+        GoalBalanceContent(
+            goal,
+            rememberAnimatedProgress(goal.progress),
+            onOpen = null,
+            onTopUp = onTopUp.takeUnless { goal.isReached },
+        )
+    }
+}
+
+@Composable
+private fun GoalBalanceContent(
+    goal: GoalUi,
+    progress: State<Float>,
+    onOpen: (() -> Unit)?,
+    onTopUp: (() -> Unit)?,
+) {
+    Column {
+        GoalBalanceSummary(goal, progress, onOpen)
+        if (onTopUp != null) {
+            BubbleButton(
+                onClick = onTopUp,
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+                enabled = !goal.isReached,
+            ) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                Text(stringResource(R.string.goal_top_up), Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (() -> Unit)?) {
+    val colors = bubbleColors()
+    val cardModifier = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)
+    val status = when {
+        goal.isReached && onOpen == null -> stringResource(R.string.goal_reached)
+        goal.deadline == null -> null
+        goal.isOverdue -> stringResource(R.string.goal_due_overdue, goal.deadline)
+        else -> stringResource(R.string.goal_due_by, goal.deadline)
+    }
+    Column(cardModifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (goal.photoPath != null) {
+            AsyncImage(
+                goal.photoPath, stringResource(R.string.goal_s_photo),
+                Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(15.dp)),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (onOpen != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(goal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(22.dp))
+                }
+            }
+            if (status != null) {
+                Text(
+                    status,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (goal.isOverdue && !goal.isReached) colors.danger else colors.onMint,
                 )
             }
-
-            Column(
-                modifier = Modifier.padding(spacing.space16),
-                verticalArrangement = Arrangement.spacedBy(spacing.space8)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = goalUi.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = spacing.space8)
-                    )
-                    if (goalUi.date != null) {
-                        val chipTint = when {
-                            goalUi.isReached -> MaterialTheme.colorScheme.primary
-                            goalUi.isOverdue -> Color.Red
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                        GoalDateChip(text = goalUi.date, iconTint = chipTint)
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = goalUi.savedAmount,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = " ${goalUi.currency}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = " / ",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = goalUi.totalAmount,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = " ${goalUi.currency}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (goalUi.isReached) {
-                    Text(
-                        text = stringResource(R.string.congratulations_you_have_reached_your_goal),
-                        fontSize = 20.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedButton(
-                        onClick = { onDeleteClick(goalUi) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.delete))
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = goalUi.remainingAmount.orEmpty(),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Text(
-                            text = " ${goalUi.currency}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = " ${stringResource(R.string.remaining)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Button(
-                        onClick = { onAddClick(goalUi) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = spacing.space8)
-                    ) {
-                        Text(stringResource(R.string.add))
-                    }
-                }
-            }
+            AnimatedAmount(
+                value = goal.savedValue,
+                formattedText = goal.savedAmount,
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
-    }
-}
-
-@Composable
-private fun GoalDateChip(
-    text: String,
-    iconTint: Color,
-    modifier: Modifier = Modifier
-) {
-    val spacing = MaterialTheme.spacing
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Default.AccessTime,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(18.dp)
+        AnimatedLinearProgressIndicator(
+            progress = progress,
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.onMint,
+            trackColor = colors.onMint.copy(alpha = 0.16f),
         )
-        Spacer(Modifier.width(spacing.space4))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = iconTint
-        )
-    }
-}
-
-private fun previewGoalUi(
-    id: Int = 1,
-    name: String = "New Car",
-    savedAmount: String = "1 200",
-    totalAmount: String = "5 000",
-    currency: String = "USD",
-    isReached: Boolean = false,
-    remainingAmount: String? = "3 800",
-    dateChipText: String? = "15 Jan 2026",
-    isOverdue: Boolean = false,
-) = GoalUi(
-    goalId = id,
-    name = name,
-    photoPath = null,
-    hasPhoto = false,
-    savedAmount = savedAmount,
-    totalAmount = totalAmount,
-    currency = currency,
-    isReached = isReached,
-    remainingAmount = remainingAmount,
-    date = dateChipText,
-    isOverdue = isOverdue,
-)
-
-@Preview(name = "GoalItem — active, light")
-@Preview(name = "GoalItem — active, dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun GoalItemActivePreview() {
-    DebtBookTheme(dynamicColor = false) {
-        Surface {
-            GoalItem(
-                goalUi = previewGoalUi(),
-                onGoalClick = {},
-                onAddClick = {},
-                onDeleteClick = {}
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.goal_target_caption, goal.totalAmount),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
             )
+            GoalProgressPercent(goal, progress)
         }
     }
 }
 
-@Preview(name = "GoalItem — reached, light")
 @Composable
-private fun GoalItemReachedPreview() {
-    DebtBookTheme(dynamicColor = false) {
-        Surface {
-            GoalItem(
-                goalUi = previewGoalUi(
-                    name = "Dream Vacation",
-                    savedAmount = "2 000",
-                    totalAmount = "2 000",
-                    isReached = true,
-                    remainingAmount = null,
-                    dateChipText = "Achieved in 45 days",
-                ),
-                onGoalClick = {},
-                onAddClick = {},
-                onDeleteClick = {}
-            )
-        }
-    }
-}
-
-@Preview(name = "GoalItem — overdue, light")
-@Composable
-private fun GoalItemOverduePreview() {
-    DebtBookTheme(dynamicColor = false) {
-        Surface {
-            GoalItem(
-                goalUi = previewGoalUi(
-                    name = "Emergency Fund",
-                    savedAmount = "3 000",
-                    totalAmount = "10 000",
-                    remainingAmount = "7 000",
-                    dateChipText = "Overdue",
-                    isOverdue = true,
-                ),
-                onGoalClick = {},
-                onAddClick = {},
-                onDeleteClick = {}
-            )
-        }
-    }
-}
-
-@Preview(name = "GoalItem — no date, light")
-@Composable
-private fun GoalItemNoDatePreview() {
-    DebtBookTheme(dynamicColor = false) {
-        Surface {
-            GoalItem(
-                goalUi = previewGoalUi(
-                    name = "Home Renovation",
-                    savedAmount = "500",
-                    totalAmount = "15 000",
-                    remainingAmount = "14 500",
-                    dateChipText = null,
-                ),
-                onGoalClick = {},
-                onAddClick = {},
-                onDeleteClick = {}
-            )
-        }
-    }
+private fun GoalProgressPercent(goal: GoalUi, progress: State<Float>) {
+    val fraction = progress.value
+    // At rest, keep the exact whole percent calculated from the monetary amounts.
+    val percent = if (fraction == goal.progress) goal.percent else (fraction * 100).toInt()
+    val locale = Locale.getDefault()
+    val format = remember(locale) { NumberFormat.getPercentInstance(locale) }
+    Text(
+        text = remember(format, percent) { format.format(percent / 100.0) },
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+    )
 }

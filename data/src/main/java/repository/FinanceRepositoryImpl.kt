@@ -4,6 +4,7 @@ package repository
 import com.breckneck.deptbook.data.storage.FinanceStorage
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.repository.FinanceRepository
+import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import entity.FinanceData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,7 +18,7 @@ class FinanceRepositoryImpl(private val financeStorage: FinanceStorage) : Financ
                 sum = finance.sum,
                 info = finance.info,
                 financeCategoryId = finance.financeCategoryId,
-                date = finance.date, currency = finance.currency, calendarDay = finance.calendarDay
+                date = finance.date, currency = normalizeCurrencyCode(finance.currency), calendarDay = finance.calendarDay
             )
         )
     }
@@ -65,7 +66,7 @@ class FinanceRepositoryImpl(private val financeStorage: FinanceStorage) : Financ
             financeData = FinanceData(
                 id = finance.id,
                 sum = finance.sum,
-                date = finance.date, currency = finance.currency, calendarDay = finance.calendarDay,
+                date = finance.date, currency = normalizeCurrencyCode(finance.currency), calendarDay = finance.calendarDay,
                 info = finance.info,
                 financeCategoryId = finance.financeCategoryId
             )
@@ -82,7 +83,7 @@ class FinanceRepositoryImpl(private val financeStorage: FinanceStorage) : Financ
                 FinanceData(
                     id = finance.id,
                     sum = finance.sum,
-                    date = finance.date, currency = finance.currency, calendarDay = finance.calendarDay,
+                    date = finance.date, currency = normalizeCurrencyCode(finance.currency), calendarDay = finance.calendarDay,
                     info = finance.info,
                     financeCategoryId = finance.financeCategoryId
                 )

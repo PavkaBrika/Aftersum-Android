@@ -1,0 +1,52 @@
+<style>
+  #simpledebt-play-variants .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #simpledebt-play-variants .gallery-grid img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 9 / 16;
+  }
+  @media (max-width: 690px) {
+    #simpledebt-play-variants .gallery-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 470px) {
+    #simpledebt-play-variants .gallery-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+<div id="simpledebt-play-variants" class="viz-carousel" aria-label="Русские галереи SimpleDebt для Google Play" data-previous-label="Предыдущая галерея" data-next-label="Следующая галерея">
+  <section data-variant="Месячный обзор" aria-label="Месячный обзор">
+    <div class="gallery-grid">
+      @@month-first-1@@
+      @@month-first-2@@
+      @@month-first-3@@
+      @@month-first-4@@
+      @@month-first-5@@
+    </div>
+  </section>
+  <section data-variant="Личные долги" aria-label="Личные долги" hidden>
+    <div class="gallery-grid">
+      @@debt-first-1@@
+      @@debt-first-2@@
+      @@debt-first-3@@
+      @@debt-first-4@@
+      @@debt-first-5@@
+    </div>
+  </section>
+  <section data-variant="Ежедневная запись" aria-label="Ежедневная запись" hidden>
+    <div class="gallery-grid">
+      @@purchase-first-1@@
+      @@purchase-first-2@@
+      @@purchase-first-3@@
+      @@purchase-first-4@@
+      @@purchase-first-5@@
+    </div>
+  </section>
+</div>

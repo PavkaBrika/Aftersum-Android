@@ -1,20 +1,35 @@
 package com.breckneck.debtbook.auth
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.View
-import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+
+internal enum class SystemPicker { CONTACT, PERSON_PHOTO, GOAL_PHOTO }
 
 /** Keeps the current navigation/form state behind the lock, including after process death. */
 class ActivityAuthGate(
     private val activity: AppCompatActivity,
     private val pinEnabled: () -> Boolean,
-    private val lockDelayMillis: () -> Long
+    private val lockDelayMillis: () -> Long,
 ) {
     private var awaitingAuthentication = false
+    private data class PickerRequest(val picker: SystemPicker, val startedAt: Long)
+
+    private var pendingPicker: PickerRequest? = null
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            cancelSystemPicker()
+        }
+    }
     private val launcher = activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
@@ -35,7 +50,44 @@ class ActivityAuthGate(
     fun onStart() {
         if (canAccess()) AuthSession.onForeground()
         updateVisibility()
-        if (!canAccess() && !awaitingAuthentication) {
+        // The result is delivered before onPostResume. Keep the window hidden until then.
+        if (pendingPicker == null) requestAuthentication()
+    }
+
+    internal fun beginSystemPicker(picker: SystemPicker) {
+        if (pendingPicker != null || !pinEnabled() || !canAccess()) return
+        ContextCompat.registerReceiver(activity, screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
+        pendingPicker = PickerRequest(picker, SystemClock.elapsedRealtime())
+    }
+
+    internal fun completeSystemPicker(picker: SystemPicker, resumeSession: Boolean) {
+        val request = pendingPicker?.takeIf { it.picker == picker } ?: return
+        val elapsed = SystemClock.elapsedRealtime() - request.startedAt
+        cancelSystemPicker()
+        if (resumeSession && elapsed in 0 until PICKER_WINDOW_MILLIS &&
+            activity.getSystemService(PowerManager::class.java)?.isInteractive == true &&
+            activity.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
+        ) {
+            // Resume only the authenticated session that launched this in-process request.
+            AuthSession.unlock()
+            updateVisibility()
+        }
+    }
+
+    internal fun cancelSystemPicker() {
+        if (pendingPicker == null) return
+        pendingPicker = null
+        activity.unregisterReceiver(screenOffReceiver)
+    }
+
+    internal fun onPostResume() {
+        cancelSystemPicker()
+        requestAuthentication()
+    }
+
+    private fun requestAuthentication() {
+        if (!activity.isFinishing && !canAccess() && !awaitingAuthentication) {
             awaitingAuthentication = true
             launcher.launch(Intent(activity, AuthorizationActivity::class.java))
         }
@@ -58,17 +110,15 @@ class ActivityAuthGate(
     }
 
     private fun updateVisibility() {
-        val enabled = pinEnabled()
-        if (enabled) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         activity.window.decorView.visibility =
             if (canAccess()) View.VISIBLE else View.INVISIBLE
     }
 
-    private fun canAccess() = AuthSession.canAccess(pinEnabled(),
+    internal fun canAccess() = AuthSession.canAccess(pinEnabled(),
         SystemClock.elapsedRealtime(), lockDelayMillis())
 
     private companion object {
         const val AWAITING_AUTH = "awaitingPinAuthentication"
+        const val PICKER_WINDOW_MILLIS = 5 * 60 * 1000L
     }
 }

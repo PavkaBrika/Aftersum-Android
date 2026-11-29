@@ -36,7 +36,7 @@ class ExactDataRoomTest {
                 if (version < 14 && table in listOf("GoalData", "GoalDepositData")) return@forEach
                 db.execSQL(item.asJsonObject.get("createSql").asString.replace("\u0024{TABLE_NAME}", table))
             }
-            db.execSQL("INSERT INTO Human VALUES (31, 'Legacy EUR', 100.01, 'EUR')")
+            db.execSQL("INSERT INTO Human VALUES (31, 'Legacy EUR', 100.01, '🇪🇺 EUR')")
             db.execSQL("INSERT INTO Human VALUES (32, 'Legacy JPY', -42, 'JPY')")
             db.execSQL("INSERT INTO Debt VALUES (41, 0.1, 31, 'original', '5 февр. 2024 г.')")
             db.execSQL("INSERT INTO Debt VALUES (42, 0.2, 31, NULL, '01/02/2024')")
@@ -46,7 +46,7 @@ class ExactDataRoomTest {
                 db.execSQL("INSERT INTO FinanceData VALUES (81, 0.30000000000000004, 1735689600000, 'finance', 71)")
             }
             if (version >= 14) {
-                db.execSQL("INSERT INTO GoalData VALUES (91, 'Goal', 1000.01, 30.1, 'JPY', '/old/photo.jpg', 1735689600000, NULL)")
+                db.execSQL("INSERT INTO GoalData VALUES (91, 'Goal', 1000.01, 30.1, '🇯🇵 JPY', '/old/photo.jpg', 1735689600000, NULL)")
                 db.execSQL("INSERT INTO GoalDepositData VALUES (101, 10.01, 1735689600000, 91)")
             }
             db.version = version
@@ -64,6 +64,7 @@ class ExactDataRoomTest {
                     val dao = db.appDao()
                     val person = dao.getHuman(31)!!
                     assertEquals("EUR", person.currency)
+                    assertNull(person.photo)
                     assertAmount("100.01", person.sumDebt)
                     assertAmount("99.71", person.openingAdjustment)
                     assertAmount("-42", dao.getHuman(32)!!.sumDebt)
@@ -80,6 +81,7 @@ class ExactDataRoomTest {
                     }
                     if (version >= 14) {
                         val goal = dao.getGoal(91)!!
+                        assertEquals("JPY", goal.currency)
                         assertAmount("20.09", goal.openingAdjustment)
                         assertEquals("/old/photo.jpg", goal.photoPath)
                         dao.addGoalDeposit(GoalDepositData(0, amount("0.2"), Date(1735689600000L), 91))
@@ -92,6 +94,31 @@ class ExactDataRoomTest {
                 open().use { assertAmount("100.21", it.appDao().getHumanSumDebt(31)) }
             } finally { context.deleteDatabase(name) }
         }
+    }
+
+    @Test fun migrate19LabelsOpeningSavingsAndKeepsSameDayTopUps() {
+        val name = "goal-opening-migration-19"
+        context.deleteDatabase(name)
+        val schema = InstrumentationRegistry.getInstrumentation().context.assets.open("database.AppDataBase/19.json")
+            .bufferedReader().use { JsonParser.parseReader(it) }.asJsonObject.getAsJsonObject("database")
+        try {
+            SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null).use { db ->
+                schema.getAsJsonArray("entities").forEach {
+                    val table = it.asJsonObject.get("tableName").asString
+                    fun create(sql: String) = db.execSQL(sql.replace("\u0024{TABLE_NAME}", table))
+                    create(it.asJsonObject.get("createSql").asString)
+                    it.asJsonObject.getAsJsonArray("indices")?.forEach { index -> create(index.asJsonObject.get("createSql").asString) }
+                }
+                db.execSQL("INSERT INTO GoalData VALUES (1, 'With savings', '100', '20', 'RUB', NULL, 1000, NULL, '0', NULL)")
+                db.execSQL("INSERT INTO GoalData VALUES (2, 'Without savings', '100', '10', 'RUB', NULL, 1000, NULL, '0', NULL)")
+                db.execSQL("INSERT INTO GoalDepositData VALUES (1, '10', 1000, 1), (2, '10', 1001, 1), (3, '10', 1001, 2)")
+                db.version = 19
+            }
+            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(*DatabaseMigrations.ALL).build().use { db ->
+                val rows = db.appDao().getAllGoalDeposits().sortedBy { it.id }
+                assertEquals(listOf(true, false, false), rows.map { it.isInitial })
+            }
+        } finally { context.deleteDatabase(name) }
     }
 
     @Test fun exactCreateEditRepeatedDeleteAndInterruptedTransaction() {
@@ -117,6 +144,23 @@ class ExactDataRoomTest {
         }
     }
 
+    @Test fun excessiveGoalWithdrawalLeavesBalanceAndHistoryUntouched() {
+        Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build().use { db ->
+            val dao = db.appDao()
+            val date = Date()
+            dao.insertGoal(GoalData(1, "Trip", amount("100"), amount("10"), "RUB", null, date, null))
+            dao.addGoalDeposit(GoalDepositData(0, amount("5"), date, 1))
+            assertThrows(IllegalArgumentException::class.java) {
+                dao.addGoalDeposit(GoalDepositData(0, amount("-15.01"), date, 1))
+            }
+            assertAmount("15", dao.getGoal(1)!!.savedSum)
+            assertAmount("5", dao.getGoalDepositsByGoalId(1).single().sum)
+            dao.addGoalDeposit(GoalDepositData(0, amount("-15"), date, 1))
+            assertAmount("0", dao.getGoal(1)!!.savedSum)
+            assertEquals(2, dao.getGoalDepositsByGoalId(1).size)
+        }
+    }
+
     @Test fun failedMigrationLeavesOldSchemaAndRecordsAvailableForRetry() {
         val name = "r1b-failed-migration"
         legacy(name, 14)
@@ -129,7 +173,7 @@ class ExactDataRoomTest {
             }
         }
         try {
-            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(failing, DatabaseMigrations.migration15To16("USD"), DatabaseMigrations.MIGRATION_16_17, DatabaseMigrations.MIGRATION_17_18).build().use { db ->
+            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(failing, DatabaseMigrations.migration15To16("USD"), DatabaseMigrations.MIGRATION_16_17, DatabaseMigrations.MIGRATION_17_18, DatabaseMigrations.MIGRATION_18_19, DatabaseMigrations.MIGRATION_19_20, DatabaseMigrations.MIGRATION_20_21, DatabaseMigrations.MIGRATION_21_22).build().use { db ->
                 try { db.appDao().getAllHuman(); fail("migration should fail") } catch (_: IllegalStateException) { }
             }
             assertTrue("Failing conversion was not exercised", converted)
@@ -159,7 +203,7 @@ class ExactDataRoomTest {
             db.version = 15
         }
         try {
-            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(*DatabaseMigrations.forCurrency("EUR")).build().use { db ->
+            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(*DatabaseMigrations.forCurrency("🇪🇺 EUR")).build().use { db ->
                 val row = db.appDao().getAllFinances().single()
                 assertEquals("EUR", row.currency)
                 assertNull(row.calendarDay)

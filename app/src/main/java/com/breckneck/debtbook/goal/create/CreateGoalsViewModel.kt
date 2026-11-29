@@ -3,14 +3,20 @@ package com.breckneck.debtbook.goal.create
 import java.math.BigDecimal
 
 import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.navigation.GoalForm
+import com.breckneck.debtbook.goal.create.model.CreateGoalUi
+import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.debtbook.goal.create.mapper.toCreateGoalUi
 import com.breckneck.debtbook.goal.create.mapper.toDomain
 import com.breckneck.deptbook.domain.util.DecimalInput
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
 import com.breckneck.deptbook.domain.usecase.Goal.UpdateGoal
@@ -22,17 +28,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.orbitmvi.orbit.ContainerHost
 import org.orbitmvi.orbit.viewmodel.container
+import java.io.File
+import java.io.IOException
 import java.util.Date
-import javax.inject.Inject
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 
-@HiltViewModel
-class CreateGoalsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = CreateGoalsViewModel.Factory::class)
+class CreateGoalsViewModel @AssistedInject internal constructor(
     @ApplicationContext private val context: Context,
     private val setGoal: SetGoal,
     private val updateGoal: UpdateGoal,
     private val getDefaultCurrency: GetDefaultCurrency,
     private val savedStateHandle: SavedStateHandle,
+    private val getGoals: GetAllGoals,
+    @Assisted private val route: GoalForm,
 ) : ViewModel(), ContainerHost<CreateGoalsState, CreateGoalsSideEffect> {
+    @AssistedFactory
+    internal interface Factory {
+        fun create(route: GoalForm): CreateGoalsViewModel
+    }
+
 
     private val TAG = "CreateGoalsViewModel"
 
@@ -41,12 +58,8 @@ class CreateGoalsViewModel @Inject constructor(
     override val container = container<CreateGoalsState, CreateGoalsSideEffect>(
         initialState = CreateGoalsState.initial(),
         onCreate = {
-            val names = context.resources.getStringArray(R.array.currencies).toList()
-            val isEditMode: Boolean = savedStateHandle.get<Boolean>("isEditGoal") ?: false
-
-            reduce { state.copy(currencyNames = names, isEditMode = isEditMode) }
-
-            if (isEditMode) initEditMode() else initCreateMode()
+            val id = route.goalId
+            if (id > 0) initEditMode(id) else initCreateMode(getDefaultCurrency.execute())
         }
     )
 
@@ -56,6 +69,7 @@ class CreateGoalsViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        releaseImageGrant(savedStateHandle["draftImage"])
         Log.d(TAG, "Cleared")
     }
 
@@ -63,10 +77,12 @@ class CreateGoalsViewModel @Inject constructor(
         is CreateGoalsAction.NameChanged -> onNameChanged(action.value)
         is CreateGoalsAction.SumChanged -> onSumChanged(action.value)
         is CreateGoalsAction.SavedSumChanged -> onSavedSumChanged(action.value)
-        CreateGoalsAction.CurrencyClick -> onCurrencyClick()
-        is CreateGoalsAction.CurrencySelected -> onCurrencySelected(action.index)
-        CreateGoalsAction.DismissCurrencySheet -> onDismissCurrencySheet()
+        is CreateGoalsAction.CurrencySelected -> onCurrencySelected(action.code)
         CreateGoalsAction.DateClick -> onDateClick()
+        CreateGoalsAction.ClearDate -> intent {
+            reduce { state.copy(goal = state.goal.copy(goalDate = null), dateInvalid = false) }
+            persistDraft(state.goal)
+        }
         CreateGoalsAction.DismissDatePicker -> onDismissDatePicker()
         is CreateGoalsAction.DateSelected -> onDateSelected(action.date)
         is CreateGoalsAction.ImagePicked -> onImagePicked(action.uri)
@@ -76,71 +92,83 @@ class CreateGoalsViewModel @Inject constructor(
         CreateGoalsAction.BackClick -> onBackClick()
     }
 
-    private fun initEditMode() = intent {
-        val goal = savedStateHandle.get<Goal>("goal") ?: run {
-            postSideEffect(CreateGoalsSideEffect.NavigateBack())
+    private fun initEditMode(id: Int) = intent {
+        val goal = try {
+            withContext(Dispatchers.IO) { getGoals.execute().firstOrNull { it.id == id } }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            reduce { state.copy(loadFailed = true) }
+            return@intent
+        }
+        if (goal == null) {
+            postSideEffect(CreateGoalsSideEffect.MissingGoal)
             return@intent
         }
 
         originalGoal = goal
         reduce {
+            state.copy(goal = restoreDraft(goal.toCreateGoalUi()), isEditMode = true, isInitialized = true, loadFailed = false)
+        }
+    }
+
+    fun retry() = initEditMode(route.goalId)
+
+    private fun initCreateMode(defaultCurrency: String) = intent {
+        reduce {
             state.copy(
-                goal = goal.toCreateGoalUi(currencyDisplayNameFor(goal.currency)),
-                selectedCurrencyIndex = currencyIndexOf(goal.currency),
+                goal = restoreDraft(state.goal.copy(currency = defaultCurrency)),
+                isInitialized = true,
             )
         }
     }
 
-    private fun initCreateMode() = intent {
-        val defaultCurrency = getDefaultCurrency.execute()
-        reduce {
-            state.copy(
-                goal = state.goal.copy(
-                    currency = defaultCurrency,
-                    currencyDisplayName = currencyDisplayNameFor(defaultCurrency),
-                ),
-                selectedCurrencyIndex = currencyIndexOf(defaultCurrency),
-            )
-        }
+    private fun restoreDraft(fallback: CreateGoalUi): CreateGoalUi {
+        if (!savedStateHandle.contains("draftName")) return fallback
+        return CreateGoalUi(
+            name = savedStateHandle["draftName"] ?: "",
+            sum = savedStateHandle["draftSum"] ?: "",
+            savedSum = if (route.goalId > 0) "" else savedStateHandle["draftSavedSum"] ?: "",
+            currency = savedStateHandle["draftCurrency"] ?: fallback.currency,
+            goalDate = savedStateHandle.get<Long>("draftDate")?.let(::Date),
+            imageUri = savedStateHandle["draftImage"],
+            imagePath = savedStateHandle["draftImagePath"],
+        )
+    }
+
+    private fun persistDraft(goal: CreateGoalUi) {
+        savedStateHandle["draftName"] = goal.name
+        savedStateHandle["draftSum"] = goal.sum
+        if (route.goalId <= 0) savedStateHandle["draftSavedSum"] = goal.savedSum
+        savedStateHandle["draftCurrency"] = goal.currency
+        savedStateHandle["draftDate"] = goal.goalDate?.time
+        savedStateHandle["draftImage"] = goal.imageUri
+        savedStateHandle["draftImagePath"] = goal.imagePath
     }
 
     private fun onNameChanged(value: String) = intent {
-        reduce { state.copy(goal = state.goal.copy(name = value), nameError = null) }
+        reduce { state.copy(goal = state.goal.copy(name = value.take(CreateGoalsFormValidation.MAX_NAME_LENGTH)), nameError = null) }
+        persistDraft(state.goal)
     }
 
     private fun onSumChanged(value: String) = intent {
-        if (DecimalInput.isEditable(value)) {
+        if (DecimalInput.isEditable(value, state.goal.currency)) {
             reduce { state.copy(goal = state.goal.copy(sum = value), sumError = null) }
         }
+        persistDraft(state.goal)
     }
 
     private fun onSavedSumChanged(value: String) = intent {
-        if (DecimalInput.isEditable(value)) {
+        if (state.isEditMode) return@intent
+        if (DecimalInput.isEditable(value, state.goal.currency)) {
             reduce { state.copy(goal = state.goal.copy(savedSum = value), savedSumError = null) }
         }
+        persistDraft(state.goal)
     }
 
-    private fun onCurrencyClick() = intent {
-        reduce { state.copy(isCurrencySheetVisible = true) }
-    }
-
-    private fun onCurrencySelected(index: Int) = intent {
-        val displayName = state.currencyNames.getOrNull(index) ?: return@intent
-        val symbol = displayName.substringAfterLast(" ")
-        reduce {
-            state.copy(
-                goal = state.goal.copy(
-                    currency = symbol,
-                    currencyDisplayName = displayName,
-                ),
-                selectedCurrencyIndex = index,
-                isCurrencySheetVisible = false,
-            )
-        }
-    }
-
-    private fun onDismissCurrencySheet() = intent {
-        reduce { state.copy(isCurrencySheetVisible = false) }
+    private fun onCurrencySelected(code: String) = intent {
+        reduce { state.copy(goal = state.goal.copy(currency = code)) }
+        persistDraft(state.goal)
     }
 
     private fun onDateClick() = intent {
@@ -156,29 +184,53 @@ class CreateGoalsViewModel @Inject constructor(
             state.copy(
                 goal = state.goal.copy(goalDate = date),
                 isDatePickerVisible = false,
+                dateInvalid = false,
             )
         }
+        persistDraft(state.goal)
     }
 
     private fun onImagePicked(uri: Uri) = intent {
+        if (uri != state.goal.imageUri) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) {
+                // The provider may grant access for this session only.
+            }
+            releaseImageGrant(state.goal.imageUri)
+        }
         reduce {
             state.copy(
                 goal = state.goal.copy(
                     imageUri = uri,
                     imagePath = null,
                 ),
+                photoFailed = false,
             )
         }
+        persistDraft(state.goal)
     }
 
     private fun onDeleteImage() = intent {
+        releaseImageGrant(state.goal.imageUri)
         reduce {
             state.copy(
                 goal = state.goal.copy(
                     imageUri = null,
                     imagePath = null,
                 ),
+                photoFailed = false,
             )
+        }
+        persistDraft(state.goal)
+    }
+
+    private fun releaseImageGrant(uri: Uri?) {
+        if (uri == null) return
+        try {
+            context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) {
+            // The provider did not persist a grant.
         }
     }
 
@@ -191,19 +243,31 @@ class CreateGoalsViewModel @Inject constructor(
         val goal = state.goal
         val name = goal.name.trim()
         val sumText = goal.sum.trim()
-        val savedSumText = goal.savedSum.trim()
+        val original = originalGoal
 
         val nameError = CreateGoalsFormValidation.validateName(name)
-        val (sumDouble, sumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, originalGoal?.sum)
-        val (savedSumDouble, savedSumError) =
-            CreateGoalsFormValidation.validateSavedSum(savedSumText, sumDouble, goal.currency, originalGoal?.savedSum)
+        val previousTarget = original?.takeIf { it.currency == goal.currency }?.sum
+        val (target, parsedSumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, previousTarget)
+        val sumError = when {
+            parsedSumError != null -> parsedSumError
+            original != null && target != null && target.compareTo(original.sum) != 0 &&
+                target <= original.savedSum -> SumError.BELOW_SAVINGS
+            else -> null
+        }
+        val (saved, savedSumError) = if (original == null) {
+            CreateGoalsFormValidation.validateSavedSum(goal.savedSum.trim(), target, goal.currency)
+        } else original.savedSum to null
 
-        if (nameError != null || sumError != null || savedSumError != null) {
+        val deadline = goal.goalDate?.let(LedgerDate::fromDate)
+        val originalDeadline = original?.presentationGoalDate?.let(LedgerDate::fromDate)
+        val dateInvalid = deadline != null && deadline != originalDeadline && deadline <= LedgerDate.today()
+        if (nameError != null || sumError != null || savedSumError != null || dateInvalid) {
             reduce {
                 state.copy(
                     nameError = nameError,
                     sumError = sumError,
-                    savedSumError = savedSumError
+                    savedSumError = savedSumError,
+                    dateInvalid = dateInvalid,
                 )
             }
             return@intent
@@ -211,64 +275,57 @@ class CreateGoalsViewModel @Inject constructor(
 
         reduce {
             state.copy(nameError = null, sumError = null, savedSumError = null,
-                isSaving = true, saveFailed = false)
+                isSaving = true, saveFailed = false, photoFailed = false, dateInvalid = false)
         }
-        val isEdit = state.isEditMode
         try {
-            val savedGoal = withContext(Dispatchers.IO) {
-                val original = if (isEdit) checkNotNull(originalGoal) else null
-                val photoPath = if (isEdit && goal.imagePath != null) original?.photoPath
-                else savePhotoToInternalStorage(goal.imageUri)
-                val savingGoal = goal.toDomain(
-                    sum = sumDouble!!,
-                    savedSum = savedSumDouble ?: BigDecimal.ZERO,
-                    photoPath = photoPath,
-                    originalGoal = original,
-                )
-                if (isEdit) updateGoal.execute(savingGoal) else setGoal.execute(savingGoal)
-                savingGoal
+            withContext(Dispatchers.IO) {
+                val newPhoto = goal.imageUri?.let(::savePhotoToInternalStorage)
+                try {
+                    val savingGoal = goal.toDomain(
+                        sum = checkNotNull(target),
+                        savedSum = saved ?: BigDecimal.ZERO,
+                        photoPath = newPhoto?.absolutePath ?: goal.imagePath,
+                        originalGoal = original,
+                    )
+                    if (original != null) updateGoal.execute(savingGoal) else setGoal.execute(savingGoal)
+                } catch (failure: Exception) {
+                    newPhoto?.delete()
+                    throw failure
+                }
             }
             // Keep the save guard until this screen is removed, including rapid repeated taps.
-            postSideEffect(CreateGoalsSideEffect.NavigateBack(
-                editedGoal = savedGoal.takeIf { isEdit }, saved = true,
-            ))
+            postSideEffect(CreateGoalsSideEffect.NavigateBack(saved = true))
         } catch (cancelled: CancellationException) {
             reduce { state.copy(isSaving = false) }
             throw cancelled
+        } catch (_: GoalPhotoException) {
+            reduce { state.copy(isSaving = false, photoFailed = true) }
         } catch (_: Exception) {
             reduce { state.copy(isSaving = false, saveFailed = true) }
         }
     }
 
     private fun onBackClick() = intent {
-        postSideEffect(CreateGoalsSideEffect.NavigateBack())
+        if (!state.isSaving) postSideEffect(CreateGoalsSideEffect.NavigateBack())
     }
 
-    private fun savePhotoToInternalStorage(uri: Uri?): String? {
-        if (uri == null) return null
-        return try {
-            val inputStream = context.contentResolver.openInputStream(uri)
-            val fileName = "${uri.pathSegments.last()}.jpg"
-            val outputStream = context.openFileOutput(fileName, Context.MODE_PRIVATE)
-            inputStream?.use { input ->
-                outputStream.use { output ->
-                    input.copyTo(output)
-                }
-            }
-            "${context.filesDir.absolutePath}/$fileName"
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to save photo: ${e.message}")
-            null
+    private fun savePhotoToInternalStorage(uri: Uri): File {
+        var photo: File? = null
+        try {
+            val destination = File.createTempFile("goal-photo-", ".img", context.filesDir)
+            photo = destination
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Missing photo")
+            input.use { source -> destination.outputStream().use { source.copyTo(it) } }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(destination.path, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Invalid image")
+            return destination
+        } catch (failure: Exception) {
+            photo?.delete()
+            throw GoalPhotoException(failure)
         }
     }
 
-    private fun currencyDisplayNameFor(currency: String): String =
-        //todo fix this - remove currencyNames. Store currency in ENUM.
-        container.stateFlow.value.currencyNames.firstOrNull { it.contains(currency) } ?: currency
-
-    private fun currencyIndexOf(currency: String): Int =
-        //todo fix this - remove currencyNames. Store currency in ENUM.
-        container.stateFlow.value.currencyNames.indexOfFirst { it.contains(currency) }
-            .coerceAtLeast(0)
+    private class GoalPhotoException(cause: Exception) : IOException(cause)
 
 }

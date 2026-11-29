@@ -11,13 +11,14 @@ data class CreateGoalsState(
     val nameError: NameError?,
     val sumError: SumError?,
     val savedSumError: SavedSumError?,
-    val currencyNames: List<String>,
-    val selectedCurrencyIndex: Int,
-    val isCurrencySheetVisible: Boolean,
     val isDatePickerVisible: Boolean,
     val isEditMode: Boolean,
+    val isInitialized: Boolean = false,
+    val loadFailed: Boolean = false,
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
+    val photoFailed: Boolean = false,
+    val dateInvalid: Boolean = false,
 ) {
     companion object {
         fun initial() = CreateGoalsState(
@@ -25,9 +26,6 @@ data class CreateGoalsState(
             nameError = null,
             sumError = null,
             savedSumError = null,
-            currencyNames = emptyList(),
-            selectedCurrencyIndex = 0,
-            isCurrencySheetVisible = false,
             isDatePickerVisible = false,
             isEditMode = false,
         )

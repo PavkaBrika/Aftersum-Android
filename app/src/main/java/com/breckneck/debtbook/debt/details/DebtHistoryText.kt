@@ -8,7 +8,8 @@ import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.util.LedgerDate
 
 @StringRes
-internal fun DebtDomain.historyTitle(): Int = when {
+internal fun DebtDomain.historyTitle(earlyEntry: Boolean = false): Int = when {
+    earlyEntry -> R.string.early_entry
     cancelled -> R.string.repayment_cancelled
     repaymentOfId != null && sum.signum() < 0 -> R.string.repayment_received
     repaymentOfId != null -> R.string.repayment_paid
@@ -17,4 +18,4 @@ internal fun DebtDomain.historyTitle(): Int = when {
 }
 
 internal fun Context.originalDebtLabel(debt: DebtDomain, currency: String): String =
-    getString(R.string.repayment_context, MoneyDisplay.format(debt.sum.abs(), currency), currency, LedgerDate.display(debt.date))
+    getString(R.string.repayment_context, MoneyDisplay.formatExact(debt.sum.abs(), currency), currency, LedgerDate.display(debt.date))

@@ -5,6 +5,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyPolicy
+import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import java.math.BigDecimal
 
 object DatabaseMigrations {
@@ -152,6 +153,50 @@ object DatabaseMigrations {
         }
     }
 
-    fun forCurrency(currency: String) = arrayOf(MIGRATION_5_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, migration15To16(currency), MIGRATION_16_17, MIGRATION_17_18)
+    val MIGRATION_18_19 = object : Migration(18, 19) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE Debt ADD COLUMN recordedAsLoan INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+    val MIGRATION_19_20 = object : Migration(19, 20) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE GoalDepositData ADD COLUMN isInitial INTEGER NOT NULL DEFAULT 0")
+            // Only v19 wrote an opening deposit with the exact timestamp of its parent goal.
+            if (db.version == 19) {
+                db.execSQL("""
+                    UPDATE GoalDepositData SET isInitial = 1
+                    WHERE id IN (SELECT MIN(id) FROM GoalDepositData GROUP BY goalId)
+                      AND CAST(sum AS NUMERIC) > 0
+                      AND EXISTS (SELECT 1 FROM GoalData g WHERE g.id = goalId
+                                  AND g.creationDate = GoalDepositData.date AND g.openingAdjustment = '0')
+                """.trimIndent())
+            }
+        }
+    }
+
+    val MIGRATION_20_21 = object : Migration(20, 21) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE Human ADD COLUMN photo TEXT")
+        }
+    }
+
+    val MIGRATION_21_22 = object : Migration(21, 22) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            for (table in listOf("Human", "FinanceData", "GoalData")) {
+                val currencies = db.query("SELECT DISTINCT currency FROM `$table`").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                }
+                for (stored in currencies) {
+                    val code = normalizeCurrencyCode(stored)
+                    if (code != stored) {
+                        db.execSQL("UPDATE `$table` SET currency = ? WHERE currency = ?", arrayOf(code, stored))
+                    }
+                }
+            }
+        }
+    }
+
+    fun forCurrency(currency: String) = arrayOf(MIGRATION_5_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, migration15To16(currency), MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22)
     val ALL = forCurrency("USD")
 }

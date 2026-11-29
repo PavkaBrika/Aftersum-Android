@@ -6,8 +6,8 @@ import com.breckneck.deptbook.domain.util.RepaymentPolicy
 import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.model.DebtDueChange
+import com.breckneck.deptbook.domain.usecase.Debt.RepaymentExceedsRemaining
 import java.util.UUID
-
 import androidx.room.*
 import entity.Debt
 import entity.FinanceCategoryData
@@ -25,6 +25,9 @@ interface AppDao {
     //Human
     @Query("SELECT * FROM human")
     fun getAllHuman(): List<Human>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM human)")
+    fun hasDebtPeople(): Boolean
 
     @Query("DELETE FROM human")
     fun deleteAllHumans()
@@ -73,29 +76,24 @@ interface AppDao {
     fun saveDebt(debt: Debt) {
         DebtReminderPolicy.validate(debt.toDomain())
         val history = getAllDebts()
-        if (debt.repaymentOfId != null) {
+        val repaidLoan = debt.repaymentOfId?.let { originalId ->
             val previous = history.firstOrNull { it.operationId == debt.operationId }
             if (previous != null) {
                 require(previous.repaymentOfId == debt.repaymentOfId && previous.idHuman == debt.idHuman && previous.sum.compareTo(debt.sum) == 0) { "Repayment request reused" }
                 return // Includes cancelled requests: retry must never resurrect a repayment.
             }
             require(!debt.cancelled && debt.id == 0) { "Invalid new repayment" }
-            val original = requireNotNull(history.firstOrNull { it.id == debt.repaymentOfId }) { "Missing original debt" }
+            val original = requireNotNull(history.firstOrNull { it.id == originalId }) { "Missing original debt" }
             val remaining = RepaymentPolicy.remaining(original.toDomain(), history.map { it.toDomain() })
             val currency = requireNotNull(getHuman(original.idHuman)).currency
             require(debt.sum.abs().compareTo(remaining) == 0 || MoneyPolicy.parse(debt.sum.abs().toPlainString(), currency) != null) { "Invalid repayment precision" }
+            original to (remaining - debt.sum.abs())
         }
         // A synthetic unused ID allows validation before Room assigns the real primary key.
         val candidate = debt.toDomain().copy(id = if (debt.id == 0) Int.MIN_VALUE else debt.id)
         RepaymentPolicy.validate(history.map { it.toDomain() } + candidate)
         insertDebt(debt)
-        debt.repaymentOfId?.let { originalId ->
-            val rows = getAllDebts().map { it.toDomain() }
-            val original = getAllDebts().first { it.id == originalId }
-            if (RepaymentPolicy.remaining(original.toDomain(), rows).signum() == 0) {
-                updateDebt(original.copy(reminderMinute = null, reminderToken = null, reminderDelivered = false))
-            }
-        }
+        repaidLoan?.let { (original, remaining) -> clearReminderIfSettled(original, remaining) }
         addSum(debt.idHuman, BigDecimal.ZERO)
     }
 
@@ -111,16 +109,12 @@ interface AppDao {
                 "Debt has repayment history"
             }
         }
-        val updated = debt.copy(legacyDate = previous.legacyDate, dueDay = previous.dueDay,
+        val updated = debt.copy(recordedAsLoan = previous.recordedAsLoan, legacyDate = previous.legacyDate, dueDay = previous.dueDay,
             reminderMinute = previous.reminderMinute, reminderToken = previous.reminderToken,
             reminderDelivered = previous.reminderDelivered)
         val next = if (due != null) {
-            val minute = if (due.remind) {
-                previous.reminderMinute.takeIf { due.day == previous.dueDay && !previous.reminderDelivered }
-                    ?: DebtReminderPolicy.DEFAULT_MINUTE
-            } else null
-            withDueSettings(updated, history, due.day, minute,
-                minute?.let { UUID.randomUUID().toString() }, System.currentTimeMillis())
+            withDueSettings(updated, history, due.day, due.minute,
+                due.minute?.let { UUID.randomUUID().toString() }, System.currentTimeMillis())
         } else {
             if (debt.date != previous.date) {
                 previous.dueDay?.let { require(DebtReminderPolicy.canSetDueDay(debt.date, it)) { "Due day precedes the debt" } }
@@ -139,10 +133,35 @@ interface AppDao {
             if (previous.cancelled) return
             updateDebt(previous.copy(cancelled = true))
         } else {
-            require(getAllDebts().none { it.repaymentOfId == previous.id }) { "Debt has repayment history" }
+            deleteLoanRepayments(previous.id, previous.idHuman)
             deleteDebt(previous)
         }
         addSum(previous.idHuman, BigDecimal.ZERO)
+    }
+
+    @Query("DELETE FROM debt WHERE repaymentOfId = :loanId AND idHuman = :humanId")
+    fun deleteLoanRepayments(loanId: Int, humanId: Int)
+
+    @Transaction
+    fun restoreRepayment(id: Int, humanId: Int): Boolean {
+        val history = getAllDebtsById(humanId)
+        val repayment = requireNotNull(history.firstOrNull { it.id == id && it.repaymentOfId != null })
+        if (!repayment.cancelled) return false
+        val original = requireNotNull(history.firstOrNull { it.id == repayment.repaymentOfId && it.repaymentOfId == null })
+        val remaining = RepaymentPolicy.remaining(original.toDomain(), history.map { it.toDomain() })
+        val amount = repayment.sum.abs()
+        if (amount > remaining) throw RepaymentExceedsRemaining(remaining)
+        updateDebt(repayment.copy(cancelled = false))
+        val newRemaining = remaining - amount
+        clearReminderIfSettled(original, newRemaining)
+        addSum(humanId, BigDecimal.ZERO)
+        return newRemaining.signum() == 0
+    }
+
+    private fun clearReminderIfSettled(original: Debt, remaining: BigDecimal) {
+        if (remaining.signum() == 0 && (original.reminderToken != null || original.reminderMinute != null || original.reminderDelivered)) {
+            updateDebt(original.copy(reminderMinute = null, reminderToken = null, reminderDelivered = false))
+        }
     }
 
     @Transaction
@@ -156,10 +175,10 @@ interface AppDao {
         require(debt.repaymentOfId == null && debt.sum.signum() != 0)
         val next = debt.copy(dueDay = day, reminderMinute = minute, reminderToken = token, reminderDelivered = false)
         val original = next.toDomain()
+        require(RepaymentPolicy.remaining(original, history.map { it.toDomain() }).signum() > 0) { "Debt is settled" }
         DebtReminderPolicy.validate(original)
         day?.let { require(DebtReminderPolicy.canSetDueDay(debt.date, it)) { "Due day precedes the debt" } }
         if (minute != null) {
-            require(RepaymentPolicy.remaining(original, history.map { it.toDomain() }).signum() > 0)
             require(DebtReminderPolicy.canSchedule(requireNotNull(day), now)) { "Reminder day has passed" }
         }
         val unchanged = debt.dueDay == day && debt.reminderMinute == minute && debt.reminderToken != null && !debt.reminderDelivered
@@ -241,7 +260,7 @@ interface AppDao {
     fun insertAllFinanceCategories(financeCategoryDataList: List<FinanceCategoryData>)
 
     @Insert
-    fun insertFinanceCategory(financeCategoryData: FinanceCategoryData)
+    fun insertFinanceCategory(financeCategoryData: FinanceCategoryData): Long
 
     @Delete
     fun deleteFinanceCategory(financeCategoryData: FinanceCategoryData)
@@ -252,10 +271,24 @@ interface AppDao {
     //GOAL
 
     @Transaction
+    fun createGoal(goal: GoalData) {
+        require(goal.savedSum.signum() >= 0) { "Initial savings cannot be negative" }
+        val goalId = insertGoal(goal.copy(openingAdjustment = BigDecimal.ZERO))
+        if (goal.savedSum.signum() > 0) {
+            insertGoalDeposit(
+                GoalDepositData(id = 0, sum = goal.savedSum, date = goal.creationDate, goalId = goalId.toInt(), isInitial = true)
+            )
+        }
+    }
+
+    @Transaction
     fun updateGoalDetails(goal: GoalData) {
-        val totalDeposits = getGoalDepositsByGoalId(goal.id).fold(BigDecimal.ZERO) { total, row -> total + row.sum }
-        goal.openingAdjustment = goal.savedSum - totalDeposits
-        updateGoal(goal)
+        val current = requireNotNull(getGoal(goal.id))
+        updateGoal(goal.copy(
+            savedSum = current.savedSum,
+            openingAdjustment = current.openingAdjustment,
+            creationDate = current.creationDate,
+        ))
     }
 
     @Query("SELECT * FROM GoalData WHERE id = :id")
@@ -264,8 +297,11 @@ interface AppDao {
     @Transaction
     fun addGoalDeposit(deposit: GoalDepositData) {
         val goal = requireNotNull(getGoal(deposit.goalId))
+        val balance = getGoalDepositsByGoalId(goal.id).fold(goal.openingAdjustment) { total, row -> total + row.sum }
+        val updatedBalance = balance + deposit.sum
+        require(deposit.sum.signum() >= 0 || updatedBalance.signum() >= 0) { "Withdrawal exceeds goal balance" }
         insertGoalDeposit(deposit)
-        goal.savedSum = getGoalDepositsByGoalId(goal.id).fold(goal.openingAdjustment) { total, row -> total + row.sum }
+        goal.savedSum = updatedBalance
         updateGoal(goal)
     }
 
@@ -279,7 +315,7 @@ interface AppDao {
     fun insertAllGoals(goalList: List<GoalData>)
 
     @Insert
-    fun insertGoal(goalData: GoalData)
+    fun insertGoal(goalData: GoalData): Long
 
     @Delete
     fun deleteGoal(goalData: GoalData)

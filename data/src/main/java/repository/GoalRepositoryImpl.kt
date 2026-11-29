@@ -4,6 +4,7 @@ package repository
 import com.breckneck.deptbook.data.storage.GoalStorage
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.repository.GoalRepository
+import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import entity.GoalData
 
 class GoalRepositoryImpl(private val goalStorage: GoalStorage) : GoalRepository {
@@ -32,7 +33,7 @@ class GoalRepositoryImpl(private val goalStorage: GoalStorage) : GoalRepository 
                 savedSum = goal.savedSum,
                 creationDate = goal.creationDate,
                 goalDate = goal.goalDate, openingAdjustment = goal.openingAdjustment, goalDay = goal.goalDay,
-                currency = goal.currency,
+                currency = normalizeCurrencyCode(goal.currency),
                 photoPath = goal.photoPath
             )
         )
@@ -47,7 +48,7 @@ class GoalRepositoryImpl(private val goalStorage: GoalStorage) : GoalRepository 
                 savedSum = goal.savedSum,
                 creationDate = goal.creationDate,
                 goalDate = goal.goalDate, openingAdjustment = goal.openingAdjustment, goalDay = goal.goalDay,
-                currency = goal.currency,
+                currency = normalizeCurrencyCode(goal.currency),
                 photoPath = goal.photoPath
             )
         )
@@ -75,7 +76,7 @@ class GoalRepositoryImpl(private val goalStorage: GoalStorage) : GoalRepository 
                 name = it.name,
                 sum = it.sum,
                 savedSum = it.savedSum,
-                currency = it.currency,
+                currency = normalizeCurrencyCode(it.currency),
                 photoPath = it.photoPath,
                 creationDate = it.creationDate,
                 goalDate = it.goalDate, openingAdjustment = it.openingAdjustment, goalDay = it.goalDay

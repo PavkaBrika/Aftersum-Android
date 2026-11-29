@@ -7,14 +7,18 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.ParcelFileDescriptor
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -88,13 +92,15 @@ class PinRecoveryDeviceTest {
     }
     private fun credentialField(node: AccessibilityNodeInfo?, requireFocused: Boolean = false): Boolean {
         if (node == null) return false
+        // Android 17 SystemUI renders its own PIN pad instead of an editable text field.
+        if (node.packageName == "com.android.systemui" && node.viewIdResourceName == "cred_pin_pad") return true
         if (node.isEditable && node.isPassword && (!requireFocused || node.isFocused)) return true
         return (0 until node.childCount).any { credentialField(node.getChild(it), requireFocused) }
     }
     private fun waitForSystemCredential(requireFocused: Boolean = false) {
         val deadline = System.currentTimeMillis() + 15_000
         while (!credentialField(instrumentation.uiAutomation.rootInActiveWindow, requireFocused)) {
-            if (System.currentTimeMillis() > deadline) fail("Android device credential field did not appear")
+            if (System.currentTimeMillis() > deadline) fail("Android device credential prompt did not appear")
             Thread.sleep(100)
         }
     }
@@ -112,27 +118,15 @@ class PinRecoveryDeviceTest {
     private fun enterAppPin(pin: String) {
         pin.forEach { compose.onNodeWithText(it.toString()).performClick() }
     }
-    private fun capturePinLayout(name: String = "fix-pin-layout.png") {
-        // Screenshot only: production keeps FLAG_SECURE throughout this flow.
+    private fun capturePinLayout(name: String = "fix-pin-layout.png", pinEntry: Boolean = true) {
+        compose.waitForIdle()
         lateinit var activity: PinRecoveryActivity
-        var windows = emptyList<Pair<android.view.View, android.view.WindowManager.LayoutParams>>()
         instrumentation.runOnMainSync {
             activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
                 .filterIsInstance<PinRecoveryActivity>().single()
-            assertTrue(activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE != 0)
-            // The sheet owns another window. Clear only this test process's windows for the screenshot.
-            val roots = if (android.os.Build.VERSION.SDK_INT >= 29)
-                android.view.inspector.WindowInspector.getGlobalWindowViews() else listOf(activity.window.decorView)
-            windows = roots.mapNotNull { root ->
-                val params = root.layoutParams as? android.view.WindowManager.LayoutParams ?: return@mapNotNull null
-                root to android.view.WindowManager.LayoutParams().also { it.copyFrom(params) }
-            }
-            activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-            windows.forEach { (root, original) ->
-                val params = android.view.WindowManager.LayoutParams().also { it.copyFrom(original) }
-                params.flags = params.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE.inv()
-                (root.context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).updateViewLayout(root, params)
-            }
+            assertEquals(pinEntry, activity.window.attributes.flags and FLAG_SECURE != 0)
+            // Temporarily reveal the test keypad for its layout screenshot.
+            if (pinEntry) activity.window.clearFlags(FLAG_SECURE)
         }
         try {
             instrumentation.waitForIdleSync()
@@ -143,12 +137,7 @@ class PinRecoveryDeviceTest {
             }
             bitmap.recycle()
         } finally {
-            instrumentation.runOnMainSync {
-                windows.filter { it.first.isAttachedToWindow }.forEach { (root, params) ->
-                    (root.context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).updateViewLayout(root, params)
-                }
-                activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-            }
+            if (pinEntry) instrumentation.runOnMainSync { activity.window.addFlags(FLAG_SECURE) }
         }
     }
 
@@ -165,8 +154,11 @@ class PinRecoveryDeviceTest {
             waitForText(R.string.pin_recovery_verify)
             compose.onNodeWithTag("pinRecoverySheet").assertIsDisplayed()
             compose.onNodeWithText(context.getString(R.string.pin_recovery_verify)).assertIsDisplayed()
-            capturePinLayout("polish-pin-sheet.png")
-            compose.onNodeWithText(context.getString(R.string.cancel)).performClick()
+            capturePinLayout("polish-pin-sheet.png", pinEntry = false)
+            compose.onNodeWithContentDescription(context.getString(R.string.cancel)).performClick()
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("pinRecoverySheet").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+            }
             waitForText(R.string.pin_recovery_title)
             assertUnchanged()
         }
@@ -209,7 +201,7 @@ class PinRecoveryDeviceTest {
             openRecovery()
             waitForSystemCredential(requireFocused = true)
             assertUnchanged()
-            shell("input text $pin")
+            pin.forEach { shell("input keyevent KEYCODE_$it") }
             shell("input keyevent KEYCODE_ENTER")
             waitForText(R.string.enter_new_pin)
             // Every key must be reachable without scrolling on a portrait phone.
@@ -222,8 +214,16 @@ class PinRecoveryDeviceTest {
             }
             val cancel = compose.onNodeWithTag("pinRecoveryCancel").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             val keypad = compose.onNodeWithTag("pinRecoveryKeypad").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertTrue("Cancel must be above the entire keypad", cancel.bottom <= keypad.top)
+            val prompt = compose.onNodeWithText(context.getString(R.string.enter_new_pin))
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+            assertTrue("Cancel must be above the PIN prompt", cancel.bottom < prompt.top)
+            assertTrue("The prompt should be near the upper third", prompt.center.y in root.height * .22f..root.height * .45f)
+            assertTrue("The keypad should end near the bottom", keypad.bottom > root.height * .86f)
             capturePinLayout()
+            enterAppPin("5")
+            capturePinLayout("pin-filled-indicator.png")
+            compose.onNodeWithContentDescription(context.getString(R.string.backspace)).performClick()
             enterAppPin("5678")
             waitForText(R.string.confirm_your_pin)
             assertUnchanged()

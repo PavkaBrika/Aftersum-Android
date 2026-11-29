@@ -2,6 +2,7 @@ package com.breckneck.debtbook.settings.synchronization
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.settings.synchronization.util.BackupDrive
@@ -43,14 +44,16 @@ class SynchronizationViewModel @Inject constructor(
     private val setUserData: SetUserData,
     private val setDateUseCase: SetDateUseCase,
     private val setLastSyncDate: SetLastSyncDate,
-    private val getLastSyncDate: GetLastSyncDate
+    private val getLastSyncDate: GetLastSyncDate,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val backupFiles = BackupFiles(context)
     private val backupTransfer = BackupTransfer(getAllAppData::execute, replaceAllAppData::execute, backupFiles::retainPrevious, backupFiles, getFinanceCurrency::execute)
     enum class RestoreSource { FILE, DRIVE_LATEST, DRIVE_PREVIOUS, BEFORE_RESTORE }
+    internal enum class SaveDestination { DRIVE, FILE }
     enum class CompletedOperation { FILE_SAVED, DRIVE_SAVED, RESTORED }
-    data class RestorePreview(val createdAt: Long?, val records: Int, val photoCount: Int,
+    class RestorePreview(val createdAt: Long?, val records: Int, val photoCount: Int,
         val legacy: Boolean, val legacyFinanceCurrency: String,
         val source: RestoreSource, val fileName: String? = null)
     data class DriveBackup(val source: RestoreSource, val content: String?, val preview: RestorePreview?)
@@ -58,6 +61,8 @@ class SynchronizationViewModel @Inject constructor(
     val driveBackups = MutableLiveData<List<DriveBackup>?>(null)
     val driveReady = MutableLiveData(false)
     val driveConnectionFailed = MutableLiveData(false)
+    private val _driveSignInPending = savedStateHandle.getLiveData("driveSignInPending", false)
+    internal val driveSignInPending: LiveData<Boolean> = _driveSignInPending
     private var pendingRestore: String? = null
     val restorePreview = MutableLiveData<RestorePreview?>(null)
     val hasPrevious = MutableLiveData(backupFiles.hasPrevious())
@@ -80,18 +85,12 @@ class SynchronizationViewModel @Inject constructor(
     private var _driveServiceHelper = MutableLiveData<BackupDrive?>()
     val driveServiceHelper: LiveData<BackupDrive?>
         get() = _driveServiceHelper
-    private val _isSynchronizing = MutableLiveData<Boolean>(false)
-    val isSynchronizing: LiveData<Boolean>
-        get() = _isSynchronizing
+    private val _savingTo = MutableLiveData<SaveDestination?>(null)
+    internal val savingTo: LiveData<SaveDestination?>
+        get() = _savingTo
     private val _isRestoring = MutableLiveData<Boolean>(false)
     val isRestoring: LiveData<Boolean>
         get() = _isRestoring
-    private val _isLogOutDialogOpened = MutableLiveData<Boolean>(false)
-    val isLogOutDialogOpened: LiveData<Boolean>
-        get() = _isLogOutDialogOpened
-    private val _isListModified = MutableLiveData<Boolean>(false)
-    val isListModified: LiveData<Boolean>
-        get() = _isListModified
     private val _lastSyncDate = MutableLiveData<String>()
     val lastSyncDate: LiveData<String>
         get() = _lastSyncDate
@@ -162,7 +161,7 @@ class SynchronizationViewModel @Inject constructor(
         if (busy() || driveReady.value != true) return
         val helper = driveServiceHelper.value ?: return
         val existingId = fileId.value
-        _isSynchronizing.value = true
+        _savingTo.value = SaveDestination.DRIVE
         _operationError.value = null
         viewModelScope.launch {
             try {
@@ -184,12 +183,14 @@ class SynchronizationViewModel @Inject constructor(
             } catch (error: Exception) {
                 _operationError.value = error
             } finally {
-                _isSynchronizing.value = false
+                _savingTo.value = null
             }
         }
     }
 
-    private fun transferring() = isSynchronizing.value == true || isRestoring.value == true
+    private fun transferring() = savingTo.value != null || isRestoring.value == true
+    val blocksExit: Boolean get() = transferring() && driveBackups.value == null
+
     private fun busy() = transferring() || restorePreview.value != null || driveBackups.value != null
 
     /** Read-only listing. Opening this sheet never replaces local records or a Drive file. */
@@ -290,7 +291,6 @@ class SynchronizationViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 backupTransfer.restore { content }
-                _isListModified.value = true
                 hasPrevious.value = backupFiles.hasPrevious()
                 operationSucceeded.value = CompletedOperation.RESTORED
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -301,7 +301,7 @@ class SynchronizationViewModel @Inject constructor(
 
     fun exportFile(uri: Uri) {
         if (busy()) return
-        _isSynchronizing.value = true
+        _savingTo.value = SaveDestination.FILE
         _operationError.value = null
         viewModelScope.launch {
             try {
@@ -314,8 +314,19 @@ class SynchronizationViewModel @Inject constructor(
                 operationSucceeded.value = CompletedOperation.FILE_SAVED
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { _operationError.value = error }
-            finally { _isSynchronizing.value = false }
+            finally { _savingTo.value = null }
         }
+    }
+
+    internal fun startDriveSignIn(): Boolean {
+        if (_driveSignInPending.value == true) return false
+        _operationError.value = null
+        _driveSignInPending.value = true
+        return true
+    }
+
+    internal fun finishDriveSignIn() {
+        _driveSignInPending.value = false
     }
 
     fun dismissOperationError() {
@@ -329,6 +340,7 @@ class SynchronizationViewModel @Inject constructor(
     }
 
     fun setDriveServiceHelper(helper: BackupDrive) {
+        _operationError.value = null
         driveReady.value = false
         driveConnectionFailed.value = false
         _driveServiceHelper.value = helper
@@ -339,9 +351,6 @@ class SynchronizationViewModel @Inject constructor(
         _operationError.value = error
     }
 
-    fun setIsLogOutDialogOpened(opened: Boolean) {
-        _isLogOutDialogOpened.value = opened
-    }
     companion object {
         const val BACKUP_FILE_NAME = "DebtBookSync.json"
         const val PREVIOUS_FILE_NAME = "DebtBookBackup.previous.json"

@@ -2,21 +2,27 @@
 <resources>
     <string name="due_settings">Fälligkeit und Erinnerung</string>
     <string name="due_date">Fällig: %1$s</string>
-    <string name="due_overdue">Überfällig · Termin: %1$s</string>
+    <string name="due_overdue">Überfällig seit %1$s</string>
     <string name="due_today">Heute fällig · %1$s</string>
     <string name="due_enable">Mich erinnern</string>
-    <string name="due_permission_denied">Erlauben Sie Benachrichtigungen, um Erinnerungen zu erhalten.</string>
+    <string name="due_permission_denied">Erlauben Sie Benachrichtigungen, damit die App Sie erinnern kann.</string>
     <string name="due_notification_settings">Benachrichtigungseinstellungen</string>
-    <string name="due_future_required">Wähle heute oder ein späteres Datum für die Erinnerung.</string>
-    <string name="due_off">Erinnerung aus</string>
-    <string name="due_channel">Persönliche Schuldenerinnerungen</string>
-    <string name="due_notification_title">Schuld prüfen</string>
-    <string name="due_notification_text">Eine Schuld ist fällig. Zum Öffnen tippen.</string>
+    <string name="due_future_required">Wählen Sie für die Erinnerung den heutigen Tag oder ein späteres Datum.</string>
+    <string name="due_off">Erinnerung deaktiviert</string>
+    <string name="due_channel">Erinnerungen an Schulden</string>
+    <string name="due_notification_title">Eine Rückzahlung ist fällig</string>
+    <string name="due_notification_text">Tippen Sie, um die Details zur Schuld zu sehen.</string>
     <string name="due_missing">Diese Schuld wurde gelöscht</string>
     <string name="due_apply">Übernehmen</string>
-    <string name="due_save_failed">Die Fälligkeit konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
+    <string name="due_save_failed">Das Fälligkeitsdatum konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
     <string name="debt_delete_question">Diese Schuld löschen?</string>
     <string name="due_optional">Optional</string>
-    <string name="debt_entry_date">Datum der Schuld</string>
-    <string name="due_reminder_on">Erinnerung an</string>
+    <string name="debt_entry_date">Buchungsdatum</string>
+    <string name="due_reminder_on">Erinnerung aktiviert</string>
+    <string name="debt_delete_with_repayments_question">Die Schuld und alle zugehörigen Rückzahlungen werden gelöscht.</string>
+    <string name="debt_calendar_input">Datum eingeben</string>
+    <string name="debt_calendar_show">Kalender anzeigen</string>
+    <string name="debt_date_input_format">Verwende dieses Datumsformat: %1$s</string>
+    <string name="debt_date_input_nonexistent">Dieses Datum gibt es nicht.</string>
+    <string name="debt_date_input_range">Wähle ein Datum im zulässigen Bereich.</string>
 </resources>

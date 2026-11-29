@@ -4,10 +4,14 @@ import java.math.BigDecimal
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
+import com.breckneck.debtbook.core.navigation.DebtForm
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
+import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.repository.DataTransaction
+import com.breckneck.deptbook.domain.repository.HumanRepository
 import com.breckneck.deptbook.domain.usecase.Debt.*
 import com.breckneck.deptbook.domain.usecase.Human.*
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
@@ -32,15 +36,26 @@ class CreateDebtViewModelTest {
     private val editDebt: EditDebtUseCase = mock()
     private val getDebts: GetAllDebtsByIdUseCase = mock()
     private val addSum: AddSumUseCase = mock()
+    private val people: HumanRepository = mock()
+    private val analytics: DebtUsageAnalytics = mock()
+    private val existing = HumanDomain(7, "Person", BigDecimal.ZERO, "EUR")
     private val transaction = object : DataTransaction { override fun <T> run(block: () -> T): T = block() }
     @Before fun setup() {
         Dispatchers.setMain(Dispatchers.Unconfined)
         whenever(defaults.execute()).thenReturn("EUR")
         whenever(date.execute()).thenReturn("14 Nov 2026")
         whenever(latest.exectute()).thenReturn(7)
+        whenever(people.getHuman(7)).thenReturn(existing)
+        whenever(people.getAllHumans()).thenReturn(emptyList())
     }
     @After fun teardown() = Dispatchers.resetMain()
-    private fun vm() = CreateDebtViewModel(defaults, date, setHuman, latest, setDebt, editDebt, getDebts, addSum, transaction, SavedStateHandle())
+    private fun vm(
+        route: DebtForm = DebtForm(),
+        saveTransaction: DataTransaction = transaction,
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ) =
+        CreateDebtViewModel(defaults, date, setHuman, latest, setDebt, editDebt, getDebts, addSum,
+            saveTransaction, savedState, people, analytics, route)
 
     @Test fun `duplicate save is ignored and navigation waits for persistence`() {
         val started = CountDownLatch(1)
@@ -51,11 +66,12 @@ class CreateDebtViewModelTest {
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
         assertTrue(started.await(5, TimeUnit.SECONDS))
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
-        assertNull(model.savedHumanId.value)
+        assertNull(model.savedOwner.value)
         release.countDown()
-        model.savedHumanId.await { it == 7 }
+        model.savedOwner.await { it?.id == 7 }
         verify(setDebt, times(1)).execute("12.34".toBigDecimal().stripTrailingZeros(), 7, null, "14 Nov 2026", null, null)
         verify(addSum, times(1)).execute(7, "12.34".toBigDecimal().stripTrailingZeros())
+        verify(analytics).debtCreated()
     }
 
     @Test fun `failed write permits retry without reporting success`() {
@@ -65,10 +81,11 @@ class CreateDebtViewModelTest {
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
         model.isSaving.await { it == false }
         assertTrue(model.saveError.value!!)
-        assertNull(model.savedHumanId.value)
+        assertNull(model.savedOwner.value)
         verifyNoInteractions(addSum)
+        verifyNoInteractions(analytics)
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
-        model.savedHumanId.await { it == 7 }
+        model.savedOwner.await { it?.id == 7 }
         verify(addSum, times(1)).execute(7, "12.34".toBigDecimal().stripTrailingZeros())
     }
 
@@ -76,10 +93,111 @@ class CreateDebtViewModelTest {
         whenever(getDebts.execute(7)).thenReturn(listOf(DebtDomain(9, "12.34".toBigDecimal().stripTrailingZeros(), 7, null, "old date")))
         val model = vm()
         model.saveDebt(7, 9, "Person", -"20.55".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
-        model.savedHumanId.await { it == 7 }
+        model.savedOwner.await { it?.id == 7 }
         verify(editDebt).execute(9, -"20.55".toBigDecimal().stripTrailingZeros(), 7, null, "14 Nov 2026")
         verify(addSum).execute(7, -"20.55".toBigDecimal().stripTrailingZeros() - "12.34".toBigDecimal().stripTrailingZeros())
         verifyNoInteractions(setDebt, setHuman)
+        verifyNoInteractions(analytics)
+    }
+
+    @Test fun `analytics waits for the debt transaction to commit`() {
+        val failedCommit = object : DataTransaction {
+            override fun <T> run(block: () -> T): T {
+                block()
+                throw IllegalStateException("commit failed")
+            }
+        }
+        val model = vm(saveTransaction = failedCommit)
+        model.saveDebt(7, -1, "Person", BigDecimal.TEN, "2026-11-14", "")
+        model.saveError.await { it == true }
+        verifyNoInteractions(analytics)
+    }
+
+    @Test fun `editing counts only a newly scheduled or changed reminder`() {
+        val previous = DebtDomain(9, BigDecimal.TEN, 7, null, "2026-11-14", dueDay = "2026-12-01", reminderMinute = 600)
+        whenever(getDebts.execute(7)).thenReturn(listOf(previous))
+        for ((day, minute) in listOf("2026-12-01" to 600, "2026-12-02" to null, "2026-12-01" to 660)) {
+            // The form initially has no reminder in its navigation arguments. Compare with the stored row.
+            val model = vm()
+            model.setDueDraft(day, minute)
+            model.saveDebt(7, 9, "Person", BigDecimal.TEN, previous.date, "")
+            model.savedOwner.await { it?.id == 7 }
+        }
+        verify(analytics).existingDebtActionSaved()
+        verifyNoMoreInteractions(analytics)
+    }
+
+    @Test fun `a unique exact match in the draft currency is reused`() {
+        whenever(people.getAllHumans()).thenReturn(listOf(existing, existing.copy(id = 8, currency = "USD")))
+        val model = vm()
+        model.saveDebt(-1, -1, "  PERSON ", BigDecimal.TEN, "14 Nov 2026", "")
+        model.savedOwner.await { it == SavedDebtOwner(7, "Person", "EUR") }
+        verifyNoInteractions(setHuman)
+        verify(setDebt).execute(BigDecimal.TEN, 7, null, "14 Nov 2026", null, null)
+    }
+
+    @Test fun `matching names in the same currency require an explicit choice`() {
+        whenever(people.getAllHumans()).thenReturn(listOf(existing, existing.copy(id = 8)))
+        val model = vm()
+        model.saveDebt(-1, -1, "Person", BigDecimal.TEN, "14 Nov 2026", "")
+        model.needsPersonChoice.await { it == true }
+        verifyNoInteractions(setHuman, setDebt, addSum)
+        assertNull(model.savedOwner.value)
+    }
+
+    @Test fun `photo stays in the draft until the new person and debt are saved`() {
+        val model = vm()
+        model.setPhoto { "/9j/2Q==" }
+        model.draftPhoto.await { it != null }
+        verifyNoInteractions(setHuman)
+        model.saveDebt(-1, -1, "New person", BigDecimal.TEN, "14 Nov 2026", "")
+        model.savedOwner.await { it?.name == "New person" }
+        verify(setHuman).execute("New person", BigDecimal.ZERO, "EUR", "/9j/2Q==")
+    }
+
+    @Test fun `contact photo follows the selected name across draft restoration`() {
+        val state = SavedStateHandle()
+        val model = vm(savedState = state)
+        model.selectContact("New person")
+        model.setContactPhoto("New person") { "contact photo" }
+
+        val restored = vm(savedState = state)
+        restored.saveDebt(-1, -1, "  New Person  ", BigDecimal.TEN, "2026-11-14", "")
+        restored.savedOwner.await { it?.name == "New Person" }
+        verify(setHuman).execute("New Person", BigDecimal.ZERO, "EUR", "contact photo")
+    }
+
+    @Test fun `an imported photo is discarded when saving under a different name`() {
+        val model = vm()
+        model.selectContact("New person")
+        model.setContactPhoto("New person") { "contact photo" }
+
+        model.saveDebt(-1, -1, "Other person", BigDecimal.TEN, "2026-11-14", "")
+        model.savedOwner.await { it?.name == "Other person" }
+        verify(setHuman).execute("Other person", BigDecimal.ZERO, "EUR", null)
+    }
+
+    @Test fun `a late photo from a previously selected contact is ignored`() {
+        val model = vm()
+        model.selectContact("New person")
+        model.setContactPhoto("New person") { "contact photo" }
+        model.selectContact("Other person")
+        model.setContactPhoto("New person") { error("Previous contact must no longer be read") }
+
+        assertNull(model.draftPhoto.value)
+        assertEquals(false, model.photoError.value)
+    }
+
+    @Test fun `a reused card keeps its own photo when adding a debt from contacts`() {
+        whenever(people.getAllHumans()).thenReturn(listOf(existing.copy(photo = "existing photo")))
+        val model = vm()
+        model.selectContact("Person")
+        model.setContactPhoto("Person") { "contact photo" }
+
+        model.saveDebt(-1, -1, "Person", BigDecimal.TEN, "2026-11-14", "")
+        model.savedOwner.await { it?.id == 7 }
+        verify(people, never()).updateHuman(any())
+        verifyNoInteractions(setHuman)
     }
 
     private fun <T> LiveData<T>.await(predicate: (T?) -> Boolean) {

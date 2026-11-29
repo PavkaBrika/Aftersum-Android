@@ -38,7 +38,7 @@ class DueDateRoomTest {
             db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail_due_balance BEFORE UPDATE ON Human BEGIN SELECT RAISE(ABORT, 'test'); END")
             val original = dao.getAllDebts().first()
             try {
-                dao.reviseDebt(original.copy(info = "Draft edit"), DebtDueChange("2099-12-29", true))
+                dao.reviseDebt(original.copy(info = "Draft edit"), DebtDueChange("2099-12-29", 600))
                 fail("Combined debt edit was not rolled back")
             } catch (_: android.database.sqlite.SQLiteException) { }
             assertEquals(original, dao.getAllDebts().first())
@@ -49,6 +49,13 @@ class DueDateRoomTest {
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_due_balance")
             dao.saveDebt(full)
             assertNull(dao.getAllDebts().first().reminderToken)
+            assertEquals("2099-12-30", dao.getAllDebts().first().dueDay)
+            assertThrows(IllegalArgumentException::class.java) {
+                dao.reviseDebt(dao.getAllDebts().first(), DebtDueChange("2099-12-31", null))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                dao.reviseDebt(dao.getAllDebts().first(), DebtDueChange(null, null))
+            }
             assertEquals("2099-12-30", dao.getAllDebts().first().dueDay)
             dao.removeDebt(dao.getAllDebts().last())
             val rows = dao.getAllDebts().map { it.toDomain() }
@@ -99,7 +106,7 @@ class DueDateRoomTest {
             val failing = object : Migration(17, 18) {
                 override fun migrate(db: SupportSQLiteDatabase) { exercised = true; DatabaseMigrations.MIGRATION_17_18.migrate(db); error("fail after ALTER") }
             }
-            try { Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(failing).build().use { it.appDao().getAllDebts() }; fail("failure accepted") }
+            try { Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(failing, DatabaseMigrations.MIGRATION_18_19, DatabaseMigrations.MIGRATION_19_20, DatabaseMigrations.MIGRATION_20_21, DatabaseMigrations.MIGRATION_21_22).build().use { it.appDao().getAllDebts() }; fail("failure accepted") }
             catch (_: IllegalStateException) { }
             assertTrue(exercised)
             SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READONLY).use { assertEquals(17, it.version) }

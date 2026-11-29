@@ -1,12 +1,12 @@
 <resources>
-    <string name="pin_recovery_title">Forgot PIN?</string>
-    <string name="pin_recovery_message">Confirm your identity with Android, then choose a new app PIN. Your records will be kept.</string>
-    <string name="pin_unavailable">The saved PIN cannot be read. Use previously enabled fingerprint unlock or read “Forgot PIN?”. Your records have not been deleted.</string>
+    <string name="pin_recovery_title">Forgot your PIN?</string>
+    <string name="pin_recovery_message">Android will ask you to confirm your identity. Then set a new PIN for the app.</string>
+    <string name="pin_unavailable">The saved PIN could not be read. If fingerprint unlock is already enabled, use it. Otherwise, tap “Forgot your PIN?”.</string>
     <string name="pin_save_failed_title">PIN was not saved</string>
     <string name="pin_save_failed_message">Your previous PIN setting is unchanged. Try entering the PIN again.</string>
     <string name="pin_recovery_verify">Confirm identity</string>
-    <string name="pin_recovery_system_description">Confirm to set a new SimpleDebt PIN without deleting your records.</string>
-    <string name="pin_recovery_unavailable">Android could not confirm your identity. A screen lock must be set up on this phone. Your PIN and records have not changed.</string>
-    <string name="pin_recovery_cancelled">Confirmation was cancelled. Your PIN and records have not changed.</string>
-    <string name="pin_recovery_mismatch">The PINs did not match. Enter a new PIN again.</string>
+    <string name="pin_recovery_system_description">Confirm your identity to set a new Aftersum PIN.</string>
+    <string name="pin_recovery_unavailable">Android could not confirm your identity. Set up a screen lock on this device and try again. Your PIN is unchanged.</string>
+    <string name="pin_recovery_cancelled">Confirmation canceled. Your PIN is unchanged.</string>
+    <string name="pin_recovery_mismatch">The PINs did not match. Enter your new PIN again.</string>
 </resources>

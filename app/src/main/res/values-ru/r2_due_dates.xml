@@ -9,14 +9,20 @@
     <string name="due_notification_settings">Настройки уведомлений</string>
     <string name="due_future_required">Для напоминания выберите сегодня или более позднюю дату.</string>
     <string name="due_off">Напоминание выключено</string>
-    <string name="due_channel">Личные напоминания о долгах</string>
-    <string name="due_notification_title">Проверьте долг</string>
-    <string name="due_notification_text">Наступил срок возврата. Нажмите, чтобы открыть долг.</string>
+    <string name="due_channel">Напоминания о долгах</string>
+    <string name="due_notification_title">Срок возврата долга</string>
+    <string name="due_notification_text">Нажмите, чтобы открыть долг и посмотреть подробности.</string>
     <string name="due_missing">Этот долг удалён</string>
     <string name="due_apply">Применить</string>
     <string name="due_save_failed">Не удалось сохранить срок. Попробуйте ещё раз.</string>
     <string name="debt_delete_question">Удалить этот долг?</string>
     <string name="due_optional">Необязательно</string>
-    <string name="debt_entry_date">Дата долга</string>
+    <string name="debt_entry_date">Дата записи</string>
     <string name="due_reminder_on">Напоминание включено</string>
+    <string name="debt_delete_with_repayments_question">Долг и все связанные с ним возвраты будут удалены.</string>
+    <string name="debt_calendar_input">Ввести дату</string>
+    <string name="debt_calendar_show">Показать календарь</string>
+    <string name="debt_date_input_format">Введите дату в формате %1$s</string>
+    <string name="debt_date_input_nonexistent">Такой даты не существует.</string>
+    <string name="debt_date_input_range">Выберите дату в допустимом диапазоне.</string>
 </resources>

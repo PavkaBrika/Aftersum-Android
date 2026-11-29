@@ -1,197 +1,268 @@
 package com.breckneck.debtbook.goal.create.screen
 
-
-import android.content.res.Configuration
-import android.net.Uri
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.CallReceived
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.PieChartOutline
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTopAppBarState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.toDMYFormat
-import com.breckneck.debtbook.core.ui.components.DebtBookLargeTopAppBar
-import com.breckneck.debtbook.core.ui.components.SettingsPickerBottomSheet
+import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
+import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleScaffold
+import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
+import com.breckneck.debtbook.core.ui.components.BubbleTopBar
+import com.breckneck.debtbook.core.ui.components.currencyLabel
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
-import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
-import com.breckneck.debtbook.core.ui.theme.elevation
-import com.breckneck.debtbook.core.ui.theme.spacing
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.create.CreateGoalsAction
+import com.breckneck.debtbook.goal.create.CreateGoalsFormValidation
 import com.breckneck.debtbook.goal.create.CreateGoalsState
 import com.breckneck.debtbook.goal.create.CreateGoalsViewModel
-import com.breckneck.debtbook.goal.create.model.NameError
+import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SavedSumError
 import com.breckneck.debtbook.goal.create.model.SumError
-import com.breckneck.debtbook.goal.create.model.CreateGoalUi
-import org.orbitmvi.orbit.compose.collectAsState
-import java.util.Calendar
+import com.breckneck.deptbook.domain.util.DecimalInput
+import com.breckneck.deptbook.domain.util.LedgerDate
 import java.util.Date
-
-private val errorEnterTransition = expandVertically() + fadeIn(tween(200))
-private val errorExitTransition = shrinkVertically() + fadeOut(tween(150))
-
+import org.orbitmvi.orbit.compose.collectAsState
 
 @Composable
-fun CreateGoalsScreen(vm: CreateGoalsViewModel) {
+internal fun CreateGoalsScreen(vm: CreateGoalsViewModel, hostInsets: PaddingValues, onCurrencyClick: (String) -> Unit) {
     val state by vm.collectAsState()
-    CreateGoalsContent(state = state, onAction = vm::onAction)
+    CreateGoalsContent(state, vm::onAction, hostInsets, onCurrencyClick)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CreateGoalsContent(
     state: CreateGoalsState,
     onAction: (CreateGoalsAction) -> Unit,
+    hostInsets: PaddingValues = PaddingValues(0.dp),
+    onCurrencyClick: (String) -> Unit = {},
 ) {
-    val spacing = MaterialTheme.spacing
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    val title = if (state.isEditMode) stringResource(R.string.edit) else stringResource(R.string.add_new_goal)
-
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    val colors = bubbleColors()
+    val goal = state.goal
+    val enabled = state.isInitialized && !state.isSaving
+    val title = stringResource(if (state.isEditMode) R.string.goal_edit else R.string.goal_new)
+    val scroll = rememberScrollState()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun openPicker(action: CreateGoalsAction) {
+        focus.clearFocus()
+        keyboard?.hide()
+        onAction(action)
+    }
+    val hasInputError = state.nameError != null || state.sumError != null || state.savedSumError != null
+    LaunchedEffect(hasInputError) {
+        if (hasInputError) scroll.animateScrollTo(0)
+    }
+    RouteBackHandler(enabled = state.isSaving) {}
+    BubbleScaffold(
+        hostInsets = hostInsets,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         topBar = {
-            DebtBookLargeTopAppBar(
+            BubbleTopBar(
                 title = title,
-                scrollBehavior = scrollBehavior,
-                onBackClick = { onAction(CreateGoalsAction.BackClick) },
+                onBack = { onAction(CreateGoalsAction.BackClick) },
+                hostInsets = hostInsets,
+                backEnabled = !state.isSaving,
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { if (!state.isSaving) onAction(CreateGoalsAction.SaveClick) }) {
-                if (state.isSaving) CircularProgressIndicator() else Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = stringResource(R.string.save),
-                )
-            }
-        },
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.space8, vertical = spacing.space8),
-            verticalArrangement = Arrangement.spacedBy(spacing.space8),
-        ) {
-            if (state.saveFailed) {
-                Text(stringResource(R.string.save_failed_retry), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { onAction(CreateGoalsAction.SaveClick) }, enabled = !state.isSaving) {
-                    Text(stringResource(R.string.form_retry))
+        bottomAction = {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                if (state.saveFailed || state.photoFailed) {
+                    Text(
+                        stringResource(if (state.photoFailed) R.string.goal_photo_error else R.string.save_failed_retry),
+                        Modifier.padding(bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        color = colors.danger,
+                    )
+                }
+                BubbleButton(
+                    onClick = {
+                        focus.clearFocus()
+                        keyboard?.hide()
+                        onAction(CreateGoalsAction.SaveClick)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                ) {
+                    if (state.isSaving) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.goal_save), Modifier.padding(start = 8.dp))
+                    }
                 }
             }
-            NameCard(
-                name = state.goal.name,
-                nameError = state.nameError,
-                onNameChanged = { onAction(CreateGoalsAction.NameChanged(it)) },
-            )
-
-            PhotoCard(
-                imageUri = state.goal.imageUri,
-                imagePath = state.goal.imagePath,
-                hasImage = state.goal.hasImage,
-                onPhotoCardClick = { onAction(CreateGoalsAction.PhotoCardClick) },
-                onDeleteImage = { onAction(CreateGoalsAction.DeleteImage) },
-            )
-
-            SumCard(
-                sum = state.goal.sum,
-                sumError = state.sumError,
-                savedSum = state.goal.savedSum,
-                savedSumError = state.savedSumError,
-                currencyDisplayName = state.goal.currencyDisplayName,
-                onSumChanged = { onAction(CreateGoalsAction.SumChanged(it)) },
-                onSavedSumChanged = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
-                onCurrencyClick = { onAction(CreateGoalsAction.CurrencyClick) },
-            )
-
-            DateCard(
-                dateFormatted = state.goal.goalDate?.toDMYFormat(),
-                onClick = { onAction(CreateGoalsAction.DateClick) },
-            )
-
-            Spacer(modifier = Modifier.height(spacing.space48 + spacing.space24))
+        },
+    ) { padding ->
+        if (!state.isInitialized) return@BubbleScaffold
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(padding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BubbleGroup {
+                BubbleTextFieldRow(
+                    icon = Icons.Outlined.Flag,
+                    label = stringResource(R.string.name),
+                    state = rememberTextFieldState(initialText = goal.name),
+                    placeholder = stringResource(R.string.goal_name_hint),
+                    enabled = enabled,
+                    errorMessage = state.nameError?.let { stringResource(R.string.youmustentername) },
+                    accepts = { it.length <= CreateGoalsFormValidation.MAX_NAME_LENGTH },
+                    onChange = { onAction(CreateGoalsAction.NameChanged(it)) },
+                )
+                HorizontalDivider(color = colors.border)
+                BubbleTextFieldRow(
+                    icon = Icons.Outlined.Layers,
+                    label = stringResource(R.string.goal_target_amount),
+                    state = rememberTextFieldState(initialText = goal.sum),
+                    placeholder = "0",
+                    enabled = enabled,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    errorMessage = when (state.sumError) {
+                        SumError.BELOW_SAVINGS -> stringResource(R.string.goal_target_above_savings)
+                        null -> null
+                        else -> stringResource(R.string.goal_amount_invalid)
+                    },
+                    accepts = { DecimalInput.isEditable(it, goal.currency) },
+                    onChange = { onAction(CreateGoalsAction.SumChanged(it)) },
+                )
+                if (!state.isEditMode) {
+                    HorizontalDivider(color = colors.border)
+                    BubbleTextFieldRow(
+                        icon = Icons.AutoMirrored.Outlined.CallReceived,
+                        label = stringResource(R.string.already_saved_sum),
+                        state = rememberTextFieldState(initialText = goal.savedSum),
+                        placeholder = "0",
+                        enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        errorMessage = when (state.savedSumError) {
+                            SavedSumError.GREATER_THAN_SUM -> stringResource(R.string.goal_invalid_saved_amount)
+                            SavedSumError.INVALID, SavedSumError.NEGATIVE -> stringResource(R.string.goal_amount_invalid)
+                            null -> null
+                        },
+                        accepts = { DecimalInput.isEditable(it, goal.currency) },
+                        onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
+                    )
+                }
+                HorizontalDivider(color = colors.border)
+                val currencyDescription = stringResource(R.string.a11y_currency_picker, currencyLabel(goal.currency))
+                BubbleFieldRow(
+                    Icons.Outlined.PieChartOutline, stringResource(R.string.goal_currency),
+                    Modifier.clickable(enabled = enabled, role = Role.Button) {
+                        focus.clearFocus()
+                        keyboard?.hide()
+                        onCurrencyClick(goal.currency)
+                    }
+                        .semantics { contentDescription = currencyDescription },
+                    trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp)) },
+                ) { Text(goal.currency) }
+                HorizontalDivider(color = colors.border)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BubbleFieldRow(
+                        Icons.Outlined.CalendarMonth, stringResource(R.string.goal_date_optional),
+                        Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button) { openPicker(CreateGoalsAction.DateClick) },
+                    ) {
+                        Text(goal.goalDate?.toDMYFormat() ?: stringResource(R.string.goal_choose_date),
+                            color = if (goal.goalDate == null) colors.muted else colors.ink)
+                    }
+                    if (goal.goalDate != null) {
+                        IconButton(onClick = { onAction(CreateGoalsAction.ClearDate) }, enabled = enabled) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.goal_clear_date))
+                        }
+                    }
+                }
+                if (state.dateInvalid) Text(stringResource(R.string.goal_date_future), Modifier.padding(12.dp), color = colors.danger)
+            }
+            BubbleGroup {
+                Column(
+                    Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button) {
+                        openPicker(CreateGoalsAction.PhotoCardClick)
+                    }.padding(12.dp),
+                ) {
+                    if (goal.hasImage) {
+                        AsyncImage(
+                            model = goal.imagePath ?: goal.imageUri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(15.dp)),
+                        )
+                    }
+                    Box(Modifier.fillMaxWidth().heightIn(min = 36.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(if (goal.hasImage) R.string.goal_photo_replace else R.string.goal_photo_choose))
+                    }
+                }
+                if (goal.hasImage) {
+                    HorizontalDivider(color = colors.border)
+                    TextButton(onClick = { onAction(CreateGoalsAction.DeleteImage) }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.goal_photo_remove), color = colors.danger)
+                    }
+                }
+            }
         }
     }
-
-    if (state.isCurrencySheetVisible) {
-        SettingsPickerBottomSheet(
-            title = stringResource(R.string.select_currency),
-            options = state.currencyNames,
-            selectedIndex = state.selectedCurrencyIndex,
-            onItemSelected = { onAction(CreateGoalsAction.CurrencySelected(it)) },
-            onDismiss = { onAction(CreateGoalsAction.DismissCurrencySheet) },
-        )
-    }
-
     if (state.isDatePickerVisible) {
         GoalDatePickerDialog(
-            currentDateMs = state.goal.goalDate?.let { com.breckneck.deptbook.domain.util.LedgerDate.pickerMillis(com.breckneck.deptbook.domain.util.LedgerDate.fromDate(it)) },
-            onDateSelected = { ms ->
-                if (ms != null) onAction(CreateGoalsAction.DateSelected(com.breckneck.deptbook.domain.util.LedgerDate.fromPickerMillis(ms)))
-                else onAction(CreateGoalsAction.DismissDatePicker)
-            },
+            currentDate = goal.goalDate,
+            onDateSelected = { onAction(CreateGoalsAction.DateSelected(it)) },
             onDismiss = { onAction(CreateGoalsAction.DismissDatePicker) },
         )
     }
@@ -199,426 +270,44 @@ internal fun CreateGoalsContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GoalDatePickerDialog(
-    currentDateMs: Long?,
-    onDateSelected: (Long?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    // DatePicker передаёт utcTimeMillis → граница тоже должна быть в UTC
-    val minSelectableMillis = remember {
-        com.breckneck.deptbook.domain.util.LedgerDate.pickerMillis(com.breckneck.deptbook.domain.util.LedgerDate.today()) + 86_400_000L
-    }
-
-    val selectableDates = remember(minSelectableMillis) {
+private fun GoalDatePickerDialog(currentDate: Date?, onDateSelected: (Date) -> Unit, onDismiss: () -> Unit) {
+    val today = LedgerDate.pickerMillis(LedgerDate.today())
+    val selectableDates = remember(today) {
         object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                utcTimeMillis >= minSelectableMillis
-
-            override fun isSelectableYear(year: Int): Boolean {
-                val minYear = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
-                    timeInMillis = minSelectableMillis
-                }.get(Calendar.YEAR)
-                return year >= minYear
-            }
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis > today
         }
     }
-
-    // null = нет пре-выбора; не фоллбэчим на minSelectableMillis чтобы не подсвечивать дату которую нельзя выбрать
-    val initialMs = currentDateMs?.takeIf { it >= minSelectableMillis }
-
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialMs,
+    val smallWindow = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
+    val selected = currentDate?.let { LedgerDate.pickerMillis(LedgerDate.fromDate(it)) }?.takeIf { it > today }
+    val picker = rememberDatePickerState(
+        initialSelectedDateMillis = selected,
+        initialDisplayMode = if (smallWindow) DisplayMode.Input else DisplayMode.Picker,
         selectableDates = selectableDates,
     )
-
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { onDateSelected(datePickerState.selectedDateMillis) }) {
-                Text(stringResource(android.R.string.ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        },
-    ) {
-        DatePicker(state = datePickerState)
-    }
-}
-
-@Composable
-private fun NameCard(
-    name: String,
-    nameError: NameError?,
-    onNameChanged: (String) -> Unit,
-) {
-    val spacing = MaterialTheme.spacing
-    val errorMessage: String? = when (nameError) {
-        NameError.EMPTY -> stringResource(R.string.youmustentername)
-        null -> null
-    }
-    FormCard {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.space16, vertical = spacing.space16),
-        ) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { if (it.length <= 20) onNameChanged(it) },
-                label = { Text(stringResource(R.string.name)) },
-                isError = nameError != null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SectionError(error = errorMessage)
-        }
-    }
-}
-
-@Composable
-private fun PhotoCard(
-    imageUri: Uri?,
-    imagePath: String?,
-    hasImage: Boolean,
-    onPhotoCardClick: () -> Unit,
-    onDeleteImage: () -> Unit,
-) {
-    val spacing = MaterialTheme.spacing
-    FormCard(
-        modifier = Modifier.clickable(onClick = onPhotoCardClick),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.space16, vertical = spacing.space12),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = stringResource(R.string.goal_s_photo),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                AnimatedVisibility(
-                    visible = hasImage,
-                    enter = fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 2 },
-                    exit = fadeOut(tween(150)) + slideOutHorizontally(tween(150)) { it / 2 },
-                ) {
-                    IconButton(onClick = onDeleteImage) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(R.string.delete),
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(spacing.space12))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f),
-            ) {
-                AnimatedContent(
-                    targetState = hasImage,
-                    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
-                    label = "photo_content",
-                ) { showImage ->
-                    if (showImage) {
-                        AsyncImage(
-                            model = imagePath ?: imageUri,
-                            contentDescription = stringResource(R.string.goal_s_photo),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CameraAlt,
-                                contentDescription = stringResource(R.string.goal_s_photo),
-                                modifier = Modifier.size(spacing.space48),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SumCard(
-    sum: String,
-    sumError: SumError?,
-    savedSum: String,
-    savedSumError: SavedSumError?,
-    currencyDisplayName: String,
-    onSumChanged: (String) -> Unit,
-    onSavedSumChanged: (String) -> Unit,
-    onCurrencyClick: () -> Unit,
-) {
-    val spacing = MaterialTheme.spacing
-    val sumErrorMessage: String? = when (sumError) {
-        SumError.ZERO     -> stringResource(R.string.zerodebt)
-        SumError.INVALID  -> stringResource(R.string.something_went_wrong)
-        SumError.NEGATIVE -> stringResource(R.string.goal_sum_must_be_positive)
-        null -> null
-    }
-    val savedSumErrorMessage: String? = when (savedSumError) {
-        SavedSumError.GREATER_THAN_SUM -> stringResource(R.string.already_saved_sum_can_t_be_greater_than_the_goal_sum)
-        SavedSumError.INVALID          -> stringResource(R.string.something_went_wrong)
-        SavedSumError.NEGATIVE         -> stringResource(R.string.goal_sum_must_be_positive)
-        null -> null
-    }
-
-    FormCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = spacing.space16, top = spacing.space16, bottom = spacing.space16),
-            ) {
-                OutlinedTextField(
-                    value = sum,
-                    onValueChange = onSumChanged,
-                    label = { Text(stringResource(R.string.sum)) },
-                    isError = sumError != null,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SectionError(error = sumErrorMessage)
-                Spacer(modifier = Modifier.height(spacing.space8))
-                OutlinedTextField(
-                    value = savedSum,
-                    onValueChange = onSavedSumChanged,
-                    label = { Text(stringResource(R.string.already_saved_sum)) },
-                    isError = savedSumError != null,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SectionError(error = savedSumErrorMessage)
-            }
-            VerticalDivider(modifier = Modifier.padding(horizontal = spacing.space8))
-            val currencyPickerA11y = stringResource(
-                R.string.a11y_currency_picker,
-                currencyDisplayName,
-            )
             TextButton(
-                onClick = onCurrencyClick,
-                modifier = Modifier
-                    .defaultMinSize(minWidth = spacing.space48, minHeight = spacing.space48)
-                    .padding(end = spacing.space4)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = currencyPickerA11y
-                    },
-            ) {
-                Text(
-                    text = currencyDisplayName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DateCard(
-    dateFormatted: String?,
-    onClick: () -> Unit,
-) {
-    val spacing = MaterialTheme.spacing
-    FormCard(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.space16, vertical = spacing.space16),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.DateRange,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = spacing.space12),
-            )
-            Column {
-                Text(
-                    text = stringResource(R.string.goal_deadline),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                AnimatedContent(
-                    targetState = dateFormatted,
-                    transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
-                    label = "date_text",
-                ) { date ->
-                    Text(
-                        text = date ?: stringResource(R.string.not_selected),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (date != null) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionError(error: String?) {
-    val spacing = MaterialTheme.spacing
-    AnimatedVisibility(
-        visible = error != null,
-        enter = errorEnterTransition,
-        exit = errorExitTransition,
+                enabled = picker.selectedDateMillis?.let { it > today } == true,
+                onClick = { picker.selectedDateMillis?.let { onDateSelected(LedgerDate.fromPickerMillis(it)) } },
+            ) { Text(stringResource(android.R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     ) {
-        Text(
-            text = error.orEmpty(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(start = spacing.space16, top = spacing.space4),
+        DatePicker(state = picker, showModeToggle = !smallWindow)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CreateGoalsPreview() {
+    DebtBookTheme {
+        CreateGoalsContent(
+            CreateGoalsState.initial().copy(
+                goal = CreateGoalUi(currency = "RUB"),
+                isInitialized = true,
+            ),
+            onAction = {},
         )
     }
 }
-
-@Composable
-private fun FormCard(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val isDark = LocalDebtBookDarkTheme.current
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh
-                             else MaterialTheme.colorScheme.surface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = MaterialTheme.elevation.card),
-    ) {
-        content()
-    }
-}
-
-// region Previews
-
-@Preview(
-    name = "Create — light",
-    group = "CreateGoals",
-)
-@Preview(
-    name = "Create — dark",
-    group = "CreateGoals",
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-private fun CreateGoalsCreatePreview() {
-    DebtBookTheme(dynamicColor = false) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            CreateGoalsContent(
-                state = CreateGoalsState.initial().copy(
-                    goal = CreateGoalUi(
-                        currency = "$",
-                        currencyDisplayName = "USD $",
-                    ),
-                    selectedCurrencyIndex = 0,
-                ),
-                onAction = {},
-            )
-        }
-    }
-}
-
-@Preview(
-    name = "Edit — light",
-    group = "CreateGoals",
-)
-@Preview(
-    name = "Edit — dark",
-    group = "CreateGoals",
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-private fun CreateGoalsEditPreview() {
-    DebtBookTheme(dynamicColor = false) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            CreateGoalsContent(
-                state = CreateGoalsState.initial().copy(
-                    isEditMode = true,
-                    goal = CreateGoalUi(
-                        name = "New laptop",
-                        sum = "1500",
-                        savedSum = "300",
-                        currency = "$",
-                        currencyDisplayName = "USD $",
-                    ),
-                    selectedCurrencyIndex = 0,
-                ),
-                onAction = {},
-            )
-        }
-    }
-}
-
-@Preview(
-    name = "Errors — light",
-    group = "CreateGoals",
-)
-@Preview(
-    name = "Errors — dark",
-    group = "CreateGoals",
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-private fun CreateGoalsErrorsPreview() {
-    DebtBookTheme(dynamicColor = false) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            CreateGoalsContent(
-                state = CreateGoalsState.initial().copy(
-                    goal = CreateGoalUi(
-                        currency = "$",
-                        currencyDisplayName = "USD $",
-                    ),
-                    nameError = NameError.EMPTY,
-                    sumError = SumError.ZERO,
-                ),
-                onAction = {},
-            )
-        }
-    }
-}
-
-// endregion

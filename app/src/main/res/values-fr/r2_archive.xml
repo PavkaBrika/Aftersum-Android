@@ -1,0 +1,11 @@
+<resources>
+    <string name="open_debts">Dettes en cours</string>
+    <string name="settled_debts">Dettes soldées</string>
+    <string name="no_open_debts">Aucune dette en cours</string>
+    <string name="no_settled_debts">Aucune dette soldée</string>
+    <string name="early_entries">Premières écritures</string>
+    <string name="early_entry">Première écriture</string>
+    <string name="no_early_entries">Aucune des premières écritures ne correspond</string>
+    <string name="opening_adjustment">Ajustement du solde initial · %1$s %2$s</string>
+    <string name="early_entry_delete_question">Supprimer cette écriture ?</string>
+</resources>

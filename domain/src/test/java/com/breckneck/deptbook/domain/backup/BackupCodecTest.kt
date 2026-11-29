@@ -14,11 +14,11 @@ class BackupCodecTest {
     private val codec = BackupCodec()
     private fun fixture() = AppDataLists(
         listOf(HumanDomain(1, "Person", "999999999999999999.99".toBigDecimal(), "EUR", "0.01".toBigDecimal())),
-        listOf(DebtDomain(2, "999999999999999999.98".toBigDecimal(), 1, "Note", "2026-11-15", "15 Nov 2026")),
+        listOf(DebtDomain(2, "999999999999999999.98".toBigDecimal(), 1, "Note", "2026-11-15", "15 Nov 2026", recordedAsLoan = true)),
         listOf(Finance(3, "0.01".toBigDecimal(), Date(1794700800123L), "Info", 4, "EUR", "2026-11-15")),
         listOf(FinanceCategory(4, "Food", FinanceCategoryState.EXPENSE, "#123456", 123)),
         listOf(Goal(5, "Goal", "1000".toBigDecimal().stripTrailingZeros(), "20.3".toBigDecimal(), "JPY", null, Date(1794700800123L), Date(1794787200000L), "20.1".toBigDecimal(), "2026-11-16")),
-        listOf(GoalDeposit(6, "0.2".toBigDecimal(), Date(1794700800123L), 5)),
+        listOf(GoalDeposit(6, "0.2".toBigDecimal(), Date(1794700800123L), 5, isInitial = true)),
     )
     private fun encoded() = codec.encode(fixture(), mapOf(5 to "aW1hZ2U="), 1794700800123L)
 
@@ -31,6 +31,37 @@ class BackupCodecTest {
         assertEquals(6, document.recordCount)
         assertEquals("aW1hZ2U=", document.photos[5])
         assertFalse(document.legacy)
+    }
+
+    @Test fun `a person photo travels with the right card and old copies still decode`() {
+        val data = fixture()
+        val jpeg = "/9j/2Q=="
+        val withPhoto = data.copy(humanList = listOf(data.humanList.single().copy(photo = jpeg)))
+        assertEquals(withPhoto, codec.decode(codec.encode(withPhoto)).data)
+        assertNull(codec.decode(encoded()).data.humanList.single().photo)
+        assertThrows(IllegalArgumentException::class.java) {
+            codec.encode(data.copy(humanList = listOf(data.humanList.single().copy(photo = "/tmp/photo.jpg"))))
+        }
+    }
+    @Test fun `v4 independent entries have unknown purpose`() {
+        val root = JsonParser.parseString(encoded()).asJsonObject
+        root.addProperty("formatVersion", 4)
+        root.getAsJsonObject("data").getAsJsonArray("debtList")[0].asJsonObject.remove("recordedAsLoan")
+        root.getAsJsonObject("data").getAsJsonArray("goalDepositList")[0].asJsonObject.remove("isInitial")
+        assertFalse(codec.decode(root.toString()).data.debtList.single().recordedAsLoan)
+    }
+    @Test fun `v5 opening uses the creation instant and v6 respects an ordinary deposit at that instant`() {
+        val goal = fixture().goalList.single().copy(savedSum = "0.2".toBigDecimal(), openingAdjustment = java.math.BigDecimal.ZERO)
+        val deposit = fixture().goalDepositList.single().copy(isInitial = false)
+        val data = fixture().copy(goalList = listOf(goal), goalDepositList = listOf(deposit))
+        val root = JsonParser.parseString(codec.encode(data)).asJsonObject
+        assertFalse(codec.decode(root.toString()).data.goalDepositList.single().isInitial)
+        root.addProperty("formatVersion", 5)
+        val row = root.getAsJsonObject("data").getAsJsonArray("goalDepositList")[0].asJsonObject
+        row.remove("isInitial")
+        assertTrue(codec.decode(root.toString()).data.goalDepositList.single().isInitial)
+        row.addProperty("date", goal.creationDate.time + 1)
+        assertFalse(codec.decode(root.toString()).data.goalDepositList.single().isInitial)
     }
     @Test fun `versioned timestamp and day survive locale and timezone changes`() {
         val text = encoded()
@@ -59,7 +90,8 @@ class BackupCodecTest {
             }
             old.getAsJsonArray("financeList").forEach { it.asJsonObject.remove("currency"); it.asJsonObject.remove("calendarDay") }
             old.getAsJsonArray("goalList").forEach { it.asJsonObject.remove("goalDay") }
-            old.getAsJsonArray("debtList").forEach { listOf("cancelled", "dueDay", "reminderMinute", "reminderToken", "reminderDelivered").forEach(it.asJsonObject::remove) }
+            old.getAsJsonArray("goalDepositList").forEach { it.asJsonObject.remove("isInitial") }
+            old.getAsJsonArray("debtList").forEach { listOf("cancelled", "dueDay", "reminderMinute", "reminderToken", "reminderDelivered", "recordedAsLoan").forEach(it.asJsonObject::remove) }
             old.getAsJsonArray("debtList")[0].asJsonObject.addProperty("date", "01/02/2024")
             old.getAsJsonArray("goalList")[0].asJsonObject.addProperty("photoPath", "/another/device/photo.jpg")
             val document = BackupCodec("GBP").decode(old.toString())
@@ -77,7 +109,7 @@ class BackupCodecTest {
     @Test fun `unsupported corrupt and incomplete envelopes are rejected`() {
         val valid = encoded()
         val bad = listOf(
-            valid.replace("\"formatVersion\":4", "\"formatVersion\":99"),
+            valid.replace("\"formatVersion\":${BackupCodec.VERSION}", "\"formatVersion\":99"),
             valid.replace("\"recordCount\":6", "\"recordCount\":7"),
             valid.replace("\"calendarDay\":\"2026-11-15\"", "\"calendarDay\":\"2026-02-30\""),
             valid.replace("\"idHuman\":1", "\"idHuman\":99"),

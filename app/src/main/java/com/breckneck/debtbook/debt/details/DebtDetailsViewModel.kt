@@ -1,27 +1,31 @@
 package com.breckneck.debtbook.debt.details
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import java.math.BigDecimal
-import com.breckneck.deptbook.domain.util.compareTo
-
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
+import com.breckneck.debtbook.core.navigation.DebtPerson
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.app.DebtUsageAnalytics
+import com.breckneck.debtbook.debt.DebtUpgradeGuidance
 import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.model.DebtDueChange
+import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.usecase.Debt.DeleteDebtUseCase
 import com.breckneck.deptbook.domain.usecase.Debt.DeleteDebtsByHumanIdUseCase
 import com.breckneck.deptbook.domain.usecase.Debt.GetAllDebtsByIdUseCase
 import com.breckneck.deptbook.domain.usecase.Human.AddSumUseCase
 import com.breckneck.deptbook.domain.usecase.Human.DeleteHumanUseCase
-import com.breckneck.deptbook.domain.usecase.Human.GetHumanSumDebtUseCase
 import com.breckneck.deptbook.domain.usecase.Human.GetLastHumanIdUseCase
 import com.breckneck.deptbook.domain.usecase.Settings.GetDebtOrder
 import com.breckneck.deptbook.domain.usecase.Settings.SetDebtOrder
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
-import com.breckneck.deptbook.domain.util.RepaymentPolicy
+import com.breckneck.deptbook.domain.util.sortDebts
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.usecase.Debt.RecordRepaymentUseCase
 import com.breckneck.deptbook.domain.usecase.Debt.RepaymentExceedsRemaining
@@ -33,16 +37,21 @@ import kotlinx.coroutines.Dispatchers
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 
+enum class DebtSection { OPEN, SETTLED, EARLY }
 enum class DebtDetailsState { LOADING, SUCCESS, EMPTY, ERROR }
+enum class RepaymentFeedback { SETTLED, OVER_LIMIT }
+
 enum class RepaymentError { INVALID_AMOUNT, EXCEEDS_REMAINING, SAVE_FAILED }
 
-@HiltViewModel
-class DebtDetailsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = DebtDetailsViewModel.Factory::class)
+class DebtDetailsViewModel @AssistedInject internal constructor(
     private val getAllDebtsByIdUseCase: GetAllDebtsByIdUseCase,
     private val getLastHumanIdUseCase: GetLastHumanIdUseCase,
-    private val getHumanSumDebtUseCase: GetHumanSumDebtUseCase,
+    private val people: com.breckneck.deptbook.domain.repository.HumanRepository,
     private val deleteHumanUseCase: DeleteHumanUseCase,
     private val deleteDebtsByHumanIdUseCase: DeleteDebtsByHumanIdUseCase,
     private val deleteDebtUseCase: DeleteDebtUseCase,
@@ -51,27 +60,51 @@ class DebtDetailsViewModel @Inject constructor(
     private val setDebtOrder: SetDebtOrder,
     private val transaction: DataTransaction,
     private val savedStateHandle: SavedStateHandle,
-    private val recordRepayment: RecordRepaymentUseCase
+    private val editDebt: com.breckneck.deptbook.domain.usecase.Debt.EditDebtUseCase,
+    private val recordRepayment: RecordRepaymentUseCase,
+    private val upgradeGuidance: DebtUpgradeGuidance,
+    private val debtUsageAnalytics: DebtUsageAnalytics,
+    @Assisted private val route: DebtPerson,
 ) : ViewModel() {
+    @AssistedFactory
+    internal interface Factory {
+        fun create(route: DebtPerson): DebtDetailsViewModel
+    }
+
 
     private val _screenState = MutableLiveData(DebtDetailsState.LOADING)
     val screenState: LiveData<DebtDetailsState>
         get() = _screenState
     private var loadJob: Job? = null
+    private var hasResumed = false
+    private val _refreshFailed = MutableLiveData(false)
+    val refreshFailed: LiveData<Boolean> = _refreshFailed
 
     private val _initialDebtList = MutableLiveData<List<DebtDomain>>()
     val history: LiveData<List<DebtDomain>> get() = _initialDebtList
+    private val _loans = MutableLiveData<PersonDebtHistory>()
+    val loans: LiveData<PersonDebtHistory> get() = _loans
+    internal val upgradeProgress = upgradeGuidance.progress
+    private val _section = MutableLiveData<DebtSection>()
+    val section: LiveData<DebtSection> get() = _section
+    private val _visibleDebtRows = MutableLiveData<List<DebtDomain>>()
+    val visibleDebtRows: LiveData<List<DebtDomain>> get() = _visibleDebtRows
+
+    // Sharing and export continue to use the person's complete, sorted history.
     private val _resultedDebtList = MutableLiveData<List<DebtDomain>>()
     val resultedDebtList: LiveData<List<DebtDomain>>
         get() = _resultedDebtList
 
-    private var _humanId = savedStateHandle.get<Int>("idHuman")
+    private var _humanId = savedStateHandle.get<Int>("idHuman")?.takeIf { it > 0 }
+        ?: route.idHuman.takeIf { it > 0 }
     val humanId: Int?
         get() = _humanId
     private val _humanName = savedStateHandle.getLiveData<String>("name")
     val humanName: LiveData<String>
         get() = _humanName
-    private val _humanCurrency = savedStateHandle.get<String>("currency")
+    private val _humanPhoto = MutableLiveData<String?>()
+    internal val humanPhoto: LiveData<String?> get() = _humanPhoto
+    private var _humanCurrency = route.currency
     val humanCurrency: String?
         get() = _humanCurrency
 
@@ -79,22 +112,18 @@ class DebtDetailsViewModel @Inject constructor(
     val overallSum: LiveData<BigDecimal>
         get() = _overallSum
 
+    private val _openingAdjustment = MutableLiveData<BigDecimal>()
+    val openingAdjustment: LiveData<BigDecimal> get() = _openingAdjustment
+
     private val _debtDeleted = MutableLiveData<Unit>()
     val debtDeleted: LiveData<Unit>
         get() = _debtDeleted
 
-    private val _isSortDialogShown by lazy { MutableLiveData<Boolean>() }
-    val isSortDialogShown: LiveData<Boolean>
-        get() = _isSortDialogShown
-    private val _isHumanDeleteDialogShown by lazy { MutableLiveData<Boolean>() }
-    val isHumanDeleteDialogShown: LiveData<Boolean>
-        get() = _isHumanDeleteDialogShown
-    private val _isShareDialogShown by lazy { MutableLiveData<Boolean>() }
-    val isShareDialogShown: LiveData<Boolean>
-        get() = _isShareDialogShown
     val debtActionId = savedStateHandle.getLiveData<Int?>("debtActionId", null)
+    internal val restoreRemaining = MutableLiveData<BigDecimal?>(null)
 
     fun selectDebtAction(id: Int?) {
+        restoreRemaining.value = null
         debtActionId.value = id
     }
 
@@ -116,11 +145,37 @@ class DebtDetailsViewModel @Inject constructor(
     val repaymentDebtId = savedStateHandle.getLiveData<Int?>("repaymentDebtId", null)
     val repaymentAmount = savedStateHandle.getLiveData("repaymentAmount", "")
     val repaymentError = MutableLiveData<RepaymentError?>(null)
+    private val feedback = MutableSharedFlow<RepaymentFeedback>(extraBufferCapacity = 1)
+    val repaymentFeedback = feedback.asSharedFlow()
     val repaymentRemaining = MutableLiveData<BigDecimal>()
 
-    fun originalDebt(id: Int): DebtDomain? = _initialDebtList.value?.firstOrNull { it.id == id && it.repaymentOfId == null }
-    fun hasRepayments(id: Int): Boolean = _initialDebtList.value.orEmpty().any { it.repaymentOfId == id }
-    fun remaining(debt: DebtDomain): BigDecimal = RepaymentPolicy.remaining(debt, _initialDebtList.value.orEmpty())
+    fun originalDebt(id: Int): DebtDomain? = _loans.value?.loan(id)?.original
+    fun hasRepayments(id: Int): Boolean = !_loans.value?.loan(id)?.repayments.isNullOrEmpty()
+    fun remaining(debt: DebtDomain): BigDecimal = _loans.value?.loan(debt.id)?.remaining ?: BigDecimal.ZERO
+
+    fun selectDebtSection(section: DebtSection) {
+        if (section == _section.value) return
+        savedStateHandle["debtSection"] = section
+        _section.value = section
+        if (_screenState.value == DebtDetailsState.SUCCESS || _screenState.value == DebtDetailsState.EMPTY) updateVisibleRows()
+    }
+
+    internal fun onDebtSectionClick(section: DebtSection) {
+        if (section == DebtSection.EARLY && _section.value != DebtSection.EARLY) {
+            completeEarlyEntriesHint()
+        }
+        selectDebtSection(section)
+    }
+
+    internal fun completeEarlyEntriesHint() {
+        if (_loans.value?.earlyEntries?.isNotEmpty() == true) {
+            upgradeGuidance.completeEarlyEntriesHint()
+        }
+    }
+
+    internal fun showAddedDebt(positive: Boolean) {
+        savedStateHandle["addedDebtDirection"] = if (positive) Filter.POSITIVE.name else Filter.NEGATIVE.name
+    }
 
     fun openRepayment(debt: DebtDomain) {
         if (_isDeleting.value == true || debt.repaymentOfId != null || remaining(debt).signum() <= 0) return
@@ -155,6 +210,7 @@ class DebtDetailsViewModel @Inject constructor(
             return
         }
         if (amount > rest) {
+            feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
             repaymentError.value = RepaymentError.EXCEEDS_REMAINING
             return
         }
@@ -165,12 +221,18 @@ class DebtDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             var saved = false
             try {
-                withContext(Dispatchers.IO) { recordRepayment.execute(debt.id, debt.idHuman, amount, day, request) }
+                val repayment = withContext(Dispatchers.IO) {
+                    val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
+                    if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) debtUsageAnalytics.existingDebtActionSaved()
+                    result
+                }
+                if (repayment == RecordRepaymentUseCase.Result.SETTLED) feedback.tryEmit(RepaymentFeedback.SETTLED)
                 saved = true
                 _debtDeleted.value = Unit
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exceeded: RepaymentExceedsRemaining) {
+                feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
                 repaymentRemaining.value = exceeded.remaining
                 repaymentError.value = RepaymentError.EXCEEDS_REMAINING
             } catch (_: Exception) {
@@ -187,14 +249,19 @@ class DebtDetailsViewModel @Inject constructor(
         retry()
     }
 
-    /** One load owns the spinner and publishes the history and its total together. */
+    internal fun onResume() {
+        if (hasResumed && loadJob?.isActive != true) retry()
+        hasResumed = true
+    }
+
     fun retry() {
-        if ((_screenState.value == DebtDetailsState.LOADING && loadJob?.isActive == true) || _isDeleting.value == true) return
-        _screenState.value = DebtDetailsState.LOADING
+        if (_isDeleting.value == true) return
+        loadJob?.cancel()
+        if (_initialDebtList.value == null) _screenState.value = DebtDetailsState.LOADING
         loadJob = viewModelScope.launch {
             try {
                 if (_debtOrder.value == null) {
-                    val preference = getDebtOrder.execute()
+                    val preference = withContext(Dispatchers.IO) { getDebtOrder.execute() }
                     val attribute = when (savedStateHandle.get<String>("historyOrder")) {
                         "creation" -> DebtOrderAttribute.CreationDate
                         "date" -> DebtOrderAttribute.Date
@@ -204,46 +271,82 @@ class DebtDetailsViewModel @Inject constructor(
                     _debtOrder.value = attribute to
                         (savedStateHandle.get<Boolean>("historyAscending") ?: preference.second)
                 }
-                val id = humanId?.takeIf { it > 0 } ?: if (savedStateHandle.get<Boolean>("newHuman") == true) {
+                val id = humanId?.takeIf { it > 0 } ?: if (route.newHuman && savedStateHandle.get<Boolean>("newHuman") != false) {
                     withContext(Dispatchers.IO) { getLastHumanIdUseCase.exectute() }
                 } else null
                 require(id != null && id > 0) { "Missing history ID" }
                 _humanId = id
                 savedStateHandle["idHuman"] = id
                 savedStateHandle["newHuman"] = false
-                val (debts, sum) = withContext(Dispatchers.IO) {
-                    transaction.run { getAllDebtsByIdUseCase.execute(id) to getHumanSumDebtUseCase.execute(id) }
+                val (debts, person) = withContext(Dispatchers.IO) {
+                    transaction.run {
+                        getAllDebtsByIdUseCase.execute(id) to requireNotNull(people.getHuman(id))
+                    }
+                }
+                val order = requireNotNull(_debtOrder.value)
+                val (personLoans, sortedDebts) = withContext(Dispatchers.Default) {
+                    // If a legacy row fails to sort, keep the snapshot and try the active filter below.
+                    val sorted = try {
+                        sortDebts(debts, order)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    PersonDebtHistory.from(debts) to sorted
+                }
+                _humanCurrency = person.currency
+                _loans.value = personLoans
+                savedStateHandle.remove<String>("addedDebtDirection")?.let { direction ->
+                    savedStateHandle["debtSection"] = DebtSection.OPEN
+                    if (_debtFilter.value?.name != direction) {
+                        _debtFilter.value = Filter.ALL
+                        savedStateHandle["historyFilter"] = Filter.ALL.name
+                    }
+                }
+                val requested = savedStateHandle.get<DebtSection>("debtSection")
+                    ?: DebtSection.SETTLED.takeIf { route.showSettledDebts }
+                _section.value = when {
+                    requested == DebtSection.EARLY && personLoans.earlyEntries.isEmpty() -> DebtSection.OPEN
+                    requested != null -> requested
+                    personLoans.openLoans.isEmpty() && personLoans.earlyEntries.isNotEmpty() -> DebtSection.EARLY
+                    else -> DebtSection.OPEN
                 }
                 _initialDebtList.value = debts
-                _overallSum.value = sum
+                _overallSum.value = person.sumDebt
+                _openingAdjustment.value = person.openingAdjustment
+                _humanName.value = person.name
+                _humanPhoto.value = person.photo
                 val request = savedStateHandle.get<String>("repaymentRequestId")
                 if (request != null && debts.any { it.operationId == request }) closeRepayment()
                 repaymentDebtId.value?.let { selected ->
-                    val original = debts.firstOrNull { it.id == selected && it.repaymentOfId == null }
+                    val original = originalDebt(selected)
                     if (original == null) closeRepayment() else repaymentRemaining.value = remaining(original)
                 }
-                applySort()
+                if (route.openDebtId > 0 && savedStateHandle.get<Boolean>("reminderOpened") != true) {
+                    savedStateHandle["reminderOpened"] = true
+                    personLoans.loan(route.openDebtId)?.let { loan ->
+                        selectDebtSection(if (loan.remaining.signum() == 0) DebtSection.SETTLED else DebtSection.OPEN)
+                        selectDebtAction(route.openDebtId)
+                    }
+                }
+                applySort(sortedDebts?.takeIf { order == _debtOrder.value })
+                _refreshFailed.value = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                _screenState.value = DebtDetailsState.ERROR
+                if (_initialDebtList.value == null) _screenState.value = DebtDetailsState.ERROR
+                else _refreshFailed.value = true
             }
         }
     }
 
-    private fun applySort() {
+    private fun applySort(presorted: List<DebtDomain>? = null) {
         try {
-            val filtered = (_initialDebtList.value ?: emptyList()).filter { debt ->
-                val direction = debt.repaymentOfId?.let { id -> originalDebt(id)?.sum } ?: debt.sum
-                when (_debtFilter.value ?: Filter.ALL) {
-                    Filter.ALL -> true
-                    Filter.NEGATIVE -> direction <= 0
-                    Filter.POSITIVE -> direction >= 0
-                }
-            }
-            val result = com.breckneck.deptbook.domain.util.sortDebts(filtered, _debtOrder.value!!)
-            _resultedDebtList.value = result
-            _screenState.value = if (result.isEmpty()) DebtDetailsState.EMPTY else DebtDetailsState.SUCCESS
+            val history = _loans.value ?: return
+            val filter = _debtFilter.value ?: Filter.ALL
+            val source = presorted ?: _initialDebtList.value.orEmpty()
+            val filtered = if (filter == Filter.ALL) source else source.filter { history.includesEntry(it, filter) }
+            _resultedDebtList.value = if (presorted != null) filtered else sortDebts(filtered, requireNotNull(_debtOrder.value))
+            updateVisibleRows()
         } catch (_: Exception) {
             // Legacy locale-dependent dates can fail to sort. Keep the records unchanged;
             // the screen offers retry and lets the user select creation order instead.
@@ -251,8 +354,43 @@ class DebtDetailsViewModel @Inject constructor(
         }
     }
 
+    private fun updateVisibleRows() {
+        val history = _loans.value ?: return
+        val sorted = _resultedDebtList.value.orEmpty()
+        val rows = when (_section.value) {
+            DebtSection.EARLY -> sorted.filter { it.repaymentOfId == null && history.loan(it.id) == null }
+            else -> {
+                val loans = if (_section.value == DebtSection.SETTLED) history.settledLoans else history.openLoans
+                val sectionById = loans.associateBy { it.original.id }
+                buildList {
+                    for (row in sorted) {
+                        val loan = sectionById[row.id] ?: continue
+                        add(loan.original)
+                        addAll(loan.repayments)
+                    }
+                }
+            }
+        }
+        _visibleDebtRows.value = rows
+        _screenState.value = if (rows.isEmpty()) DebtDetailsState.EMPTY else DebtDetailsState.SUCCESS
+    }
+
     fun saveDebtOrder(order: Pair<DebtOrderAttribute, Boolean>) {
         setDebtOrder.execute(order)
+    }
+
+    suspend fun saveDue(id: Int, day: String?, minute: Int?) {
+        val owner = requireNotNull(humanId)
+        withContext(Dispatchers.IO) {
+            val reminderChanged = transaction.run {
+                val current = getAllDebtsByIdUseCase.execute(owner).first { it.id == id }
+                val due = DebtDueChange(day, minute)
+                editDebt.execute(id, current.sum, owner, current.info, current.date, due)
+                due.schedulesReminderComparedTo(current)
+            }
+            if (reminderChanged) debtUsageAnalytics.existingDebtActionSaved()
+        }
+        retry()
     }
 
     fun deleteHuman() {
@@ -308,28 +446,28 @@ class DebtDetailsViewModel @Inject constructor(
         _operationFailed.value = false
     }
 
-    fun onHumanDeleteDialogOpen() {
-        _isHumanDeleteDialogShown.value = true
-    }
-
-    fun onHumanDeleteDialogClose() {
-        _isHumanDeleteDialogShown.value = false
-    }
-
-    fun onShareDialogOpen() {
-        _isShareDialogShown.value = true
-    }
-
-    fun onShareDialogClose() {
-        _isShareDialogShown.value = false
-    }
-
-    fun onSortDialogOpen() {
-        _isSortDialogShown.value = true
-    }
-
-    fun onOrderDialogClose() {
-        _isSortDialogShown.value = false
+    internal fun restoreRepayment(debtId: Int) {
+        val owner = humanId ?: return
+        if (_isDeleting.value == true) return
+        _isDeleting.value = true
+        restoreRemaining.value = null
+        viewModelScope.launch {
+            try {
+                val settled = withContext(Dispatchers.IO) { recordRepayment.restore(debtId, owner) }
+                if (settled) feedback.tryEmit(RepaymentFeedback.SETTLED)
+                selectDebtAction(null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exceeded: RepaymentExceedsRemaining) {
+                restoreRemaining.value = exceeded.remaining
+                feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
+            } catch (_: Exception) {
+                _operationFailed.value = true
+            } finally {
+                _isDeleting.value = false
+            }
+            retry()
+        }
     }
 
     fun onSetDebtSort(filter: Filter, order: Pair<DebtOrderAttribute, Boolean>) {
