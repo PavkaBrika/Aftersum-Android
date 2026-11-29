@@ -6,6 +6,7 @@ import androidx.compose.ui.test.*
 import com.breckneck.debtbook.debt.record
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
@@ -21,6 +22,7 @@ import entity.Debt
 import entity.Human
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -51,6 +53,46 @@ class DebtStatementJourneyTest {
         automation.executeShellCommand("input keyevent 4")
             .use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
         compose.awaitTag("settledDebtsTab").assertIsSelected()
+    }
+
+    @Test fun shareExcelWritesAnInspectableWorkbookAndOpensTheChooser() {
+        dao.insertHuman(Human(0, name, BigDecimal.ZERO, "USD"))
+        val person = dao.getAllHuman().single { it.name == name }
+        val sent = java.util.concurrent.CopyOnWriteArrayList<Intent>()
+        val callback = IntentCallback { if (it.action == Intent.ACTION_CHOOSER) sent.add(it) }
+        val monitor = IntentMonitorRegistry.getInstance()
+        monitor.addIntentCallback(callback)
+        try {
+            listOf("57.21", "-12.34", "999999999999999999.99", "0", "0.00125")
+                .forEachIndexed { index, amount ->
+                    dao.saveDebt(Debt(0, amount.toBigDecimal(), person.id, "Export $amount", "2026-11-0${index + 1}"))
+                }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.openDebts()
+                compose.awaitTag("peopleList").performScrollToNode(hasText(name))
+                compose.onNodeWithText(name).performClick()
+                tapTab("settledDebtsTab")
+                compose.awaitTag("shareHumanButton").performClick()
+                compose.awaitTag("shareDebtExcel").performClick()
+                compose.waitUntil(10_000) { sent.isNotEmpty() }
+                val chooser = sent.single()
+                val excel = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+                assertEquals(Intent.ACTION_SEND, excel.action)
+                assertEquals("application/vnd.ms-excel", excel.type)
+                assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, excel.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                val uri = requireNotNull(excel.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+                requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                    File(context.getExternalFilesDir(null), "aftersum-release-debts.xls").outputStream().use { output ->
+                        assertTrue(input.copyTo(output) > 0)
+                    }
+                }
+                dismissChooser(chooser)
+            }
+        } finally {
+            monitor.removeIntentCallback(callback)
+            dao.deleteDebtsByHumanId(person.id)
+            dao.deleteHumanById(person.id)
+        }
     }
 
     @Test fun previewFromArchiveCancelFilterRecreateAndSend() {
