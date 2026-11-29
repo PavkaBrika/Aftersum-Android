@@ -4,10 +4,12 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,32 +31,48 @@ internal fun <T> BubbleDirectionTabs(
     enabled: Boolean,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    orientation: Orientation = Orientation.Horizontal,
     tabModifier: (T) -> Modifier = { Modifier },
     content: @Composable (T, Boolean) -> Unit,
 ) {
     val colors = bubbleColors()
     val haptic = LocalHapticFeedback.current
-    val indicator by animateColorAsState(indicatorColor, tween(200), label = "Direction color")
-    BoxWithConstraints(modifier.fillMaxWidth().clip(CircleShape).background(colors.fill).padding(4.dp)) {
-        val width = maxWidth / directions.size
-        val offset by animateDpAsState(width * directions.indexOf(selected), tween(200), label = "Direction")
-        Box(Modifier.matchParentSize()) {
-            Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(width)
-                .fillMaxHeight().background(indicator, CircleShape))
-        }
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
-            for (direction in directions) {
-                val active = direction == selected
-                Box(Modifier.weight(1f).clip(CircleShape)
-                    .selectable(active, enabled = enabled, role = Role.Tab) {
-                        if (!active) {
-                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onSelect(direction)
-                        }
-                    }
-                    .then(tabModifier(direction)).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    content(direction, active)
+    val tab: @Composable (T, Modifier) -> Unit = { direction, layout ->
+        val active = direction == selected
+        Box(
+            layout.selectable(active, enabled = enabled, role = Role.Tab) {
+                if (!active) {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onSelect(direction)
                 }
+            }.then(tabModifier(direction)).heightIn(min = 48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            content(direction, active)
+        }
+    }
+    if (orientation == Orientation.Vertical) {
+        val shape = RoundedCornerShape(16.dp)
+        Column(
+            modifier.fillMaxWidth().clip(shape).background(colors.fill).padding(4.dp).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            for (direction in directions) {
+                val background = if (direction == selected) indicatorColor else colors.fill
+                tab(direction, Modifier.fillMaxWidth().clip(shape).background(background))
+            }
+        }
+    } else {
+        val indicator by animateColorAsState(indicatorColor, tween(200), label = "Direction color")
+        BoxWithConstraints(modifier.fillMaxWidth().clip(CircleShape).background(colors.fill).padding(4.dp)) {
+            val width = maxWidth / directions.size
+            val offset by animateDpAsState(width * directions.indexOf(selected), tween(200), label = "Direction")
+            Box(Modifier.matchParentSize()) {
+                Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(width)
+                    .fillMaxHeight().background(indicator, CircleShape))
+            }
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
+                directions.forEach { tab(it, Modifier.weight(1f).clip(CircleShape)) }
             }
         }
     }

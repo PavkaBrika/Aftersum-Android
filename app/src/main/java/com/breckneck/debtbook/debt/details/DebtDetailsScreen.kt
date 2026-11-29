@@ -2,6 +2,7 @@ package com.breckneck.debtbook.debt.details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
@@ -23,14 +24,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
@@ -262,23 +266,40 @@ private fun DebtHistoryTabs(section: DebtSection, hasEarlyEntries: Boolean, enab
     select: (DebtSection) -> Unit, modifier: Modifier = Modifier) {
     val colors = bubbleColors()
     val sections = if (hasEarlyEntries) DebtSection.entries else listOf(DebtSection.OPEN, DebtSection.SETTLED)
-    BubbleDirectionTabs(sections, section.takeIf(sections::contains) ?: DebtSection.OPEN, colors.action, enabled, select,
-        modifier = modifier.testTag("debtHistoryTabs"), tabModifier = { tab ->
-            Modifier.testTag(when (tab) {
-                DebtSection.OPEN -> "openDebtsTab"
-                DebtSection.SETTLED -> "settledDebtsTab"
-                DebtSection.EARLY -> "earlyEntriesTab"
-            })
-        },
-    ) { tab, active ->
-        val label = when (tab) {
+    val labels = sections.associateWith { tab ->
+        stringResource(when (tab) {
             DebtSection.OPEN -> R.string.open_debts
             DebtSection.SETTLED -> R.string.settled_debts
             DebtSection.EARLY -> R.string.early_entries
+        })
+    }
+    val style = MaterialTheme.typography.labelLarge
+    val textMeasurer = rememberTextMeasurer()
+    val labelPadding = 12.dp
+    BoxWithConstraints(modifier) {
+        val labelWidth = ((maxWidth - 8.dp) / sections.size - labelPadding * 2).coerceAtLeast(0.dp)
+        val constraints = Constraints(maxWidth = with(LocalDensity.current) { labelWidth.roundToPx() })
+        val stackTabs = labels.values.any { label ->
+            textMeasurer.measure(label, style = style, maxLines = 2, constraints = constraints).hasVisualOverflow ||
+                label.split(' ').any { word ->
+                    textMeasurer.measure(word, style = style, maxLines = 1, constraints = constraints).hasVisualOverflow
+                }
         }
-        Text(stringResource(label), Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-            color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelLarge)
+        BubbleDirectionTabs(
+            sections, section.takeIf(sections::contains) ?: DebtSection.OPEN, colors.action, enabled, select,
+            modifier = Modifier.testTag("debtHistoryTabs"),
+            orientation = if (stackTabs) Orientation.Vertical else Orientation.Horizontal,
+            tabModifier = { tab ->
+                Modifier.testTag(when (tab) {
+                    DebtSection.OPEN -> "openDebtsTab"
+                    DebtSection.SETTLED -> "settledDebtsTab"
+                    DebtSection.EARLY -> "earlyEntriesTab"
+                })
+            },
+        ) { tab, active ->
+            Text(labels.getValue(tab), Modifier.padding(horizontal = labelPadding, vertical = 6.dp),
+                color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center, style = style)
+        }
     }
 }
 

@@ -13,6 +13,7 @@ import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.closeSoftKeyboard
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
@@ -28,6 +29,7 @@ import entity.Debt
 import entity.Human
 import java.io.File
 import java.math.BigDecimal
+import java.util.Locale
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -189,11 +191,60 @@ class DebtBalanceReleaseTest {
         assertEquals(0, dao.getHumanSumDebt(personId).compareTo(total))
     }
 
-    private fun assertTextFits(container: String, label: String) {
+    @Test fun historyTabsKeepReadableLabelsSelectionAndSorting() {
+        for ((id, hasEarlyEntries) in listOf(personId to false, realAdjustmentId to true)) {
+            dao.insertHuman(Human(id, "History $id", BigDecimal.ZERO, currency))
+            dao.saveDebt(Debt(id, BigDecimal.TEN, id, null, day, recordedAsLoan = true))
+            if (hasEarlyEntries) dao.saveDebt(Debt(id + 10, BigDecimal.ONE, id, "Early record", day))
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.openDebts()
+                personRow(id).performClick()
+                compose.awaitRoute("DebtPerson")
+                val history = compose.awaitTag("personHistory")
+                val tabs = buildList {
+                    add("openDebtsTab" to R.string.open_debts)
+                    add("settledDebtsTab" to R.string.settled_debts)
+                    if (hasEarlyEntries) add("earlyEntriesTab" to R.string.early_entries)
+                }
+                history.performScrollToNode(hasTestTag("debtHistoryTabs"))
+                for ((tag, textId) in tabs) {
+                    val label = context.getString(textId)
+                    val layout = assertTextFits(tag, label)
+                    for (line in 0 until layout.lineCount - 1) {
+                        val end = layout.getLineEnd(line, visibleEnd = true)
+                        assertTrue("Word split in $label", label.getOrNull(end)?.isWhitespace() == true)
+                    }
+                }
+                if (!hasEarlyEntries) compose.onNodeWithTag("earlyEntriesTab").assertDoesNotExist()
+                compose.awaitTag("openDebtsTab").assertIsSelected()
+                val screenshot = "tabs-${tabs.size}-${Locale.getDefault().language}"
+                capture(screenshot)
+                val sort = compose.onNodeWithTag("sortButton").assertIsEnabled().assertIsDisplayed()
+                sort.performClick()
+                compose.onNodeWithText(context.getString(R.string.debt_history_order)).assertIsDisplayed()
+                pressBack()
+                compose.awaitTag("sortButton").assertIsEnabled()
+                val settled = compose.onNodeWithTag("settledDebtsTab")
+                settled.performClick().assertIsSelected()
+                val selected = if (hasEarlyEntries) {
+                    compose.onNodeWithTag("earlyEntriesTab").performClick().assertIsSelected()
+                    "earlyEntriesTab"
+                } else "settledDebtsTab"
+                scenario.recreate()
+                compose.awaitRoute("DebtPerson")
+                compose.awaitTag("personHistory").performScrollToNode(hasTestTag(selected))
+                compose.onNodeWithTag(selected).assertIsSelected()
+                capture("$screenshot-selected")
+                compose.onNodeWithTag("openDebtsTab").performClick().assertIsSelected()
+            }
+        }
+    }
+
+    private fun assertTextFits(container: String, label: String): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag(container)), useUnmergedTree = true)
             .assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertFalse(label, layouts.single().hasVisualOverflow)
+        return layouts.single().also { assertFalse(label, it.hasVisualOverflow) }
     }
 
     private fun assertBalance(amount: BigDecimal) {
