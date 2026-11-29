@@ -3,6 +3,7 @@ package com.breckneck.debtbook.debt
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
@@ -174,16 +175,16 @@ class DebtBalanceReleaseTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.openDebts()
             personRow(personId)
+            capture("wide-list")
             assertTextFits(rowTag, name)
             assertTextFits(rowTag, total.signedMoney(currency))
-            capture("wide-list")
             compose.onNodeWithContentDescription(context.getString(R.string.find_person)).performClick()
             compose.onNode(hasSetTextAction()).performTextReplacement("Aria")
             closeSoftKeyboard()
             val row = personRow(personId)
+            capture("wide-search")
             assertTextFits(rowTag, name)
             assertTextFits(rowTag, total.signedMoney(currency))
-            capture("wide-search")
             row.performTouchInput { click(centerRight - Offset(23.dp.toPx(), 0f)) }
             assertBalance(total)
             capture("wide-person")
@@ -207,6 +208,8 @@ class DebtBalanceReleaseTest {
                     if (hasEarlyEntries) add("earlyEntriesTab" to R.string.early_entries)
                 }
                 history.performScrollToNode(hasTestTag("debtHistoryTabs"))
+                val screenshot = "tabs-${tabs.size}-${Locale.getDefault().language}"
+                capture(screenshot)
                 for ((tag, textId) in tabs) {
                     val label = context.getString(textId)
                     val layout = assertTextFits(tag, label)
@@ -217,8 +220,6 @@ class DebtBalanceReleaseTest {
                 }
                 if (!hasEarlyEntries) compose.onNodeWithTag("earlyEntriesTab").assertDoesNotExist()
                 compose.awaitTag("openDebtsTab").assertIsSelected()
-                val screenshot = "tabs-${tabs.size}-${Locale.getDefault().language}"
-                capture(screenshot)
                 val sort = compose.onNodeWithTag("sortButton").assertIsEnabled().assertIsDisplayed()
                 sort.performClick()
                 compose.onNodeWithText(context.getString(R.string.debt_history_order)).assertIsDisplayed()
@@ -244,7 +245,18 @@ class DebtBalanceReleaseTest {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag(container)), useUnmergedTree = true)
             .assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        return layouts.single().also { assertFalse(label, it.hasVisualOverflow) }
+        return layouts.single().also { layout ->
+            // Plain Text recreates the semantics paragraph at the parent's max width, so
+            // compare the width of each visible line with the measured size of the Text node.
+            assertFalse("$label is taller than ${layout.size.height}px", layout.didOverflowHeight)
+            assertTrue("No lines for $label", layout.lineCount > 0)
+            assertEquals("Incomplete text for $label", label.length, layout.getLineEnd(layout.lineCount - 1))
+            for (line in 0 until layout.lineCount) {
+                val width = layout.getLineRight(line) - layout.getLineLeft(line)
+                assertTrue("$label needs ${width}px, allocated ${layout.size.width}px", width <= layout.size.width + 1f)
+                assertFalse("Ellipsis in $label", layout.isLineEllipsized(line))
+            }
+        }
     }
 
     private fun assertBalance(amount: BigDecimal) {
@@ -275,8 +287,11 @@ class DebtBalanceReleaseTest {
 
     private fun capture(label: String) {
         compose.waitForIdle()
-        val bitmap = instrumentation.uiAutomation.takeScreenshot()
         val filename = "aftersum-$label-${context.resources.configuration.screenWidthDp}dp-${compose.density.fontScale}.png"
+        val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: run {
+            Log.w("DebtBalanceReleaseTest", "Screenshot unavailable for $filename")
+            return
+        }
         File(context.getExternalFilesDir(null), filename).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
     }
