@@ -1,7 +1,7 @@
 # Simple Debt Book 💸
 
 <p align="center">
-  <img src="app/src/main/ic_launcher-playstore.png" alt="Simple Debt Book app icon" width="144" />
+  <img src="app/src/main/ic_launcher-playstore.png" alt="Aftersum app icon" width="144" />
 </p>
 
 <p align="center"><strong>Keep track of debts, manage everyday finances, and reach your savings goals.</strong></p>
