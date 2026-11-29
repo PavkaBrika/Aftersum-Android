@@ -2,8 +2,8 @@
     <string name="finance_add_expense">Ausgabe hinzufügen</string>
     <string name="finance_add_income">Einnahme hinzufügen</string>
     <string name="finance_categories">Kategorien</string>
-    <string name="finance_category_shares">Nach Kategorie</string>
-    <string name="finance_collapse_shares">Aufschlüsselung nach Kategorie einklappen</string>
+    <string name="finance_category_shares">Anteile</string>
+    <string name="finance_collapse_shares">Kategorieanteile einklappen</string>
     <string name="finance_next_sector">Nächstes Segment</string>
     <string name="finance_previous">Vorheriger Zeitraum</string>
     <string name="finance_next">Nächster Zeitraum</string>

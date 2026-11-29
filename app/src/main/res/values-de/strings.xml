@@ -176,7 +176,7 @@
     <string name="backup_export_file">Sicherungsdatei speichern</string>
     <string name="backup_import_file">Aus Datei wiederherstellen</string>
     <string name="backup_restore_previous_local">Letzte Wiederherstellung rückgängig machen</string>
-    <string name="backup_restore_previous_cloud">Vorherige Sicherung</string>
+    <string name="backup_restore_previous_cloud">Ersatzsicherung</string>
     <string name="backup_operation_complete">Sicherungsvorgang abgeschlossen</string>
     <string name="backup_unknown_date">Datum unbekannt</string>
     <string name="backup_preview">Erstellt: %1$s\nEinträge: %2$d\nFotos: %3$d</string>

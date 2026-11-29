@@ -2,8 +2,8 @@
     <string name="finance_add_expense">Добавить расход</string>
     <string name="finance_add_income">Добавить доход</string>
     <string name="finance_categories">Категории</string>
-    <string name="finance_category_shares">Доли категорий</string>
-    <string name="finance_collapse_shares">Свернуть разбивку по категориям</string>
+    <string name="finance_category_shares">Доли</string>
+    <string name="finance_collapse_shares">Свернуть доли категорий</string>
     <string name="finance_next_sector">Следующий сектор</string>
     <string name="finance_previous">Предыдущий период</string>
     <string name="finance_next">Следующий период</string>

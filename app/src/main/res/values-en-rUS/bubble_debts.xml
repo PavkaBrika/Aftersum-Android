@@ -1,7 +1,7 @@
 <resources>
     <string name="debt_total">Total balance</string>
     <string name="debt_people">People</string>
-    <string name="people_order_title">Sort people</string>
+    <string name="people_order_title">Sort</string>
     <string name="people_order_newest">Newest first</string>
     <string name="people_order_oldest">Oldest first</string>
     <string name="people_order_highest_balance">Highest balance first</string>

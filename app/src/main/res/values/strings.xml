@@ -207,7 +207,7 @@
     <string name="backup_export_file">Save backup file</string>
     <string name="backup_import_file">Restore from a file</string>
     <string name="backup_restore_previous_local">Undo last restore</string>
-    <string name="backup_restore_previous_cloud">Previous backup</string>
+    <string name="backup_restore_previous_cloud">Fallback copy</string>
     <string name="backup_operation_complete">Backup operation completed</string>
     <string name="backup_unknown_date">Unknown date</string>
     <string name="backup_preview">Created: %1$s\nRecords: %2$d\nPhotos: %3$d</string>

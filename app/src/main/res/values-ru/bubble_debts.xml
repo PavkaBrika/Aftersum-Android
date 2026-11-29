@@ -1,7 +1,7 @@
 <resources>
     <string name="debt_total">Общий баланс</string>
     <string name="debt_people">Люди</string>
-    <string name="people_order_title">Сортировка людей</string>
+    <string name="people_order_title">Сортировка</string>
     <string name="people_order_newest">Сначала новые</string>
     <string name="people_order_oldest">Сначала старые</string>
     <string name="people_order_highest_balance">Сначала с большим балансом</string>

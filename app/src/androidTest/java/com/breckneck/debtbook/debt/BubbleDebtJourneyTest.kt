@@ -445,7 +445,8 @@ class BubbleDebtJourneyTest {
         balance("+18 300")
         val list = compose.awaitTag("peopleList")
         val orderButton = compose.onNodeWithTag("filterHumanButton")
-        val sheetTitle = text(context.getString(R.string.people_order_title))
+        val sheetHeading = hasText(context.getString(R.string.people_order_title)) and hasAnyAncestor(isDialog())
+        val sheetTitle = compose.onNode(sheetHeading)
         val older = compose.onNodeWithTag("person-$anna")
         val newer = compose.onNodeWithTag("person-$other")
         val rememberChoice = text(context.getString(R.string.remember_choice))
@@ -462,7 +463,7 @@ class BubbleDebtJourneyTest {
             if (label == R.string.people_order_highest_balance) rememberChoice.performClick()
             text(context.getString(label)).performClick()
             compose.waitUntil(8000) {
-                compose.onAllNodesWithText(context.getString(R.string.people_order_title)).fetchSemanticsNodes(false).isEmpty()
+                compose.onAllNodes(sheetHeading).fetchSemanticsNodes(false).isEmpty()
             }
             list.performScrollToIndex(3)
             assertEquals(annaFirst, older.fetchSemanticsNode().boundsInWindow.top < newer.fetchSemanticsNode().boundsInWindow.top)

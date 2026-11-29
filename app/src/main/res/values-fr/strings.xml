@@ -177,7 +177,7 @@
     <string name="backup_export_file">Enregistrer un fichier de sauvegarde</string>
     <string name="backup_import_file">Restaurer depuis un fichier</string>
     <string name="backup_restore_previous_local">Annuler la dernière restauration</string>
-    <string name="backup_restore_previous_cloud">Copie précédente</string>
+    <string name="backup_restore_previous_cloud">Copie de secours</string>
     <string name="backup_operation_complete">Opération sur la sauvegarde terminée</string>
     <string name="backup_unknown_date">Date inconnue</string>
     <string name="backup_preview">Créée le %1$s\nNombre d’enregistrements : %2$d\nNombre de photos : %3$d</string>

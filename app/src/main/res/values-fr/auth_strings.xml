@@ -1,12 +1,12 @@
 <resources>
     <string name="pin_recovery_title">Code PIN oublié ?</string>
-    <string name="pin_recovery_message">Android vous demandera de confirmer votre identité. Définissez ensuite un nouveau code PIN pour l’application. Vos données seront conservées.</string>
-    <string name="pin_unavailable">Impossible de lire le code PIN enregistré. Si le déverrouillage par empreinte est déjà activé, utilisez-le. Sinon, appuyez sur « Code PIN oublié ? ». Vos données sont toujours disponibles.</string>
+    <string name="pin_recovery_message">Android vous demandera de confirmer votre identité. Définissez ensuite un nouveau code PIN pour l’application.</string>
+    <string name="pin_unavailable">Impossible de lire le code PIN enregistré. Si le déverrouillage par empreinte est déjà activé, utilisez-le. Sinon, appuyez sur « Code PIN oublié ? ».</string>
     <string name="pin_save_failed_title">Code PIN non enregistré</string>
     <string name="pin_save_failed_message">Votre ancien code PIN reste actif. Saisissez à nouveau le code.</string>
     <string name="pin_recovery_verify">Confirmer mon identité</string>
-    <string name="pin_recovery_system_description">Confirmez votre identité pour définir un nouveau code PIN pour Aftersum. Vos données seront conservées.</string>
-    <string name="pin_recovery_unavailable">Android n’a pas pu confirmer votre identité. Configurez le verrouillage de l’écran de cet appareil, puis réessayez. Votre code PIN et vos données restent inchangés.</string>
-    <string name="pin_recovery_cancelled">Confirmation annulée. Votre code PIN et vos données restent inchangés.</string>
+    <string name="pin_recovery_system_description">Confirmez votre identité pour définir un nouveau code PIN pour Aftersum.</string>
+    <string name="pin_recovery_unavailable">Android n’a pas pu confirmer votre identité. Configurez le verrouillage de l’écran de cet appareil, puis réessayez. Votre code PIN reste inchangé.</string>
+    <string name="pin_recovery_cancelled">Confirmation annulée. Votre code PIN reste inchangé.</string>
     <string name="pin_recovery_mismatch">Les codes ne correspondent pas. Saisissez à nouveau le nouveau code PIN.</string>
 </resources>

@@ -178,7 +178,7 @@
     <string name="backup_export_file">Сохранить копию в файл</string>
     <string name="backup_import_file">Восстановить из файла</string>
     <string name="backup_restore_previous_local">Отменить последнее восстановление</string>
-    <string name="backup_restore_previous_cloud">Предыдущая копия</string>
+    <string name="backup_restore_previous_cloud">Резервная копия</string>
     <string name="backup_operation_complete">Операция с резервной копией завершена</string>
     <string name="backup_unknown_date">Дата неизвестна</string>
     <string name="backup_preview">Создана: %1$s\nЗаписей: %2$d\nФото: %3$d</string>

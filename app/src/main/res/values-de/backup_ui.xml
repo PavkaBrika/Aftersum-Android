@@ -3,13 +3,13 @@
     <string name="backup_confirm_restore">Einträge ersetzen</string>
     <string name="backup_confirm_restore_title">Diese Sicherung wiederherstellen?</string>
     <string name="backup_drive_choose">Sicherung in Google Drive auswählen</string>
-    <string name="backup_drive_versions_hint">Wählen Sie die neueste oder die vorherige Sicherung. Wenn Sie eine neue Sicherung speichern, rückt die bisher neueste an die Stelle der vorherigen. Tippen Sie auf eine Sicherung, um Datum und Inhalt zu sehen.</string>
+    <string name="backup_drive_versions_hint">Wählen Sie die neueste Sicherung oder die Ersatzsicherung. Beim Speichern wird die neue Sicherung zur neuesten und die bisher neueste ersetzt die bisherige Ersatzsicherung. Tippen Sie auf eine Karte, um die Details zur Sicherung zu sehen.</string>
     <string name="backup_drive_latest">Neueste Sicherung</string>
-    <string name="backup_drive_previous">Vorherige Sicherung</string>
+    <string name="backup_drive_previous">Ersatzsicherung</string>
     <string name="backup_before_restore">Einträge vor der letzten Wiederherstellung</string>
     <string name="backup_drive_empty">In diesem Konto gibt es noch keine Sicherungen. Speichern Sie zuerst eine Sicherung in Google Drive.</string>
     <string name="backup_copy_unreadable">Diese Sicherung konnte nicht gelesen werden. Wählen Sie eine andere Sicherung aus.</string>
-    <string name="backup_drive_save_confirm">Konto: %1$s\n\nAktuelle Einträge dieses Telefons in Google Drive sichern? Die neue Sicherung ist dann die neueste. Wenn es bereits eine Sicherung gibt, rückt sie an die Stelle der vorherigen.\n\nDie Einträge auf diesem Telefon bleiben unverändert.</string>
+    <string name="backup_drive_save_confirm">Konto: %1$s\n\nAktuelle Einträge dieses Telefons in Google Drive sichern? Die neue Sicherung ist dann die neueste. Falls es bereits eine neueste Sicherung gibt, wird sie zur Ersatzsicherung und ersetzt die bisherige Ersatzsicherung.\n\nDie Einträge auf diesem Telefon bleiben unverändert.</string>
     <string name="backup_file_saved">Sicherungsdatei gespeichert</string>
     <string name="backup_drive_saved">Sicherung in Google Drive gespeichert</string>
     <string name="backup_records_restored">Einträge wiederhergestellt</string>
