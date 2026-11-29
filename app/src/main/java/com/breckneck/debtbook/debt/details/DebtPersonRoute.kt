@@ -180,12 +180,13 @@ private fun DebtSheets(
         val rest = vm.remaining(debt)
         val currency = vm.humanCurrency.orEmpty()
         val hasRepayments = vm.hasRepayments(debt.id)
+        val original = debt.repaymentOfId?.let(vm::originalDebt)
         val earlyEntry = debt.repaymentOfId == null && vm.originalDebt(debt.id) == null
         val close = { resetSheet(); vm.selectDebtAction(null) }
         val dueEditable = earlyEntry || rest.signum() > 0
         when (if (sheet == DebtSheet.DUE && !dueEditable) DebtSheet.ACTIONS else sheet) {
             DebtSheet.ACTIONS -> DebtActionsSheet(
-                debt, debt.repaymentOfId?.let(vm::originalDebt), currency, rest, hasRepayments, earlyEntry,
+                debt, original, currency, rest, hasRepayments, earlyEntry,
                 onDismiss = close,
                 onRepay = { close(); vm.openRepayment(debt) },
                 onDue = { sheet = DebtSheet.DUE },
@@ -212,7 +213,7 @@ private fun DebtSheets(
             DebtSheet.REMOVE -> {
                 val repayment = debt.repaymentOfId != null
                 if (repayment && debt.cancelled) {
-                    RestoreRepaymentSheet(debt, debt.repaymentOfId?.let(vm::originalDebt), currency, busy, restoreRemaining,
+                    RestoreRepaymentSheet(debt, original, currency, busy, restoreRemaining,
                         onRestore = { vm.restoreRepayment(debt.id) },
                         onDismiss = { if (initialSheet == DebtSheet.REMOVE) close() else sheet = DebtSheet.ACTIONS })
                 } else {
@@ -221,7 +222,8 @@ private fun DebtSheets(
                         title = action,
                         message = if (repayment) listOfNotNull(
                             "${MoneyDisplay.formatExact(debt.sum.abs(), currency)} $currency · ${LedgerDate.display(debt.date)}",
-                            debt.repaymentOfId?.let(vm::originalDebt)?.let { context.originalDebtLabel(it, currency) },
+                            original?.let { context.originalDebtLabel(it, currency) },
+                            original?.info?.trim()?.takeIf(String::isNotEmpty),
                             stringResource(R.string.repayment_cancel_confirm, MoneyDisplay.formatExact(debt.sum.abs(), currency), currency)
                         ).joinToString("\n")
                         else stringResource(when {

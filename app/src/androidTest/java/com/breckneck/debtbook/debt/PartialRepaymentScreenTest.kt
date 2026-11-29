@@ -21,6 +21,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.details.*
+import com.breckneck.deptbook.domain.model.PersonDebtHistory
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import database.AppDataBase
 import entity.Debt
 import entity.Human
@@ -181,6 +183,63 @@ class PartialRepaymentScreenTest {
                 assertEquals(last, dao.getAllDebtsById(humanId).single { it.id == last.id })
             }
             cleanup()
+        }
+    }
+
+    @Test fun cancellationIdentifiesTheLinkedLoanAndOnlyChangesThatLoan() {
+        dao.insertHuman(Human(humanId, "R2 test", BigDecimal.ZERO, "USD"))
+        val textbookNote = "На учебники"
+        val groceriesNote = "На продукты и доставку на всю неделю для семьи, включая резерв на выходные."
+        fun loanWithPayment(note: String?): Debt {
+            val loan = Debt(0, BigDecimal("45.25"), humanId, note, "2026-11-22", recordedAsLoan = true)
+            dao.saveDebt(loan)
+            val loanId = dao.getAllDebtsById(humanId).single { it.repaymentOfId == null && it.info == note }.id
+            val request = "cancel-linked-loan-$loanId"
+            dao.saveDebt(Debt(0, BigDecimal("-5"), humanId, null, "2026-11-29",
+                repaymentOfId = loanId, operationId = request))
+            return dao.getAllDebtsById(humanId).single { it.operationId == request }
+        }
+        val textbookPayment = loanWithPayment(textbookNote)
+        val groceriesPayment = loanWithPayment(groceriesNote)
+        val noNotePayment = loanWithPayment("   ")
+        val before = dao.getAllDebtsById(humanId)
+        val cancelAction = context.getString(R.string.repayment_cancel)
+        val dismiss = context.getString(R.string.cancel)
+        val confirmation = context.getString(R.string.repayment_cancel_confirm, MoneyDisplay.formatExact(BigDecimal("5"), "USD"), "USD")
+        val confirming = hasText(confirmation, substring = true)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            open()
+            compose.record(textbookPayment.id).performClick()
+            compose.onNode(confirming and hasText(textbookNote, substring = true)).assertIsDisplayed()
+            screenshot("cancel-linked-textbooks")
+            compose.onNode(hasText(dismiss) and hasClickAction()).performScrollTo().performClick()
+            compose.waitUntil(6000) { compose.onAllNodes(hasText(cancelAction) and hasClickAction()).fetchSemanticsNodes().isEmpty() }
+            assertEquals(before, dao.getAllDebtsById(humanId))
+
+            compose.record(noNotePayment.id).performClick()
+            val original = before.single { it.id == noNotePayment.repaymentOfId }
+            val blankContext = context.originalDebtLabel(original.toDomain(), "USD")
+            val compactMessage = compose.onNode(confirming and hasText(blankContext, substring = true))
+                .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+            assertEquals(3, compactMessage.lines().size)
+            compose.onNode(hasText(dismiss) and hasClickAction()).performScrollTo().performClick()
+            compose.waitUntil(6000) { compose.onAllNodes(hasText(cancelAction) and hasClickAction()).fetchSemanticsNodes().isEmpty() }
+
+            compose.record(groceriesPayment.id).performClick()
+            compose.onNode(confirming and hasText(groceriesNote, substring = true)).assertIsDisplayed()
+            screenshot("cancel-linked-groceries")
+            compose.onNode(hasText(cancelAction) and hasClickAction()).performScrollTo().performClick()
+            await("the selected repayment was not cancelled") {
+                dao.getAllDebtsById(humanId).single { it.id == groceriesPayment.id }.cancelled
+            }
+            val after = dao.getAllDebtsById(humanId)
+            assertEquals(before.map { if (it.id == groceriesPayment.id) it.copy(cancelled = true) else it }, after)
+            val history = PersonDebtHistory.from(after.map(Debt::toDomain))
+            assertEquals(0, BigDecimal("40.25").compareTo(requireNotNull(history.loan(textbookPayment.repaymentOfId!!)).remaining))
+            assertEquals(0, BigDecimal("45.25").compareTo(requireNotNull(history.loan(groceriesPayment.repaymentOfId!!)).remaining))
+            scenario.recreate()
+            ready()
+            compose.record(groceriesPayment.id).assertTextContains(context.getString(R.string.repayment_cancelled))
         }
     }
 
