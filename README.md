@@ -1,5 +1,7 @@
 # Simple Debt Book 💸
 
+The name approved for the redesign on 27 November 2026 is **Aftersum**. Use **Aftersum — Личные финансы** as the Russian store listing title.
+
 <p align="center">
   <img src="app/src/main/ic_launcher-playstore.png" alt="Aftersum app icon" width="144" />
 </p>

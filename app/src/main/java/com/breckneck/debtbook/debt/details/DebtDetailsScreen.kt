@@ -282,13 +282,19 @@ private fun DebtHistoryTabs(section: DebtSection, hasEarlyEntries: Boolean, enab
 private fun HistoryEntry(row: DebtDomain, currency: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = bubbleColors()
     val early = row.repaymentOfId == null
+    val sign = row.sum.signum()
+    val amountColor = when {
+        early && sign > 0 -> colors.onMint
+        early && sign < 0 -> colors.danger
+        else -> colors.ink
+    }
     BubbleGroup(modifier.padding(start = if (early) 0.dp else 16.dp, top = 2.dp, bottom = 2.dp)) {
         BubbleListRow(Modifier.clickable(enabled = enabled, onClick = onClick).testTag("record-${row.id}").padding(12.dp),
-            leading = { Icon(if (row.sum.signum() < 0) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
+            leading = { Icon(if (sign < 0) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
                 null, Modifier.background(colors.fill, CircleShape).padding(8.dp).size(16.dp)) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(row.sum.signedMoney(currency), fontWeight = FontWeight.SemiBold,
+                    Text(row.sum.signedMoney(currency), color = amountColor, fontWeight = FontWeight.SemiBold,
                         textDecoration = if (row.cancelled) TextDecoration.LineThrough else null)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted)
                 }

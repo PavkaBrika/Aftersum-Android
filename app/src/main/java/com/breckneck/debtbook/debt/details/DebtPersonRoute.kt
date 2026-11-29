@@ -246,7 +246,7 @@ private fun CoroutineScope.shareExcel(context: Context, vm: DebtDetailsViewModel
     val currency = vm.humanCurrency.orEmpty()
     val rows = vm.resultedDebtList.value.orEmpty().map({ withHistoryDescription(context, vm, it) })
     val titles = listOf(context.getString(R.string.date), "${context.getString(R.string.sum)} ($currency)", context.getString(R.string.comment))
-    launch {
+    launch(Dispatchers.Main.immediate) {
         try {
             val uri = withContext(Dispatchers.IO) {
                 context.writeDebtWorkbook(humanName) { output ->
