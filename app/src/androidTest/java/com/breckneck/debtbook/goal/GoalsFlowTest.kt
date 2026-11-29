@@ -306,7 +306,9 @@ class GoalsFlowTest {
 
         launchGoalsFromLauncher()
         for ((name, adjustment, deposit) in cases) {
-            openGoal(name)
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(name))
+            compose.onNode(hasText(name) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+            compose.awaitRoute("GoalDetails")
             awaitGoalContent(R.string.goal_deposit)
             scrollToGoalContent(deposited.toDMYFormat()).assertIsDisplayed()
             scrollToGoalContent(deposit.toBigDecimal().formatGoalMoney("USD", showPlus = true, exact = true)).assertIsDisplayed()

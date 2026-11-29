@@ -45,17 +45,19 @@ class DueDateScreenTest {
     private var oldPin = false
     private var oldAds = false
     private var oldTheme: String? = null
+    private var oldCurrency: String? = null
     @Before fun setup() {
         oldPin = prefs.getBoolean("pin_code_is_enabled", false); oldAds = prefs.getBoolean("ads_disabled", false)
         oldTheme = prefs.getString("app_theme", null)
+        oldCurrency = prefs.getString("default_currency", null)
         val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
         prefs.edit().putBoolean("pin_code_is_enabled", false).putBoolean("ads_disabled", true)
-            .putString("app_theme", if (dark) "DARK" else "LIGHT").commit()
+            .putString("app_theme", if (dark) "DARK" else "LIGHT").putString("default_currency", "EUR").commit()
         clean()
     }
     @After fun cleanup() {
         clean()
-        prefs.edit().putBoolean("pin_code_is_enabled", oldPin).putBoolean("ads_disabled", oldAds).putString("app_theme", oldTheme).commit()
+        prefs.edit().putBoolean("pin_code_is_enabled", oldPin).putBoolean("ads_disabled", oldAds).putString("app_theme", oldTheme).putString("default_currency", oldCurrency).commit()
     }
     private fun clean() { dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id) }
     private fun row() = dao.getAllDebtsById(id).first { it.id == id }
@@ -96,7 +98,7 @@ class DueDateScreenTest {
     }
 
     private fun capture() {
-        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         File(context.getExternalFilesDir(null), "details-due-sheet.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }

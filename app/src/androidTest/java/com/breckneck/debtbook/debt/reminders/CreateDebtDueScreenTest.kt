@@ -107,7 +107,10 @@ class CreateDebtDueScreenTest {
                 compose.onNodeWithTag("dueCancelButton").performClick()
                 compose.onNodeWithTag("createDebtDue").assertTextContains(LedgerDate.display("2099-11-29"))
                 compose.onNodeWithTag("createDebtReminder").assertIsOn()
-                time.performClick()
+                compose.waitUntil(12_000) {
+                    compose.onAllNodesWithTag("debtDueSheet").fetchSemanticsNodes(false).isEmpty()
+                }
+                compose.clickDebtFormAction("createDebtReminderTime")
                 compose.awaitTag("timeInput").assertExists()
                 compose.onNodeWithTag("timeConfirm").performClick()
                 scenario.recreate()

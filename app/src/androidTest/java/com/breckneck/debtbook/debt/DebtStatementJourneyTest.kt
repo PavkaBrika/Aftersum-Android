@@ -70,7 +70,7 @@ class DebtStatementJourneyTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.openDebts()
                 compose.awaitTag("peopleList").performScrollToNode(hasText(name))
-                compose.onNodeWithText(name).performClick()
+                compose.onNode(hasText(name) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
                 tapTab("settledDebtsTab")
                 compose.awaitTag("shareHumanButton").performClick()
                 compose.awaitTag("shareDebtExcel").performClick()
