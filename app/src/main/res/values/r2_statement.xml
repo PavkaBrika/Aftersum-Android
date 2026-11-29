@@ -17,7 +17,7 @@
     <string name="statement_positive_entries">Transactions (loans from me and entries with amounts ≥ 0):</string>
     <string name="statement_negative_entries">Transactions (loans from you and entries with amounts ≤ 0):</string>
     <string name="statement_include_settled">Include settled debts</string>
-    <string name="statement_include_early_entries">Include legacy entries</string>
+    <string name="statement_include_early_entries">Include early entries</string>
     <string name="statement_empty">No matching transactions</string>
     <string name="statement_payment">Repayment — %1$s</string>
 </resources>

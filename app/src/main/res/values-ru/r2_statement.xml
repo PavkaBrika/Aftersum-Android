@@ -17,7 +17,7 @@
     <string name="statement_positive_entries">Операции (деньги, которые я одолжил, и записи с суммой ≥ 0):</string>
     <string name="statement_negative_entries">Операции (деньги, которые я занял, и записи с суммой ≤ 0):</string>
     <string name="statement_include_settled">Включить погашенные долги</string>
-    <string name="statement_include_early_entries">Включить прежние записи</string>
+    <string name="statement_include_early_entries">Включить ранние записи</string>
     <string name="statement_empty">Нет операций</string>
     <string name="statement_payment">Возврат — %1$s</string>
 </resources>
