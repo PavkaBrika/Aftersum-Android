@@ -94,7 +94,7 @@
     <string name="support">Support</string>
     <string name="something_went_wrong">Something went wrong</string>
     <string name="privacy_policy">Privacy policy</string>
-    <string name="privacy_policy_url" translatable="false">https://pavkabrika.github.io/SimpleDebt-DebtBook-Android/privacy_policy.html</string>
+    <string name="privacy_policy_url" translatable="false">https://pavkabrika.github.io/Aftersum-Android/privacy_policy.html</string>
     <string name="select_currency">Select currency</string>
     <string name="a11y_currency_picker">Currency: %1$s. Tap to change.</string>
     <string name="person_delete_action">Delete person’s profile</string>
