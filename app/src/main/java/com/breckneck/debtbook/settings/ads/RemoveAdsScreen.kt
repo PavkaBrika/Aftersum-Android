@@ -51,7 +51,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.openSettingsIntent
 import java.text.NumberFormat
 
-private const val OFFER_URL = "https://pavkabrika.github.io/SimpleDebt-DebtBook-Android/offer.html"
+private const val OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/offer.html"
 
 @Composable
 internal fun RemoveAdsScreen(viewModel: RemoveAdsViewModel, insets: PaddingValues, onBack: () -> Unit) {
