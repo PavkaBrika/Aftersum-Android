@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.debt.details
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,6 +67,12 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
     var pickingDay by rememberSaveable { mutableStateOf(false) }
     val amountError = if (error == JournalSaveError.AMOUNT) stringResource(R.string.repayment_invalid) else null
     val title = stringResource(if (draft.id == 0) R.string.journal_new_entry else R.string.journal_edit_entry)
+    val amountFill by animateColorAsState(
+        if (draft.positive) colors.mint else colors.dangerContainer, tween(200), label = "Journal amount background",
+    )
+    val amountInk by animateColorAsState(
+        if (draft.positive) colors.onMint else colors.danger, tween(200), label = "Journal amount color",
+    )
     DebtBookBottomSheet(
         onDismiss = vm::closeJournalDraft,
         modifier = Modifier.testTag("journalEntrySheet"),
@@ -87,20 +95,22 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                     !busy, { positive -> vm.updateJournalDraft { it.copy(positive = positive) } },
                     tabModifier = { positive -> Modifier.testTag(if (positive) "journalPlus" else "journalMinus") },
                 ) { positive, active ->
-                    Text(stringResource(if (positive) R.string.journal_plus else R.string.journal_minus),
-                        Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-                        color = when {
+                    val ink by animateColorAsState(
+                        when {
                             !active -> colors.ink
                             positive -> colors.onAction
                             else -> colors.danger
-                        })
+                        },
+                        tween(200), label = "Journal tab color",
+                    )
+                    Text(stringResource(if (positive) R.string.journal_plus else R.string.journal_minus),
+                        Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, color = ink)
                 }
                 BubbleAmountField(
                     amount, vm.humanCurrency.orEmpty(), { text -> vm.updateJournalDraft { it.copy(amount = text) } },
                     Modifier.testTag("journalAmount"), acceptEdits = !busy, errorMessage = amountError,
-                    containerColor = if (draft.positive) colors.mint else colors.dangerContainer,
-                    contentColor = if (draft.positive) colors.onMint else colors.danger,
+                    containerColor = amountFill, contentColor = amountInk,
                     allowSign = false,
                 )
                 if (amountError != null) Text(amountError, color = colors.danger, style = MaterialTheme.typography.bodySmall)
