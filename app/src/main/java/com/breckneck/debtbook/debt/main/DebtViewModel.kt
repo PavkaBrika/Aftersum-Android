@@ -64,8 +64,7 @@ class DebtViewModel @Inject constructor(
         private set
     private val _balance = MutableLiveData<DebtListBalance>()
     internal val balance: LiveData<DebtListBalance> get() = _balance
-    private val _summaryAmounts = MutableLiveData<Map<Int, BigDecimal>>()
-    internal val summaryAmounts: LiveData<Map<Int, BigDecimal>> get() = _summaryAmounts
+    private var summaryAmounts = emptyMap<Int, BigDecimal>()
     private val _cardAmounts = MutableLiveData<Map<Int, BigDecimal>>()
     internal val cardAmounts: LiveData<Map<Int, BigDecimal>> get() = _cardAmounts
     private var people: List<HumanDomain>? = null
@@ -168,7 +167,7 @@ class DebtViewModel @Inject constructor(
                 val debtAmounts = persons.associate { person ->
                     person.id to person.sumDebt - loans.getValue(person.id).openingRoundoff(person.openingAdjustment, person.currency)
                 }
-                _summaryAmounts.value = debtAmounts
+                summaryAmounts = debtAmounts
                 _cardAmounts.value = debtAmounts.mapValues { (id, amount) -> amount + (journalTotals[id] ?: BigDecimal.ZERO) }
                 currenciesWithDebts = recordedCurrencies
                 hasEarlyEntries = loans.values.any { it.earlyEntries.isNotEmpty() }
@@ -205,7 +204,7 @@ class DebtViewModel @Inject constructor(
 
     private fun publishBalance() {
         val inCurrency = people?.filter { it.currency == selectedCurrency }?.map {
-            _summaryAmounts.value?.get(it.id) ?: it.sumDebt
+            summaryAmounts[it.id] ?: it.sumDebt
         } ?: return
         _balance.value = DebtListBalance(
             currency = selectedCurrency,
