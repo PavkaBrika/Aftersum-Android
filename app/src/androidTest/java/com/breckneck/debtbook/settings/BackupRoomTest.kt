@@ -10,6 +10,7 @@ import com.breckneck.debtbook.settings.synchronization.BackupTransfer
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.model.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.google.gson.JsonParser
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -85,6 +86,17 @@ class BackupRoomTest {
             assertEquals(journal, repo.getAllAppData())
             assertEquals(baseline, codec.decode(previous).data)
             transfer.restore { previous }
+            assertEquals(baseline, repo.getAllAppData())
+            assertEquals(journal, codec.decode(previous).data)
+
+            val old = JsonParser.parseString(codec.encode(baseline)).asJsonObject
+            old.addProperty("formatVersion", 6)
+            old.getAsJsonObject("data").apply {
+                remove("journalEntryList")
+                getAsJsonArray("humanList")[0].asJsonObject.remove("cardMode")
+            }
+            transfer.restore { content }
+            transfer.restore { old.toString() }
             assertEquals(baseline, repo.getAllAppData())
             assertEquals(journal, codec.decode(previous).data)
         } finally {
