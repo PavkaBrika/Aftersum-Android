@@ -25,7 +25,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.app.wasUpdated
-import kotlinx.coroutines.flow.first
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
@@ -105,10 +104,11 @@ class MainActivity : AppCompatActivity() {
             AppCompatDelegate.setDefaultNightMode(AppTheme.fromPreference(theme).nightMode)
         }
 
-        if (!BuildConfig.DEBUG || BuildConfig.DEMO_ADS) {
-            lifecycleScope.launch {
-                (application as App).adsReady.first { it }
-                if (vm.adsDisabled.value != true) {
+        lifecycleScope.launch {
+            (application as App).adsReady.collect { ready ->
+                if (!ready) {
+                    stopLoadingInterstitials()
+                } else if (BuildConfig.DEBUG || vm.adsDisabled.value != true) {
                     interstitialAdLoader = InterstitialAdLoader(applicationContext)
                     loadInterstitialAd()
                 }
@@ -246,16 +246,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun maybeShowInterstitial() {
-        if (vm.adsDisabled.value == true || interstitialAd == null ||
+        if (!(application as App).adsReady.value ||
+            (!BuildConfig.DEBUG && vm.adsDisabled.value == true) || interstitialAd == null ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             !canAccessApp() || vm.appRating != null) return
         if (adPolicy.tryStart(SystemClock.elapsedRealtime())) showInterstitialAd()
     }
 
     private fun loadInterstitialAd() {
-        val request = AdRequest.Builder(if (BuildConfig.DEMO_ADS) "demo-interstitial-yandex" else "R-M-1753297-2").build()
-        interstitialAdLoader?.loadAd(request, object : InterstitialAdLoadListener {
+        val loader = interstitialAdLoader ?: return
+        val request = AdRequest.Builder(if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2").build()
+        loader.loadAd(request, object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
+                if (loader !== interstitialAdLoader) return
                 Log.i(interstitialTAG, "Interstitial ad load success")
                 this@MainActivity.interstitialAd = interstitialAd
             }
@@ -302,9 +305,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         authGate.cancelSystemPicker()
-        interstitialAdLoader?.cancelLoading()
-        interstitialAdLoader = null
-        destroyInterstitialAd()
+        stopLoadingInterstitials()
         adPolicy.finish()
         super.onDestroy()
     }
@@ -334,6 +335,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun stopLoadingInterstitials() {
+        val loader = interstitialAdLoader
+        interstitialAdLoader = null
+        loader?.cancelLoading()
+        destroyInterstitialAd()
+    }
+
     private fun destroyInterstitialAd() {
         interstitialAd?.setAdEventListener(null)
         interstitialAd = null
@@ -347,7 +355,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun onFilterButtonLongClick() {
-        if (BuildConfig.DEBUG && !BuildConfig.DEMO_ADS) return
+        if (BuildConfig.DEBUG) return
         vm.toggleAdsDisabled()
         Toast.makeText(this, if (vm.adsDisabled.value == true) "✓" else "✗", Toast.LENGTH_SHORT).show()
     }

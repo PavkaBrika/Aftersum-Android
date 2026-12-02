@@ -1,0 +1,34 @@
+package com.breckneck.debtbook.core.navigation
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import com.breckneck.debtbook.settings.dev.DevMenuRow
+import com.breckneck.debtbook.settings.dev.DevMenuScreen
+import com.breckneck.debtbook.settings.dev.DevMenuViewModel
+import kotlinx.serialization.Serializable
+
+@Serializable
+private data object DevMenu
+
+internal fun Destination.devMenuRow(): @Composable () -> Unit = {
+    DevMenuRow { open(DevMenu) }
+}
+
+internal fun NavGraphBuilder.devMenuDestination(
+    nav: NavHostController,
+    insets: @Composable () -> PaddingValues,
+) {
+    destination<DevMenu>(nav) {
+        val vm = hiltViewModel<DevMenuViewModel>(entry)
+        DevMenuScreen(vm, insets(), ::back) {
+            if (isCurrent) {
+                vm.replayUpgradeGuidance()
+                nav.popBackStack()
+                nav.selectTab(MainTab.DEBTS)
+            }
+        }
+    }
+}

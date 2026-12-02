@@ -31,7 +31,7 @@ internal fun MainBannerSlot(activity: MainActivity, main: MainViewModel, onSize:
     val ready by (activity.application as App).adsReady.collectAsStateWithLifecycle()
     val disabled by main.adsDisabled.observeAsState(false)
     BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { onSize(it.height) }) {
-        if (ready && !disabled && maxWidth >= 1.dp) {
+        if (ready && (BuildConfig.DEBUG || !disabled) && maxWidth >= 1.dp) {
             key(maxWidth) {
                 var loaded by remember { mutableStateOf(false) }
                 val state = rememberBannerAdState(
@@ -49,7 +49,7 @@ internal fun MainBannerSlot(activity: MainActivity, main: MainViewModel, onSize:
                     ),
                 )
                 LaunchedEffect(state) {
-                    val id = if (BuildConfig.DEMO_ADS) "demo-banner-yandex" else "R-M-1753297-1"
+                    val id = if (BuildConfig.DEBUG) "demo-banner-yandex" else "R-M-1753297-1"
                     state.loadAd(AdRequest.Builder(id).build())
                 }
                 Banner(state, Modifier.layout { measurable, constraints ->

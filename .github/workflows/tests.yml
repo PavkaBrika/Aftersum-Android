@@ -16,7 +16,7 @@ concurrency:
 jobs:
   test:
     name: Build debug and run unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -30,8 +30,10 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Check Android SDK packages
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
 
       - name: Build and test
         run: bash ./gradlew :app:assembleDebug :domain:test :data:test :app:testDebugUnitTest :app:lintDebug --continue --no-daemon
