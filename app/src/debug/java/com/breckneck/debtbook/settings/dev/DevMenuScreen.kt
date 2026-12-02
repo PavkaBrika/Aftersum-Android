@@ -28,9 +28,8 @@ import com.breckneck.debtbook.settings.SettingsRow
 
 @Composable
 internal fun DevMenuRow(onClick: () -> Unit) {
-    BubbleGroup {
-        SettingsRow(stringResource(R.string.dev_menu), onClick = onClick)
-    }
+    HorizontalDivider(color = bubbleColors().border)
+    SettingsRow(stringResource(R.string.dev_menu), onClick = onClick)
 }
 
 @Composable

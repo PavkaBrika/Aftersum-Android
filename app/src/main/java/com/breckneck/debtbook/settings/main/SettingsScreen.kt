@@ -49,6 +49,7 @@ internal fun SettingsScreen(
                 SettingsRow(stringResource(R.string.default_currency), value = currencyLabel(defaultCurrency), onClick = onDefaultCurrency)
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.app_theme), value = stringResource(AppTheme.fromPreference(theme).label), onClick = onAppearance)
+                devMenuRow?.invoke()
             }
             BubbleSectionTitle(stringResource(R.string.settings_data_security))
             BubbleGroup {
@@ -70,7 +71,6 @@ internal fun SettingsScreen(
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.app_version), value = BuildConfig.VERSION_NAME)
             }
-            devMenuRow?.invoke()
         }
     }
 }
