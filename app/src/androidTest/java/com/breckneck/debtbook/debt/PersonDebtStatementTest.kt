@@ -33,8 +33,8 @@ class PersonDebtStatementTest {
         for (lang in listOf("ru", "en")) {
             val neutral = statement(oldRows, lang, includeEarlyEntries = true)
             val known = statement(oldRows.map { it.copy(recordedAsLoan = true) }, lang)
-            val lend = if (lang == "ru") "Мой заём — " else "I lent you "
-            val borrow = if (lang == "ru") "Ваш заём — " else "You lent me "
+            val lend = if (lang == "ru") "Я одолжил вам " else "I lent you "
+            val borrow = if (lang == "ru") "Вы одолжили мне " else "You lent me "
             val balance = if (lang == "ru") "Баланс — 0 RUB" else "Balance — 0 RUB"
             assertTrue(known.contains(balance) && neutral.contains(balance))
             assertTrue(known.contains(lend + "1 000 RUB") && known.contains(borrow + "1 000 RUB"))
@@ -64,7 +64,7 @@ class PersonDebtStatementTest {
             Ваш долг — 10 000 RUB
 
             Операции:
-            ${LedgerDate.display(loan.date, Locale.forLanguageTag("ru"))} · Мой заём — 16 000 RUB
+            ${LedgerDate.display(loan.date, Locale.forLanguageTag("ru"))} · Я одолжил вам 16 000 RUB
             ${LedgerDate.display(first.date, Locale.forLanguageTag("ru"))} · Возврат — 3 600 RUB
             ${LedgerDate.display(second.date, Locale.forLanguageTag("ru"))} · Возврат — 2 400 RUB
             Возвращено — 6 000 RUB
@@ -78,7 +78,7 @@ class PersonDebtStatementTest {
         val rows = listOf(loan, payment, payment.copy(id = 3, cancelled = true))
         // Includes a +1 opening adjustment.
         val text = statement(rows, "en", "-6.505")
-        listOf("I owe you 6.505 RUB", "You lent me 10.005 RUB", "Repayment — 2.50 RUB", "Cancelled repayment — 2.50 RUB",
+        listOf("I owe you 6.505 RUB", "You lent me 10.005 RUB", "Repayment — 2.50 RUB", "Canceled repayment — 2.50 RUB",
             "Repaid — 2.50 RUB", "Remaining — 7.505 RUB").forEach { assertTrue(text, text.contains(it)) }
     }
 }
