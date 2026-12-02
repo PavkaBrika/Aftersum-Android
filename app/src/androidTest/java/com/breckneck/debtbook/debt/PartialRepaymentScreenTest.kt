@@ -191,6 +191,7 @@ class PartialRepaymentScreenTest {
     }
 
     @Test fun cancellationIdentifiesTheLinkedLoanAndOnlyChangesThatLoan() {
+        prefs.edit().putString("default_currency", "USD").commit()
         dao.insertHuman(Human(humanId, "R2 test", BigDecimal.ZERO, "USD"))
         val textbookNote = "На учебники"
         val groceriesNote = "На продукты и доставку на всю неделю для семьи, включая резерв на выходные."
