@@ -772,7 +772,10 @@ class BubbleDebtJourneyTest {
             useUnmergedTree = true,
         )
         val originalIndicator = indicator("debts").fetchSemanticsNode()
-        val original = originalIndicator.boundsInWindow
+        val original = originalIndicator.boundsInWindow.center.x
+        val debtTabCenter = compose.awaitTag("bottomTab-debts").fetchSemanticsNode().boundsInWindow.center.x
+        val financeTabCenter = compose.awaitTag("bottomTab-finances").fetchSemanticsNode().boundsInWindow.center.x
+        assertEquals(debtTabCenter, original, 2f)
         val debt = compose.awaitTag("addHumanButton").fetchSemanticsNode().boundsInWindow
         fun title(label: Int): SemanticsNodeInteraction {
             val title = hasTestTag("bubbleRootTitle") and hasText(context.getString(label))
@@ -788,11 +791,12 @@ class BubbleDebtJourneyTest {
             compose.awaitTag("bubbleBottomBar-finances")
             val movingIndicator = indicator("finances").fetchSemanticsNode()
             assertEquals("The same indicator should move between tabs", originalIndicator.id, movingIndicator.id)
-            val halfway = movingIndicator.boundsInWindow
+            val halfway = movingIndicator.boundsInWindow.center.x
             compose.mainClock.advanceTimeBy(320)
-            val end = indicator("finances").fetchSemanticsNode().boundsInWindow
-            assertTrue("Indicator position ${original.left} → ${halfway.left} → ${end.left}",
-                original.left < halfway.left && halfway.left < end.left)
+            val end = indicator("finances").fetchSemanticsNode().boundsInWindow.center.x
+            assertEquals(financeTabCenter, end, 2f)
+            assertTrue("Indicator position $original → $halfway → $end",
+                minOf(original, end) < halfway && halfway < maxOf(original, end))
         } finally {
             compose.mainClock.autoAdvance = true
         }
@@ -881,21 +885,28 @@ class BubbleDebtJourneyTest {
         pressBack()
         pressBack()
         compose.awaitTag("addHumanButton")
-        for ((tab, action, destination) in listOf(
-            Triple(R.string.finances, R.string.finance_add_income, "FinanceForm"),
-            Triple(R.string.goals, R.string.goal_new, "GoalForm"),
-            Triple(R.string.settings, R.string.synchronization, "Backup"))) {
-            compose.onNode(hasText(context.getString(tab)) and hasClickAction()).performClick()
-            val matcher = hasText(context.getString(action)) and hasClickAction()
-            compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
-            val actionNode = compose.onNode(matcher)
-            if (tab == R.string.settings) actionNode.performScrollTo()
-            actionNode.performClick()
-            compose.awaitRoute(destination)
-            returnFromForm()
-            compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
-        }
-        compose.onNode(hasText(context.getString(R.string.debts)) and hasClickAction()).performClick()
+        compose.awaitTag("bottomTab-finances").performClick()
+        compose.awaitRoute("Finances")
+        compose.awaitTag("addFinanceButton").performClick()
+        compose.awaitRoute("FinanceForm")
+        returnFromForm()
+        compose.awaitRoute("Finances")
+
+        compose.awaitTag("bottomTab-goals").performClick()
+        compose.awaitRoute("Goals")
+        compose.awaitTag("addGoalButton").performClick()
+        compose.awaitRoute("GoalForm")
+        returnFromForm()
+        compose.awaitRoute("Goals")
+
+        compose.awaitTag("bottomTab-settings").performClick()
+        compose.awaitRoute("Settings")
+        compose.onNode(hasText(context.getString(R.string.synchronization)) and hasClickAction())
+            .performScrollTo().performClick()
+        compose.awaitRoute("Backup")
+        returnFromForm()
+        compose.awaitRoute("Settings")
+        compose.openDebts()
         compose.awaitTag("addHumanButton").assertIsDisplayed()
     }
 

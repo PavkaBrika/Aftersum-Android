@@ -10,7 +10,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.debt.main.DebtViewModel
 import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.HumanDomain
 import database.AppDataBase
@@ -65,8 +64,7 @@ class DebtRefreshScreenTest {
                     compose.awaitTag("bottomTab-settings").performClick()
                     compose.awaitRoute("Settings")
                     repo.replaceAllAppData(data)
-                    androidx.test.espresso.Espresso.pressBack()
-                    compose.awaitRoute("Debts")
+                    compose.openDebts()
                 }
                 visitSettingsAndReplace(empty.copy(humanList = listOf(HumanDomain(990001, "Replaced data", BigDecimal.TEN, "EUR"))))
                 await { compose.onNodeWithText("Replaced data").isDisplayed() }
