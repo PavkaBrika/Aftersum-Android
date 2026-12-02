@@ -185,6 +185,11 @@ class CardJournalJourneyTest {
                 compose.onNodeWithContentDescription(scenario.screenString(R.string.debt_manage)).performClick()
                 compose.onNodeWithText(scenario.screenString(label)).performClick()
             }
+            switchMode(R.string.settled_debts)
+            compose.awaitTag("settledDebtsTab").assertIsSelected()
+            assertEquals("JOURNAL", dao.getHuman(store)?.cardMode)
+            switchMode(R.string.card_switch_to_journal)
+            compose.awaitTag("cardJournal")
             switchMode(R.string.card_switch_to_debts)
             compose.awaitTag("addDebtButton").assertIsDisplayed()
             compose.awaitTag("personHistory").performScrollToIndex(0)

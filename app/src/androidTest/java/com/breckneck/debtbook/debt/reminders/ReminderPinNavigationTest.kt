@@ -52,7 +52,7 @@ class ReminderPinNavigationTest {
         val notifications = context.getSystemService(NotificationManager::class.java)
         try {
             dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id)
-            dao.insertHuman(Human(id, "Protected owner", BigDecimal.ZERO, currency))
+            dao.insertHuman(Human(id, "Protected owner", BigDecimal.ZERO, currency, cardMode = "JOURNAL"))
             dao.saveDebt(Debt(id, BigDecimal("10.5"), id, "Requested original", "2026-11-16", recordedAsLoan = true))
             dao.saveDebt(Debt(id + 1, BigDecimal("50"), id, "Other original", "2026-11-16", recordedAsLoan = true))
             dao.updateDebt(dao.getAllDebtsById(id).first { it.id == id }.copy(
@@ -104,6 +104,8 @@ class ReminderPinNavigationTest {
                         .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
                 }
                 compose.onNodeWithTag("debtActionsCancel").assertExists()
+                compose.onNodeWithTag("cardJournal").assertDoesNotExist()
+                assertEquals("JOURNAL", dao.getHuman(id)?.cardMode)
                 compose.onNodeWithText(amount, substring = true).assertExists()
                 if (gestureNavigation) systemBack()
                 else compose.onNodeWithTag("debtActionsCancel").performClick()
