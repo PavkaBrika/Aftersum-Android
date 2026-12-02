@@ -47,19 +47,23 @@ class PartialRepaymentScreenTest {
     private var oldPin = false
     private var oldAds = false
     private var oldTheme: String? = null
+    private var oldCurrency: String? = null
 
     @Before fun setup() {
         oldPin = prefs.getBoolean("pin_code_is_enabled", false)
         oldAds = prefs.getBoolean("ads_disabled", false)
         oldTheme = prefs.getString("app_theme", null)
+        oldCurrency = prefs.getString("default_currency", null)
         val dark = InstrumentationRegistry.getArguments().getString("r2Theme") == "dark"
         prefs.edit().putBoolean("pin_code_is_enabled", false).putBoolean("ads_disabled", true)
+            .putString("default_currency", "EUR")
             .putString("app_theme", context.getString(if (dark) R.string.dark_theme else R.string.light_theme)).commit()
         cleanup()
     }
     @After fun teardown() {
         cleanup()
-        prefs.edit().putBoolean("pin_code_is_enabled", oldPin).putBoolean("ads_disabled", oldAds).putString("app_theme", oldTheme).commit()
+        prefs.edit().putBoolean("pin_code_is_enabled", oldPin).putBoolean("ads_disabled", oldAds)
+            .putString("app_theme", oldTheme).putString("default_currency", oldCurrency).commit()
     }
     private fun cleanup() {
         db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS r2_fail_balance")
