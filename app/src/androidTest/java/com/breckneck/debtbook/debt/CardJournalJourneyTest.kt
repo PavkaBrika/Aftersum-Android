@@ -2,6 +2,8 @@ package com.breckneck.debtbook.debt
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
@@ -238,6 +240,33 @@ class CardJournalJourneyTest {
             assertEquals("DEBTS", dao.getHuman(other)?.cardMode)
         }
     }
+    @Test fun draftSurvivesRotationAndSavedModeSurvivesActivityRelaunch() {
+        dao.updateCardMode(store, "JOURNAL")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            openPerson(store)
+            compose.awaitTag("addJournalEntry").performClick()
+            compose.awaitTag("journalAmount").performTextInput("12,5")
+            closeSoftKeyboard()
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            compose.waitUntil(10_000) {
+                var landscape = false
+                scenario.onActivity { landscape = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
+                landscape
+            }
+            compose.awaitTag("journalAmount").assertTextContains("12,5")
+            compose.awaitTag("journalPlus").assertIsSelected()
+            compose.awaitTag("journalSave").assertIsDisplayed().performClick()
+            compose.waitUntil(8_000) { dao.getJournalEntries(store).size == 1 }
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.openDebts()
+            openPerson(store)
+            compose.awaitTag("cardJournal").assertIsDisplayed()
+            assertEquals("12.5".toBigDecimal(), dao.getJournalEntries(store).single().amount)
+        }
+    }
+
     @Test fun matchingIdsOpenTheRightEditorsAndKeepUnknownEarlyData() {
         val old = dao.getAllDebtsById(store).single { it.id == early }
             .copy(sum = "12.3456".toBigDecimal(), date = "unknown")
