@@ -117,14 +117,22 @@ class BackupCodecTest {
         assertEquals(data, decoded.data)
         assertEquals(7, decoded.recordCount)
 
-        val root = JsonParser.parseString(encoded()).asJsonObject
-        val payload = root.getAsJsonObject("data")
-        payload.remove("journalEntryList")
-        payload.getAsJsonArray("humanList")[0].asJsonObject.remove("cardMode")
-        root.addProperty("formatVersion", 6)
-        val old = codec.decode(root.toString()).data
-        assertEquals(CardMode.DEBTS, old.humanList.single().cardMode)
-        assertTrue(old.journalEntryList.isEmpty())
+        for (version in 2..6) {
+            val root = JsonParser.parseString(encoded()).asJsonObject
+            val payload = root.getAsJsonObject("data")
+            payload.remove("journalEntryList")
+            payload.getAsJsonArray("humanList")[0].asJsonObject.remove("cardMode")
+            val debt = payload.getAsJsonArray("debtList")[0].asJsonObject
+            if (version < 5) debt.remove("recordedAsLoan")
+            if (version < 4) debt.remove("reminderDelivered")
+            if (version < 3) debt.remove("cancelled")
+            if (version < 6) payload.getAsJsonArray("goalDepositList")[0].asJsonObject.remove("isInitial")
+            root.addProperty("formatVersion", version)
+            val old = codec.decode(root.toString()).data
+            assertEquals(CardMode.DEBTS, old.humanList.single().cardMode)
+            assertTrue(old.journalEntryList.isEmpty())
+            assertEquals(original.humanList.single().sumDebt, old.humanList.single().sumDebt)
+        }
 
         for ((name, value) in listOf("day" to "2026-02-30", "amount" to "0",
             "amount" to "0.001", "requestId" to "invalid")) {
