@@ -79,11 +79,13 @@ function parseAmount(raw) {
 const dateText = day => new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z')).replace(/\.$/,'');
 function freshData() {
   const specs=[['Анна Соколова',1600000,'Поездка в Казань','2026-11-05','2026-11-21'],['Михаил Орлов',-420000,'Билеты','2026-11-07','2026-11-18'],['Елена Ким',750000,'За жильё','2026-11-10',''],['Илья Волков',260000,'Ужин','2026-11-15',''],['Дарья Ли',8000,'Книги','2026-11-12','']];
-  return specs.map(([name,principal,note,date,due],i)=>({id:i+1,name,cur:i===4?'USD':'RUB',art:i,loans:[{id:i+1,principal,note,date,due,reminder:'',returns:i===0?[{id:6,amount:360000,date:'2026-11-14',cancelled:false}]:[]}]}));
+  const people=specs.map(([name,principal,note,date,due],i)=>({id:i+1,name,cur:i===4?'USD':'RUB',art:i,loans:[{id:i+1,principal,note,date,due,reminder:'',returns:i===0?[{id:6,amount:360000,date:'2026-11-14',cancelled:false}]:[]}]}));
+  return [...people,sampleShop()];
 }
 let people=freshData(), serial=10, currentPanel=0, before=false, dark=false;
 const remaining = l => Math.abs(l.principal)-l.returns.reduce((sum,r)=>sum+(r.cancelled?0:r.amount),0);
-const balance = p => p.loans.reduce((sum,l)=>sum+Math.sign(l.principal)*remaining(l),0);
+const debtBalance = p => p.loans.reduce((sum,l)=>sum+Math.sign(l.principal)*remaining(l),0);
+const balance = p => debtBalance(p) + (p.entries||[]).reduce((sum,entry)=>sum+entry.cents,0);
 function dueLabel(l) {
   if(remaining(l)===0) return 'Погашено';
   if(!l.due) return 'Без срока';
@@ -100,6 +102,10 @@ function frame(route) {
 ledger=freshLedger(); savings=freshGoals();
 loadDemo();
 let frames=startScreens.map(frame);
+if(journalDemo && people.some(p=>p.id===shopId)) {
+  Object.assign(frames[0],{route:'person',personId:shopId,cur:'RUB',personSection:'early'});
+  document.body.classList.add('journal-demo');
+}
 function nav(route) {
   const selectedColumn = tabs.findIndex(([key]) => key === route) + 1;
   const buttons = tabs.map(([key, label, symbol], index) =>
@@ -119,16 +125,16 @@ function backbar(title, {action='', avatar='', pillTitle=false}={}) {
 }
 function titleRow(title,hint='') { return '<div class="section-title"><h3>'+title+'</h3><small>'+escapeHtml(hint)+'</small></div>'; }
 function peopleList(f) {
-  const pool=people.filter(p=>p.cur===f.cur && (f.filter==='all'||(f.filter==='positive'?balance(p)>0:balance(p)<0)) && p.name.toLocaleLowerCase('ru').includes(f.query.trim().toLocaleLowerCase('ru')));
+  const pool=people.filter(p=>p.cur===f.cur && (f.filter==='all'||(f.filter==='positive'?debtBalance(p)>0:debtBalance(p)<0)) && p.name.toLocaleLowerCase('ru').includes(f.query.trim().toLocaleLowerCase('ru')));
   sortPeople(pool,f.peopleOrder);
   return pool.length?pool.map(p=>{
     const next=p.loans.filter(l=>remaining(l)>0&&l.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
-    const sub=next?dueLabel(next):p.loans.every(l=>remaining(l)===0)?'Расчёт завершён':'Без срока';
-    return '<button class="person-row" data-act="person" data-value="'+p.id+'">'+personAvatar(p)+'<span class="person-text"><strong>'+escapeHtml(p.name)+'</strong><small class="'+(next?.due<TODAY?'late':'')+'">'+sub+'</small></span><span class="money '+(balance(p)<0?'neg':'pos')+'">'+motionAmount('person-'+p.id,balance(p),p.cur,true)+'</span></button>';
+    const sub=p.journal?'Журнал':next?dueLabel(next):p.loans.every(l=>remaining(l)===0)?'Расчёт завершён':'Без срока';
+    return '<button class="person-row" data-act="person" data-value="'+p.id+'">'+personAvatar(p)+'<span class="person-text"><strong>'+escapeHtml(p.name)+'</strong><small class="'+(!p.journal&&next?.due<TODAY?'late':'')+'">'+sub+'</small></span><span class="money '+(balance(p)<0?'neg':'pos')+'">'+motionAmount('person-'+p.id,balance(p),p.cur,true)+'</span></button>';
   }).join(''):'<p class="empty">'+(f.query?'Никого не нашли. Попробуйте другое имя.':'Здесь пока нет записей для этого фильтра.')+'</p>';
 }
 function home(f) {
-  const balances=people.filter(p=>p.cur===f.cur).map(balance);
+  const balances=people.filter(p=>p.cur===f.cur).map(debtBalance);
   const plus=balances.reduce((s,v)=>s+Math.max(0,v),0),minus=balances.reduce((s,v)=>s+Math.max(0,-v),0);
   const searchLabel=f.query?'Очистить поиск':'Закрыть поиск';
   const topBar=`<div class="apphead debt-home-header">${f.search
@@ -206,15 +212,23 @@ function debtChips(choices,active,action,label) {
 }
 function person(f) {
   const p=people.find(p=>p.id===f.personId),sum=balance(p);
+  const topBar=backbar(p.name,{action:'<div class="person-header-actions">'+
+    iconButton('person-share','Поделиться','share')+personMenu(p)+'</div>',avatar:personAvatar(p)});
+  if(p.journal)return journalCard(p,topBar);
+  const choices=[['open','Открытые долги'],['settled','Погашенные долги']];
+  const hasEarly=p.entries?.some(e=>e.early);
+  if(hasEarly)choices.push(['early','Ранние записи']);
+  const early=f.personSection==='early'&&hasEarly;
+  const sort=iconButton('history-sort','Порядок истории','settings');
   const balanceClass=sum<0?' balance-debit':sum===0?' balance-neutral':'';
-  return layout('<section class="balance'+balanceClass+'"><div class="eyebrow">'+(sum===0?'Баланс с человеком':sum>0?'Мне должны':'Я должен')+' · '+p.cur+'</div><div class="big-money">'+motionAmount('balance',Math.abs(sum),p.cur)+'</div></section>'+
-    '<div class="debt-history-controls"><div class="segment" role="tablist" aria-label="Статус долга">'+[['open','Открытые долги'],['settled','Погашенные долги']].map(([id,label])=>
+  const balanceLabel=p.entries?.length?'Баланс карточки':sum===0?'Баланс с человеком':sum>0?'Мне должны':'Я должен';
+  return layout('<section class="balance'+balanceClass+'"><div class="eyebrow">'+balanceLabel+' · '+p.cur+'</div><div class="big-money">'+motionAmount('balance',p.entries?.length?sum:Math.abs(sum),p.cur)+'</div></section>'+
+    '<div class="debt-history-controls"><div class="segment'+(hasEarly?' history-three':'')+'" role="tablist" aria-label="Раздел истории">'+choices.map(([id,label])=>
       '<button role="tab" class="'+(f.personSection===id?'active':'')+'" aria-selected="'+(f.personSection===id)+'" data-act="history-section" data-value="'+id+'">'+label+'</button>').join('')+'</div>'+
-    iconButton('history-sort','Порядок истории','settings')+'</div>'+
-    debtChips(debtDirections,f.historyFilter,'history-direction','Направление долга')+
-    (history(p,f)||empty(f.personSection==='open'?'Нет открытых долгов.':'Нет погашенных долгов.')),
-    {action:primary('new','Новый долг','plus'),topBar:backbar(p.name,{action:'<div class="person-header-actions">'+
-      iconButton('person-share','Поделиться','share')+personMenu()+'</div>',avatar:personAvatar(p)})});
+    (hasEarly?'':sort)+'</div>'+
+    (early?earlyHistory(p):'<div class="history-filter-row">'+debtChips(debtDirections,f.historyFilter,'history-direction','Направление долга')+
+      (hasEarly?sort:'')+'</div>'+(history(p,f)||empty(f.personSection==='open'?'Нет открытых долгов.':'Нет погашенных долгов.'))),
+    {action:primary('new','Новый долг','plus'),topBar});
 }
 function field(iconName,label,control,trailing='') {
   return '<div class="field"><span class="field-icon">'+icon(iconName,17)+'</span><label class="field-body"><span class="label">'+label+'</span>'+control+'</label>'+trailing+'</div>';
@@ -335,7 +349,8 @@ function render(i,keepScroll=false,committed=false) {
   }
   const listState=listStateControl(f);
   const html=listState&&f.listState&&f.listState!=='Данные'?reviewList(f):f.route==='home'?home(f):f.route==='person'?person(f):f.route==='new'?newDebt(f):flowViews[f.route](f);
-  target.innerHTML='<div class="panel-heading">'+(screenNames[f.route]||flowNames[f.route])+listState+'</div><div class="phone">'+html+(f.sheet?sheet(f):'')+'</div>';
+  const title=f.route==='person'&&personAt(i)?.journal?'Журнал':screenNames[f.route]||flowNames[f.route];
+  target.innerHTML='<div class="panel-heading">'+title+listState+'</div><div class="phone">'+html+(f.sheet?sheet(f):'')+'</div>';
   if(f.route==='new')updateDebtErrors(i);
   for(const bar of target.querySelectorAll(screenBars)){
     updateScreenInset(bar);

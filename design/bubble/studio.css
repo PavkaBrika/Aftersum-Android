@@ -348,3 +348,31 @@ svg { display:block; flex-shrink:0 }
 .repayment-input input { min-width:0; flex:1; min-height:50px; border:0; background:none; color:var(--ink); outline:0 }
 .repayment-input:has([aria-invalid=true]) > div { border-color:var(--coral) }
 .field-current { display:block; overflow-wrap:anywhere; color:var(--ink) }
+
+.history-three.segment { grid-template-columns:repeat(3,minmax(0,1fr)); border-radius:22px }
+.history-three.segment::before { display:none }
+.history-three.segment button { border-radius:18px; font-size:13px }
+.history-three.segment button.active { background:var(--cta) }
+.history-filter-row { display:flex; align-items:flex-start; justify-content:space-between; gap:4px }
+.history-filter-row .icon-button { width:38px; height:38px }
+.journal-invitation { display:flex; align-items:center; gap:11px; width:100%; margin:12px 0; padding:14px; border:1px solid var(--edge); border-radius:22px; background:var(--mint); color:var(--mint-ink); text-align:start }
+.journal-invitation strong,.journal-invitation small { display:block }
+.journal-invitation strong { font-size:15px; line-height:1.25 }
+.journal-invitation small { margin-top:4px; font-size:12px; line-height:1.4 }
+.journal-invitation > svg { margin-inline-start:auto }
+.journal-invite-icon { display:grid; place-items:center; flex:none; width:39px; height:43px; background:var(--paper); border-radius:13px }
+.journal-balance { padding:22px; min-height:134px }
+.journal-balance .eyebrow { display:flex; align-items:center; gap:7px }
+.journal-balance .hero-money { max-width:86%; margin:15px 0 2px }
+.journal-rules { position:absolute; z-index:-1; right:-22px; bottom:-23px; width:98px; height:137px; border:1px solid var(--hero-line); border-radius:12px; transform:rotate(21deg); background:repeating-linear-gradient(to bottom,transparent 0 12px,var(--hero-line) 12px 13px) }
+.journal-rules::before { content:""; position:absolute; inset:0 auto 0 13px; border-left:1px solid var(--hero-line) }
+.journal-row { min-height:62px; gap:9px }
+.journal-row.plus .money { color:var(--forest) }
+.journal-row.minus .money { color:var(--coral) }
+.journal-row .event-icon { border-radius:12px }
+.journal-row.cancelled .money { text-decoration:line-through; color:var(--soft) }
+.journal-demo-link { color:inherit; text-underline-offset:3px }
+.journal-demo .board { display:block; max-width:414px; padding:16px 12px }
+.journal-demo .panel:not(:first-child),.journal-demo .mobile-switch { display:none }
+.journal-demo .studio-foot { justify-content:center }
+.journal-demo .studio-foot > :not(:first-child) { display:none }

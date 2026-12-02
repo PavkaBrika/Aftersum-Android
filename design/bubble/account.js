@@ -27,7 +27,7 @@ function saveCopies(){
 function loadDemo() {
   serial=100;
   try {
-    const raw=localStorage.getItem('simpledebt-bubble-v2');if(raw){const snapshot=JSON.parse(raw);if(validSnapshot(snapshot))applySnapshot(snapshot);}
+    const raw=localStorage.getItem(demoStorageKey);if(raw){const snapshot=JSON.parse(raw);if(validSnapshot(snapshot))applySnapshot(snapshot);}
     const stored=JSON.parse(localStorage.getItem('simpledebt-review-copies')||'{}');
     previousCopy=validSnapshot(stored.previousCopy)?stored.previousCopy:null;
     cloudCopies=(Array.isArray(stored.cloudCopies)?stored.cloudCopies:[]).filter(c=>typeof c.label==='string'&&validSnapshot(c.data)).slice(0,5);
@@ -55,13 +55,16 @@ function validSnapshot(s) {
     if(p.peopleOrder!==undefined&&!Object.hasOwn(peopleOrders,p.peopleOrder))return false;
     if(p.historyOrder!==undefined&&!Object.hasOwn(historyOrders,p.historyOrder))return false;
     const validPersonPhoto=photo=>photo===undefined||(string(photo)&&photo.length<=65536&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo));
+    const validJournal=p=>(p.journal===undefined||typeof p.journal==='boolean')&&
+      (p.entries===undefined||rows(p.entries,e=>num(e.cents)&&date(e.date)&&string(e.note)&&(e.early===undefined||typeof e.early==='boolean')));
+    if(!s.people.every(validJournal))return false;
     if(!rows(s.people,p=>string(p.name)&&cur(p.cur)&&num(p.art)&&p.art>=0&&validPersonPhoto(p.photo)&&rows(p.loans,l=>num(l.principal)&&l.principal!==0&&string(l.note)&&date(l.date)&&optionalDate(l.due)&&string(l.reminder)&&(!l.reminder||(/^([01]\d|2[0-3]):[0-5]\d$/.test(l.reminder)&&l.due))&&rows(l.returns,r=>positive(r.amount)&&date(r.date)&&typeof r.cancelled==='boolean')&&remaining(l)>=0)))return false;
     if(!rows(s.finance.categories,c=>string(c.name)&&directions.includes(c.dir)&&string(c.emoji)&&/^#[0-9a-f]{6}$/i.test(c.color)))return false;
     const cats=new Set(s.finance.categories.map(c=>c.id));
     if(!rows(s.finance.entries,e=>cats.has(e.category)&&positive(e.cents)&&cur(e.cur)&&string(e.note)&&date(e.date)))return false;
     if(!rows(s.goals,g=>string(g.name)&&cur(g.cur)&&positive(g.target)&&num(g.opening)&&date(g.created)&&optionalDate(g.due)&&string(g.photo)&&(!g.photo||/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(g.photo))&&validGoalHistory(g)))return false;
     const groups=[s.people,s.finance.categories,s.finance.entries,s.goals,...s.goals.map(g=>g.deposits)];
-    for(const p of s.people){groups.push(p.loans);for(const l of p.loans)groups.push(l.returns);}
+    for(const p of s.people){groups.push(p.loans,p.entries||[]);for(const l of p.loans)groups.push(l.returns);}
     return groups.every(group=>group.every(item=>item.id<s.serial));
   }catch{return false;}
 }
