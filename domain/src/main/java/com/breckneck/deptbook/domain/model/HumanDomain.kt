@@ -9,4 +9,5 @@ data class HumanDomain(
     var currency: String,
     var openingAdjustment: BigDecimal = sumDebt,
     val photo: String? = null,
+    val cardMode: CardMode = CardMode.DEBTS,
 )

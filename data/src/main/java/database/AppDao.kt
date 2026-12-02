@@ -15,6 +15,7 @@ import entity.FinanceData
 import entity.GoalData
 import entity.GoalDepositData
 import entity.Human
+import entity.JournalEntryData
 import entity.relations.FinanceCategoryDataWithFinanceData
 import util.FinanceCategoryStateData
 
@@ -71,6 +72,52 @@ interface AppDao {
 
     @Update
     fun updateHuman(human: Human)
+
+    @Query("UPDATE Human SET name = :name, photo = :photo WHERE id = :id")
+    fun updateHumanDetails(id: Int, name: String, photo: String?): Int
+
+    @Query("UPDATE Human SET cardMode = :mode WHERE id = :id")
+    fun updateCardMode(id: Int, mode: String): Int
+
+    @Transaction
+    fun replaceAllHumans(humans: List<Human>) {
+        deleteAllHumans()
+        insertAllHumans(humans)
+    }
+
+    @Query("SELECT * FROM JournalEntry WHERE humanId = :humanId")
+    fun getJournalEntries(humanId: Int): List<JournalEntryData>
+
+    @Query("SELECT * FROM JournalEntry")
+    fun getAllJournalEntries(): List<JournalEntryData>
+
+    @Query("SELECT * FROM JournalEntry WHERE requestId = :requestId")
+    fun getJournalEntryByRequest(requestId: String): JournalEntryData?
+
+    @Insert
+    fun insertJournalEntry(entry: JournalEntryData)
+
+    @Query("""
+        UPDATE JournalEntry SET amount = :amount, day = :day, comment = :comment
+        WHERE humanId = :humanId AND id = :id AND requestId = :requestId
+    """)
+    fun updateJournalEntry(humanId: Int, id: Int, requestId: String, amount: BigDecimal, day: String, comment: String?): Int
+
+    @Transaction
+    fun saveJournalEntry(entry: JournalEntryData) {
+        val owner = requireNotNull(getHuman(entry.humanId))
+        entry.toDomain().validate(owner.currency)
+        if (entry.id == 0) {
+            val previous = getJournalEntryByRequest(entry.requestId)
+            if (previous != null) {
+                require(previous.humanId == entry.humanId)
+                return
+            }
+            insertJournalEntry(entry)
+        } else {
+            require(updateJournalEntry(entry.humanId, entry.id, entry.requestId, entry.amount, entry.day, entry.comment) == 1)
+        }
+    }
 
     @Transaction
     fun saveDebt(debt: Debt) {

@@ -8,7 +8,6 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.model.DebtDomain
-import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.repository.AppDataRepository
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
@@ -29,9 +28,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
     override fun getAllAppData(): AppDataLists = db.runInTransaction<AppDataLists> {
         val dao = db.appDao()
         AppDataLists(
-            humanList = dao.getAllHuman().map {
-                HumanDomain(id = it.id, name = it.name, sumDebt = it.sumDebt, currency = it.currency, openingAdjustment = it.openingAdjustment, photo = it.photo)
-            },
+            humanList = dao.getAllHuman().map(Human::toDomain),
             debtList = dao.getAllDebts().map {
                 it.toDomain()
             },
@@ -59,9 +56,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
 
     override fun replaceAllAppData(appDataLists: AppDataLists) {
         db.appDao().replaceAllAppData(
-            humans = appDataLists.humanList.map {
-                Human(id = it.id, name = it.name, sumDebt = it.sumDebt, currency = normalizeCurrencyCode(it.currency), openingAdjustment = it.openingAdjustment, photo = it.photo)
-            },
+            humans = appDataLists.humanList.map { it.toEntity() },
             debts = appDataLists.debtList.map { debt ->
                 com.breckneck.deptbook.domain.util.DebtReminderPolicy.validate(debt)
                 val expired = debt.reminderMinute?.let { minute ->

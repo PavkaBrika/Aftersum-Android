@@ -2,6 +2,7 @@ package com.breckneck.deptbook.data.storage
 
 import java.math.BigDecimal
 import entity.Human
+import entity.JournalEntryData
 
 interface HumanStorage  {
 
@@ -28,4 +29,12 @@ interface HumanStorage  {
     fun deleteHumanById(id: Int)
 
     fun updateHuman(human: Human)
+
+    fun setCardMode(id: Int, mode: String)
+
+    fun getJournalEntries(humanId: Int): List<JournalEntryData>
+
+    fun getJournalTotals(): Map<Int, BigDecimal>
+
+    fun saveJournalEntry(entry: JournalEntryData)
 }

@@ -1,7 +1,9 @@
 package com.breckneck.deptbook.domain.repository
 
 import java.math.BigDecimal
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.HumanDomain
+import com.breckneck.deptbook.domain.model.JournalEntry
 
 interface HumanRepository {
 
@@ -28,6 +30,14 @@ interface HumanRepository {
     fun deleteHuman(id: Int)
 
     fun updateHuman(human: HumanDomain)
+
+    fun setCardMode(id: Int, mode: CardMode)
+
+    fun getJournalEntries(humanId: Int): List<JournalEntry>
+
+    fun getJournalTotals(): Map<Int, BigDecimal>
+
+    fun saveJournalEntry(entry: JournalEntry)
 
 
 }
