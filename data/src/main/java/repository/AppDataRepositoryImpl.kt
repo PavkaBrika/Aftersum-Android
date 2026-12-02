@@ -19,6 +19,7 @@ import entity.FinanceData
 import entity.GoalData
 import entity.GoalDepositData
 import entity.Human
+import entity.JournalEntryData
 import util.FinanceCategoryStateData
 
 class AppDataRepositoryImpl(context: Context) : AppDataRepository {
@@ -50,11 +51,13 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             goalList = dao.getAllGoals().map {
                 Goal(id = it.id, name = it.name, sum = it.sum, savedSum = it.savedSum, currency = it.currency, photoPath = it.photoPath, creationDate = it.creationDate, goalDate = it.goalDate, openingAdjustment = it.openingAdjustment, goalDay = it.goalDay)
             },
-            goalDepositList = dao.getAllGoalDeposits().map(GoalDepositData::toDomain)
+            goalDepositList = dao.getAllGoalDeposits().map(GoalDepositData::toDomain),
+            journalEntryList = dao.getAllJournalEntries().map(JournalEntryData::toDomain),
         )
     }
 
     override fun replaceAllAppData(appDataLists: AppDataLists) {
+        appDataLists.validateJournal()
         db.appDao().replaceAllAppData(
             humans = appDataLists.humanList.map { it.toEntity() },
             debts = appDataLists.debtList.map { debt ->
@@ -83,7 +86,8 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             goals = appDataLists.goalList.map {
                 GoalData(id = it.id, name = it.name, sum = it.sum, savedSum = it.savedSum, currency = normalizeCurrencyCode(it.currency), photoPath = it.photoPath, creationDate = it.creationDate, goalDate = it.goalDate, openingAdjustment = it.openingAdjustment, goalDay = it.goalDay)
             },
-            goalDeposits = appDataLists.goalDepositList.map(GoalDeposit::toEntity)
+            goalDeposits = appDataLists.goalDepositList.map(GoalDeposit::toEntity),
+            journalEntries = appDataLists.journalEntryList.map { it.toEntity() },
         )
         database.ReminderRestoreHook.afterRestore?.invoke()
     }

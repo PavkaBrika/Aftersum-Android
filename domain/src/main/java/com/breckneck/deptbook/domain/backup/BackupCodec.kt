@@ -52,8 +52,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             val photo = if (version >= 6) row.optionalString("photo")?.also {
                 require(it.startsWith("/9j/") && it.length % 4 == 0 && PHOTO_BASE64.matches(it)) { "Invalid person photo" }
             } else null
+            val mode = if (version >= 7) CardMode.valueOf(row.string("cardMode")) else CardMode.DEBTS
             HumanDomain(row.id(), row.string("name"), row.money("sumDebt", legacy), row.string("currency"),
-                if (legacy) BigDecimal.ZERO else row.money("openingAdjustment", false), photo)
+                if (legacy) BigDecimal.ZERO else row.money("openingAdjustment", false), photo, mode)
         }
         val debts = payload.rows("debtList").map { row ->
             if (version < 3) require(listOf("repaymentOfId", "operationId", "cancelled").none { row.has(it) }) { "Repayment fields need backup v3" }
@@ -95,6 +96,10 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             GoalDeposit(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.integer("goalId"),
                 isInitial = version >= 6 && row.boolean("isInitial"))
         }
+        val journalEntries = if (version >= 7) payload.rows("journalEntryList").map { row ->
+            JournalEntry(row.id(), row.integer("humanId"), row.money("amount", false), row.string("day"),
+                row.optionalString("comment"), row.string("requestId"))
+        } else emptyList()
         fun unique(ids: List<Int>): Set<Int> {
             require(ids.all { it > 0 } && ids.distinct().size == ids.size) { "Duplicate or invalid IDs" }
             return ids.toSet()
@@ -126,7 +131,8 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             require(opening.size <= 1 && opening.all { it.sum.signum() > 0 && it.date == goal.creationDate }) { "Invalid opening savings" }
         }
         val history = if (oldOpeningIds.isEmpty()) deposits else deposits.map { it.copy(isInitial = it.id in oldOpeningIds) }
-        val data = AppDataLists(humans, debts, finances, categories, goals, history)
+        val data = AppDataLists(humans, debts, finances, categories, goals, history, journalEntries)
+        data.validateJournal()
         val photos = mutableMapOf<Int, String>()
         if (!legacy) {
             require(root.integer("recordCount") == count(data)) { "Invalid record count" }
@@ -236,7 +242,7 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         return Date(candidates.single())
     }
     companion object {
-        const val VERSION = 6
+        const val VERSION = 7
         const val FORMAT = "SimpleDebtBackup"
         const val MAX_CHARACTERS = 32 * 1024 * 1024
         const val MAX_PHOTO_CHARACTERS = 8 * 1024 * 1024
@@ -244,6 +250,6 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         private const val MAX_FIELD_CHARACTERS = MAX_PERSON_PHOTO_CHARACTERS
         private const val MAX_RECORDS = 100_000
         private val PHOTO_BASE64 = Regex("[A-Za-z0-9+/]*={0,2}")
-        fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size
+        fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size + data.journalEntryList.size
     }
 }

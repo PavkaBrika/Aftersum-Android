@@ -97,6 +97,9 @@ interface AppDao {
     @Insert
     fun insertJournalEntry(entry: JournalEntryData)
 
+    @Insert
+    fun insertAllJournalEntries(entries: List<JournalEntryData>)
+
     @Query("""
         UPDATE JournalEntry SET amount = :amount, day = :day, comment = :comment
         WHERE humanId = :humanId AND id = :id AND requestId = :requestId
@@ -404,7 +407,8 @@ interface AppDao {
         financeCategories: List<FinanceCategoryData>,
         finances: List<FinanceData>,
         goals: List<GoalData>,
-        goalDeposits: List<GoalDepositData>
+        goalDeposits: List<GoalDepositData>,
+        journalEntries: List<JournalEntryData> = emptyList(),
     ) {
         RepaymentPolicy.validate(debts.map { it.toDomain() })
         // Delete children before parents to respect FK constraints
@@ -416,6 +420,7 @@ interface AppDao {
         deleteAllGoals()
         // Insert parents before children
         insertAllHumans(humans)
+        insertAllJournalEntries(journalEntries)
         insertAllFinanceCategories(financeCategories)
         insertAllGoals(goals)
         insertAllDebts(debts)

@@ -106,6 +106,37 @@ class BackupCodecTest {
             assertEquals(fixture().financeList.single().date.time / 1000 * 1000, document.data.financeList.single().date.time)
         } finally { TimeZone.setDefault(previous) }
     }
+    @Test fun `v7 validates journal rows and older versions default to debts`() {
+        val original = fixture()
+        val person = original.humanList.single().copy(cardMode = CardMode.JOURNAL)
+        val entry = JournalEntry(2, person.id, "-999999999999999999.99".toBigDecimal(),
+            "2026-11-20", "Expense", "49d39d8c-c5c9-4e40-9a1e-09f4089c1dcd")
+        val data = original.copy(humanList = listOf(person), journalEntryList = listOf(entry))
+        val valid = codec.encode(data)
+        val decoded = codec.decode(valid)
+        assertEquals(data, decoded.data)
+        assertEquals(7, decoded.recordCount)
+
+        val root = JsonParser.parseString(encoded()).asJsonObject
+        val payload = root.getAsJsonObject("data")
+        payload.remove("journalEntryList")
+        payload.getAsJsonArray("humanList")[0].asJsonObject.remove("cardMode")
+        root.addProperty("formatVersion", 6)
+        val old = codec.decode(root.toString()).data
+        assertEquals(CardMode.DEBTS, old.humanList.single().cardMode)
+        assertTrue(old.journalEntryList.isEmpty())
+
+        for ((name, value) in listOf("day" to "2026-02-30", "amount" to "0",
+            "amount" to "0.001", "requestId" to "invalid")) {
+            val invalid = JsonParser.parseString(valid).asJsonObject
+            invalid.getAsJsonObject("data").getAsJsonArray("journalEntryList")[0].asJsonObject.addProperty(name, value)
+            assertThrows(IllegalArgumentException::class.java) { codec.decode(invalid.toString()) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { codec.encode(data.copy(journalEntryList = listOf(entry.copy(humanId = 99)))) }
+        assertThrows(IllegalArgumentException::class.java) { codec.encode(data.copy(journalEntryList = listOf(entry, entry))) }
+        assertThrows(IllegalArgumentException::class.java) { codec.decode(valid.replace("JOURNAL", "INVALID_MODE")) }
+    }
+
     @Test fun `unsupported corrupt and incomplete envelopes are rejected`() {
         val valid = encoded()
         val bad = listOf(
@@ -139,7 +170,7 @@ class BackupCodecTest {
         assertThrows(IllegalArgumentException::class.java) { codec.decode(root.toString()) }
     }
     @Test fun `all tables are mandatory even when empty`() {
-        for (table in listOf("humanList", "debtList", "financeList", "financeCategoryList", "goalList", "goalDepositList")) {
+        for (table in listOf("humanList", "debtList", "financeList", "financeCategoryList", "goalList", "goalDepositList", "journalEntryList")) {
             val root = JsonParser.parseString(encoded()).asJsonObject
             root.getAsJsonObject("data").remove(table)
             assertThrows(IllegalArgumentException::class.java) { codec.decode(root.toString()) }
