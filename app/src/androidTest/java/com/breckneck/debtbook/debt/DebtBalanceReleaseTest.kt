@@ -210,7 +210,15 @@ class DebtBalanceReleaseTest {
                 history.performScrollToNode(hasTestTag("debtHistoryTabs"))
                 val screenshot = "tabs-${tabs.size}-${Locale.getDefault().language}"
                 capture(screenshot)
+                fun visibleTab(tag: String) = compose.awaitTag(tag).performScrollTo()
+                val tabRow = compose.onNodeWithTag("debtHistoryTabs")
+                val tabTops = tabs.map { (tag, _) ->
+                    val top = visibleTab(tag).assertIsDisplayed().fetchSemanticsNode().boundsInWindow.top
+                    top - tabRow.fetchSemanticsNode().boundsInWindow.top
+                }
+                assertTrue("Tabs should share one horizontal row: $tabTops", tabTops.max() - tabTops.min() <= 1f)
                 for ((tag, textId) in tabs) {
+                    visibleTab(tag)
                     val label = context.getString(textId)
                     val layout = assertTextFits(tag, label)
                     for (line in 0 until layout.lineCount - 1) {
@@ -219,24 +227,24 @@ class DebtBalanceReleaseTest {
                     }
                 }
                 if (!hasEarlyEntries) compose.onNodeWithTag("earlyEntriesTab").assertDoesNotExist()
-                compose.awaitTag("openDebtsTab").assertIsSelected()
+                val openTab = visibleTab("openDebtsTab").assertIsSelected()
                 val sort = compose.onNodeWithTag("sortButton").assertIsEnabled().assertIsDisplayed()
+                assertTrue(sort.fetchSemanticsNode().boundsInWindow.top >= openTab.fetchSemanticsNode().boundsInWindow.bottom)
                 sort.performClick()
                 compose.onNodeWithText(context.getString(R.string.debt_history_order)).assertIsDisplayed()
                 pressBack()
                 compose.awaitTag("sortButton").assertIsEnabled()
-                val settled = compose.onNodeWithTag("settledDebtsTab")
-                settled.performClick().assertIsSelected()
+                visibleTab("settledDebtsTab").performClick().assertIsSelected()
                 val selected = if (hasEarlyEntries) {
-                    compose.onNodeWithTag("earlyEntriesTab").performClick().assertIsSelected()
+                    visibleTab("earlyEntriesTab").performClick().assertIsSelected()
                     "earlyEntriesTab"
                 } else "settledDebtsTab"
                 scenario.recreate()
                 compose.awaitRoute("DebtPerson")
                 compose.awaitTag("personHistory").performScrollToNode(hasTestTag(selected))
-                compose.onNodeWithTag(selected).assertIsSelected()
+                compose.onNodeWithTag(selected).assertIsSelected().assertIsDisplayed()
                 capture("$screenshot-selected")
-                compose.onNodeWithTag("openDebtsTab").performClick().assertIsSelected()
+                visibleTab("openDebtsTab").performClick().assertIsSelected()
             }
         }
     }

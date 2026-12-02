@@ -2,9 +2,12 @@ package com.breckneck.debtbook.debt.details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -32,12 +35,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.R
@@ -236,22 +240,22 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                     )
                 }
                 item(key = "debtSections") {
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DebtHistoryTabs(section, !loans?.earlyEntries.isNullOrEmpty(), ready,
-                            vm::onDebtSectionClick, Modifier.weight(1f))
-                        BubbleIconButton({ sortOpen = true }, Modifier.testTag("sortButton"), enabled = ready && order != null) {
-                            Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
-                        }
-                    }
+                    DebtHistoryTabs(section, !loans?.earlyEntries.isNullOrEmpty(), ready,
+                        vm::onDebtSectionClick, Modifier.fillMaxWidth().padding(top = 10.dp))
                 }
                 item(key = "historyControls") {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
-                            Filter.NEGATIVE to R.string.show_negative)) {
-                            DebtFilterChip(stringResource(label), filter == choice, {
-                                order?.let { vm.onSetDebtSort(choice, it) }
-                            }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
+                                Filter.NEGATIVE to R.string.show_negative)) {
+                                DebtFilterChip(stringResource(label), filter == choice, {
+                                    order?.let { vm.onSetDebtSort(choice, it) }
+                                }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
+                            }
+                        }
+                        BubbleIconButton({ sortOpen = true }, Modifier.testTag("sortButton"), enabled = ready && order != null) {
+                            Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
                         }
                     }
                 }
@@ -316,32 +320,61 @@ private fun DebtHistoryTabs(section: DebtSection, hasEarlyEntries: Boolean, enab
             DebtSection.EARLY -> R.string.early_entries
         })
     }
-    val style = MaterialTheme.typography.labelLarge
+    val preferredStyle = MaterialTheme.typography.labelLarge
+    val compactStyle = preferredStyle.copy(fontSize = 12.sp)
     val textMeasurer = rememberTextMeasurer()
-    val labelPadding = 12.dp
+    val density = LocalDensity.current
+    val labelPadding = 8.dp
+    val horizontalPadding = 8.dp + labelPadding * (sections.size * 2)
+    val selected = section.takeIf(sections::contains) ?: DebtSection.OPEN
+    val scroll = rememberScrollState()
+    val selectedTab = remember { BringIntoViewRequester() }
+
+    fun requiredLabelWidth(style: TextStyle): Int {
+        fun lineWidth(text: String) = textMeasurer.measure(text, style = style, maxLines = 1).size.width
+        // Find the narrowest split into two intact lines for each translated label.
+        return labels.values.maxOf { label ->
+            label.indices.filter { label[it].isWhitespace() }.minOfOrNull { split ->
+                maxOf(lineWidth(label.substring(0, split)), lineWidth(label.substring(split + 1)))
+            } ?: lineWidth(label)
+        }
+    }
+
     BoxWithConstraints(modifier) {
-        val labelWidth = ((maxWidth - 8.dp) / sections.size - labelPadding * 2).coerceAtLeast(0.dp)
-        val constraints = Constraints(maxWidth = with(LocalDensity.current) { labelWidth.roundToPx() })
-        val stackTabs = labels.values.any { label ->
-            textMeasurer.measure(label, style = style, maxLines = 2, constraints = constraints).hasVisualOverflow ||
-                label.split(' ').any { word ->
-                    textMeasurer.measure(word, style = style, maxLines = 1, constraints = constraints).hasVisualOverflow
-                }
+        val available = with(density) { ((maxWidth - horizontalPadding).toPx() / sections.size).toInt() }
+        val preferredWidth = requiredLabelWidth(preferredStyle)
+        val useCompactLabels = preferredWidth > available && requiredLabelWidth(compactStyle) <= available
+        val needsScroll = preferredWidth > available && !useCompactLabels
+        val row = if (needsScroll) {
+            val width = with(density) { (preferredWidth + 1).toDp() } * sections.size + horizontalPadding
+            Modifier.horizontalScroll(scroll).width(width)
+        } else {
+            Modifier.fillMaxWidth()
+        }
+
+        LaunchedEffect(selected, needsScroll, maxWidth) {
+            if (needsScroll) {
+                withFrameNanos { }
+                selectedTab.bringIntoView()
+            }
         }
         BubbleDirectionTabs(
-            sections, section.takeIf(sections::contains) ?: DebtSection.OPEN, colors.action, enabled, select,
-            modifier = Modifier.testTag("debtHistoryTabs"),
-            orientation = if (stackTabs) Orientation.Vertical else Orientation.Horizontal,
+            sections, selected, colors.action, enabled, select,
+            modifier = Modifier.testTag("debtHistoryTabs").then(row),
             tabModifier = { tab ->
-                Modifier.testTag(when (tab) {
+                val tag = when (tab) {
                     DebtSection.OPEN -> "openDebtsTab"
                     DebtSection.SETTLED -> "settledDebtsTab"
                     DebtSection.EARLY -> "earlyEntriesTab"
-                })
+                }
+                Modifier.testTag(tag).then(
+                    if (tab == selected && needsScroll) Modifier.bringIntoViewRequester(selectedTab) else Modifier
+                )
             },
         ) { tab, active ->
             Text(labels.getValue(tab), Modifier.padding(horizontal = labelPadding, vertical = 6.dp),
-                color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center, style = style)
+                color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center,
+                style = if (useCompactLabels) compactStyle else preferredStyle)
         }
     }
 }
