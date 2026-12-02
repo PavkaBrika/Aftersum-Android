@@ -1,0 +1,87 @@
+package com.breckneck.debtbook.settings.dev
+
+import android.app.Application
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.deptbook.domain.model.AppDataLists
+import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.model.HumanDomain
+import com.breckneck.deptbook.domain.usecase.AppData.ReplaceAllAppData
+import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal enum class DemoDataStatus { REPLACING, REPLACED, FAILED }
+
+@HiltViewModel
+internal class DevMenuViewModel @Inject constructor(
+    application: Application,
+    private val replaceAllAppData: ReplaceAllAppData,
+    private val getDefaultCurrency: GetDefaultCurrency,
+    private val guidance: DebtUpgradeGuidance,
+) : ViewModel() {
+    private val app = application as App
+    val testAdsEnabled = app.testAdsEnabled
+    private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
+    val demoDataStatus = _demoDataStatus.asStateFlow()
+
+    fun setTestAdsEnabled(enabled: Boolean) = app.setTestAdsEnabled(enabled)
+
+    fun replaceWithDemoData() {
+        if (_demoDataStatus.value == DemoDataStatus.REPLACING) return
+        _demoDataStatus.value = DemoDataStatus.REPLACING
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { replaceAllAppData.execute(demoData()) }
+                _demoDataStatus.value = DemoDataStatus.REPLACED
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.e("DevMenu", "Could not replace demo data", error)
+                _demoDataStatus.value = DemoDataStatus.FAILED
+            }
+        }
+    }
+
+    fun replayUpgradeGuidance() = guidance.replayOnNextVisit()
+
+    private fun demoData(): AppDataLists {
+        val currency = getDefaultCurrency.execute()
+        val otherCurrency = if (currency == "EUR") "USD" else "EUR"
+        val debts = listOf(
+            // The older app stored these movements without loan or repayment metadata.
+            DebtDomain(1, 18000.toBigDecimal(), 1, app.getString(R.string.dev_demo_sale), "2024-04-05"),
+            DebtDomain(2, (-3200).toBigDecimal(), 1, app.getString(R.string.dev_demo_supplies), "2024-04-07"),
+            DebtDomain(3, 5400.toBigDecimal(), 1, app.getString(R.string.dev_demo_order), "2024-04-12"),
+            DebtDomain(4, 3000.toBigDecimal(), 1, null, "2025-01-10", recordedAsLoan = true),
+            DebtDomain(5, (-1000).toBigDecimal(), 1, null, "2025-01-18",
+                repaymentOfId = 4, operationId = "demo-partial-repayment"),
+            DebtDomain(6, (-150).toBigDecimal(), 2, app.getString(R.string.dev_demo_supplies), "2024-05-03"),
+        )
+        val people = listOf(
+            HumanDomain(1, app.getString(R.string.dev_demo_store), debts.filter { it.idHuman == 1 }.sumOf { it.sum },
+                currency, openingAdjustment = BigDecimal.ZERO),
+            HumanDomain(2, app.getString(R.string.dev_demo_supplier), debts.last().sum,
+                otherCurrency, openingAdjustment = BigDecimal.ZERO),
+        )
+        return AppDataLists(
+            humanList = people,
+            debtList = debts,
+            financeList = emptyList(),
+            financeCategoryList = emptyList(),
+            goalList = emptyList(),
+            goalDepositList = emptyList(),
+        )
+    }
+}

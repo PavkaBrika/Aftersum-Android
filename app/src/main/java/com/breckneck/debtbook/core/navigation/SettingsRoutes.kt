@@ -60,6 +60,7 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onAppSecurity = { open(AppSecurity) },
                 onDefaultCurrency = { open(DefaultCurrency) },
                 onAppearance = { open(Appearance) },
+                devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
         }
@@ -167,6 +168,8 @@ internal fun NavGraphBuilder.settingsDestinations(
     destination<Backup>(nav) {
         BackupRoute(hiltViewModel(entry), insets(), activity, ::back)
     }
+
+    devMenuDestination(nav, insets)
 }
 
 private fun MainActivity.openSettingsLink(action: Int) {

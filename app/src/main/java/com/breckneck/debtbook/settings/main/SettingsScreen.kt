@@ -28,6 +28,7 @@ internal fun SettingsScreen(
     onAppSecurity: () -> Unit,
     onDefaultCurrency: () -> Unit,
     onAppearance: () -> Unit,
+    devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -69,6 +70,7 @@ internal fun SettingsScreen(
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.app_version), value = BuildConfig.VERSION_NAME)
             }
+            devMenuRow?.invoke()
         }
     }
 }

@@ -2,6 +2,7 @@ package com.breckneck.debtbook.debt
 
 import android.content.Context
 import androidx.core.content.edit
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.app.wasUpdated
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -49,12 +50,23 @@ class DebtUpgradeGuidance @Inject constructor(@param:ApplicationContext private 
 
     internal fun recordFirstVisit(available: DebtUpgradeTopics) {
         if (_progress.value != null) return
-        val topics = if (context.wasUpdated()) available else DebtUpgradeTopics()
+        val replay = BuildConfig.DEBUG && prefs.getBoolean("replay_on_next_visit", false)
+        val topics = if (replay || context.wasUpdated()) available else DebtUpgradeTopics()
         prefs.edit {
+            if (replay) remove("replay_on_next_visit")
             putBoolean("other_currencies", topics.otherCurrencies)
             putBoolean("early_entries", topics.earlyEntries)
         }
         _progress.value = DebtUpgradeProgress(topics)
+    }
+
+    internal fun replayOnNextVisit() {
+        check(BuildConfig.DEBUG)
+        prefs.edit {
+            clear()
+            putBoolean("replay_on_next_visit", true)
+        }
+        _progress.value = null
     }
 
     internal fun dismissNotice() {
