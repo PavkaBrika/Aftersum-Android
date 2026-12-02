@@ -1,5 +1,7 @@
 package com.breckneck.deptbook.domain.model
 
+import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
+
 data class AppDataLists(
     val humanList: List<HumanDomain>,
     val debtList: List<DebtDomain>,
@@ -19,7 +21,7 @@ data class AppDataLists(
         }
         for (entry in journalEntryList) {
             val owner = requireNotNull(owners[entry.humanId]) { "Missing journal owner" }
-            entry.validate(owner.currency)
+            entry.validate(normalizeCurrencyCode(owner.currency))
         }
     }
 }
