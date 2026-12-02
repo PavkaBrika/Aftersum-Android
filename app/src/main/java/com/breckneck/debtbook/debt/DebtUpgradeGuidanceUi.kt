@@ -82,7 +82,8 @@ internal fun DebtUpgradeNotice(topics: DebtUpgradeTopics, onDismiss: () -> Unit)
                         Icon(Icons.Outlined.Close, stringResource(R.string.debt_upgrade_close_notice))
                     }
                 }
-                Text(stringResource(R.string.debt_upgrade_title), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.debt_upgrade_title), style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.debt_upgrade_intro), color = colors.muted)
                 if (topics.otherCurrencies) {
                     DebtUpgradeTopic(R.string.debt_upgrade_currency_topic, R.string.debt_upgrade_currency_notice)
@@ -91,7 +92,7 @@ internal fun DebtUpgradeNotice(topics: DebtUpgradeTopics, onDismiss: () -> Unit)
                     DebtUpgradeTopic(R.string.debt_upgrade_history_topic, R.string.debt_upgrade_history_notice)
                 }
                 BubbleButton(onDismiss, Modifier.fillMaxWidth(), enabled = canDismiss) {
-                    Text(stringResource(R.string.debt_upgrade_got_it))
+                    Text(stringResource(R.string.debt_upgrade_got_it), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -101,7 +102,7 @@ internal fun DebtUpgradeNotice(topics: DebtUpgradeTopics, onDismiss: () -> Unit)
 @Composable
 private fun DebtUpgradeTopic(@StringRes title: Int, @StringRes description: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Text(stringResource(description), style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
     }
 }
@@ -151,7 +152,7 @@ internal fun DebtUpgradeHint(
                             contentPadding = PaddingValues(0.dp),
                             colors = ButtonDefaults.textButtonColors(contentColor = colors.onMint),
                         ) {
-                            Text(stringResource(action), Modifier.weight(1f, fill = false))
+                            Text(stringResource(action), Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold)
                             if (action == R.string.debt_upgrade_open_currencies || action == R.string.debt_upgrade_open_journal) {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp))
                             }

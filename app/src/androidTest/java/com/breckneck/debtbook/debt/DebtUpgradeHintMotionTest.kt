@@ -5,11 +5,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
@@ -21,6 +25,26 @@ import org.junit.Test
 
 class DebtUpgradeHintMotionTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun assertWeight(textId: Int, expected: FontWeight) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(context.getString(textId), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(expected, layouts.single().layoutInput.style.fontWeight)
+    }
+
+    @Test fun upgradeNoticeUsesEmphasizedHeadingsAndConfirmation() {
+        compose.setContent {
+            DebtBookTheme {
+                DebtUpgradeNotice(DebtUpgradeTopics(otherCurrencies = true, earlyEntries = true)) {}
+            }
+        }
+        assertWeight(R.string.debt_upgrade_title, FontWeight.SemiBold)
+        assertWeight(R.string.debt_upgrade_currency_topic, FontWeight.SemiBold)
+        assertWeight(R.string.debt_upgrade_history_topic, FontWeight.SemiBold)
+        assertWeight(R.string.debt_upgrade_got_it, FontWeight.SemiBold)
+    }
 
     @Test fun adjacentContentMovesDuringAppearanceAndDismissal() {
         val action = mutableStateOf<Int?>(null)
@@ -59,6 +83,8 @@ class DebtUpgradeHintMotionTest {
             compose.mainClock.advanceTimeBy(350)
             val visible = followingTop()
             assertTrue("Appearance should move the next row between its final positions", appearing > hidden && appearing < visible)
+            assertWeight(R.string.debt_upgrade_history_hint, FontWeight.Bold)
+            assertWeight(R.string.debt_upgrade_open_journal, FontWeight.SemiBold)
 
             close.performClick()
             compose.mainClock.advanceTimeBy(80)
