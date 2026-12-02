@@ -7,6 +7,7 @@ import com.breckneck.deptbook.domain.util.sortDebtHistory
 import java.math.BigDecimal
 
 enum class JournalKind { EARLY, LOAN, REPAYMENT, ENTRY }
+enum class JournalSort { NEWEST, OLDEST, HIGHEST_AMOUNT, LOWEST_AMOUNT }
 
 sealed interface JournalMovement {
     val id: Int
@@ -64,6 +65,13 @@ class CardJournal(
         .map { it.first }
 
     val journalEntries = movements.filter { it.kind == JournalKind.EARLY || it.kind == JournalKind.ENTRY }
+
+    fun sortedMovements(sort: JournalSort): List<JournalMovement> = when (sort) {
+        JournalSort.NEWEST -> movements
+        JournalSort.OLDEST -> movements.sortedWith(compareBy(nullsLast(naturalOrder<String>())) { LedgerDate.canonical(it.day) })
+        JournalSort.HIGHEST_AMOUNT -> movements.sortedByDescending { it.amount }
+        JournalSort.LOWEST_AMOUNT -> movements.sortedBy { it.amount }
+    }
 
     fun journalEntries(filter: Filter): List<JournalMovement> = journalEntries.filter { includes(it, filter) }
 

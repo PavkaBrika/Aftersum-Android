@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -134,6 +135,39 @@ class CardJournalJourneyTest {
             }
         } finally {
             automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
+        }
+    }
+
+    @Test fun fullJournalSortsTheFeedAndKeepsTheChoiceOnRecreation() {
+        dao.updateCardMode(store, "JOURNAL")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            openPerson(store)
+            val feed = compose.awaitTag("cardJournal")
+            val sort = hasTestTag("journalSortButton")
+            fun chooseOrder(label: Int) {
+                feed.performScrollToNode(sort)
+                compose.onNode(sort).performClick()
+                compose.onNodeWithText(scenario.screenString(label)).performClick()
+            }
+            fun assertFirst(id: Int) {
+                feed.performScrollToIndex(2)
+                compose.onNodeWithTag("journal-debt-$id").assertIsDisplayed()
+                val movements = SemanticsMatcher("Journal movement") {
+                    it.config.getOrElse(SemanticsProperties.TestTag) { "" }.startsWith("journal-debt-")
+                }
+                val first = compose.onAllNodes(movements).fetchSemanticsNodes().minBy { it.boundsInWindow.top }
+                assertEquals("journal-debt-$id", first.config[SemanticsProperties.TestTag])
+            }
+
+            assertFirst(payment)
+            chooseOrder(R.string.debt_order_date_oldest)
+            assertFirst(early)
+            chooseOrder(R.string.debt_order_amount_lowest)
+            assertFirst(early + 1)
+            scenario.recreate()
+            compose.awaitTag("cardJournal")
+            assertFirst(early + 1)
         }
     }
 

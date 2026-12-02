@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -46,21 +48,25 @@ import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.JournalKind
 import com.breckneck.deptbook.domain.model.JournalMovement
+import com.breckneck.deptbook.domain.model.JournalSort
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 
 @Composable
 internal fun CardJournalList(
     journal: CardJournal,
+    sort: JournalSort,
     currency: String,
     enabled: Boolean,
     padding: PaddingValues,
     scroll: LazyListState,
     refreshFailed: Boolean,
     onRetry: () -> Unit,
+    sortButton: @Composable () -> Unit,
     onRowClick: (JournalMovement) -> Unit,
 ) {
     val colors = bubbleColors()
+    val movements = remember(journal, sort) { journal.sortedMovements(sort) }
     LazyColumn(Modifier.fillMaxSize().testTag("cardJournal"), state = scroll, contentPadding = padding) {
         item("journalBalance") {
             Surface(
@@ -84,16 +90,30 @@ internal fun CardJournalList(
             BubbleOutlinedButton(onRetry) { Text(stringResource(R.string.history_retry)) }
         }
         item("journalTitle") {
-            Text(stringResource(R.string.journal_all_entries), Modifier.padding(top = 16.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.journal_all_entries), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                sortButton()
+            }
         }
         if (journal.movements.isEmpty()) item("journalEmpty") {
             Text(stringResource(R.string.journal_empty), color = colors.muted)
         }
-        itemsIndexed(journal.movements, key = { _, row -> row.key }) { index, row ->
-            BubbleGroupedRow(index, journal.movements.size, Modifier.animateItem()) {
-                JournalMovementRow(row, currency, enabled, Modifier.testTag("journal-${row.key}")) { onRowClick(row) }
-            }
+        journalMovementItems(movements, currency, enabled, onRowClick = onRowClick)
+    }
+}
+
+internal fun LazyListScope.journalMovementItems(
+    movements: List<JournalMovement>,
+    currency: String,
+    enabled: Boolean,
+    rowTag: (JournalMovement) -> String = { "journal-${it.key}" },
+    onRowClick: (JournalMovement) -> Unit,
+) {
+    itemsIndexed(movements, key = { _, row -> row.key }) { index, row ->
+        BubbleGroupedRow(index, movements.size, Modifier.animateItem()) {
+            JournalMovementRow(row, currency, enabled, Modifier.testTag(rowTag(row))) { onRowClick(row) }
         }
     }
 }
@@ -121,7 +141,7 @@ internal fun ContinueAsJournal(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun JournalMovementRow(row: JournalMovement, currency: String, enabled: Boolean,
+private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: Boolean,
     modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = bubbleColors()
     val debt = row as? JournalMovement.Debt

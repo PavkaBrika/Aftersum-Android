@@ -18,4 +18,4 @@ internal fun DebtPeopleOrderSheet(
     order: Pair<HumanOrderAttribute, Boolean>,
     onDismiss: () -> Unit,
     onSelect: (Pair<HumanOrderAttribute, Boolean>, Boolean) -> Unit,
-) = DebtOrderSheet(stringResource(R.string.people_order_title), order, peopleOrders, onDismiss, onSelect)
+) = DebtOrderSheet(stringResource(R.string.people_order_title), order, peopleOrders, onDismiss, onSelect = onSelect)

@@ -227,9 +227,17 @@ class DebtBalanceReleaseTest {
                     }
                 }
                 if (!hasEarlyEntries) compose.onNodeWithTag("journalTab").assertDoesNotExist()
-                val openTab = visibleTab("openDebtsTab").assertIsSelected()
+                visibleTab("openDebtsTab").assertIsSelected()
                 val sort = compose.onNodeWithTag("sortButton").assertIsEnabled().assertIsDisplayed()
-                assertTrue(sort.fetchSemanticsNode().boundsInWindow.top >= openTab.fetchSemanticsNode().boundsInWindow.bottom)
+                val sortBounds = sort.fetchSemanticsNode().boundsInWindow
+                val tabBounds = tabRow.fetchSemanticsNode().boundsInWindow
+                val beside = sortBounds.left >= tabBounds.right && sortBounds.center.y in tabBounds.top..tabBounds.bottom
+                val below = sortBounds.top >= tabBounds.bottom
+                assertTrue("Sort button should be beside or below the tabs", beside || below)
+                when (InstrumentationRegistry.getArguments().getString("sortPlacement")) {
+                    "beside" -> assertTrue("Sort should fit beside ${tabs.size} tabs", beside)
+                    "below" -> if (hasEarlyEntries) assertTrue("Sort should move below three tabs", below)
+                }
                 sort.performClick()
                 compose.onNodeWithText(context.getString(R.string.debt_history_order)).assertIsDisplayed()
                 pressBack()

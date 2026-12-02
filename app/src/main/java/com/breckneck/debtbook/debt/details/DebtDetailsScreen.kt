@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -68,6 +69,7 @@ import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.JournalKind
 import com.breckneck.deptbook.domain.model.JournalMovement
+import com.breckneck.deptbook.domain.model.JournalSort
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -82,6 +84,13 @@ private val historyOrders = listOf(
     (DebtOrderAttribute.CreationDate to false) to R.string.debt_order_created_oldest,
     (DebtOrderAttribute.Sum to false) to R.string.debt_order_amount_highest,
     (DebtOrderAttribute.Sum to true) to R.string.debt_order_amount_lowest,
+)
+
+private val journalOrders = listOf(
+    JournalSort.NEWEST to R.string.debt_order_date_newest,
+    JournalSort.OLDEST to R.string.debt_order_date_oldest,
+    JournalSort.HIGHEST_AMOUNT to R.string.debt_order_amount_highest,
+    JournalSort.LOWEST_AMOUNT to R.string.debt_order_amount_lowest,
 )
 
 @Composable
@@ -130,6 +139,8 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val order by vm.debtOrder.observeAsState()
     val filter by vm.debtFilter.observeAsState(Filter.ALL)
     var sortOpen by rememberSaveable { mutableStateOf(false) }
+    var journalSortOpen by rememberSaveable { mutableStateOf(false) }
+    var journalSort by rememberSaveable { mutableStateOf(JournalSort.NEWEST) }
     var showLoading by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(state, lifecycle) {
@@ -202,8 +213,13 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             val currentJournal = journal
             val ready = ready && journalBody == inJournal
             if (journalBody && currentJournal != null) {
-                CardJournalList(currentJournal, currency, ready, padding, journalScroll,
+                CardJournalList(currentJournal, journalSort, currency, ready, padding, journalScroll,
                     refreshFailed = refreshFailed, onRetry = vm::retry,
+                    sortButton = {
+                        HistorySortButton("journalSortButton", ready && currentJournal.movements.isNotEmpty()) {
+                            journalSortOpen = true
+                        }
+                    },
                 ) { movement ->
                     when (movement.kind) {
                         JournalKind.EARLY, JournalKind.ENTRY -> vm.openJournalDraft(movement)
@@ -257,22 +273,15 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         )
                     }
                     item(key = "debtSections") {
-                        DebtHistoryTabs(section, hasJournalTab, ready,
-                            vm::onDebtSectionClick, Modifier.fillMaxWidth().padding(top = 10.dp))
-                    }
-                    item(key = "historyControls") {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
-                                    Filter.NEGATIVE to R.string.show_negative)) {
-                                    DebtFilterChip(stringResource(label), filter == choice, {
-                                        order?.let { vm.onSetDebtSort(choice, it) }
-                                    }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
-                                }
-                            }
-                            BubbleIconButton({ sortOpen = true }, Modifier.testTag("sortButton"), enabled = ready && order != null) {
-                                Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
+                        DebtHistoryControls(section, hasJournalTab, ready,
+                            vm::onDebtSectionClick, Modifier.fillMaxWidth().padding(top = 10.dp),
+                            sortButton = { HistorySortButton("sortButton", ready && order != null) { sortOpen = true } },
+                        ) {
+                            for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
+                                Filter.NEGATIVE to R.string.show_negative)) {
+                                DebtFilterChip(stringResource(label), filter == choice, {
+                                    order?.let { vm.onSetDebtSort(choice, it) }
+                                }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
                             }
                         }
                     }
@@ -298,11 +307,10 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         Text(stringResource(message), Modifier.testTag("emptyDebtsLayout"), color = colors.muted)
                     }
                     DebtDetailsState.SUCCESS -> if (inJournalTab) {
-                        items(journalRows, key = { it.key }) { row ->
-                            val tag = if (row.kind == JournalKind.EARLY) "record-${row.id}" else "journal-${row.key}"
-                            JournalMovementRow(row, currency, ready, Modifier.animateItem().testTag(tag)) {
-                                if (row.kind == JournalKind.EARLY) onRecord(row.id) else vm.openJournalDraft(row)
-                            }
+                        journalMovementItems(journalRows, currency, ready,
+                            rowTag = { if (it.kind == JournalKind.EARLY) "record-${it.id}" else "journal-${it.key}" },
+                        ) { row ->
+                            if (row.kind == JournalKind.EARLY) onRecord(row.id) else vm.openJournalDraft(row)
                         }
                     } else items(rows, key = { it.id }) { row ->
                         val loan = loans?.loan(row.id)
@@ -331,13 +339,29 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             if (rememberChoice) vm.saveDebtOrder(choice)
         }
     }
+    if (journalSortOpen && inJournal) {
+        DebtOrderSheet(stringResource(R.string.debt_history_order), journalSort, journalOrders,
+            onDismiss = { journalSortOpen = false }, allowRememberChoice = false,
+        ) { choice, _ ->
+            if (choice != journalSort) journalScroll.requestScrollToItem(0)
+            journalSort = choice
+        }
+    }
 }
 
 private fun AnimatedContentTransitionScope<Boolean>.cardModeFade() = (fadeIn(tween(180, delayMillis = 70)) togetherWith fadeOut(tween(110))).using(null)
 
 @Composable
-private fun DebtHistoryTabs(section: DebtSection, hasJournalEntries: Boolean, enabled: Boolean,
-    select: (DebtSection) -> Unit, modifier: Modifier = Modifier) {
+private fun HistorySortButton(tag: String, enabled: Boolean, onClick: () -> Unit) {
+    BubbleIconButton(onClick, Modifier.testTag(tag), enabled = enabled) {
+        Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
+    }
+}
+
+@Composable
+private fun DebtHistoryControls(section: DebtSection, hasJournalEntries: Boolean, enabled: Boolean,
+    select: (DebtSection) -> Unit, modifier: Modifier = Modifier, sortButton: @Composable () -> Unit,
+    filters: @Composable FlowRowScope.() -> Unit) {
     val colors = bubbleColors()
     val sections = if (hasJournalEntries) DebtSection.entries else listOf(DebtSection.OPEN, DebtSection.SETTLED)
     val labels = sections.associateWith { tab ->
@@ -368,11 +392,18 @@ private fun DebtHistoryTabs(section: DebtSection, hasJournalEntries: Boolean, en
     }
 
     BoxWithConstraints(modifier) {
-        val available = with(density) { ((maxWidth - horizontalPadding).toPx() / sections.size).toInt() }
+        val gap = 6.dp
+        val sortWidth = 48.dp
+        fun labelWidth(width: Dp) =
+            with(density) { ((width - horizontalPadding).toPx() / sections.size).toInt() }
         val preferredWidth = requiredLabelWidth(preferredStyle)
-        val useCompactLabels = preferredWidth > available && requiredLabelWidth(compactStyle) <= available
+        val compactWidth = requiredLabelWidth(compactStyle)
+        val inlineWidth = maxWidth - sortWidth - gap
+        val sortBesideTabs = labelWidth(inlineWidth) >= minOf(preferredWidth, compactWidth)
+        val available = labelWidth(if (sortBesideTabs) inlineWidth else maxWidth)
+        val useCompactLabels = preferredWidth > available && compactWidth <= available
         val needsScroll = preferredWidth > available && !useCompactLabels
-        val row = if (needsScroll) {
+        val tabsModifier = if (needsScroll) {
             val width = with(density) { (preferredWidth + 1).toDp() } * sections.size + horizontalPadding
             Modifier.horizontalScroll(scroll).width(width)
         } else {
@@ -385,23 +416,34 @@ private fun DebtHistoryTabs(section: DebtSection, hasJournalEntries: Boolean, en
                 selectedTab.bringIntoView()
             }
         }
-        BubbleDirectionTabs(
-            sections, selected, colors.action, enabled, select,
-            modifier = Modifier.testTag("debtHistoryTabs").then(row),
-            tabModifier = { tab ->
-                val tag = when (tab) {
-                    DebtSection.OPEN -> "openDebtsTab"
-                    DebtSection.SETTLED -> "settledDebtsTab"
-                    DebtSection.EARLY -> "journalTab"
+        Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap)) {
+                BubbleDirectionTabs(
+                    sections, selected, colors.action, enabled, select,
+                    modifier = Modifier.weight(1f).testTag("debtHistoryTabs").then(tabsModifier),
+                    tabModifier = { tab ->
+                        val tag = when (tab) {
+                            DebtSection.OPEN -> "openDebtsTab"
+                            DebtSection.SETTLED -> "settledDebtsTab"
+                            DebtSection.EARLY -> "journalTab"
+                        }
+                        Modifier.testTag(tag).then(
+                            if (tab == selected && needsScroll) Modifier.bringIntoViewRequester(selectedTab) else Modifier
+                        )
+                    },
+                ) { tab, active ->
+                    Text(labels.getValue(tab), Modifier.padding(horizontal = labelPadding, vertical = 6.dp),
+                        color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center,
+                        style = if (useCompactLabels) compactStyle else preferredStyle)
                 }
-                Modifier.testTag(tag).then(
-                    if (tab == selected && needsScroll) Modifier.bringIntoViewRequester(selectedTab) else Modifier
-                )
-            },
-        ) { tab, active ->
-            Text(labels.getValue(tab), Modifier.padding(horizontal = labelPadding, vertical = 6.dp),
-                color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center,
-                style = if (useCompactLabels) compactStyle else preferredStyle)
+                if (sortBesideTabs) sortButton()
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap)) {
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(gap), content = filters)
+                if (!sortBesideTabs) sortButton()
+            }
         }
     }
 }

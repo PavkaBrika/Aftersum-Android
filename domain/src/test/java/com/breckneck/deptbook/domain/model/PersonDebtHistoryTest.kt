@@ -41,6 +41,10 @@ class PersonDebtHistoryTest {
         assertAmount("21750", journal.balance)
         assertEquals(listOf("debt-14", "entry-14", "debt-13", "debt-11", "debt-10", "debt-12"),
             journal.movements.map { it.key })
+        assertEquals(listOf("debt-10", "debt-11", "debt-13", "debt-14", "entry-14", "debt-12"),
+            journal.sortedMovements(JournalSort.OLDEST).map { it.key })
+        assertEquals(listOf("debt-11", "debt-14", "entry-14", "debt-13", "debt-12", "debt-10"),
+            journal.sortedMovements(JournalSort.LOWEST_AMOUNT).map { it.key })
         val principal = journal.movements.filterIsInstance<JournalMovement.Debt>().single { it.kind == JournalKind.LOAN }
         assertAmount("3000", principal.amount)
         assertAmount("2000", principal.loan!!.remaining)
