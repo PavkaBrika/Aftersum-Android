@@ -1,7 +1,11 @@
 package com.breckneck.debtbook.debt
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -98,6 +102,32 @@ class CardJournalJourneyTest {
         image.recycle()
     }
 
+    private fun assertSaveAboveKeyboard() {
+        val automation = instrumentation.uiAutomation
+        val flags = automation.serviceInfo.flags
+        automation.serviceInfo = automation.serviceInfo.apply {
+            this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+        }
+        fun saveBounds(node: AccessibilityNodeInfo): Rect? {
+            if (node.viewIdResourceName == "journalSave" && node.isVisibleToUser) {
+                return Rect().also(node::getBoundsInScreen).takeUnless(Rect::isEmpty)
+            }
+            return (0 until node.childCount).firstNotNullOfOrNull { index -> node.getChild(index)?.let(::saveBounds) }
+        }
+        try {
+            compose.waitUntil(8_000) {
+                val windows = automation.windows
+                val keyboard = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+                    ?.let { Rect().also(it::getBoundsInScreen).takeUnless(Rect::isEmpty) }
+                val save = windows.asSequence().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                    .firstNotNullOfOrNull { it.root?.let(::saveBounds) }
+                keyboard != null && save != null && save.bottom <= keyboard.top
+            }
+        } finally {
+            automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
+        }
+    }
+
     private fun row(key: String): SemanticsNodeInteraction {
         val matcher = hasTestTag("journal-$key")
         val list = compose.awaitTag("cardJournal").performScrollToNode(matcher)
@@ -126,8 +156,12 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalSave").performClick()
             assertTrue(dao.getJournalEntries(store).isEmpty())
             compose.onNodeWithTag("journalMinus").performClick()
+            compose.awaitTag("journalAmount").performTouchInput { click() }
             compose.awaitTag("journalAmount").performTextInput("450")
             compose.awaitTag("journalSave").assertIsDisplayed()
+            if (InstrumentationRegistry.getArguments().getString("verifyJournalKeyboard") == "true") {
+                assertSaveAboveKeyboard()
+            }
             closeSoftKeyboard()
             compose.awaitTag("journalComment").performTextInput("Доставка заказа")
             closeSoftKeyboard()
