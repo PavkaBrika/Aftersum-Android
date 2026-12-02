@@ -41,13 +41,30 @@ import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.bubbleSwitchColors
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.statement.formatPersonDebtStatement
+import com.breckneck.debtbook.debt.statement.formatCardJournalStatement
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.util.Filter
 
 @Composable
-internal fun DebtShareSheet(onDismiss: () -> Unit, onText: () -> Unit, onExcel: () -> Unit) {
+internal fun DebtShareSheet(
+    vm: DebtDetailsViewModel,
+    includeSettled: Boolean,
+    includeEarly: Boolean,
+    onIncludeSettled: (Boolean) -> Unit,
+    onIncludeEarly: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onText: () -> Unit,
+    onExcel: () -> Unit,
+) {
     val colors = bubbleColors()
+    val mode by vm.cardMode.observeAsState()
+    val journal by vm.journal.observeAsState()
     BubbleBottomSheet(onDismiss, Modifier.testTag("debtShareSheet")) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.share_debt_history), close, enabled = enabled)
+        val title = if (mode == CardMode.JOURNAL) R.string.journal_share_history else R.string.share_debt_history
+        BubbleSheetHeader(stringResource(title), close, enabled = enabled)
+        if (mode == CardMode.DEBTS && journal?.entries?.isNotEmpty() == true) {
+            StatementOptions(vm, includeSettled, includeEarly, enabled, onIncludeSettled, onIncludeEarly)
+        }
         BubbleGroup {
             DebtSheetAction(Icons.Outlined.Description, R.string.text_format, "shareDebtText", enabled, onText)
             HorizontalDivider(color = colors.border)
@@ -58,7 +75,15 @@ internal fun DebtShareSheet(onDismiss: () -> Unit, onText: () -> Unit, onExcel: 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DebtStatementSheet(vm: DebtDetailsViewModel, onDismiss: () -> Unit, onSend: (String, String) -> Unit) {
+internal fun DebtStatementSheet(
+    vm: DebtDetailsViewModel,
+    includeSettled: Boolean,
+    includeEarly: Boolean,
+    onIncludeSettled: (Boolean) -> Unit,
+    onIncludeEarly: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onSend: (String, String) -> Unit,
+) {
     val colors = bubbleColors()
     val state by vm.screenState.observeAsState()
     val history by vm.loans.observeAsState()
@@ -66,40 +91,36 @@ internal fun DebtStatementSheet(vm: DebtDetailsViewModel, onDismiss: () -> Unit,
     val order by vm.debtOrder.observeAsState()
     val balance by vm.overallSum.observeAsState()
     val name by vm.humanName.observeAsState("")
-    var includeSettled by rememberSaveable { mutableStateOf(false) }
-    var includeEarly by rememberSaveable { mutableStateOf(false) }
+    val journal by vm.journal.observeAsState()
+    val mode by vm.cardMode.observeAsState()
+    val inJournal = mode == CardMode.JOURNAL
+    val currentJournal = journal
     var closing by rememberSaveable { mutableStateOf(false) }
     val currentHistory = history
     val currentOrder = order
     val currentBalance = balance
-    val hasSettled = currentHistory?.settledLoans?.any { currentHistory.includesEntry(it.original, filter) } == true
-    val hasEarly = currentHistory?.earlyEntries?.any { currentHistory.includesEntry(it, filter) } == true
-    val statement = if (state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) &&
-        currentHistory != null && currentOrder != null && currentBalance != null
-    ) formatPersonDebtStatement(
-        LocalResources.current, name, vm.humanCurrency.orEmpty(), currentBalance, currentHistory, filter, currentOrder,
-        includeSettled = hasSettled && includeSettled, includeEarlyEntries = hasEarly && includeEarly,
-    ) else null
+    val resources = LocalResources.current
+    val currency = vm.humanCurrency.orEmpty()
+    val statement = when {
+        currentJournal != null && (inJournal || currentJournal.entries.isNotEmpty()) -> {
+            val direction = if (inJournal) Filter.ALL else filter
+            val rows = if (inJournal) currentJournal.movements else currentJournal.statementMovements(filter, includeSettled, includeEarly)
+            formatCardJournalStatement(resources, name, currency, currentJournal, rows, direction)
+        }
+        state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) &&
+            currentHistory != null && currentOrder != null && currentBalance != null ->
+            formatPersonDebtStatement(resources, name, currency, currentBalance, currentHistory, filter, currentOrder,
+                includeSettled = includeSettled, includeEarlyEntries = includeEarly)
+        else -> null
+    }
 
     DebtBookBottomSheet(onDismiss, Modifier.testTag("debtStatementSheet"),
         containerColor = colors.background, contentColor = colors.ink, hideRequested = closing) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BubbleSheetHeader(stringResource(R.string.statement_preview), { closing = true }, enabled = !closing,
                 closeModifier = Modifier.testTag("closeDebtStatement"))
-            if (hasSettled || hasEarly) {
-                BubbleGroup {
-                    if (hasSettled) {
-                        StatementOption(R.string.statement_include_settled, "includeSettled", includeSettled, !closing) {
-                            includeSettled = it
-                        }
-                    }
-                    if (hasSettled && hasEarly) HorizontalDivider(color = colors.border)
-                    if (hasEarly) {
-                        StatementOption(R.string.statement_include_early_entries, "includeEarlyEntries", includeEarly, !closing) {
-                            includeEarly = it
-                        }
-                    }
-                }
+            if (!inJournal) {
+                StatementOptions(vm, includeSettled, includeEarly, !closing, onIncludeSettled, onIncludeEarly)
             }
             Column(Modifier.weight(1f, fill = false).testTag("statementScroll")
                 .animateContentSize(tween(240), alignment = Alignment.TopStart).verticalScroll(rememberScrollState())) {
@@ -111,6 +132,27 @@ internal fun DebtStatementSheet(vm: DebtDetailsViewModel, onDismiss: () -> Unit,
             BubbleButton({ statement?.let { onSend(name, it) } }, Modifier.fillMaxWidth().testTag("sendDebtStatement"),
                 enabled = statement != null && !closing) { Text(stringResource(R.string.statement_send)) }
         }
+    }
+}
+
+@Composable
+private fun StatementOptions(
+    vm: DebtDetailsViewModel,
+    includeSettled: Boolean,
+    includeEarly: Boolean,
+    enabled: Boolean,
+    onIncludeSettled: (Boolean) -> Unit,
+    onIncludeEarly: (Boolean) -> Unit,
+) {
+    val history by vm.loans.observeAsState()
+    val filter by vm.debtFilter.observeAsState(Filter.ALL)
+    val current = history ?: return
+    val hasSettled = current.settledLoans.any { current.includesEntry(it.original, filter) }
+    val hasEarly = current.earlyEntries.any { current.includesEntry(it, filter) }
+    if (hasSettled || hasEarly) BubbleGroup {
+        if (hasSettled) StatementOption(R.string.statement_include_settled, "includeSettled", includeSettled, enabled, onIncludeSettled)
+        if (hasSettled && hasEarly) HorizontalDivider(color = bubbleColors().border)
+        if (hasEarly) StatementOption(R.string.statement_include_early_entries, "includeEarlyEntries", includeEarly, enabled, onIncludeEarly)
     }
 }
 

@@ -241,4 +241,5 @@
     <string name="journal_entry_date">Eintragsdatum</string>
     <string name="journal_save_entry">Eintrag speichern</string>
     <string name="journal_share_history">Journal teilen</string>
+    <string name="card_balance">Kartensaldo</string>
 </resources>

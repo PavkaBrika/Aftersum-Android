@@ -38,7 +38,11 @@ import com.breckneck.debtbook.core.navigation.EditDebtPerson
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.ui.components.ConfirmationBottomSheet
 import com.breckneck.debtbook.debt.reminders.DebtDateSheet
+import com.breckneck.debtbook.debt.statement.statementDescription
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.usecase.Debt.DebtWorkbookRow
+import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.usecase.Debt.ExportDebtDataInExcelUseCase
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -104,6 +108,8 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
 
     var initialSheet by rememberSaveable { mutableStateOf(DebtSheet.ACTIONS) }
     var personSheet by rememberSaveable { mutableStateOf<PersonSheet?>(null) }
+    var includeSettled by rememberSaveable { mutableStateOf(false) }
+    var includeEarly by rememberSaveable { mutableStateOf(false) }
     DebtDetailsScreen(
         vm, insets, onBack = ::back, reportPlacement = reportPlacement,
         onAdd = { id, currency, name ->
@@ -112,7 +118,11 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         },
         editPerson = { vm.humanId?.let { open(EditDebtPerson(it)) } },
         delete = { personSheet = PersonSheet.DELETE },
-        share = { personSheet = PersonSheet.SHARE },
+        share = {
+            includeSettled = false
+            includeEarly = false
+            personSheet = PersonSheet.SHARE
+        },
         onRecord = { id -> initialSheet = DebtSheet.ACTIONS; vm.selectDebtAction(id) },
         onDue = { id -> initialSheet = DebtSheet.DUE; vm.selectDebtAction(id) },
         onRepaymentAction = { id -> initialSheet = DebtSheet.REMOVE; vm.selectDebtAction(id) },
@@ -144,11 +154,16 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
                 modifier = Modifier.testTag("personDeleteSheet"),
             )
         }
-        PersonSheet.SHARE -> DebtShareSheet(closePersonSheet, { personSheet = PersonSheet.STATEMENT }) {
+        PersonSheet.SHARE -> DebtShareSheet(
+            vm, includeSettled, includeEarly, { includeSettled = it }, { includeEarly = it },
+            closePersonSheet, { personSheet = PersonSheet.STATEMENT },
+        ) {
             closePersonSheet()
-            scope.shareExcel(activity, vm)
+            scope.shareExcel(activity, vm, includeSettled, includeEarly)
         }
-        PersonSheet.STATEMENT -> DebtStatementSheet(vm, closePersonSheet) { name, text ->
+        PersonSheet.STATEMENT -> DebtStatementSheet(
+            vm, includeSettled, includeEarly, { includeSettled = it }, { includeEarly = it }, closePersonSheet,
+        ) { name, text ->
             val send = Intent(ACTION_SEND).setType("text/plain")
                 .putExtra(EXTRA_SUBJECT, name)
                 .putExtra(EXTRA_TEXT, text)
@@ -244,16 +259,32 @@ private fun DebtSheets(
 }
 
 
-private fun CoroutineScope.shareExcel(context: Context, vm: DebtDetailsViewModel) {
+private fun CoroutineScope.shareExcel(
+    context: Context,
+    vm: DebtDetailsViewModel,
+    includeSettled: Boolean,
+    includeEarly: Boolean,
+) {
     val humanName = vm.humanName.value.orEmpty()
     val currency = vm.humanCurrency.orEmpty()
-    val rows = vm.resultedDebtList.value.orEmpty().map({ withHistoryDescription(context, vm, it) })
+    val journal = vm.journal.value
+    val inJournal = vm.cardMode.value == CardMode.JOURNAL
+    val rows = if (journal != null && (inJournal || journal.entries.isNotEmpty())) {
+        val movements = if (inJournal) journal.movements else
+            journal.statementMovements(vm.debtFilter.value ?: Filter.ALL, includeSettled, includeEarly)
+        movements.map { row ->
+            val description = row.statementDescription(context.resources, currency).joinToString("\n")
+            DebtWorkbookRow(row.day, row.amount, description)
+        }
+    } else vm.resultedDebtList.value.orEmpty().map { debt ->
+        DebtWorkbookRow(debt.date, debt.sum, historyDescription(context, vm, debt))
+    }
     val titles = listOf(context.getString(R.string.date), "${context.getString(R.string.sum)} ($currency)", context.getString(R.string.comment))
     launch(Dispatchers.Main.immediate) {
         try {
             val uri = withContext(Dispatchers.IO) {
                 context.writeDebtWorkbook(humanName) { output ->
-                    ExportDebtDataInExcelUseCase().execute(rows, humanName, currency, titles, output)
+                    ExportDebtDataInExcelUseCase().write(rows, humanName, currency, titles, output)
                 }
             }
             if (Build.VERSION.SDK_INT >= 29) Toast.makeText(context, R.string.excel_folder_toast_hint, Toast.LENGTH_SHORT).show()
@@ -269,7 +300,7 @@ private fun CoroutineScope.shareExcel(context: Context, vm: DebtDetailsViewModel
     }
 }
 
-private fun withHistoryDescription(context: Context, vm: DebtDetailsViewModel, debt: DebtDomain): DebtDomain {
+private fun historyDescription(context: Context, vm: DebtDetailsViewModel, debt: DebtDomain): String {
     val details = if (debt.repaymentOfId != null) {
         debt.repaymentOfId?.let(vm::originalDebt)?.let { context.originalDebtLabel(it, vm.humanCurrency.orEmpty()) }
     } else {
@@ -277,5 +308,5 @@ private fun withHistoryDescription(context: Context, vm: DebtDetailsViewModel, d
         context.getString(R.string.debt_remaining, MoneyDisplay.formatExact(remaining, vm.humanCurrency.orEmpty()), vm.humanCurrency)
     }
     val description = listOfNotNull(context.getString(debt.historyTitle()), details, debt.info?.takeIf { it.isNotBlank() })
-    return debt.copy(info = description.joinToString("; "))
+    return description.joinToString("; ")
 }

@@ -20,9 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Notes
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -70,7 +69,7 @@ internal fun CardJournalList(
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Outlined.MenuBook, null, Modifier.size(16.dp), tint = colors.heroMuted)
+                        Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(16.dp), tint = colors.heroMuted)
                         Text(stringResource(R.string.journal_balance), color = colors.heroMuted,
                             style = MaterialTheme.typography.labelLarge)
                     }
@@ -94,24 +93,23 @@ internal fun CardJournalList(
         itemsIndexed(journal.movements, key = { _, row -> row.key }) { index, row ->
             BubbleGroupedRow(index, journal.movements.size, Modifier.animateItem()) {
                 JournalMovementRow(row, currency, enabled) { onRowClick(row) }
-                HorizontalDivider(color = colors.border)
             }
         }
     }
 }
 
 @Composable
-internal fun ContinueAsJournal(onClick: () -> Unit) {
+internal fun ContinueAsJournal(enabled: Boolean, onClick: () -> Unit) {
     val colors = bubbleColors()
     Surface(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("continueAsJournal"),
         color = colors.mint, contentColor = colors.onMint, shape = MaterialTheme.shapes.large,
-        onClick = onClick,
+        onClick = onClick, enabled = enabled,
     ) {
         BubbleListRow(
             Modifier.padding(12.dp),
             leading = {
-                Icon(Icons.Outlined.MenuBook, null,
+                Icon(Icons.AutoMirrored.Outlined.MenuBook, null,
                     Modifier.background(colors.paper, RoundedCornerShape(12.dp)).padding(10.dp).size(20.dp))
             },
             trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp)) },
@@ -145,9 +143,9 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
         else -> null
     }
     val icon = when (row.kind) {
-        JournalKind.LOAN -> Icons.Outlined.MenuBook
+        JournalKind.LOAN -> Icons.AutoMirrored.Outlined.MenuBook
         JournalKind.REPAYMENT -> Icons.Outlined.History
-        else -> Icons.Outlined.Notes
+        else -> Icons.AutoMirrored.Outlined.Notes
     }
     val amount = row.amount.signedMoney(currency)
     val decoration = TextDecoration.LineThrough.takeIf { cancelled }

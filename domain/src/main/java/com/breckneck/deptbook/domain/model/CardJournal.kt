@@ -1,5 +1,6 @@
 package com.breckneck.deptbook.domain.model
 
+import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.math.BigDecimal
 
@@ -37,7 +38,7 @@ class CardJournal(
     person: HumanDomain,
     debts: List<DebtDomain>,
     val entries: List<JournalEntry>,
-    history: PersonDebtHistory = PersonDebtHistory.from(debts),
+    private val history: PersonDebtHistory = PersonDebtHistory.from(debts),
 ) {
     val debtBalance: BigDecimal = person.sumDebt
     val balance: BigDecimal = debtBalance + entries.sumOf { it.amount }
@@ -59,4 +60,19 @@ class CardJournal(
             .thenByDescending { it.first.id }
             .thenBy { it.first.kind == JournalKind.ENTRY })
         .map { it.first }
+
+    fun statementMovements(filter: Filter, includeSettled: Boolean, includeEarly: Boolean): List<JournalMovement> {
+        val selected = history.statementOriginals(includeSettled, includeEarly).mapTo(hashSetOf()) { it.id }
+        return movements.filter { movement ->
+            when (movement) {
+                is JournalMovement.Debt ->
+                    (movement.row.repaymentOfId ?: movement.id) in selected && history.includesEntry(movement.row, filter)
+                is JournalMovement.Entry -> when (filter) {
+                    Filter.ALL -> true
+                    Filter.POSITIVE -> movement.amount.signum() > 0
+                    Filter.NEGATIVE -> movement.amount.signum() < 0
+                }
+            }
+        }
+    }
 }

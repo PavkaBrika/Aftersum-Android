@@ -9,10 +9,15 @@ import org.apache.poi.ss.util.WorkbookUtil
 import java.io.OutputStream
 import java.math.BigDecimal
 
+data class DebtWorkbookRow(val date: String, val amount: BigDecimal, val description: String?)
+
 class ExportDebtDataInExcelUseCase {
-    fun execute(debtList: List<DebtDomain>, sheetName: String, currency: String, titles: List<String>, output: OutputStream) {
-        val amounts = debtList.map { debt ->
-            val amount = debt.sum.stripTrailingZeros()
+    fun execute(debtList: List<DebtDomain>, sheetName: String, currency: String, titles: List<String>, output: OutputStream) =
+        write(debtList.map { DebtWorkbookRow(it.date, it.sum, it.info) }, sheetName, currency, titles, output)
+
+    fun write(rows: List<DebtWorkbookRow>, sheetName: String, currency: String, titles: List<String>, output: OutputStream) {
+        val amounts = rows.map { movement ->
+            val amount = movement.amount.stripTrailingZeros()
             amount to amount.excelNumber()
         }
         val patterns = amounts.mapNotNull { (amount, numeric) ->
@@ -32,9 +37,9 @@ class ExportDebtDataInExcelUseCase {
                 }
             }.toMap()
             var amountWidth = 30
-            debtList.forEachIndexed { index, debt ->
+            rows.forEachIndexed { index, movement ->
                 val row = sheet.createRow(index + 1)
-                row.createCell(0).setCellValue(debt.date)
+                row.createCell(0).setCellValue(movement.date)
                 val (amount, numeric) = amounts[index]
                 val amountCell = row.createCell(1)
                 if (numeric != null) {
@@ -46,7 +51,7 @@ class ExportDebtDataInExcelUseCase {
                     amountCell.setCellValue(exact)
                     amountWidth = maxOf(amountWidth, (exact.length + 2).coerceAtMost(255))
                 }
-                row.createCell(2).setCellValue(debt.info.orEmpty())
+                row.createCell(2).setCellValue(movement.description.orEmpty())
             }
             sheet.setColumnWidth(1, amountWidth * 256)
             workbook.write(output)

@@ -20,6 +20,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
 import entity.Human
+import entity.JournalEntryData
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -43,7 +44,7 @@ class DebtStatementJourneyTest {
     private fun displayedText(): String =
         compose.awaitTag("statementText").fetchSemanticsNode().config[SemanticsProperties.Text].single().text
 
-    private fun dismissChooser(chooser: Intent) {
+    private fun dismissChooser(chooser: Intent, returnTag: String = "settledDebtsTab") {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val chooserPackage = requireNotNull(chooser.resolveActivity(context.packageManager)).packageName
         val target = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
@@ -52,7 +53,7 @@ class DebtStatementJourneyTest {
         compose.waitUntil(8000) { automation.rootInActiveWindow?.packageName?.toString() in sharePackages }
         automation.executeShellCommand("input keyevent 4")
             .use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
-        compose.awaitTag("settledDebtsTab").assertIsSelected()
+        compose.awaitTag(returnTag).assertIsDisplayed()
     }
 
     @Test fun shareExcelWritesAnInspectableWorkbookAndOpensTheChooser() {
@@ -91,6 +92,48 @@ class DebtStatementJourneyTest {
         } finally {
             monitor.removeIntentCallback(callback)
             dao.deleteDebtsByHumanId(person.id)
+            dao.deleteHumanById(person.id)
+        }
+    }
+
+    @Test fun journalOnlyCardSharesTextAndAnExactExcelAmount() {
+        dao.insertHuman(Human(0, name, BigDecimal.ZERO, "USD", cardMode = "JOURNAL"))
+        val person = dao.getAllHuman().single { it.name == name }
+        val entry = JournalEntryData(0, person.id, "-999999999999999999.99".toBigDecimal(),
+            "2026-11-20", "Journal expense", UUID.randomUUID().toString())
+        dao.saveJournalEntry(entry)
+        val sent = java.util.concurrent.CopyOnWriteArrayList<Intent>()
+        val callback = IntentCallback { if (it.action == Intent.ACTION_CHOOSER) sent.add(it) }
+        val monitor = IntentMonitorRegistry.getInstance()
+        monitor.addIntentCallback(callback)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { screen ->
+                compose.openDebts()
+                compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-${person.id}"))
+                compose.onNodeWithTag("person-${person.id}").performClick()
+                compose.awaitTag("cardJournal").assertIsDisplayed()
+                preview()
+                val text = displayedText()
+                assertTrue(text.contains(screen.screenString(R.string.card_balance)))
+                assertEquals(1, text.lines().count { it == entry.comment })
+                assertTrue(text.contains("-999 999 999 999 999 999.99 USD"))
+                compose.awaitTag("closeDebtStatement").performClick()
+
+                compose.awaitTag("shareHumanButton").performClick()
+                compose.awaitTag("shareDebtExcel").performClick()
+                compose.waitUntil(10_000) { sent.isNotEmpty() }
+                val excel = requireNotNull(sent.single().getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+                assertEquals("application/vnd.ms-excel", excel.type)
+                val uri = requireNotNull(excel.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+                val bytes = requireNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes() }
+                assertTrue(bytes.size > 512)
+                assertArrayEquals(byteArrayOf(0xd0.toByte(), 0xcf.toByte(), 0x11, 0xe0.toByte()), bytes.copyOf(4))
+                assertTrue(String(bytes, Charsets.ISO_8859_1).contains(entry.amount.toPlainString()))
+                File(context.getExternalFilesDir(null), "card-journal-export.xls").writeBytes(bytes)
+                dismissChooser(sent.single(), "cardJournal")
+            }
+        } finally {
+            monitor.removeIntentCallback(callback)
             dao.deleteHumanById(person.id)
         }
     }

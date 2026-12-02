@@ -15,8 +15,8 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NorthEast
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
@@ -151,14 +151,14 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                     },
                 ) { dismiss ->
                     if (inJournal) {
-                        BubbleActionItem(stringResource(R.string.card_switch_to_debts), Icons.Outlined.ReceiptLong,
+                        BubbleActionItem(stringResource(R.string.card_switch_to_debts), Icons.AutoMirrored.Outlined.ReceiptLong,
                             { dismiss(); vm.changeCardMode(CardMode.DEBTS) })
                         BubbleActionItem(stringResource(R.string.newdebt), Icons.Outlined.Add,
                             { dismiss(); vm.humanId?.let { onAdd(it, currency, name) } })
                         BubbleActionItem(stringResource(R.string.settled_debts), Icons.Outlined.Check,
                             { dismiss(); vm.showSettledFromJournal() })
                     } else {
-                        BubbleActionItem(stringResource(R.string.card_switch_to_journal), Icons.Outlined.MenuBook,
+                        BubbleActionItem(stringResource(R.string.card_switch_to_journal), Icons.AutoMirrored.Outlined.MenuBook,
                             { dismiss(); vm.changeCardMode(CardMode.JOURNAL) })
                     }
                     BubbleActionItem(stringResource(R.string.edit), Icons.Outlined.Edit, { dismiss(); editPerson() })
@@ -208,7 +208,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         contentColor = ink,
                     ) {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                            val balanceLabel = if (hasJournalEntries) R.string.debt_person_balance else label
+                            val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
                             val amount = if (hasJournalEntries) balance else balance.abs()
                             val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
                             Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
@@ -256,8 +256,8 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                     }
                 }
             }
-            if (ready && inEarlyEntries) item(key = "continueAsJournal") {
-                ContinueAsJournal { vm.changeCardMode(CardMode.JOURNAL) }
+            if (sum != null && inEarlyEntries) item(key = "continueAsJournal") {
+                ContinueAsJournal(ready) { vm.changeCardMode(CardMode.JOURNAL) }
             }
             if (refreshFailed) item(key = "historyRefreshError") {
                 Text(stringResource(R.string.debt_history_refresh_failed), color = colors.danger)
