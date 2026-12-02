@@ -49,9 +49,9 @@ import com.breckneck.deptbook.domain.util.Filter
 internal fun DebtShareSheet(
     vm: DebtDetailsViewModel,
     includeSettled: Boolean,
-    includeEarly: Boolean,
+    includeJournal: Boolean,
     onIncludeSettled: (Boolean) -> Unit,
-    onIncludeEarly: (Boolean) -> Unit,
+    onIncludeJournal: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onText: () -> Unit,
     onExcel: () -> Unit,
@@ -63,7 +63,7 @@ internal fun DebtShareSheet(
         val title = if (mode == CardMode.JOURNAL) R.string.journal_share_history else R.string.share_debt_history
         BubbleSheetHeader(stringResource(title), close, enabled = enabled)
         if (mode == CardMode.DEBTS && journal?.entries?.isNotEmpty() == true) {
-            StatementOptions(vm, includeSettled, includeEarly, enabled, onIncludeSettled, onIncludeEarly)
+            StatementOptions(vm, includeSettled, includeJournal, enabled, onIncludeSettled, onIncludeJournal)
         }
         BubbleGroup {
             DebtSheetAction(Icons.Outlined.Description, R.string.text_format, "shareDebtText", enabled, onText)
@@ -78,9 +78,9 @@ internal fun DebtShareSheet(
 internal fun DebtStatementSheet(
     vm: DebtDetailsViewModel,
     includeSettled: Boolean,
-    includeEarly: Boolean,
+    includeJournal: Boolean,
     onIncludeSettled: (Boolean) -> Unit,
-    onIncludeEarly: (Boolean) -> Unit,
+    onIncludeJournal: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSend: (String, String) -> Unit,
 ) {
@@ -104,13 +104,13 @@ internal fun DebtStatementSheet(
     val statement = when {
         currentJournal != null && (inJournal || currentJournal.entries.isNotEmpty()) -> {
             val direction = if (inJournal) Filter.ALL else filter
-            val rows = if (inJournal) currentJournal.movements else currentJournal.statementMovements(filter, includeSettled, includeEarly)
+            val rows = if (inJournal) currentJournal.movements else currentJournal.statementMovements(filter, includeSettled, includeJournal)
             formatCardJournalStatement(resources, name, currency, currentJournal, rows, direction)
         }
         state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) &&
             currentHistory != null && currentOrder != null && currentBalance != null ->
             formatPersonDebtStatement(resources, name, currency, currentBalance, currentHistory, filter, currentOrder,
-                includeSettled = includeSettled, includeEarlyEntries = includeEarly)
+                includeSettled = includeSettled, includeEarlyEntries = includeJournal)
         else -> null
     }
 
@@ -120,7 +120,7 @@ internal fun DebtStatementSheet(
             BubbleSheetHeader(stringResource(R.string.statement_preview), { closing = true }, enabled = !closing,
                 closeModifier = Modifier.testTag("closeDebtStatement"))
             if (!inJournal) {
-                StatementOptions(vm, includeSettled, includeEarly, !closing, onIncludeSettled, onIncludeEarly)
+                StatementOptions(vm, includeSettled, includeJournal, !closing, onIncludeSettled, onIncludeJournal)
             }
             Column(Modifier.weight(1f, fill = false).testTag("statementScroll")
                 .animateContentSize(tween(240), alignment = Alignment.TopStart).verticalScroll(rememberScrollState())) {
@@ -139,20 +139,21 @@ internal fun DebtStatementSheet(
 private fun StatementOptions(
     vm: DebtDetailsViewModel,
     includeSettled: Boolean,
-    includeEarly: Boolean,
+    includeJournal: Boolean,
     enabled: Boolean,
     onIncludeSettled: (Boolean) -> Unit,
-    onIncludeEarly: (Boolean) -> Unit,
+    onIncludeJournal: (Boolean) -> Unit,
 ) {
     val history by vm.loans.observeAsState()
+    val journal by vm.journal.observeAsState()
     val filter by vm.debtFilter.observeAsState(Filter.ALL)
     val current = history ?: return
     val hasSettled = current.settledLoans.any { current.includesEntry(it.original, filter) }
-    val hasEarly = current.earlyEntries.any { current.includesEntry(it, filter) }
-    if (hasSettled || hasEarly) BubbleGroup {
+    val hasJournalEntries = journal?.journalEntries(filter)?.isNotEmpty() == true
+    if (hasSettled || hasJournalEntries) BubbleGroup {
         if (hasSettled) StatementOption(R.string.statement_include_settled, "includeSettled", includeSettled, enabled, onIncludeSettled)
-        if (hasSettled && hasEarly) HorizontalDivider(color = bubbleColors().border)
-        if (hasEarly) StatementOption(R.string.statement_include_early_entries, "includeEarlyEntries", includeEarly, enabled, onIncludeEarly)
+        if (hasSettled && hasJournalEntries) HorizontalDivider(color = bubbleColors().border)
+        if (hasJournalEntries) StatementOption(R.string.statement_include_journal, "includeJournalEntries", includeJournal, enabled, onIncludeJournal)
     }
 }
 

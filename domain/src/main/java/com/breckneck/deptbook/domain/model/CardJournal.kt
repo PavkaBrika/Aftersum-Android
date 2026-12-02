@@ -1,7 +1,9 @@
 package com.breckneck.deptbook.domain.model
 
+import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.sortDebtHistory
 import java.math.BigDecimal
 
 enum class JournalKind { EARLY, LOAN, REPAYMENT, ENTRY }
@@ -61,18 +63,29 @@ class CardJournal(
             .thenBy { it.first.kind == JournalKind.ENTRY })
         .map { it.first }
 
-    fun statementMovements(filter: Filter, includeSettled: Boolean, includeEarly: Boolean): List<JournalMovement> {
-        val selected = history.statementOriginals(includeSettled, includeEarly).mapTo(hashSetOf()) { it.id }
+    val journalEntries = movements.filter { it.kind == JournalKind.EARLY || it.kind == JournalKind.ENTRY }
+
+    fun journalEntries(filter: Filter): List<JournalMovement> = journalEntries.filter { includes(it, filter) }
+
+    fun sortedJournalEntries(filter: Filter, order: Pair<DebtOrderAttribute, Boolean>): List<JournalMovement> =
+        sortDebtHistory(journalEntries(filter), order, JournalMovement::id, JournalMovement::day, JournalMovement::amount)
+
+    fun statementMovements(filter: Filter, includeSettled: Boolean, includeJournal: Boolean): List<JournalMovement> {
+        val selected = history.statementOriginals(includeSettled, includeJournal).mapTo(hashSetOf()) { it.id }
         return movements.filter { movement ->
             when (movement) {
-                is JournalMovement.Debt ->
-                    (movement.row.repaymentOfId ?: movement.id) in selected && history.includesEntry(movement.row, filter)
-                is JournalMovement.Entry -> when (filter) {
-                    Filter.ALL -> true
-                    Filter.POSITIVE -> movement.amount.signum() > 0
-                    Filter.NEGATIVE -> movement.amount.signum() < 0
-                }
-            }
+                is JournalMovement.Debt -> (movement.row.repaymentOfId ?: movement.id) in selected
+                is JournalMovement.Entry -> includeJournal
+            } && includes(movement, filter)
+        }
+    }
+
+    private fun includes(movement: JournalMovement, filter: Filter): Boolean = when (movement) {
+        is JournalMovement.Debt -> history.includesEntry(movement.row, filter)
+        is JournalMovement.Entry -> when (filter) {
+            Filter.ALL -> true
+            Filter.POSITIVE -> movement.amount.signum() > 0
+            Filter.NEGATIVE -> movement.amount.signum() < 0
         }
     }
 }

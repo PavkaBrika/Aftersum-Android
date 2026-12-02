@@ -109,7 +109,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     var initialSheet by rememberSaveable { mutableStateOf(DebtSheet.ACTIONS) }
     var personSheet by rememberSaveable { mutableStateOf<PersonSheet?>(null) }
     var includeSettled by rememberSaveable { mutableStateOf(false) }
-    var includeEarly by rememberSaveable { mutableStateOf(false) }
+    var includeJournal by rememberSaveable { mutableStateOf(false) }
     DebtDetailsScreen(
         vm, insets, onBack = ::back, reportPlacement = reportPlacement,
         onAdd = { id, currency, name ->
@@ -120,7 +120,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         delete = { personSheet = PersonSheet.DELETE },
         share = {
             includeSettled = false
-            includeEarly = false
+            includeJournal = vm.journal.value?.entries?.isNotEmpty() == true
             personSheet = PersonSheet.SHARE
         },
         onRecord = { id -> initialSheet = DebtSheet.ACTIONS; vm.selectDebtAction(id) },
@@ -155,14 +155,14 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
             )
         }
         PersonSheet.SHARE -> DebtShareSheet(
-            vm, includeSettled, includeEarly, { includeSettled = it }, { includeEarly = it },
+            vm, includeSettled, includeJournal, { includeSettled = it }, { includeJournal = it },
             closePersonSheet, { personSheet = PersonSheet.STATEMENT },
         ) {
             closePersonSheet()
-            scope.shareExcel(activity, vm, includeSettled, includeEarly)
+            scope.shareExcel(activity, vm, includeSettled, includeJournal)
         }
         PersonSheet.STATEMENT -> DebtStatementSheet(
-            vm, includeSettled, includeEarly, { includeSettled = it }, { includeEarly = it }, closePersonSheet,
+            vm, includeSettled, includeJournal, { includeSettled = it }, { includeJournal = it }, closePersonSheet,
         ) { name, text ->
             val send = Intent(ACTION_SEND).setType("text/plain")
                 .putExtra(EXTRA_SUBJECT, name)
@@ -243,7 +243,7 @@ private fun DebtSheets(
                             stringResource(R.string.repayment_cancel_confirm, MoneyDisplay.formatExact(debt.sum.abs(), currency), currency)
                         ).joinToString("\n")
                         else stringResource(when {
-                            earlyEntry -> R.string.early_entry_delete_question
+                            earlyEntry -> R.string.journal_entry_delete_question
                             hasRepayments -> R.string.debt_delete_with_repayments_question
                             else -> R.string.debt_delete_question
                         }),
@@ -263,7 +263,7 @@ private fun CoroutineScope.shareExcel(
     context: Context,
     vm: DebtDetailsViewModel,
     includeSettled: Boolean,
-    includeEarly: Boolean,
+    includeJournal: Boolean,
 ) {
     val humanName = vm.humanName.value.orEmpty()
     val currency = vm.humanCurrency.orEmpty()
@@ -271,7 +271,7 @@ private fun CoroutineScope.shareExcel(
     val inJournal = vm.cardMode.value == CardMode.JOURNAL
     val rows = if (journal != null && (inJournal || journal.entries.isNotEmpty())) {
         val movements = if (inJournal) journal.movements else
-            journal.statementMovements(vm.debtFilter.value ?: Filter.ALL, includeSettled, includeEarly)
+            journal.statementMovements(vm.debtFilter.value ?: Filter.ALL, includeSettled, includeJournal)
         movements.map { row ->
             val description = row.statementDescription(context.resources, currency).joinToString("\n")
             DebtWorkbookRow(row.day, row.amount, description)

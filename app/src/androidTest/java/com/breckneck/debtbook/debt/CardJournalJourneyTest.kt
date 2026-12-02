@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -16,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.main.signedMoney
@@ -87,6 +89,11 @@ class CardJournalJourneyTest {
         return compose.onNode(row).performClick()
     }
 
+    private fun switchMode(scenario: ActivityScenario<MainActivity>, label: Int) {
+        compose.onNodeWithContentDescription(scenario.screenString(R.string.debt_manage)).performClick()
+        compose.onNodeWithText(scenario.screenString(label)).performClick()
+    }
+
     private fun balance(total: Int) {
         val label = total.toBigDecimal().signedMoney("RUB")
         compose.waitUntil(8_000) {
@@ -145,8 +152,8 @@ class CardJournalJourneyTest {
             compose.openDebts()
             openPerson(store)
             val history = compose.awaitTag("personHistory")
-            history.performScrollToNode(hasTestTag("earlyEntriesTab"))
-            compose.onNodeWithTag("earlyEntriesTab").performClick()
+            history.performScrollToNode(hasTestTag("journalTab"))
+            compose.onNodeWithTag("journalTab").performClick()
             history.performScrollToNode(hasTestTag("continueAsJournal"))
             capture("early")
             compose.onNodeWithTag("continueAsJournal").performClick()
@@ -217,20 +224,23 @@ class CardJournalJourneyTest {
                 .assertTextContains(21750.toBigDecimal().signedMoney("RUB")).performClick()
             compose.awaitTag("cardJournal")
             row("entry-${entry.id}").assertTextContains("Доставка заказа")
-            fun switchMode(label: Int) {
-                compose.onNodeWithContentDescription(scenario.screenString(R.string.debt_manage)).performClick()
-                compose.onNodeWithText(scenario.screenString(label)).performClick()
-            }
-            switchMode(R.string.settled_debts)
+            switchMode(scenario, R.string.settled_debts)
             compose.awaitTag("settledDebtsTab").assertIsSelected()
             assertEquals("JOURNAL", dao.getHuman(store)?.cardMode)
-            switchMode(R.string.card_switch_to_journal)
+            switchMode(scenario, R.string.card_switch_to_journal)
             compose.awaitTag("cardJournal")
-            switchMode(R.string.card_switch_to_debts)
+            switchMode(scenario, R.string.card_switch_to_debts)
             compose.awaitTag("addDebtButton").assertIsDisplayed()
             compose.awaitTag("personHistory").performScrollToIndex(0)
             balance(21750)
-            switchMode(R.string.card_switch_to_journal)
+            history.performScrollToNode(hasTestTag("journalTab"))
+            compose.onNodeWithTag("journalTab").performClick()
+            val newRow = hasTestTag("journal-entry-${entry.id}")
+            history.performScrollToNode(newRow)
+            compose.onNode(newRow).assertTextContains("Доставка заказа")
+            compose.record(early).assertTextContains("Выручка за неделю")
+            compose.onNodeWithTag("record-$loan").assertDoesNotExist()
+            switchMode(scenario, R.string.card_switch_to_journal)
             compose.awaitTag("cardJournal")
             assertEquals(listOf(entry), dao.getJournalEntries(store))
             pressBack()
@@ -238,6 +248,87 @@ class CardJournalJourneyTest {
             compose.awaitTag("personHistory")
             assertEquals("JOURNAL", dao.getHuman(store)?.cardMode)
             assertEquals("DEBTS", dao.getHuman(other)?.cardMode)
+        }
+    }
+
+    @Test fun journalTabAppearsAfterFirstEntryAndSurvivesReopeningInDebtMode() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            openPerson(other)
+            val history = compose.awaitTag("personHistory")
+            history.performScrollToNode(hasTestTag("debtHistoryTabs"))
+            compose.onNodeWithTag("journalTab").assertDoesNotExist()
+            switchMode(scenario, R.string.card_switch_to_journal)
+            compose.awaitTag("cardJournal")
+            switchMode(scenario, R.string.card_switch_to_debts)
+            history.performScrollToNode(hasTestTag("debtHistoryTabs"))
+            compose.onNodeWithTag("journalTab").assertDoesNotExist()
+
+            switchMode(scenario, R.string.card_switch_to_journal)
+            compose.awaitTag("addJournalEntry").performClick()
+            compose.awaitTag("journalAmount").performTextInput("350")
+            closeSoftKeyboard()
+            val note = "First journal entry"
+            compose.awaitTag("journalComment").performTextInput(note)
+            closeSoftKeyboard()
+            compose.awaitTag("journalSave").performClick()
+            compose.waitUntil(8_000) { dao.getJournalEntries(other).size == 1 }
+            val key = "entry-${dao.getJournalEntries(other).single().id}"
+            val tag = "journal-$key"
+            row(key).assertTextContains(note)
+
+            switchMode(scenario, R.string.card_switch_to_debts)
+            history.performScrollToNode(hasTestTag("journalTab"))
+            compose.onNodeWithTag("journalTab").assertTextContains(scenario.screenString(R.string.card_journal)).performClick()
+            history.performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).assertTextContains(note).performClick()
+            compose.awaitTag("journalAmount").assertTextContains("350")
+            compose.awaitTag("journalComment").assertTextContains(note)
+            compose.onNodeWithContentDescription(scenario.screenString(R.string.cancel)).performClick()
+            compose.onNodeWithTag("journalEntrySheet").assertDoesNotExist()
+            assertEquals("DEBTS", dao.getHuman(other)?.cardMode)
+            compose.onNodeWithContentDescription(scenario.screenString(R.string.back)).performClick()
+            openPerson(other)
+            history.performScrollToNode(hasTestTag("journalTab"))
+            compose.onNodeWithTag("journalTab").assertIsSelected()
+            history.performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).assertTextContains(note)
+        }
+    }
+
+    @SdkSuppress(minSdkVersion = 26)
+    @Test fun amountBackgroundBlendsBetweenPlusAndMinusInBothDirections() {
+        dao.updateCardMode(store, "JOURNAL")
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.openDebts()
+            openPerson(store)
+            compose.awaitTag("addJournalEntry").performClick()
+            val amount = compose.awaitTag("journalAmount")
+            fun fieldColor() = amount.captureToImage().toPixelMap().let { it[it.width / 2, it.height - 5] }
+
+            val clock = compose.mainClock
+            val plus = fieldColor()
+            clock.autoAdvance = false
+            try {
+                compose.onNodeWithTag("journalMinus").performClick()
+                clock.advanceTimeBy(112)
+                val towardMinus = fieldColor()
+                clock.advanceTimeBy(240)
+                val minus = fieldColor()
+                assertNotEquals(plus, minus)
+                assertNotEquals(plus, towardMinus)
+                assertNotEquals(minus, towardMinus)
+
+                compose.onNodeWithTag("journalPlus").performClick()
+                clock.advanceTimeBy(112)
+                val towardPlus = fieldColor()
+                assertNotEquals(minus, towardPlus)
+                assertNotEquals(plus, towardPlus)
+                clock.advanceTimeBy(240)
+                assertEquals(plus, fieldColor())
+            } finally {
+                clock.autoAdvance = true
+            }
         }
     }
     @Test fun draftSurvivesRotationAndSavedModeSurvivesActivityRelaunch() {

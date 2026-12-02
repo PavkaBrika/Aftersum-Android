@@ -1,5 +1,12 @@
 package com.breckneck.debtbook.debt.details
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -90,6 +97,9 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val journal by vm.journal.observeAsState()
     val mode by vm.cardMode.observeAsState()
     val inJournal = mode == CardMode.JOURNAL
+    val modeTransition = updateTransition(inJournal && journal != null, label = "Card mode")
+    // The popup keeps the actions it opened with while it animates out.
+    var menuInJournal by remember { mutableStateOf(inJournal) }
     val hasJournalEntries = journal?.entries?.isNotEmpty() == true
     val debtScroll = rememberLazyListState()
     val journalScroll = rememberLazyListState()
@@ -98,6 +108,8 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val state = if (enteringWithLoader) DebtDetailsState.LOADING else loadState
     val busy by vm.isDeleting.observeAsState(false)
     val rows by vm.visibleDebtRows.observeAsState(emptyList())
+    val journalRows by vm.visibleJournalRows.observeAsState(emptyList())
+    val hasJournalTab = journal?.journalEntries?.isNotEmpty() == true
     val loans by vm.loans.observeAsState()
     val section by vm.section.observeAsState(DebtSection.OPEN)
     val guidance by vm.upgradeProgress.collectAsState()
@@ -108,10 +120,10 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val sum = if (enteringWithLoader) null else journal?.displayBalance ?: balance?.minus(roundoff)
     val visibleAdjustment = adjustment - roundoff
     val ready = !busy && (state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) || (inJournal && journal != null))
-    val inEarlyEntries = section == DebtSection.EARLY
+    val inJournalTab = section == DebtSection.EARLY
     val historyHint = rememberDebtUpgradeHintTransition(
         if (ready && loans?.earlyEntries?.isNotEmpty() == true && guidance?.showEarlyEntriesHint == true) {
-            if (inEarlyEntries) R.string.debt_upgrade_got_it else R.string.debt_upgrade_open_early_entries
+            if (inJournalTab) R.string.debt_upgrade_got_it else R.string.debt_upgrade_open_journal
         } else null,
     )
     val refreshFailed by vm.refreshFailed.observeAsState(false)
@@ -147,6 +159,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                 }) { size ->
                 BubbleActionsMenu(
                     stringResource(R.string.debt_manage), size, enabled = ready,
+                    onOpen = { menuInJournal = inJournal },
                     leadingAction = {
                         IconButton(share, Modifier.size(48.dp).testTag("shareHumanButton"),
                             enabled = ready && journal?.movements?.isNotEmpty() == true) {
@@ -154,7 +167,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         }
                     },
                 ) { dismiss ->
-                    if (inJournal) {
+                    if (menuInJournal) {
                         BubbleActionItem(stringResource(R.string.card_switch_to_debts), Icons.AutoMirrored.Outlined.ReceiptLong,
                             { dismiss(); vm.changeCardMode(CardMode.DEBTS) })
                         BubbleActionItem(stringResource(R.string.newdebt), Icons.Outlined.Add,
@@ -172,128 +185,140 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             }
         },
         bottomAction = {
-            if (sum != null) BubbleButton(
-                { if (inJournal) vm.openJournalDraft() else vm.humanId?.let { onAdd(it, currency, name) } },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                    .testTag(if (inJournal) "addJournalEntry" else "addDebtButton"),
-                enabled = ready,
-            ) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(if (inJournal) R.string.journal_add_entry else R.string.newdebt), Modifier.padding(start = 8.dp))
+            if (sum != null) modeTransition.AnimatedContent(transitionSpec = { cardModeFade() }) { journalAction ->
+                BubbleButton(
+                    { if (journalAction) vm.openJournalDraft() else vm.humanId?.let { onAdd(it, currency, name) } },
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                        .testTag(if (journalAction) "addJournalEntry" else "addDebtButton"),
+                    enabled = ready && journalAction == inJournal,
+                ) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Text(stringResource(if (journalAction) R.string.journal_add_entry else R.string.newdebt), Modifier.padding(start = 8.dp))
+                }
             }
         },
     ) { padding ->
-        val currentJournal = journal
-        if (inJournal && currentJournal != null) {
-            CardJournalList(currentJournal, currency, ready, padding, journalScroll,
-                refreshFailed = refreshFailed, onRetry = vm::retry,
-            ) { movement ->
-                when (movement.kind) {
-                    JournalKind.EARLY, JournalKind.ENTRY -> vm.openJournalDraft(movement)
-                    JournalKind.LOAN -> onRecord(movement.id)
-                    JournalKind.REPAYMENT -> {
-                        if ((movement as JournalMovement.Debt).row.cancelled) onRecord(movement.id)
-                        else onRepaymentAction(movement.id)
+        modeTransition.AnimatedContent(Modifier.fillMaxSize(), transitionSpec = { cardModeFade() }) { journalBody ->
+            val currentJournal = journal
+            val ready = ready && journalBody == inJournal
+            if (journalBody && currentJournal != null) {
+                CardJournalList(currentJournal, currency, ready, padding, journalScroll,
+                    refreshFailed = refreshFailed, onRetry = vm::retry,
+                ) { movement ->
+                    when (movement.kind) {
+                        JournalKind.EARLY, JournalKind.ENTRY -> vm.openJournalDraft(movement)
+                        JournalKind.LOAN -> onRecord(movement.id)
+                        JournalKind.REPAYMENT -> {
+                            if ((movement as JournalMovement.Debt).row.cancelled) onRecord(movement.id)
+                            else onRepaymentAction(movement.id)
+                        }
                     }
                 }
-            }
-        } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = padding) {
-            sum?.let { balance ->
-                item(key = "personBalance") {
-                    val (label, container, ink) = when (balance.signum()) {
-                        1 -> Triple(R.string.show_positive, colors.mint, colors.onMint)
-                        -1 -> Triple(R.string.show_negative, colors.dangerContainer, colors.danger)
-                        else -> Triple(R.string.debt_person_balance, colors.fill, colors.ink)
+            } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = padding) {
+                sum?.let { balance ->
+                    item(key = "personBalance") {
+                        val (label, container, ink) = when (balance.signum()) {
+                            1 -> Triple(R.string.show_positive, colors.mint, colors.onMint)
+                            -1 -> Triple(R.string.show_negative, colors.dangerContainer, colors.danger)
+                            else -> Triple(R.string.debt_person_balance, colors.fill, colors.ink)
+                        }
+                        Surface(
+                            modifier = Modifier.testTag("personBalanceCard"),
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = container,
+                            contentColor = ink,
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
+                                val amount = if (hasJournalEntries) balance else balance.abs()
+                                val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
+                                Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
+                                AnimatedAmount(amount, formatted, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
+                                if (visibleAdjustment.signum() != 0) {
+                                    val amount = MoneyDisplay.formatExact(visibleAdjustment, currency)
+                                    Text(stringResource(R.string.opening_adjustment, if (visibleAdjustment.signum() > 0) "+$amount" else amount, currency),
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
                     }
-                    Surface(
-                        modifier = Modifier.testTag("personBalanceCard"),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = container,
-                        contentColor = ink,
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                            val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
-                            val amount = if (hasJournalEntries) balance else balance.abs()
-                            val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
-                            Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
-                            AnimatedAmount(amount, formatted, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
-                            if (visibleAdjustment.signum() != 0) {
-                                val amount = MoneyDisplay.formatExact(visibleAdjustment, currency)
-                                Text(stringResource(R.string.opening_adjustment, if (visibleAdjustment.signum() > 0) "+$amount" else amount, currency),
-                                    style = MaterialTheme.typography.bodySmall)
+                    item(key = "upgradeEarlyEntriesHint") {
+                        DebtUpgradeHint(
+                            transition = historyHint,
+                            title = R.string.debt_upgrade_history_hint,
+                            description = R.string.debt_upgrade_history_description,
+                            dismissLabel = R.string.debt_upgrade_close_history_hint,
+                            onAction = {
+                                if (inJournalTab) vm.completeEarlyEntriesHint()
+                                else vm.onDebtSectionClick(DebtSection.EARLY)
+                            },
+                            onDismiss = vm::completeEarlyEntriesHint,
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                    }
+                    item(key = "debtSections") {
+                        DebtHistoryTabs(section, hasJournalTab, ready,
+                            vm::onDebtSectionClick, Modifier.fillMaxWidth().padding(top = 10.dp))
+                    }
+                    item(key = "historyControls") {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
+                                    Filter.NEGATIVE to R.string.show_negative)) {
+                                    DebtFilterChip(stringResource(label), filter == choice, {
+                                        order?.let { vm.onSetDebtSort(choice, it) }
+                                    }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
+                                }
+                            }
+                            BubbleIconButton({ sortOpen = true }, Modifier.testTag("sortButton"), enabled = ready && order != null) {
+                                Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
                             }
                         }
                     }
                 }
-                item(key = "upgradeEarlyEntriesHint") {
-                    DebtUpgradeHint(
-                        transition = historyHint,
-                        title = R.string.debt_upgrade_history_hint,
-                        description = R.string.debt_upgrade_history_description,
-                        dismissLabel = R.string.debt_upgrade_close_history_hint,
-                        onAction = {
-                            if (inEarlyEntries) vm.completeEarlyEntriesHint()
-                            else vm.onDebtSectionClick(DebtSection.EARLY)
-                        },
-                        onDismiss = vm::completeEarlyEntriesHint,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
+                if (sum != null && inJournalTab) item(key = "continueAsJournal") {
+                    ContinueAsJournal(ready) { vm.changeCardMode(CardMode.JOURNAL) }
                 }
-                item(key = "debtSections") {
-                    DebtHistoryTabs(section, !loans?.earlyEntries.isNullOrEmpty(), ready,
-                        vm::onDebtSectionClick, Modifier.fillMaxWidth().padding(top = 10.dp))
+                if (refreshFailed) item(key = "historyRefreshError") {
+                    Text(stringResource(R.string.debt_history_refresh_failed), color = colors.danger)
+                    BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) }
                 }
-                item(key = "historyControls") {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
-                                Filter.NEGATIVE to R.string.show_negative)) {
-                                DebtFilterChip(stringResource(label), filter == choice, {
-                                    order?.let { vm.onSetDebtSort(choice, it) }
-                                }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
+                when (state) {
+                    DebtDetailsState.ERROR -> item { BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) } }
+                    DebtDetailsState.LOADING -> if (showLoading) item {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().testTag("personHistoryLoading"))
+                    }
+                    DebtDetailsState.EMPTY -> item {
+                        val message = when (section) {
+                            DebtSection.OPEN -> R.string.no_open_debts
+                            DebtSection.SETTLED -> R.string.no_settled_debts
+                            DebtSection.EARLY -> R.string.journal_no_matching_entries
+                        }
+                        Text(stringResource(message), Modifier.testTag("emptyDebtsLayout"), color = colors.muted)
+                    }
+                    DebtDetailsState.SUCCESS -> if (inJournalTab) {
+                        items(journalRows, key = { it.key }) { row ->
+                            val tag = if (row.kind == JournalKind.EARLY) "record-${row.id}" else "journal-${row.key}"
+                            JournalMovementRow(row, currency, ready, Modifier.animateItem().testTag(tag)) {
+                                if (row.kind == JournalKind.EARLY) onRecord(row.id) else vm.openJournalDraft(row)
                             }
                         }
-                        BubbleIconButton({ sortOpen = true }, Modifier.testTag("sortButton"), enabled = ready && order != null) {
-                            Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
+                    } else items(rows, key = { it.id }) { row ->
+                        val loan = loans?.loan(row.id)
+                        // Resizing the hint already moves every row in the lazy layout.
+                        val rowMotion = if (historyHint.isRunning || historyHint.currentState != historyHint.targetState) {
+                            Modifier.animateItem(placementSpec = null)
+                        } else {
+                            Modifier.animateItem()
                         }
-                    }
-                }
-            }
-            if (sum != null && inEarlyEntries) item(key = "continueAsJournal") {
-                ContinueAsJournal(ready) { vm.changeCardMode(CardMode.JOURNAL) }
-            }
-            if (refreshFailed) item(key = "historyRefreshError") {
-                Text(stringResource(R.string.debt_history_refresh_failed), color = colors.danger)
-                BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) }
-            }
-            when (state) {
-                DebtDetailsState.ERROR -> item { BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) } }
-                DebtDetailsState.LOADING -> if (showLoading) item {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().testTag("personHistoryLoading"))
-                }
-                DebtDetailsState.EMPTY -> item {
-                    val message = when (section) {
-                        DebtSection.OPEN -> R.string.no_open_debts
-                        DebtSection.SETTLED -> R.string.no_settled_debts
-                        DebtSection.EARLY -> R.string.no_early_entries
-                    }
-                    Text(stringResource(message), Modifier.testTag("emptyDebtsLayout"), color = colors.muted)
-                }
-                DebtDetailsState.SUCCESS -> items(rows, key = { it.id }) { row ->
-                    val loan = loans?.loan(row.id)
-                    // Resizing the hint already moves every row in the lazy layout.
-                    val rowMotion = if (historyHint.isRunning || historyHint.currentState != historyHint.targetState) {
-                        Modifier.animateItem(placementSpec = null)
-                    } else {
-                        Modifier.animateItem()
-                    }
-                    if (loan != null) {
-                        LoanCard(row, loan.remaining, currency, today, ready, rowMotion,
-                            { onRecord(row.id) }, { onDue(row.id) }, { vm.openRepayment(row) })
-                    } else {
-                        HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
-                            if (row.repaymentOfId != null && !row.cancelled) onRepaymentAction(row.id) else onRecord(row.id)
+                        if (loan != null) {
+                            LoanCard(row, loan.remaining, currency, today, ready, rowMotion,
+                                { onRecord(row.id) }, { onDue(row.id) }, { vm.openRepayment(row) })
+                        } else {
+                            HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
+                                if (row.repaymentOfId != null && !row.cancelled) onRepaymentAction(row.id) else onRecord(row.id)
+                            }
                         }
                     }
                 }
@@ -308,16 +333,18 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     }
 }
 
+private fun AnimatedContentTransitionScope<Boolean>.cardModeFade() = (fadeIn(tween(180, delayMillis = 70)) togetherWith fadeOut(tween(110))).using(null)
+
 @Composable
-private fun DebtHistoryTabs(section: DebtSection, hasEarlyEntries: Boolean, enabled: Boolean,
+private fun DebtHistoryTabs(section: DebtSection, hasJournalEntries: Boolean, enabled: Boolean,
     select: (DebtSection) -> Unit, modifier: Modifier = Modifier) {
     val colors = bubbleColors()
-    val sections = if (hasEarlyEntries) DebtSection.entries else listOf(DebtSection.OPEN, DebtSection.SETTLED)
+    val sections = if (hasJournalEntries) DebtSection.entries else listOf(DebtSection.OPEN, DebtSection.SETTLED)
     val labels = sections.associateWith { tab ->
         stringResource(when (tab) {
             DebtSection.OPEN -> R.string.open_debts
             DebtSection.SETTLED -> R.string.settled_debts
-            DebtSection.EARLY -> R.string.early_entries
+            DebtSection.EARLY -> R.string.card_journal
         })
     }
     val preferredStyle = MaterialTheme.typography.labelLarge
@@ -365,7 +392,7 @@ private fun DebtHistoryTabs(section: DebtSection, hasEarlyEntries: Boolean, enab
                 val tag = when (tab) {
                     DebtSection.OPEN -> "openDebtsTab"
                     DebtSection.SETTLED -> "settledDebtsTab"
-                    DebtSection.EARLY -> "earlyEntriesTab"
+                    DebtSection.EARLY -> "journalTab"
                 }
                 Modifier.testTag(tag).then(
                     if (tab == selected && needsScroll) Modifier.bringIntoViewRequester(selectedTab) else Modifier

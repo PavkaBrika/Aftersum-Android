@@ -53,7 +53,7 @@ class DebtUpgradeHintMotionTest {
         val hidden = followingTop()
         compose.mainClock.autoAdvance = false
         try {
-            compose.runOnIdle { action.value = R.string.debt_upgrade_open_early_entries }
+            compose.runOnIdle { action.value = R.string.debt_upgrade_open_journal }
             compose.mainClock.advanceTimeBy(96)
             val appearing = followingTop()
             compose.mainClock.advanceTimeBy(350)

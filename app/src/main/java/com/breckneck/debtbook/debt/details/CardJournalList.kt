@@ -92,7 +92,7 @@ internal fun CardJournalList(
         }
         itemsIndexed(journal.movements, key = { _, row -> row.key }) { index, row ->
             BubbleGroupedRow(index, journal.movements.size, Modifier.animateItem()) {
-                JournalMovementRow(row, currency, enabled) { onRowClick(row) }
+                JournalMovementRow(row, currency, enabled, Modifier.testTag("journal-${row.key}")) { onRowClick(row) }
             }
         }
     }
@@ -121,13 +121,13 @@ internal fun ContinueAsJournal(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun JournalMovementRow(row: JournalMovement, currency: String, enabled: Boolean,
+    modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = bubbleColors()
     val debt = row as? JournalMovement.Debt
     val cancelled = debt?.row?.cancelled == true
     val type = when (row.kind) {
-        JournalKind.ENTRY -> stringResource(R.string.journal_entry)
-        JournalKind.EARLY -> stringResource(R.string.early_entry)
+        JournalKind.ENTRY, JournalKind.EARLY -> stringResource(R.string.journal_entry)
         else -> stringResource(requireNotNull(debt).row.historyTitle())
     }
     val note = row.comment?.takeIf { it.isNotBlank() }
@@ -150,8 +150,8 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
     val amount = row.amount.signedMoney(currency)
     val decoration = TextDecoration.LineThrough.takeIf { cancelled }
     BoxWithConstraints(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .testTag("journal-${row.key}").padding(12.dp),
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(12.dp),
     ) {
         val amountWidth = maxWidth * .43f
         BubbleListRow(

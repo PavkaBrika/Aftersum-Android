@@ -232,7 +232,7 @@
     <string name="journal_all_entries">Toutes les entrées</string>
     <string name="journal_empty">Aucune entrée pour le moment</string>
     <string name="journal_continue">Continuer avec un journal</string>
-    <string name="journal_continue_description">Anciennes et nouvelles entrées dans une seule liste</string>
+    <string name="journal_continue_description">Ajoutez des écritures et consultez tous les mouvements dans une seule liste</string>
     <string name="journal_entry">Entrée du journal</string>
     <string name="journal_new_entry">Nouvelle entrée</string>
     <string name="journal_edit_entry">Modifier l’entrée</string>

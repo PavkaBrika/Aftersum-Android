@@ -231,7 +231,7 @@
     <string name="journal_all_entries">Alle Einträge</string>
     <string name="journal_empty">Noch keine Einträge</string>
     <string name="journal_continue">Als Journal weiterführen</string>
-    <string name="journal_continue_description">Frühere und neue Einträge in einer Liste</string>
+    <string name="journal_continue_description">Einträge hinzufügen und alle Buchungen in einer Liste sehen</string>
     <string name="journal_entry">Journaleintrag</string>
     <string name="journal_new_entry">Neuer Eintrag</string>
     <string name="journal_edit_entry">Eintrag bearbeiten</string>

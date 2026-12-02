@@ -131,7 +131,7 @@ class DebtBalanceReleaseTest {
             personRow(personId).assertTextContains((credit + debit).signedMoney(currency)).performClick()
             assertBalance(credit + debit)
             compose.onNodeWithText(adjustmentLabel(adjustment)).assertDoesNotExist()
-            compose.awaitTag("earlyEntriesTab").assertIsSelected()
+            compose.awaitTag("journalTab").assertIsSelected()
             compose.record(oldCreditId).assertTextContains("Old credit").assertTextContains(credit.signedMoney(currency))
                 .assertTextContains(LedgerDate.display(day))
             compose.record(oldDebitId).assertTextContains("Old debit").assertTextContains(debit.signedMoney(currency))
@@ -205,7 +205,7 @@ class DebtBalanceReleaseTest {
                 val tabs = buildList {
                     add("openDebtsTab" to R.string.open_debts)
                     add("settledDebtsTab" to R.string.settled_debts)
-                    if (hasEarlyEntries) add("earlyEntriesTab" to R.string.early_entries)
+                    if (hasEarlyEntries) add("journalTab" to R.string.card_journal)
                 }
                 history.performScrollToNode(hasTestTag("debtHistoryTabs"))
                 val screenshot = "tabs-${tabs.size}-${Locale.getDefault().language}"
@@ -226,7 +226,7 @@ class DebtBalanceReleaseTest {
                         assertTrue("Word split in $label", label.getOrNull(end)?.isWhitespace() == true)
                     }
                 }
-                if (!hasEarlyEntries) compose.onNodeWithTag("earlyEntriesTab").assertDoesNotExist()
+                if (!hasEarlyEntries) compose.onNodeWithTag("journalTab").assertDoesNotExist()
                 val openTab = visibleTab("openDebtsTab").assertIsSelected()
                 val sort = compose.onNodeWithTag("sortButton").assertIsEnabled().assertIsDisplayed()
                 assertTrue(sort.fetchSemanticsNode().boundsInWindow.top >= openTab.fetchSemanticsNode().boundsInWindow.bottom)
@@ -236,8 +236,8 @@ class DebtBalanceReleaseTest {
                 compose.awaitTag("sortButton").assertIsEnabled()
                 visibleTab("settledDebtsTab").performClick().assertIsSelected()
                 val selected = if (hasEarlyEntries) {
-                    visibleTab("earlyEntriesTab").performClick().assertIsSelected()
-                    "earlyEntriesTab"
+                    visibleTab("journalTab").performClick().assertIsSelected()
+                    "journalTab"
                 } else "settledDebtsTab"
                 scenario.recreate()
                 compose.awaitRoute("DebtPerson")

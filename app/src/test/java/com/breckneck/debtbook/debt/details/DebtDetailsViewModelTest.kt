@@ -376,7 +376,7 @@ class DebtDetailsViewModelTest {
         val model = vm()
         model.screenState.await { it == DebtDetailsState.SUCCESS }
         assertEquals(DebtSection.EARLY, model.section.value)
-        assertEquals(listOf(old), model.visibleDebtRows.value)
+        assertEquals(listOf("debt-${old.id}"), model.visibleJournalRows.value!!.map { it.key })
         assertEquals(0, model.openingAdjustment.value!!.compareTo("3".toBigDecimal()))
         for (section in listOf(DebtSection.OPEN, DebtSection.SETTLED)) {
             model.selectDebtSection(section)
@@ -399,10 +399,10 @@ class DebtDetailsViewModelTest {
         assertEquals(listOf(record, payment), model.visibleDebtRows.value)
         assertEquals(0, model.remaining(record).compareTo("10".toBigDecimal()))
         model.selectDebtSection(DebtSection.EARLY)
-        assertEquals(listOf(early), model.visibleDebtRows.value)
+        assertEquals(listOf("debt-${early.id}"), model.visibleJournalRows.value!!.map { it.key })
         val recreated = vm(SavedStateHandle(state.keys().associateWith { state.get<Any?>(it) }))
         recreated.screenState.await { it == DebtDetailsState.SUCCESS }
-        assertEquals(listOf(early), recreated.visibleDebtRows.value)
+        assertEquals(listOf("debt-${early.id}"), recreated.visibleJournalRows.value!!.map { it.key })
         assertEquals(rows, recreated.resultedDebtList.value)
     }
 
@@ -413,7 +413,7 @@ class DebtDetailsViewModelTest {
         val model = vm()
         model.screenState.await { it == DebtDetailsState.SUCCESS }
         assertEquals(DebtSection.EARLY, model.section.value)
-        assertEquals(listOf(early), model.visibleDebtRows.value)
+        assertEquals(listOf("debt-${early.id}"), model.visibleJournalRows.value!!.map { it.key })
         assertEquals(record, model.loans.value!!.settledLoans.single().original)
 
         model.onDebtSectionClick(DebtSection.EARLY)
@@ -421,7 +421,7 @@ class DebtDetailsViewModelTest {
         verify(upgradeGuidance, never()).completeEarlyEntriesHint()
         model.onDebtSectionClick(DebtSection.EARLY)
         verify(upgradeGuidance).completeEarlyEntriesHint()
-        assertEquals(listOf(early), model.visibleDebtRows.value)
+        assertEquals(listOf("debt-${early.id}"), model.visibleJournalRows.value!!.map { it.key })
     }
 
     @Test fun `human deletion navigates only after both writes complete and ignores duplicate tap`() {

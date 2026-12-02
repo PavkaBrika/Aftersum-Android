@@ -17,7 +17,7 @@
     <string name="statement_positive_entries">Buchungen (von mir verliehenes Geld und Einträge mit Betrag ≥ 0):</string>
     <string name="statement_negative_entries">Buchungen (von Ihnen verliehenes Geld und Einträge mit Betrag ≤ 0):</string>
     <string name="statement_include_settled">Beglichene Schulden einbeziehen</string>
-    <string name="statement_include_early_entries">Frühere Einträge einbeziehen</string>
+    <string name="statement_include_journal">Journaleinträge einbeziehen</string>
     <string name="statement_empty">Keine passenden Buchungen</string>
     <string name="statement_payment">Rückzahlung — %1$s</string>
 </resources>

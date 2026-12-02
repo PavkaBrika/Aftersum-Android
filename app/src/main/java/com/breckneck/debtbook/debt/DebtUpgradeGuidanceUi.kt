@@ -152,7 +152,7 @@ internal fun DebtUpgradeHint(
                             colors = ButtonDefaults.textButtonColors(contentColor = colors.onMint),
                         ) {
                             Text(stringResource(action), Modifier.weight(1f, fill = false))
-                            if (action == R.string.debt_upgrade_open_currencies || action == R.string.debt_upgrade_open_early_entries) {
+                            if (action == R.string.debt_upgrade_open_currencies || action == R.string.debt_upgrade_open_journal) {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp))
                             }
                         }

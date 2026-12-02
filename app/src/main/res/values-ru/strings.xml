@@ -233,7 +233,7 @@
     <string name="journal_all_entries">Все записи</string>
     <string name="journal_empty">Записей пока нет</string>
     <string name="journal_continue">Продолжить вести как журнал</string>
-    <string name="journal_continue_description">Старые и новые записи в одном списке</string>
+    <string name="journal_continue_description">Добавляйте записи и смотрите все операции в одном списке</string>
     <string name="journal_entry">Запись журнала</string>
     <string name="journal_new_entry">Новая запись</string>
     <string name="journal_edit_entry">Редактировать запись</string>

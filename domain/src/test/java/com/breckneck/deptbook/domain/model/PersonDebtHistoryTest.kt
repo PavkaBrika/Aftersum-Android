@@ -1,6 +1,7 @@
 package com.breckneck.deptbook.domain.model
 
 import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -43,7 +44,11 @@ class PersonDebtHistoryTest {
         val principal = journal.movements.filterIsInstance<JournalMovement.Debt>().single { it.kind == JournalKind.LOAN }
         assertAmount("3000", principal.amount)
         assertAmount("2000", principal.loan!!.remaining)
+        assertEquals(listOf("entry-14", "debt-11", "debt-10", "debt-12"), journal.journalEntries.map { it.key })
+        assertEquals(listOf("debt-11", "entry-14"),
+            journal.sortedJournalEntries(Filter.NEGATIVE, DebtOrderAttribute.Sum to true).map { it.key })
         assertEquals(listOf("debt-14", "debt-13"), journal.statementMovements(Filter.POSITIVE, false, false).map { it.key })
+        assertTrue(journal.statementMovements(Filter.NEGATIVE, false, false).isEmpty())
         assertEquals(listOf("entry-14", "debt-11"), journal.statementMovements(Filter.NEGATIVE, false, true).map { it.key })
 
         val cancelled = CardJournal(

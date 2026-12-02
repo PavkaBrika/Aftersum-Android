@@ -262,7 +262,7 @@
     <string name="journal_all_entries">All entries</string>
     <string name="journal_empty">No entries yet</string>
     <string name="journal_continue">Continue as a journal</string>
-    <string name="journal_continue_description">Earlier and new entries in one list</string>
+    <string name="journal_continue_description">Add simple entries and see all movements in one list</string>
     <string name="journal_entry">Journal entry</string>
     <string name="journal_new_entry">New entry</string>
     <string name="journal_edit_entry">Edit entry</string>

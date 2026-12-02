@@ -48,6 +48,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
+// EARLY is the saved-state value for the Journal tab.
 enum class DebtSection { OPEN, SETTLED, EARLY }
 enum class DebtDetailsState { LOADING, SUCCESS, EMPTY, ERROR }
 enum class RepaymentFeedback { SETTLED, OVER_LIMIT }
@@ -111,6 +112,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val section: LiveData<DebtSection> get() = _section
     private val _visibleDebtRows = MutableLiveData<List<DebtDomain>>()
     val visibleDebtRows: LiveData<List<DebtDomain>> get() = _visibleDebtRows
+    private val _visibleJournalRows = MutableLiveData<List<JournalMovement>>()
+    internal val visibleJournalRows: LiveData<List<JournalMovement>> get() = _visibleJournalRows
 
     // Sharing and export continue to use the person's complete, sorted history.
     private val _resultedDebtList = MutableLiveData<List<DebtDomain>>()
@@ -450,9 +453,9 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 val requested = savedStateHandle.get<DebtSection>("debtSection")
                     ?: DebtSection.SETTLED.takeIf { route.showSettledDebts }
                 _section.value = when {
-                    requested == DebtSection.EARLY && personLoans.earlyEntries.isEmpty() -> DebtSection.OPEN
+                    requested == DebtSection.EARLY && cardJournal.journalEntries.isEmpty() -> DebtSection.OPEN
                     requested != null -> requested
-                    personLoans.openLoans.isEmpty() && personLoans.earlyEntries.isNotEmpty() -> DebtSection.EARLY
+                    personLoans.openLoans.isEmpty() && cardJournal.journalEntries.isNotEmpty() -> DebtSection.EARLY
                     else -> DebtSection.OPEN
                 }
                 _initialDebtList.value = debts
@@ -500,22 +503,27 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     }
 
     private fun updateVisibleRows() {
+        if (_section.value == DebtSection.EARLY) {
+            val rows = _journal.value?.sortedJournalEntries(
+                _debtFilter.value ?: Filter.ALL, requireNotNull(_debtOrder.value),
+            ).orEmpty()
+            _visibleJournalRows.value = rows
+            _visibleDebtRows.value = emptyList()
+            _screenState.value = if (rows.isEmpty()) DebtDetailsState.EMPTY else DebtDetailsState.SUCCESS
+            return
+        }
         val history = _loans.value ?: return
         val sorted = _resultedDebtList.value.orEmpty()
-        val rows = when (_section.value) {
-            DebtSection.EARLY -> sorted.filter { it.repaymentOfId == null && history.loan(it.id) == null }
-            else -> {
-                val loans = if (_section.value == DebtSection.SETTLED) history.settledLoans else history.openLoans
-                val sectionById = loans.associateBy { it.original.id }
-                buildList {
-                    for (row in sorted) {
-                        val loan = sectionById[row.id] ?: continue
-                        add(loan.original)
-                        addAll(loan.repayments)
-                    }
-                }
+        val loans = if (_section.value == DebtSection.SETTLED) history.settledLoans else history.openLoans
+        val sectionById = loans.associateBy { it.original.id }
+        val rows = buildList {
+            for (row in sorted) {
+                val loan = sectionById[row.id] ?: continue
+                add(loan.original)
+                addAll(loan.repayments)
             }
         }
+        _visibleJournalRows.value = emptyList()
         _visibleDebtRows.value = rows
         _screenState.value = if (rows.isEmpty()) DebtDetailsState.EMPTY else DebtDetailsState.SUCCESS
     }

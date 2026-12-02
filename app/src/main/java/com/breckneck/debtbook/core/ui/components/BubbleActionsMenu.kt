@@ -32,14 +32,16 @@ internal fun BubbleActionsMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingAction: (@Composable () -> Unit)? = null,
+    onOpen: () -> Unit = {},
     items: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
     val colors = bubbleColors()
     var expanded by remember { mutableStateOf(false) }
+    val open = { onOpen(); expanded = true }
     val dismiss = { expanded = false }
     Box(modifier) {
         if (leadingAction == null) {
-            BubbleIconButton({ expanded = true }, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
+            BubbleIconButton(open, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
                 Icon(Icons.Outlined.MoreHoriz, description)
             }
         } else {
@@ -49,7 +51,7 @@ internal fun BubbleActionsMenu(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leadingAction()
-                IconButton({ expanded = true }, enabled = enabled, modifier = Modifier.size(48.dp)) {
+                IconButton(open, enabled = enabled, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.MoreHoriz, description, tint = colors.ink)
                 }
             }
