@@ -2,10 +2,10 @@ package com.breckneck.debtbook.debt.reminders
 
 import androidx.compose.ui.test.*
 import com.breckneck.debtbook.debt.awaitTag
-import com.breckneck.debtbook.settings.edgeSwipe
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -74,8 +74,14 @@ class ReminderPinNavigationTest {
             val gestureNavigation = Build.VERSION.SDK_INT >= 35 &&
                 Settings.Secure.getInt(context.contentResolver, "navigation_mode", 0) == 2
             fun systemBack() {
-                if (gestureNavigation) inst.edgeSwipe(false) {}
-                else inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                if (gestureNavigation) {
+                    val display = context.resources.displayMetrics
+                    val y = display.heightPixels * 42 / 100
+                    val endX = display.widthPixels * 3 / 5
+                    AutoCloseInputStream(
+                        inst.uiAutomation.executeShellCommand("input touchscreen swipe 1 $y $endX $y 350")
+                    ).use { it.readBytes() }
+                } else inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             }
             compose.waitUntil(if (fromShade) 120_000 else 5000) { notification() != null }
             val posted = checkNotNull(notification()).notification
@@ -86,7 +92,7 @@ class ReminderPinNavigationTest {
                     if (fromShade) {
                         // Device acceptance mode waits for a real tap in the Android notification shade.
                         if (attempt > 0) notifications.notify(DebtReminders.TAG, id, posted)
-                        android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                        AutoCloseInputStream(
                             inst.uiAutomation.executeShellCommand("cmd statusbar expand-notifications")
                         ).use { it.readBytes() }
                     } else posted.contentIntent.send()
@@ -109,6 +115,17 @@ class ReminderPinNavigationTest {
                 compose.onNodeWithText(amount, substring = true).assertExists()
                 if (gestureNavigation) systemBack()
                 else compose.onNodeWithTag("debtActionsCancel").performClick()
+                compose.waitUntil(10_000) {
+                    var mainWindowFocused = false
+                    inst.runOnMainSync {
+                        mainWindowFocused = ActivityLifecycleMonitorRegistry.getInstance()
+                            .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>()
+                            .any { it.hasWindowFocus() }
+                    }
+                    mainWindowFocused && compose.onAllNodesWithTag("debtActionsCancel")
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+                }
+                compose.awaitRoute("DebtPerson")
                 compose.onNodeWithText("Protected owner").assertIsDisplayed()
                 compose.onNodeWithText("Reminder already sent").assertDoesNotExist()
                 compose.onNodeWithText("Напоминание уже отправлено").assertDoesNotExist()
