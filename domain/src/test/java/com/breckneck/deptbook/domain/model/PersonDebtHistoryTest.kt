@@ -26,6 +26,37 @@ class PersonDebtHistoryTest {
         assertEquals(0, actual.compareTo(BigDecimal(expected)), "Expected $expected, got $actual")
     }
 
+    @Test fun `mixed card uses separate exact balances and stable movement keys`() {
+        val income = lent.copy(id = 10, sum = BigDecimal("18000"), recordedAsLoan = false)
+        val supplies = borrowed.copy(id = 11, sum = BigDecimal("-3200"), recordedAsLoan = false)
+        val receipt = income.copy(id = 12, sum = BigDecimal("5400"), date = "unrecognized")
+        val loan = lent.copy(id = 13, sum = BigDecimal("3000"), date = "2026-10-20")
+        val payment = payment(loan, 14, "-1000", "2026-10-21")
+        val outlay = JournalEntry(14, 1, BigDecimal("-450"), payment.date, null, "journal")
+        val debts = listOf(receipt, loan, payment, supplies, income)
+        val person = HumanDomain(1, "Store", BigDecimal("22200"), "RUB", BigDecimal.ZERO)
+        val journal = CardJournal(person, debts, listOf(outlay))
+        assertAmount("22200", journal.debtBalance)
+        assertAmount("21750", journal.balance)
+        assertEquals(listOf("debt-14", "entry-14", "debt-13", "debt-11", "debt-10", "debt-12"),
+            journal.movements.map { it.key })
+        val principal = journal.movements.filterIsInstance<JournalMovement.Debt>().single { it.kind == JournalKind.LOAN }
+        assertAmount("3000", principal.amount)
+        assertAmount("2000", principal.loan!!.remaining)
+        assertEquals(listOf("debt-14", "debt-13"), journal.statementMovements(Filter.POSITIVE, false, false).map { it.key })
+        assertEquals(listOf("entry-14", "debt-11"), journal.statementMovements(Filter.NEGATIVE, false, true).map { it.key })
+
+        val cancelled = CardJournal(
+            person.copy(sumDebt = BigDecimal("23200")),
+            debts.map { if (it == payment) it.copy(cancelled = true) else it }, listOf(outlay),
+        )
+        assertAmount("22750", cancelled.displayBalance)
+        val cancelledPayment = cancelled.movements.first() as JournalMovement.Debt
+        assertTrue(cancelledPayment.row.cancelled)
+        assertAmount("-1000", cancelledPayment.amount)
+        assertAmount("3000", cancelledPayment.loan!!.remaining)
+    }
+
     @Test fun `only reproducible legacy roundoff is omitted from the balance labels`() {
         val credit = lent.copy(sum = BigDecimal("57.21"), legacyDate = lent.date, recordedAsLoan = false)
         val debit = borrowed.copy(sum = BigDecimal("-12.34"), legacyDate = borrowed.date, recordedAsLoan = false)

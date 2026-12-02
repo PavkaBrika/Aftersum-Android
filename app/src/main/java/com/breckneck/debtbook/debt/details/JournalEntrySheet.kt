@@ -10,7 +10,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +62,6 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
     val error by vm.journalError.observeAsState()
     val amount = rememberTextFieldState(draft.amount)
     val comment = rememberTextFieldState(draft.comment)
-    val focus = LocalFocusManager.current
     var pickingDay by rememberSaveable { mutableStateOf(false) }
     val amountError = if (error == JournalSaveError.AMOUNT) stringResource(R.string.repayment_invalid) else null
     val title = stringResource(if (draft.id == 0) R.string.journal_new_entry else R.string.journal_edit_entry)
@@ -72,6 +71,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
         gesturesEnabled = !busy, containerColor = colors.background, contentColor = colors.ink,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !busy, shouldDismissOnClickOutside = !busy),
     ) {
+        val focus = LocalFocusManager.current
         Column(
             Modifier.fillMaxWidth().padding(16.dp).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -106,7 +106,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                 if (amountError != null) Text(amountError, color = colors.danger, style = MaterialTheme.typography.bodySmall)
                 BubbleGroup {
                     BubbleTextFieldRow(
-                        Icons.Outlined.Notes, stringResource(R.string.comment), comment,
+                        Icons.AutoMirrored.Outlined.Notes, stringResource(R.string.comment), comment,
                         stringResource(R.string.journal_optional_comment), !busy, null,
                         accepts = { !busy }, onChange = { text -> vm.updateJournalDraft { it.copy(comment = text) } },
                         modifier = Modifier.testTag("journalComment"),
@@ -124,7 +124,10 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
             if (error == JournalSaveError.FAILED) {
                 Text(stringResource(R.string.history_change_failed), color = colors.danger, style = MaterialTheme.typography.bodySmall)
             }
-            BubbleButton(vm::saveJournalDraft, Modifier.fillMaxWidth().testTag("journalSave"), enabled = !busy) {
+            BubbleButton(
+                { vm.saveJournalDraft(amount.text.toString(), comment.text.toString()) },
+                Modifier.fillMaxWidth().testTag("journalSave"), enabled = !busy,
+            ) {
                 Text(stringResource(R.string.journal_save_entry))
             }
         }

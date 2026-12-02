@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.math.BigDecimal
@@ -63,6 +64,7 @@ internal data class JournalDraft(
     val day: String,
     val originalAmount: String = amount,
     val originalPositive: Boolean = positive,
+    val originalDay: String = day,
 ) : Serializable
 
 internal enum class JournalSaveError { AMOUNT, FAILED }
@@ -161,14 +163,15 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 savedStateHandle["showTargetDebt"] = false
                 if (mode == CardMode.JOURNAL) completeEarlyEntriesHint()
                 _cardMode.value = mode
-                retry()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 _operationFailed.value = true
+                return@launch
             } finally {
                 _isDeleting.value = false
             }
+            retry()
         }
     }
 
@@ -206,10 +209,12 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         if (_isDeleting.value != true) _journalDraft.value = null
     }
 
-    internal fun saveJournalDraft() {
+    internal fun saveJournalDraft(amountText: String? = null, commentText: String? = null) {
         val id = humanId ?: return
-        val draft = _journalDraft.value ?: return
+        val current = _journalDraft.value ?: return
+        val draft = current.copy(amount = amountText ?: current.amount, comment = commentText ?: current.comment)
         if (_isDeleting.value == true || _journal.value == null) return
+        _journalDraft.value = draft
         val early = draft.kind == JournalKind.EARLY
         val unchangedAmount = draft.positive == draft.originalPositive && draft.amount == draft.originalAmount
         val magnitude = DecimalInput.parse(draft.amount, humanCurrency)?.takeIf { it.signum() > 0 }
@@ -227,21 +232,24 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     if (early) transaction.run {
                         val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
                         val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
+                        val day = if (draft.day == draft.originalDay) original.date else draft.day
                         editDebt.execute(original.id, if (unchangedAmount) original.sum else requireNotNull(amount),
-                            id, comment, draft.day)
+                            id, comment, day)
                     } else {
                         people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
                     }
                 }
                 _journalDraft.value = null
-                retry()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                Log.e("DebtDetails", "Could not save journal entry", failure)
                 _journalError.value = JournalSaveError.FAILED
+                return@launch
             } finally {
                 _isDeleting.value = false
             }
+            retry()
         }
     }
 

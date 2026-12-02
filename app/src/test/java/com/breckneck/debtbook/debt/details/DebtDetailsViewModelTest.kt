@@ -7,7 +7,10 @@ import androidx.lifecycle.SavedStateHandle
 import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.deptbook.domain.model.CardMode
+import com.breckneck.deptbook.domain.model.JournalEntry
 import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.usecase.Debt.EditDebtUseCase
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.usecase.Debt.DeleteDebtUseCase
 import com.breckneck.deptbook.domain.usecase.Debt.DeleteDebtsByHumanIdUseCase
@@ -48,6 +51,7 @@ class DebtDetailsViewModelTest {
     private val addSum: AddSumUseCase = mock()
     private val getOrder: GetDebtOrder = mock()
     private val setOrder: SetDebtOrder = mock()
+    private val editDebt: EditDebtUseCase = mock()
     private val recordRepayment: RecordRepaymentUseCase = mock()
     private val upgradeGuidance: DebtUpgradeGuidance = mock()
     private val analytics: DebtUsageAnalytics = mock()
@@ -69,11 +73,72 @@ class DebtDetailsViewModelTest {
         DebtDetailsViewModel(debts, latestId, people, deleteHuman, deleteHumanDebts, deleteDebt,
             addSum, getOrder, setOrder, object : DataTransaction {
                 override fun <T> run(block: () -> T): T = block()
-            }, state, mock(), recordRepayment, upgradeGuidance, analytics, DebtPerson(
+            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, DebtPerson(
                 idHuman = state["idHuman"] ?: 0,
                 currency = state["currency"],
                 newHuman = state["newHuman"] ?: false,
+                openDebtId = state["openDebtId"] ?: -1,
             ))
+
+    @Test fun `journal draft validates amount and recognizes an already committed request`() {
+        val state = SavedStateHandle(mapOf("idHuman" to 7))
+        val model = vm(state)
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        model.openJournalDraft()
+        val draft = model.journalDraft.value!!
+        model.saveJournalDraft()
+        assertEquals(JournalSaveError.AMOUNT, model.journalError.value)
+        verify(people, never()).saveJournalEntry(any())
+        model.updateJournalDraft { it.copy(amount = "4,50", positive = false, comment = "Supply") }
+        val committed = JournalEntry(1, 7, "-4.5".toBigDecimal(), draft.day, "Supply", draft.requestId)
+        whenever(people.getJournalEntries(7)).thenReturn(listOf(committed))
+        val restored = vm(SavedStateHandle(state.keys().associateWith { state.get<Any?>(it) }))
+        restored.screenState.await { it == DebtDetailsState.SUCCESS }
+        assertNull(restored.journalDraft.value)
+        restored.saveJournalDraft()
+        verify(people, never()).saveJournalEntry(any())
+    }
+
+    @Test fun `successful journal write refreshes the balance without leaving the card`() {
+        val model = vm()
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        doAnswer { call ->
+            val entry = call.getArgument<JournalEntry>(0)
+            whenever(people.getJournalEntries(7)).thenReturn(listOf(entry.copy(id = 1)))
+        }.whenever(people).saveJournalEntry(any())
+        model.openJournalDraft()
+        model.updateJournalDraft { it.copy(amount = "2,34", positive = false) }
+        model.saveJournalDraft()
+        model.journal.await { it?.displayBalance?.compareTo(BigDecimal.TEN) == 0 }
+        assertEquals(record.sum, model.overallSum.value)
+        assertNull(model.journalDraft.value)
+        verify(people).saveJournalEntry(any())
+    }
+
+    @Test fun `journal note edit keeps old precision and unresolved date`() {
+        val early = record.copy(sum = "12.3456".toBigDecimal(), date = "unknown", recordedAsLoan = false)
+        whenever(debts.execute(7)).thenReturn(listOf(early))
+        val model = vm()
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        model.openJournalDraft(model.journal.value!!.movements.single())
+        model.updateJournalDraft { it.copy(comment = "Edited") }
+        model.saveJournalDraft()
+        model.journalDraft.await { it == null }
+        verify(editDebt).execute(early.id, early.sum, early.idHuman, "Edited", early.date)
+        verify(people, never()).saveJournalEntry(any())
+    }
+
+    @Test fun `notification selects the debt while keeping the journal preference`() {
+        whenever(people.getHuman(7)).thenReturn(person.copy(cardMode = CardMode.JOURNAL))
+        val model = vm(SavedStateHandle(mapOf("idHuman" to 7, "openDebtId" to record.id)))
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        assertEquals(CardMode.DEBTS, model.cardMode.value)
+        assertEquals(record.id, model.debtActionId.value)
+        model.selectDebtAction(null)
+        model.changeCardMode(CardMode.JOURNAL)
+        model.cardMode.await { it == CardMode.JOURNAL }
+        verify(people, never()).setCardMode(any(), any())
+    }
 
     @Test fun `repayment validates positive amount and refuses more than selected record`() {
         val model = vm(SavedStateHandle(mapOf("idHuman" to 7, "currency" to "EUR")))
