@@ -117,6 +117,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         onDue = { id -> initialSheet = DebtSheet.DUE; vm.selectDebtAction(id) },
         onRepaymentAction = { id -> initialSheet = DebtSheet.REMOVE; vm.selectDebtAction(id) },
     )
+    JournalEntrySheet(vm)
     DebtSheets(vm, initialSheet, resetSheet = { initialSheet = DebtSheet.ACTIONS }) { debt, currency, name, hasRepayments, canRemind ->
         val pending = canRemind && debt.reminderMinute != null && !debt.reminderDelivered &&
             debt.dueDay?.let(DebtReminderPolicy::canSchedule) == true

@@ -42,6 +42,7 @@ internal fun BubbleAmountField(
     errorMessage: String? = null,
     containerColor: Color = bubbleColors().mint,
     contentColor: Color = bubbleColors().onMint,
+    allowSign: Boolean = true,
     currencyContent: @Composable () -> Unit = {
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
@@ -52,7 +53,9 @@ internal fun BubbleAmountField(
         modifier = modifier.fillMaxWidth().background(containerColor, RoundedCornerShape(25.dp))
             .semantics { if (errorMessage != null) error(errorMessage) },
         // Keep the input connection alive until the modal leaves the window, also when a save is pending.
-        inputTransformation = validatedInput({ acceptEdits && DecimalInput.isEditable(it, currency) }, onValueChange),
+        inputTransformation = validatedInput({
+            acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) && DecimalInput.isEditable(it, currency)
+        }, onValueChange),
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = amountStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),

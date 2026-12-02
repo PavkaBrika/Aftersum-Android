@@ -254,4 +254,22 @@
     <string name="goal_invalid_saved_amount">Enter an amount below the target amount.</string>
     <string name="goal_top_up">Add money</string>
     <string name="goal_date_future">Choose a date from tomorrow onward.</string>
+    <string name="card_journal">Journal</string>
+    <string name="card_switch_to_debts">Switch to debts</string>
+    <string name="card_switch_to_journal">Use as a journal</string>
+    <string name="journal_balance">Journal balance</string>
+    <string name="journal_add_entry">Add entry</string>
+    <string name="journal_all_entries">All entries</string>
+    <string name="journal_empty">No entries yet</string>
+    <string name="journal_continue">Continue as a journal</string>
+    <string name="journal_continue_description">Earlier and new entries in one list</string>
+    <string name="journal_entry">Journal entry</string>
+    <string name="journal_new_entry">New entry</string>
+    <string name="journal_edit_entry">Edit entry</string>
+    <string name="journal_plus">+ Plus</string>
+    <string name="journal_minus">− Minus</string>
+    <string name="journal_optional_comment">Optional</string>
+    <string name="journal_entry_date">Entry date</string>
+    <string name="journal_save_entry">Save entry</string>
+    <string name="journal_share_history">Share journal</string>
 </resources>

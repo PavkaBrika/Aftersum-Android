@@ -56,6 +56,7 @@ class DebtDetailsViewModelTest {
     private val person = com.breckneck.deptbook.domain.model.HumanDomain(7, "Person", record.sum, "EUR", BigDecimal.ZERO)
 
     @Before fun setup() {
+        whenever(people.getJournalEntries(7)).thenReturn(emptyList())
         Dispatchers.setMain(Dispatchers.Unconfined)
         whenever(getOrder.execute()).thenReturn(DebtOrderAttribute.CreationDate to false)
         whenever(debts.execute(any())).thenReturn(listOf(record))

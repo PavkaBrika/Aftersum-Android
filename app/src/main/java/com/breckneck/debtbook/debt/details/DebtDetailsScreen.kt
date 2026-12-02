@@ -15,6 +15,8 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NorthEast
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
@@ -51,7 +53,10 @@ import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.debt.reminders.formatMinute
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.model.JournalKind
+import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -78,6 +83,12 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val photo by vm.humanPhoto.observeAsState()
     val currency = vm.humanCurrency.orEmpty()
     val balance by vm.overallSum.observeAsState()
+    val journal by vm.journal.observeAsState()
+    val mode by vm.cardMode.observeAsState()
+    val inJournal = mode == CardMode.JOURNAL
+    val hasJournalEntries = journal?.entries?.isNotEmpty() == true
+    val debtScroll = rememberLazyListState()
+    val journalScroll = rememberLazyListState()
     val loadState by vm.screenState.observeAsState(DebtDetailsState.LOADING)
     var enteringWithLoader by remember { mutableStateOf(false) }
     val state = if (enteringWithLoader) DebtDetailsState.LOADING else loadState
@@ -90,9 +101,9 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val roundoff = remember(loans, adjustment, currency) {
         loans?.openingRoundoff(adjustment, currency) ?: BigDecimal.ZERO
     }
-    val sum = if (enteringWithLoader) null else balance?.minus(roundoff)
+    val sum = if (enteringWithLoader) null else journal?.displayBalance ?: balance?.minus(roundoff)
     val visibleAdjustment = adjustment - roundoff
-    val ready = !busy && state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY)
+    val ready = !busy && (state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) || (inJournal && journal != null))
     val inEarlyEntries = section == DebtSection.EARLY
     val historyHint = rememberDebtUpgradeHintTransition(
         if (ready && loans?.earlyEntries?.isNotEmpty() == true && guidance?.showEarlyEntriesHint == true) {
@@ -134,11 +145,22 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                     stringResource(R.string.debt_manage), size, enabled = ready,
                     leadingAction = {
                         IconButton(share, Modifier.size(48.dp).testTag("shareHumanButton"),
-                            enabled = ready && !vm.history.value.isNullOrEmpty()) {
+                            enabled = ready && journal?.movements?.isNotEmpty() == true) {
                             Icon(Icons.Filled.Share, stringResource(R.string.debt_share_short))
                         }
                     },
                 ) { dismiss ->
+                    if (inJournal) {
+                        BubbleActionItem(stringResource(R.string.card_switch_to_debts), Icons.Outlined.ReceiptLong,
+                            { dismiss(); vm.changeCardMode(CardMode.DEBTS) })
+                        BubbleActionItem(stringResource(R.string.newdebt), Icons.Outlined.Add,
+                            { dismiss(); vm.humanId?.let { onAdd(it, currency, name) } })
+                        BubbleActionItem(stringResource(R.string.settled_debts), Icons.Outlined.Check,
+                            { dismiss(); vm.showSettledFromJournal() })
+                    } else {
+                        BubbleActionItem(stringResource(R.string.card_switch_to_journal), Icons.Outlined.MenuBook,
+                            { dismiss(); vm.changeCardMode(CardMode.JOURNAL) })
+                    }
                     BubbleActionItem(stringResource(R.string.edit), Icons.Outlined.Edit, { dismiss(); editPerson() })
                     BubbleActionItem(stringResource(R.string.person_delete_action), Icons.Outlined.DeleteOutline,
                         { dismiss(); delete() }, destructive = true)
@@ -147,16 +169,31 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
         },
         bottomAction = {
             if (sum != null) BubbleButton(
-                { vm.humanId?.let { onAdd(it, currency, name) } },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("addDebtButton"),
+                { if (inJournal) vm.openJournalDraft() else vm.humanId?.let { onAdd(it, currency, name) } },
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    .testTag(if (inJournal) "addJournalEntry" else "addDebtButton"),
                 enabled = ready,
             ) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.newdebt), Modifier.padding(start = 8.dp))
+                Text(stringResource(if (inJournal) R.string.journal_add_entry else R.string.newdebt), Modifier.padding(start = 8.dp))
             }
         },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), contentPadding = padding) {
+        val currentJournal = journal
+        if (inJournal && currentJournal != null) {
+            CardJournalList(currentJournal, currency, ready, padding, journalScroll,
+                refreshFailed = refreshFailed, onRetry = vm::retry,
+            ) { movement ->
+                when (movement.kind) {
+                    JournalKind.EARLY, JournalKind.ENTRY -> vm.openJournalDraft(movement)
+                    JournalKind.LOAN -> onRecord(movement.id)
+                    JournalKind.REPAYMENT -> {
+                        if ((movement as JournalMovement.Debt).row.cancelled) onRecord(movement.id)
+                        else onRepaymentAction(movement.id)
+                    }
+                }
+            }
+        } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = padding) {
             sum?.let { balance ->
                 item(key = "personBalance") {
                     val (label, container, ink) = when (balance.signum()) {
@@ -171,8 +208,11 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         contentColor = ink,
                     ) {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                            Text("${stringResource(label)} · $currency", style = MaterialTheme.typography.labelLarge)
-                            AnimatedAmount(balance.abs(), balance.abs().financeMoney(currency), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
+                            val balanceLabel = if (hasJournalEntries) R.string.debt_person_balance else label
+                            val amount = if (hasJournalEntries) balance else balance.abs()
+                            val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
+                            Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
+                            AnimatedAmount(amount, formatted, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
                             if (visibleAdjustment.signum() != 0) {
                                 val amount = MoneyDisplay.formatExact(visibleAdjustment, currency)
                                 Text(stringResource(R.string.opening_adjustment, if (visibleAdjustment.signum() > 0) "+$amount" else amount, currency),
@@ -216,6 +256,9 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                     }
                 }
             }
+            if (ready && inEarlyEntries) item(key = "continueAsJournal") {
+                ContinueAsJournal { vm.changeCardMode(CardMode.JOURNAL) }
+            }
             if (refreshFailed) item(key = "historyRefreshError") {
                 Text(stringResource(R.string.debt_history_refresh_failed), color = colors.danger)
                 BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) }
@@ -253,7 +296,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             }
         }
     }
-    if (sortOpen) order?.let { current ->
+    if (sortOpen && !inJournal) order?.let { current ->
         DebtOrderSheet(stringResource(R.string.debt_history_order), current, historyOrders, { sortOpen = false }) { choice, rememberChoice ->
             vm.onSetDebtSort(filter, choice)
             if (rememberChoice) vm.saveDebtOrder(choice)

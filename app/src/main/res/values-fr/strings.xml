@@ -224,4 +224,22 @@
     <string name="goal_invalid_saved_amount">Saisissez un montant inférieur au montant cible.</string>
     <string name="goal_top_up">Verser</string>
     <string name="goal_date_future">Choisissez une date à partir de demain.</string>
+    <string name="card_journal">Journal</string>
+    <string name="card_switch_to_debts">Passer aux dettes</string>
+    <string name="card_switch_to_journal">Tenir un journal</string>
+    <string name="journal_balance">Solde du journal</string>
+    <string name="journal_add_entry">Ajouter une entrée</string>
+    <string name="journal_all_entries">Toutes les entrées</string>
+    <string name="journal_empty">Aucune entrée pour le moment</string>
+    <string name="journal_continue">Continuer avec un journal</string>
+    <string name="journal_continue_description">Anciennes et nouvelles entrées dans une seule liste</string>
+    <string name="journal_entry">Entrée du journal</string>
+    <string name="journal_new_entry">Nouvelle entrée</string>
+    <string name="journal_edit_entry">Modifier l’entrée</string>
+    <string name="journal_plus">+ Plus</string>
+    <string name="journal_minus">− Moins</string>
+    <string name="journal_optional_comment">Facultatif</string>
+    <string name="journal_entry_date">Date de l’entrée</string>
+    <string name="journal_save_entry">Enregistrer l’entrée</string>
+    <string name="journal_share_history">Partager le journal</string>
 </resources>

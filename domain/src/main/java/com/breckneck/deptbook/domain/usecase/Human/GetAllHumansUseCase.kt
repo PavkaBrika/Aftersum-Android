@@ -8,4 +8,6 @@ class GetAllHumansUseCase(private val humanRepository: HumanRepository) {
     fun execute() : List<HumanDomain> {
         return humanRepository.getAllHumans()
     }
+
+    fun journalTotals() = humanRepository.getJournalTotals()
 }

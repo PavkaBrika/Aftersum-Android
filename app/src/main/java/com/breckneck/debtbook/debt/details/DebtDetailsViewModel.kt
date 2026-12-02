@@ -12,6 +12,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.deptbook.domain.model.CardJournal
+import com.breckneck.deptbook.domain.model.CardMode
+import com.breckneck.deptbook.domain.model.JournalEntry
+import com.breckneck.deptbook.domain.model.JournalKind
+import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
@@ -30,6 +35,7 @@ import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.usecase.Debt.RecordRepaymentUseCase
 import com.breckneck.deptbook.domain.usecase.Debt.RepaymentExceedsRemaining
 import com.breckneck.deptbook.domain.util.LedgerDate
+import java.io.Serializable
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -46,6 +52,20 @@ enum class DebtDetailsState { LOADING, SUCCESS, EMPTY, ERROR }
 enum class RepaymentFeedback { SETTLED, OVER_LIMIT }
 
 enum class RepaymentError { INVALID_AMOUNT, EXCEEDS_REMAINING, SAVE_FAILED }
+
+internal data class JournalDraft(
+    val kind: JournalKind,
+    val id: Int,
+    val requestId: String,
+    val positive: Boolean,
+    val amount: String,
+    val comment: String,
+    val day: String,
+    val originalAmount: String = amount,
+    val originalPositive: Boolean = positive,
+) : Serializable
+
+internal enum class JournalSaveError { AMOUNT, FAILED }
 
 @HiltViewModel(assistedFactory = DebtDetailsViewModel.Factory::class)
 class DebtDetailsViewModel @AssistedInject internal constructor(
@@ -114,6 +134,116 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
 
     private val _openingAdjustment = MutableLiveData<BigDecimal>()
     val openingAdjustment: LiveData<BigDecimal> get() = _openingAdjustment
+
+    private val _journal = MutableLiveData<CardJournal>()
+    internal val journal: LiveData<CardJournal> get() = _journal
+    private val _cardMode = MutableLiveData(CardMode.DEBTS)
+    internal val cardMode: LiveData<CardMode> get() = _cardMode
+    private var storedMode = CardMode.DEBTS
+    private var showTargetDebt = savedStateHandle.get<Boolean>("showTargetDebt")
+        ?: (route.showSettledDebts || route.openDebtId > 0)
+
+    private val _journalDraft = savedStateHandle.getLiveData<JournalDraft?>("journalDraft", null)
+    internal val journalDraft: LiveData<JournalDraft?> get() = _journalDraft
+    private val _journalError = MutableLiveData<JournalSaveError?>()
+    internal val journalError: LiveData<JournalSaveError?> get() = _journalError
+
+    internal fun changeCardMode(mode: CardMode) {
+        val id = humanId ?: return
+        if (_isDeleting.value == true) return
+        _isDeleting.value = true
+        _operationFailed.value = false
+        viewModelScope.launch {
+            try {
+                if (mode != storedMode) withContext(Dispatchers.IO) { people.setCardMode(id, mode) }
+                storedMode = mode
+                showTargetDebt = false
+                savedStateHandle["showTargetDebt"] = false
+                if (mode == CardMode.JOURNAL) completeEarlyEntriesHint()
+                _cardMode.value = mode
+                retry()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _operationFailed.value = true
+            } finally {
+                _isDeleting.value = false
+            }
+        }
+    }
+
+    internal fun showSettledFromJournal() {
+        showTargetDebt = true
+        savedStateHandle["showTargetDebt"] = true
+        selectDebtSection(DebtSection.SETTLED)
+        _cardMode.value = CardMode.DEBTS
+    }
+
+    internal fun openJournalDraft(movement: JournalMovement? = null) {
+        if (_isDeleting.value == true || _journalDraft.value != null) return
+        val kind = movement?.kind ?: JournalKind.ENTRY
+        require(kind == JournalKind.ENTRY || kind == JournalKind.EARLY)
+        val amount = movement?.amount
+        _journalError.value = null
+        _journalDraft.value = JournalDraft(
+            kind = kind,
+            id = movement?.id ?: 0,
+            requestId = (movement as? JournalMovement.Entry)?.row?.requestId ?: UUID.randomUUID().toString(),
+            positive = amount == null || amount.signum() >= 0,
+            amount = amount?.let { DecimalInput.format(it.abs()) }.orEmpty(),
+            comment = movement?.comment.orEmpty(),
+            day = movement?.day ?: LedgerDate.today(),
+        )
+    }
+
+    internal fun updateJournalDraft(edit: (JournalDraft) -> JournalDraft) {
+        if (_isDeleting.value == true) return
+        _journalDraft.value = _journalDraft.value?.let(edit)
+        _journalError.value = null
+    }
+
+    internal fun closeJournalDraft() {
+        if (_isDeleting.value != true) _journalDraft.value = null
+    }
+
+    internal fun saveJournalDraft() {
+        val id = humanId ?: return
+        val draft = _journalDraft.value ?: return
+        if (_isDeleting.value == true || _journal.value == null) return
+        val early = draft.kind == JournalKind.EARLY
+        val unchangedAmount = draft.positive == draft.originalPositive && draft.amount == draft.originalAmount
+        val magnitude = DecimalInput.parse(draft.amount, humanCurrency)?.takeIf { it.signum() > 0 }
+        if (magnitude == null && !(early && unchangedAmount)) {
+            _journalError.value = JournalSaveError.AMOUNT
+            return
+        }
+        val amount = magnitude?.let { if (draft.positive) it else -it }
+        val comment = draft.comment.trim().takeIf { it.isNotEmpty() }
+        _isDeleting.value = true
+        _journalError.value = null
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    if (early) transaction.run {
+                        val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
+                        val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
+                        editDebt.execute(original.id, if (unchangedAmount) original.sum else requireNotNull(amount),
+                            id, comment, draft.day)
+                    } else {
+                        people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
+                    }
+                }
+                _journalDraft.value = null
+                retry()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _journalError.value = JournalSaveError.FAILED
+            } finally {
+                _isDeleting.value = false
+            }
+        }
+    }
 
     private val _debtDeleted = MutableLiveData<Unit>()
     val debtDeleted: LiveData<Unit>
@@ -278,23 +408,30 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 _humanId = id
                 savedStateHandle["idHuman"] = id
                 savedStateHandle["newHuman"] = false
-                val (debts, person) = withContext(Dispatchers.IO) {
+                val (debts, person, entries) = withContext(Dispatchers.IO) {
                     transaction.run {
-                        getAllDebtsByIdUseCase.execute(id) to requireNotNull(people.getHuman(id))
+                        Triple(getAllDebtsByIdUseCase.execute(id), requireNotNull(people.getHuman(id)), people.getJournalEntries(id))
                     }
                 }
                 val order = requireNotNull(_debtOrder.value)
-                val (personLoans, sortedDebts) = withContext(Dispatchers.Default) {
+                val (personLoans, sortedDebts, cardJournal) = withContext(Dispatchers.Default) {
                     // If a legacy row fails to sort, keep the snapshot and try the active filter below.
                     val sorted = try {
                         sortDebts(debts, order)
                     } catch (_: Exception) {
                         null
                     }
-                    PersonDebtHistory.from(debts) to sorted
+                    val history = PersonDebtHistory.from(debts)
+                    Triple(history, sorted, CardJournal(person, debts, entries, history))
                 }
                 _humanCurrency = person.currency
                 _loans.value = personLoans
+                storedMode = person.cardMode
+                _cardMode.value = if (showTargetDebt) CardMode.DEBTS else storedMode
+                _journal.value = cardJournal
+                _journalDraft.value?.takeIf { it.id == 0 }?.let { draft ->
+                    if (entries.any { it.requestId == draft.requestId }) closeJournalDraft()
+                }
                 savedStateHandle.remove<String>("addedDebtDirection")?.let { direction ->
                     savedStateHandle["debtSection"] = DebtSection.OPEN
                     if (_debtFilter.value?.name != direction) {

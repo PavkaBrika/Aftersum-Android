@@ -66,6 +66,8 @@ class DebtViewModel @Inject constructor(
     internal val balance: LiveData<DebtListBalance> get() = _balance
     private val _summaryAmounts = MutableLiveData<Map<Int, BigDecimal>>()
     internal val summaryAmounts: LiveData<Map<Int, BigDecimal>> get() = _summaryAmounts
+    private val _cardAmounts = MutableLiveData<Map<Int, BigDecimal>>()
+    internal val cardAmounts: LiveData<Map<Int, BigDecimal>> get() = _cardAmounts
     private var people: List<HumanDomain>? = null
     private var histories = emptyMap<Int, PersonDebtHistory>()
     private var currenciesWithDebts = emptySet<String>()
@@ -143,12 +145,16 @@ class DebtViewModel @Inject constructor(
                 _screenState.value = ScreenState.LOADING
             }
             try {
-                val (persons, loans, recordedCurrencies) = withContext(Dispatchers.IO) {
-                    val (persons, rows) = transaction.run { getAllHumansUseCase.execute() to getAllDebts.execute() }
+                val (persons, rows, journalTotals) = withContext(Dispatchers.IO) {
+                    transaction.run {
+                        Triple(getAllHumansUseCase.execute(), getAllDebts.execute(), getAllHumansUseCase.journalTotals())
+                    }
+                }
+                val (loans, recordedCurrencies) = withContext(Dispatchers.Default) {
                     val rowsByPerson = rows.groupBy { it.idHuman }
                     val histories = persons.associate { it.id to PersonDebtHistory.from(rowsByPerson[it.id].orEmpty()) }
                     val currencies = persons.filter { it.id in rowsByPerson }.mapTo(mutableSetOf()) { it.currency }
-                    Triple(persons, histories, currencies)
+                    histories to currencies
                 }
                 val defaultCurrency = getDefaultCurrency.execute()
                 val currencies = (listOf(defaultCurrency) + persons.map { it.currency }).distinct()
@@ -159,9 +165,11 @@ class DebtViewModel @Inject constructor(
                 loadFailed.value = false
                 people = persons
                 histories = loans
-                _summaryAmounts.value = persons.associate { person ->
+                val debtAmounts = persons.associate { person ->
                     person.id to person.sumDebt - loans.getValue(person.id).openingRoundoff(person.openingAdjustment, person.currency)
                 }
+                _summaryAmounts.value = debtAmounts
+                _cardAmounts.value = debtAmounts.mapValues { (id, amount) -> amount + (journalTotals[id] ?: BigDecimal.ZERO) }
                 currenciesWithDebts = recordedCurrencies
                 hasEarlyEntries = loans.values.any { it.earlyEntries.isNotEmpty() }
                 if (saved.remove<String>("pendingCurrencyHintChoice") in recordedCurrencies) {

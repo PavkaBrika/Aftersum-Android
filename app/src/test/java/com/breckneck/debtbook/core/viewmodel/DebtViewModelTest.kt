@@ -59,6 +59,7 @@ class DebtViewModelTest {
         whenever(getHumanOrder.execute()).thenReturn(Pair(HumanOrderAttribute.Sum, true))
         whenever(getDefaultCurrency.execute()).thenReturn("RUB")
         whenever(getAllHumansUseCase.execute()).thenReturn(emptyList())
+        whenever(getAllHumansUseCase.journalTotals()).thenReturn(emptyMap())
         whenever(getAllDebts.execute()).thenReturn(emptyList())
         whenever(upgradeGuidance.progress).thenReturn(MutableStateFlow(null))
         viewModel = createViewModel()

@@ -42,6 +42,7 @@ import com.breckneck.debtbook.debt.DebtUpgradeNotice
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.debt.PersonAvatar
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -91,7 +92,7 @@ internal fun DebtListScreen(
     val colors = bubbleColors()
     val today = localDay()
     val balance = vm.balance.observeAsState().value
-    val summaryAmounts by vm.summaryAmounts.observeAsState(emptyMap())
+    val cardAmounts by vm.cardAmounts.observeAsState(emptyMap())
     val topics by vm.availableUpgradeTopics.observeAsState()
     val guidance by vm.upgradeProgress.collectAsState()
     LaunchedEffect(visible, topics) {
@@ -225,7 +226,7 @@ internal fun DebtListScreen(
             }
             itemsIndexed(people, key = { _, person -> person.id }, contentType = { _, _ -> "person" }) { index, person ->
                 BubbleGroupedRow(index, people.size, Modifier.animateItem(fadeInSpec = tween(180), placementSpec = null, fadeOutSpec = null)) {
-                    DebtPersonRow(person, summaryAmounts[person.id] ?: person.sumDebt, deadlines[person.id],
+                    DebtPersonRow(person, cardAmounts[person.id] ?: person.sumDebt, deadlines[person.id],
                         person.id in settled, today) { onPerson(person.id, person.currency, person.name) }
                 }
             }
@@ -282,11 +283,14 @@ private fun DebtPersonRow(
         ) {
             Text(person.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(
-                if (dueDay != null) dueLabel(dueDay, true, today) else stringResource(
-                    if (person.sumDebt.signum() == 0 && settled) R.string.repayment_closed else R.string.debt_no_due,
-                ),
+                when {
+                    person.cardMode == CardMode.JOURNAL -> stringResource(R.string.card_journal)
+                    dueDay != null -> dueLabel(dueDay, true, today)
+                    person.sumDebt.signum() == 0 && settled -> stringResource(R.string.repayment_closed)
+                    else -> stringResource(R.string.debt_no_due)
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (dueDay != null && dueDay < today) colors.danger else colors.muted,
+                color = if (person.cardMode == CardMode.DEBTS && dueDay != null && dueDay < today) colors.danger else colors.muted,
             )
             if (!inlineAmount) Box(Modifier.padding(top = 4.dp)) { amountText() }
         }
