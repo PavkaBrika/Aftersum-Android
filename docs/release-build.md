@@ -61,6 +61,12 @@ bash ./gradlew :app:bundleRelease
 
 `verifyReleaseSigning` проверяет наличие полного набора параметров и файла и блокирует `androiddebugkey`. Доступность ключа и корректность пароля проверяет Android Gradle Plugin при подписи. В каталоге с AAB проверьте подпись командой `jarsigner -verify 'SimpleDebtBook-v4.6.6(45)-release.aab'`, затем сравните SHA-256 из `keytool -printcert -jarfile 'SimpleDebtBook-v4.6.6(45)-release.aab'` с сертификатом **ключа загрузки** в Play Console. При отсутствии конфигурации сборка release останавливается до упаковки.
 
+## Оптимизация DEX в release
+
+R8 применяется к релизному варианту. После сборки проверьте готовый AAB командой `android analyze --analysis=optimization '<путь к AAB>'`. Отчёт показывает размер несжатого DEX и показатели обфускации, оптимизации и удаления неиспользуемого кода. Для приложений с DEX больше 10 МБ порог Google Play составляет 25% по каждому показателю. [Документация Android](https://developer.android.com/google/play/vitals/code-optimization). [Требования Play Console](https://support.google.com/googleplay/android-developer/answer/17492799).
+
+Сохраняйте `app/build/outputs/mapping/release/mapping.txt` вместе с соответствующим AAB для расшифровки стеков ошибок. На релизном APK проверяйте обновление с данными, восстановление старого файла резервной копии, сохранение новой копии, Google Drive и экспорт XLS. Резервные копии используют стабильные имена полей JSON, которые защищены правилами в `app/proguard-rules.pro`.
+
 ## Условия перед выпуском
 
 1. В Google Play Console и RuStore Консоли проверить максимальный загруженный versionCode и использовать свободный больший номер.
