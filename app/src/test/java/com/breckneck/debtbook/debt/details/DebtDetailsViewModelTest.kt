@@ -115,6 +115,24 @@ class DebtDetailsViewModelTest {
         verify(people).saveJournalEntry(any())
     }
 
+    @Test fun `journal respects zero decimal currency and accepts an empty comment`() {
+        whenever(people.getHuman(7)).thenReturn(person.copy(currency = "JPY"))
+        val model = vm()
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        model.openJournalDraft()
+        val draft = model.journalDraft.value!!
+        for (invalid in listOf("0", "-1", "1,5")) {
+            model.updateJournalDraft { it.copy(amount = invalid) }
+            model.saveJournalDraft()
+            assertEquals(JournalSaveError.AMOUNT, model.journalError.value)
+        }
+        verify(people, never()).saveJournalEntry(any())
+        model.updateJournalDraft { it.copy(amount = "25") }
+        model.saveJournalDraft()
+        model.journalDraft.await { it == null }
+        verify(people).saveJournalEntry(JournalEntry(0, 7, "25".toBigDecimal(), draft.day, null, draft.requestId))
+    }
+
     @Test fun `journal note edit keeps old precision and unresolved date`() {
         val early = record.copy(sum = "12.3456".toBigDecimal(), date = "unknown", recordedAsLoan = false)
         whenever(debts.execute(7)).thenReturn(listOf(early))
