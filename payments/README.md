@@ -50,6 +50,16 @@ Robokassa — единственный платёжный сервис. В RuSto
 
 Для приёмки на Play-аккаунте страны RU проверьте цену, оферту и переход на тестовую форму Robokassa. На аккаунте другой страны проверьте экран с восстановлением без кнопки оплаты. Сервисы продавцов Google Play и каталог товаров для этой покупки не требуются. [Исключение Google Play для России](https://support.google.com/googleplay/android-developer/answer/11950272) · [Страна аккаунта в Billing Library](https://developer.android.com/google/play/billing/integrate#user-billing-config)
 
+## Боевой сервис на FirstByte
+
+На VPS установлены приложение в `/opt/aftersum-payments-live/payments` и юниты `aftersum-payments-live.service` и `aftersum-payments-live-backup.timer`. Gunicorn настроен на `127.0.0.1:8766`. Рабочая SQLite создаётся при первом запуске в `/var/lib/aftersum-payments-live/orders.sqlite3`. Ежедневные копии сохраняются в `/var/backups/aftersum-payments-live`.
+
+1. На VPS создайте `/etc/aftersum-payments/live.env` по шаблону `/etc/aftersum-payments/live.env.example` с владельцем `root` и правами `0600`. Заполните алгоритм и оба отдельных боевых пароля из технических настроек `aftersum` в редакторе на сервере.
+2. После согласования домена направьте его DNS на VPS. Добавьте отдельный виртуальный хост Nginx с сертификатом для этого имени и настройте его продление используемым ACME-клиентом. Повторите список разрешённых маршрутов тестового хоста, включая оба файла `/static/`, с прокси на `127.0.0.1:8766`. Сохраните настройки журналов, исключающие параметры платёжного запроса.
+3. Запустите `systemctl enable --now aftersum-payments-live.service aftersum-payments-live-backup.timer`. Проверьте `nginx -t`, выполните перезагрузку конфигурации Nginx и проверьте симуляцию продления сертификата для нового домена. `GET /v1/remove-ads` со случайным кодом в `Authorization: Bearer` должен вернуть `mode=live`, `state=available` и `priceKopecks=29900`. Проверьте `GET` страниц успеха и отмены и обоих файлов `/static/`. Пустой `POST /webhooks/robokassa/result` должен вернуть HTTP 400.
+4. Запустите `systemctl start aftersum-payments-live-backup.service`. Восстановите свежую копию командой SQLite `.restore` в отдельный временный файл с правами `0600`. Запустите на восстановленной копии `PRAGMA integrity_check` и сверьте строку в `robokassa_merchant` с `aftersum|live`.
+5. В согласованное окно задайте в кабинете `ResultURL` как `POST /webhooks/robokassa/result`, `SuccessURL` как `GET /payment-return/success` и `FailURL` как `GET /payment-return/fail` на боевом HTTPS-адресе. В закрытой сборке отдельно проверьте кнопку возврата в Aftersum в браузере Android 6 и ручной вход в экран покупки с проверкой статуса.
+
 ## Возврат из кабинета
 
 `ResultURL` сообщает об успешной оплате. В публичной документации Robokassa поиск завершённых возвратов кабинета по `InvId` для обычного магазина не описан. `OpStateExt` даёт состояние исходной оплаты и `OpKey`, а `Refund/GetState` требует `requestId`, полученный при создании возврата через API. Поэтому сотрудник сверяет операцию в разделе «Операции и возвраты». Для сверки нужны магазин, номер счёта `InvId` и итоговая сумма уже завершённых возвратов по нему. Получение денег покупателем и аннулирование чека проверяются отдельно.
