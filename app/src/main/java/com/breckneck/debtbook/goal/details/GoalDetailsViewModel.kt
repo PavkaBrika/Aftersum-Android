@@ -70,7 +70,8 @@ class GoalDetailsViewModel @Inject constructor(
     fun retryHistory() = intent { loadHistory() }
 
     fun openAdjustment(withdraw: Boolean) = intent {
-        if (currentGoal.savedSum < currentGoal.sum) {
+        val canAdjust = if (withdraw) currentGoal.savedSum.signum() > 0 else currentGoal.savedSum < currentGoal.sum
+        if (canAdjust) {
             reduce { state.copy(adjustment = GoalAdjustment(currentGoal.id), withdraw = withdraw) }
         }
     }
