@@ -1,9 +1,11 @@
 package com.breckneck.debtbook.settings.ads
 
 import android.content.Context
+import android.os.Build
 import android.util.AtomicFile
 import androidx.core.net.toUri
 import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -12,6 +14,7 @@ import java.net.URI
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +45,9 @@ internal data class RemoveAdsStatus(
 @Singleton
 internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context: Context) {
     private val endpoint = BuildConfig.PAYMENTS_URL.takeIf { it.isNotEmpty() }
+    private val legacySocketFactory by lazy {
+        context.resources.openRawResource(R.raw.isrg_root_x1).use(::legacyPaymentSocketFactory)
+    }
     private val file = AtomicFile(File(context.noBackupFilesDir, "robokassa-remove-ads.json"))
     private val mutex = Mutex()
     private var local = readLocal()
@@ -178,6 +184,9 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         val path = if (expectedPriceKopecks != null) "/v1/remove-ads/checkout" else "/v1/remove-ads"
         val connection = URI.create(origin + path).toURL().openConnection() as HttpURLConnection
         return try {
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 && connection is HttpsURLConnection) {
+                connection.sslSocketFactory = legacySocketFactory
+            }
             connection.connectTimeout = 12_000
             connection.readTimeout = 20_000
             connection.instanceFollowRedirects = false
