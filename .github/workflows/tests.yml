@@ -2,7 +2,7 @@ name: Build and Unit Tests
 
 on:
   push:
-    branches: [ main, master, develop, develop_main, 'roadmap/**', 'codex/**' ]
+    branches: [ main, master, develop, develop_main ]
   pull_request:
   workflow_dispatch:
 
