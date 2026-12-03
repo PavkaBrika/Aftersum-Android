@@ -77,7 +77,7 @@ android {
         }
         release {
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaApiKey)
-            minifyEnabled false
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }

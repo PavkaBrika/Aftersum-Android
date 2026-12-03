@@ -19,3 +19,21 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# BackupCodec writes these records with Gson and reads the existing JSON keys explicitly.
+-keepclassmembers,allowoptimization class com.breckneck.deptbook.domain.model.AppDataLists,com.breckneck.deptbook.domain.model.HumanDomain,com.breckneck.deptbook.domain.model.DebtDomain,com.breckneck.deptbook.domain.model.Finance,com.breckneck.deptbook.domain.model.FinanceCategory,com.breckneck.deptbook.domain.model.Goal,com.breckneck.deptbook.domain.model.GoalDeposit,com.breckneck.deptbook.domain.model.JournalEntry {
+    !static !transient <fields>;
+}
+-keepclassmembers,allowoptimization enum com.breckneck.deptbook.domain.model.CardMode,com.breckneck.deptbook.domain.util.FinanceCategoryState {
+    public static final ** *;
+}
+
+# The Google Drive client reads @Key fields and creates response models reflectively.
+-keepclassmembers,allowoptimization class com.google.api.** extends com.google.api.client.util.GenericData {
+    @com.google.api.client.util.Key <fields>;
+    public <init>();
+}
+
+# The HSSF exporter uses BIFF records without the AWT palette or HPSF diagnostic renderer.
+-dontwarn java.awt.Color
+-dontwarn javax.xml.bind.DatatypeConverter

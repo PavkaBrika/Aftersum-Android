@@ -14,7 +14,7 @@ JAVA_HOME="$(/usr/libexec/java_home -v 17)" bash ./gradlew :app:assembleDebug :d
 
 HTML-отчеты — `<module>/build/reports/tests/`, XML — `<module>/build/test-results/`. APK находится в `app/build/outputs/apk/debug/`. Debug использует стандартную отладочную подпись и предназначен для проверки на тестовых устройствах. Установка поверх магазинного приложения требует совпадения сертификата; не удалять пользовательскую установленную версию ради debug APK.
 
-CI выполняет ту же сборку, unit tests и lint на JDK 17. На runner Ubuntu 24.04 проверяются установленные Android Platform 36 и Build Tools 36.0.0. Push охватывает рабочие ветки; pull request не фильтруется по целевой ветке. [Правила GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) описывают различие этих фильтров. CI не подписывает и не публикует release.
+CI выполняет ту же сборку, unit tests и lint на JDK 17. На runner Ubuntu 24.04 проверяются установленные Android Platform 36 и Build Tools 36.0.0. Для рабочих веток CI запускается при открытии или обновлении pull request. Для `main`, `master`, `develop` и `develop_main` CI также запускается после push. Доступен ручной запуск в GitHub Actions. CI не подписывает и не публикует release. [Правила GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 
 ## Dev меню в debug
 
@@ -60,6 +60,12 @@ bash ./gradlew :app:bundleRelease
 `bundleRelease` создаёт `app/build/outputs/bundle/release/SimpleDebtBook-v4.6.6(45)-release.aab`, а `assembleRelease` создаёт одноимённый APK в `app/build/outputs/apk/release/`. Версия и код в имени берутся из `app/build.gradle`. Мастер Android Studio использует те же имена в выбранном каталоге.
 
 `verifyReleaseSigning` проверяет наличие полного набора параметров и файла и блокирует `androiddebugkey`. Доступность ключа и корректность пароля проверяет Android Gradle Plugin при подписи. В каталоге с AAB проверьте подпись командой `jarsigner -verify 'SimpleDebtBook-v4.6.6(45)-release.aab'`, затем сравните SHA-256 из `keytool -printcert -jarfile 'SimpleDebtBook-v4.6.6(45)-release.aab'` с сертификатом **ключа загрузки** в Play Console. При отсутствии конфигурации сборка release останавливается до упаковки.
+
+## Оптимизация DEX в release
+
+R8 применяется к релизному варианту. После сборки проверьте готовый AAB командой `android analyze --analysis=optimization '<путь к AAB>'`. Отчёт показывает размер несжатого DEX и показатели обфускации, оптимизации и удаления неиспользуемого кода. Для приложений с DEX больше 10 МБ порог Google Play составляет 25% по каждому показателю. [Документация Android](https://developer.android.com/google/play/vitals/code-optimization). [Требования Play Console](https://support.google.com/googleplay/android-developer/answer/17492799).
+
+Сохраняйте `app/build/outputs/mapping/release/mapping.txt` вместе с соответствующим AAB для расшифровки стеков ошибок. На релизном APK проверяйте обновление с данными, восстановление старого файла резервной копии, сохранение новой копии, Google Drive и экспорт XLS. Резервные копии используют стабильные имена полей JSON, которые защищены правилами в `app/proguard-rules.pro`.
 
 ## Условия перед выпуском
 
