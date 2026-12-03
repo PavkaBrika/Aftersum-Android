@@ -17,4 +17,11 @@
     <string name="dev_demo_supplies">Закупка</string>
     <string name="dev_demo_order">Оплата заказа</string>
     <string name="dev_test_ads_purchase_hint">Активная покупка отключает рекламу.</string>
+    <string name="dev_test_purchase">Начать новую тестовую покупку</string>
+    <string name="dev_test_purchase_detail">Снова включает тестовую рекламу, чтобы можно было повторить оплату.</string>
+    <string name="dev_test_purchase_message">Aftersum забудет тестовую покупку на этом устройстве и снова включит тестовую рекламу. Сохраните прежний код, если захотите восстановить покупку позже.</string>
+    <string name="dev_test_purchase_confirm">Сбросить на устройстве</string>
+    <string name="dev_test_purchase_resetting">Сбрасываем тестовую покупку…</string>
+    <string name="dev_test_purchase_reset">Тестовая реклама снова включена. Откройте «Отключить рекламу» в настройках.</string>
+    <string name="dev_test_purchase_failed">Не удалось сбросить тестовую покупку. Попробуйте ещё раз.</string>
 </resources>

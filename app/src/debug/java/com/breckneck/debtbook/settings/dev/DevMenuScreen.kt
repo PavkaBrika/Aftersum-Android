@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
@@ -41,14 +42,22 @@ internal fun DevMenuScreen(
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
     val status by vm.demoDataStatus.collectAsStateWithLifecycle()
+    val resetStatus by vm.resetStatus.collectAsStateWithLifecycle()
     val replacing = status == DemoDataStatus.REPLACING
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
     val colors = bubbleColors()
     val demoDetail = when (status) {
         null -> R.string.dev_demo_data_detail
         DemoDataStatus.REPLACING -> R.string.dev_demo_data_replacing
         DemoDataStatus.REPLACED -> R.string.dev_demo_data_replaced
         DemoDataStatus.FAILED -> R.string.dev_demo_data_failed
+    }
+    val purchaseDetail = when (resetStatus) {
+        null -> R.string.dev_test_purchase_detail
+        TestPurchaseResetStatus.RESETTING -> R.string.dev_test_purchase_resetting
+        TestPurchaseResetStatus.RESET -> R.string.dev_test_purchase_reset
+        TestPurchaseResetStatus.FAILED -> R.string.dev_test_purchase_failed
     }
 
     RouteBackHandler(enabled = replacing) {}
@@ -65,6 +74,14 @@ internal fun DevMenuScreen(
                 ) {
                     vm.setTestAdsEnabled(!adsEnabled)
                 }
+                if (vm.canResetTestPurchase) {
+                    HorizontalDivider(color = colors.border)
+                    SettingsRow(
+                        stringResource(R.string.dev_test_purchase),
+                        detail = stringResource(purchaseDetail),
+                        enabled = resetStatus != TestPurchaseResetStatus.RESETTING,
+                    ) { confirmReset = true }
+                }
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.dev_demo_data), detail = stringResource(demoDetail),
                     enabled = !replacing) { confirmReplace = true }
@@ -73,6 +90,23 @@ internal fun DevMenuScreen(
                     detail = stringResource(R.string.dev_replay_upgrade_detail), enabled = !replacing, onClick = onReplay)
             }
         }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.dev_test_purchase)) },
+            text = { Text(stringResource(R.string.dev_test_purchase_message)) },
+            confirmButton = {
+                BubbleButton(onClick = {
+                    confirmReset = false
+                    vm.resetTestPurchase()
+                }) { Text(stringResource(R.string.dev_test_purchase_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 
     if (confirmReplace) {

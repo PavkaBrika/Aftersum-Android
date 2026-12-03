@@ -7,26 +7,36 @@ import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,7 +48,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
@@ -70,7 +83,7 @@ internal fun RemoveAdsScreen(viewModel: RemoveAdsViewModel, insets: PaddingValue
 private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiState) {
     val context = LocalContext.current
     val colors = bubbleColors()
-    var restoreDialog by remember { mutableStateOf(false) }
+    var restoreDialog by rememberSaveable { mutableStateOf(false) }
     val status = state.purchase
     val headline = if (status?.state == PurchaseState.Owned) {
         R.string.remove_ads_owned
@@ -135,9 +148,6 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                     Text(stringResource(R.string.remove_ads_check))
                 }
             }
-            state.recoveryCode?.let { code ->
-                RecoveryCode(code)
-            }
             if (status?.state == PurchaseState.Available || status?.state == PurchaseState.Refunded) {
                 BubbleOutlinedButton({ restoreDialog = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_restore))
@@ -145,21 +155,27 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
             }
         }
     }
+    AnimatedContent(targetState = state.recoveryCode, label = "Recovery code") { code ->
+        if (code == null) return@AnimatedContent
+        BubbleGroup {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.remove_ads_recovery_title),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                RecoveryCode(code)
+            }
+        }
+    }
     state.checkoutCode?.let { code ->
         AlertDialog(
             onDismissRequest = viewModel::closeCheckoutCode,
             title = { Text(stringResource(R.string.remove_ads_recovery_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.remove_ads_recovery_hint))
-                    RecoveryCodeText(code)
-                    TextButton(onClick = { copyCode(context, code) }) {
-                        Text(stringResource(R.string.remove_ads_copy))
-                    }
-                }
-            },
+            text = { RecoveryCode(code, Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
-                TextButton(onClick = viewModel::startCheckout, enabled = !state.busy) {
+                BubbleButton(onClick = viewModel::startCheckout, enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_pay))
                 }
             },
@@ -175,20 +191,41 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
 }
 
 @Composable
-private fun RecoveryCode(code: String) {
+private fun RecoveryCode(code: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    Text(stringResource(R.string.remove_ads_recovery_title), fontWeight = FontWeight.SemiBold)
-    RecoveryCodeText(code)
-    TextButton(onClick = { copyCode(context, code) }) {
-        Text(stringResource(R.string.remove_ads_copy))
-    }
-}
-
-@Composable
-private fun RecoveryCodeText(code: String) {
-    val lines = code.split('-').chunked(2).joinToString("\n") { it.joinToString("-") }
-    SelectionContainer {
-        Text(lines, style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace)
+    val colors = bubbleColors()
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(R.string.remove_ads_recovery_hint),
+            color = colors.muted,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.background,
+            contentColor = colors.ink,
+            border = BorderStroke(1.dp, colors.border),
+        ) {
+            SelectionContainer {
+                Text(
+                    text = code,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp),
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        letterSpacing = 0.sp,
+                        textAlign = TextAlign.Center,
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                    maxLines = 1,
+                )
+            }
+        }
+        BubbleOutlinedButton(onClick = { copyCode(context, code) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.remove_ads_copy), Modifier.padding(start = 8.dp))
+        }
     }
 }
 
@@ -208,7 +245,7 @@ private fun RestoreDialog(close: (String?) -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(onClick = { close(code) }, enabled = code.isNotBlank()) {
+            BubbleButton(onClick = { close(code) }, enabled = code.isNotBlank()) {
                 Text(stringResource(R.string.remove_ads_restore_action))
             }
         },

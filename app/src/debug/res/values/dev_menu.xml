@@ -17,4 +17,11 @@
     <string name="dev_demo_supplies">Supplies</string>
     <string name="dev_demo_order">Order payment</string>
     <string name="dev_test_ads_purchase_hint">An active ad removal purchase keeps ads hidden.</string>
+    <string name="dev_test_purchase">Start a new test purchase</string>
+    <string name="dev_test_purchase_detail">Turns test ads back on so you can test checkout again.</string>
+    <string name="dev_test_purchase_message">Aftersum will forget the test purchase on this device and turn test ads back on. Save the previous recovery code if you want to restore that purchase later.</string>
+    <string name="dev_test_purchase_confirm">Reset on this device</string>
+    <string name="dev_test_purchase_resetting">Resetting the test purchase…</string>
+    <string name="dev_test_purchase_reset">Test ads are on. You can buy ad removal again in Settings.</string>
+    <string name="dev_test_purchase_failed">Could not reset the test purchase. Try again.</string>
 </resources>

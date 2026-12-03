@@ -97,6 +97,13 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         }
     }
 
+    suspend fun resetTestPurchase() {
+        check(BuildConfig.DEBUG && available)
+        withContext(Dispatchers.IO) {
+            mutex.withLock { newCode() }
+        }
+    }
+
     private fun updateStatus(code: String, status: RemoveAdsStatus): RemoveAdsStatus {
         if (currentLocal()?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
             return status.copy(state = PurchaseState.Owned, checkoutUrl = null)
