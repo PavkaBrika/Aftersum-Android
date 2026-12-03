@@ -90,22 +90,24 @@ class PaymentsTest(unittest.TestCase):
         with self.client.get(icon_url) as icon:
             self.assertEqual(icon.status_code, 200)
             self.assertEqual(icon.mimetype, "image/png")
+        font_url = "/static/roboto-regular.woff2"
+        with self.client.get(font_url) as font:
+            self.assertEqual(font.status_code, 200)
+            self.assertEqual(font.mimetype, "font/woff2")
+            self.assertTrue(font.data.startswith(b"wOF2"))
         pages = {
-            "/payment-return": ("Вернитесь в Aftersum", None),
-            "/payment-return/success": ("Проверьте статус покупки", "✓"),
-            "/payment-return/fail": ("Оплата не завершена", "!"),
+            "/payment-return": "Вернитесь в Aftersum",
+            "/payment-return/success": "Проверьте статус покупки",
+            "/payment-return/fail": "Оплата не завершена",
         }
-        for path, (heading, symbol) in pages.items():
+        for path, heading in pages.items():
             for method in ("GET", "POST"):
                 response = self.client.open(path, method=method, query_string={"InvId": invoice})
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(f"<h1>{heading}</h1>", response.text)
                 self.assertIn(f'src="{icon_url}"', response.text)
+                self.assertIn(f'url("{font_url}")', response.text)
                 self.assertIn("<span>Aftersum</span>", response.text)
-                if symbol is None:
-                    self.assertNotIn('class="status"', response.text)
-                else:
-                    self.assertIn(f'class="status" aria-hidden="true">{symbol}</span>', response.text)
                 self.assertIn('href="intent://payment-return#Intent;scheme=aftersum;'
                               'package=com.breckneck.debtbook;end"', response.text)
         self.assertEqual(self.notify(invoice, password=PASSWORD1).status_code, 403)

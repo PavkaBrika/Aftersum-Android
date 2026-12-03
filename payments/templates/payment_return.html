@@ -6,109 +6,72 @@
     <meta name="color-scheme" content="light dark">
     <title>Aftersum · Возврат из оплаты</title>
     <style>
+        @font-face {
+            font-family: Roboto;
+            src: url("{{ url_for('static', filename='roboto-regular.woff2') }}") format("woff2");
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
         :root {
-            --background: #f3f5eb;
+            --background: #f6f7ef;
             --paper: #fffef8;
-            --ink: #172a21;
-            --muted: #506359;
-            --border: #d8e1d2;
+            --ink: #192e22;
+            --muted: #536459;
+            --border: #d9dfd3;
             --action: #204d39;
-            --on-action: #fff;
-            --heading: var(--ink);
-            --status-background: #dbedcd;
-            --status-color: #244c30;
+            --on-action: #f6f9df;
             --danger: #984834;
-            --danger-container: #f9e5d9;
-            --danger-paper: #fff8f4;
-            --danger-muted: #75544a;
-            --danger-border: #e6c5b6;
-            --on-danger: #fffaf6;
         }
         @media (prefers-color-scheme: dark) {
             :root {
                 --background: #19251e;
-                --paper: #223229;
-                --ink: #f2f6eb;
-                --muted: #c3d0c1;
-                --border: #405747;
+                --paper: #243128;
+                --ink: #eef5e5;
+                --muted: #b4c2b2;
+                --border: #3b4a3e;
                 --action: #c5e8ac;
-                --on-action: #193523;
-                --status-background: #314e39;
-                --status-color: #d3edc7;
+                --on-action: #18321d;
                 --danger: #f4b29b;
-                --danger-container: #4b352f;
-                --danger-paper: #342823;
-                --danger-muted: #e0c4b7;
-                --danger-border: #6d4c42;
-                --on-danger: #3a231d;
             }
-        }
-        .payment-fail {
-            --background: var(--danger-container);
-            --paper: var(--danger-paper);
-            --muted: var(--danger-muted);
-            --border: var(--danger-border);
-            --action: var(--danger);
-            --on-action: var(--on-danger);
-            --heading: var(--danger);
-            --status-background: var(--danger-container);
-            --status-color: var(--danger);
         }
         * { box-sizing: border-box; }
         body {
             min-height: 100vh;
             margin: 0;
             padding: 24px 16px;
-            display: grid;
-            place-items: center;
+            display: flex;
             background: var(--background);
             color: var(--ink);
-            font: 1rem/1.55 system-ui, sans-serif;
+            font: 1rem/1.5 Roboto, Arial, sans-serif;
         }
         main {
-            width: min(100%, 420px);
-            padding: clamp(24px, 7vw, 40px);
+            width: 100%;
+            max-width: 420px;
+            margin: auto;
+            padding: 24px;
             border: 1px solid var(--border);
-            border-radius: 30px;
+            border-radius: 24px;
             background: var(--paper);
-            box-shadow: 0 18px 50px #12291c12;
         }
         .brand {
             display: flex;
             align-items: center;
-            gap: 12px;
-            margin: 0 0 28px;
-            font-size: clamp(1.8rem, 7vw, 2.5rem);
-            line-height: 1;
-            font-weight: 750;
-            letter-spacing: -.045em;
+            margin: 0 0 20px;
+            font-size: 1.125rem;
+            font-weight: 700;
         }
         .brand img {
             flex: none;
-            width: clamp(42px, 13vw, 56px);
-            height: auto;
-        }
-        .status {
-            display: grid;
-            place-items: center;
-            flex: none;
-            width: 38px;
-            height: 38px;
-            margin-inline-start: auto;
-            border-radius: 50%;
-            background: var(--status-background);
-            color: var(--status-color);
-            font-size: 1.25rem;
-            font-weight: 750;
+            margin-right: 12px;
         }
         h1 {
             margin: 0;
-            color: var(--heading);
-            font-size: clamp(1.6rem, 6vw, 2rem);
-            line-height: 1.15;
-            letter-spacing: -.035em;
+            font-size: 1.5rem;
+            line-height: 1.25;
         }
-        .description { margin: 12px 0 24px; color: var(--muted); }
+        .payment-fail h1 { color: var(--danger); }
+        .description { margin: 8px 0 24px; color: var(--muted); }
         .button {
             display: block;
             padding: 13px 18px;
@@ -122,7 +85,7 @@
         .button:hover { filter: brightness(1.1); }
         .button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
         .fallback {
-            margin: 20px 0 0;
+            margin: 16px 0 0;
             padding-top: 16px;
             border-top: 1px solid var(--border);
             color: var(--muted);
@@ -133,11 +96,8 @@
 <body class="payment-{{ outcome }}">
     <main>
         <div class="brand">
-            <img src="{{ url_for('static', filename='aftersum-icon.png') }}" width="56" height="56" alt="">
+            <img src="{{ url_for('static', filename='aftersum-icon.png') }}" width="40" height="40" alt="">
             <span>Aftersum</span>
-            {% if outcome == "success" or outcome == "fail" %}
-            <span class="status" aria-hidden="true">{{ "✓" if outcome == "success" else "!" }}</span>
-            {% endif %}
         </div>
         {% if outcome == "fail" %}
         <h1>Оплата не завершена</h1>

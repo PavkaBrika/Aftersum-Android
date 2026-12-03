@@ -20,5 +20,5 @@
     <string name="remove_ads_restore_not_found">Aucun achat actif pour ce code.</string>
     <string name="remove_ads_connection_error">Impossible de vérifier l’achat. Vérifiez la connexion et réessayez.</string>
     <string name="remove_ads_price_changed">Le prix a changé. Vérifiez-le avant de payer.</string>
-    <string name="remove_ads_terms">Conditions d’achat (en russe)</string>
+    <string name="remove_ads_offer_consent">En payant, vous acceptez les &lt;a href=\"%1$s\">conditions d’achat (en russe)&lt;/a>.</string>
 </resources>

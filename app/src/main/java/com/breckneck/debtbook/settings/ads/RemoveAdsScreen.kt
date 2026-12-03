@@ -38,7 +38,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,11 +52,17 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkInteractionListener
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -134,26 +139,35 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (state.canPay && status != null && status.state != PurchaseState.Owned) {
-                TextButton(onClick = { context.openSettingsIntent(Intent(Intent.ACTION_VIEW, OFFER_URL.toUri())) }, enabled = !state.busy) {
-                    Text(stringResource(R.string.remove_ads_terms))
-                }
-            }
             if (state.canPay) {
-                when (status?.state) {
-                    PurchaseState.Available, PurchaseState.Refunded -> {
-                        val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
+                val checkoutLabel = when (status?.state) {
+                    PurchaseState.Available, PurchaseState.Refunded -> R.string.remove_ads_buy
+                    PurchaseState.Pending -> R.string.remove_ads_continue
+                    else -> null
+                }
+                if (status != null && checkoutLabel != null) {
+                    val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                            Text(stringResource(R.string.remove_ads_buy, price))
+                            Text(stringResource(checkoutLabel, price))
                         }
+                        val consent = AnnotatedString.fromHtml(
+                            htmlString = stringResource(R.string.remove_ads_offer_consent, OFFER_URL),
+                            linkStyles = TextLinkStyles(
+                                style = SpanStyle(color = colors.action, textDecoration = TextDecoration.Underline),
+                            ),
+                            linkInteractionListener = LinkInteractionListener {
+                                context.openSettingsIntent(Intent(Intent.ACTION_VIEW, OFFER_URL.toUri()))
+                            },
+                        )
+                        Text(
+                            text = if (state.busy) AnnotatedString(consent.text) else consent,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                            color = colors.muted,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                        )
                     }
-                    PurchaseState.Pending -> {
-                        val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
-                        BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                            Text(stringResource(R.string.remove_ads_continue, price))
-                        }
-                    }
-                    else -> Unit
                 }
             }
             if (!state.canPay || status?.state == PurchaseState.Pending || status?.state == PurchaseState.Owned || state.message != null) {
