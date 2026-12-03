@@ -197,6 +197,46 @@ class CompletedGoalJourneyTest {
         assertEquals(1, dao.getGoalDepositsByGoalId(id).size)
     }
 
+    @Test fun withdrawingBelowTargetReopensTheGoalAndKeepsItsHistory() {
+        val name = "December Books"
+        require(dao.getAllGoals().none { it.name == name }) { "Use a dedicated test device without a goal named $name" }
+        dao.createGoal(GoalData(0, name, 200.toBigDecimal(), 40.toBigDecimal(), "EUR", null, Date(), null))
+        val id = dao.getAllGoals().single { it.name == name }.id.also { goalIds.add(it) }
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        topUp("161")
+        waitText(str(R.string.goal_reached))
+        compose.onNodeWithContentDescription(str(R.string.back)).performClick()
+        compose.awaitRoute("Goals")
+        waitText(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_reached))
+        text(R.string.goal_top_up).assertDoesNotExist()
+        compose.onNodeWithText(201.toBigDecimal().formatGoalMoney("EUR")).assertIsDisplayed()
+        text(R.string.goal_withdraw).assertIsDisplayed().assertIsEnabled()
+        capture("withdraw-available")
+
+        text(R.string.goal_withdraw).performClick()
+        text(R.string.goal_withdraw_money).assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performTextReplacement("2")
+        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo().performClick()
+        waitText(str(R.string.goal_top_up))
+        text(R.string.goal_reached).assertDoesNotExist()
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasText(str(R.string.goal_withdrawal)))
+        list.performScrollToNode(hasText(str(R.string.goal_deposit)))
+        list.performScrollToNode(hasText(str(R.string.already_saved_sum)))
+        assertEquals(0, dao.getGoal(id)!!.savedSum.compareTo(199.toBigDecimal()))
+        assertEquals(listOf(-2, 40, 161), dao.getGoalDepositsByGoalId(id).map { it.sum.intValueExact() }.sorted())
+
+        compose.onNodeWithContentDescription(str(R.string.back)).performClick()
+        compose.awaitRoute("Goals")
+        waitText(199.toBigDecimal().formatGoalMoney("EUR"))
+        text(R.string.goal_top_up).assertIsEnabled()
+    }
+
     @Test fun amountSheetKeepsKeyboardFocusDuringScrimCloseAndConfirm() {
         val name = "Keyboard transitions"
         val id = seed(name, "100", "0", "EUR")

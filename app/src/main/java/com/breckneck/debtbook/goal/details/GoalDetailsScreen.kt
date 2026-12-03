@@ -125,17 +125,15 @@ private fun GoalDetailsContent(
             contentPadding = padding,
         ) {
             item { GoalBalanceCard(goal, onTopUp = onAdd) }
-            if (!goal.isReached) {
-                item {
-                    BubbleButton(
-                        onClick = onSubtract,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.dangerContainer, contentColor = colors.danger),
-                        enabled = goal.hasSavings,
-                    ) {
-                        Icon(Icons.AutoMirrored.Outlined.CallMade, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.goal_withdraw), Modifier.padding(start = 6.dp))
-                    }
+            item {
+                BubbleButton(
+                    onClick = onSubtract,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.dangerContainer, contentColor = colors.danger),
+                    enabled = goal.hasSavings,
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.CallMade, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.goal_withdraw), Modifier.padding(start = 6.dp))
                 }
             }
             item {
