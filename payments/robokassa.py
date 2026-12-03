@@ -5,7 +5,7 @@ import re
 from urllib.parse import urlencode
 
 CHECKOUT_URL = "https://auth.robokassa.ru/Merchant/Index.aspx"
-PRODUCT = "Отключение рекламы Simple Debt Book"
+PRODUCT = "Отключение рекламы в Aftersum"
 ALGORITHMS = {"md5", "sha256", "sha384", "sha512"}
 
 

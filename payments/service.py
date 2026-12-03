@@ -169,7 +169,7 @@ def create_app(database_path=None, gateway=None):
         return (
             '<!doctype html><html lang="ru"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Simple Debt Book</title><main><h1>Вернитесь в Simple Debt Book</h1>'
+            '<title>Aftersum</title><main><h1>Вернитесь в Aftersum</h1>'
             '<p>Откройте «Отключить рекламу» и проверьте статус заказа.</p></main></html>'
         )
 

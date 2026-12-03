@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from robokassa import PRODUCT, Robokassa
+from robokassa import Robokassa
 from service import PRICE_KOPECKS, create_app
 
 CODE = "0123456789abcdef" * 2
@@ -63,7 +63,7 @@ class PaymentsTest(unittest.TestCase):
         invoice = query["InvId"][0]
         expected = hashlib.sha256(f"{SHOP}:299.00:{invoice}:{PASSWORD1}".encode()).hexdigest()
         self.assertEqual(query["SignatureValue"], [expected])
-        self.assertEqual(query["Description"], [PRODUCT])
+        self.assertEqual(query["Description"], ["Отключение рекламы в Aftersum"])
         self.assertEqual(query["IsTest"], ["1"])
         self.assertNotIn("Email", query)
         self.assertNotIn(CODE, first["checkoutUrl"])
@@ -87,7 +87,10 @@ class PaymentsTest(unittest.TestCase):
     def test_browser_return_and_invalid_notifications_cannot_grant_ownership(self):
         invoice = self.start_order()
         for method in ("get", "post"):
-            self.assertEqual(getattr(self.client, method)(f"/payment-return?InvId={invoice}").status_code, 200)
+            response = getattr(self.client, method)(f"/payment-return?InvId={invoice}")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("<title>Aftersum</title>", response.text)
+            self.assertIn("<h1>Вернитесь в Aftersum</h1>", response.text)
         self.assertEqual(self.notify(invoice, password=PASSWORD1).status_code, 403)
         self.assertEqual(self.notify(invoice, password="live-callback").status_code, 403)
         self.assertEqual(self.notify("42").status_code, 404)
