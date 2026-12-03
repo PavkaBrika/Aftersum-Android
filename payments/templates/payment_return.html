@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Aftersum · Возврат из оплаты</title>
+    <style>
+        :root {
+            --background: #f3f5eb;
+            --paper: #fffef8;
+            --ink: #172a21;
+            --muted: #506359;
+            --border: #d8e1d2;
+            --action: #204d39;
+            --on-action: #fff;
+            --symbol: #dcebd2;
+            --on-symbol: #204d39;
+            --fail: #f9e6dc;
+            --on-fail: #892f24;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #19251e;
+                --paper: #223229;
+                --ink: #f2f6eb;
+                --muted: #c3d0c1;
+                --border: #405747;
+                --action: #c5e8ac;
+                --on-action: #193523;
+                --symbol: #314c39;
+                --on-symbol: #d7efc5;
+                --fail: #51312c;
+                --on-fail: #ffccbe;
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px 16px;
+            display: grid;
+            place-items: center;
+            background: var(--background);
+            color: var(--ink);
+            font: 1rem/1.55 system-ui, sans-serif;
+        }
+        main {
+            width: min(100%, 420px);
+            padding: clamp(24px, 7vw, 40px);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            background: var(--paper);
+            box-shadow: 0 18px 50px #12291c12;
+        }
+        .brand { margin: 0; font-weight: 750; letter-spacing: -.025em; }
+        .symbol {
+            display: grid;
+            place-items: center;
+            width: 56px;
+            height: 56px;
+            margin: 24px 0 16px;
+            border-radius: 50%;
+            background: var(--symbol);
+            color: var(--on-symbol);
+            font-size: 1.7rem;
+            font-weight: 650;
+        }
+        .symbol.fail { background: var(--fail); color: var(--on-fail); }
+        h1 {
+            margin: 0;
+            font-size: clamp(1.6rem, 6vw, 2rem);
+            line-height: 1.15;
+            letter-spacing: -.035em;
+        }
+        .description { margin: 12px 0 24px; color: var(--muted); }
+        .button {
+            display: block;
+            padding: 13px 18px;
+            border-radius: 100px;
+            background: var(--action);
+            color: var(--on-action);
+            text-align: center;
+            text-decoration: none;
+            font-weight: 700;
+        }
+        .button:hover { filter: brightness(1.1); }
+        .button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+        .fallback {
+            margin: 20px 0 0;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: .875rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="brand">Aftersum</p>
+        {% if outcome == "fail" %}
+        <div class="symbol fail" aria-hidden="true">!</div>
+        <h1>Оплата не завершена</h1>
+        <p class="description">В приложении можно проверить статус или продолжить оплату того же заказа.</p>
+        {% elif outcome == "success" %}
+        <div class="symbol" aria-hidden="true">↗</div>
+        <h1>Проверьте статус покупки</h1>
+        <p class="description">Откройте Aftersum. Реклама отключится, когда придёт подтверждение оплаты.</p>
+        {% else %}
+        <div class="symbol" aria-hidden="true">↗</div>
+        <h1>Вернитесь в Aftersum</h1>
+        <p class="description">Проверьте статус покупки в приложении.</p>
+        {% endif %}
+        <a class="button" href="intent://payment-return#Intent;scheme=aftersum;package=com.breckneck.debtbook;end">Открыть Aftersum</a>
+        <p class="fallback">Если кнопка не сработала, откройте Aftersum вручную и перейдите в «Настройки → Отключить рекламу».</p>
+    </main>
+</body>
+</html>

@@ -7,7 +7,7 @@ import secrets
 import sqlite3
 
 import click
-from flask import Flask, Response, abort, g, jsonify, request
+from flask import Flask, Response, abort, g, jsonify, render_template, request
 
 from robokassa import Robokassa
 
@@ -164,14 +164,10 @@ def create_app(database_path=None, gateway=None):
             )
         return Response(f"OK{invoice}", mimetype="text/plain")
 
-    @app.route("/payment-return", methods=["GET", "POST"])
-    def payment_return():
-        return (
-            '<!doctype html><html lang="ru"><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Aftersum</title><main><h1>Вернитесь в Aftersum</h1>'
-            '<p>Откройте «Отключить рекламу» и проверьте статус заказа.</p></main></html>'
-        )
+    @app.route("/payment-return", methods=["GET", "POST"], defaults={"outcome": "return"})
+    @app.route("/payment-return/<any(success,fail):outcome>", methods=["GET", "POST"])
+    def payment_return(outcome):
+        return render_template("payment_return.html", outcome=outcome)
 
     @app.cli.command("record-confirmed-refund")
     @click.argument("invoice_id", type=click.IntRange(1, 2**63 - 1))

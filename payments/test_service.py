@@ -86,11 +86,18 @@ class PaymentsTest(unittest.TestCase):
 
     def test_browser_return_and_invalid_notifications_cannot_grant_ownership(self):
         invoice = self.start_order()
-        for method in ("get", "post"):
-            response = getattr(self.client, method)(f"/payment-return?InvId={invoice}")
-            self.assertEqual(response.status_code, 200)
-            self.assertIn("<title>Aftersum</title>", response.text)
-            self.assertIn("<h1>Вернитесь в Aftersum</h1>", response.text)
+        pages = {
+            "/payment-return": "Вернитесь в Aftersum",
+            "/payment-return/success": "Проверьте статус покупки",
+            "/payment-return/fail": "Оплата не завершена",
+        }
+        for path, heading in pages.items():
+            for method in ("GET", "POST"):
+                response = self.client.open(path, method=method, query_string={"InvId": invoice})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(f"<h1>{heading}</h1>", response.text)
+                self.assertIn('href="intent://payment-return#Intent;scheme=aftersum;'
+                              'package=com.breckneck.debtbook;end"', response.text)
         self.assertEqual(self.notify(invoice, password=PASSWORD1).status_code, 403)
         self.assertEqual(self.notify(invoice, password="live-callback").status_code, 403)
         self.assertEqual(self.notify("42").status_code, 404)

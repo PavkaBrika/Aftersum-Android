@@ -36,6 +36,7 @@ import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
+import com.breckneck.debtbook.core.navigation.Settings
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
@@ -127,7 +128,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) { openReminderWhenUnlocked() }
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                openReminderWhenUnlocked()
+                openPaymentReturnWhenUnlocked()
+            }
         }
         lifecycleScope.launch {
             val launchTab = if (!restoreNavigation && fromLauncher) {
@@ -162,6 +166,7 @@ class MainActivity : AppCompatActivity() {
     internal fun onGraphReady(controller: NavHostController) {
         navController = controller
         openReminderWhenUnlocked()
+        openPaymentReturnWhenUnlocked()
     }
 
     override fun onStart() {
@@ -212,6 +217,18 @@ class MainActivity : AppCompatActivity() {
         authGate.cancelSystemPicker()
         setIntent(intent)
         openReminderWhenUnlocked()
+        openPaymentReturnWhenUnlocked()
+    }
+
+    private fun openPaymentReturnWhenUnlocked() {
+        val nav = navController ?: return
+        if (intent.action != ACTION_OPEN_PAYMENT_RETURN ||
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()
+        ) return
+        intent.action = null
+        if (!removeAdsPurchase.available || nav.currentDestination?.hasRoute<RemoveAds>() == true) return
+        if (!nav.popBackStack<Settings>(inclusive = false)) nav.selectTab(MainTab.SETTINGS)
+        nav.navigate(RemoveAds) { launchSingleTop = true }
     }
 
     private fun openReminderWhenUnlocked() {
@@ -429,6 +446,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         internal const val ACTION_OPEN_FROM_LAUNCHER = "com.breckneck.debtbook.action.OPEN_FROM_LAUNCHER"
+        internal const val ACTION_OPEN_PAYMENT_RETURN = "com.breckneck.debtbook.action.OPEN_PAYMENT_RETURN"
         internal const val LAST_TAB = "last_tab"
         internal const val REMINDER_REQUEST = "reminderRequest"
         private const val HANDLED_REMINDER = "handledReminder"
