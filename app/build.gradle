@@ -44,11 +44,12 @@ if (!(distribution in ['play', 'rustore'])) {
     throw new GradleException('simpleDebtDistribution must be play or rustore.')
 }
 def paymentsOrigin = { String property, String legacyProperty, boolean debug ->
-    def legacy = providers.gradleProperty(legacyProperty).getOrElse('').trim()
-    if (legacy && distribution != 'rustore') {
+    def legacy = providers.gradleProperty(legacyProperty)
+    if (legacy.getOrElse('').trim() && distribution != 'rustore') {
         throw new GradleException("Use ${property} for a Google Play build.")
     }
-    def value = providers.gradleProperty(property).getOrElse(legacy).trim().replaceAll('/+$', '')
+    def localDefault = debug ? localProperties.getProperty(property, '') : ''
+    def value = providers.gradleProperty(property).orElse(legacy).getOrElse(localDefault).trim().replaceAll('/+$', '')
     if (value.isEmpty()) return ''
     def uri = new URI(value)
     def emulator = debug && uri.scheme == 'http' && uri.host == '10.0.2.2' && uri.port in 1..65535
