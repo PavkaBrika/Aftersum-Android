@@ -2,8 +2,8 @@
     <string name="finance_add_expense">Ajouter une dépense</string>
     <string name="finance_add_income">Ajouter un revenu</string>
     <string name="finance_categories">Catégories</string>
-    <string name="finance_category_shares">Répartition</string>
-    <string name="finance_collapse_shares">Replier la répartition par catégorie</string>
+    <string name="finance_category_shares">Parts</string>
+    <string name="finance_collapse_shares">Masquer les parts par catégorie</string>
     <string name="finance_next_sector">Secteur suivant</string>
     <string name="finance_previous">Période précédente</string>
     <string name="finance_next">Période suivante</string>

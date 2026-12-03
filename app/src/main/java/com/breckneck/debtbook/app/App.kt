@@ -15,7 +15,8 @@ import javax.inject.Inject
 class App: Application() {
     @Inject lateinit var debtUsageAnalytics: DebtUsageAnalytics
 
-    internal val debugAds by lazy { DebugAdsSettings(this) }
+    private val debugAds by lazy { DebugAdsSettings(this) }
+    internal val testAdsEnabled get() = debugAds.enabled
     private var adsInitialization: CompletableDeferred<Unit>? = null
 
     override fun onCreate() {
@@ -26,6 +27,10 @@ class App: Application() {
         YandexAds.setUserConsent(false)
         YandexAds.setAppAdAnalyticsReporting(false)
         if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) activateAppMetrica()
+    }
+
+    internal fun setTestAdsEnabled(enabled: Boolean) {
+        if (BuildConfig.DEBUG) debugAds.setEnabled(enabled)
     }
 
     internal suspend fun awaitAdsInitialization() {

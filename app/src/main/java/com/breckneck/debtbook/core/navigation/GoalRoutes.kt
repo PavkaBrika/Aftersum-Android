@@ -1,11 +1,11 @@
 package com.breckneck.debtbook.core.navigation
 
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.HapticFeedbackConstantsCompat
@@ -16,7 +16,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainViewModel
+import com.breckneck.debtbook.core.rememberSystemPhotoPicker
 import com.breckneck.debtbook.goal.create.CreateGoalsAction
 import com.breckneck.debtbook.goal.create.CreateGoalsSideEffect
 import com.breckneck.debtbook.goal.create.CreateGoalsViewModel
@@ -86,11 +88,10 @@ internal fun NavGraphBuilder.goalDestinations(
         val vm = hiltViewModel<CreateGoalsViewModel, CreateGoalsViewModel.Factory>(entry) { it.create(route) }
         val state by vm.collectAsState()
         val context = LocalContext.current
-        val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) {
-                vm.onAction(CreateGoalsAction.ImagePicked(uri))
-            }
-        }
+        val contract = remember { ActivityResultContracts.OpenDocument() }
+        val pickPhoto = rememberSystemPhotoPicker(SystemPicker.GOAL_PHOTO, contract,
+            onFailure = { Toast.makeText(context, R.string.goal_photo_error, Toast.LENGTH_SHORT).show() },
+        ) { uri -> vm.onAction(CreateGoalsAction.ImagePicked(uri)) }
         Result<String>(CURRENCY_RESULT) { vm.onAction(CreateGoalsAction.CurrencySelected(it)) }
         WhileResumed {
             vm.container.sideEffectFlow.collect { effect ->
@@ -104,7 +105,7 @@ internal fun NavGraphBuilder.goalDestinations(
                         Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                         back()
                     }
-                    CreateGoalsSideEffect.LaunchImagePicker -> imagePicker.launch(arrayOf("image/*"))
+                    CreateGoalsSideEffect.LaunchImagePicker -> pickPhoto(arrayOf("image/*"))
                 }
             }
         }

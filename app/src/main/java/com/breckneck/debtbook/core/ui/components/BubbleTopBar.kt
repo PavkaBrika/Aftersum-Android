@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,37 +58,32 @@ internal fun BubbleTopBar(
     )
     val twoLines = rememberTextMeasurer().measure("$title\n$title", style = titleStyle, maxLines = 2)
     val bubbleHeight = with(LocalDensity.current) { maxOf(48.dp, twoLines.size.height.toDp() + 2.dp) }
-    Row(
-        modifier = modifier.fillMaxWidth().background(
-            Brush.verticalGradient(
-                0f to colors.background.copy(alpha = .92f),
-                .45f to colors.background.copy(alpha = .64f),
-                1f to colors.background.copy(alpha = 0f),
-            ),
-        ).padding(
-            start = hostInsets.calculateStartPadding(direction) + 16.dp,
-            end = hostInsets.calculateEndPadding(direction) + 16.dp,
-            top = hostInsets.calculateTopPadding() + 6.dp,
-            bottom = 6.dp,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BubbleIconButton(
-            onClick = onBack,
-            enabled = backEnabled,
-            diameter = bubbleHeight,
-            containerColor = colors.headerBubble,
-        ) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+    Layout(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to colors.background.copy(alpha = .92f),
+                    .45f to colors.background.copy(alpha = .64f),
+                    1f to colors.background.copy(alpha = 0f),
+                ),
+            )
+            .padding(top = hostInsets.calculateTopPadding() + 6.dp, bottom = 6.dp),
+        content = {
+            BubbleIconButton(
+                onClick = onBack,
+                enabled = backEnabled,
+                diameter = bubbleHeight,
+                containerColor = colors.headerBubble,
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
+            }
             Row(
                 modifier = Modifier.height(bubbleHeight)
                     .then(if (titleContent == null) Modifier.semantics(mergeDescendants = true) { heading() } else Modifier.fillMaxWidth())
                     .background(colors.headerBubble, CircleShape)
                     .border(1.dp, colors.border, CircleShape)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = if (leadingTitle == null) 14.dp else 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -103,7 +100,39 @@ internal fun BubbleTopBar(
                     )
                 }
             }
+            Box { action(bubbleHeight) }
+        },
+    ) { measurables, constraints ->
+        val (backButton, titleBubble, actions) = measurables
+        val width = constraints.maxWidth
+        val start = (hostInsets.calculateStartPadding(direction) + 16.dp).roundToPx()
+        val end = width - (hostInsets.calculateEndPadding(direction) + 16.dp).roundToPx()
+        val gap = 8.dp.roundToPx()
+        val controls = Constraints(maxWidth = (end - start).coerceAtLeast(0), maxHeight = constraints.maxHeight)
+        val back = backButton.measure(controls)
+        val trailing = actions.measure(controls.copy(maxWidth = controls.maxWidth - back.width))
+        val actionsStart = end - trailing.width
+        val titleStart = start + back.width + gap
+        val titleEnd = (actionsStart - if (trailing.width > 0) gap else 0).coerceAtLeast(titleStart)
+        val availableWidth = titleEnd - titleStart
+        val titleWidth = if (titleContent == null && leadingTitle == null) {
+            val center = width / 2
+            (2 * minOf(center - titleStart, titleEnd - center)).coerceIn(0, availableWidth)
+        } else {
+            availableWidth
         }
-        action(bubbleHeight)
+        val heading = titleBubble.measure(controls.copy(maxWidth = titleWidth))
+        val headingStart = if (titleContent == null) {
+            ((width - heading.width) / 2).coerceIn(titleStart, titleEnd - heading.width)
+        } else {
+            titleStart
+        }
+
+        val height = maxOf(back.height, heading.height, trailing.height, constraints.minHeight)
+        layout(width, height) {
+            back.placeRelative(start, (height - back.height) / 2)
+            heading.placeRelative(headingStart, (height - heading.height) / 2)
+            trailing.placeRelative(actionsStart, (height - trailing.height) / 2)
+        }
     }
 }

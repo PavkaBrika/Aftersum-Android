@@ -3,6 +3,7 @@ package database
 import android.content.Context
 import com.breckneck.deptbook.data.storage.HumanStorage
 import entity.Human
+import entity.JournalEntryData
 import java.math.BigDecimal
 
 class DataBaseHumanStorageImpl(context: Context) : HumanStorage {
@@ -15,8 +16,7 @@ class DataBaseHumanStorageImpl(context: Context) : HumanStorage {
     }
 
     override fun replaceAllHumans(humanList: List<Human>) {
-        db.appDao().deleteAllHumans()
-        db.appDao().insertAllHumans(humanList = humanList)
+        db.appDao().replaceAllHumans(humanList)
     }
 
     override fun getPositiveHumans(): List<Human> {
@@ -54,6 +54,18 @@ class DataBaseHumanStorageImpl(context: Context) : HumanStorage {
     }
 
     override fun updateHuman(human: Human) {
-        db.appDao().updateHuman(human = human)
+        check(db.appDao().updateHumanDetails(human.id, human.name, human.photo) == 1)
     }
+
+    override fun setCardMode(id: Int, mode: String) {
+        check(db.appDao().updateCardMode(id, mode) == 1)
+    }
+
+    override fun getJournalEntries(humanId: Int) = db.appDao().getJournalEntries(humanId)
+
+    override fun getJournalTotals(): Map<Int, BigDecimal> =
+        db.appDao().getAllJournalEntries().groupingBy { it.humanId }
+            .fold(BigDecimal.ZERO) { total, row -> total + row.amount }
+
+    override fun saveJournalEntry(entry: JournalEntryData) = db.appDao().saveJournalEntry(entry)
 }

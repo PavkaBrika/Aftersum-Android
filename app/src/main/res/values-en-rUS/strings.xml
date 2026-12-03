@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Debt Book</string>
     <string name="name">Name</string>
     <string name="sum">Amount</string>
     <string name="comment">Comment</string>
@@ -34,7 +33,7 @@
     <string name="system_theme">System</string>
     <string name="light_theme">Light</string>
     <string name="dark_theme">Dark</string>
-    <string name="email_subject">Question about Debt Book %1$s</string>
+    <string name="email_subject">Question about Aftersum %1$s</string>
     <string name="continue_b">Continue</string>
     <string name="app_already_rated_hint">You’ve already rated the app</string>
     <string name="default_currency">Default currency</string>
@@ -149,7 +148,7 @@
     <string name="confirm_your_pin">Enter your PIN again</string>
     <string name="pin_code_is_incorrect">Incorrect PIN</string>
     <string name="enter_new_pin">Enter new PIN</string>
-    <string name="login_in_the_debtbook">Unlock Debt Book</string>
+    <string name="login_in_the_debtbook">Unlock Aftersum</string>
     <string name="scan_your_fingerprint">Scan your fingerprint</string>
     <string name="authentication_error">Authentication failed. %1$s</string>
     <string name="authentication_failed">Authentication failed</string>
@@ -176,7 +175,7 @@
     <string name="backup_export_file">Save backup file</string>
     <string name="backup_import_file">Restore from a file</string>
     <string name="backup_restore_previous_local">Undo last restore</string>
-    <string name="backup_restore_previous_cloud">Previous backup</string>
+    <string name="backup_restore_previous_cloud">Fallback copy</string>
     <string name="backup_operation_complete">Backup operation completed</string>
     <string name="backup_unknown_date">Unknown date</string>
     <string name="backup_preview">Created: %1$s\nRecords: %2$d\nPhotos: %3$d</string>
@@ -218,6 +217,8 @@
     <string name="goal_withdrawal">Withdrawal</string>
     <string name="goal_empty_history">Deposits and withdrawals will appear here.</string>
     <string name="goal_empty_list">No goals yet. Create your first savings goal.</string>
+    <string name="goal_opening_adjustment">Opening balance adjustment</string>
+    <string name="goal_target_above_savings">Enter a target above the amount already saved.</string>
     <string name="goal_invalid_saved_amount">Enter an amount below the target amount.</string>
     <string name="goal_top_up">Add money</string>
     <string name="goal_date_future">Choose a date from tomorrow onward.</string>

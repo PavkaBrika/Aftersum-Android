@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Debt Book</string>
     <string name="name">Nom</string>
     <string name="sum">Montant</string>
     <string name="comment">Commentaire</string>
@@ -35,7 +34,7 @@
     <string name="system_theme">Système</string>
     <string name="light_theme">Clair</string>
     <string name="dark_theme">Sombre</string>
-    <string name="email_subject">Question sur Debt Book %1$s</string>
+    <string name="email_subject">Question sur Aftersum %1$s</string>
     <string name="continue_b">Continuer</string>
     <string name="app_already_rated_hint">Vous avez déjà noté l’application</string>
     <string name="default_currency">Devise par défaut</string>
@@ -151,7 +150,7 @@
     <string name="confirm_your_pin">Saisissez à nouveau le code PIN</string>
     <string name="pin_code_is_incorrect">Le code PIN est incorrect</string>
     <string name="enter_new_pin">Saisissez un nouveau code PIN</string>
-    <string name="login_in_the_debtbook">Déverrouiller Debt Book</string>
+    <string name="login_in_the_debtbook">Déverrouiller Aftersum</string>
     <string name="scan_your_fingerprint">Scannez votre empreinte digitale</string>
     <string name="authentication_error">Échec de l’authentification. %1$s</string>
     <string name="authentication_failed">Échec de l’authentification</string>
@@ -178,7 +177,7 @@
     <string name="backup_export_file">Enregistrer un fichier de sauvegarde</string>
     <string name="backup_import_file">Restaurer depuis un fichier</string>
     <string name="backup_restore_previous_local">Annuler la dernière restauration</string>
-    <string name="backup_restore_previous_cloud">Copie précédente</string>
+    <string name="backup_restore_previous_cloud">Copie de secours</string>
     <string name="backup_operation_complete">Opération sur la sauvegarde terminée</string>
     <string name="backup_unknown_date">Date inconnue</string>
     <string name="backup_preview">Créée le %1$s\nNombre d’enregistrements : %2$d\nNombre de photos : %3$d</string>
@@ -220,7 +219,28 @@
     <string name="goal_withdrawal">Retrait</string>
     <string name="goal_empty_history">Les versements et les retraits apparaîtront ici.</string>
     <string name="goal_empty_list">Aucun objectif pour le moment. Créez votre premier objectif d’épargne.</string>
+    <string name="goal_opening_adjustment">Ajustement du solde initial</string>
+    <string name="goal_target_above_savings">Saisissez un montant cible supérieur au montant déjà épargné.</string>
     <string name="goal_invalid_saved_amount">Saisissez un montant inférieur au montant cible.</string>
     <string name="goal_top_up">Verser</string>
     <string name="goal_date_future">Choisissez une date à partir de demain.</string>
+    <string name="card_journal">Journal</string>
+    <string name="card_switch_to_debts">Passer aux dettes</string>
+    <string name="card_switch_to_journal">Tenir un journal</string>
+    <string name="journal_balance">Solde du journal</string>
+    <string name="journal_add_entry">Ajouter une entrée</string>
+    <string name="journal_all_entries">Toutes les entrées</string>
+    <string name="journal_empty">Aucune entrée pour le moment</string>
+    <string name="journal_continue">Continuer avec un journal</string>
+    <string name="journal_continue_description">Ajoutez des écritures et consultez tous les mouvements dans une seule liste</string>
+    <string name="journal_entry">Entrée du journal</string>
+    <string name="journal_new_entry">Nouvelle entrée</string>
+    <string name="journal_edit_entry">Modifier l’entrée</string>
+    <string name="journal_plus">+ Plus</string>
+    <string name="journal_minus">− Moins</string>
+    <string name="journal_optional_comment">Facultatif</string>
+    <string name="journal_entry_date">Date de l’entrée</string>
+    <string name="journal_save_entry">Enregistrer l’entrée</string>
+    <string name="journal_share_history">Partager le journal</string>
+    <string name="card_balance">Solde de la fiche</string>
 </resources>

@@ -14,17 +14,15 @@ JAVA_HOME="$(/usr/libexec/java_home -v 17)" bash ./gradlew :app:assembleDebug :d
 
 HTML-отчеты — `<module>/build/reports/tests/`, XML — `<module>/build/test-results/`. APK находится в `app/build/outputs/apk/debug/`. Debug использует стандартную отладочную подпись и предназначен для проверки на тестовых устройствах. Установка поверх магазинного приложения требует совпадения сертификата; не удалять пользовательскую установленную версию ради debug APK.
 
-CI выполняет ту же сборку, unit tests и lint на JDK 17. Push охватывает рабочие ветки; pull request не фильтруется по целевой ветке. [Правила GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) описывают различие этих фильтров. CI не подписывает и не публикует release.
+CI выполняет ту же сборку, unit tests и lint на JDK 17. На runner Ubuntu 24.04 проверяются установленные Android Platform 36 и Build Tools 36.0.0. Для рабочих веток CI запускается при открытии или обновлении pull request. Для `main`, `master`, `develop` и `develop_main` CI также запускается после push. Доступен ручной запуск в GitHub Actions. CI не подписывает и не публикует release. [Правила GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 
-## Проверка рекламного слота
+## Dev меню в debug
 
-Debug по умолчанию загружает тестовую рекламу Yandex. Для проверки баннера соберите обычный debug APK и установите его на выделенный эмулятор.
+Откройте **Настройки → Dev меню** на тестовой установке.
 
-```sh
-JAVA_HOME="$(/usr/libexec/java_home -v 17)" bash ./gradlew -Pandroid.builder.sdkDownload=false :app:assembleDebug
-```
-
-Запустите приложение с иконки лаунчера. Дождитесь записи `Banner loaded` в Logcat, смените вкладку и поверните экран. Выключите рекламу в «Настройки → Меню разработчика» и проверьте, что список и нижняя панель занимают освободившееся место. Debug использует `demo-banner-yandex` и `demo-interstitial-yandex`. [Документация Яндекса](https://ads.yandex.com/helpcenter/ru/dev/android/compose/adaptive-sticky-banner).
+- **Тестовая реклама.** В обычной debug-сборке переключатель включён по умолчанию. Он сразу управляет баннером и загрузкой полноэкранного объявления, а его положение сохраняется между запусками. Для проверки используются демонстрационные блоки Яндекса `demo-banner-yandex` и `demo-interstitial-yandex`. Параметр сборки `-PdemoAds=false` выключает рекламу на установке без сохранённого выбора. Активная покупка отключает рекламу. [Документация Яндекса](https://ads.yandex.com/helpcenter/ru/dev/android/compose/adaptive-sticky-banner)
+- **Загрузить тестовые данные.** После подтверждения локальная база заменяется целиком. В разделе «Долги» появятся тестовый магазин с тремя ранними записями и частично погашенным долгом, а также поставщик в другой валюте.
+- **Повторить подсказки обновления.** После загрузки данных нажмите этот пункт. Откроются «Долги» с уведомлением об обновлении. Закройте его, чтобы увидеть подсказку о валютах. Откройте карточку магазина, чтобы увидеть подсказку «Журнал».
 
 ## AppMetrica в release и debug
 
@@ -69,6 +67,11 @@ bash ./gradlew :app:bundleRelease
 
 Robokassa принимает оплату в сборке RuStore и в сборке Play для страны аккаунта RU. В других странах и при неизвестной стране в сборке Play доступно восстановление по коду. Настройка сервиса, приёмка и декларация платёжной системы описаны в [инструкции платежей](../payments/README.md).
 
+## Оптимизация DEX в release
+
+R8 применяется к релизному варианту. После сборки проверьте готовый AAB командой `android analyze --analysis=optimization '<путь к AAB>'`. Отчёт показывает размер несжатого DEX и показатели обфускации, оптимизации и удаления неиспользуемого кода. Для приложений с DEX больше 10 МБ порог Google Play составляет 25% по каждому показателю. [Документация Android](https://developer.android.com/google/play/vitals/code-optimization). [Требования Play Console](https://support.google.com/googleplay/android-developer/answer/17492799).
+
+Сохраняйте `app/build/outputs/mapping/release/mapping.txt` вместе с соответствующим AAB для расшифровки стеков ошибок. На релизном APK проверяйте обновление с данными, восстановление старого файла резервной копии, сохранение новой копии, Google Drive и экспорт XLS. Резервные копии используют стабильные имена полей JSON, которые защищены правилами в `app/proguard-rules.pro`.
 
 ## Условия перед выпуском
 

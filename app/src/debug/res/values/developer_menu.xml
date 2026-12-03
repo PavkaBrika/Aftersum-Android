@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
-    <string name="developer_menu">Developer menu</string>
-    <string name="developer_show_test_ads">Show test ads</string>
-    <string name="developer_test_ads_purchase_hint">An active ad removal purchase keeps ads hidden.</string>
-</resources>

@@ -1,6 +1,7 @@
 package com.breckneck.deptbook.domain.model
 
 import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -24,6 +25,59 @@ class PersonDebtHistoryTest {
 
     private fun assertAmount(expected: String, actual: BigDecimal) {
         assertEquals(0, actual.compareTo(BigDecimal(expected)), "Expected $expected, got $actual")
+    }
+
+    @Test fun `mixed card uses separate exact balances and stable movement keys`() {
+        val income = lent.copy(id = 10, sum = BigDecimal("18000"), recordedAsLoan = false)
+        val supplies = borrowed.copy(id = 11, sum = BigDecimal("-3200"), recordedAsLoan = false)
+        val receipt = income.copy(id = 12, sum = BigDecimal("5400"), date = "unrecognized")
+        val loan = lent.copy(id = 13, sum = BigDecimal("3000"), date = "2026-10-20")
+        val payment = payment(loan, 14, "-1000", "2026-10-21")
+        val outlay = JournalEntry(14, 1, BigDecimal("-450"), payment.date, null, "journal")
+        val debts = listOf(receipt, loan, payment, supplies, income)
+        val person = HumanDomain(1, "Store", BigDecimal("22200"), "RUB", BigDecimal.ZERO)
+        val journal = CardJournal(person, debts, listOf(outlay))
+        assertAmount("22200", journal.debtBalance)
+        assertAmount("21750", journal.balance)
+        assertEquals(listOf("debt-14", "entry-14", "debt-13", "debt-11", "debt-10", "debt-12"),
+            journal.movements.map { it.key })
+        assertEquals(listOf("debt-10", "debt-11", "debt-13", "debt-14", "entry-14", "debt-12"),
+            journal.sortedMovements(JournalSort.OLDEST).map { it.key })
+        assertEquals(listOf("debt-11", "debt-14", "entry-14", "debt-13", "debt-12", "debt-10"),
+            journal.sortedMovements(JournalSort.LOWEST_AMOUNT).map { it.key })
+        val principal = journal.movements.filterIsInstance<JournalMovement.Debt>().single { it.kind == JournalKind.LOAN }
+        assertAmount("3000", principal.amount)
+        assertAmount("2000", principal.loan!!.remaining)
+        assertEquals(listOf("entry-14", "debt-11", "debt-10", "debt-12"), journal.journalEntries.map { it.key })
+        assertEquals(listOf("debt-11", "entry-14"),
+            journal.sortedJournalEntries(Filter.NEGATIVE, DebtOrderAttribute.Sum to true).map { it.key })
+        assertEquals(listOf("debt-14", "debt-13"), journal.statementMovements(Filter.POSITIVE, false, false).map { it.key })
+        assertTrue(journal.statementMovements(Filter.NEGATIVE, false, false).isEmpty())
+        assertEquals(listOf("entry-14", "debt-11"), journal.statementMovements(Filter.NEGATIVE, false, true).map { it.key })
+
+        val cancelled = CardJournal(
+            person.copy(sumDebt = BigDecimal("23200")),
+            debts.map { if (it == payment) it.copy(cancelled = true) else it }, listOf(outlay),
+        )
+        assertAmount("22750", cancelled.displayBalance)
+        val cancelledPayment = cancelled.movements.first() as JournalMovement.Debt
+        assertTrue(cancelledPayment.row.cancelled)
+        assertAmount("-1000", cancelledPayment.amount)
+        assertAmount("3000", cancelledPayment.loan!!.remaining)
+    }
+
+    @Test fun `only reproducible legacy roundoff is omitted from the balance labels`() {
+        val credit = lent.copy(sum = BigDecimal("57.21"), legacyDate = lent.date, recordedAsLoan = false)
+        val debit = borrowed.copy(sum = BigDecimal("-12.34"), legacyDate = borrowed.date, recordedAsLoan = false)
+        val artifact = BigDecimal("0.000000000000005")
+        val history = PersonDebtHistory.from(listOf(debit, credit))
+        assertAmount(artifact.toPlainString(), history.openingRoundoff(artifact, "USD"))
+        assertAmount("0", history.openingRoundoff(BigDecimal("7.89"), "USD"))
+        assertAmount("0", history.openingRoundoff(BigDecimal("0.001"), "USD"))
+        val unrelated = PersonDebtHistory.from(listOf(credit.copy(legacyDate = null), debit.copy(legacyDate = null)))
+        assertAmount("0", unrelated.openingRoundoff(artifact, "USD"))
+        val subCent = PersonDebtHistory.from(listOf(credit.copy(sum = BigDecimal("0.001"))))
+        assertAmount("0", subCent.openingRoundoff(artifact, "USD"))
     }
 
     @Test fun `opposite loans keep their own outstanding balance through closure reload and cancellation`() {

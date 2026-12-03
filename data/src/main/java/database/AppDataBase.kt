@@ -12,12 +12,13 @@ import entity.FinanceData
 import entity.GoalData
 import entity.GoalDepositData
 import entity.Human
+import entity.JournalEntryData
 import util.DATA_BASE_NAME
 
 
 @Database(
-    entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class],
-    version = 21
+    entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class, JournalEntryData::class],
+    version = 23
 )
 @TypeConverters(Converters::class)
 abstract class AppDataBase : RoomDatabase() {

@@ -10,6 +10,7 @@ import com.breckneck.debtbook.settings.synchronization.BackupTransfer
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.model.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.google.gson.JsonParser
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -17,6 +18,7 @@ import repository.AppDataRepositoryImpl
 import java.io.File
 import java.math.BigDecimal
 import java.util.Date
+import java.util.UUID
 
 class BackupRoomTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -38,7 +40,12 @@ class BackupRoomTest {
         try {
             repo.replaceAllAppData(a)
             transfer.upload { assertEquals(a, codec.decode(it).data) }
-            transfer.restore { codec.encode(b) }
+            val decoratedCurrencies = b.copy(
+                humanList = b.humanList.map { it.copy(currency = "🇪🇺 EUR") },
+                financeList = b.financeList.map { it.copy(currency = "🇪🇺 EUR") },
+                goalList = b.goalList.map { it.copy(currency = "🇯🇵 JPY") },
+            )
+            transfer.restore { codec.encode(decoratedCurrencies) }
             assertEquals(a, codec.decode(previous).data)
             transfer.upload { assertEquals(b, codec.decode(it).data) }
             for (content in listOf("{}", codec.encode(a).replace("\"formatVersion\":${BackupCodec.VERSION}", "\"formatVersion\":99"))) {
@@ -48,6 +55,53 @@ class BackupRoomTest {
             transfer.restore { previous }
             assertEquals(a, repo.getAllAppData())
         } finally { repo.replaceAllAppData(original) }
+    }
+
+    @Test fun journalRoundTripWithAdjustmentAndCancelledPaymentPreservesThePreviousCopy() = runBlocking {
+        val repo = repository
+        val original = repo.getAllAppData()
+        val baseline = snapshot(900020)
+        val base = snapshot(900021)
+        val owner = base.humanList.single().copy(sumDebt = "23.625".toBigDecimal(),
+            openingAdjustment = "1.125".toBigDecimal(), cardMode = CardMode.JOURNAL)
+        val principal = base.debtList.single().copy(sum = "20.5".toBigDecimal())
+        val early = principal.copy(id = principal.id + 1, sum = "2".toBigDecimal(), date = "unknown", recordedAsLoan = false)
+        val cancelled = principal.copy(id = principal.id + 2, sum = "-5".toBigDecimal(), date = "2026-11-20",
+            legacyDate = null, repaymentOfId = principal.id, operationId = UUID.randomUUID().toString(),
+            cancelled = true, recordedAsLoan = false)
+        val entry = JournalEntry(principal.id, owner.id, "-999999999999999999.01".toBigDecimal(), "2026-11-20",
+            "Expense", UUID.randomUUID().toString())
+        val journal = base.copy(humanList = listOf(owner), debtList = listOf(principal, early, cancelled),
+            journalEntryList = listOf(entry))
+        val content = codec.encode(journal)
+        var previous = ""
+        val transfer = BackupTransfer(repo::getAllAppData, repo::replaceAllAppData, { previous = it })
+        try {
+            repo.replaceAllAppData(baseline)
+            transfer.restore { content }
+            assertEquals(journal, repo.getAllAppData())
+            assertEquals(baseline, codec.decode(previous).data)
+            val bad = content.replace(""""humanId":${owner.id}""", """"humanId":99""")
+            try { transfer.restore { bad }; fail("An invalid journal owner was accepted") } catch (_: IllegalArgumentException) { }
+            assertEquals(journal, repo.getAllAppData())
+            assertEquals(baseline, codec.decode(previous).data)
+            transfer.restore { previous }
+            assertEquals(baseline, repo.getAllAppData())
+            assertEquals(journal, codec.decode(previous).data)
+
+            val old = JsonParser.parseString(codec.encode(baseline)).asJsonObject
+            old.addProperty("formatVersion", 6)
+            old.getAsJsonObject("data").apply {
+                remove("journalEntryList")
+                getAsJsonArray("humanList")[0].asJsonObject.remove("cardMode")
+            }
+            transfer.restore { content }
+            transfer.restore { old.toString() }
+            assertEquals(baseline, repo.getAllAppData())
+            assertEquals(journal, codec.decode(previous).data)
+        } finally {
+            repo.replaceAllAppData(original)
+        }
     }
 
     @Test fun photosTravelAsBytesAndSafetyCopySurvivesCoordinatorRecreation() = runBlocking {

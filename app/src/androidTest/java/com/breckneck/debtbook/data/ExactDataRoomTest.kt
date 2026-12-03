@@ -12,6 +12,8 @@ import database.AppDataBase
 import database.DatabaseMigrations
 import entity.Debt
 import entity.Human
+import entity.JournalEntryData
+import java.util.UUID
 import entity.GoalData
 import entity.GoalDepositData
 import org.junit.Assert.*
@@ -36,7 +38,7 @@ class ExactDataRoomTest {
                 if (version < 14 && table in listOf("GoalData", "GoalDepositData")) return@forEach
                 db.execSQL(item.asJsonObject.get("createSql").asString.replace("\u0024{TABLE_NAME}", table))
             }
-            db.execSQL("INSERT INTO Human VALUES (31, 'Legacy EUR', 100.01, 'EUR')")
+            db.execSQL("INSERT INTO Human VALUES (31, 'Legacy EUR', 100.01, '🇪🇺 EUR')")
             db.execSQL("INSERT INTO Human VALUES (32, 'Legacy JPY', -42, 'JPY')")
             db.execSQL("INSERT INTO Debt VALUES (41, 0.1, 31, 'original', '5 февр. 2024 г.')")
             db.execSQL("INSERT INTO Debt VALUES (42, 0.2, 31, NULL, '01/02/2024')")
@@ -46,10 +48,86 @@ class ExactDataRoomTest {
                 db.execSQL("INSERT INTO FinanceData VALUES (81, 0.30000000000000004, 1735689600000, 'finance', 71)")
             }
             if (version >= 14) {
-                db.execSQL("INSERT INTO GoalData VALUES (91, 'Goal', 1000.01, 30.1, 'JPY', '/old/photo.jpg', 1735689600000, NULL)")
+                db.execSQL("INSERT INTO GoalData VALUES (91, 'Goal', 1000.01, 30.1, '🇯🇵 JPY', '/old/photo.jpg', 1735689600000, NULL)")
                 db.execSQL("INSERT INTO GoalDepositData VALUES (101, 10.01, 1735689600000, 91)")
             }
             db.version = version
+        }
+    }
+
+    @Test fun migrate22KeepsDebtMetadataAndJournalWritesAreScoped() {
+        val name = "journal-migration-22"
+        context.deleteDatabase(name)
+        val schema = InstrumentationRegistry.getInstrumentation().context.assets
+            .open("database.AppDataBase/22.json").bufferedReader().use { JsonParser.parseReader(it) }
+            .asJsonObject.getAsJsonObject("database").getAsJsonArray("entities")
+        val path = context.getDatabasePath(name).apply { parentFile!!.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+            for (element in schema) {
+                val table = element.asJsonObject
+                val tableName = table.get("tableName").asString
+                db.execSQL(table.get("createSql").asString.replace("\u0024{TABLE_NAME}", tableName))
+                for (index in table.getAsJsonArray("indices")?.toList().orEmpty()) {
+                    db.execSQL(index.asJsonObject.get("createSql").asString.replace("\u0024{TABLE_NAME}", tableName))
+                }
+            }
+            db.execSQL("INSERT INTO Human VALUES (31, 'Store', '25.001', 'USD', '0.001', NULL)")
+            db.execSQL("INSERT INTO Human VALUES (32, 'Other', '-5', 'USD', '-5', NULL)")
+            db.execSQL("INSERT INTO Debt (id, sum, idHuman, date, legacyDate) VALUES (81, '5', 31, 'unknown', 'unknown')")
+            db.execSQL("""
+                INSERT INTO Debt (id, sum, idHuman, date, recordedAsLoan, dueDay, reminderMinute, reminderToken)
+                VALUES (82, '20', 31, '2026-10-18', 1, '2099-10-21', 540, 'fixture-reminder')
+            """.trimIndent())
+            db.execSQL("""
+                INSERT INTO Debt (id, sum, idHuman, date, repaymentOfId, operationId, cancelled)
+                VALUES (83, '-3', 31, '2026-10-19', 82, 'fixture-repayment', 1)
+            """.trimIndent())
+            db.version = 22
+        }
+        try {
+            Room.databaseBuilder(context, AppDataBase::class.java, name)
+                .addMigrations(*DatabaseMigrations.ALL).build().use { db ->
+                    val dao = db.appDao()
+                    assertEquals(listOf("DEBTS", "DEBTS"), dao.getAllHuman().map { it.cardMode })
+                    assertAmount("25.001", dao.getHumanSumDebt(31))
+                    assertAmount("0.001", dao.getHuman(31)!!.openingAdjustment)
+                    assertAmount("-5", dao.getHumanSumDebt(32))
+                    val debts = dao.getAllDebtsById(31).sortedBy { it.id }
+                    assertEquals(listOf(81, 82, 83), debts.map { it.id })
+                    assertEquals("unknown", debts[0].legacyDate)
+                    assertEquals("2099-10-21", debts[1].dueDay)
+                    assertEquals(540, debts[1].reminderMinute)
+                    assertEquals("fixture-reminder", debts[1].reminderToken)
+                    assertFalse(debts[1].reminderDelivered)
+                    assertEquals(82, debts[2].repaymentOfId)
+                    assertEquals("fixture-repayment", debts[2].operationId)
+                    assertTrue(debts[2].cancelled)
+                    assertTrue(dao.getAllJournalEntries().isEmpty())
+
+                    dao.updateCardMode(31, "JOURNAL")
+                    dao.updateHumanDetails(31, "Renamed store", null)
+                    val entry = JournalEntryData(0, 31, amount("-999999999999999999.99"),
+                        "2026-10-18", "Expense", UUID.randomUUID().toString())
+                    dao.saveJournalEntry(entry)
+                    dao.saveJournalEntry(entry)
+                    val saved = dao.getJournalEntries(31).single()
+                    assertAmount("-999999999999999999.99", saved.amount)
+                    assertEquals("JOURNAL", dao.getHuman(31)?.cardMode)
+                    assertAmount("25.001", dao.getHumanSumDebt(31))
+                    val other = entry.copy(humanId = 32, requestId = UUID.randomUUID().toString(), amount = BigDecimal.ONE)
+                    dao.saveJournalEntry(other)
+                    try {
+                        dao.saveJournalEntry(saved.copy(humanId = 32))
+                        fail("Journal edits must be scoped to the owner")
+                    } catch (_: IllegalArgumentException) { }
+                    dao.saveJournalEntry(saved.copy(comment = "Edited"))
+                    assertEquals("Edited", dao.getJournalEntries(31).single().comment)
+                    dao.deleteHumanById(31)
+                    assertTrue(dao.getJournalEntries(31).isEmpty())
+                    assertEquals(other.requestId, dao.getJournalEntries(32).single().requestId)
+                }
+        } finally {
+            context.deleteDatabase(name)
         }
     }
 
@@ -81,6 +159,7 @@ class ExactDataRoomTest {
                     }
                     if (version >= 14) {
                         val goal = dao.getGoal(91)!!
+                        assertEquals("JPY", goal.currency)
                         assertAmount("20.09", goal.openingAdjustment)
                         assertEquals("/old/photo.jpg", goal.photoPath)
                         dao.addGoalDeposit(GoalDepositData(0, amount("0.2"), Date(1735689600000L), 91))
@@ -172,7 +251,7 @@ class ExactDataRoomTest {
             }
         }
         try {
-            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(failing, DatabaseMigrations.migration15To16("USD"), DatabaseMigrations.MIGRATION_16_17, DatabaseMigrations.MIGRATION_17_18, DatabaseMigrations.MIGRATION_18_19, DatabaseMigrations.MIGRATION_19_20, DatabaseMigrations.MIGRATION_20_21).build().use { db ->
+            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(*DatabaseMigrations.ALL, failing).build().use { db ->
                 try { db.appDao().getAllHuman(); fail("migration should fail") } catch (_: IllegalStateException) { }
             }
             assertTrue("Failing conversion was not exercised", converted)
@@ -202,7 +281,7 @@ class ExactDataRoomTest {
             db.version = 15
         }
         try {
-            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(*DatabaseMigrations.forCurrency("EUR")).build().use { db ->
+            Room.databaseBuilder(context, AppDataBase::class.java, name).addMigrations(*DatabaseMigrations.forCurrency("🇪🇺 EUR")).build().use { db ->
                 val row = db.appDao().getAllFinances().single()
                 assertEquals("EUR", row.currency)
                 assertNull(row.calendarDay)

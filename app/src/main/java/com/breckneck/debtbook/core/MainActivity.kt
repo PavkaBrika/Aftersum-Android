@@ -30,11 +30,10 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.app.wasUpdated
 import com.breckneck.debtbook.auth.ActivityAuthGate
-import com.breckneck.debtbook.auth.DebtSystemPicker
+import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
-import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.selectTab
@@ -107,7 +106,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val preferences = getPreferences(MODE_PRIVATE)
-        val restoreNavigation = savedInstanceState?.getBoolean(FINANCES_ROOT_STATE) == true
+        val restoreNavigation = savedInstanceState?.getBoolean(TAB_ROOT_STATE) == true
         val fromLauncher = intent.action == ACTION_OPEN_FROM_LAUNCHER ||
             (savedInstanceState != null && intent.action == null)
 
@@ -121,7 +120,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (BuildConfig.DEBUG) {
-                    launch { (application as App).debugAds.enabled.collect { updateAds() } }
+                    launch { (application as App).testAdsEnabled.collect { updateAds() } }
                 }
                 removeAdsPurchase.owned.collect { updateAds() }
             }
@@ -143,8 +142,8 @@ class MainActivity : AppCompatActivity() {
                 }
             } else null
             setContent {
-                // A saved controller from the previous graph can still have Debts as its root.
-                key(Finances) { DebtBookHost(this@MainActivity, vm, launchTab, preferences) }
+                // Saved stacks from older versions contain a fixed root under the current tab.
+                key(TAB_ROOT_STATE) { DebtBookHost(this@MainActivity, vm, launchTab, preferences) }
             }
         }
     }
@@ -193,7 +192,7 @@ class MainActivity : AppCompatActivity() {
 
     internal suspend fun awaitResumeAfterPinCheck() = resumeChecksCompleted.await()
 
-    internal fun prepareDebtPickerIntent(picker: DebtSystemPicker, intent: Intent): Intent {
+    internal fun prepareSystemPickerIntent(picker: SystemPicker, intent: Intent): Intent {
         val handler = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
         val systemFlags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
         if (handler != null && handler.exported && handler.packageName != "android" &&
@@ -205,8 +204,8 @@ class MainActivity : AppCompatActivity() {
         return intent
     }
 
-    internal fun completeDebtPicker(picker: DebtSystemPicker, selectionRead: Boolean) =
-        authGate.completeSystemPicker(picker, selectionRead)
+    internal fun completeSystemPicker(picker: SystemPicker, resumeSession: Boolean) =
+        authGate.completeSystemPicker(picker, resumeSession)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -261,7 +260,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun adsEnabled(): Boolean {
-        if (BuildConfig.DEBUG && !(application as App).debugAds.enabled.value) return false
+        if (BuildConfig.DEBUG && !(application as App).testAdsEnabled.value) return false
         return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true
     }
 
@@ -295,7 +294,7 @@ class MainActivity : AppCompatActivity() {
         val request = AdRequest.Builder(if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2").build()
         loader.loadAd(request, object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
-                if (!adsEnabled() || loader != interstitialAdLoader) return
+                if (!adsEnabled() || loader !== interstitialAdLoader) return
                 Log.i(interstitialTAG, "Interstitial ad load success")
                 this@MainActivity.interstitialAd = interstitialAd
             }
@@ -344,9 +343,7 @@ class MainActivity : AppCompatActivity() {
         _showBanner.value = false
         adInitializationJob?.cancel()
         adInitializationJob = null
-        interstitialAdLoader?.cancelLoading()
-        interstitialAdLoader = null
-        destroyInterstitialAd()
+        stopLoadingInterstitials()
         adPolicy.finish()
     }
 
@@ -381,6 +378,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun stopLoadingInterstitials() {
+        val loader = interstitialAdLoader
+        interstitialAdLoader = null
+        loader?.cancelLoading()
+        destroyInterstitialAd()
+    }
+
     private fun destroyInterstitialAd() {
         interstitialAd?.setAdEventListener(null)
         interstitialAd = null
@@ -390,7 +394,7 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         authGate.onSaveInstanceState(outState)
         outState.putString(HANDLED_REMINDER, handledReminder)
-        outState.putBoolean(FINANCES_ROOT_STATE, navController != null)
+        outState.putBoolean(TAB_ROOT_STATE, navController != null)
     }
 
     internal fun onFilterButtonLongClick() {
@@ -428,7 +432,7 @@ class MainActivity : AppCompatActivity() {
         internal const val LAST_TAB = "last_tab"
         internal const val REMINDER_REQUEST = "reminderRequest"
         private const val HANDLED_REMINDER = "handledReminder"
-        private const val FINANCES_ROOT_STATE = "financesRootState"
+        private const val TAB_ROOT_STATE = "tabRootState"
         private val adPolicy = InterstitialPolicy(SystemClock.elapsedRealtime())
     }
 }

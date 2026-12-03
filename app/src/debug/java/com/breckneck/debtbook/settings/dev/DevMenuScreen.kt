@@ -1,0 +1,94 @@
+package com.breckneck.debtbook.settings.dev
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleScaffold
+import com.breckneck.debtbook.core.ui.components.BubbleTopBar
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.settings.SettingsRow
+
+@Composable
+internal fun DevMenuRow(onClick: () -> Unit) {
+    HorizontalDivider(color = bubbleColors().border)
+    SettingsRow(stringResource(R.string.dev_menu), onClick = onClick)
+}
+
+@Composable
+internal fun DevMenuScreen(
+    vm: DevMenuViewModel,
+    hostInsets: PaddingValues,
+    onBack: () -> Unit,
+    onReplay: () -> Unit,
+) {
+    val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
+    val status by vm.demoDataStatus.collectAsStateWithLifecycle()
+    val replacing = status == DemoDataStatus.REPLACING
+    var confirmReplace by rememberSaveable { mutableStateOf(false) }
+    val colors = bubbleColors()
+    val demoDetail = when (status) {
+        null -> R.string.dev_demo_data_detail
+        DemoDataStatus.REPLACING -> R.string.dev_demo_data_replacing
+        DemoDataStatus.REPLACED -> R.string.dev_demo_data_replaced
+        DemoDataStatus.FAILED -> R.string.dev_demo_data_failed
+    }
+
+    RouteBackHandler(enabled = replacing) {}
+    BubbleScaffold(
+        hostInsets = hostInsets,
+        topBar = { BubbleTopBar(stringResource(R.string.dev_menu), onBack, hostInsets, backEnabled = !replacing) },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+            BubbleGroup {
+                SettingsRow(
+                    stringResource(R.string.dev_test_ads),
+                    detail = stringResource(R.string.dev_test_ads_purchase_hint),
+                    checked = adsEnabled,
+                ) {
+                    vm.setTestAdsEnabled(!adsEnabled)
+                }
+                HorizontalDivider(color = colors.border)
+                SettingsRow(stringResource(R.string.dev_demo_data), detail = stringResource(demoDetail),
+                    enabled = !replacing) { confirmReplace = true }
+                HorizontalDivider(color = colors.border)
+                SettingsRow(stringResource(R.string.dev_replay_upgrade),
+                    detail = stringResource(R.string.dev_replay_upgrade_detail), enabled = !replacing, onClick = onReplay)
+            }
+        }
+    }
+
+    if (confirmReplace) {
+        AlertDialog(
+            onDismissRequest = { confirmReplace = false },
+            title = { Text(stringResource(R.string.dev_demo_data)) },
+            text = { Text(stringResource(R.string.dev_replace_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReplace = false
+                    vm.replaceWithDemoData()
+                }) { Text(stringResource(R.string.dev_replace_confirm), color = colors.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReplace = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}

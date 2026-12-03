@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dev_menu">Dev меню</string>
+    <string name="dev_test_ads">Тестовая реклама</string>
+    <string name="dev_demo_data">Загрузить тестовые данные</string>
+    <string name="dev_demo_data_detail">Две валюты, ранние записи и частично погашенный долг</string>
+    <string name="dev_demo_data_replacing">Заменяем локальные данные…</string>
+    <string name="dev_demo_data_replaced">Тестовые данные готовы. Они доступны в разделе «Долги».</string>
+    <string name="dev_demo_data_failed">Не удалось загрузить данные. Попробуйте ещё раз.</string>
+    <string name="dev_replace_message">Тестовые данные заменят все локальные долги, записи журнала, финансы и цели.</string>
+    <string name="dev_replace_confirm">Заменить данные</string>
+    <string name="dev_replay_upgrade">Повторить подсказки обновления</string>
+    <string name="dev_replay_upgrade_detail">Откроет «Долги» и покажет уведомление и подсказки, доступные для текущих данных.</string>
+    <string name="dev_demo_store">Тестовый магазин</string>
+    <string name="dev_demo_supplier">Тестовый поставщик</string>
+    <string name="dev_demo_sale">Выручка</string>
+    <string name="dev_demo_supplies">Закупка</string>
+    <string name="dev_demo_order">Оплата заказа</string>
+    <string name="dev_test_ads_purchase_hint">Активная покупка отключает рекламу.</string>
+</resources>

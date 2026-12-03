@@ -35,13 +35,14 @@ internal fun <T> DebtOrderSheet(
     order: T,
     choices: List<Pair<T, Int>>,
     onDismiss: () -> Unit,
+    allowRememberChoice: Boolean = true,
     onSelect: (T, Boolean) -> Unit,
 ) {
     val colors = bubbleColors()
     var rememberChoice by rememberSaveable { mutableStateOf(false) }
     BubbleBottomSheet(onDismiss = onDismiss) { enabled, close ->
         BubbleSheetHeader(title, close, enabled = enabled)
-        BubbleGroup {
+        if (allowRememberChoice) BubbleGroup {
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .toggleable(rememberChoice, enabled = enabled, role = Role.Checkbox) { rememberChoice = it }

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Debt Book</string>
+    <string name="app_name" translatable="false">Aftersum</string>
     <string name="name">Name</string>
     <string name="sum">Amount</string>
     <string name="comment">Comment</string>
@@ -59,7 +59,7 @@
     <string name="system_theme">System</string>
     <string name="light_theme">Light</string>
     <string name="dark_theme">Dark</string>
-    <string name="email_subject">Question about Debt Book %1$s</string>
+    <string name="email_subject">Question about Aftersum %1$s</string>
     <string name="continue_b">Continue</string>
     <string name="app_already_rated_hint">You’ve already rated the app</string>
     <string name="default_currency">Default currency</string>
@@ -94,7 +94,7 @@
     <string name="support">Support</string>
     <string name="something_went_wrong">Something went wrong</string>
     <string name="privacy_policy">Privacy policy</string>
-    <string name="privacy_policy_url" translatable="false">https://pavkabrika.github.io/SimpleDebt-DebtBook-Android/privacy_policy.html</string>
+    <string name="privacy_policy_url" translatable="false">https://pavkabrika.github.io/Aftersum-Android/privacy_policy.html</string>
     <string name="select_currency">Select currency</string>
     <string name="a11y_currency_picker">Currency: %1$s. Tap to change.</string>
     <string name="person_delete_action">Delete person’s profile</string>
@@ -181,7 +181,7 @@
     <string name="confirm_your_pin">Enter your PIN again</string>
     <string name="pin_code_is_incorrect">Incorrect PIN</string>
     <string name="enter_new_pin">Enter new PIN</string>
-    <string name="login_in_the_debtbook">Unlock Debt Book</string>
+    <string name="login_in_the_debtbook">Unlock Aftersum</string>
     <string name="scan_your_fingerprint">Scan your fingerprint</string>
     <string name="authentication_error">Authentication failed. %1$s</string>
     <string name="authentication_failed">Authentication failed</string>
@@ -207,7 +207,7 @@
     <string name="backup_export_file">Save backup file</string>
     <string name="backup_import_file">Restore from a file</string>
     <string name="backup_restore_previous_local">Undo last restore</string>
-    <string name="backup_restore_previous_cloud">Previous backup</string>
+    <string name="backup_restore_previous_cloud">Fallback copy</string>
     <string name="backup_operation_complete">Backup operation completed</string>
     <string name="backup_unknown_date">Unknown date</string>
     <string name="backup_preview">Created: %1$s\nRecords: %2$d\nPhotos: %3$d</string>
@@ -249,7 +249,28 @@
     <string name="goal_withdrawal">Withdrawal</string>
     <string name="goal_empty_history">Deposits and withdrawals will appear here.</string>
     <string name="goal_empty_list">No goals yet. Create your first savings goal.</string>
+    <string name="goal_opening_adjustment">Opening balance adjustment</string>
+    <string name="goal_target_above_savings">Enter a target above the amount already saved.</string>
     <string name="goal_invalid_saved_amount">Enter an amount below the target amount.</string>
     <string name="goal_top_up">Add money</string>
     <string name="goal_date_future">Choose a date from tomorrow onward.</string>
+    <string name="card_journal">Journal</string>
+    <string name="card_switch_to_debts">Switch to debts</string>
+    <string name="card_switch_to_journal">Use as a journal</string>
+    <string name="journal_balance">Journal balance</string>
+    <string name="journal_add_entry">Add entry</string>
+    <string name="journal_all_entries">All entries</string>
+    <string name="journal_empty">No entries yet</string>
+    <string name="journal_continue">Continue as a journal</string>
+    <string name="journal_continue_description">Add simple entries and see all movements in one list</string>
+    <string name="journal_entry">Journal entry</string>
+    <string name="journal_new_entry">New entry</string>
+    <string name="journal_edit_entry">Edit entry</string>
+    <string name="journal_plus">+ Plus</string>
+    <string name="journal_minus">− Minus</string>
+    <string name="journal_optional_comment">Optional</string>
+    <string name="journal_entry_date">Entry date</string>
+    <string name="journal_save_entry">Save entry</string>
+    <string name="journal_share_history">Share journal</string>
+    <string name="card_balance">Card balance</string>
 </resources>

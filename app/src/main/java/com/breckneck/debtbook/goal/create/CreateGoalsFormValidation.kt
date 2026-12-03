@@ -32,10 +32,9 @@ object CreateGoalsFormValidation {
         savedSumText: String,
         sumDouble: BigDecimal?,
         currency: String = "USD",
-        previous: BigDecimal? = null,
     ): Pair<BigDecimal?, SavedSumError?> {
         if (savedSumText.isEmpty()) return Pair(BigDecimal.ZERO, null)
-        val parsed = DecimalInput.parse(savedSumText, currency, previous) ?: return Pair(BigDecimal.ZERO, SavedSumError.INVALID)
+        val parsed = DecimalInput.parse(savedSumText, currency) ?: return Pair(BigDecimal.ZERO, SavedSumError.INVALID)
         if (parsed < 0) return Pair(BigDecimal.ZERO, SavedSumError.NEGATIVE)
         if (sumDouble != null && parsed >= sumDouble) {
             return Pair(BigDecimal.ZERO, SavedSumError.GREATER_THAN_SUM)

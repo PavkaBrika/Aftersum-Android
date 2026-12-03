@@ -29,7 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.auth.DebtSystemPicker
+import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.encodePersonPhoto
@@ -49,7 +49,7 @@ internal fun rememberDebtContactPicker(
 ): () -> Unit {
     val host = LocalActivity.current as? MainActivity ?: return {}
     val context = host.applicationContext
-    val picker = DebtSystemPicker.CONTACT
+    val picker = SystemPicker.CONTACT
     var showExplanation by rememberSaveable { mutableStateOf(false) }
 
     fun showPickerError() = Toast.makeText(host, R.string.no_permission, Toast.LENGTH_SHORT).show()
@@ -71,7 +71,7 @@ internal fun rememberDebtContactPicker(
         } catch (_: IllegalArgumentException) {
             null
         }
-        host.completeDebtPicker(picker, contact != null)
+        host.completeSystemPicker(picker, contact != null)
         if (contact != null) {
             onContact(contact.name)
             val thumbnail = contact.thumbnail
@@ -93,12 +93,12 @@ internal fun rememberDebtContactPicker(
             val intent = systemPicker.takeIf {
                 Build.VERSION.SDK_INT >= SYSTEM_CONTACT_PICKER_API && it.resolveActivity(host.packageManager) != null
             } ?: ActivityResultContracts.PickContact().createIntent(host, null)
-            launcher.launch(host.prepareDebtPickerIntent(picker, intent))
+            launcher.launch(host.prepareSystemPickerIntent(picker, intent))
         } catch (_: ActivityNotFoundException) {
-            host.completeDebtPicker(picker, false)
+            host.completeSystemPicker(picker, false)
             showPickerError()
         } catch (_: SecurityException) {
-            host.completeDebtPicker(picker, false)
+            host.completeSystemPicker(picker, false)
             showPickerError()
         }
     }

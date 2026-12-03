@@ -216,7 +216,7 @@ internal fun PinEntryScreen(
                         }
                     }
                     Image(
-                        painterResource(R.drawable.app_icon),
+                        painterResource(R.mipmap.app_icon),
                         contentDescription = stringResource(R.string.app_icon),
                         modifier = Modifier.size(48.dp),
                     )

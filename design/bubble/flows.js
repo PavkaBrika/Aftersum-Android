@@ -1,6 +1,8 @@
 'use strict';
 // Classic scripts keep the design review usable offline from index.html.
 const flowViews = {}, flowActions = {};
+const journalDemo = new URLSearchParams(location.search).get('demo') === 'journal';
+const demoStorageKey = journalDemo ? 'simpledebt-journal-demo' : 'simpledebt-bubble-v2';
 const flowNames = {personEdit:'Редактировать человека',categoryHistory:'История категории', financeForm:'Финансовая запись', categoryForm:'Новая категория', goalDetail:'Детали цели', goalForm:'Форма цели', backup:'Резервная копия', security:'Защита', pin:'Вход по PIN', recovery:'Восстановление PIN'};
 const flowRoots = {personEdit:'home',categoryHistory:'finance',financeForm:'finance',categoryForm:'finance',goalDetail:'goals',goalForm:'goals',backup:'settings',security:'settings',pin:'settings',recovery:'settings'};
 const currencyCodes = 'USD EUR RUB BYN UAH KZT JPY GBP AUD CAD CHF CNY SEK MXN PLN AED RON SAR RSD TJS TRY UZS MNT CZK AZN AMD BGN ILS VND BRL INR KRW IDR THB TWD NZD SGD HKD'.split(' ');
@@ -84,7 +86,7 @@ function setField(event,el,i) {
   }
 }
 function persistDemo() {
-  try {localStorage.setItem('simpledebt-bubble-v2',JSON.stringify(demoSnapshot()));return true;} catch {return false;}
+  try {localStorage.setItem(demoStorageKey,JSON.stringify(demoSnapshot()));return true;} catch {return false;}
 }
 function demoSnapshot() {
   return {format:'SimpleDebt-design-2',people,finance:ledger,goals:savings,preferences:{...prefs},serial};
@@ -138,7 +140,9 @@ function reviewList(f){
   if(f.listState==='Ошибка')return withHeader(empty('Не удалось загрузить записи.')+primary('list-retry','Повторить','reset',true));
   const labels={home:'В книге пока нет долгов.',finance:'За этот период записей нет.',goals:'Целей пока нет.',person:'История долгов пуста.',categoryHistory:'Операций пока нет.',goalDetail:'Пополнений и снятий пока нет.'};
   const actions={home:['new','Новый долг'],finance:['record-new',f.financeDir==='Расходы'?'Добавить расход':'Добавить доход'],goals:['goal-new','Новая цель'],person:['new','Новый долг'],categoryHistory:['record-new','Добавить операцию']};
-  const action=actions[f.route];
+  const journal=f.route==='person'&&people.find(p=>p.id===f.personId)?.journal;
+  if(journal)labels.person='В журнале пока нет записей.';
+  const action=journal?['journal-entry','Добавить запись']:actions[f.route];
   return withHeader(empty(labels[f.route]),action?primary(action[0],action[1],'plus'):'');
 }
 flowActions['list-retry']=i=>{frames[i].listState='Данные';render(i);};

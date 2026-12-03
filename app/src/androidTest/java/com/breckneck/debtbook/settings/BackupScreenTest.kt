@@ -193,7 +193,13 @@ class BackupScreenTest {
         prefs.edit().putString("app_theme", context.getString(if (dark) R.string.dark_theme else R.string.light_theme)).commit()
         val oldAuthorization = prefs.getBoolean("is_authorized", false)
         prefs.edit().putBoolean("is_authorized", false).commit()
-        val a = snapshot(900025, "0.1"); val b = snapshot(900026, "999999999999999999.99")
+        val a = snapshot(900025, "0.1")
+        val incoming = snapshot(900026, "999999999999999999.99")
+        val b = incoming.copy(
+            humanList = incoming.humanList.map { it.copy(cardMode = CardMode.JOURNAL) },
+            journalEntryList = listOf(JournalEntry(1, 900026, "-18.25".toBigDecimal(), "2026-11-20",
+                "File journal expense", "ba2977fa-9414-4f49-b996-1d980fc43ae1")),
+        )
         val file = File(context.cacheDir, "r1b-ui-import.json").apply { writeText(BackupCodec().encode(b)) }
         try {
             repo.replaceAllAppData(a)
@@ -228,6 +234,7 @@ class BackupScreenTest {
                     vm.operationError.value?.let { throw AssertionError("Restore failed", it) }
                     vm.isRestoring.value == false && repo.getAllAppData().humanList.firstOrNull()?.id == 900026
                 }
+                assertEquals(b, repo.getAllAppData())
                 compose.onNodeWithText(context.getString(R.string.backup_records_restored)).assertIsDisplayed()
                 action(R.string.backup_restore_previous_local).performScrollTo().performClick()
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }

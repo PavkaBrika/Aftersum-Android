@@ -21,6 +21,8 @@ import com.breckneck.debtbook.settings.synchronization.SynchronizationViewModel
 import com.breckneck.debtbook.settings.synchronization.util.BackupDrive
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.model.AppDataLists
+import com.breckneck.deptbook.domain.model.CardMode
+import com.breckneck.deptbook.domain.model.JournalEntry
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
@@ -132,7 +134,13 @@ class DriveBackupScreenTest {
         }
     }
     @Test fun twoDatedCopiesPreviewCancelConfirmAndMainRefresh() = withScreen { scenario, vm, drive ->
-        val latest = snapshot(990011); val previous = snapshot(990012)
+        val incoming = snapshot(990011)
+        val latest = incoming.copy(
+            humanList = incoming.humanList.map { it.copy(cardMode = CardMode.JOURNAL) },
+            journalEntryList = listOf(JournalEntry(1, 990011, "18.25".toBigDecimal(), "2026-11-20",
+                "Drive journal income", "02ac3f1d-c01c-4a65-8f49-3fb30e1023c8")),
+        )
+        val previous = snapshot(990012)
         drive.files[SynchronizationViewModel.BACKUP_FILE_NAME] = BackupCodec().encode(latest)
         drive.files[SynchronizationViewModel.PREVIOUS_FILE_NAME] = BackupCodec().encode(previous)
         capture("polish-backup-menu-top.png")
@@ -187,8 +195,6 @@ class DriveBackupScreenTest {
         assertEquals(0, drive.writes)
         androidx.test.espresso.Espresso.pressBack()
         compose.awaitRoute("Settings")
-        androidx.test.espresso.Espresso.pressBack()
-        compose.awaitRoute("Finances")
         compose.openDebts()
         compose.waitUntil(10_000) { compose.onNodeWithText(latest.humanList.single().name).isDisplayed() }
     }

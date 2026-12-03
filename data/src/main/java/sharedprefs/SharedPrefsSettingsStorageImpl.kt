@@ -3,6 +3,7 @@ package sharedprefs
 import android.content.Context
 import com.breckneck.deptbook.data.storage.SettingsStorage
 import com.breckneck.deptbook.domain.util.DEBT_QUANTITY_FOR_NEXT_SHOW_APP_RATE_DIALOG
+import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import entity.UserData
 import util.DeviceCurrency
 import util.ORDER_DEBT_BY_DATE
@@ -44,11 +45,11 @@ class SharedPrefsSettingsStorageImpl(val context: Context): SettingsStorage {
     }
 
     override fun setDefaultCurrency(currency: String) {
-        sharedPreferences.edit().putString(DEFAULT_CURRENCY, currency).apply()
+        sharedPreferences.edit().putString(DEFAULT_CURRENCY, normalizeCurrencyCode(currency)).apply()
     }
 
     override fun getDefaultCurrency(): String {
-        return sharedPreferences.getString(DEFAULT_CURRENCY, null) ?: DeviceCurrency.get(context)
+        return sharedPreferences.getString(DEFAULT_CURRENCY, null)?.let(::normalizeCurrencyCode) ?: DeviceCurrency.get(context)
     }
 
     override fun setAppIsRated(isRated: Boolean) {
@@ -120,11 +121,11 @@ class SharedPrefsSettingsStorageImpl(val context: Context): SettingsStorage {
     }
 
     override fun setFinanceCurrency(currency: String) {
-        sharedPreferences.edit().putString(FINANCE_CURRENCY, currency).apply()
+        sharedPreferences.edit().putString(FINANCE_CURRENCY, normalizeCurrencyCode(currency)).apply()
     }
 
     override fun getFinanceCurrency(): String? {
-        return sharedPreferences.getString(FINANCE_CURRENCY, null)
+        return sharedPreferences.getString(FINANCE_CURRENCY, null)?.let(::normalizeCurrencyCode)
     }
 
     override fun setPINCodeEnabled(isEnabled: Boolean) {

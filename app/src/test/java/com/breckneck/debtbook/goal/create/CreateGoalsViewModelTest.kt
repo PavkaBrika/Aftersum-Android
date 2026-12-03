@@ -8,23 +8,35 @@ import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.NameError
 import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.deptbook.domain.model.Goal
+import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
 import com.breckneck.deptbook.domain.usecase.Goal.UpdateGoal
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.times
 import org.orbitmvi.orbit.test.TestSettings
 import org.orbitmvi.orbit.test.test
+import java.util.Date
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateGoalsViewModelTest {
@@ -52,18 +64,52 @@ class CreateGoalsViewModelTest {
         setGoal: SetGoal = mock(SetGoal::class.java),
         updateGoal: UpdateGoal = mock(UpdateGoal::class.java),
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
+        goal: Goal? = null,
     ): CreateGoalsViewModel {
         val getDefaultCurrency = mock(GetDefaultCurrency::class.java)
         `when`(getDefaultCurrency.execute()).thenReturn("$")
+        val getGoals = mock(GetAllGoals::class.java)
+        `when`(getGoals.execute()).thenReturn(listOfNotNull(goal))
         return CreateGoalsViewModel(
             mockContext(),
             setGoal,
             updateGoal,
             getDefaultCurrency,
             savedStateHandle,
-            mock(com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals::class.java),
-            GoalForm(),
+            getGoals,
+            GoalForm(goalId = goal?.id ?: 0),
         )
+    }
+
+    @Test
+    fun `edit ignores saved amount from restored draft and actions`() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val existing = Goal(
+                id = 7, name = "Trip", sum = "500".toBigDecimal(), savedSum = "160".toBigDecimal(),
+                currency = "USD", photoPath = null, creationDate = Date(1000), goalDate = null,
+                openingAdjustment = "80.25".toBigDecimal(),
+            )
+            val draft = SavedStateHandle(mapOf(
+                "draftName" to "Renamed trip",
+                "draftSum" to "500",
+                "draftSavedSum" to "999",
+            ))
+            val updateGoal = mock(UpdateGoal::class.java)
+            val vm = viewModel(updateGoal = updateGoal, savedStateHandle = draft, goal = existing)
+            val initialized = withTimeout(5000) { vm.container.stateFlow.first { it.isInitialized } }
+            assertEquals("", initialized.goal.savedSum)
+            vm.onAction(CreateGoalsAction.SavedSumChanged("1")).join()
+            assertEquals("", vm.container.stateFlow.value.goal.savedSum)
+            vm.onAction(CreateGoalsAction.SaveClick).join()
+            val update = argumentCaptor<Goal>()
+            verify(updateGoal).execute(update.capture())
+            assertEquals("Renamed trip", update.firstValue.name)
+            assertEquals(existing.savedSum, update.firstValue.savedSum)
+            assertEquals(existing.openingAdjustment, update.firstValue.openingAdjustment)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test

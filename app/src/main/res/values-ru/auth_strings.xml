@@ -1,12 +1,12 @@
 <resources>
     <string name="pin_recovery_title">Забыли PIN-код?</string>
-    <string name="pin_recovery_message">Android попросит подтвердить вашу личность. Затем задайте новый PIN-код приложения. Ваши записи сохранятся.</string>
-    <string name="pin_unavailable">Не удалось прочитать сохранённый PIN-код. Войдите по отпечатку, если вы уже включили эту функцию, или нажмите «Забыли PIN-код?». Ваши записи сохранились.</string>
+    <string name="pin_recovery_message">Android попросит подтвердить вашу личность. Затем задайте новый PIN-код приложения.</string>
+    <string name="pin_unavailable">Не удалось прочитать сохранённый PIN-код. Войдите по отпечатку, если вы уже включили эту функцию, или нажмите «Забыли PIN-код?».</string>
     <string name="pin_save_failed_title">PIN не сохранён</string>
     <string name="pin_save_failed_message">Прежняя настройка PIN сохранена. Попробуйте ввести код ещё раз.</string>
     <string name="pin_recovery_verify">Подтвердить личность</string>
-    <string name="pin_recovery_system_description">Подтвердите, что это вы, чтобы задать новый PIN-код «Книги долгов». Ваши записи сохранятся.</string>
-    <string name="pin_recovery_unavailable">Не удалось подтвердить личность. Настройте блокировку экрана на этом устройстве и попробуйте снова. Ваши PIN-код и записи сохранены.</string>
-    <string name="pin_recovery_cancelled">Подтверждение отменено. PIN и записи не изменены.</string>
+    <string name="pin_recovery_system_description">Подтвердите, что это вы, чтобы задать новый PIN-код «Aftersum».</string>
+    <string name="pin_recovery_unavailable">Не удалось подтвердить личность. Настройте блокировку экрана на этом устройстве и попробуйте снова. PIN-код не изменён.</string>
+    <string name="pin_recovery_cancelled">Подтверждение отменено. PIN-код не изменён.</string>
     <string name="pin_recovery_mismatch">Коды не совпали. Введите новый PIN-код ещё раз.</string>
 </resources>

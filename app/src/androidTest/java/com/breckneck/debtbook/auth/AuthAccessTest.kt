@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
@@ -16,6 +17,8 @@ import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -37,10 +40,13 @@ import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.util.CryptoManager
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.debt.openDebts
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.deptbook.domain.util.CRYPTO_FILE_NAME
 import database.AppDataBase
+import entity.GoalData
+import entity.GoalDepositData
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -48,6 +54,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.math.BigDecimal
+import java.util.Date
 
 /** Run only on a disposable test installation; fixtures preserve the previous auth preferences. */
 class AuthAccessTest {
@@ -197,6 +205,125 @@ class AuthAccessTest {
             assertTrue(AuthSession.isUnlocked)
             if (needsPermission) assertTrue(needsContactPermission())
         }
+    }
+
+    @Test fun choosingOrCancelingSystemPhotoReturnsToUnlockedGoalDraft() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        assumeTrue("Seed a photo on a disposable emulator", InstrumentationRegistry.getArguments().getString("debtPhotoFixture") == "true")
+        val name = "Goal photo"
+        val nameField = compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.name)))
+        val choose = compose.onNodeWithText(context.getString(R.string.goal_photo_choose))
+        val replace = context.getString(R.string.goal_photo_replace)
+        instrumentation.runOnMainSync { AuthSession.unlock() }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.awaitTag("bottomTab-goals").performClick()
+            compose.awaitRoute("Goals")
+            compose.onNodeWithText(context.getString(R.string.goal_new)).performClick()
+            compose.awaitRoute("GoalForm")
+            nameField.performTextReplacement(name)
+            choose.performScrollTo().performClick()
+
+            cancelGoalPhotoPicker()
+
+            choose.assertIsDisplayed()
+            nameField.assertTextContains(name)
+            assertGoalFormUnlocked()
+
+            choose.performClick()
+            selectFixturePhoto()
+
+            compose.waitUntil(12_000) {
+                compose.onAllNodesWithText(replace).fetchSemanticsNodes(false).isNotEmpty()
+            }
+            compose.onNodeWithText(replace).assertIsDisplayed()
+            nameField.assertTextContains(name)
+            assertGoalFormUnlocked()
+        }
+    }
+
+    @Test fun replacingSystemPhotoOnExistingGoalKeepsItUnlockedAndSavesPhoto() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        assumeTrue("Seed a photo on a disposable emulator", InstrumentationRegistry.getArguments().getString("debtPhotoFixture") == "true")
+        val dao = AppDataBase(context).appDao()
+        val name = "Goal photo ${System.nanoTime().toString(36).takeLast(6)}"
+        val originalPhoto = File.createTempFile("original-goal-photo-", ".png", context.filesDir)
+        val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        originalPhoto.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        val originalBytes = originalPhoto.readBytes()
+        dao.createGoal(GoalData(
+            id = 0,
+            name = name,
+            sum = BigDecimal("500"),
+            savedSum = BigDecimal("100"),
+            currency = "USD",
+            photoPath = originalPhoto.absolutePath,
+            creationDate = Date(),
+            goalDate = null,
+        ))
+        val id = dao.getAllGoals().single { it.name == name }.id
+        dao.addGoalDeposit(GoalDepositData(0, BigDecimal("60"), Date(), id))
+        val history = dao.getGoalDepositsByGoalId(id)
+        val replace = compose.onNodeWithText(context.getString(R.string.goal_photo_replace))
+        try {
+            instrumentation.runOnMainSync { AuthSession.unlock() }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.awaitTag("bottomTab-goals").performClick()
+                compose.awaitRoute("Goals")
+                compose.waitUntil(12_000) {
+                    compose.onAllNodesWithText(name).fetchSemanticsNodes(false).isNotEmpty()
+                }
+                compose.onNodeWithText(name).performClick()
+                compose.awaitRoute("GoalDetails")
+                compose.onNodeWithContentDescription(context.getString(R.string.goal_actions)).performClick()
+                compose.onNodeWithText(context.getString(R.string.goal_edit)).performClick()
+                compose.awaitRoute("GoalForm")
+
+                replace.performScrollTo().performClick()
+                cancelGoalPhotoPicker()
+                replace.assertIsDisplayed()
+                assertEquals(originalPhoto.absolutePath, dao.getGoal(id)?.photoPath)
+                assertGoalFormUnlocked()
+
+                replace.performClick()
+                selectFixturePhoto()
+                compose.awaitRoute("GoalForm")
+                assertGoalFormUnlocked()
+                compose.onNodeWithText(context.getString(R.string.goal_save)).performClick()
+                compose.awaitRoute("GoalDetails")
+                compose.onNodeWithText(name).assertIsDisplayed()
+            }
+            val updated = checkNotNull(dao.getGoal(id))
+            assertEquals(0, BigDecimal("160").compareTo(updated.savedSum))
+            assertEquals(history, dao.getGoalDepositsByGoalId(id))
+            val savedPhoto = File(requireNotNull(updated.photoPath))
+            assertNotEquals(originalPhoto.absolutePath, savedPhoto.absolutePath)
+            assertFalse(originalBytes.contentEquals(savedPhoto.readBytes()))
+            assertNotNull(BitmapFactory.decodeFile(savedPhoto.absolutePath))
+        } finally {
+            dao.getGoal(id)?.let { goal ->
+                goal.photoPath?.let { File(it).delete() }
+                dao.deleteGoal(goal)
+            }
+            originalPhoto.delete()
+        }
+    }
+
+    private fun cancelGoalPhotoPicker() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.waitUntil(12_000) {
+            automation.rootInActiveWindow?.packageName?.endsWith("documentsui") == true
+        }
+        automation.waitForIdle(350, 5_000)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("input keyevent KEYCODE_BACK"),
+        ).use { it.readBytes() }
+        compose.awaitRoute("GoalForm")
+    }
+
+    private fun assertGoalFormUnlocked() {
+        compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
+        assertTrue(AuthSession.isUnlocked)
     }
 
     @Test fun choosingSystemPhotoReturnsToUnlockedDraftAndPerson() {
@@ -430,7 +557,7 @@ class AuthAccessTest {
         fun pickerNodes() = (listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root })
             .asSequence().filter { it.packageName != context.packageName }.flatMap(::nodes)
         fun findThumbnail() = pickerNodes().firstOrNull {
-            it.viewIdResourceName == "com.android.documentsui:id/icon_thumb" ||
+            it.viewIdResourceName?.endsWith("documentsui:id/icon_thumb") == true ||
                 it.contentDescription?.startsWith("Photo taken on") == true
         }
         fun tap(node: AccessibilityNodeInfo) {

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -150,6 +151,45 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("personHistory").assertIsDisplayed()
         pressBack()
         compose.awaitRoute("Debts")
+    }
+
+    @Test fun personBubbleStaysAsCloseToCenterAsItsWidthAllows() {
+        val human = requireNotNull(dao.getHuman(anna))
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val back = compose.onNodeWithContentDescription(context.getString(R.string.back))
+        val share = compose.onNodeWithTag("shareHumanButton")
+        val manage = compose.onNodeWithContentDescription(context.getString(R.string.debt_manage))
+        val gap = with(compose.density) { 8.dp.roundToPx() }
+
+        val names = listOf(
+            "Алексей" to "centered-person-bubble",
+            "Анна Александровна Константинопольская" to "centered-person-bubble-long-name",
+        )
+        for ((name, screenshot) in names) {
+            dao.updateHuman(human.copy(name = name))
+            person()
+            compose.awaitRoute("DebtPerson")
+            val history = compose.awaitTag("personHistory").fetchSemanticsNode().boundsInWindow
+            val bubble = compose.onNode(hasText(name) and heading)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            val backEdge = back.assertIsEnabled().fetchSemanticsNode().boundsInWindow.right + gap
+            val shareEdge = share.assertIsEnabled().fetchSemanticsNode().boundsInWindow.left - gap
+            assertTrue(backEdge <= bubble.left)
+            assertTrue(bubble.right <= shareEdge)
+            val halfWidth = bubble.width / 2f
+            val expectedCenter = history.center.x.coerceIn(backEdge + halfWidth, shareEdge - halfWidth)
+            assertEquals(expectedCenter, bubble.center.x, 1f)
+            if (name == "Алексей" && with(compose.density) { fontScale == 1f && history.width.toDp() >= 320.dp }) {
+                val textLayouts = mutableListOf<TextLayoutResult>()
+                compose.onNode(hasText(name) and hasAnyAncestor(heading), useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(textLayouts) }
+                assertEquals(1, textLayouts.single().lineCount)
+            }
+            manage.assertIsEnabled()
+            capture(screenshot)
+            back.performClick()
+            compose.awaitRoute("Debts")
+        }
     }
 
     @Test fun currencyScreenFiltersDebtsAndPreservesTheNewDebtDraft() {
@@ -405,7 +445,8 @@ class BubbleDebtJourneyTest {
         balance("+18 300")
         val list = compose.awaitTag("peopleList")
         val orderButton = compose.onNodeWithTag("filterHumanButton")
-        val sheetTitle = text(context.getString(R.string.people_order_title))
+        val sheetHeading = hasText(context.getString(R.string.people_order_title)) and hasAnyAncestor(isDialog())
+        val sheetTitle = compose.onNode(sheetHeading)
         val older = compose.onNodeWithTag("person-$anna")
         val newer = compose.onNodeWithTag("person-$other")
         val rememberChoice = text(context.getString(R.string.remember_choice))
@@ -422,7 +463,7 @@ class BubbleDebtJourneyTest {
             if (label == R.string.people_order_highest_balance) rememberChoice.performClick()
             text(context.getString(label)).performClick()
             compose.waitUntil(8000) {
-                compose.onAllNodesWithText(context.getString(R.string.people_order_title)).fetchSemanticsNodes(false).isEmpty()
+                compose.onAllNodes(sheetHeading).fetchSemanticsNodes(false).isEmpty()
             }
             list.performScrollToIndex(3)
             assertEquals(annaFirst, older.fetchSemanticsNode().boundsInWindow.top < newer.fetchSemanticsNode().boundsInWindow.top)
@@ -627,7 +668,7 @@ class BubbleDebtJourneyTest {
         text(context.getString(R.string.eur)).performClick()
         compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-$euro"))
         compose.onNodeWithTag("person-$euro").performClick()
-        compose.awaitTag("earlyEntriesTab").assertIsSelected()
+        compose.awaitTag("journalTab").assertIsSelected()
         val adjustment = context.getString(R.string.opening_adjustment, "+" + MoneyDisplay.formatExact(opening, "EUR"), "EUR")
         text(adjustment).assertExists()
         compose.record(entry.id).assertTextContains(note).assertTextContains(LedgerDate.display(today)).performClick()
@@ -636,14 +677,14 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("setFinanceButton").performClick()
         compose.record(entry.id).assertTextContains("Receipt").performClick()
         compose.onNodeWithTag("deleteButton").performClick()
-        text(context.getString(R.string.early_entry_delete_question)).assertExists()
+        text(context.getString(R.string.journal_entry_delete_question)).assertExists()
         compose.onNode(hasClickAction() and hasText(context.getString(R.string.cancel))).performClick()
         compose.awaitTag("debtActionsCancel").performClick()
         compose.record(entry.id).assertTextContains("Receipt").performClick()
         compose.onNodeWithTag("deleteButton").performClick()
         compose.onNode(hasClickAction() and hasText(context.getString(R.string.delete))).performClick()
         compose.awaitTag("emptyDebtsLayout").assertTextContains(context.getString(R.string.no_open_debts))
-        compose.onNodeWithTag("earlyEntriesTab").assertDoesNotExist()
+        compose.onNodeWithTag("journalTab").assertDoesNotExist()
         assertEquals(0, dao.getHumanSumDebt(euro).compareTo(opening))
     }
 
@@ -731,7 +772,10 @@ class BubbleDebtJourneyTest {
             useUnmergedTree = true,
         )
         val originalIndicator = indicator("debts").fetchSemanticsNode()
-        val original = originalIndicator.boundsInWindow
+        val original = originalIndicator.boundsInWindow.center.x
+        val debtTabCenter = compose.awaitTag("bottomTab-debts").fetchSemanticsNode().boundsInWindow.center.x
+        val financeTabCenter = compose.awaitTag("bottomTab-finances").fetchSemanticsNode().boundsInWindow.center.x
+        assertEquals(debtTabCenter, original, 2f)
         val debt = compose.awaitTag("addHumanButton").fetchSemanticsNode().boundsInWindow
         fun title(label: Int): SemanticsNodeInteraction {
             val title = hasTestTag("bubbleRootTitle") and hasText(context.getString(label))
@@ -747,11 +791,12 @@ class BubbleDebtJourneyTest {
             compose.awaitTag("bubbleBottomBar-finances")
             val movingIndicator = indicator("finances").fetchSemanticsNode()
             assertEquals("The same indicator should move between tabs", originalIndicator.id, movingIndicator.id)
-            val halfway = movingIndicator.boundsInWindow
+            val halfway = movingIndicator.boundsInWindow.center.x
             compose.mainClock.advanceTimeBy(320)
-            val end = indicator("finances").fetchSemanticsNode().boundsInWindow
-            assertTrue("Indicator position ${original.left} → ${halfway.left} → ${end.left}",
-                original.left < halfway.left && halfway.left < end.left)
+            val end = indicator("finances").fetchSemanticsNode().boundsInWindow.center.x
+            assertEquals(financeTabCenter, end, 2f)
+            assertTrue("Indicator position $original → $halfway → $end",
+                minOf(original, end) < halfway && halfway < maxOf(original, end))
         } finally {
             compose.mainClock.autoAdvance = true
         }
@@ -840,21 +885,28 @@ class BubbleDebtJourneyTest {
         pressBack()
         pressBack()
         compose.awaitTag("addHumanButton")
-        for ((tab, action, destination) in listOf(
-            Triple(R.string.finances, R.string.finance_add_income, "FinanceForm"),
-            Triple(R.string.goals, R.string.goal_new, "GoalForm"),
-            Triple(R.string.settings, R.string.synchronization, "Backup"))) {
-            compose.onNode(hasText(context.getString(tab)) and hasClickAction()).performClick()
-            val matcher = hasText(context.getString(action)) and hasClickAction()
-            compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
-            val actionNode = compose.onNode(matcher)
-            if (tab == R.string.settings) actionNode.performScrollTo()
-            actionNode.performClick()
-            compose.awaitRoute(destination)
-            returnFromForm()
-            compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
-        }
-        compose.onNode(hasText(context.getString(R.string.debts)) and hasClickAction()).performClick()
+        compose.awaitTag("bottomTab-finances").performClick()
+        compose.awaitRoute("Finances")
+        compose.awaitTag("addFinanceButton").performClick()
+        compose.awaitRoute("FinanceForm")
+        returnFromForm()
+        compose.awaitRoute("Finances")
+
+        compose.awaitTag("bottomTab-goals").performClick()
+        compose.awaitRoute("Goals")
+        compose.awaitTag("addGoalButton").performClick()
+        compose.awaitRoute("GoalForm")
+        returnFromForm()
+        compose.awaitRoute("Goals")
+
+        compose.awaitTag("bottomTab-settings").performClick()
+        compose.awaitRoute("Settings")
+        compose.onNode(hasText(context.getString(R.string.synchronization)) and hasClickAction())
+            .performScrollTo().performClick()
+        compose.awaitRoute("Backup")
+        returnFromForm()
+        compose.awaitRoute("Settings")
+        compose.openDebts()
         compose.awaitTag("addHumanButton").assertIsDisplayed()
     }
 
@@ -1000,7 +1052,7 @@ class BubbleDebtJourneyTest {
         compose.awaitRoute("Debts")
     }
 
-    @Test fun predictiveFormBackToPersonListAndFinances() {
+    @Test fun predictiveFormBackToPersonListAndLauncher() {
         requirePredictiveGestures(context)
         person()
         compose.awaitTag("addDebtButton").performClick()
@@ -1028,8 +1080,6 @@ class BubbleDebtJourneyTest {
         compose.awaitRoute("DebtForm")
         swipe(false, "Debts")
         compose.awaitRoute("Debts")
-        swipe(false, "Finances")
-        compose.awaitRoute("Finances")
         fun shell(command: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(
             inst.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
         val launcher = shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME")

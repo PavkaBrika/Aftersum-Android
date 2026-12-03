@@ -50,8 +50,9 @@ flowActions['choose-history-order']=(i,order)=>chooseDebtOrder(i,'historyOrder',
 flowActions['history-section']=(i,value)=>{frames[i].personSection=value;render(i,true);};
 flowActions['history-direction']=(i,value)=>{frames[i].historyFilter=value;render(i,true);};
 function personAt(i){return people.find(p=>p.id===frames[i].personId);}
-function personMenu() {
+function personMenu(p) {
   return contextActionMenu('Управление карточкой',
+    button('journal-mode',p.journal?'Перейти к долгам':'Вести как журнал',p.journal?'debts':'journal','menu-action','book')+
     button('person-edit','Изменить','','menu-action','edit')+
     button('person-delete','Удалить человека','','menu-action danger','trash'));
 }
@@ -87,13 +88,16 @@ flowActions['save-person']=i=>{
   pop(i,'Карточка сохранена');
 };
 flowActions['person-delete']=(i,v,b)=>{
-  const p=personAt(i);showDialog(i,'Удалить карточку «'+p.name+'»?',()=>'<p class="note">Все долги и возвраты в этой карточке будут удалены.</p>',b,()=>{
+  const p=personAt(i);showDialog(i,'Удалить карточку «'+p.name+'»?',()=>'<p class="note">Все записи, долги и возвраты в этой карточке будут удалены.</p>',b,()=>{
     people=people.filter(row=>row.id!==p.id);changed(i,'Человек удалён');
   },'Удалить',{cancelBelow:true});
 };
 flowActions['loan-actions']=(i,v,b)=>{
   const l=findLoan(frames[i],Number(v));
-  showDialog(i,l.principal>0?'Дал в долг':'Взял в долг',()=>'<div class="group">'+
+  const p=personAt(i);
+  const details=p.journal?'<div class="group"><div class="setting"><span>Остаток</span><strong>'+amount(remaining(l),p.cur)+'</strong></div>'+
+    '<div class="setting"><span>Срок возврата</span><strong>'+(l.due?dateText(l.due):'Без срока')+'</strong></div></div>':'';
+  showDialog(i,l.principal>0?'Дал в долг':'Взял в долг',()=>details+'<div class="group">'+
     (remaining(l)?rowAction('repay','Учесть возврат',v,'',l.principal>0?'take':'give')+rowAction('due','Срок и напоминание',v,'','date'):'')+
     (l.reminder&&remaining(l)?rowAction('reminder-preview','Предпросмотр уведомления',v,'','bell'):'')+
     rowAction('loan-edit','Редактировать запись',v,'','edit')+
@@ -119,8 +123,8 @@ flowActions['loan-delete']=(i,v,b)=>{
     p.loans=p.loans.filter(row=>row.id!==l.id);changed(i,'Запись удалена');
   },'Удалить',{cancelBelow:true});
 };
-function exportRows(p, loans=p.loans) {
-  const entries=[];
+function exportRows(p, loans=p.loans, notes=p.entries||[]) {
+  const entries=notes.map(e=>({...e,label:e.note||'Запись'}));
   for(const l of loans) {
     entries.push({date:l.date,id:l.id,label:l.note||'Долг',cents:l.principal});
     for(const r of l.returns)entries.push({date:r.date,id:r.id,label:r.cancelled?'Возврат отменён':'Возврат',cents:-Math.sign(l.principal)*r.amount});
@@ -132,19 +136,20 @@ function downloadFile(name,type,content) {
   const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function shareText(p,loans){return p.name+' · '+amount(balance(p),p.cur,true)+'\n\n'+exportRows(p,loans).map(row=>row.join(' · ')).join('\n');}
+function shareText(p,loans,notes){return p.name+' · '+amount(balance(p),p.cur,true)+'\n\n'+exportRows(p,loans,notes).map(row=>row.join(' · ')).join('\n');}
 flowActions['person-share']=(i,v,b)=>{
   showDialog(i,'Поделиться историей',()=>'<div class="group">'+rowAction('share-preview','Текст','','','note')+
     rowAction('share-excel','Файл Excel','','','stack')+'</div>',b);
 };
 flowActions['share-preview']=(i,v,b)=>{
-  const p=personAt(i),filter=frames[i].historyFilter;
+  const p=personAt(i),filter=p.journal?'all':frames[i].historyFilter;
   const loans=p.loans.filter(l=>filter==='all'||Math.sign(l.principal)===(filter==='positive'?1:-1));
+  const notes=(p.entries||[]).filter(e=>filter==='all'||Math.sign(e.cents)===(filter==='positive'?1:-1));
   const closed=loans.some(l=>remaining(l)===0);
   const included=s=>loans.filter(l=>s.includeSettled||remaining(l)>0);
   showDialog(i,'Предпросмотр выписки',s=>(closed?'<label class="setting group">Включить погашенные долги <input type="checkbox" data-field="sheet.includeSettled" data-refresh="true" '+
-    (s.includeSettled?'checked':'')+'></label>':'')+'<div class="group statement-preview"><pre>'+escapeHtml(shareText(p,included(s)))+'</pre></div>',b,
-    (_,s)=>downloadFile('SimpleDebt-'+p.name+'.txt','text/plain;charset=utf-8',shareText(p,included(s))),'Сохранить текст');
+    (s.includeSettled?'checked':'')+'></label>':'')+'<div class="group statement-preview"><pre>'+escapeHtml(shareText(p,included(s),notes))+'</pre></div>',b,
+    (_,s)=>downloadFile('SimpleDebt-'+p.name+'.txt','text/plain;charset=utf-8',shareText(p,included(s),notes)),'Сохранить текст',{includeSettled:!!p.journal});
 };
 flowActions['share-excel']=i=>{
   const p=personAt(i),rows=[['Дата','Запись','Сумма'],...exportRows(p)];

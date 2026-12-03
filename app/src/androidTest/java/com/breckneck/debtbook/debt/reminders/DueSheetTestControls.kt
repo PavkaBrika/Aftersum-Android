@@ -18,17 +18,13 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import java.text.SimpleDateFormat
 import java.util.GregorianCalendar
 
-internal fun ActivityScenario<MainActivity>.screenString(id: Int): String {
+internal fun ActivityScenario<MainActivity>.screenString(id: Int, vararg args: Any): String {
     var value = ""
-    onActivity { value = it.getString(id) }
+    onActivity { value = if (args.isEmpty()) it.getString(id) else it.getString(id, *args) }
     return value
 }
 
 internal fun ComposeTestRule.enterDebtDate(scenario: ActivityScenario<MainActivity>, date: String) {
-    val inputMode = hasTestTag("debtCalendarMode") and hasContentDescription(scenario.screenString(R.string.debt_calendar_input))
-    val dateInput = hasSetTextAction() and hasAnyAncestor(hasTestTag("dueDatePicker"))
-    waitUntil(5_000) { onAllNodes(dateInput or inputMode).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
-    if (onAllNodes(dateInput).fetchSemanticsNodes().isEmpty()) onNode(inputMode).performClick()
     var input = ""
     scenario.onActivity { activity ->
         val locale = androidx.core.os.ConfigurationCompat.getLocales(activity.resources.configuration)[0]!!
@@ -36,6 +32,14 @@ internal fun ComposeTestRule.enterDebtDate(scenario: ActivityScenario<MainActivi
         input = SimpleDateFormat(pattern, locale)
             .format(requireNotNull(LedgerDate.localDate(date)))
     }
+    enterRawDebtDate(scenario, input)
+}
+
+internal fun ComposeTestRule.enterRawDebtDate(scenario: ActivityScenario<MainActivity>, input: String) {
+    val inputMode = hasTestTag("debtCalendarMode") and hasContentDescription(scenario.screenString(R.string.debt_calendar_input))
+    val dateInput = hasSetTextAction() and hasAnyAncestor(hasTestTag("dueDatePicker"))
+    waitUntil(5_000) { onAllNodes(dateInput or inputMode).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+    if (onAllNodes(dateInput).fetchSemanticsNodes().isEmpty()) onNode(inputMode).performClick()
     onNode(dateInput).performTextReplacement(input)
 }
 

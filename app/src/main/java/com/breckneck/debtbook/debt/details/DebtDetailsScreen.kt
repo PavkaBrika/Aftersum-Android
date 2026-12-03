@@ -1,9 +1,20 @@
 package com.breckneck.debtbook.debt.details
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -14,6 +25,8 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NorthEast
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
@@ -23,15 +36,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.R
@@ -47,7 +65,11 @@ import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.debt.reminders.formatMinute
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.model.JournalKind
+import com.breckneck.deptbook.domain.model.JournalMovement
+import com.breckneck.deptbook.domain.model.JournalSort
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -64,6 +86,13 @@ private val historyOrders = listOf(
     (DebtOrderAttribute.Sum to true) to R.string.debt_order_amount_lowest,
 )
 
+private val journalOrders = listOf(
+    JournalSort.NEWEST to R.string.debt_order_date_newest,
+    JournalSort.OLDEST to R.string.debt_order_date_oldest,
+    JournalSort.HIGHEST_AMOUNT to R.string.debt_order_amount_highest,
+    JournalSort.LOWEST_AMOUNT to R.string.debt_order_amount_lowest,
+)
+
 @Composable
 internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit,
     reportPlacement: () -> Unit,
@@ -74,27 +103,44 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val photo by vm.humanPhoto.observeAsState()
     val currency = vm.humanCurrency.orEmpty()
     val balance by vm.overallSum.observeAsState()
+    val journal by vm.journal.observeAsState()
+    val mode by vm.cardMode.observeAsState()
+    val inJournal = mode == CardMode.JOURNAL
+    val modeTransition = updateTransition(inJournal && journal != null, label = "Card mode")
+    // The popup keeps the actions it opened with while it animates out.
+    var menuInJournal by remember { mutableStateOf(inJournal) }
+    val hasJournalEntries = journal?.entries?.isNotEmpty() == true
+    val debtScroll = rememberLazyListState()
+    val journalScroll = rememberLazyListState()
     val loadState by vm.screenState.observeAsState(DebtDetailsState.LOADING)
     var enteringWithLoader by remember { mutableStateOf(false) }
     val state = if (enteringWithLoader) DebtDetailsState.LOADING else loadState
-    val sum = if (enteringWithLoader) null else balance
     val busy by vm.isDeleting.observeAsState(false)
     val rows by vm.visibleDebtRows.observeAsState(emptyList())
+    val journalRows by vm.visibleJournalRows.observeAsState(emptyList())
+    val hasJournalTab = journal?.journalEntries?.isNotEmpty() == true
     val loans by vm.loans.observeAsState()
     val section by vm.section.observeAsState(DebtSection.OPEN)
     val guidance by vm.upgradeProgress.collectAsState()
     val adjustment by vm.openingAdjustment.observeAsState(BigDecimal.ZERO)
-    val ready = !busy && state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY)
-    val inEarlyEntries = section == DebtSection.EARLY
+    val roundoff = remember(loans, adjustment, currency) {
+        loans?.openingRoundoff(adjustment, currency) ?: BigDecimal.ZERO
+    }
+    val sum = if (enteringWithLoader) null else journal?.displayBalance ?: balance?.minus(roundoff)
+    val visibleAdjustment = adjustment - roundoff
+    val ready = !busy && (state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) || (inJournal && journal != null))
+    val inJournalTab = section == DebtSection.EARLY
     val historyHint = rememberDebtUpgradeHintTransition(
         if (ready && loans?.earlyEntries?.isNotEmpty() == true && guidance?.showEarlyEntriesHint == true) {
-            if (inEarlyEntries) R.string.debt_upgrade_got_it else R.string.debt_upgrade_open_early_entries
+            if (inJournalTab) R.string.debt_upgrade_got_it else R.string.debt_upgrade_open_journal
         } else null,
     )
     val refreshFailed by vm.refreshFailed.observeAsState(false)
     val order by vm.debtOrder.observeAsState()
     val filter by vm.debtFilter.observeAsState(Filter.ALL)
     var sortOpen by rememberSaveable { mutableStateOf(false) }
+    var journalSortOpen by rememberSaveable { mutableStateOf(false) }
+    var journalSort by rememberSaveable { mutableStateOf(JournalSort.NEWEST) }
     var showLoading by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(state, lifecycle) {
@@ -124,13 +170,25 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                 }) { size ->
                 BubbleActionsMenu(
                     stringResource(R.string.debt_manage), size, enabled = ready,
+                    onOpen = { menuInJournal = inJournal },
                     leadingAction = {
                         IconButton(share, Modifier.size(48.dp).testTag("shareHumanButton"),
-                            enabled = ready && !vm.history.value.isNullOrEmpty()) {
+                            enabled = ready && journal?.movements?.isNotEmpty() == true) {
                             Icon(Icons.Filled.Share, stringResource(R.string.debt_share_short))
                         }
                     },
                 ) { dismiss ->
+                    if (menuInJournal) {
+                        BubbleActionItem(stringResource(R.string.card_switch_to_debts), Icons.AutoMirrored.Outlined.ReceiptLong,
+                            { dismiss(); vm.changeCardMode(CardMode.DEBTS) })
+                        BubbleActionItem(stringResource(R.string.newdebt), Icons.Outlined.Add,
+                            { dismiss(); vm.humanId?.let { onAdd(it, currency, name) } })
+                        BubbleActionItem(stringResource(R.string.settled_debts), Icons.Outlined.Check,
+                            { dismiss(); vm.showSettledFromJournal() })
+                    } else {
+                        BubbleActionItem(stringResource(R.string.card_switch_to_journal), Icons.AutoMirrored.Outlined.MenuBook,
+                            { dismiss(); vm.changeCardMode(CardMode.JOURNAL) })
+                    }
                     BubbleActionItem(stringResource(R.string.edit), Icons.Outlined.Edit, { dismiss(); editPerson() })
                     BubbleActionItem(stringResource(R.string.person_delete_action), Icons.Outlined.DeleteOutline,
                         { dismiss(); delete() }, destructive = true)
@@ -138,143 +196,255 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             }
         },
         bottomAction = {
-            if (sum != null) BubbleButton(
-                { vm.humanId?.let { onAdd(it, currency, name) } },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("addDebtButton"),
-                enabled = ready,
-            ) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.newdebt), Modifier.padding(start = 8.dp))
+            if (sum != null) modeTransition.AnimatedContent(transitionSpec = { cardModeFade() }) { journalAction ->
+                BubbleButton(
+                    { if (journalAction) vm.openJournalDraft() else vm.humanId?.let { onAdd(it, currency, name) } },
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                        .testTag(if (journalAction) "addJournalEntry" else "addDebtButton"),
+                    enabled = ready && journalAction == inJournal,
+                ) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Text(stringResource(if (journalAction) R.string.journal_add_entry else R.string.newdebt), Modifier.padding(start = 8.dp))
+                }
             }
         },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), contentPadding = padding) {
-            sum?.let { balance ->
-                item(key = "personBalance") {
-                    val (label, container, ink) = when (balance.signum()) {
-                        1 -> Triple(R.string.show_positive, colors.mint, colors.onMint)
-                        -1 -> Triple(R.string.show_negative, colors.dangerContainer, colors.danger)
-                        else -> Triple(R.string.debt_person_balance, colors.fill, colors.ink)
+        modeTransition.AnimatedContent(Modifier.fillMaxSize(), transitionSpec = { cardModeFade() }) { journalBody ->
+            val currentJournal = journal
+            val ready = ready && journalBody == inJournal
+            if (journalBody && currentJournal != null) {
+                CardJournalList(currentJournal, journalSort, currency, ready, padding, journalScroll,
+                    refreshFailed = refreshFailed, onRetry = vm::retry,
+                    sortButton = {
+                        HistorySortButton("journalSortButton", ready && currentJournal.movements.isNotEmpty()) {
+                            journalSortOpen = true
+                        }
+                    },
+                ) { movement ->
+                    when (movement.kind) {
+                        JournalKind.EARLY, JournalKind.ENTRY -> vm.openJournalDraft(movement)
+                        JournalKind.LOAN -> onRecord(movement.id)
+                        JournalKind.REPAYMENT -> {
+                            if ((movement as JournalMovement.Debt).row.cancelled) onRecord(movement.id)
+                            else onRepaymentAction(movement.id)
+                        }
                     }
-                    Surface(
-                        modifier = Modifier.testTag("personBalanceCard"),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = container,
-                        contentColor = ink,
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                            Text("${stringResource(label)} · $currency", style = MaterialTheme.typography.labelLarge)
-                            AnimatedAmount(balance.abs(), balance.abs().financeMoney(currency), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
-                            if (adjustment.signum() != 0) {
-                                val amount = MoneyDisplay.formatExact(adjustment, currency)
-                                Text(stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$amount" else amount, currency),
-                                    style = MaterialTheme.typography.bodySmall)
+                }
+            } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = padding) {
+                sum?.let { balance ->
+                    item(key = "personBalance") {
+                        val (label, container, ink) = when (balance.signum()) {
+                            1 -> Triple(R.string.show_positive, colors.mint, colors.onMint)
+                            -1 -> Triple(R.string.show_negative, colors.dangerContainer, colors.danger)
+                            else -> Triple(R.string.debt_person_balance, colors.fill, colors.ink)
+                        }
+                        Surface(
+                            modifier = Modifier.testTag("personBalanceCard"),
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = container,
+                            contentColor = ink,
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
+                                val amount = if (hasJournalEntries) balance else balance.abs()
+                                val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
+                                Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
+                                AnimatedAmount(amount, formatted, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
+                                if (visibleAdjustment.signum() != 0) {
+                                    val amount = MoneyDisplay.formatExact(visibleAdjustment, currency)
+                                    Text(stringResource(R.string.opening_adjustment, if (visibleAdjustment.signum() > 0) "+$amount" else amount, currency),
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    item(key = "upgradeEarlyEntriesHint") {
+                        DebtUpgradeHint(
+                            transition = historyHint,
+                            title = R.string.debt_upgrade_history_hint,
+                            description = R.string.debt_upgrade_history_description,
+                            dismissLabel = R.string.debt_upgrade_close_history_hint,
+                            onAction = {
+                                if (inJournalTab) vm.completeEarlyEntriesHint()
+                                else vm.onDebtSectionClick(DebtSection.EARLY)
+                            },
+                            onDismiss = vm::completeEarlyEntriesHint,
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                    }
+                    item(key = "debtSections") {
+                        DebtHistoryControls(section, hasJournalTab, ready,
+                            vm::onDebtSectionClick, Modifier.fillMaxWidth().padding(top = 10.dp),
+                            sortButton = { HistorySortButton("sortButton", ready && order != null) { sortOpen = true } },
+                        ) {
+                            for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
+                                Filter.NEGATIVE to R.string.show_negative)) {
+                                DebtFilterChip(stringResource(label), filter == choice, {
+                                    order?.let { vm.onSetDebtSort(choice, it) }
+                                }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
                             }
                         }
                     }
                 }
-                item(key = "upgradeEarlyEntriesHint") {
-                    DebtUpgradeHint(
-                        transition = historyHint,
-                        title = R.string.debt_upgrade_history_hint,
-                        description = R.string.debt_upgrade_history_description,
-                        dismissLabel = R.string.debt_upgrade_close_history_hint,
-                        onAction = {
-                            if (inEarlyEntries) vm.completeEarlyEntriesHint()
-                            else vm.onDebtSectionClick(DebtSection.EARLY)
-                        },
-                        onDismiss = vm::completeEarlyEntriesHint,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
+                if (sum != null && inJournalTab) item(key = "continueAsJournal") {
+                    ContinueAsJournal(ready) { vm.changeCardMode(CardMode.JOURNAL) }
                 }
-                item(key = "debtSections") {
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DebtHistoryTabs(section, !loans?.earlyEntries.isNullOrEmpty(), ready,
-                            vm::onDebtSectionClick, Modifier.weight(1f))
-                        BubbleIconButton({ sortOpen = true }, Modifier.testTag("sortButton"), enabled = ready && order != null) {
-                            Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
+                if (refreshFailed) item(key = "historyRefreshError") {
+                    Text(stringResource(R.string.debt_history_refresh_failed), color = colors.danger)
+                    BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) }
+                }
+                when (state) {
+                    DebtDetailsState.ERROR -> item { BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) } }
+                    DebtDetailsState.LOADING -> if (showLoading) item {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().testTag("personHistoryLoading"))
+                    }
+                    DebtDetailsState.EMPTY -> item {
+                        val message = when (section) {
+                            DebtSection.OPEN -> R.string.no_open_debts
+                            DebtSection.SETTLED -> R.string.no_settled_debts
+                            DebtSection.EARLY -> R.string.journal_no_matching_entries
                         }
+                        Text(stringResource(message), Modifier.testTag("emptyDebtsLayout"), color = colors.muted)
                     }
-                }
-                item(key = "historyControls") {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
-                            Filter.NEGATIVE to R.string.show_negative)) {
-                            DebtFilterChip(stringResource(label), filter == choice, {
-                                order?.let { vm.onSetDebtSort(choice, it) }
-                            }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
+                    DebtDetailsState.SUCCESS -> if (inJournalTab) {
+                        journalMovementItems(journalRows, currency, ready,
+                            rowTag = { if (it.kind == JournalKind.EARLY) "record-${it.id}" else "journal-${it.key}" },
+                        ) { row ->
+                            if (row.kind == JournalKind.EARLY) onRecord(row.id) else vm.openJournalDraft(row)
                         }
-                    }
-                }
-            }
-            if (refreshFailed) item(key = "historyRefreshError") {
-                Text(stringResource(R.string.debt_history_refresh_failed), color = colors.danger)
-                BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) }
-            }
-            when (state) {
-                DebtDetailsState.ERROR -> item { BubbleOutlinedButton(vm::retry) { Text(stringResource(R.string.history_retry)) } }
-                DebtDetailsState.LOADING -> if (showLoading) item {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().testTag("personHistoryLoading"))
-                }
-                DebtDetailsState.EMPTY -> item {
-                    val message = when (section) {
-                        DebtSection.OPEN -> R.string.no_open_debts
-                        DebtSection.SETTLED -> R.string.no_settled_debts
-                        DebtSection.EARLY -> R.string.no_early_entries
-                    }
-                    Text(stringResource(message), Modifier.testTag("emptyDebtsLayout"), color = colors.muted)
-                }
-                DebtDetailsState.SUCCESS -> items(rows, key = { it.id }) { row ->
-                    val loan = loans?.loan(row.id)
-                    // Resizing the hint already moves every row in the lazy layout.
-                    val rowMotion = if (historyHint.isRunning || historyHint.currentState != historyHint.targetState) {
-                        Modifier.animateItem(placementSpec = null)
-                    } else {
-                        Modifier.animateItem()
-                    }
-                    if (loan != null) {
-                        LoanCard(row, loan.remaining, currency, today, ready, rowMotion,
-                            { onRecord(row.id) }, { onDue(row.id) }, { vm.openRepayment(row) })
-                    } else {
-                        HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
-                            if (row.repaymentOfId != null && !row.cancelled) onRepaymentAction(row.id) else onRecord(row.id)
+                    } else items(rows, key = { it.id }) { row ->
+                        val loan = loans?.loan(row.id)
+                        // Resizing the hint already moves every row in the lazy layout.
+                        val rowMotion = if (historyHint.isRunning || historyHint.currentState != historyHint.targetState) {
+                            Modifier.animateItem(placementSpec = null)
+                        } else {
+                            Modifier.animateItem()
+                        }
+                        if (loan != null) {
+                            LoanCard(row, loan.remaining, currency, today, ready, rowMotion,
+                                { onRecord(row.id) }, { onDue(row.id) }, { vm.openRepayment(row) })
+                        } else {
+                            HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
+                                if (row.repaymentOfId != null && !row.cancelled) onRepaymentAction(row.id) else onRecord(row.id)
+                            }
                         }
                     }
                 }
             }
         }
     }
-    if (sortOpen) order?.let { current ->
+    if (sortOpen && !inJournal) order?.let { current ->
         DebtOrderSheet(stringResource(R.string.debt_history_order), current, historyOrders, { sortOpen = false }) { choice, rememberChoice ->
             vm.onSetDebtSort(filter, choice)
             if (rememberChoice) vm.saveDebtOrder(choice)
         }
     }
+    if (journalSortOpen && inJournal) {
+        DebtOrderSheet(stringResource(R.string.debt_history_order), journalSort, journalOrders,
+            onDismiss = { journalSortOpen = false }, allowRememberChoice = false,
+        ) { choice, _ ->
+            if (choice != journalSort) journalScroll.requestScrollToItem(0)
+            journalSort = choice
+        }
+    }
+}
+
+private fun AnimatedContentTransitionScope<Boolean>.cardModeFade() = (fadeIn(tween(180, delayMillis = 70)) togetherWith fadeOut(tween(110))).using(null)
+
+@Composable
+private fun HistorySortButton(tag: String, enabled: Boolean, onClick: () -> Unit) {
+    BubbleIconButton(onClick, Modifier.testTag(tag), enabled = enabled) {
+        Icon(Icons.Outlined.Tune, stringResource(R.string.debt_history_order), Modifier.size(19.dp))
+    }
 }
 
 @Composable
-private fun DebtHistoryTabs(section: DebtSection, hasEarlyEntries: Boolean, enabled: Boolean,
-    select: (DebtSection) -> Unit, modifier: Modifier = Modifier) {
+private fun DebtHistoryControls(section: DebtSection, hasJournalEntries: Boolean, enabled: Boolean,
+    select: (DebtSection) -> Unit, modifier: Modifier = Modifier, sortButton: @Composable () -> Unit,
+    filters: @Composable FlowRowScope.() -> Unit) {
     val colors = bubbleColors()
-    val sections = if (hasEarlyEntries) DebtSection.entries else listOf(DebtSection.OPEN, DebtSection.SETTLED)
-    BubbleDirectionTabs(sections, section.takeIf(sections::contains) ?: DebtSection.OPEN, colors.action, enabled, select,
-        modifier = modifier.testTag("debtHistoryTabs"), tabModifier = { tab ->
-            Modifier.testTag(when (tab) {
-                DebtSection.OPEN -> "openDebtsTab"
-                DebtSection.SETTLED -> "settledDebtsTab"
-                DebtSection.EARLY -> "earlyEntriesTab"
-            })
-        },
-    ) { tab, active ->
-        val label = when (tab) {
+    val sections = if (hasJournalEntries) DebtSection.entries else listOf(DebtSection.OPEN, DebtSection.SETTLED)
+    val labels = sections.associateWith { tab ->
+        stringResource(when (tab) {
             DebtSection.OPEN -> R.string.open_debts
             DebtSection.SETTLED -> R.string.settled_debts
-            DebtSection.EARLY -> R.string.early_entries
+            DebtSection.EARLY -> R.string.card_journal
+        })
+    }
+    val preferredStyle = MaterialTheme.typography.labelLarge
+    val compactStyle = preferredStyle.copy(fontSize = 12.sp)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelPadding = 8.dp
+    val horizontalPadding = 8.dp + labelPadding * (sections.size * 2)
+    val selected = section.takeIf(sections::contains) ?: DebtSection.OPEN
+    val scroll = rememberScrollState()
+    val selectedTab = remember { BringIntoViewRequester() }
+
+    fun requiredLabelWidth(style: TextStyle): Int {
+        fun lineWidth(text: String) = textMeasurer.measure(text, style = style, maxLines = 1).size.width
+        // Find the narrowest split into two intact lines for each translated label.
+        return labels.values.maxOf { label ->
+            label.indices.filter { label[it].isWhitespace() }.minOfOrNull { split ->
+                maxOf(lineWidth(label.substring(0, split)), lineWidth(label.substring(split + 1)))
+            } ?: lineWidth(label)
         }
-        Text(stringResource(label), Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-            color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelLarge)
+    }
+
+    BoxWithConstraints(modifier) {
+        val gap = 6.dp
+        val sortWidth = 48.dp
+        fun labelWidth(width: Dp) =
+            with(density) { ((width - horizontalPadding).toPx() / sections.size).toInt() }
+        val preferredWidth = requiredLabelWidth(preferredStyle)
+        val compactWidth = requiredLabelWidth(compactStyle)
+        val inlineWidth = maxWidth - sortWidth - gap
+        val sortBesideTabs = labelWidth(inlineWidth) >= minOf(preferredWidth, compactWidth)
+        val available = labelWidth(if (sortBesideTabs) inlineWidth else maxWidth)
+        val useCompactLabels = preferredWidth > available && compactWidth <= available
+        val needsScroll = preferredWidth > available && !useCompactLabels
+        val tabsModifier = if (needsScroll) {
+            val width = with(density) { (preferredWidth + 1).toDp() } * sections.size + horizontalPadding
+            Modifier.horizontalScroll(scroll).width(width)
+        } else {
+            Modifier.fillMaxWidth()
+        }
+
+        LaunchedEffect(selected, needsScroll, maxWidth) {
+            if (needsScroll) {
+                withFrameNanos { }
+                selectedTab.bringIntoView()
+            }
+        }
+        Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap)) {
+                BubbleDirectionTabs(
+                    sections, selected, colors.action, enabled, select,
+                    modifier = Modifier.weight(1f).testTag("debtHistoryTabs").then(tabsModifier),
+                    tabModifier = { tab ->
+                        val tag = when (tab) {
+                            DebtSection.OPEN -> "openDebtsTab"
+                            DebtSection.SETTLED -> "settledDebtsTab"
+                            DebtSection.EARLY -> "journalTab"
+                        }
+                        Modifier.testTag(tag).then(
+                            if (tab == selected && needsScroll) Modifier.bringIntoViewRequester(selectedTab) else Modifier
+                        )
+                    },
+                ) { tab, active ->
+                    Text(labels.getValue(tab), Modifier.padding(horizontal = labelPadding, vertical = 6.dp),
+                        color = if (active) colors.onAction else colors.ink, textAlign = TextAlign.Center,
+                        style = if (useCompactLabels) compactStyle else preferredStyle)
+                }
+                if (sortBesideTabs) sortButton()
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap)) {
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(gap), content = filters)
+                if (!sortBesideTabs) sortButton()
+            }
+        }
     }
 }
 
@@ -282,19 +452,31 @@ private fun DebtHistoryTabs(section: DebtSection, hasEarlyEntries: Boolean, enab
 private fun HistoryEntry(row: DebtDomain, currency: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = bubbleColors()
     val early = row.repaymentOfId == null
+    val sign = row.sum.signum()
+    val amountColor = when {
+        early && sign > 0 -> colors.onMint
+        early && sign < 0 -> colors.danger
+        else -> colors.ink
+    }
     BubbleGroup(modifier.padding(start = if (early) 0.dp else 16.dp, top = 2.dp, bottom = 2.dp)) {
         BubbleListRow(Modifier.clickable(enabled = enabled, onClick = onClick).testTag("record-${row.id}").padding(12.dp),
-            leading = { Icon(if (row.sum.signum() < 0) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
+            leading = { Icon(if (sign < 0) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
                 null, Modifier.background(colors.fill, CircleShape).padding(8.dp).size(16.dp)) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(row.sum.signedMoney(currency), fontWeight = FontWeight.SemiBold,
+                    Text(row.sum.signedMoney(currency), color = amountColor, fontWeight = FontWeight.SemiBold,
                         textDecoration = if (row.cancelled) TextDecoration.LineThrough else null)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted)
                 }
             }) {
-            Text(stringResource(row.historyTitle(early)), style = MaterialTheme.typography.titleSmall)
-            Text(LedgerDate.display(row.date), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            if (!early) {
+                Text(stringResource(row.historyTitle()), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                LedgerDate.display(row.date),
+                style = if (early) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
+                color = if (early) colors.ink else colors.muted,
+            )
             row.info?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }

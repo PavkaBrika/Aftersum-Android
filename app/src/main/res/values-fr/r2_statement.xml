@@ -17,7 +17,7 @@
     <string name="statement_positive_entries">Opérations (sommes que je vous ai prêtées et écritures dont le montant est ≥ 0) :</string>
     <string name="statement_negative_entries">Opérations (sommes que vous m’avez prêtées et écritures dont le montant est ≤ 0) :</string>
     <string name="statement_include_settled">Inclure les dettes soldées</string>
-    <string name="statement_include_early_entries">Inclure les anciennes écritures</string>
+    <string name="statement_include_journal">Inclure les écritures du journal</string>
     <string name="statement_empty">Aucune opération</string>
     <string name="statement_payment">Remboursement — %1$s</string>
 </resources>

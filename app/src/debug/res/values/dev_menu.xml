@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="dev_menu">Dev menu</string>
+    <string name="dev_test_ads">Test ads</string>
+    <string name="dev_demo_data">Load demo data</string>
+    <string name="dev_demo_data_detail">Two currencies, earlier entries and a partially repaid loan</string>
+    <string name="dev_demo_data_replacing">Replacing local data…</string>
+    <string name="dev_demo_data_replaced">Demo data is ready. Find it under Debts.</string>
+    <string name="dev_demo_data_failed">Could not load demo data. Try again.</string>
+    <string name="dev_replace_message">This replaces all local debts, journal entries, finances and goals with demo data.</string>
+    <string name="dev_replace_confirm">Replace data</string>
+    <string name="dev_replay_upgrade">Replay the update tips</string>
+    <string name="dev_replay_upgrade_detail">Opens Debts and shows the notice and tips that apply to the current data.</string>
+    <string name="dev_demo_store">Demo store</string>
+    <string name="dev_demo_supplier">Demo supplier</string>
+    <string name="dev_demo_sale">Sales</string>
+    <string name="dev_demo_supplies">Supplies</string>
+    <string name="dev_demo_order">Order payment</string>
+    <string name="dev_test_ads_purchase_hint">An active ad removal purchase keeps ads hidden.</string>
+</resources>

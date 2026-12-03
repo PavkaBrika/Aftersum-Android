@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +24,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -79,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -96,6 +102,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private val calendarGridWidth = 360.dp
 
@@ -124,8 +131,23 @@ internal fun DebtDateSheet(
     val screenWidth = debtCalendarWindowWidth()
     val compact = screenWidth < calendarGridWidth
     val calendarInset = if (!compact && screenWidth < calendarGridWidth + 32.dp) 0.dp else 16.dp
-    val calendar = rememberDebtCalendar(initialDay, minDay, maxDay, compact)
-    val day = calendar.selectedDateMillis?.takeIf(calendar.selectableDates::isSelectableDate)?.let(LedgerDate::dayFromPickerMillis)
+    val calendar = rememberDebtCalendar(initialDay, minDay, maxDay)
+    val calendarDay = calendar.selectedDateMillis?.takeIf(calendar.selectableDates::isSelectableDate)
+        ?.let(LedgerDate::dayFromPickerMillis)
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val inputFormat = remember(locale) { DebtDateInputFormat(DateFormat.getBestDateTimePattern(locale, "yyyyMMdd")) }
+    var inputMode by rememberSaveable { mutableStateOf(compact) }
+    val typing = compact || inputMode
+    val manualDate = key(locale) { rememberTextFieldState(calendarDay?.let(inputFormat::digits).orEmpty()) }
+    val inputResult = if (typing) inputFormat.validate(manualDate.text.toString(), calendar.yearRange, minDay, maxDay) else null
+    val day = if (typing) (inputResult as? DebtDateInputResult.Day)?.iso else calendarDay
+    fun enterInputMode() {
+        manualDate.setTextAndPlaceCursorAtEnd(calendarDay?.let(inputFormat::digits).orEmpty())
+        inputMode = true
+    }
+    LaunchedEffect(compact) {
+        if (compact && !inputMode) enterInputMode()
+    }
     val showReminder = initialReminder != null && day != null && DebtReminderPolicy.canSchedule(day)
     var allowed by remember { mutableStateOf(reminders.allowed()) }
     var enabled by rememberSaveable { mutableStateOf(initialReminder == true && allowed) }
@@ -210,11 +232,34 @@ internal fun DebtDateSheet(
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BubbleGroup(Modifier.padding(horizontal = calendarInset)) {
-                    DebtCalendarPicker(
-                        state = calendar,
-                        compact = compact,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Column(Modifier.fillMaxWidth().testTag("dueDatePicker")) {
+                        val toggleMode = {
+                            if (typing) {
+                                day?.let { iso ->
+                                    val millis = LedgerDate.pickerMillis(iso)
+                                    calendar.selectedDateMillis = millis
+                                    calendar.displayedMonthMillis = millis
+                                }
+                                inputMode = false
+                            } else {
+                                enterInputMode()
+                            }
+                        }
+                        if (inputResult != null) {
+                            DebtCalendarHeadline(day?.let(LedgerDate::pickerMillis), DisplayMode.Input, !compact, toggleMode)
+                            HorizontalDivider(color = colors.border)
+                            DebtDateInputField(manualDate, inputFormat, inputResult, enabled = interactive)
+                        } else {
+                            DatePicker(
+                                state = calendar,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = debtCalendarColors(),
+                                title = null,
+                                headline = { DebtCalendarHeadline(calendar.selectedDateMillis, DisplayMode.Picker, true, toggleMode) },
+                                showModeToggle = false,
+                            )
+                        }
+                    }
                 }
                 AnimatedVisibility(visible = showReminder) {
                     BubbleGroup(Modifier.padding(horizontal = 16.dp).testTag("dueReminderFields")) {
@@ -285,41 +330,30 @@ internal fun DebtDateSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DebtCalendarPicker(
-    state: DatePickerState,
-    compact: Boolean,
-    modifier: Modifier = Modifier,
+private fun DebtCalendarHeadline(
+    selectedDateMillis: Long?,
+    mode: DisplayMode,
+    showToggle: Boolean,
+    onModeToggle: () -> Unit,
 ) {
     val formatter = remember { DatePickerDefaults.dateFormatter() }
-    val colors = debtCalendarColors()
-    DatePicker(
-        state = state,
-        modifier = modifier.testTag("dueDatePicker"),
-        dateFormatter = formatter,
-        colors = colors,
-        title = null,
-        headline = {
-            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 24.dp, end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)) {
-                    DatePickerDefaults.DatePickerHeadline(
-                        state.selectedDateMillis, state.displayMode, formatter,
-                        Modifier.weight(1f).testTag("debtCalendarHeadline"), contentColor = colors.headlineContentColor,
-                    )
-                }
-                if (!compact) {
-                    val typing = state.displayMode == DisplayMode.Input
-                    IconButton({ state.displayMode = if (typing) DisplayMode.Picker else DisplayMode.Input },
-                        Modifier.size(48.dp).testTag("debtCalendarMode")) {
-                        Icon(if (typing) Icons.Filled.DateRange else Icons.Filled.Edit,
-                            stringResource(if (typing) R.string.debt_calendar_show else R.string.debt_calendar_input),
-                            tint = colors.headlineContentColor)
-                    }
-                }
+    val ink = bubbleColors().ink
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 24.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)) {
+            DatePickerDefaults.DatePickerHeadline(
+                selectedDateMillis,
+                mode, formatter, Modifier.weight(1f).testTag("debtCalendarHeadline"), contentColor = ink,
+            )
+        }
+        if (showToggle) {
+            val typing = mode == DisplayMode.Input
+            IconButton(onModeToggle, Modifier.size(48.dp).testTag("debtCalendarMode")) {
+                Icon(if (typing) Icons.Filled.DateRange else Icons.Filled.Edit,
+                    stringResource(if (typing) R.string.debt_calendar_show else R.string.debt_calendar_input), tint = ink)
             }
-        },
-        showModeToggle = false,
-    )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -348,8 +382,7 @@ private fun debtCalendarColors(): androidx.compose.material3.DatePickerColors {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun rememberDebtCalendar(initialDay: String?, minDay: String?, maxDay: String?,
-    compact: Boolean): androidx.compose.material3.DatePickerState {
+private fun rememberDebtCalendar(initialDay: String?, minDay: String?, maxDay: String?): DatePickerState {
     val minMillis = minDay?.let(LedgerDate::pickerMillis)
     val maxMillis = maxDay?.let(LedgerDate::pickerMillis)
     val selectableDates = remember(minMillis, maxMillis) {
@@ -363,17 +396,12 @@ private fun rememberDebtCalendar(initialDay: String?, minDay: String?, maxDay: S
     val todayMillis = LedgerDate.pickerMillis(LedgerDate.today())
     val displayedMonth = initialMillis ?: todayMillis.coerceIn(minMillis ?: Long.MIN_VALUE, maxMillis ?: Long.MAX_VALUE)
     val displayYear = LedgerDate.dayFromPickerMillis(displayedMonth).take(4).toInt()
-    val state = rememberDatePickerState(
+    return rememberDatePickerState(
         initialSelectedDateMillis = initialMillis,
         initialDisplayedMonthMillis = displayedMonth,
-        initialDisplayMode = if (compact) DisplayMode.Input else DisplayMode.Picker,
         yearRange = minOf(displayYear, DatePickerDefaults.YearRange.first)..maxOf(displayYear, DatePickerDefaults.YearRange.last),
         selectableDates = selectableDates
     )
-    LaunchedEffect(state, compact) {
-        if (compact && state.displayMode != DisplayMode.Input) state.displayMode = DisplayMode.Input
-    }
-    return state
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

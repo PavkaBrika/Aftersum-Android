@@ -2,6 +2,7 @@ package com.breckneck.deptbook.domain.util
 
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
+import java.math.BigDecimal
 
 fun sortHumans(debtList: List<HumanDomain>, order: Pair<HumanOrderAttribute, Boolean>): List<HumanDomain> {
     val sortedList: List<HumanDomain>
@@ -24,30 +25,20 @@ fun sortHumans(debtList: List<HumanDomain>, order: Pair<HumanOrderAttribute, Boo
     return sortedList
 }
 
-fun sortDebts(debtList: List<DebtDomain>, order: Pair<DebtOrderAttribute, Boolean>): List<DebtDomain> {
-    val sortedList: List<DebtDomain>
-    when (order.first) {
-        DebtOrderAttribute.CreationDate -> {
-            if (order.second) {
-                sortedList = debtList.sortedBy { it.id }.asReversed()
-            } else {
-                sortedList = debtList.sortedBy { it.id }
-            }
-        }
-        DebtOrderAttribute.Sum -> {
-            if (order.second) {
-                sortedList = debtList.sortedWith(comparator = compareBy {it.sum})
-            } else {
-                sortedList = debtList.sortedWith(comparator = compareBy {it.sum}).asReversed()
-            }
-        }
+fun sortDebts(debtList: List<DebtDomain>, order: Pair<DebtOrderAttribute, Boolean>): List<DebtDomain> =
+    sortDebtHistory(debtList, order, DebtDomain::id, DebtDomain::date, DebtDomain::sum)
+
+internal fun <T> sortDebtHistory(
+    rows: List<T>, order: Pair<DebtOrderAttribute, Boolean>, id: (T) -> Int, day: (T) -> String, amount: (T) -> BigDecimal,
+): List<T> {
+    val sorted = when (order.first) {
+        DebtOrderAttribute.CreationDate -> rows.sortedBy(id)
+        DebtOrderAttribute.Sum -> rows.sortedBy(amount)
         DebtOrderAttribute.Date -> {
             val dateKeys = mutableMapOf<String, String>()
-            val byDate = debtList.sortedBy { debt ->
-                dateKeys.getOrPut(debt.date) { LedgerDate.sortKey(debt.date) }
-            }
-            sortedList = if (order.second) byDate.asReversed() else byDate
+            rows.sortedBy { dateKeys.getOrPut(day(it)) { LedgerDate.sortKey(day(it)) } }
         }
     }
-    return sortedList
+    val descending = if (order.first == DebtOrderAttribute.Sum) !order.second else order.second
+    return if (descending) sorted.asReversed() else sorted
 }

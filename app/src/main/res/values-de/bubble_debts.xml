@@ -1,7 +1,7 @@
 <resources>
     <string name="debt_total">Gesamtsaldo</string>
     <string name="debt_people">Personen</string>
-    <string name="people_order_title">Personen sortieren</string>
+    <string name="people_order_title">Sortierung</string>
     <string name="people_order_newest">Neueste zuerst</string>
     <string name="people_order_oldest">Älteste zuerst</string>
     <string name="people_order_highest_balance">Höchster Saldo zuerst</string>

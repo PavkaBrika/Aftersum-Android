@@ -27,7 +27,7 @@ export PAYMENTS_DB_PATH="$PWD/local.sqlite3"
 
 Из корня репозитория соберите APK с `./gradlew :app:assembleDebug -PsimpleDebtDistribution=rustore -PsimpleDebtTestPaymentsUrl=http://10.0.2.2:8765`. Для сборки Google Play используйте `./gradlew :app:assembleDebug -PsimpleDebtTestPaymentsUrl=http://10.0.2.2:8765`. Адрес тестового сервера включает пункт «Отключить рекламу». При недоступной стране Google Play ссылка Robokassa скрыта.
 
-На чистой установке debug показывает тестовые объявления Yandex. Их можно выключить в «Настройки → Меню разработчика → Показывать тестовую рекламу».
+На чистой установке debug показывает тестовые объявления Yandex. Их можно выключить в «Настройки → Dev меню → Тестовая реклама».
 
 ## Тестовая интеграция с магазином
 

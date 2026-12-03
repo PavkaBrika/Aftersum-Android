@@ -1,12 +1,12 @@
 <resources>
     <string name="pin_recovery_title">PIN vergessen?</string>
-    <string name="pin_recovery_message">Android bittet Sie, Ihre Identität zu bestätigen. Legen Sie anschließend eine neue PIN für die App fest. Ihre Einträge bleiben erhalten.</string>
-    <string name="pin_unavailable">Die gespeicherte PIN konnte nicht gelesen werden. Entsperren Sie die App per Fingerabdruck, falls diese Funktion aktiviert ist. Andernfalls tippen Sie auf „PIN vergessen?“. Ihre Einträge bleiben erhalten.</string>
+    <string name="pin_recovery_message">Android bittet Sie, Ihre Identität zu bestätigen. Legen Sie anschließend eine neue PIN für die App fest.</string>
+    <string name="pin_unavailable">Die gespeicherte PIN konnte nicht gelesen werden. Entsperren Sie die App per Fingerabdruck, falls diese Funktion aktiviert ist. Andernfalls tippen Sie auf „PIN vergessen?“.</string>
     <string name="pin_save_failed_title">PIN nicht gespeichert</string>
     <string name="pin_save_failed_message">Ihre bisherige PIN-Einstellung bleibt erhalten. Geben Sie die PIN erneut ein.</string>
     <string name="pin_recovery_verify">Identität bestätigen</string>
-    <string name="pin_recovery_system_description">Bestätigen Sie Ihre Identität, um eine neue PIN für Debt Book festzulegen. Ihre Einträge bleiben erhalten.</string>
-    <string name="pin_recovery_unavailable">Android konnte Ihre Identität nicht bestätigen. Richten Sie eine Displaysperre auf diesem Gerät ein und versuchen Sie es erneut. Ihre PIN und Ihre Einträge bleiben erhalten.</string>
-    <string name="pin_recovery_cancelled">Bestätigung abgebrochen. PIN und Einträge wurden nicht geändert.</string>
+    <string name="pin_recovery_system_description">Bestätigen Sie Ihre Identität, um eine neue PIN für Aftersum festzulegen.</string>
+    <string name="pin_recovery_unavailable">Android konnte Ihre Identität nicht bestätigen. Richten Sie eine Displaysperre auf diesem Gerät ein und versuchen Sie es erneut. Ihre PIN bleibt unverändert.</string>
+    <string name="pin_recovery_cancelled">Bestätigung abgebrochen. Ihre PIN bleibt unverändert.</string>
     <string name="pin_recovery_mismatch">Die PINs stimmen nicht überein. Geben Sie Ihre neue PIN erneut ein.</string>
 </resources>

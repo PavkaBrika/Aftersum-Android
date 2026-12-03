@@ -5,6 +5,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyPolicy
+import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import java.math.BigDecimal
 
 object DatabaseMigrations {
@@ -180,6 +181,41 @@ object DatabaseMigrations {
         }
     }
 
-    fun forCurrency(currency: String) = arrayOf(MIGRATION_5_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, migration15To16(currency), MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21)
+    val MIGRATION_21_22 = object : Migration(21, 22) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            for (table in listOf("Human", "FinanceData", "GoalData")) {
+                val currencies = db.query("SELECT DISTINCT currency FROM `$table`").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                }
+                for (stored in currencies) {
+                    val code = normalizeCurrencyCode(stored)
+                    if (code != stored) {
+                        db.execSQL("UPDATE `$table` SET currency = ? WHERE currency = ?", arrayOf(code, stored))
+                    }
+                }
+            }
+        }
+    }
+
+    val MIGRATION_22_23 = object : Migration(22, 23) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE Human ADD COLUMN cardMode TEXT NOT NULL DEFAULT 'DEBTS'")
+            db.execSQL("""
+                CREATE TABLE JournalEntry (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    humanId INTEGER NOT NULL,
+                    amount TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    comment TEXT,
+                    requestId TEXT NOT NULL,
+                    FOREIGN KEY(humanId) REFERENCES Human(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+            """.trimIndent())
+            db.execSQL("CREATE INDEX index_JournalEntry_humanId ON JournalEntry(humanId)")
+            db.execSQL("CREATE UNIQUE INDEX index_JournalEntry_requestId ON JournalEntry(requestId)")
+        }
+    }
+
+    fun forCurrency(currency: String) = arrayOf(MIGRATION_5_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, migration15To16(currency), MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23)
     val ALL = forCurrency("USD")
 }

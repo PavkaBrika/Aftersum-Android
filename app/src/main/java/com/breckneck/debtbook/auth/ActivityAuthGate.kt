@@ -13,7 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
-internal enum class DebtSystemPicker { CONTACT, PERSON_PHOTO }
+internal enum class SystemPicker { CONTACT, PERSON_PHOTO, GOAL_PHOTO }
 
 /** Keeps the current navigation/form state behind the lock, including after process death. */
 class ActivityAuthGate(
@@ -22,7 +22,7 @@ class ActivityAuthGate(
     private val lockDelayMillis: () -> Long,
 ) {
     private var awaitingAuthentication = false
-    private data class PickerRequest(val picker: DebtSystemPicker, val startedAt: Long)
+    private data class PickerRequest(val picker: SystemPicker, val startedAt: Long)
 
     private var pendingPicker: PickerRequest? = null
     private val screenOffReceiver = object : BroadcastReceiver() {
@@ -54,18 +54,18 @@ class ActivityAuthGate(
         if (pendingPicker == null) requestAuthentication()
     }
 
-    internal fun beginSystemPicker(picker: DebtSystemPicker) {
+    internal fun beginSystemPicker(picker: SystemPicker) {
         if (pendingPicker != null || !pinEnabled() || !canAccess()) return
         ContextCompat.registerReceiver(activity, screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         pendingPicker = PickerRequest(picker, SystemClock.elapsedRealtime())
     }
 
-    internal fun completeSystemPicker(picker: DebtSystemPicker, selectionRead: Boolean) {
+    internal fun completeSystemPicker(picker: SystemPicker, resumeSession: Boolean) {
         val request = pendingPicker?.takeIf { it.picker == picker } ?: return
         val elapsed = SystemClock.elapsedRealtime() - request.startedAt
         cancelSystemPicker()
-        if (selectionRead && elapsed in 0 until PICKER_WINDOW_MILLIS &&
+        if (resumeSession && elapsed in 0 until PICKER_WINDOW_MILLIS &&
             activity.getSystemService(PowerManager::class.java)?.isInteractive == true &&
             activity.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
         ) {

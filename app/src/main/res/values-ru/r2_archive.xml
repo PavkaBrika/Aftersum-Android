@@ -3,9 +3,7 @@
     <string name="settled_debts">Погашенные долги</string>
     <string name="no_open_debts">Открытых долгов нет</string>
     <string name="no_settled_debts">Погашенных долгов нет</string>
-    <string name="early_entries">Прежние записи</string>
-    <string name="early_entry">Прежняя запись</string>
-    <string name="no_early_entries">Подходящих прежних записей нет</string>
+    <string name="journal_no_matching_entries">Нет подходящих записей журнала</string>
     <string name="opening_adjustment">Корректировка начального баланса · %1$s %2$s</string>
-    <string name="early_entry_delete_question">Удалить эту запись?</string>
+    <string name="journal_entry_delete_question">Удалить эту запись журнала?</string>
 </resources>

@@ -17,7 +17,6 @@ import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
-import com.breckneck.debtbook.settings.developer.DeveloperSettingsEntry
 
 @Composable
 internal fun SettingsScreen(
@@ -30,6 +29,7 @@ internal fun SettingsScreen(
     onDefaultCurrency: () -> Unit,
     onAppearance: () -> Unit,
     onRemoveAds: (() -> Unit)?,
+    devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -54,7 +54,7 @@ internal fun SettingsScreen(
                     HorizontalDivider(color = colors.border)
                     SettingsRow(stringResource(R.string.remove_ads), onClick = onRemoveAds)
                 }
-                DeveloperSettingsEntry()
+                devMenuRow?.invoke()
             }
             BubbleSectionTitle(stringResource(R.string.settings_data_security))
             BubbleGroup {

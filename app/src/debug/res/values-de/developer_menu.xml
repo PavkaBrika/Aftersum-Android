@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="developer_menu">Entwicklermenü</string>
-    <string name="developer_show_test_ads">Testanzeigen anzeigen</string>
-    <string name="developer_test_ads_purchase_hint">Bei einem aktiven Kauf bleiben Anzeigen ausgeblendet.</string>
-</resources>

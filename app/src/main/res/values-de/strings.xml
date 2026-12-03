@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Debt Book</string>
     <string name="name">Name</string>
     <string name="sum">Betrag</string>
     <string name="comment">Kommentar</string>
@@ -35,7 +34,7 @@
     <string name="system_theme">Systemstandard</string>
     <string name="light_theme">Hell</string>
     <string name="dark_theme">Dunkel</string>
-    <string name="email_subject">Frage zu Debt Book %1$s</string>
+    <string name="email_subject">Frage zu Aftersum %1$s</string>
     <string name="continue_b">Weiter</string>
     <string name="app_already_rated_hint">Sie haben die App bereits bewertet</string>
     <string name="default_currency">Standardwährung</string>
@@ -150,7 +149,7 @@
     <string name="confirm_your_pin">Geben Sie Ihre PIN erneut ein</string>
     <string name="pin_code_is_incorrect">PIN-Code ist falsch</string>
     <string name="enter_new_pin">Neue PIN eingeben</string>
-    <string name="login_in_the_debtbook">Debt Book entsperren</string>
+    <string name="login_in_the_debtbook">Aftersum entsperren</string>
     <string name="scan_your_fingerprint">Scannen Sie Ihren Fingerabdruck</string>
     <string name="authentication_error">Authentifizierung fehlgeschlagen. %1$s</string>
     <string name="authentication_failed">Authentifizierung fehlgeschlagen</string>
@@ -177,7 +176,7 @@
     <string name="backup_export_file">Sicherungsdatei speichern</string>
     <string name="backup_import_file">Aus Datei wiederherstellen</string>
     <string name="backup_restore_previous_local">Letzte Wiederherstellung rückgängig machen</string>
-    <string name="backup_restore_previous_cloud">Vorherige Sicherung</string>
+    <string name="backup_restore_previous_cloud">Ersatzsicherung</string>
     <string name="backup_operation_complete">Sicherungsvorgang abgeschlossen</string>
     <string name="backup_unknown_date">Datum unbekannt</string>
     <string name="backup_preview">Erstellt: %1$s\nEinträge: %2$d\nFotos: %3$d</string>
@@ -219,7 +218,28 @@
     <string name="goal_withdrawal">Entnahme</string>
     <string name="goal_empty_history">Einzahlungen und Entnahmen werden hier angezeigt.</string>
     <string name="goal_empty_list">Noch keine Sparziele. Legen Sie Ihr erstes Sparziel an.</string>
+    <string name="goal_opening_adjustment">Anpassung des Anfangssaldos</string>
+    <string name="goal_target_above_savings">Geben Sie einen Zielbetrag über dem bereits gesparten Betrag ein.</string>
     <string name="goal_invalid_saved_amount">Geben Sie einen Betrag unter dem Zielbetrag ein.</string>
     <string name="goal_top_up">Einzahlen</string>
     <string name="goal_date_future">Wählen Sie ein Datum ab morgen.</string>
+    <string name="card_journal">Journal</string>
+    <string name="card_switch_to_debts">Zu Schulden wechseln</string>
+    <string name="card_switch_to_journal">Als Journal führen</string>
+    <string name="journal_balance">Journalsaldo</string>
+    <string name="journal_add_entry">Eintrag hinzufügen</string>
+    <string name="journal_all_entries">Alle Einträge</string>
+    <string name="journal_empty">Noch keine Einträge</string>
+    <string name="journal_continue">Als Journal weiterführen</string>
+    <string name="journal_continue_description">Einträge hinzufügen und alle Buchungen in einer Liste sehen</string>
+    <string name="journal_entry">Journaleintrag</string>
+    <string name="journal_new_entry">Neuer Eintrag</string>
+    <string name="journal_edit_entry">Eintrag bearbeiten</string>
+    <string name="journal_plus">+ Plus</string>
+    <string name="journal_minus">− Minus</string>
+    <string name="journal_optional_comment">Optional</string>
+    <string name="journal_entry_date">Eintragsdatum</string>
+    <string name="journal_save_entry">Eintrag speichern</string>
+    <string name="journal_share_history">Journal teilen</string>
+    <string name="card_balance">Kartensaldo</string>
 </resources>

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="developer_menu">Menu développeur</string>
-    <string name="developer_show_test_ads">Afficher les publicités de test</string>
-    <string name="developer_test_ads_purchase_hint">Un achat actif masque les publicités.</string>
-</resources>

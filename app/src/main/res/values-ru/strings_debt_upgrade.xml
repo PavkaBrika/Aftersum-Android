@@ -5,15 +5,15 @@
     <string name="debt_upgrade_got_it">Понятно</string>
     <string name="debt_upgrade_currency_topic">Долги по валютам</string>
     <string name="debt_upgrade_currency_notice">Смените валюту в карточке баланса, чтобы увидеть другие долги.</string>
-    <string name="debt_upgrade_history_topic">Прежние записи</string>
-    <string name="debt_upgrade_history_notice">История из прежней версии доступна в карточке человека.</string>
+    <string name="debt_upgrade_history_topic">Журнал</string>
+    <string name="debt_upgrade_history_notice">Ваши записи из предыдущих версий находятся на вкладке «Журнал» в карточке человека.</string>
     <string name="debt_upgrade_currency_hint">Долги в других валютах</string>
     <string name="debt_upgrade_currency_description">Смените валюту, чтобы увидеть остальные долги.</string>
     <string name="debt_upgrade_open_currencies">Открыть список валют</string>
-    <string name="debt_upgrade_history_hint">Записи из прежней версии</string>
-    <string name="debt_upgrade_history_description">История из прежней версии находится во вкладке «Прежние записи».</string>
-    <string name="debt_upgrade_open_early_entries">Открыть прежние записи</string>
+    <string name="debt_upgrade_history_hint">Ваши записи в журнале</string>
+    <string name="debt_upgrade_history_description">Откройте вкладку «Журнал», чтобы увидеть записи из предыдущих версий приложения.</string>
+    <string name="debt_upgrade_open_journal">Открыть журнал</string>
     <string name="debt_upgrade_close_notice">Закрыть уведомление об обновлении</string>
     <string name="debt_upgrade_close_currency_hint">Закрыть подсказку о валютах</string>
-    <string name="debt_upgrade_close_history_hint">Закрыть подсказку о прежних записях</string>
+    <string name="debt_upgrade_close_history_hint">Закрыть подсказку о журнале</string>
 </resources>

@@ -5,15 +5,15 @@
     <string name="debt_upgrade_got_it">Got it</string>
     <string name="debt_upgrade_currency_topic">Debts by currency</string>
     <string name="debt_upgrade_currency_notice">Change the currency on the balance card to see other debts.</string>
-    <string name="debt_upgrade_history_topic">Legacy entries</string>
-    <string name="debt_upgrade_history_notice">Your history from the previous version is available in the person’s details.</string>
+    <string name="debt_upgrade_history_topic">Journal</string>
+    <string name="debt_upgrade_history_notice">Your existing entries are in the “Journal” tab of each person’s details.</string>
     <string name="debt_upgrade_currency_hint">Debts in other currencies</string>
     <string name="debt_upgrade_currency_description">Change the currency to see your other debts.</string>
     <string name="debt_upgrade_open_currencies">Open currency list</string>
-    <string name="debt_upgrade_history_hint">Records from the previous version</string>
-    <string name="debt_upgrade_history_description">Find records from the previous app version in the “Legacy entries” tab.</string>
-    <string name="debt_upgrade_open_early_entries">Open legacy entries</string>
+    <string name="debt_upgrade_history_hint">Your entries are in the journal</string>
+    <string name="debt_upgrade_history_description">Open the “Journal” tab to see your entries from previous versions of the app.</string>
+    <string name="debt_upgrade_open_journal">Open journal</string>
     <string name="debt_upgrade_close_notice">Close the update notice</string>
     <string name="debt_upgrade_close_currency_hint">Dismiss the currency hint</string>
-    <string name="debt_upgrade_close_history_hint">Dismiss the legacy entries hint</string>
+    <string name="debt_upgrade_close_history_hint">Dismiss the journal hint</string>
 </resources>

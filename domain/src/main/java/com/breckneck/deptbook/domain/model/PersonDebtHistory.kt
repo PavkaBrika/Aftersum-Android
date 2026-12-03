@@ -1,6 +1,7 @@
 package com.breckneck.deptbook.domain.model
 
 import com.breckneck.deptbook.domain.util.Filter
+import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.util.RepaymentPolicy
 import java.math.BigDecimal
 
@@ -27,6 +28,25 @@ class PersonDebtHistory private constructor(
     }
 
     fun loan(id: Int): LoanHistory? = loansById[id]
+
+    /** Only debt summaries omit a discrepancy reproducible from the migrated Double history. */
+    fun openingRoundoff(adjustment: BigDecimal, currency: String): BigDecimal {
+        val scale = MoneyPolicy.scale(currency)
+        if (adjustment.signum() == 0 || adjustment.abs() >= BigDecimal.ONE.movePointLeft(scale)) {
+            return BigDecimal.ZERO
+        }
+        val migrated = statementOriginals(includeSettled = true, includeEarlyEntries = true)
+            .filter { it.legacyDate != null }
+        val exact = migrated.sumOf { it.sum }
+        if (exact.signum() == 0 || exact.stripTrailingZeros().scale() > scale) return BigDecimal.ZERO
+
+        val oldTotal = migrated.sortedBy { it.id }.sumOf { it.sum.toDouble() }
+        return if (oldTotal.isFinite() && (BigDecimal.valueOf(oldTotal) - exact).compareTo(adjustment) == 0) {
+            adjustment
+        } else {
+            BigDecimal.ZERO
+        }
+    }
 
     /** Preserve R2.4 ordering for equal dates or amounts. */
     fun statementOriginals(includeSettled: Boolean, includeEarlyEntries: Boolean): List<DebtDomain> = buildList {
