@@ -67,6 +67,8 @@ bash ./gradlew :app:bundleRelease
 
 Robokassa принимает оплату в сборке RuStore и в сборке Play для страны аккаунта RU. В других странах и при неизвестной стране в сборке Play доступно восстановление по коду. Настройка сервиса, приёмка и декларация платёжной системы описаны в [инструкции платежей](../payments/README.md).
 
+В GitHub Actions запустите **Release Aftersum** с включённым `payments`, чтобы использовать `https://82.115.222.216` для обоих магазинов. Режим `verify` собирает и проверяет подписи выбранной ветки с существующими секретами GitHub без публикации артефактов. Для выпуска после согласования переведите изменения в `develop_main`, запустите режим `release` с `master` и выберите `bump=current`, если нужная версия уже указана в `app/build.gradle`. GitHub выдаст `Aftersum-AAB` для Play и `Aftersum-RuStore-APK` для RuStore. Загрузка в магазины выполняется отдельно.
+
 ## Оптимизация DEX в release
 
 R8 применяется к релизному варианту. После сборки проверьте готовый AAB командой `android analyze --analysis=optimization '<путь к AAB>'`. Отчёт показывает размер несжатого DEX и показатели обфускации, оптимизации и удаления неиспользуемого кода. Для приложений с DEX больше 10 МБ порог Google Play составляет 25% по каждому показателю. [Документация Android](https://developer.android.com/google/play/vitals/code-optimization). [Требования Play Console](https://support.google.com/googleplay/android-developer/answer/17492799).
