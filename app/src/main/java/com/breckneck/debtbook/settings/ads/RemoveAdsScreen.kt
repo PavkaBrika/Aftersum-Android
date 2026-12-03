@@ -8,6 +8,13 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -98,7 +106,13 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            AnimatedVisibility(
+                visible = state.busy,
+                enter = fadeIn(tween(200)) + expandVertically(tween(200), expandFrom = Alignment.Top),
+                exit = fadeOut(tween(150)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Top),
+            ) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
             if (!viewModel.available) {
                 Text(stringResource(R.string.remove_ads_unavailable), color = colors.muted)
                 return@Column
@@ -155,7 +169,11 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
             }
         }
     }
-    AnimatedContent(targetState = state.recoveryCode, label = "Recovery code") { code ->
+    AnimatedContent(
+        targetState = state.recoveryCode,
+        transitionSpec = { (fadeIn(tween(220)) togetherWith fadeOut(tween(160))).using(null) },
+        label = "Recovery code",
+    ) { code ->
         if (code == null) return@AnimatedContent
         BubbleGroup {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
