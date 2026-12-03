@@ -5,7 +5,6 @@
     <string name="remove_ads_offer">Alle Werbung entfernen</string>
     <string name="remove_ads_purchase_type">Einmaliger Kauf</string>
     <string name="remove_ads_buy">Für %1$s ₽ kaufen</string>
-    <string name="remove_ads_pay">Weiter zur Zahlung</string>
     <string name="remove_ads_continue">Zahlung fortsetzen · %1$s ₽</string>
     <string name="remove_ads_check">Status prüfen</string>
     <string name="remove_ads_pending">Die Zahlung wird noch bestätigt.</string>
@@ -17,6 +16,7 @@
     <string name="remove_ads_copied">Code kopiert</string>
     <string name="remove_ads_restore">Kauf wiederherstellen</string>
     <string name="remove_ads_restore_action">Wiederherstellen</string>
+    <string name="remove_ads_restore_hint">Wiederherstellungscode eingeben</string>
     <string name="remove_ads_restore_not_found">Kein aktiver Kauf für diesen Code gefunden.</string>
     <string name="remove_ads_connection_error">Der Kauf konnte nicht geprüft werden. Stellen Sie eine Verbindung her und versuchen Sie es erneut.</string>
     <string name="remove_ads_price_changed">Der Preis hat sich geändert. Prüfen Sie ihn vor der Zahlung.</string>

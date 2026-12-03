@@ -27,27 +27,27 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -63,10 +64,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
+import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
+import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.openSettingsIntent
@@ -91,8 +95,9 @@ internal fun RemoveAdsScreen(viewModel: RemoveAdsViewModel, insets: PaddingValue
 private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiState) {
     val context = LocalContext.current
     val colors = bubbleColors()
-    var restoreDialog by rememberSaveable { mutableStateOf(false) }
+    var restoreSheet by rememberSaveable { mutableStateOf(false) }
     val status = state.purchase
+    val recoverySheetCode = status?.takeIf { it.showRecoverySheet }?.recoveryCode
     val headline = if (status?.state == PurchaseState.Owned) {
         R.string.remove_ads_owned
     } else {
@@ -106,13 +111,7 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
-            AnimatedVisibility(
-                visible = state.busy,
-                enter = fadeIn(tween(200)) + expandVertically(tween(200), expandFrom = Alignment.Top),
-                exit = fadeOut(tween(150)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Top),
-            ) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
+            PurchaseProgressIndicator(state.busy)
             if (!viewModel.available) {
                 Text(stringResource(R.string.remove_ads_unavailable), color = colors.muted)
                 return@Column
@@ -144,7 +143,7 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 when (status?.state) {
                     PurchaseState.Available, PurchaseState.Refunded -> {
                         val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
-                        BubbleButton(viewModel::showCheckoutCode, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                        BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
                             Text(stringResource(R.string.remove_ads_buy, price))
                         }
                     }
@@ -163,19 +162,19 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 }
             }
             if (status?.state == PurchaseState.Available || status?.state == PurchaseState.Refunded) {
-                BubbleOutlinedButton({ restoreDialog = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                BubbleOutlinedButton({ restoreSheet = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_restore))
                 }
             }
         }
     }
     AnimatedContent(
-        targetState = state.recoveryCode,
+        targetState = status?.recoveryCode.takeIf { recoverySheetCode == null },
         transitionSpec = { (fadeIn(tween(220)) togetherWith fadeOut(tween(160))).using(null) },
         label = "Recovery code",
     ) { code ->
         if (code == null) return@AnimatedContent
-        BubbleGroup {
+        BubbleGroup(Modifier.padding(top = 12.dp)) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(R.string.remove_ads_recovery_title),
@@ -187,32 +186,42 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
             }
         }
     }
-    state.checkoutCode?.let { code ->
-        AlertDialog(
-            onDismissRequest = viewModel::closeCheckoutCode,
-            title = { Text(stringResource(R.string.remove_ads_recovery_title)) },
-            text = { RecoveryCode(code, Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = {
-                BubbleButton(onClick = viewModel::startCheckout, enabled = !state.busy) {
-                    Text(stringResource(R.string.remove_ads_pay))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::closeCheckoutCode) { Text(stringResource(R.string.cancel)) }
+    if (restoreSheet) {
+        RestorePurchaseSheet(
+            busy = state.busy,
+            restored = status?.state == PurchaseState.Owned,
+            error = state.restoreMessage?.let { stringResource(it) },
+            onEdit = viewModel::clearRestoreMessage,
+            onRestore = viewModel::restore,
+            onDismiss = {
+                restoreSheet = false
+                viewModel.clearRestoreMessage()
             },
         )
-    }
-    if (restoreDialog) RestoreDialog {
-        restoreDialog = false
-        it?.let(viewModel::restore)
+    } else if (recoverySheetCode != null) {
+        BubbleBottomSheet(onDismiss = { viewModel.dismissRecoverySheet(recoverySheetCode) }) { enabled, close ->
+            BubbleSheetHeader(stringResource(R.string.remove_ads_recovery_title), close, enabled = enabled)
+            RecoveryCode(recoverySheetCode, copyEnabled = enabled)
+        }
     }
 }
 
 @Composable
-private fun RecoveryCode(code: String, modifier: Modifier = Modifier) {
+private fun PurchaseProgressIndicator(visible: Boolean) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(200)) + expandVertically(tween(200), expandFrom = Alignment.Top),
+        exit = fadeOut(tween(150)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Top),
+    ) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun RecoveryCode(code: String, copyEnabled: Boolean = true) {
     val context = LocalContext.current
     val colors = bubbleColors()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.remove_ads_recovery_hint),
             color = colors.muted,
@@ -240,7 +249,11 @@ private fun RecoveryCode(code: String, modifier: Modifier = Modifier) {
                 )
             }
         }
-        BubbleOutlinedButton(onClick = { copyCode(context, code) }, modifier = Modifier.fillMaxWidth()) {
+        BubbleOutlinedButton(
+            onClick = { copyCode(context, code) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = copyEnabled,
+        ) {
             Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.remove_ads_copy), Modifier.padding(start = 8.dp))
         }
@@ -248,29 +261,47 @@ private fun RecoveryCode(code: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RestoreDialog(close: (String?) -> Unit) {
-    var code by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = { close(null) },
-        title = { Text(stringResource(R.string.remove_ads_restore)) },
-        text = {
-            OutlinedTextField(
-                value = code,
-                onValueChange = { code = it.take(60) },
-                label = { Text(stringResource(R.string.remove_ads_recovery_title)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
-                singleLine = true,
+private fun RestorePurchaseSheet(
+    busy: Boolean,
+    restored: Boolean,
+    error: String?,
+    onEdit: () -> Unit,
+    onRestore: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val code = rememberTextFieldState()
+    val focus = LocalFocusManager.current
+    BubbleBottomSheet(onDismiss = onDismiss, dismissEnabled = !busy, hideRequested = restored) { enabled, close ->
+        BubbleSheetHeader(stringResource(R.string.remove_ads_restore), close, enabled = enabled)
+        BubbleGroup {
+            BubbleTextFieldRow(
+                icon = Icons.Outlined.VpnKey,
+                label = stringResource(R.string.remove_ads_recovery_title),
+                state = code,
+                placeholder = stringResource(R.string.remove_ads_restore_hint),
+                enabled = enabled,
+                errorMessage = error,
+                accepts = { it.length <= 60 },
+                onChange = { onEdit() },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Ascii,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Done,
+                ),
             )
-        },
-        confirmButton = {
-            BubbleButton(onClick = { close(code) }, enabled = code.isNotBlank()) {
-                Text(stringResource(R.string.remove_ads_restore_action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { close(null) }) { Text(stringResource(R.string.cancel)) }
-        },
-    )
+        }
+        PurchaseProgressIndicator(busy)
+        BubbleButton(
+            onClick = {
+                focus.clearFocus()
+                onRestore(code.text.toString())
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled && code.text.isNotBlank(),
+        ) {
+            Text(stringResource(R.string.remove_ads_restore_action))
+        }
+    }
 }
 
 private fun copyCode(context: Context, code: String) {

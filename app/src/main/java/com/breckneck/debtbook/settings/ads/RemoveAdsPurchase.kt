@@ -35,6 +35,8 @@ internal data class RemoveAdsStatus(
     val state: PurchaseState,
     val priceKopecks: Int,
     val checkoutUrl: String? = null,
+    val recoveryCode: String? = null,
+    val showRecoverySheet: Boolean = false,
 )
 
 @Singleton
@@ -48,14 +50,18 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     val available: Boolean get() = endpoint != null
 
     suspend fun cachedStatus(): RemoveAdsStatus = withContext(Dispatchers.IO) {
-        mutex.withLock { RemoveAdsStatus(currentLocal()?.state ?: PurchaseState.Available, PRICE_KOPECKS) }
+        mutex.withLock {
+            RemoveAdsStatus(currentLocal()?.state ?: PurchaseState.Available, PRICE_KOPECKS).withRecovery()
+        }
     }
 
     suspend fun status(): RemoveAdsStatus = withLocalPurchase { code ->
         updateStatus(code, request(code))
     }
 
-    suspend fun startCheckout(expectedPriceKopecks: Int): RemoveAdsStatus = withLocalPurchase { code ->
+    suspend fun startCheckout(expectedPriceKopecks: Int): RemoveAdsStatus = withLocalPurchase { savedCode ->
+        // A repurchase needs its own code so the refunded order stays revoked.
+        val code = if (currentLocal()?.state == PurchaseState.Refunded) newCode() else savedCode
         if (!owned.value) saveOwnership(code, PurchaseState.Pending)
         updateStatus(code, request(code, expectedPriceKopecks))
     }
@@ -70,17 +76,18 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                 val purchase = request(code)
                 if (purchase.state != PurchaseState.Owned) return@withLock null
                 saveOwnership(code, purchase.state)
-                purchase
+                purchase.withRecovery()
             }
         }
     }
 
-    suspend fun recoveryCode(): String = withLocalPurchase(::formatCode)
-
-    suspend fun prepareCheckout(): String = withLocalPurchase { code ->
-        // A refunded recovery code remains revoked on every device. A new purchase gets a new code.
-        val next = if (currentLocal()?.state == PurchaseState.Refunded) newCode() else code
-        formatCode(next)
+    suspend fun acknowledgeRecoveryCode(code: String) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val saved = currentLocal() ?: return@withLock
+            if (saved.showRecoverySheet && formatCode(saved.code) == code) {
+                saveOwnership(saved.code, saved.state)
+            }
+        }
     }
 
     private fun formatCode(code: String) = code.chunked(8).joinToString("-")
@@ -105,11 +112,20 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     }
 
     private fun updateStatus(code: String, status: RemoveAdsStatus): RemoveAdsStatus {
-        if (currentLocal()?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
-            return status.copy(state = PurchaseState.Owned, checkoutUrl = null)
+        val previous = currentLocal()
+        if (previous?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
+            return status.copy(state = PurchaseState.Owned, checkoutUrl = null).withRecovery()
         }
-        saveOwnership(code, status.state)
-        return status
+        val newlyConfirmed = previous?.state == PurchaseState.Pending && status.state == PurchaseState.Owned
+        saveOwnership(code, status.state, showRecoverySheet = newlyConfirmed)
+        return status.withRecovery()
+    }
+
+    private fun RemoveAdsStatus.withRecovery(): RemoveAdsStatus {
+        val saved = currentLocal() ?: return this
+        return if (state == PurchaseState.Owned) {
+            copy(recoveryCode = formatCode(saved.code), showRecoverySheet = saved.showRecoverySheet)
+        } else this
     }
 
     private suspend fun <T> withLocalPurchase(block: (String) -> T): T =
@@ -124,12 +140,16 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     private fun newCode(): String =
         UUID.randomUUID().toString().replace("-", "").also { saveOwnership(it, PurchaseState.Available) }
 
-    private fun saveOwnership(code: String, state: PurchaseState) {
-        val next = LocalPurchase(endpoint ?: throw IOException("Purchase unavailable"), code, state)
+    private fun saveOwnership(code: String, state: PurchaseState, showRecoverySheet: Boolean = false) {
+        val next = LocalPurchase(endpoint ?: throw IOException("Purchase unavailable"), code, state, showRecoverySheet)
         if (local == next) return
         val output = file.startWrite()
         try {
-            val data = JSONObject().put("origin", next.origin).put("code", next.code).put("state", next.state.apiName)
+            val data = JSONObject()
+                .put("origin", next.origin)
+                .put("code", next.code)
+                .put("state", next.state.apiName)
+                .put("showRecoverySheet", next.showRecoverySheet)
             output.write(data.toString().toByteArray(Charsets.UTF_8))
             file.finishWrite(output)
         } catch (error: IOException) {
@@ -143,7 +163,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     private fun readLocal(): LocalPurchase? = try {
         val data = JSONObject(String(file.readFully(), Charsets.UTF_8))
         val state = PurchaseState.entries.single { it.apiName == data.getString("state") }
-        LocalPurchase(data.getString("origin"), data.getString("code"), state)
+        LocalPurchase(data.getString("origin"), data.getString("code"), state, data.optBoolean("showRecoverySheet"))
             .takeIf { recoveryCodePattern.matches(it.code) }
     } catch (_: IOException) {
         null
@@ -207,5 +227,10 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         return url
     }
 
-    private data class LocalPurchase(val origin: String, val code: String, val state: PurchaseState)
+    private data class LocalPurchase(
+        val origin: String,
+        val code: String,
+        val state: PurchaseState,
+        val showRecoverySheet: Boolean,
+    )
 }

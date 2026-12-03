@@ -5,7 +5,6 @@
     <string name="remove_ads_offer">Supprimer toutes les publicités</string>
     <string name="remove_ads_purchase_type">Achat unique</string>
     <string name="remove_ads_buy">Acheter pour %1$s ₽</string>
-    <string name="remove_ads_pay">Passer au paiement</string>
     <string name="remove_ads_continue">Reprendre le paiement · %1$s ₽</string>
     <string name="remove_ads_check">Vérifier le statut</string>
     <string name="remove_ads_pending">Confirmation du paiement en attente.</string>
@@ -17,6 +16,7 @@
     <string name="remove_ads_copied">Code copié</string>
     <string name="remove_ads_restore">Restaurer un achat</string>
     <string name="remove_ads_restore_action">Restaurer</string>
+    <string name="remove_ads_restore_hint">Saisissez votre code de restauration</string>
     <string name="remove_ads_restore_not_found">Aucun achat actif pour ce code.</string>
     <string name="remove_ads_connection_error">Impossible de vérifier l’achat. Vérifiez la connexion et réessayez.</string>
     <string name="remove_ads_price_changed">Le prix a changé. Vérifiez-le avant de payer.</string>
