@@ -1,0 +1,183 @@
+name: Release Aftersum
+run-name: Release Aftersum · ${{ inputs.bump }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment
+        type: choice
+        required: true
+        default: patch
+        options: [patch, minor, major]
+
+permissions: {}
+concurrency:
+  group: aftersum-manual-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
+      head: ${{ steps.version.outputs.head }}
+      merged: ${{ steps.pr.outputs.merged }}
+    steps:
+      - name: Check release configuration
+        env:
+          CONFIGURED: ${{ secrets.SIMPLEDEBT_KEYSTORE_BASE64 != '' && secrets.SIMPLEDEBT_KEYSTORE_PASSWORD != '' && secrets.SIMPLEDEBT_KEY_ALIAS != '' && secrets.SIMPLEDEBT_KEY_PASSWORD != '' && secrets.SIMPLEDEBT_APPMETRICA_API_KEY != '' }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/master ]] || { echo "Run the workflow from master"; exit 1; }
+          [[ "$CONFIGURED" == true ]] || { echo "Configure all five Android release secrets"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Prepare version on develop_main
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          tag="release-candidates/run-$GITHUB_RUN_ID"
+          if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+            git worktree add --detach "$RUNNER_TEMP/candidate" origin/develop_main
+            cd "$RUNNER_TEMP/candidate"
+            version=$(python3 "$GITHUB_WORKSPACE/.github/scripts/release_version.py" app/build.gradle "$BUMP")
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/build.gradle
+            git commit -m "Release Aftersum $version"
+            git tag "$tag"
+            git push --atomic origin HEAD:refs/heads/develop_main "refs/tags/$tag"
+          fi
+          echo "head=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
+      - name: Open or resume release PR and link issues
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ steps.version.outputs.head }}
+        run: |
+          merged=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=master&head=$GITHUB_REPOSITORY_OWNER:develop_main&per_page=100" --jq ".[] | select(.merged_at != null and .head.sha == \"$HEAD_SHA\") | .merge_commit_sha")
+          if [[ -n "$merged" ]]; then
+            echo "merged=$merged" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop_main" --jq .object.sha)" == "$HEAD_SHA" ]] || { echo "develop_main moved beyond this release candidate"; exit 1; }
+          number=$(gh pr list --base master --head develop_main --json number,isCrossRepository --jq '.[] | select(.isCrossRepository == false) | .number')
+          if [[ -z "$number" ]]; then
+            title=$(git show -s --format=%s "$HEAD_SHA")
+            url=$(gh pr create --base master --head develop_main --title "$title" --body '')
+            number=${url##*/}
+          fi
+          python3 .github/scripts/release_issues.py
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+  checks:
+    needs: prepare
+    if: needs.prepare.outputs.merged == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      base: ${{ steps.parents.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ needs.prepare.outputs.pr }}/merge
+          fetch-depth: 2
+          persist-credentials: false
+      - id: parents
+        name: Verify the release candidate
+        env:
+          HEAD_SHA: ${{ needs.prepare.outputs.head }}
+        run: |
+          [[ "$(git rev-parse HEAD^2)" == "$HEAD_SHA" ]]
+          echo "base=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Build, test and lint the merge result
+        run: bash ./gradlew :app:assembleDebug :domain:test :data:test :app:testDebugUnitTest :app:lintDebug --continue --no-daemon
+  merge:
+    needs: [prepare, checks]
+    if: always() && needs.prepare.result == 'success' && (needs.checks.result == 'success' || needs.prepare.outputs.merged != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
+    steps:
+      - id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGED: ${{ needs.prepare.outputs.merged }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head }}
+          BASE_SHA: ${{ needs.checks.outputs.base }}
+          PR: ${{ needs.prepare.outputs.pr }}
+        run: |
+          if [[ -z "$MERGED" ]]; then
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)" == "$BASE_SHA" ]] || { echo "master changed; rerun checks before merging"; exit 1; }
+            MERGED=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f sha="$HEAD_SHA" -f merge_method=merge --jq 'select(.merged) | .sha')
+          fi
+          [[ -n "$MERGED" ]]
+          echo "sha=$MERGED" >> "$GITHUB_OUTPUT"
+  bundle:
+    needs: merge
+    if: always() && needs.merge.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.merge.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and verify signed bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIMPLEDEBT_KEYSTORE_BASE64 }}
+          SIMPLEDEBT_KEYSTORE_PASSWORD: ${{ secrets.SIMPLEDEBT_KEYSTORE_PASSWORD }}
+          SIMPLEDEBT_KEY_ALIAS: ${{ secrets.SIMPLEDEBT_KEY_ALIAS }}
+          SIMPLEDEBT_KEY_PASSWORD: ${{ secrets.SIMPLEDEBT_KEY_PASSWORD }}
+          SIMPLEDEBT_APPMETRICA_API_KEY: ${{ secrets.SIMPLEDEBT_APPMETRICA_API_KEY }}
+        run: |
+          umask 077
+          export SIMPLEDEBT_KEYSTORE_FILE="$RUNNER_TEMP/upload.keystore"
+          trap 'rm -f "$SIMPLEDEBT_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIMPLEDEBT_KEYSTORE_FILE"
+          unset KEYSTORE_BASE64
+          bash ./gradlew :app:bundleRelease --no-daemon
+          shopt -s nullglob
+          bundles=(app/build/outputs/bundle/release/*.aab)
+          [[ ${#bundles[@]} == 1 ]]
+          aab=${bundles[0]}
+          jarsigner -J-Duser.language=en -verify "$aab" > "$RUNNER_TEMP/verify.txt"
+          grep -Fq 'jar verified.' "$RUNNER_TEMP/verify.txt"
+          keytool -exportcert -keystore "$SIMPLEDEBT_KEYSTORE_FILE" -storepass:env SIMPLEDEBT_KEYSTORE_PASSWORD -alias "$SIMPLEDEBT_KEY_ALIAS" > "$RUNNER_TEMP/expected.der"
+          keytool -printcert -rfc -jarfile "$aab" | openssl x509 -outform DER > "$RUNNER_TEMP/actual.der"
+          cmp "$RUNNER_TEMP/expected.der" "$RUNNER_TEMP/actual.der"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aftersum-AAB
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aftersum-R8-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
