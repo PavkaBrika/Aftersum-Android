@@ -86,16 +86,26 @@ class PaymentsTest(unittest.TestCase):
 
     def test_browser_return_and_invalid_notifications_cannot_grant_ownership(self):
         invoice = self.start_order()
+        icon_url = "/static/aftersum-icon.png"
+        with self.client.get(icon_url) as icon:
+            self.assertEqual(icon.status_code, 200)
+            self.assertEqual(icon.mimetype, "image/png")
         pages = {
-            "/payment-return": "Вернитесь в Aftersum",
-            "/payment-return/success": "Проверьте статус покупки",
-            "/payment-return/fail": "Оплата не завершена",
+            "/payment-return": ("Вернитесь в Aftersum", None),
+            "/payment-return/success": ("Проверьте статус покупки", "✓"),
+            "/payment-return/fail": ("Оплата не завершена", "!"),
         }
-        for path, heading in pages.items():
+        for path, (heading, symbol) in pages.items():
             for method in ("GET", "POST"):
                 response = self.client.open(path, method=method, query_string={"InvId": invoice})
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(f"<h1>{heading}</h1>", response.text)
+                self.assertIn(f'src="{icon_url}"', response.text)
+                self.assertIn("<span>Aftersum</span>", response.text)
+                if symbol is None:
+                    self.assertNotIn('class="status"', response.text)
+                else:
+                    self.assertIn(f'class="status" aria-hidden="true">{symbol}</span>', response.text)
                 self.assertIn('href="intent://payment-return#Intent;scheme=aftersum;'
                               'package=com.breckneck.debtbook;end"', response.text)
         self.assertEqual(self.notify(invoice, password=PASSWORD1).status_code, 403)

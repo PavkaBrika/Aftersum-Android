@@ -14,10 +14,15 @@
             --border: #d8e1d2;
             --action: #204d39;
             --on-action: #fff;
-            --symbol: #dcebd2;
-            --on-symbol: #204d39;
-            --fail: #f9e6dc;
-            --on-fail: #892f24;
+            --heading: var(--ink);
+            --status-background: #dbedcd;
+            --status-color: #244c30;
+            --danger: #984834;
+            --danger-container: #f9e5d9;
+            --danger-paper: #fff8f4;
+            --danger-muted: #75544a;
+            --danger-border: #e6c5b6;
+            --on-danger: #fffaf6;
         }
         @media (prefers-color-scheme: dark) {
             :root {
@@ -28,11 +33,26 @@
                 --border: #405747;
                 --action: #c5e8ac;
                 --on-action: #193523;
-                --symbol: #314c39;
-                --on-symbol: #d7efc5;
-                --fail: #51312c;
-                --on-fail: #ffccbe;
+                --status-background: #314e39;
+                --status-color: #d3edc7;
+                --danger: #f4b29b;
+                --danger-container: #4b352f;
+                --danger-paper: #342823;
+                --danger-muted: #e0c4b7;
+                --danger-border: #6d4c42;
+                --on-danger: #3a231d;
             }
+        }
+        .payment-fail {
+            --background: var(--danger-container);
+            --paper: var(--danger-paper);
+            --muted: var(--danger-muted);
+            --border: var(--danger-border);
+            --action: var(--danger);
+            --on-action: var(--on-danger);
+            --heading: var(--danger);
+            --status-background: var(--danger-container);
+            --status-color: var(--danger);
         }
         * { box-sizing: border-box; }
         body {
@@ -53,22 +73,37 @@
             background: var(--paper);
             box-shadow: 0 18px 50px #12291c12;
         }
-        .brand { margin: 0; font-weight: 750; letter-spacing: -.025em; }
-        .symbol {
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0 0 28px;
+            font-size: clamp(1.8rem, 7vw, 2.5rem);
+            line-height: 1;
+            font-weight: 750;
+            letter-spacing: -.045em;
+        }
+        .brand img {
+            flex: none;
+            width: clamp(42px, 13vw, 56px);
+            height: auto;
+        }
+        .status {
             display: grid;
             place-items: center;
-            width: 56px;
-            height: 56px;
-            margin: 24px 0 16px;
+            flex: none;
+            width: 38px;
+            height: 38px;
+            margin-inline-start: auto;
             border-radius: 50%;
-            background: var(--symbol);
-            color: var(--on-symbol);
-            font-size: 1.7rem;
-            font-weight: 650;
+            background: var(--status-background);
+            color: var(--status-color);
+            font-size: 1.25rem;
+            font-weight: 750;
         }
-        .symbol.fail { background: var(--fail); color: var(--on-fail); }
         h1 {
             margin: 0;
+            color: var(--heading);
             font-size: clamp(1.6rem, 6vw, 2rem);
             line-height: 1.15;
             letter-spacing: -.035em;
@@ -95,19 +130,22 @@
         }
     </style>
 </head>
-<body>
+<body class="payment-{{ outcome }}">
     <main>
-        <p class="brand">Aftersum</p>
+        <div class="brand">
+            <img src="{{ url_for('static', filename='aftersum-icon.png') }}" width="56" height="56" alt="">
+            <span>Aftersum</span>
+            {% if outcome == "success" or outcome == "fail" %}
+            <span class="status" aria-hidden="true">{{ "✓" if outcome == "success" else "!" }}</span>
+            {% endif %}
+        </div>
         {% if outcome == "fail" %}
-        <div class="symbol fail" aria-hidden="true">!</div>
         <h1>Оплата не завершена</h1>
         <p class="description">В приложении можно проверить статус или продолжить оплату того же заказа.</p>
         {% elif outcome == "success" %}
-        <div class="symbol" aria-hidden="true">↗</div>
         <h1>Проверьте статус покупки</h1>
         <p class="description">Откройте Aftersum. Реклама отключится, когда придёт подтверждение оплаты.</p>
         {% else %}
-        <div class="symbol" aria-hidden="true">↗</div>
         <h1>Вернитесь в Aftersum</h1>
         <p class="description">Проверьте статус покупки в приложении.</p>
         {% endif %}
