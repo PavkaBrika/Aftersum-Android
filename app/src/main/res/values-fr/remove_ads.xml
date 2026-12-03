@@ -3,7 +3,7 @@
     <string name="remove_ads">Supprimer les publicités</string>
     <string name="remove_ads_unavailable">L’achat est actuellement indisponible</string>
     <string name="remove_ads_offer">Supprimer toutes les publicités</string>
-    <string name="remove_ads_purchase_type">Achat unique</string>
+    <string name="remove_ads_purchase_type">Achat unique. Les publicités sont supprimées définitivement. Aucun autre paiement.</string>
     <string name="remove_ads_buy">Acheter pour %1$s ₽</string>
     <string name="remove_ads_continue">Reprendre le paiement · %1$s ₽</string>
     <string name="remove_ads_check">Vérifier le statut</string>

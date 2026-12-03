@@ -108,6 +108,10 @@ class PaymentsTest(unittest.TestCase):
                 self.assertIn(f'src="{icon_url}"', response.text)
                 self.assertIn(f'url("{font_url}")', response.text)
                 self.assertIn("<span>Aftersum</span>", response.text)
+                self.assertEqual(
+                    '<span class="success-mark" aria-hidden="true">✓</span>' in response.text,
+                    path == "/payment-return/success",
+                )
                 self.assertIn('href="intent://payment-return#Intent;scheme=aftersum;'
                               'package=com.breckneck.debtbook;end"', response.text)
         self.assertEqual(self.notify(invoice, password=PASSWORD1).status_code, 403)

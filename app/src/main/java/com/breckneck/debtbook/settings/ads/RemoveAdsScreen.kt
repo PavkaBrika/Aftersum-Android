@@ -139,35 +139,15 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (state.canPay) {
-                val checkoutLabel = when (status?.state) {
-                    PurchaseState.Available, PurchaseState.Refunded -> R.string.remove_ads_buy
-                    PurchaseState.Pending -> R.string.remove_ads_continue
-                    else -> null
-                }
-                if (status != null && checkoutLabel != null) {
-                    val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                            Text(stringResource(checkoutLabel, price))
-                        }
-                        val consent = AnnotatedString.fromHtml(
-                            htmlString = stringResource(R.string.remove_ads_offer_consent, OFFER_URL),
-                            linkStyles = TextLinkStyles(
-                                style = SpanStyle(color = colors.action, textDecoration = TextDecoration.Underline),
-                            ),
-                            linkInteractionListener = LinkInteractionListener {
-                                context.openSettingsIntent(Intent(Intent.ACTION_VIEW, OFFER_URL.toUri()))
-                            },
-                        )
-                        Text(
-                            text = if (state.busy) AnnotatedString(consent.text) else consent,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                            color = colors.muted,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+            val checkoutLabel = when (status?.takeIf { state.canPay }?.state) {
+                PurchaseState.Available, PurchaseState.Refunded -> R.string.remove_ads_buy
+                PurchaseState.Pending -> R.string.remove_ads_continue
+                else -> null
+            }
+            if (status != null && checkoutLabel != null) {
+                val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
+                BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                    Text(stringResource(checkoutLabel, price))
                 }
             }
             if (!state.canPay || status?.state == PurchaseState.Pending || status?.state == PurchaseState.Owned || state.message != null) {
@@ -179,6 +159,24 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 BubbleOutlinedButton({ restoreSheet = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_restore))
                 }
+            }
+            if (checkoutLabel != null) {
+                val consent = AnnotatedString.fromHtml(
+                    htmlString = stringResource(R.string.remove_ads_offer_consent, OFFER_URL),
+                    linkStyles = TextLinkStyles(
+                        style = SpanStyle(color = colors.action, textDecoration = TextDecoration.Underline),
+                    ),
+                    linkInteractionListener = LinkInteractionListener {
+                        context.openSettingsIntent(Intent(Intent.ACTION_VIEW, OFFER_URL.toUri()))
+                    },
+                )
+                Text(
+                    text = if (state.busy) AnnotatedString(consent.text) else consent,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -215,7 +213,7 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
     } else if (recoverySheetCode != null) {
         BubbleBottomSheet(onDismiss = { viewModel.dismissRecoverySheet(recoverySheetCode) }) { enabled, close ->
             BubbleSheetHeader(stringResource(R.string.remove_ads_recovery_title), close, enabled = enabled)
-            RecoveryCode(recoverySheetCode, copyEnabled = enabled)
+            RecoveryCode(recoverySheetCode, copyEnabled = enabled, onCopied = close)
         }
     }
 }
@@ -232,7 +230,7 @@ private fun PurchaseProgressIndicator(visible: Boolean) {
 }
 
 @Composable
-private fun RecoveryCode(code: String, copyEnabled: Boolean = true) {
+private fun RecoveryCode(code: String, copyEnabled: Boolean = true, onCopied: () -> Unit = {}) {
     val context = LocalContext.current
     val colors = bubbleColors()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -264,7 +262,10 @@ private fun RecoveryCode(code: String, copyEnabled: Boolean = true) {
             }
         }
         BubbleOutlinedButton(
-            onClick = { copyCode(context, code) },
+            onClick = {
+                copyCode(context, code)
+                onCopied()
+            },
             modifier = Modifier.fillMaxWidth(),
             enabled = copyEnabled,
         ) {

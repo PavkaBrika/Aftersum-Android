@@ -21,6 +21,8 @@
             --border: #d9dfd3;
             --action: #204d39;
             --on-action: #f6f9df;
+            --success-background: #dbedcd;
+            --success-ink: #244c30;
             --danger: #984834;
         }
         @media (prefers-color-scheme: dark) {
@@ -32,6 +34,8 @@
                 --border: #3b4a3e;
                 --action: #c5e8ac;
                 --on-action: #18321d;
+                --success-background: #314e39;
+                --success-ink: #d3edc7;
                 --danger: #f4b29b;
             }
         }
@@ -64,6 +68,17 @@
         .brand img {
             flex: none;
             margin-right: 12px;
+        }
+        .success-mark {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 36px;
+            height: 36px;
+            margin-left: auto;
+            border-radius: 50%;
+            background: var(--success-background);
+            color: var(--success-ink);
         }
         h1 {
             margin: 0;
@@ -98,6 +113,9 @@
         <div class="brand">
             <img src="{{ url_for('static', filename='aftersum-icon.png') }}" width="40" height="40" alt="">
             <span>Aftersum</span>
+            {% if outcome == "success" %}
+            <span class="success-mark" aria-hidden="true">✓</span>
+            {% endif %}
         </div>
         {% if outcome == "fail" %}
         <h1>Оплата не завершена</h1>

@@ -3,7 +3,7 @@
     <string name="remove_ads">Remove ads</string>
     <string name="remove_ads_unavailable">Purchase is currently unavailable</string>
     <string name="remove_ads_offer">Remove all ads</string>
-    <string name="remove_ads_purchase_type">One-time purchase</string>
+    <string name="remove_ads_purchase_type">One-time purchase. Ads are removed permanently. No recurring payments.</string>
     <string name="remove_ads_buy">Buy for %1$s ₽</string>
     <string name="remove_ads_continue">Continue payment · %1$s ₽</string>
     <string name="remove_ads_check">Check status</string>

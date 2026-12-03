@@ -3,7 +3,7 @@
     <string name="remove_ads">Werbung entfernen</string>
     <string name="remove_ads_unavailable">Der Kauf ist derzeit nicht verfügbar</string>
     <string name="remove_ads_offer">Alle Werbung entfernen</string>
-    <string name="remove_ads_purchase_type">Einmaliger Kauf</string>
+    <string name="remove_ads_purchase_type">Einmaliger Kauf. Die Werbung wird dauerhaft entfernt. Keine weiteren Zahlungen.</string>
     <string name="remove_ads_buy">Für %1$s ₽ kaufen</string>
     <string name="remove_ads_continue">Zahlung fortsetzen · %1$s ₽</string>
     <string name="remove_ads_check">Status prüfen</string>
