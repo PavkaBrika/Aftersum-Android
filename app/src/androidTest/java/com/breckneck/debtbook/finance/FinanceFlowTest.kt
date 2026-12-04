@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -522,6 +524,35 @@ class FinanceFlowTest {
         back()
         awaitText("12,34")
         awaitText(note)
+    }
+
+    @Test fun missingCategoryIsVisibleWhenSavingWithKeyboardOpen() {
+        currency("RUB", R.string.usd)
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        amount.performClick().performTextReplacement("1,23")
+        fun keyboardVisible() = activity {
+            ViewCompat.getRootWindowInsets(it.window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        compose.waitUntil(8000) { keyboardVisible() }
+        val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
+        save.performTouchInput { click() }
+
+        compose.waitUntil(5000) { !keyboardVisible() }
+        val error = node(hasText(str(R.string.you_must_select_category))).assertIsDisplayed()
+        assertTrue(error.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
+        awaitText("1,23")
+        assertEquals(originalEntries, dao.getAllFinances().map { it.id })
+
+        node(hasText(str(R.string.salary)) and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.you_must_select_category)).assertDoesNotExist()
+        save.performTouchInput { click() }
+        compose.awaitRoute("Finances")
+        val entry = dao.getAllFinances().single { it.id !in originalEntries }
+        assertEquals(0, "1.23".toBigDecimal().compareTo(entry.sum))
+        assertEquals("USD", entry.currency)
     }
 
     @Test fun monthBoundaryUsesTheSelectedDayInTheForm() {

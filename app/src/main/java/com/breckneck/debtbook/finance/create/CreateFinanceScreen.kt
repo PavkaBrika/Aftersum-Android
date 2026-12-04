@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.create
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -15,8 +16,12 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
@@ -45,6 +50,7 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
     var calendar by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val amount = rememberTextFieldState(vm.amount)
     val comment = rememberTextFieldState(vm.comment)
     val expense = direction == FinanceCategoryState.EXPENSE
@@ -66,8 +72,22 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
                     Text(stringResource(R.string.save_failed_retry), Modifier.padding(12.dp), color = colors.danger)
                 }
             }
+            AnimatedVisibility(visible = attempted && !vm.editing && selected == null) {
+                BubbleGroup(Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        stringResource(R.string.you_must_select_category),
+                        Modifier.padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        color = colors.danger,
+                    )
+                }
+            }
             BubbleButton(
-                { attempted = true; focus.clearFocus(); vm.save() },
+                {
+                    attempted = true
+                    focus.clearFocus()
+                    keyboard?.hide()
+                    vm.save()
+                },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 enabled = enabled,
                 colors = financeActionColors(direction),
@@ -123,7 +143,6 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
                         { Text(stringResource(R.string.create_new_category)) }, enabled = enabled, shape = CircleShape,
                         leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(16.dp)) })
                 }
-                if (attempted && selected == null) Text(stringResource(R.string.you_must_select_category), color = colors.danger)
                 if (selected != null) TextButton({ confirmDelete = true }, enabled = enabled) {
                     Text(stringResource(R.string.delete_category), color = colors.danger)
                 }
