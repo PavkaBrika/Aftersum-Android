@@ -11,9 +11,13 @@ on:
         default: patch
         options: [patch, minor, major]
       store_drafts:
-        description: Подготовить черновики Google Play и RuStore
+        description: Подготовить черновик Google Play и отправить RuStore на модерацию
         type: boolean
         default: true
+      release_notes:
+        description: Что нового в RuStore (до 5000 символов)
+        type: string
+        required: false
 
 permissions: {}
 concurrency:
@@ -42,10 +46,16 @@ jobs:
     steps:
       - name: Check release configuration
         env:
+          STORE_DRAFTS: ${{ inputs.store_drafts }}
+          RUSTORE_RELEASE_NOTES: ${{ inputs.release_notes }}
           STORES_READY: ${{ !inputs.store_drafts || (secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && secrets.RUSTORE_KEY_ID != '' && secrets.RUSTORE_PRIVATE_KEY != '') }}
           CONFIGURED: ${{ secrets.SIMPLEDEBT_KEYSTORE_BASE64 != '' && secrets.SIMPLEDEBT_KEYSTORE_PASSWORD != '' && secrets.SIMPLEDEBT_KEY_ALIAS != '' && secrets.SIMPLEDEBT_KEY_PASSWORD != '' && secrets.SIMPLEDEBT_APPMETRICA_API_KEY != '' }}
         run: |
           [[ "$GITHUB_REF" == "refs/heads/$RELEASE_BRANCH" ]] || { echo "Run the workflow from $RELEASE_BRANCH"; exit 1; }
+          if [[ "$STORE_DRAFTS" == true ]] && (( ${#RUSTORE_RELEASE_NOTES} > 5000 )); then
+            echo "RuStore release notes must be at most 5000 characters"
+            exit 1
+          fi
           [[ "$STORES_READY" == true ]] || { echo "Configure the three store API secrets before starting the release"; exit 1; }
           [[ "$CONFIGURED" == true ]] || { echo "Configure all five Android release secrets"; exit 1; }
       - uses: actions/checkout@v4
@@ -251,11 +261,32 @@ jobs:
         env:
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
           RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
+          RUSTORE_RELEASE_NOTES: ${{ inputs.release_notes }}
         run: python .github/scripts/store_drafts.py create-draft
 
-  rustore_upload:
+  rustore_upload_aab:
     needs: rustore_draft
-    if: always() && needs.rustore_draft.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/store-tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aftersum-AAB
+          path: release-files
+      - name: Upload the main AAB
+        env:
+          RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
+          RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
+          DRAFT: ${{ needs.rustore_draft.outputs.draft }}
+        run: python .github/scripts/store_drafts.py upload-aab --draft "$DRAFT"
+
+  rustore_upload_apk:
+    needs: [rustore_draft, rustore_upload_aab]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -272,11 +303,26 @@ jobs:
         with:
           name: Aftersum-Play-APK
           path: release-files
-      - name: Upload the main AAB and the compatible APK
+      - name: Upload the compatible APK as an additional package
         env:
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
           RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
           DRAFT: ${{ needs.rustore_draft.outputs.draft }}
-        run: |
-          python .github/scripts/store_drafts.py upload --draft "$DRAFT"
-          echo "Google Play: internal draft. RuStore draft ID: $DRAFT. AAB and additional Play APK uploaded." >> "$GITHUB_STEP_SUMMARY"
+        run: python .github/scripts/store_drafts.py upload-apk --draft "$DRAFT"
+
+  rustore_moderation:
+    needs: [rustore_draft, rustore_upload_apk]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/store-tools
+      - name: Submit the release for moderation with manual publication
+        env:
+          RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
+          RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
+          DRAFT: ${{ needs.rustore_draft.outputs.draft }}
+        run: python .github/scripts/store_drafts.py moderate --draft "$DRAFT"
