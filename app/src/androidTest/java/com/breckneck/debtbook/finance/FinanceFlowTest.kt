@@ -527,6 +527,11 @@ class FinanceFlowTest {
     }
 
     @Test fun savingWithKeyboardOpenRevealsMissingCategoryAndChoices() {
+        repeat(24) { index ->
+            dao.insertFinanceCategory(FinanceCategoryData(
+                0, "Income category ${index + 1}", FinanceCategoryStateData.INCOME, "#DBEDCD", 0x1F4DA,
+            ))
+        }
         currency("RUB", R.string.usd)
         direction(R.string.revenues)
         act(R.string.finance_add_income)
@@ -548,6 +553,14 @@ class FinanceFlowTest {
         assertTrue(error.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
         assertTrue(salary.fetchSemanticsNode().boundsInWindow.bottom <= error.fetchSemanticsNode().boundsInWindow.top)
         assertEquals(originalEntries, dao.getAllFinances().map { it.id })
+
+        val form = node(hasScrollAction() and hasAnyDescendant(hasText(str(R.string.finance_entry_date))))
+        val viewport = form.fetchSemanticsNode().boundsInWindow
+        form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, viewport.height * 3) }
+        salary.assertIsNotDisplayed()
+        save.performTouchInput { click() }
+        salary.assertIsDisplayed()
+        assertTrue(salary.fetchSemanticsNode().boundsInWindow.bottom <= error.fetchSemanticsNode().boundsInWindow.top)
 
         salary.performTouchInput { click() }
         compose.onNodeWithText(str(R.string.you_must_select_category)).assertDoesNotExist()
