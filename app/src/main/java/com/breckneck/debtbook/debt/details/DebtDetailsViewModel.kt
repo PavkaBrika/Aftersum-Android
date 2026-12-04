@@ -286,6 +286,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val repaymentDebtId = savedStateHandle.getLiveData<Int?>("repaymentDebtId", null)
     val repaymentAmount = savedStateHandle.getLiveData("repaymentAmount", "")
     val repaymentError = MutableLiveData<RepaymentError?>(null)
+    private val _repaymentSaved = MutableLiveData(false)
+    val repaymentSaved: LiveData<Boolean> = _repaymentSaved
     private val feedback = MutableSharedFlow<RepaymentFeedback>(extraBufferCapacity = 1)
     val repaymentFeedback = feedback.asSharedFlow()
     val repaymentRemaining = MutableLiveData<BigDecimal>()
@@ -336,12 +338,13 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     fun closeRepayment() {
         if (_isDeleting.value == true) return
         repaymentDebtId.value = null
+        _repaymentSaved.value = false
         savedStateHandle.remove<String>("repaymentRequestId")
         savedStateHandle.remove<String>("repaymentDay")
     }
 
     fun saveRepayment() {
-        if (_isDeleting.value == true || _screenState.value == DebtDetailsState.LOADING) return
+        if (_isDeleting.value == true || _repaymentSaved.value == true || _screenState.value == DebtDetailsState.LOADING) return
         val debt = repaymentDebtId.value?.let(::originalDebt) ?: return
         val rest = remaining(debt)
         repaymentRemaining.value = rest
@@ -360,7 +363,6 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         _isDeleting.value = true
         repaymentError.value = null
         viewModelScope.launch {
-            var saved = false
             try {
                 val repayment = withContext(Dispatchers.IO) {
                     val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
@@ -368,7 +370,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     result
                 }
                 if (repayment == RecordRepaymentUseCase.Result.SETTLED) feedback.tryEmit(RepaymentFeedback.SETTLED)
-                saved = true
+                _repaymentSaved.value = true
                 _debtDeleted.value = Unit
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -381,7 +383,6 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
             } finally {
                 _isDeleting.value = false
             }
-            if (saved) closeRepayment()
             retry()
         }
     }
@@ -464,7 +465,9 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 _humanName.value = person.name
                 _humanPhoto.value = person.photo
                 val request = savedStateHandle.get<String>("repaymentRequestId")
-                if (request != null && debts.any { it.operationId == request }) closeRepayment()
+                if (_repaymentSaved.value != true && request != null && debts.any { it.operationId == request }) {
+                    closeRepayment()
+                }
                 repaymentDebtId.value?.let { selected ->
                     val original = originalDebt(selected)
                     if (original == null) closeRepayment() else repaymentRemaining.value = remaining(original)

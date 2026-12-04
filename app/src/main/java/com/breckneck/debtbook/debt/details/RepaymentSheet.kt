@@ -54,7 +54,9 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
     val remaining by vm.repaymentRemaining.observeAsState(BigDecimal.ZERO)
     val error by vm.repaymentError.observeAsState()
     val busy by vm.isDeleting.observeAsState(false)
-    val ready = screen in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) && !busy
+    val saved by vm.repaymentSaved.observeAsState(false)
+    val interactive = !busy && !saved
+    val ready = interactive && screen in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY)
     val currency = vm.humanCurrency.orEmpty()
     val rest = MoneyDisplay.formatExact(remaining, currency)
     val spacing = MaterialTheme.spacing
@@ -69,17 +71,18 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
 
     DebtBookBottomSheet(
         onDismiss = { if (!busy) vm.closeRepayment() },
-        gesturesEnabled = !busy, containerColor = colors.background, contentColor = colors.ink,
+        hideRequested = saved,
+        gesturesEnabled = interactive, containerColor = colors.background, contentColor = colors.ink,
         properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = !busy,
-            shouldDismissOnClickOutside = !busy
+            shouldDismissOnBackPress = interactive,
+            shouldDismissOnClickOutside = interactive
         )
     ) {
         Column(
             Modifier.fillMaxWidth().padding(spacing.space24).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(spacing.space12)
         ) {
-            BubbleSheetHeader(stringResource(R.string.debt_repay), vm::closeRepayment, enabled = !busy)
+            BubbleSheetHeader(stringResource(R.string.debt_repay), vm::closeRepayment, enabled = interactive)
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.space8)
@@ -88,7 +91,7 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
                 BubbleGroup { BubbleValueRow(stringResource(R.string.debt_record_remaining), remaining.financeMoney(currency)) }
                 OutlinedTextField(
                     value = amount,
-                    onValueChange = vm::changeRepaymentAmount,
+                    onValueChange = { if (interactive) vm.changeRepaymentAmount(it) },
                     modifier = Modifier.fillMaxWidth().testTag("repaymentAmountInput")
                         .semantics { if (inputError != null) error(inputError) },
                     label = { Text(stringResource(R.string.repayment_amount)) },
@@ -101,7 +104,6 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
                         focusedContainerColor = colors.paper, unfocusedContainerColor = colors.paper,
                         focusedBorderColor = colors.action, unfocusedBorderColor = colors.muted,
                     ),
-                    enabled = !busy,
                     singleLine = true,
                     isError = inputError != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
