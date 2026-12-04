@@ -159,10 +159,14 @@ class DebtViewModelTest {
             assertEquals(first, vm.balance.value)
             assertEquals(ScreenState.SUCCESS, vm.screenState.value)
             assertNull(published.poll())
-            whenever(getAllHumansUseCase.execute()).thenReturn(listOf(lender.copy(sumDebt = 500.toBigDecimal()), borrower))
+            whenever(getAllHumansUseCase.journalTotals()).thenReturn(
+                mapOf(lender.id to (-550).toBigDecimal(), borrower.id to 125.toBigDecimal())
+            )
             refresh.countDown()
             val updated = requireNotNull(published.poll(5, TimeUnit.SECONDS))
-            assertEquals(400.toBigDecimal(), updated.total)
+            assertEquals(25.toBigDecimal(), updated.receivable)
+            assertEquals((-150).toBigDecimal(), updated.payable)
+            assertEquals((-125).toBigDecimal(), updated.total)
         } finally {
             vm.balance.removeObserver(observer)
             vm.screenState.removeObserver(stateObserver)
