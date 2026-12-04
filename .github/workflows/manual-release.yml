@@ -1,15 +1,20 @@
 name: Release Aftersum
-run-name: Release Aftersum · ${{ inputs.bump }}
+run-name: >-
+  ${{ inputs.version_pr == 0 && format('Подготовка версии Aftersum · {0}', inputs.bump) || format('Релиз Aftersum · PR #{0}', inputs.version_pr) }}
 
 on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Version increment
+        description: Повышение версии при подготовке PR
         type: choice
         required: true
         default: patch
         options: [patch, minor, major]
+      version_pr:
+        description: Номер смерженного PR с повышением версии (0 для подготовки)
+        type: number
+        default: 0
 
 permissions: {}
 concurrency:
@@ -20,65 +25,151 @@ defaults:
   run:
     shell: bash
 
+env:
+  DEVELOP_BRANCH: develop_main
+  RELEASE_BRANCH: master
+
 jobs:
-  prepare:
+  version:
+    if: inputs.version_pr == 0
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
-      issues: read
+      issues: write
+    steps:
+      - name: Check workflow branch
+        run: '[[ "$GITHUB_REF" == "refs/heads/$RELEASE_BRANCH" ]]'
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Open the version PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          version_script="$RUNNER_TEMP/release_version.py"
+          cp .github/scripts/release_version.py "$version_script"
+          branch="release/version-$GITHUB_RUN_ID"
+          pr=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=all -f "base=$DEVELOP_BRANCH" -f "head=${GITHUB_REPOSITORY_OWNER}:$branch" \
+            --jq 'first(.[] | select(.state == "open" or .merged_at != null) | .html_url) // ""')
+          if [[ -z "$pr" ]]; then
+            if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+              git switch --detach "origin/$branch"
+              version=$(python3 "$version_script" --read < app/build.gradle)
+              version=${version%% *}
+            else
+              git switch --detach "origin/$DEVELOP_BRANCH"
+              version=$(python3 "$version_script" app/build.gradle "$BUMP")
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add app/build.gradle
+              git commit -m "Bump Aftersum to $version"
+              git push origin "HEAD:refs/heads/$branch"
+            fi
+            pr=$(gh pr create --base "$DEVELOP_BRANCH" --head "$branch" \
+              --title "Поднять версию Aftersum до $version" --label enhancement --body-file - <<EOF
+          ## Что изменилось
+
+          Повышены \`versionName\` до $version и \`versionCode\` на 1.
+
+          ## Как проверено
+
+          Скрипт проверил формат полей версии. Перед мерджем должна пройти проверка сборки, тестов и lint в GitHub Actions.
+          EOF
+            )
+          fi
+          printf 'PR с повышением версии: %s\n' "$pr" >> "$GITHUB_STEP_SUMMARY"
+
+  prepare:
+    if: inputs.version_pr != 0
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     outputs:
-      pr: ${{ steps.pr.outputs.number }}
-      head: ${{ steps.version.outputs.head }}
-      merged: ${{ steps.pr.outputs.merged }}
+      pr: ${{ steps.candidate.outputs.pr }}
+      head: ${{ steps.candidate.outputs.head }}
+      merged: ${{ steps.candidate.outputs.merged }}
     steps:
       - name: Check release configuration
         env:
           CONFIGURED: ${{ secrets.SIMPLEDEBT_KEYSTORE_BASE64 != '' && secrets.SIMPLEDEBT_KEYSTORE_PASSWORD != '' && secrets.SIMPLEDEBT_KEY_ALIAS != '' && secrets.SIMPLEDEBT_KEY_PASSWORD != '' && secrets.SIMPLEDEBT_APPMETRICA_API_KEY != '' }}
         run: |
-          [[ "$GITHUB_REF" == refs/heads/master ]] || { echo "Run the workflow from master"; exit 1; }
+          [[ "$GITHUB_REF" == "refs/heads/$RELEASE_BRANCH" ]] || { echo "Run the workflow from $RELEASE_BRANCH"; exit 1; }
           [[ "$CONFIGURED" == true ]] || { echo "Configure all five Android release secrets"; exit 1; }
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Prepare version on develop_main
-        id: version
-        env:
-          BUMP: ${{ inputs.bump }}
-        run: |
-          tag="release-candidates/run-$GITHUB_RUN_ID"
-          if ! git show-ref --verify --quiet "refs/tags/$tag"; then
-            git worktree add --detach "$RUNNER_TEMP/candidate" origin/develop_main
-            cd "$RUNNER_TEMP/candidate"
-            version=$(python3 "$GITHUB_WORKSPACE/.github/scripts/release_version.py" app/build.gradle "$BUMP")
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app/build.gradle
-            git commit -m "Release Aftersum $version"
-            git tag "$tag"
-            git push --atomic origin HEAD:refs/heads/develop_main "refs/tags/$tag"
-          fi
-          echo "head=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
-      - name: Open or resume release PR and link issues
-        id: pr
+      - name: Open or resume the release PR
+        id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ steps.version.outputs.head }}
+          VERSION_PR: ${{ inputs.version_pr }}
         run: |
-          merged=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=master&head=$GITHUB_REPOSITORY_OWNER:develop_main&per_page=100" --jq ".[] | select(.merged_at != null and .head.sha == \"$HEAD_SHA\") | .merge_commit_sha")
+          [[ "$VERSION_PR" =~ ^[1-9][0-9]*$ ]] || { echo "Enter a valid version PR number"; exit 1; }
+          version_sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$VERSION_PR" | jq -r \
+            --arg repo "$GITHUB_REPOSITORY" --arg base "$DEVELOP_BRANCH" \
+            'select(.merged and .base.ref == $base and .head.repo.full_name == $repo
+              and (.head.ref | test("^release/version-[0-9]+$"))) | .merge_commit_sha')
+          [[ -n "$version_sha" ]] || { echo "Merge the version PR into $DEVELOP_BRANCH first"; exit 1; }
+
+          tag="release-candidates/run-$GITHUB_RUN_ID"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            head=$(git rev-parse "$tag^{commit}")
+          else
+            head=$(git rev-parse "origin/$DEVELOP_BRANCH")
+          fi
+          git merge-base --is-ancestor "$version_sha" "$head" || { echo "Candidate does not include the version PR"; exit 1; }
+
+          api="repos/$GITHUB_REPOSITORY/pulls"
+          merged=$(gh api --paginate --method GET "$api" -f state=closed \
+            -f "base=$RELEASE_BRANCH" -f "head=${GITHUB_REPOSITORY_OWNER}:$DEVELOP_BRANCH" -F per_page=100 \
+            --jq ".[] | select(.merged_at != null and .head.sha == \"$head\") | .merge_commit_sha")
+          echo "head=$head" >> "$GITHUB_OUTPUT"
           if [[ -n "$merged" ]]; then
             echo "merged=$merged" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop_main" --jq .object.sha)" == "$HEAD_SHA" ]] || { echo "develop_main moved beyond this release candidate"; exit 1; }
-          number=$(gh pr list --base master --head develop_main --json number,isCrossRepository --jq '.[] | select(.isCrossRepository == false) | .number')
+
+          read_version() {
+            git show "$1:app/build.gradle" | python3 .github/scripts/release_version.py --read
+          }
+          version_info=$(read_version "$head")
+          expected_version_info=$(read_version "$version_sha")
+          previous_version_info=$(read_version "origin/$RELEASE_BRANCH")
+          [[ "$version_info" == "$expected_version_info" ]] || { echo "Candidate version changed after the version PR"; exit 1; }
+          read -r version code <<< "$version_info"
+          read -r previous_version previous_code <<< "$previous_version_info"
+          (( code > previous_code )) || { echo "Release versionCode $code must exceed $previous_version ($previous_code)"; exit 1; }
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$DEVELOP_BRANCH" --jq .object.sha)" == "$head" ]] || { echo "$DEVELOP_BRANCH moved; start a new release run to select the new head"; exit 1; }
+          if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+            git tag "$tag" "$head"
+            git push origin "refs/tags/$tag"
+          fi
+
+          number=$(gh api --method GET "$api" -f state=open \
+            -f "base=$RELEASE_BRANCH" -f "head=${GITHUB_REPOSITORY_OWNER}:$DEVELOP_BRANCH" --jq 'first(.[] | .number) // ""')
           if [[ -z "$number" ]]; then
-            title=$(git show -s --format=%s "$HEAD_SHA")
-            url=$(gh pr create --base master --head develop_main --title "$title" --body '')
+            url=$(gh pr create --base "$RELEASE_BRANCH" --head "$DEVELOP_BRANCH" \
+              --title "Выпустить Aftersum $version" --label enhancement --body-file - <<EOF
+          ## Что изменилось
+
+          Выпуск Aftersum $version (код версии $code). Версия подготовлена в PR #$VERSION_PR.
+
+          ## Как проверено
+
+          Сборка, модульные тесты и lint для результата слияния выполняются перед мерджем. После мерджа workflow собирает AAB и сверяет сертификат подписи.
+
+          [Запуск релиза]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+          EOF
+            )
             number=${url##*/}
           fi
           python3 .github/scripts/release_issues.py
-          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "pr=$number" >> "$GITHUB_OUTPUT"
   checks:
     needs: prepare
     if: needs.prepare.outputs.merged == ''
@@ -127,8 +218,8 @@ jobs:
           PR: ${{ needs.prepare.outputs.pr }}
         run: |
           if [[ -z "$MERGED" ]]; then
-            [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)" == "$BASE_SHA" ]] || { echo "master changed; rerun checks before merging"; exit 1; }
-            MERGED=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f sha="$HEAD_SHA" -f merge_method=merge --jq 'select(.merged) | .sha')
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$RELEASE_BRANCH" --jq .object.sha)" == "$BASE_SHA" ]] || { echo "$RELEASE_BRANCH changed; rerun checks before merging"; exit 1; }
+            MERGED=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f sha="$HEAD_SHA" -f merge_method=merge -f "commit_title=Merge release PR #$PR" -f commit_message= --jq 'select(.merged) | .sha')
           fi
           [[ -n "$MERGED" ]]
           echo "sha=$MERGED" >> "$GITHUB_OUTPUT"
