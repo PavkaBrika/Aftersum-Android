@@ -193,17 +193,45 @@ class AuthAccessTest {
             compose.awaitTag("addHumanButton").performClick()
             compose.awaitTag("debtSumEditText").performTextReplacement("42")
             val needsPermission = needsContactPermission()
-            compose.awaitTag("pickDebtContact").performClick()
-            if (needsPermission) {
-                compose.onNodeWithText(context.getString(R.string.debt_contact_photo_access_message)).assertIsDisplayed()
-                compose.onNodeWithText(context.getString(R.string.debt_contact_name_only)).performClick()
-            }
+            openContactPicker()
             selectContactByName(contact, pickerTap)
             compose.awaitTag("humanNameEditText").assertTextContains(contact)
             compose.awaitTag("debtSumEditText").assertTextContains("42")
             compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
             assertTrue(AuthSession.isUnlocked)
             if (needsPermission) assertTrue(needsContactPermission())
+        }
+    }
+
+    @Test fun cancelingSystemContactReturnsToUnlockedDraft() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync { AuthSession.unlock() }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            compose.awaitTag("addHumanButton").performClick()
+            compose.awaitTag("debtSumEditText").performTextReplacement("42")
+            compose.awaitTag("humanNameEditText").performTextReplacement("Draft name")
+
+            openContactPicker()
+            compose.waitUntil(12_000) { scenario.state != Lifecycle.State.RESUMED }
+            instrumentation.uiAutomation.waitForIdle(350, 5_000)
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK"),
+            ).use { it.readBytes() }
+
+            compose.waitUntil(12_000) { scenario.state == Lifecycle.State.RESUMED }
+            compose.awaitTag("humanNameEditText").assertIsDisplayed().assertTextContains("Draft name")
+            compose.awaitTag("debtSumEditText").assertTextContains("42")
+            compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
+            assertTrue(AuthSession.isUnlocked)
+        }
+    }
+
+    private fun openContactPicker() {
+        compose.awaitTag("pickDebtContact").performScrollTo().performClick()
+        if (needsContactPermission()) {
+            compose.onNodeWithText(context.getString(R.string.debt_contact_photo_access_message)).assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.debt_contact_name_only)).performClick()
         }
     }
 
