@@ -526,7 +526,7 @@ class FinanceFlowTest {
         awaitText(note)
     }
 
-    @Test fun missingCategoryIsVisibleWhenSavingWithKeyboardOpen() {
+    @Test fun savingWithKeyboardOpenRevealsMissingCategoryAndChoices() {
         currency("RUB", R.string.usd)
         direction(R.string.revenues)
         act(R.string.finance_add_income)
@@ -544,11 +544,12 @@ class FinanceFlowTest {
         save.performTouchInput { click() }
 
         val error = node(hasText(str(R.string.you_must_select_category))).assertIsDisplayed()
+        val salary = node(hasText(str(R.string.salary)) and hasClickAction()).assertIsDisplayed()
         assertTrue(error.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
-        awaitText("1.23")
+        assertTrue(salary.fetchSemanticsNode().boundsInWindow.bottom <= error.fetchSemanticsNode().boundsInWindow.top)
         assertEquals(originalEntries, dao.getAllFinances().map { it.id })
 
-        node(hasText(str(R.string.salary)) and hasClickAction()).performScrollTo().performClick()
+        salary.performTouchInput { click() }
         compose.onNodeWithText(str(R.string.you_must_select_category)).assertDoesNotExist()
         save.performTouchInput { click() }
         compose.awaitRoute("Finances")
