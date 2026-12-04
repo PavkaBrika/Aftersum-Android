@@ -246,7 +246,20 @@ class BubbleDebtJourneyTest {
             2f,
         )
         name.performTextReplacement("clai")
-        compose.awaitTag("debtPerson-$euro").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        closeSoftKeyboard()
+        val suggestion = compose.awaitTag("debtPerson-$euro").performScrollTo()
+        val suggestions = compose.awaitTag("debtPersonSuggestions")
+        val bounds = suggestions.fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        try {
+            suggestion.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(80)
+            assertEquals(bounds, suggestions.fetchSemanticsNode().boundsInRoot)
+            compose.mainClock.advanceTimeBy(180)
+            suggestions.assertDoesNotExist()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         val currencyPicker = hasContentDescription(context.getString(R.string.select_currency))
         compose.waitUntil(8000) { compose.onAllNodes(currencyPicker).fetchSemanticsNodes().isEmpty() }
         text("Claire").assertExists()
@@ -307,7 +320,7 @@ class BubbleDebtJourneyTest {
         name.assert(fieldError(missingName))
         hint.assertIsDisplayed().assertTextEquals(missingAmount)
         assertTrue(hint.fetchSemanticsNode().boundsInWindow.top >= amount.fetchSemanticsNode().boundsInWindow.bottom)
-        assertTrue(name.fetchSemanticsNode().boundsInWindow.bottom <= amount.fetchSemanticsNode().boundsInWindow.top)
+        assertTrue(hint.fetchSemanticsNode().boundsInWindow.bottom <= name.fetchSemanticsNode().boundsInWindow.top)
 
         amount.performTextReplacement("0")
         save.performSemanticsAction(SemanticsActions.OnClick)

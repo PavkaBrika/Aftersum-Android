@@ -23,6 +23,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.reminders.enterDebtDate
+import com.breckneck.debtbook.debt.reminders.revealDebtFormAction
 import com.breckneck.debtbook.debt.reminders.screenString
 import com.breckneck.debtbook.debt.reminders.testDay
 import com.breckneck.debtbook.finance.financeMoney
@@ -337,7 +338,7 @@ class CardJournalJourneyTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 compose.openDebts()
-                fun field(tag: String) = compose.awaitTag(tag).performScrollTo()
+                fun field(tag: String) = compose.revealDebtFormAction(tag)
                 fun enterName() {
                     compose.awaitTag("addHumanButton").performClick()
                     field("humanNameEditText").performTextReplacement(name)
@@ -372,7 +373,9 @@ class CardJournalJourneyTest {
                 backToPeople()
 
                 enterName()
-                field("debtPerson-${person.id}").assertTextContains(scenario.screenString(R.string.card_journal), substring = true)
+                field("debtPerson-${person.id}")
+                    .assertTextContains(scenario.screenString(R.string.card_journal), substring = true)
+                    .assertTextContains(1000.toBigDecimal().financeMoney("RUB"))
                 field("journalOperationEntry").assertIsSelected()
                 field("directionNegative").performClick()
                 inputAmount("1500")
@@ -390,7 +393,7 @@ class CardJournalJourneyTest {
                 }
 
                 enterName()
-                field("debtPerson-${person.id}").performClick()
+                field("debtPerson-${person.id}").assertTextContains((-500).toBigDecimal().financeMoney("RUB")).performClick()
                 field("journalOperationEntry").assertIsSelected()
                 inputAmount("200")
                 field("debtInfoEditText").performTextReplacement("Loan comment")

@@ -161,37 +161,6 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     ) { padding ->
         BubbleFormScroll(padding, Modifier.testTag("debtFormScroll"), scroll,
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (fromList) {
-                BubbleGroup {
-                    CreateDebtPersonFields(vm, false, name, selectedPerson, showFieldErrors && nameMissing, nameRequester)
-                }
-                AnimatedVisibility(newPerson) {
-                    BubbleGroup {
-                        BubbleFieldRow(
-                            Icons.AutoMirrored.Outlined.MenuBook,
-                            stringResource(R.string.create_as_journal),
-                            Modifier.testTag("createJournalSwitch").toggleable(
-                                createJournal, enabled = !busy, role = Role.Switch,
-                                onValueChange = { createJournal = it },
-                            ),
-                            trailing = { Switch(createJournal, onCheckedChange = null, enabled = !busy, colors = bubbleSwitchColors()) },
-                        ) {}
-                    }
-                }
-                AnimatedVisibility(existingJournal) {
-                    BubbleDirectionTabs(
-                        directions = listOf(true, false), selected = journalEntry, indicatorColor = colors.mint,
-                        enabled = !busy,
-                        onSelect = { entry -> journalDebtOwnerId = owner?.id?.takeUnless { entry } },
-                        tabModifier = { Modifier.testTag(if (it) "journalOperationEntry" else "journalOperationDebt") },
-                    ) { entry, active ->
-                        Text(
-                            stringResource(if (entry) R.string.journal_operation_entry else R.string.journal_operation_debt),
-                            Modifier.padding(8.dp), color = if (active) colors.onMint else colors.ink,
-                        )
-                    }
-                }
-            }
             BubbleDirectionTabs(
                 directions = listOf(true, false),
                 selected = positive,
@@ -247,13 +216,42 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 }
             }
             BubbleGroup {
-                if (!fromList) {
-                    CreateDebtPersonFields(vm, true, name, selectedPerson, showFieldErrors && nameMissing, nameRequester)
-                    HorizontalDivider(color = colors.border)
-                }
+                CreateDebtPersonFields(vm, !fromList, name, selectedPerson, showFieldErrors && nameMissing, nameRequester)
+                HorizontalDivider(color = colors.border)
                 val noteHint = if (journalEntry) R.string.journal_optional_comment else R.string.debt_note_hint
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), note, stringResource(noteHint), !busy, null,
                     { true }, {}, Modifier.testTag("debtInfoEditText"))
+                AnimatedVisibility(newPerson) {
+                    Column {
+                        HorizontalDivider(color = colors.border)
+                        BubbleListRow(
+                            Modifier.testTag("createJournalSwitch")
+                                .toggleable(createJournal, enabled = !busy, role = Role.Switch) { createJournal = it }
+                                .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 4.dp),
+                            leading = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = colors.muted) },
+                            trailing = { Switch(createJournal, onCheckedChange = null, enabled = !busy, colors = bubbleSwitchColors()) },
+                        ) {
+                            Text(stringResource(R.string.create_as_journal), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+                AnimatedVisibility(existingJournal) {
+                    Column {
+                        HorizontalDivider(color = colors.border)
+                        BubbleDirectionTabs(
+                            directions = listOf(true, false), selected = journalEntry, indicatorColor = colors.mint,
+                            enabled = !busy,
+                            onSelect = { entry -> journalDebtOwnerId = owner?.id?.takeUnless { entry } },
+                            tabModifier = { Modifier.testTag(if (it) "journalOperationEntry" else "journalOperationDebt") },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) { entry, active ->
+                            Text(
+                                stringResource(if (entry) R.string.journal_operation_entry else R.string.journal_operation_debt),
+                                Modifier.padding(8.dp), color = if (active) colors.onMint else colors.ink,
+                            )
+                        }
+                    }
+                }
                 HorizontalDivider(color = colors.border)
                 DebtEntryDate(vm, journalEntry)
             }

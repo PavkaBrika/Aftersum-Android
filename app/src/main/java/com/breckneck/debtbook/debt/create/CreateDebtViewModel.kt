@@ -12,6 +12,7 @@ import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.model.JournalEntry
+import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.repository.HumanRepository
 import com.breckneck.deptbook.domain.usecase.Debt.*
@@ -70,6 +71,8 @@ class CreateDebtViewModel @AssistedInject internal constructor(
     internal val needsPersonChoice = MutableLiveData(false)
     private val _availablePeople = MutableLiveData<List<HumanDomain>>(emptyList())
     internal val availablePeople: LiveData<List<HumanDomain>> = _availablePeople
+    private val _personBalances = MutableLiveData<Map<Int, BigDecimal>>(emptyMap())
+    internal val personBalances: LiveData<Map<Int, BigDecimal>> = _personBalances
     internal val selectedPersonId = savedState.getLiveData<Int?>("draftPersonId", null)
 
     init {
@@ -82,7 +85,23 @@ class CreateDebtViewModel @AssistedInject internal constructor(
 
     private suspend fun reloadPeople() {
         try {
-            _availablePeople.value = withContext(Dispatchers.IO) { people.getAllHumans() }
+            val (persons, balances) = withContext(Dispatchers.IO) {
+                transaction.run {
+                    val persons = people.getAllHumans()
+                    val journalTotals = people.getJournalTotals()
+                    val balances = persons.associate { person ->
+                        val roundoff = if (person.openingAdjustment.signum() == 0) BigDecimal.ZERO else {
+                            PersonDebtHistory.from(getDebts.execute(person.id))
+                                .openingRoundoff(person.openingAdjustment, person.currency)
+                        }
+                        val journalTotal = journalTotals[person.id] ?: BigDecimal.ZERO
+                        person.id to (person.sumDebt - roundoff + journalTotal)
+                    }
+                    persons to balances
+                }
+            }
+            _personBalances.value = balances
+            _availablePeople.value = persons
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
