@@ -110,6 +110,9 @@ def create_app(database_path=None, gateway=None):
         else:
             state = "owned"
         response = {"state": state, "priceKopecks": price, "mode": gateway.mode}
+        if order is not None:
+            response["orderNumber"] = str(order["invoice_id"])
+            response["orderAmountKopecks"] = order["amount"]
         if include_checkout and state == "pending":
             response["checkoutUrl"] = gateway.checkout_url(order["invoice_id"], price)
         return jsonify(response)

@@ -24,6 +24,9 @@
     <string name="remove_ads_open_email">Open email app</string>
     <string name="remove_ads_recovery_email_subject">Aftersum — Purchase recovery</string>
     <string name="remove_ads_recovery_email_body">I would like to restore my Remove ads purchase in Aftersum.\n\nOrder number from the Robokassa email — ____\nAftersum version — %1$s</string>
+    <string name="remove_ads_request_refund">Request a refund</string>
+    <string name="remove_ads_refund_email_subject">Aftersum — Refund request</string>
+    <string name="remove_ads_refund_email_body">I would like a refund for my Remove ads purchase in Aftersum.\n\nPurchase date — ____\nAmount — %1$s\nRobokassa order number, if known — %2$s\nAftersum version — %3$s\n\nPlease attach your receipt if you have it.</string>
     <string name="remove_ads_restore_not_found">No active purchase found for this code.</string>
     <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
     <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>

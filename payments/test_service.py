@@ -65,6 +65,8 @@ class PaymentsTest(unittest.TestCase):
                          ("https", "auth.robokassa.ru", "/Merchant/Index.aspx"))
         query = parse_qs(url.query)
         invoice = query["InvId"][0]
+        self.assertEqual(first["orderNumber"], invoice)
+        self.assertEqual(first["orderAmountKopecks"], PRICE_KOPECKS)
         receipt = query["Receipt"][0]
         self.assertIn("Receipt=%257B", url.query)
         self.assertEqual(json.loads(unquote(receipt)), {
@@ -178,7 +180,10 @@ class PaymentsTest(unittest.TestCase):
             self.assertEqual(self.status(code), "owned")
         checkout = self.client.post("/v1/remove-ads/checkout", headers={"Authorization": f"Bearer {codes[0]}"},
                                     json={"priceKopecks": PRICE_KOPECKS})
-        self.assertEqual(checkout.get_json(), {"state": "owned", "priceKopecks": 29900, "mode": "test"})
+        self.assertEqual(checkout.get_json(), {
+            "state": "owned", "priceKopecks": 29900, "mode": "test",
+            "orderNumber": invoice, "orderAmountKopecks": 29900,
+        })
         with sqlite3.connect(self.database) as connection:
             orders = connection.execute("SELECT invoice_id, code_hash FROM robokassa_orders").fetchall()
             stored = connection.execute("SELECT code_hash, invoice_id FROM robokassa_recovery_codes").fetchall()
@@ -217,7 +222,10 @@ class PaymentsTest(unittest.TestCase):
         self.assertEqual(self.refund(invoice, 29900, "completed").exit_code, 0)
         self.assertEqual(self.status(), "refunded")
         self.assertEqual(self.notify(invoice).text, f"OK{invoice}")
-        self.assertEqual(self.checkout(), {"state": "refunded", "priceKopecks": 29900, "mode": "test"})
+        self.assertEqual(self.checkout(), {
+            "state": "refunded", "priceKopecks": 29900, "mode": "test",
+            "orderNumber": invoice, "orderAmountKopecks": 29900,
+        })
         self.assertEqual(self.status(), "refunded")
 
     def test_live_has_no_test_flag_and_cannot_reuse_test_database(self):

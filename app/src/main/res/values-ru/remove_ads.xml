@@ -24,6 +24,9 @@
     <string name="remove_ads_open_email">Открыть почту</string>
     <string name="remove_ads_recovery_email_subject">Aftersum — восстановление покупки</string>
     <string name="remove_ads_recovery_email_body">Хочу восстановить покупку «Отключить рекламу» в Aftersum.\n\nНомер заказа из письма Robokassa — ____\nВерсия Aftersum — %1$s</string>
+    <string name="remove_ads_request_refund">Запросить возврат</string>
+    <string name="remove_ads_refund_email_subject">Aftersum — возврат</string>
+    <string name="remove_ads_refund_email_body">Прошу вернуть деньги за покупку «Отключить рекламу» в Aftersum.\n\nДата покупки — ____\nСумма — %1$s\nНомер заказа Robokassa, если известен — %2$s\nВерсия Aftersum — %3$s\n\nЕсли у вас есть чек, приложите его к письму.</string>
     <string name="remove_ads_restore_not_found">По этому коду нет активной покупки.</string>
     <string name="remove_ads_connection_error">Не удалось проверить покупку. Проверьте подключение и попробуйте снова.</string>
     <string name="remove_ads_price_changed">Цена изменилась. Проверьте её перед оплатой.</string>

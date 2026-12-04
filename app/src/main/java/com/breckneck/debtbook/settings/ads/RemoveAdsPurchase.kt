@@ -40,6 +40,8 @@ internal data class RemoveAdsStatus(
     val checkoutUrl: String? = null,
     val recoveryCode: String? = null,
     val showRecoverySheet: Boolean = false,
+    val orderNumber: String? = null,
+    val orderAmountKopecks: Int? = null,
 )
 
 @Singleton
@@ -211,7 +213,13 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                     throw IOException("Invalid purchase status")
                 }
                 val url = body.optString("checkoutUrl").takeIf { it.isNotEmpty() }?.let(::checkedCheckoutUrl)
-                RemoveAdsStatus(state, price, url)
+                RemoveAdsStatus(
+                    state = state,
+                    priceKopecks = price,
+                    checkoutUrl = url,
+                    orderNumber = body.optString("orderNumber", "").takeIf { it.isNotEmpty() },
+                    orderAmountKopecks = body.optInt("orderAmountKopecks").takeIf { it > 0 },
+                )
             }
         } catch (error: JSONException) {
             throw IOException("Invalid purchase status", error)

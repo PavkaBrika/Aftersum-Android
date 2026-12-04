@@ -24,6 +24,9 @@
     <string name="remove_ads_open_email">E-Mail-App öffnen</string>
     <string name="remove_ads_recovery_email_subject">Aftersum — Kauf wiederherstellen</string>
     <string name="remove_ads_recovery_email_body">Ich möchte meinen Kauf „Werbung entfernen“ in Aftersum wiederherstellen.\n\nBestellnummer aus der Robokassa-E-Mail — ____\nAftersum-Version — %1$s</string>
+    <string name="remove_ads_request_refund">Rückerstattung beantragen</string>
+    <string name="remove_ads_refund_email_subject">Aftersum — Rückerstattung</string>
+    <string name="remove_ads_refund_email_body">Ich bitte um eine Rückerstattung für meinen Kauf „Werbung entfernen“ in Aftersum.\n\nKaufdatum — ____\nBetrag — %1$s\nRobokassa-Bestellnummer, falls bekannt — %2$s\nAftersum-Version — %3$s\n\nBitte den Beleg anhängen, falls vorhanden.</string>
     <string name="remove_ads_restore_not_found">Kein aktiver Kauf für diesen Code gefunden.</string>
     <string name="remove_ads_connection_error">Der Kauf konnte nicht geprüft werden. Stellen Sie eine Verbindung her und versuchen Sie es erneut.</string>
     <string name="remove_ads_price_changed">Der Preis hat sich geändert. Prüfen Sie ihn vor der Zahlung.</string>

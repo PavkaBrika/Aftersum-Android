@@ -84,6 +84,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.openSettingsIntent
 import java.text.NumberFormat
+import java.util.Currency
 
 private const val OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/offer.html"
 private const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
@@ -171,6 +172,12 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 BubbleOutlinedButton({ restoreSheet = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_restore))
                 }
+            }
+            BubbleOutlinedButton(
+                onClick = { context.openRefundEmail(status) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.remove_ads_request_refund))
             }
             if (!BuildConfig.DEBUG && checkoutLabel != null) {
                 val consent = AnnotatedString.fromHtml(
@@ -391,6 +398,27 @@ private fun RecoveryHelpSheet(onDismiss: () -> Unit) {
 private fun Context.openRecoveryEmail() {
     val subject = getString(R.string.remove_ads_recovery_email_subject)
     val body = getString(R.string.remove_ads_recovery_email_body, BuildConfig.VERSION_NAME)
+    openPurchaseSupportEmail(subject, body)
+}
+
+private fun Context.openRefundEmail(status: RemoveAdsStatus?) {
+    val amount = status?.orderAmountKopecks?.let { kopecks ->
+        NumberFormat.getCurrencyInstance().apply {
+            currency = Currency.getInstance("RUB")
+        }.format(kopecks / 100.0)
+    }
+    openPurchaseSupportEmail(
+        subject = getString(R.string.remove_ads_refund_email_subject),
+        body = getString(
+            R.string.remove_ads_refund_email_body,
+            amount ?: "____",
+            status?.orderNumber ?: "____",
+            BuildConfig.VERSION_NAME,
+        ),
+    )
+}
+
+private fun Context.openPurchaseSupportEmail(subject: String, body: String) {
     val encodedBody = Uri.encode(body.lineSequence().joinToString("\r\n"))
     val mailto = "mailto:$PURCHASE_SUPPORT_EMAIL?subject=${Uri.encode(subject)}&body=$encodedBody"
     openSettingsIntent(
