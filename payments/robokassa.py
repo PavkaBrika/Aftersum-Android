@@ -1,8 +1,9 @@
 import hashlib
 import hmac
+import json
 import os
 import re
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 CHECKOUT_URL = "https://auth.robokassa.ru/Merchant/Index.aspx"
 PRODUCT = "Отключение рекламы в Aftersum"
@@ -42,13 +43,26 @@ class Robokassa:
         rubles, kopecks = divmod(amount_kopecks, 100)
         amount = f"{rubles}.{kopecks:02d}"
         invoice = str(invoice_id)
+        receipt = {
+            "items": [{
+                "name": PRODUCT,
+                "quantity": 1,
+                "sum": amount_kopecks / 100,
+                "payment_method": "full_payment",
+                "payment_object": "intellectual_activity",
+                "tax": "none",
+            }],
+        }
+        # Robokassa signs the URL-encoded JSON before the query itself is encoded.
+        encoded_receipt = quote(json.dumps(receipt, ensure_ascii=False, separators=(",", ":")), safe="")
         params = {
             "MerchantLogin": self.shop_id,
             "OutSum": amount,
             "InvId": invoice,
             "Description": PRODUCT,
             "Culture": "ru",
-            "SignatureValue": self._signature(self.shop_id, amount, invoice, self._password1),
+            "Receipt": encoded_receipt,
+            "SignatureValue": self._signature(self.shop_id, amount, invoice, encoded_receipt, self._password1),
         }
         if self.mode == "test":
             params["IsTest"] = 1

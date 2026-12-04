@@ -1,10 +1,11 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from robokassa import Robokassa
 from service import PRICE_KOPECKS, create_app
@@ -61,7 +62,19 @@ class PaymentsTest(unittest.TestCase):
                          ("https", "auth.robokassa.ru", "/Merchant/Index.aspx"))
         query = parse_qs(url.query)
         invoice = query["InvId"][0]
-        expected = hashlib.sha256(f"{SHOP}:299.00:{invoice}:{PASSWORD1}".encode()).hexdigest()
+        receipt = query["Receipt"][0]
+        self.assertIn("Receipt=%257B", url.query)
+        self.assertEqual(json.loads(unquote(receipt)), {
+            "items": [{
+                "name": "Отключение рекламы в Aftersum",
+                "quantity": 1,
+                "sum": 299,
+                "payment_method": "full_payment",
+                "payment_object": "intellectual_activity",
+                "tax": "none",
+            }],
+        })
+        expected = hashlib.sha256(f"{SHOP}:299.00:{invoice}:{receipt}:{PASSWORD1}".encode()).hexdigest()
         self.assertEqual(query["SignatureValue"], [expected])
         self.assertEqual(query["Description"], ["Отключение рекламы в Aftersum"])
         self.assertEqual(query["IsTest"], ["1"])
