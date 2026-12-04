@@ -47,6 +47,11 @@ def create_app(database_path=None, gateway=None):
                 refunded_amount INTEGER NOT NULL DEFAULT 0 CHECK (refunded_amount BETWEEN 0 AND amount)
             );
             CREATE INDEX IF NOT EXISTS robokassa_orders_by_code ON robokassa_orders(code_hash, id);
+            CREATE TABLE IF NOT EXISTS robokassa_recovery_codes (
+                code_hash TEXT NOT NULL PRIMARY KEY,
+                invoice_id INTEGER NOT NULL REFERENCES robokassa_orders(invoice_id),
+                issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             CREATE TABLE IF NOT EXISTS robokassa_refund_confirmations (
                 invoice_id INTEGER NOT NULL REFERENCES robokassa_orders(invoice_id),
                 reference TEXT NOT NULL,
@@ -86,7 +91,9 @@ def create_app(database_path=None, gateway=None):
 
     def latest_order(code_hash):
         return db().execute(
-            "SELECT * FROM robokassa_orders WHERE code_hash = ? ORDER BY id DESC LIMIT 1", (code_hash,),
+            "SELECT * FROM robokassa_orders WHERE code_hash = ? OR invoice_id = "
+            "(SELECT invoice_id FROM robokassa_recovery_codes WHERE code_hash = ?) "
+            "ORDER BY id DESC LIMIT 1", (code_hash, code_hash),
         ).fetchone()
 
     def order_by_invoice(invoice):
@@ -168,6 +175,29 @@ def create_app(database_path=None, gateway=None):
     @app.route("/payment-return/<any(success,fail):outcome>", methods=["GET", "POST"])
     def payment_return(outcome):
         return render_template("payment_return.html", outcome=outcome)
+
+    @app.cli.command("issue-recovery-code")
+    @click.argument("invoice_id", type=click.IntRange(1, 10**16 - 1))
+    def issue_recovery_code(invoice_id):
+        """Issue a new code for an existing paid invoice after verifying it in Robokassa."""
+        connection = db()
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            order = order_by_invoice(invoice_id)
+            if order is None or order["paid_at"] is None:
+                raise click.ClickException("Invoice has no confirmed payment")
+            if order["refunded_amount"] == order["amount"]:
+                raise click.ClickException("Invoice has been fully refunded")
+            while True:
+                code = secrets.token_hex(16)
+                code_hash = sha256(code.encode("ascii")).hexdigest()
+                if latest_order(code_hash) is None:
+                    break
+            connection.execute(
+                "INSERT INTO robokassa_recovery_codes (code_hash, invoice_id) VALUES (?, ?)",
+                (code_hash, invoice_id),
+            )
+        click.echo("-".join(code[offset:offset + 8] for offset in range(0, len(code), 8)))
 
     @app.cli.command("record-confirmed-refund")
     @click.argument("invoice_id", type=click.IntRange(1, 2**63 - 1))

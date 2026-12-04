@@ -52,6 +52,9 @@ class PaymentsTest(unittest.TestCase):
             "record-confirmed-refund", invoice, "--total-kopecks", str(total), "--reference", reference,
         ])
 
+    def issue_recovery_code(self, invoice):
+        return self.app.test_cli_runner().invoke(args=["issue-recovery-code", invoice])
+
     def test_checkout_price_signature_and_retries(self):
         self.assertEqual(self.status(), "available")
         self.assertEqual(self.checkout(1), {"state": "available", "priceKopecks": 29900, "mode": "test"})
@@ -148,6 +151,58 @@ class PaymentsTest(unittest.TestCase):
         self.assertEqual(self.status(OTHER_CODE), "available")
         self.assertNotIn("checkoutUrl", self.checkout())
         self.assertEqual(self.client.get("/v1/remove-ads").status_code, 401)
+
+    def test_issued_codes_restore_existing_order_and_follow_refunds(self):
+        invoice = self.start_order()
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        self.assertEqual(self.refund(invoice, 10000, "partial").exit_code, 0)
+
+        # Simulate opening a database that existed before the recovery-code table was added.
+        with sqlite3.connect(self.database) as connection:
+            connection.execute("DROP TABLE robokassa_recovery_codes")
+        self.app = create_app(self.database, self.gateway)
+        self.client = self.app.test_client()
+
+        codes = []
+        for _ in range(2):
+            result = self.issue_recovery_code(invoice)
+            self.assertEqual(result.exit_code, 0, result.output)
+            formatted = result.output.strip()
+            self.assertRegex(formatted, r"\A[0-9a-f]{8}(?:-[0-9a-f]{8}){3}\Z")
+            codes.append(formatted.replace("-", ""))
+        self.assertEqual(len(set([CODE, *codes])), 3)
+
+        self.app = create_app(self.database, self.gateway)
+        self.client = self.app.test_client()
+        for code in (CODE, *codes):
+            self.assertEqual(self.status(code), "owned")
+        checkout = self.client.post("/v1/remove-ads/checkout", headers={"Authorization": f"Bearer {codes[0]}"},
+                                    json={"priceKopecks": PRICE_KOPECKS})
+        self.assertEqual(checkout.get_json(), {"state": "owned", "priceKopecks": 29900, "mode": "test"})
+        with sqlite3.connect(self.database) as connection:
+            orders = connection.execute("SELECT invoice_id, code_hash FROM robokassa_orders").fetchall()
+            stored = connection.execute("SELECT code_hash, invoice_id FROM robokassa_recovery_codes").fetchall()
+        self.assertEqual(orders, [(int(invoice), hashlib.sha256(CODE.encode()).hexdigest())])
+        self.assertCountEqual(stored, [(hashlib.sha256(code.encode()).hexdigest(), int(invoice)) for code in codes])
+
+        self.assertEqual(self.refund(invoice, PRICE_KOPECKS, "completed").exit_code, 0)
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        for code in (CODE, *codes):
+            self.assertEqual(self.status(code), "refunded")
+
+    def test_issue_recovery_code_requires_confirmed_payment_with_remaining_amount(self):
+        invoice = self.start_order()
+        for invalid_invoice in ("42", invoice):
+            result = self.issue_recovery_code(invalid_invoice)
+            self.assertEqual(result.exit_code, 1)
+            self.assertIn("no confirmed payment", result.output)
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        self.assertEqual(self.refund(invoice, PRICE_KOPECKS, "completed").exit_code, 0)
+        result = self.issue_recovery_code(invoice)
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("fully refunded", result.output)
+        with sqlite3.connect(self.database) as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM robokassa_recovery_codes").fetchone(), (0,))
 
     def test_cabinet_refund_is_partial_then_terminal(self):
         invoice = self.start_order()
