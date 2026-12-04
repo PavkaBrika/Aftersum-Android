@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -522,6 +524,51 @@ class FinanceFlowTest {
         back()
         awaitText("12,34")
         awaitText(note)
+    }
+
+    @Test fun savingWithKeyboardOpenRevealsMissingCategoryAndChoices() {
+        repeat(24) { index ->
+            dao.insertFinanceCategory(FinanceCategoryData(
+                0, "Income category ${index + 1}", FinanceCategoryStateData.INCOME, "#DBEDCD", 0x1F4DA,
+            ))
+        }
+        currency("RUB", R.string.usd)
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        amount.performTouchInput { click() }
+        compose.waitUntil(8000) {
+            activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+        }
+        instrumentation.sendStringSync("1.23")
+        awaitText("1.23")
+        val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
+        save.performTouchInput { click() }
+
+        val error = node(hasText(str(R.string.you_must_select_category))).assertIsDisplayed()
+        val salary = node(hasText(str(R.string.salary)) and hasClickAction()).assertIsDisplayed()
+        assertTrue(error.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
+        assertTrue(salary.fetchSemanticsNode().boundsInWindow.bottom <= error.fetchSemanticsNode().boundsInWindow.top)
+        assertEquals(originalEntries, dao.getAllFinances().map { it.id })
+
+        val form = node(hasScrollAction() and hasAnyDescendant(hasText(str(R.string.finance_entry_date))))
+        val viewport = form.fetchSemanticsNode().boundsInWindow
+        form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, viewport.height * 3) }
+        salary.assertIsNotDisplayed()
+        save.performTouchInput { click() }
+        salary.assertIsDisplayed()
+        assertTrue(salary.fetchSemanticsNode().boundsInWindow.bottom <= error.fetchSemanticsNode().boundsInWindow.top)
+
+        salary.performTouchInput { click() }
+        compose.onNodeWithText(str(R.string.you_must_select_category)).assertDoesNotExist()
+        save.performTouchInput { click() }
+        compose.awaitRoute("Finances")
+        val entry = dao.getAllFinances().single { it.id !in originalEntries }
+        assertEquals(0, "1.23".toBigDecimal().compareTo(entry.sum))
+        assertEquals("USD", entry.currency)
     }
 
     @Test fun monthBoundaryUsesTheSelectedDayInTheForm() {
