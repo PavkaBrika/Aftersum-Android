@@ -118,7 +118,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
             val title = when {
                 debtId > 0 -> R.string.editdebtcollaps
                 newJournal -> R.string.journal_new_card
-                fromList -> R.string.add
+                journalEntry -> R.string.journal_new_entry
                 else -> R.string.newdebt
             }
             BubbleTopBar(stringResource(title), back, hostInsets, backEnabled = !busy) { diameter ->
