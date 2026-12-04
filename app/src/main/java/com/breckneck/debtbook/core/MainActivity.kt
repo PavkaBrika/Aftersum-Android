@@ -35,6 +35,7 @@ import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.selectTab
+import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity() {
     private val interstitialTAG = "INTERSTITIAL AD"
 
     private val vm by viewModels<MainViewModel>()
+    private val emergencyNotice by viewModels<EmergencyNoticeViewModel>()
     private val authGate = ActivityAuthGate(this,
         pinEnabled = {
             vm.getIsPINCodeEnabled()
@@ -132,7 +134,9 @@ class MainActivity : AppCompatActivity() {
             } else null
             setContent {
                 // Saved stacks from older versions contain a fixed root under the current tab.
-                key(TAB_ROOT_STATE) { DebtBookHost(this@MainActivity, vm, launchTab, preferences) }
+                key(TAB_ROOT_STATE) {
+                    DebtBookHost(this@MainActivity, vm, launchTab, preferences, emergencyNotice)
+                }
             }
         }
     }
@@ -156,6 +160,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         authGate.onStart()
+        emergencyNotice.refresh()
     }
 
     override fun onResume() {

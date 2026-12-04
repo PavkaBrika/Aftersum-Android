@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="notice_got_it">Понятно</string>
     <string name="name">Название</string>
     <string name="sum">Сумма</string>
     <string name="comment">Комментарий</string>

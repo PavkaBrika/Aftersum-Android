@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="notice_got_it">Compris</string>
     <string name="name">Nom</string>
     <string name="sum">Montant</string>
     <string name="comment">Commentaire</string>
