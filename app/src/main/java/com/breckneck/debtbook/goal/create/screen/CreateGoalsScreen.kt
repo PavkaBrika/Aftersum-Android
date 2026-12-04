@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.goal.create.screen
 
+import com.breckneck.debtbook.common.WithRegionalCalendarLocale
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +64,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.common.toDMYFormat
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -221,7 +222,7 @@ internal fun CreateGoalsContent(
                         Icons.Outlined.CalendarMonth, stringResource(R.string.goal_date_optional),
                         Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button) { openPicker(CreateGoalsAction.DateClick) },
                     ) {
-                        Text(goal.goalDate?.toDMYFormat() ?: stringResource(R.string.goal_choose_date),
+                        Text(goal.goalDate?.let { regionalDate(it) } ?: stringResource(R.string.goal_choose_date),
                             color = if (goal.goalDate == null) colors.muted else colors.ink)
                     }
                     if (goal.goalDate != null) {
@@ -270,7 +271,7 @@ internal fun CreateGoalsContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GoalDatePickerDialog(currentDate: Date?, onDateSelected: (Date) -> Unit, onDismiss: () -> Unit) {
+private fun GoalDatePickerDialog(currentDate: Date?, onDateSelected: (Date) -> Unit, onDismiss: () -> Unit) = WithRegionalCalendarLocale {
     val today = LedgerDate.pickerMillis(LedgerDate.today())
     val selectableDates = remember(today) {
         object : SelectableDates {

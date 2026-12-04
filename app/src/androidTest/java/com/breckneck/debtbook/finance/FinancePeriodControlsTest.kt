@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBalanceCard
 import com.breckneck.debtbook.core.ui.components.bubbleBalancePalette
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
@@ -97,7 +98,7 @@ class FinancePeriodControlsTest {
             }
         }
         fun labelX(date: FinancePeriod) = compose.onNode(
-            hasText(date.label()) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+            hasText(date.label(context.regionalDateLocale())) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
             useUnmergedTree = true,
         ).fetchSemanticsNode().positionInRoot.x
 

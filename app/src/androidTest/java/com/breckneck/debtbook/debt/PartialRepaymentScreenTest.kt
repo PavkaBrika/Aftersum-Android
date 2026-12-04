@@ -7,7 +7,6 @@ import android.graphics.Rect
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +20,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.details.*
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import database.AppDataBase
@@ -34,6 +34,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import java.math.BigDecimal
+import kotlin.math.roundToInt
 
 /** Run only on a disposable emulator. No account, ads or network is involved. */
 class PartialRepaymentScreenTest {
@@ -86,10 +87,10 @@ class PartialRepaymentScreenTest {
         }
     }
 
-    private fun open() {
+    private fun open(name: String = "R2 test") {
         compose.openDebts()
-        compose.waitUntil(8000) { compose.onNodeWithText("R2 test").isDisplayed() }
-        compose.onNodeWithText("R2 test").performClick()
+        compose.waitUntil(8000) { compose.onNodeWithText(name).isDisplayed() }
+        compose.onNodeWithText(name).performClick()
         ready()
     }
     private fun openPayment() {
@@ -317,38 +318,41 @@ class PartialRepaymentScreenTest {
         }
     }
 
-    @Test fun repaymentAmountAndSaveStayAboveKeyboard() {
-        seed(1)
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            open()
-            openPayment()
-            compose.onNodeWithTag("repaymentAmountInput").performTouchInput { click() }
-            compose.onNodeWithTag("repaymentAmountInput").assertIsFocused().performTextReplacement("20")
+    @Test fun doubleTapAboveKeyboardRecordsOneRepaymentAndKeepsHistoryOpen() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        dao.insertHuman(Human(humanId, "Lena", BigDecimal.ZERO, "USD"))
+        dao.saveDebt(Debt(originalId, 1000.toBigDecimal(), humanId, null, "2026-12-02", recordedAsLoan = true))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            open("Lena")
+            compose.record(originalId)
+            compose.onNodeWithTag("repay-$originalId").performClick()
+            val amount = compose.onNodeWithTag("repaymentAmountInput")
+            val save = compose.onNodeWithTag("repaymentSaveButton")
+            amount.performTouchInput { click() }
+            amount.assertIsFocused().performTextReplacement("400")
+            amount.assertTextContains("400")
             val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
             automation.serviceInfo = automation.serviceInfo.apply {
-                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            fun screenBounds(control: SemanticsNodeInteraction): Rect? {
+                val node = control.fetchSemanticsNode()
+                val position = node.positionOnScreen
+                if (!position.x.isFinite() || !position.y.isFinite()) return null
+                val left = position.x.roundToInt()
+                val top = position.y.roundToInt()
+                return Rect(left, top, left + node.size.width, top + node.size.height)
             }
             data class ScreenBounds(val keyboard: Rect, val amount: Rect, val save: Rect)
             var bounds: ScreenBounds? = null
             var stableFrames = 0
-            await("repayment keyboard and form did not become visible") {
-                val windows = automation.windows
-                val keyboard = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            compose.waitUntil(10_000) {
+                val keyboard = automation.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
                     ?.let { Rect().also(it::getBoundsInScreen).takeUnless(Rect::isEmpty) }
-                val controls = windows.asSequence().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { window ->
-                    val root = window.root ?: return@mapNotNull null
-                    fun boundsOf(node: AccessibilityNodeInfo, tag: String): Rect? {
-                        if (node.viewIdResourceName == tag && node.isVisibleToUser) {
-                            return Rect().also(node::getBoundsInScreen)
-                        }
-                        return (0 until node.childCount).firstNotNullOfOrNull { node.getChild(it)?.let { child -> boundsOf(child, tag) } }
-                    }
-                    val amount = boundsOf(root, "repaymentAmountInput") ?: return@mapNotNull null
-                    val save = boundsOf(root, "repaymentSaveButton") ?: return@mapNotNull null
-                    amount to save
-                }.firstOrNull()
-                val current = if (keyboard != null && controls != null) {
-                    ScreenBounds(keyboard, controls.first, controls.second)
+                val amountBounds = screenBounds(amount)
+                val saveBounds = screenBounds(save)
+                val current = if (keyboard != null && amountBounds != null && saveBounds != null) {
+                    ScreenBounds(keyboard, amountBounds, saveBounds)
                 } else null
                 stableFrames = if (current != null && bounds == current) stableFrames + 1 else 0
                 bounds = current
@@ -361,20 +365,42 @@ class PartialRepaymentScreenTest {
                 assertTrue("Repayment control ends at ${control.bottom}, below IME top ${visible.keyboard.top}",
                     control.bottom <= visible.keyboard.top)
             }
-            val downTime = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val tap = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
-                    visible.save.centerX().toFloat(), visible.save.centerY().toFloat(), 0)
-                try {
-                    tap.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
-                    assertTrue(automation.injectInputEvent(tap, true))
-                } finally {
-                    tap.recycle()
+            fun tapSavePosition() {
+                val downTime = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val tap = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
+                        visible.save.centerX().toFloat(), visible.save.centerY().toFloat(), 0)
+                    try {
+                        tap.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+                        assertTrue(automation.injectInputEvent(tap, true))
+                    } finally {
+                        tap.recycle()
+                    }
                 }
             }
-            await("keyboard save did not persist") { dao.getAllDebtsById(humanId).size == 2 }
+            compose.mainClock.autoAdvance = false
+            try {
+                tapSavePosition()
+                await("keyboard save did not persist") { dao.getAllDebtsById(humanId).size == 2 }
+                // Leave time for a few frames, then tap the same screen position across windows.
+                compose.mainClock.advanceTimeBy(160)
+                compose.waitForIdle()
+                tapSavePosition()
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
             ready()
-            assertAmount(80)
+            compose.waitUntil(8_000) {
+                compose.onAllNodesWithTag("repaymentSaveButton").fetchSemanticsNodes().isEmpty()
+            }
+            screenshot("keyboard-double-tap")
+            compose.onNodeWithTag("debtActionsCancel").assertDoesNotExist()
+            val payment = dao.getAllDebtsById(humanId).single { it.repaymentOfId == originalId }
+            assertEquals(-400, payment.sum.intValueExact())
+            assertAmount(600)
+            val balance = hasText(600.toBigDecimal().financeMoney("USD")) and hasAnyAncestor(hasTestTag("personBalanceCard"))
+            compose.onNode(balance, useUnmergedTree = true).assertIsDisplayed()
+            compose.record(payment.id).assertIsDisplayed()
         }
     }
 

@@ -31,11 +31,12 @@ class ExactDataPolicyTest {
         val locale = Locale.getDefault()
         val zone = TimeZone.getDefault()
         try {
-            for (language in listOf("ru-RU", "en-US", "de-DE", "fr-FR")) {
+            for (language in listOf("ru-RU", "en-US", "de-DE", "fr-FR", "th-TH")) {
                 Locale.setDefault(Locale.forLanguageTag(language))
                 for (timeZone in listOf("Pacific/Kiritimati", "America/Los_Angeles", "UTC")) {
                     TimeZone.setDefault(TimeZone.getTimeZone(timeZone))
                     assertEquals("2024-02-29", LedgerDate.day(2024, 1, 29))
+                    assertEquals("2024-02-29", LedgerDate.fromDate(LedgerDate.fromPickerMillis(LedgerDate.pickerMillis("2024-02-29"))))
                     assertEquals("2026-11-14", LedgerDate.canonical("14 Nov 2026"))
                     assertEquals("2026-11-14", LedgerDate.canonical("14 Nov 2026 y."))
                     assertEquals("2024-12-31", LedgerDate.canonical("31 déc. 2024 a"))
@@ -44,6 +45,12 @@ class ExactDataPolicyTest {
                 }
             }
         } finally { Locale.setDefault(locale); TimeZone.setDefault(zone) }
+    }
+    @Test fun `dates follow regional order even within the same language`() {
+        assertEquals("Dec 1, 2026", LedgerDate.display("2026-12-01", Locale.US))
+        assertEquals("1 Dec 2026", LedgerDate.display("2026-12-01", Locale.UK))
+        assertEquals("2026/12/01", LedgerDate.display("2026-12-01", Locale.JAPAN))
+        assertEquals("Dec 1, 2026", LedgerDate.display("2026.12.01", Locale.US))
     }
     @Test fun `ambiguous and invalid dates remain verbatim`() {
         for (value in listOf("01/02/2024", "2024-02-30", "unknown date")) {

@@ -23,6 +23,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
@@ -100,7 +102,7 @@ internal fun BackupScreen(
                         )
                         else -> SettingsRow(
                             title = stringResource(R.string.synchronize),
-                            detail = if (lastSaved.isNotBlank()) "${stringResource(R.string.last_synchronization)} $lastSaved" else null,
+                            detail = if (lastSaved.isNotBlank()) "${stringResource(R.string.last_synchronization)} ${regionalDate(lastSaved)}" else null,
                             enabled = driveActionsEnabled,
                             supportingContent = if (savingTo == SaveDestination.DRIVE) rowProgress else null,
                             onClick = { confirm = R.string.synchronize },
@@ -224,6 +226,6 @@ private fun sourceTitle(source: RestoreSource) = when (source) {
 
 @Composable
 private fun previewDetails(preview: RestorePreview): String {
-    val date = preview.createdAt?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: stringResource(R.string.backup_unknown_date)
+    val date = preview.createdAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, regionalDateLocale()).format(Date(it)) } ?: stringResource(R.string.backup_unknown_date)
     return stringResource(R.string.backup_preview, date, preview.records, preview.photoCount)
 }

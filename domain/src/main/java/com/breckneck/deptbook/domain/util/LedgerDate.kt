@@ -1,5 +1,6 @@
 package com.breckneck.deptbook.domain.util
 
+import java.text.DateFormat
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -10,6 +11,7 @@ import java.util.TimeZone
 /** A day has no time zone. Unknown legacy text remains available verbatim. */
 object LedgerDate {
     private val utc = TimeZone.getTimeZone("UTC")
+    private val dottedYearFirst = Regex("[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}")
     private val legacyLocales = listOf(Locale.ENGLISH, Locale.forLanguageTag("ru"), Locale.GERMAN, Locale.FRENCH)
     // Older versions saved the date label, including the localized year suffix.
     private val legacyPatterns = listOf("d MMM yyyy", "d MMM yyyy 'г'.", "d MMM yyyy 'г.'", "d MMM yyyy 'j.'", "d MMM yyyy 'y.'", "d MMM yyyy 'a'")
@@ -29,7 +31,7 @@ object LedgerDate {
         }
         return formatter("yyyy-MM-dd", Locale.ROOT).format(calendar.time)
     }
-    fun fromDate(date: Date): String = Calendar.getInstance().apply { time = date }.let {
+    fun fromDate(date: Date): String = Calendar.getInstance(Locale.ROOT).apply { time = date }.let {
         day(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH))
     }
     fun localDate(day: String): Date? {
@@ -42,7 +44,7 @@ object LedgerDate {
     }
     fun dayFromPickerMillis(millis: Long): String = formatter("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
     fun fromPickerMillis(millis: Long): Date = requireNotNull(localDate(dayFromPickerMillis(millis)))
-    fun today(): String = Calendar.getInstance().let {
+    fun today(): String = Calendar.getInstance(Locale.ROOT).let {
         day(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH))
     }
     fun canonical(text: String): String? {
@@ -61,8 +63,12 @@ object LedgerDate {
         return candidates.singleOrNull()
     }
     fun display(text: String, locale: Locale = Locale.getDefault()): String =
-        canonical(text)?.let { parse(it, "yyyy-MM-dd", Locale.ROOT) }
-            ?.let { formatter("d MMM yyyy", locale).format(it) } ?: text
+        display(text, DateFormat.getDateInstance(DateFormat.MEDIUM, locale).apply { timeZone = utc })
+
+    fun display(text: String, formatter: DateFormat): String {
+        val date = if (dottedYearFirst.matches(text)) text.replace('.', '-') else text
+        return canonical(date)?.let { parse(it, "yyyy-MM-dd", Locale.ROOT) }?.let(formatter::format) ?: text
+    }
 
     // Known days sort chronologically; unresolved legacy strings sort stably after them.
     fun sortKey(text: String): String = canonical(text)?.let { "0:$it" } ?: "1:$text"

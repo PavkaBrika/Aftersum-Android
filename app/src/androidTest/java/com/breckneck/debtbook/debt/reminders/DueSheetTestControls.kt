@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -27,7 +28,7 @@ internal fun ActivityScenario<MainActivity>.screenString(id: Int, vararg args: A
 internal fun ComposeTestRule.enterDebtDate(scenario: ActivityScenario<MainActivity>, date: String) {
     var input = ""
     scenario.onActivity { activity ->
-        val locale = androidx.core.os.ConfigurationCompat.getLocales(activity.resources.configuration)[0]!!
+        val locale = activity.regionalDateLocale()
         val pattern = DateFormat.getBestDateTimePattern(locale, "yyyyMMdd").filter { it in "yMd" }
         input = SimpleDateFormat(pattern, locale)
             .format(requireNotNull(LedgerDate.localDate(date)))
