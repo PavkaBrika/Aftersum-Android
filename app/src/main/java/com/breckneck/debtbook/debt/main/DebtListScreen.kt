@@ -20,6 +20,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -324,7 +325,13 @@ private fun DebtListHeader(
     val headerHeight = with(LocalDensity.current) { maxOf(bubbleRootTitleMinHeight, titleHeight.toDp()) }
 
     Row(
-        Modifier.fillMaxWidth().background(colors.background)
+        Modifier.fillMaxWidth().background(
+            Brush.verticalGradient(
+                0f to colors.background.copy(alpha = .94f),
+                .75f to colors.background.copy(alpha = .86f),
+                1f to colors.background.copy(alpha = 0f),
+            ),
+        )
             .padding(
                 start = hostInsets.calculateStartPadding(direction) + 16.dp,
                 end = hostInsets.calculateEndPadding(direction) + 16.dp,
