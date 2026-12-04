@@ -2,6 +2,7 @@ package com.breckneck.debtbook.common
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -35,8 +36,14 @@ internal fun WithRegionalCalendarLocale(content: @Composable () -> Unit) {
     val locale = regionalDateLocale()
     val configuration = LocalConfiguration.current
     val calendarConfiguration = remember(configuration, locale) {
+        // Material 3 uses java.time on API 26+, where the ISO calendar key is iso8601.
+        val pickerLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("ca", "iso8601").build()
+        } else {
+            locale
+        }
         Configuration(configuration).apply {
-            setLocale(locale)
+            setLocale(pickerLocale)
             screenLayout = configuration.screenLayout
         }
     }
