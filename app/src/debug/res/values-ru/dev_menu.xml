@@ -24,4 +24,7 @@
     <string name="dev_test_purchase_resetting">Сбрасываем тестовую покупку…</string>
     <string name="dev_test_purchase_reset">Тестовая реклама снова включена. Откройте «Отключить рекламу» в настройках.</string>
     <string name="dev_test_purchase_failed">Не удалось сбросить тестовую покупку. Попробуйте ещё раз.</string>
+    <string name="dev_ads_section">Реклама</string>
+    <string name="dev_show_paywall">Показать пейволл</string>
+    <string name="dev_ad_removal_banner">Показывать баннер отключения рекламы вместо рекламного баннера</string>
 </resources>

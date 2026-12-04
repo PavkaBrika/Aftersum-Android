@@ -24,4 +24,7 @@
     <string name="dev_test_purchase_resetting">Resetting the test purchase…</string>
     <string name="dev_test_purchase_reset">Test ads are on. You can buy ad removal again in Settings.</string>
     <string name="dev_test_purchase_failed">Could not reset the test purchase. Try again.</string>
+    <string name="dev_ads_section">Ads</string>
+    <string name="dev_show_paywall">Show paywall</string>
+    <string name="dev_ad_removal_banner">Show ad removal banner instead of the ad banner</string>
 </resources>

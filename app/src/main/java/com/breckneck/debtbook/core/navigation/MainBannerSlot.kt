@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.BannerPlacement
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.settings.ads.AdRemovalBanner
@@ -34,7 +35,14 @@ import com.yandex.mobile.ads.compose.rememberBannerAdState
 
 @Composable
 internal fun MainBannerSlot(activity: MainActivity, inAdRemoval: Boolean, onSize: (Int) -> Unit) {
-    val placement by activity.bannerPlacement.collectAsStateWithLifecycle()
+    val scheduledPlacement by activity.bannerPlacement.collectAsStateWithLifecycle()
+    val preview = if (BuildConfig.DEBUG) {
+        val enabled by (activity.application as App).debugAdRemovalBannerEnabled.collectAsStateWithLifecycle()
+        enabled
+    } else {
+        false
+    }
+    val placement = if (preview) BannerPlacement.Promotion else scheduledPlacement
     BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { onSize(it.height) }) {
         if (inAdRemoval || maxWidth < 1.dp) return@BoxWithConstraints
         if (placement == BannerPlacement.Ad) {
@@ -45,7 +53,7 @@ internal fun MainBannerSlot(activity: MainActivity, inAdRemoval: Boolean, onSize
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
         ) {
-            AdRemovalBanner(onClick = { activity.openAdRemovalPaywall() })
+            AdRemovalBanner(onClick = { activity.openAdRemovalPaywall(preview = preview) })
         }
     }
 }

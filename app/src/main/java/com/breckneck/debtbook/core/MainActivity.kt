@@ -340,9 +340,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun openAdRemovalPaywall(): Boolean {
+    internal fun openAdRemovalPaywall(preview: Boolean = false): Boolean {
         val nav = navController ?: return false
-        if (!canPromoteAdRemoval || !adsEnabled() || !canAccessApp() ||
+        val debugPreview = BuildConfig.DEBUG && preview
+        if (!debugPreview && (!canPromoteAdRemoval || !adsEnabled())) return false
+        if (!canAccessApp() ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             nav.currentDestination == null || nav.currentDestination?.hasRoute<RemoveAdsPaywall>() == true ||
             nav.currentDestination?.hasRoute<RemoveAds>() == true

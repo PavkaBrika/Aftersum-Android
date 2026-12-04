@@ -23,12 +23,16 @@ internal fun NavGraphBuilder.devMenuDestination(
 ) {
     destination<DevMenu>(nav) {
         val vm = hiltViewModel<DevMenuViewModel>(entry)
-        DevMenuScreen(vm, insets(), ::back) {
-            if (isCurrent) {
-                vm.replayUpgradeGuidance()
-                nav.popBackStack()
-                nav.selectTab(MainTab.DEBTS)
-            }
-        }
+        DevMenuScreen(
+            vm, insets(), ::back,
+            onShowPaywall = { open(RemoveAdsPaywall) },
+            onReplay = {
+                if (isCurrent) {
+                    vm.replayUpgradeGuidance()
+                    nav.popBackStack()
+                    nav.selectTab(MainTab.DEBTS)
+                }
+            },
+        )
     }
 }

@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.settings.dev
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,12 +18,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
+import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
@@ -38,9 +41,11 @@ internal fun DevMenuScreen(
     vm: DevMenuViewModel,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
+    onShowPaywall: () -> Unit,
     onReplay: () -> Unit,
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
+    val bannerEnabled by vm.adRemovalBannerEnabled.collectAsStateWithLifecycle()
     val status by vm.demoDataStatus.collectAsStateWithLifecycle()
     val resetStatus by vm.resetStatus.collectAsStateWithLifecycle()
     val replacing = status == DemoDataStatus.REPLACING
@@ -65,7 +70,11 @@ internal fun DevMenuScreen(
         hostInsets = hostInsets,
         topBar = { BubbleTopBar(stringResource(R.string.dev_menu), onBack, hostInsets, backEnabled = !replacing) },
     ) { padding ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BubbleSectionTitle(stringResource(R.string.dev_ads_section))
             BubbleGroup {
                 SettingsRow(
                     stringResource(R.string.dev_test_ads),
@@ -74,6 +83,13 @@ internal fun DevMenuScreen(
                 ) {
                     vm.setTestAdsEnabled(!adsEnabled)
                 }
+                HorizontalDivider(color = colors.border)
+                SettingsRow(stringResource(R.string.dev_show_paywall), onClick = onShowPaywall)
+                HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_ad_removal_banner),
+                    checked = bannerEnabled,
+                ) { vm.setAdRemovalBannerEnabled(!bannerEnabled) }
                 if (vm.canResetTestPurchase) {
                     HorizontalDivider(color = colors.border)
                     SettingsRow(
@@ -82,7 +98,8 @@ internal fun DevMenuScreen(
                         enabled = resetStatus != TestPurchaseResetStatus.RESETTING,
                     ) { confirmReset = true }
                 }
-                HorizontalDivider(color = colors.border)
+            }
+            BubbleGroup {
                 SettingsRow(stringResource(R.string.dev_demo_data), detail = stringResource(demoDetail),
                     enabled = !replacing) { confirmReplace = true }
                 HorizontalDivider(color = colors.border)
