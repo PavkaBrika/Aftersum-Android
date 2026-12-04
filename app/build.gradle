@@ -48,7 +48,7 @@ def paymentsOrigin = { String property, String legacyProperty, boolean debug ->
     if (legacy.getOrElse('').trim() && distribution != 'rustore') {
         throw new GradleException("Use ${property} for a Google Play build.")
     }
-    def localDefault = debug ? localProperties.getProperty(property, '') : ''
+    def localDefault = debug ? localProperties.getProperty(property, 'https://82.115.222.216:8443') : ''
     def value = providers.gradleProperty(property).orElse(legacy).getOrElse(localDefault).trim().replaceAll('/+$', '')
     if (value.isEmpty()) return ''
     def uri = new URI(value)
