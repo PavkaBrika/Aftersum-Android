@@ -71,7 +71,7 @@ internal fun rememberDebtContactPicker(
         } catch (_: IllegalArgumentException) {
             null
         }
-        host.completeSystemPicker(picker, contact != null)
+        host.completeSystemPicker(picker, resumeSession = contact != null || result.resultCode == Activity.RESULT_CANCELED)
         if (contact != null) {
             onContact(contact.name)
             val thumbnail = contact.thumbnail
