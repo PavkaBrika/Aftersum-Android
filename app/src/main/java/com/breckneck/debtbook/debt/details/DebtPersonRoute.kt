@@ -284,7 +284,7 @@ private fun CoroutineScope.shareExcel(
         try {
             val uri = withContext(Dispatchers.IO) {
                 context.writeDebtWorkbook(humanName) { output ->
-                    ExportDebtDataInExcelUseCase().write(rows, humanName, currency, titles, output)
+                    ExportDebtDataInExcelUseCase().write(rows, humanName, currency, titles, context.debtWorkbookDateFormat(), output)
                 }
             }
             if (Build.VERSION.SDK_INT >= 29) Toast.makeText(context, R.string.excel_folder_toast_hint, Toast.LENGTH_SHORT).show()

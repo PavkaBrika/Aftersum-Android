@@ -13,6 +13,7 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.intent.IntentCallback
 import androidx.test.runner.intent.IntentMonitorRegistry
+import androidx.core.app.LocaleManagerCompat
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.reminders.screenString
@@ -100,8 +101,10 @@ class DebtStatementJourneyTest {
         dao.insertHuman(Human(0, name, BigDecimal.ZERO, "USD", cardMode = "JOURNAL"))
         val person = dao.getAllHuman().single { it.name == name }
         val entry = JournalEntryData(0, person.id, "-999999999999999999.99".toBigDecimal(),
-            "2026-11-20", "Journal expense", UUID.randomUUID().toString())
+            "2026-12-01", "Journal expense", UUID.randomUUID().toString())
         dao.saveJournalEntry(entry)
+        val earlyNote = "Earlier receipt"
+        dao.saveDebt(Debt(0, BigDecimal.TEN, person.id, earlyNote, "2026-11-30"))
         val sent = java.util.concurrent.CopyOnWriteArrayList<Intent>()
         val callback = IntentCallback { if (it.action == Intent.ACTION_CHOOSER) sent.add(it) }
         val monitor = IntentMonitorRegistry.getInstance()
@@ -110,30 +113,53 @@ class DebtStatementJourneyTest {
             ActivityScenario.launch(MainActivity::class.java).use { screen ->
                 compose.openDebts()
                 compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-${person.id}"))
-                compose.onNodeWithTag("person-${person.id}").performClick()
+                compose.onNodeWithTag("person-${person.id}").performSemanticsAction(SemanticsActions.OnClick)
                 compose.awaitTag("cardJournal").assertIsDisplayed()
                 preview()
                 val text = displayedText()
                 assertTrue(text.contains(screen.screenString(R.string.card_balance)))
+                val journalLabel = screen.screenString(R.string.journal_entry)
+                assertFalse(text.contains(journalLabel))
                 assertEquals(1, text.lines().count { it == entry.comment })
-                assertTrue(text.contains("-999 999 999 999 999 999.99 USD"))
-                compose.awaitTag("closeDebtStatement").performClick()
+                assertEquals(1, text.lines().count { it == earlyNote })
+                assertTrue(text, Regex("-999 999 999 999 999 999[.,]99 USD").containsMatchIn(text))
+                compose.awaitTag("sendDebtStatement").performClick()
+                compose.waitUntil(10_000) { sent.size == 1 }
+                val textChooser = sent.single()
+                val textIntent = requireNotNull(textChooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+                assertEquals("text/plain", textIntent.type)
+                assertEquals(text, textIntent.getStringExtra(Intent.EXTRA_TEXT))
+                dismissChooser(textChooser, "cardJournal")
 
                 compose.awaitTag("shareHumanButton").performClick()
                 compose.awaitTag("shareDebtExcel").performClick()
-                compose.waitUntil(10_000) { sent.isNotEmpty() }
-                val excel = requireNotNull(sent.single().getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+                compose.waitUntil(10_000) { sent.size == 2 }
+                val excelChooser = sent.last()
+                val excel = requireNotNull(excelChooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
                 assertEquals("application/vnd.ms-excel", excel.type)
                 val uri = requireNotNull(excel.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
                 val bytes = requireNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes() }
                 assertTrue(bytes.size > 512)
                 assertArrayEquals(byteArrayOf(0xd0.toByte(), 0xcf.toByte(), 0x11, 0xe0.toByte()), bytes.copyOf(4))
-                assertTrue(String(bytes, Charsets.ISO_8859_1).contains(entry.amount.toPlainString()))
+                val workbookText = bytes.toString(Charsets.ISO_8859_1)
+                assertTrue(workbookText.contains(entry.amount.toPlainString()))
+                val deviceLocale = LocaleManagerCompat.getSystemLocales(context)[0]
+                val expectedDates = when (deviceLocale?.toLanguageTag()) {
+                    "ru-RU" -> listOf("01.12.2026", "30.11.2026")
+                    "en-US" -> listOf("12/01/2026", "11/30/2026")
+                    else -> emptyList()
+                }
+                for (date in expectedDates) assertTrue("Missing date $date in $deviceLocale export", workbookText.contains(date))
+                assertTrue(workbookText.contains(requireNotNull(entry.comment)))
+                assertTrue(workbookText.contains(earlyNote))
+                assertFalse(workbookText.contains(journalLabel))
+                assertFalse(workbookText.contains(journalLabel.toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)))
                 File(context.getExternalFilesDir(null), "card-journal-export.xls").writeBytes(bytes)
-                dismissChooser(sent.single(), "cardJournal")
+                dismissChooser(excelChooser, "cardJournal")
             }
         } finally {
             monitor.removeIntentCallback(callback)
+            dao.deleteDebtsByHumanId(person.id)
             dao.deleteHumanById(person.id)
         }
     }

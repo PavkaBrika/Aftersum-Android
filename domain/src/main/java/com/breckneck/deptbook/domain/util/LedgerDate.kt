@@ -1,5 +1,6 @@
 package com.breckneck.deptbook.domain.util
 
+import java.text.DateFormat
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -10,6 +11,7 @@ import java.util.TimeZone
 /** A day has no time zone. Unknown legacy text remains available verbatim. */
 object LedgerDate {
     private val utc = TimeZone.getTimeZone("UTC")
+    private val dottedYearFirst = Regex("[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}")
     private val legacyLocales = listOf(Locale.ENGLISH, Locale.forLanguageTag("ru"), Locale.GERMAN, Locale.FRENCH)
     // Older versions saved the date label, including the localized year suffix.
     private val legacyPatterns = listOf("d MMM yyyy", "d MMM yyyy 'г'.", "d MMM yyyy 'г.'", "d MMM yyyy 'j.'", "d MMM yyyy 'y.'", "d MMM yyyy 'a'")
@@ -63,6 +65,11 @@ object LedgerDate {
     fun display(text: String, locale: Locale = Locale.getDefault()): String =
         canonical(text)?.let { parse(it, "yyyy-MM-dd", Locale.ROOT) }
             ?.let { formatter("d MMM yyyy", locale).format(it) } ?: text
+
+    fun displayForExport(text: String, formatter: DateFormat): String {
+        val date = if (dottedYearFirst.matches(text)) text.replace('.', '-') else text
+        return canonical(date)?.let { parse(it, "yyyy-MM-dd", Locale.ROOT) }?.let(formatter::format) ?: text
+    }
 
     // Known days sort chronologically; unresolved legacy strings sort stably after them.
     fun sortKey(text: String): String = canonical(text)?.let { "0:$it" } ?: "1:$text"
