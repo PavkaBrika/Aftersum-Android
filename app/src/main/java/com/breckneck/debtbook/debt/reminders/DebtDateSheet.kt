@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerFormatter
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -121,7 +122,7 @@ internal fun DebtDateSheet(
     confirmText: String = stringResource(R.string.save),
     onDismiss: () -> Unit,
     onSave: suspend (day: String?, minute: Int?) -> Unit
-) = WithRegionalCalendarLocale {
+) = WithRegionalCalendarLocale { dateFormatter ->
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reminders = remember(context) { DebtReminders.get(context) }
@@ -245,7 +246,9 @@ internal fun DebtDateSheet(
                             }
                         }
                         if (inputResult != null) {
-                            DebtCalendarHeadline(day?.let(LedgerDate::pickerMillis), DisplayMode.Input, !compact, toggleMode)
+                            DebtCalendarHeadline(
+                                day?.let(LedgerDate::pickerMillis), DisplayMode.Input, dateFormatter, !compact, toggleMode,
+                            )
                             HorizontalDivider(color = colors.border)
                             DebtDateInputField(manualDate, inputFormat, inputResult, enabled = interactive)
                         } else {
@@ -253,8 +256,13 @@ internal fun DebtDateSheet(
                                 state = calendar,
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = debtCalendarColors(),
+                                dateFormatter = dateFormatter,
                                 title = null,
-                                headline = { DebtCalendarHeadline(calendar.selectedDateMillis, DisplayMode.Picker, true, toggleMode) },
+                                headline = {
+                                    DebtCalendarHeadline(
+                                        calendar.selectedDateMillis, DisplayMode.Picker, dateFormatter, true, toggleMode,
+                                    )
+                                },
                                 showModeToggle = false,
                             )
                         }
@@ -332,10 +340,10 @@ internal fun DebtDateSheet(
 private fun DebtCalendarHeadline(
     selectedDateMillis: Long?,
     mode: DisplayMode,
+    formatter: DatePickerFormatter,
     showToggle: Boolean,
     onModeToggle: () -> Unit,
 ) {
-    val formatter = remember { DatePickerDefaults.dateFormatter() }
     val ink = bubbleColors().ink
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 24.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

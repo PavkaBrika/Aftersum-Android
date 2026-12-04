@@ -79,7 +79,11 @@ internal fun BigDecimal.financeMoney(currency: String): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FinanceDatePicker(day: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) = WithRegionalCalendarLocale {
+internal fun FinanceDatePicker(
+    day: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) = WithRegionalCalendarLocale { dateFormatter ->
     val compact = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
     val picker = rememberDatePickerState(initialSelectedDateMillis = LedgerDate.pickerMillis(day),
         initialDisplayMode = if (compact) DisplayMode.Input else DisplayMode.Picker)
@@ -87,6 +91,6 @@ internal fun FinanceDatePicker(day: String, onSelect: (String) -> Unit, onDismis
         TextButton({ picker.selectedDateMillis?.let { onSelect(LedgerDate.dayFromPickerMillis(it)) } },
             enabled = picker.selectedDateMillis != null) { Text(stringResource(android.R.string.ok)) }
     }, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }) {
-        DatePicker(picker, showModeToggle = !compact)
+        DatePicker(picker, dateFormatter = dateFormatter, showModeToggle = !compact)
     }
 }

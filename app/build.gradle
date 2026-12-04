@@ -46,8 +46,8 @@ android {
         applicationId "com.breckneck.debtbook"
         minSdk 23
         targetSdk 36
-        versionCode 51
-        versionName "5.0.4"
+        versionCode 52
+        versionName "5.0.5"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -222,6 +222,10 @@ dependencies {
     //Coil (image loading for Compose)
     implementation "io.coil-kt.coil3:coil-compose:3.1.0"
     implementation "io.coil-kt.coil3:coil-network-okhttp:3.1.0"
+
+    //Remote emergency notices
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.code.gson:gson:2.10.1'
 
     //Yandex Mobile Ads
     implementation 'com.yandex.android:mobileads:8.6.0'
