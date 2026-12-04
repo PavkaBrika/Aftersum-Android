@@ -876,7 +876,7 @@ class BubbleDebtJourneyTest {
         assertTrue(accessibleButton("Анна").performAction(AccessibilityNodeInfo.ACTION_CLICK))
         compose.awaitTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         focus(context.getString(R.string.debt_repay))
-        assertTrue(accessibleButton(context.getString(R.string.add)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        assertTrue(accessibleButton(context.getString(R.string.newdebt)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
         compose.awaitTag("setFinanceButton")
         focus(context.getString(R.string.debt_save))
     }

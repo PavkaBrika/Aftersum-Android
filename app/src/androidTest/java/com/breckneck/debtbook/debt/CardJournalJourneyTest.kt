@@ -340,7 +340,7 @@ class CardJournalJourneyTest {
                 compose.openDebts()
                 fun field(tag: String) = compose.revealDebtFormAction(tag)
                 fun enterName() {
-                    compose.awaitTag("addHumanButton").performClick()
+                    compose.awaitTag("addHumanButton").assertTextContains(scenario.screenString(R.string.newdebt)).performClick()
                     field("humanNameEditText").performTextReplacement(name)
                     closeSoftKeyboard()
                 }
