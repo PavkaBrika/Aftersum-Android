@@ -46,8 +46,8 @@ android {
         applicationId "com.breckneck.debtbook"
         minSdk 23
         targetSdk 36
-        versionCode 51
-        versionName "5.0.4"
+        versionCode 52
+        versionName "5.0.5"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
