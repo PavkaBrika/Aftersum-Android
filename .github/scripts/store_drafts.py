@@ -102,7 +102,10 @@ def verify_apk(apk, version):
 
 
 def ru_request(method, path, **kwargs):
-    response = requests.request(method, RU + path, timeout=300, **kwargs)
+    # The -m API serves a chain rooted in the CA linked by RuStore.
+    ca = Path(__file__).with_name("rustore-root.pem")
+    response = requests.request(method, RU + path, timeout=300, verify=str(ca),
+                                allow_redirects=False, **kwargs)
     response.raise_for_status()
     result = response.json()
     if result.get("code") != "OK":
