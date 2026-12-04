@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -82,10 +83,10 @@ internal fun GoalItem(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
-        color = lerp(colors.mint, colors.paper, fold),
-        contentColor = colors.onMint,
-        border = if (fold == 0f) null else BorderStroke(1.dp, colors.border.copy(alpha = colors.border.alpha * fold)),
+        shape = RoundedCornerShape(lerp(20.dp, 12.dp, fold)),
+        color = colors.paper,
+        contentColor = colors.ink,
+        border = BorderStroke(1.dp, colors.border),
     ) {
         completion.AnimatedContent(
             contentAlignment = Alignment.TopStart,
@@ -155,7 +156,16 @@ private fun GoalBalanceContent(
 ) {
     Column {
         GoalBalanceSummary(goal, progress, onOpen)
-        if (onTopUp != null) {
+        if (onTopUp != null && onOpen != null) {
+            TextButton(
+                onClick = onTopUp,
+                modifier = Modifier.align(Alignment.End).padding(end = 8.dp, bottom = 4.dp).heightIn(min = 48.dp),
+                enabled = !goal.isReached,
+            ) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                Text(stringResource(R.string.goal_top_up), Modifier.padding(start = 4.dp))
+            }
+        } else if (onTopUp != null) {
             BubbleButton(
                 onClick = onTopUp,
                 modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
@@ -171,53 +181,62 @@ private fun GoalBalanceContent(
 @Composable
 private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (() -> Unit)?) {
     val colors = bubbleColors()
+    val listCard = onOpen != null
+    val accent = if (listCard) colors.action else colors.onMint
+    val secondary = if (listCard) colors.muted else colors.onMint
     val cardModifier = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)
+    val bodyPadding = if (listCard) 16.dp else 18.dp
     val status = when {
         goal.isReached && onOpen == null -> stringResource(R.string.goal_reached)
         goal.deadline == null -> null
         goal.isOverdue -> stringResource(R.string.goal_due_overdue, regionalDate(goal.deadline))
         else -> stringResource(R.string.goal_due_by, regionalDate(goal.deadline))
     }
-    Column(cardModifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(cardModifier.fillMaxWidth().padding(
+        start = bodyPadding, top = bodyPadding, end = bodyPadding, bottom = if (listCard) 4.dp else bodyPadding,
+    ), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (goal.photoPath != null) {
             AsyncImage(
                 goal.photoPath, stringResource(R.string.goal_s_photo),
-                Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(15.dp)),
+                Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(if (listCard) 8.dp else 15.dp)),
                 contentScale = ContentScale.Crop,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (onOpen != null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(goal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(22.dp))
+                    Text(goal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = secondary)
                 }
             }
             if (status != null) {
                 Text(
                     status,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (goal.isOverdue && !goal.isReached) colors.danger else colors.onMint,
+                    color = if (goal.isOverdue && !goal.isReached) colors.danger else secondary,
                 )
             }
             AnimatedAmount(
                 value = goal.savedValue,
                 formattedText = goal.savedAmount,
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(top = 6.dp),
+                style = if (listCard) MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
+                ) else MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.padding(top = if (listCard) 0.dp else 6.dp),
             )
         }
         AnimatedLinearProgressIndicator(
             progress = progress,
             modifier = Modifier.fillMaxWidth(),
-            color = colors.onMint,
-            trackColor = colors.onMint.copy(alpha = 0.16f),
+            color = accent,
+            trackColor = if (listCard) colors.fill else accent.copy(alpha = 0.16f),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.goal_target_caption, goal.totalAmount),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
+                color = secondary,
             )
             GoalProgressPercent(goal, progress)
         }

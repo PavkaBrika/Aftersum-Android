@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -108,15 +107,10 @@ private fun FinanceContent(
 
     BubbleScaffold(
         hostInsets = hostInsets,
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
         topBar = {
             Column(
-                Modifier.fillMaxWidth().background(
-                    Brush.verticalGradient(
-                        0f to colors.background.copy(alpha = .94f),
-                        .6f to colors.background.copy(alpha = .86f),
-                        1f to colors.background.copy(alpha = .54f),
-                    ),
-                )
+                Modifier.fillMaxWidth().background(colors.background)
                     .padding(
                         start = hostInsets.calculateStartPadding(layoutDirection) + 16.dp,
                         end = hostInsets.calculateEndPadding(layoutDirection) + 16.dp,
@@ -203,7 +197,8 @@ private fun FinancePage(
     val totals = state.totalsFor(direction)
     val amount = totals.total.takeIf { state.hasTotals }
     val expenses = direction == FinanceCategoryState.EXPENSE
-    val palette = bubbleBalancePalette()
+    val emptyPeriod = state.hasTotals && financeDirections.all { state.totalsFor(it).categories.isEmpty() }
+    val palette = BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border)
     var sharesOpen by rememberSaveable(direction) { mutableStateOf(false) }
     val hasCategories = totals.categories.isNotEmpty()
     val sharesExpanded = sharesOpen && hasCategories
@@ -242,19 +237,19 @@ private fun FinancePage(
                     onCurrencyClick = onCurrencyClick,
                     balanceValue = amount,
                     palette = palette,
-                    artwork = {
+                    artwork = if (hasCategories) ({ chartModifier ->
                         FinanceSummaryChart(
                             totals,
                             palette,
                             expanded = sharesExpanded,
                             expansion = progress,
-                            onToggle = if (hasCategories) ({
+                            onToggle = {
                                 sharesOpen = !sharesOpen
                                 revealChart = sharesOpen
-                            }) else null,
-                            modifier = it.bringIntoViewRequester(chartRequester).onSizeChanged { chartSize = it },
+                            },
+                            modifier = chartModifier.bringIntoViewRequester(chartRequester).onSizeChanged { chartSize = it },
                         )
-                    },
+                    }) else null,
                     artworkExpansion = progress,
                 ) {
                     FinancePeriodControls(
@@ -274,9 +269,12 @@ private fun FinancePage(
             }
         }
         item(key = "categories") {
-            BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(top = 16.dp, bottom = 8.dp)) {
+            BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(top = 12.dp, bottom = 4.dp)) {
                 Text(stringResource(state.period.interval.labelResource), color = colors.muted)
             }
+        }
+        if (emptyPeriod) item(key = "empty-period") {
+            Text(stringResource(R.string.finance_empty_period), Modifier.padding(vertical = 8.dp), color = colors.muted)
         }
         if (state.failed) item(key = "retry") {
             BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
@@ -302,12 +300,12 @@ private fun FinancePage(
                         leading = { CategoryBadge(row.category) },
                         trailing = {
                             key(state.currency) {
-                                AnimatedAmount(row.amount, row.amount.financeMoney(state.currency), style = MaterialTheme.typography.titleSmall)
+                                AnimatedAmount(row.amount, row.amount.financeMoney(state.currency), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
                             }
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
                         },
                     ) {
-                        Text(row.category.localizedName(), fontWeight = FontWeight.Bold)
+                        Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
                         Text(stringResource(R.string.finance_share_of_total, row.percent), color = colors.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }

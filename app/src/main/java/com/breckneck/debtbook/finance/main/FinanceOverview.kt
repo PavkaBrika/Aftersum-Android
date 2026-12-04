@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
-import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.financeActionColors
 import com.breckneck.debtbook.finance.financeMoney
@@ -37,7 +36,7 @@ internal fun FinanceOverview(state: FinanceSummary) {
         -1 -> financeActionColors(FinanceCategoryState.EXPENSE).containerColor
         else -> colors.ink
     }
-    val netStyle = MaterialTheme.typography.titleLarge.copy(color = netColor, fontWeight = FontWeight.SemiBold)
+    val netStyle = MaterialTheme.typography.titleLarge.copy(color = netColor, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
 
     val headingContent: @Composable () -> Unit = {
         Text(
@@ -69,35 +68,33 @@ internal fun FinanceOverview(state: FinanceSummary) {
         )
     }
 
-    BubbleGroup {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
-            if (maxWidth >= 360.dp) {
-                Row(
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 320.dp && LocalDensity.current.fontScale <= 1.15f) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1.25f)) {
+                    headingContent()
+                    netValue()
+                }
+                expenseValue(Modifier.weight(1f))
+                incomeValue(Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1.25f)) {
-                        headingContent()
-                        netValue()
-                    }
+                    headingContent()
+                    netValue()
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     expenseValue(Modifier.weight(1f))
                     incomeValue(Modifier.weight(1f))
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FlowRow(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        headingContent()
-                        netValue()
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        expenseValue(Modifier.weight(1f))
-                        incomeValue(Modifier.weight(1f))
-                    }
                 }
             }
         }
@@ -108,6 +105,6 @@ internal fun FinanceOverview(state: FinanceSummary) {
 private fun OverviewValue(label: String, value: String, modifier: Modifier) {
     Column(modifier) {
         Text(label, color = bubbleColors().muted, style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.titleSmall)
+        Text(value, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
     }
 }

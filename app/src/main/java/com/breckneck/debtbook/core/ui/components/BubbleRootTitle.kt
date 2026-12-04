@@ -18,12 +18,12 @@ internal val bubbleRootTitleTopPadding = 12.dp
 internal val bubbleRootTitleMinHeight = 48.dp
 
 @Composable
-internal fun bubbleRootTitleStyle() = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold)
+internal fun bubbleRootTitleStyle() = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold)
 
 @Composable
 internal fun BubbleRootTitle(title: String, modifier: Modifier = Modifier) {
     Box(modifier.heightIn(min = bubbleRootTitleMinHeight), contentAlignment = Alignment.CenterStart) {
         Text(title, Modifier.testTag("bubbleRootTitle").semantics { heading() },
-            color = bubbleColors().ink, style = bubbleRootTitleStyle(), maxLines = 1)
+            color = bubbleColors().ink, style = bubbleRootTitleStyle())
     }
 }

@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
@@ -73,33 +74,39 @@ internal fun BubbleBalanceCard(
     footer: (@Composable (compact: Boolean) -> Unit)? = null,
 ) {
     val spacing = MaterialTheme.spacing
-    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = palette.container, contentColor = palette.content) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(spacing.space20)) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = palette.container,
+        contentColor = palette.content,
+        border = BorderStroke(1.dp, palette.border),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(spacing.space12)) {
             val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
+            val artworkWidth = (maxWidth * .32f).coerceAtMost(if (largeText) 76.dp else 96.dp)
             val drawCoins = showCoins && !largeText && artwork == null
-            val artworkWidth = (maxWidth * .35f).coerceAtMost(if (largeText) 82.dp else 108.dp)
-            val titleInset = when {
+            val artworkInset = when {
                 artwork != null -> artworkWidth + spacing.space8
                 drawCoins -> 82.dp
                 else -> 0.dp
             }
-            val balanceInset = if (drawCoins) 70.dp else titleInset
+            val controlShape = RoundedCornerShape(8.dp)
             val heading: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                Column {
                     Row(
-                        modifier = Modifier.padding(end = titleInset),
+                        modifier = Modifier.fillMaxWidth().padding(end = artworkInset),
                         horizontalArrangement = Arrangement.spacedBy(spacing.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
+                        Text(title, Modifier.weight(1f), color = palette.muted, style = MaterialTheme.typography.labelLarge)
                         Box(
-                            Modifier.clip(CircleShape)
+                            Modifier.clip(controlShape)
                                 .clickable(enabled = onCurrencyClick != null, role = Role.Button) { onCurrencyClick?.invoke() }
                                 .height(48.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Row(
-                                Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
+                                Modifier.border(1.dp, palette.border, controlShape).padding(horizontal = 8.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(currency, style = MaterialTheme.typography.labelMedium)
@@ -108,10 +115,10 @@ internal fun BubbleBalanceCard(
                         }
                     }
                     val balanceStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = if (largeText) 36.sp else 42.sp, lineHeight = if (largeText) 40.sp else 47.sp,
+                        fontSize = if (largeText) 32.sp else 38.sp, lineHeight = if (largeText) 36.sp else 42.sp,
                         fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
                     )
-                    val balanceModifier = Modifier.padding(end = balanceInset)
+                    val balanceModifier = Modifier.padding(end = artworkInset)
                     if (balanceValue == null) Text(balance, balanceModifier, style = balanceStyle)
                     else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
                 }

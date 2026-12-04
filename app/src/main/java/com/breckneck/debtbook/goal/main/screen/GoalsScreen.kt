@@ -66,7 +66,7 @@ internal fun GoalsScreen(
             modifier = Modifier.fillMaxSize(),
             state = listScroll,
             contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { BubbleRootTitle(stringResource(R.string.goals)) }
             if (state.loadFailed) {
