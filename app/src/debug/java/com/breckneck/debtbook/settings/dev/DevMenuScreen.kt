@@ -12,15 +12,21 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.AdPromotionStatus
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -29,6 +35,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 @Composable
 internal fun DevMenuRow(onClick: () -> Unit) {
@@ -41,11 +49,22 @@ internal fun DevMenuScreen(
     vm: DevMenuViewModel,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
+    readAdPromotionStatus: () -> AdPromotionStatus,
     onShowPaywall: () -> Unit,
     onReplay: () -> Unit,
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
     val bannerEnabled by vm.adRemovalBannerEnabled.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var adStatus by remember { mutableStateOf(readAdPromotionStatus()) }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (isActive) {
+                adStatus = readAdPromotionStatus()
+                delay(1_000)
+            }
+        }
+    }
     val status by vm.demoDataStatus.collectAsStateWithLifecycle()
     val resetStatus by vm.resetStatus.collectAsStateWithLifecycle()
     val replacing = status == DemoDataStatus.REPLACING
@@ -59,7 +78,7 @@ internal fun DevMenuScreen(
         DemoDataStatus.FAILED -> R.string.dev_demo_data_failed
     }
     val purchaseDetail = when (resetStatus) {
-        null -> R.string.dev_test_purchase_detail
+        null -> if (vm.canResetTestPurchase) R.string.dev_test_purchase_detail else R.string.dev_purchase_unavailable
         TestPurchaseResetStatus.RESETTING -> R.string.dev_test_purchase_resetting
         TestPurchaseResetStatus.RESET -> R.string.dev_test_purchase_reset
         TestPurchaseResetStatus.FAILED -> R.string.dev_test_purchase_failed
@@ -90,15 +109,17 @@ internal fun DevMenuScreen(
                     stringResource(R.string.dev_ad_removal_banner),
                     checked = bannerEnabled,
                 ) { vm.setAdRemovalBannerEnabled(!bannerEnabled) }
-                if (vm.canResetTestPurchase) {
-                    HorizontalDivider(color = colors.border)
-                    SettingsRow(
-                        stringResource(R.string.dev_test_purchase),
-                        detail = stringResource(purchaseDetail),
-                        enabled = resetStatus != TestPurchaseResetStatus.RESETTING,
-                    ) { confirmReset = true }
-                }
+                AdPromotionStatusRows(adStatus, bannerEnabled)
             }
+            BubbleSectionTitle(stringResource(R.string.dev_purchases_section))
+            BubbleGroup {
+                SettingsRow(
+                    stringResource(R.string.dev_test_purchase),
+                    detail = stringResource(purchaseDetail),
+                    enabled = vm.canResetTestPurchase && resetStatus != TestPurchaseResetStatus.RESETTING,
+                ) { confirmReset = true }
+            }
+            BubbleSectionTitle(stringResource(R.string.dev_other_section))
             BubbleGroup {
                 SettingsRow(stringResource(R.string.dev_demo_data), detail = stringResource(demoDetail),
                     enabled = !replacing) { confirmReplace = true }

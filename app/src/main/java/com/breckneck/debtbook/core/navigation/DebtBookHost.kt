@@ -86,6 +86,10 @@ internal fun DebtBookHost(
         it.hasRoute<RemoveAdsPaywall>() || it.hasRoute<RemoveAds>()
     } == true
 
+    LaunchedEffect(inAdRemoval) {
+        if (!inAdRemoval) activity.updateBannerPlacement()
+    }
+
     LaunchedEffect(nav) {
         activity.onGraphReady(nav)
         // A restored task or reminder entry can set up the graph without a launcher tab visit.
@@ -148,8 +152,8 @@ internal fun DebtBookHost(
                 ) {
                     val screenInsets = @Composable { insets }
                     debtDestinations(nav, screenInsets, activity, main)
-                    financeDestinations(nav, screenInsets, main)
-                    goalDestinations(nav, screenInsets, main)
+                    financeDestinations(nav, screenInsets, activity, main)
+                    goalDestinations(nav, screenInsets, activity, main)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
                 }

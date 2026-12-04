@@ -19,7 +19,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.key
-import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -60,7 +59,6 @@ import database.AppDataBase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,15 +74,11 @@ class MainActivity : AppCompatActivity() {
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
-    private var bannerPromotion: Boolean? = null
-    private var canPromoteAdRemoval = false
-    private val promotionEligibility by lazy {
-        lifecycleScope.async {
-            (removeAdsPurchase.available && paymentAvailability.canPay()).also {
-                canPromoteAdRemoval = it
-            }
-        }
+    private val promotions by lazy {
+        AdRemovalPromotionStore(getSharedPreferences("ad_removal_promotions", MODE_PRIVATE))
     }
+    private var canPromoteAdRemoval: Boolean? = null
+    internal val canOfferAdRemoval get() = canPromoteAdRemoval == true && !removeAdsPurchase.owned.value
     private var adInitializationJob: Job? = null
     private var interstitialAd: InterstitialAd? = null
     private var interstitialAdLoader: InterstitialAdLoader? = null
@@ -111,8 +105,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         authGate.onCreate(savedInstanceState)
         handledReminder = savedInstanceState?.getString(HANDLED_REMINDER)
-        bannerPromotion = savedInstanceState?.takeIf { it.containsKey(BANNER_PROMOTION) }
-            ?.getBoolean(BANNER_PROMOTION)
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splash ->
@@ -137,6 +129,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         vm.adsDisabled.observe(this) { updateAds() }
+        lifecycleScope.launch {
+            canPromoteAdRemoval = removeAdsPurchase.available && paymentAvailability.canPay()
+            updateBannerPlacement()
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (BuildConfig.DEBUG) {
@@ -188,11 +184,14 @@ class MainActivity : AppCompatActivity() {
         navController = controller
         openReminderWhenUnlocked()
         openPaymentReturnWhenUnlocked()
+        updateBannerPlacement()
     }
 
     override fun onStart() {
+        promotions.update(promotions.schedule.enterVisit(System.currentTimeMillis()))
         super.onStart()
         authGate.onStart()
+        updateAds()
         emergencyNotice.refresh()
     }
 
@@ -208,6 +207,7 @@ class MainActivity : AppCompatActivity() {
         super.onPostResume()
         authGate.onPostResume()
         resumeChecksCompleted.complete(Unit)
+        updateBannerPlacement()
     }
 
     override fun onPause() {
@@ -294,6 +294,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        promotions.update(promotions.schedule.copy(lastVisitActivityAt = System.currentTimeMillis()))
         authGate.onStop()
         super.onStop()
     }
@@ -308,21 +309,47 @@ class MainActivity : AppCompatActivity() {
             stopAds()
             return
         }
-        if (interstitialAdLoader != null || adInitializationJob?.isActive == true) return
+        if (interstitialAdLoader != null) {
+            updateBannerPlacement()
+            return
+        }
+        if (adInitializationJob?.isActive == true) return
 
         adInitializationJob = lifecycleScope.launch {
-            val eligibility = promotionEligibility
             (application as App).awaitAdsInitialization()
             if (!adsEnabled()) return@launch
 
             interstitialAdLoader = InterstitialAdLoader(applicationContext)
             loadInterstitialAd()
-            val promote = removeAdsPurchase.available &&
-                (bannerPromotion ?: takePromotionSlot(BANNER_PROMOTION).also { bannerPromotion = it }) &&
-                eligibility.await()
-            if (adsEnabled()) {
-                _bannerPlacement.value = if (promote) BannerPlacement.Promotion else BannerPlacement.Ad
+            updateBannerPlacement()
+        }
+    }
+
+    internal fun updateBannerPlacement() {
+        val destination = navController?.currentDestination ?: return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp() ||
+            destination.hasRoute<RemoveAdsPaywall>() || destination.hasRoute<RemoveAds>()
+        ) return
+        _bannerPlacement.value = when {
+            !adsEnabled() || interstitialAdLoader == null -> BannerPlacement.Hidden
+            !promotions.schedule.returningAfterUsefulVisit || canPromoteAdRemoval == false -> BannerPlacement.Ad
+            canPromoteAdRemoval == null -> BannerPlacement.Hidden
+            else -> {
+                promotions.update(promotions.schedule.chooseBanner())
+                if (promotions.schedule.promoteBannerInVisit == true) BannerPlacement.Promotion else BannerPlacement.Ad
             }
+        }
+    }
+
+    internal fun recordAdPromotionAction() {
+        promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
+    }
+
+    internal fun recordPromoBannerShown() {
+        if (bannerPlacement.value == BannerPlacement.Promotion && canAccessApp() &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        ) {
+            promotions.update(promotions.schedule.copy(sawPromoBannerInVisit = true))
         }
     }
 
@@ -333,17 +360,36 @@ class MainActivity : AppCompatActivity() {
             !adPolicy.tryStart(SystemClock.elapsedRealtime())
         ) return
 
-        if (canPromoteAdRemoval && takePromotionSlot(INTERSTITIAL_PROMOTION) && openAdRemovalPaywall()) {
+        val now = System.currentTimeMillis()
+        val previewBanner = BuildConfig.DEBUG && (application as App).debugAdRemovalBannerEnabled.value
+        val canShowPromotion = canOfferAdRemoval && !previewBanner && bannerPlacement.value != BannerPlacement.Promotion &&
+            promotions.schedule.automaticPaywall(now) == AutomaticPaywallGate.Ready
+        if (canShowPromotion && openAdRemovalPaywall()) {
+            promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = now))
             adPolicy.finish()
         } else {
             showInterstitialAd()
         }
     }
 
+    internal fun adPromotionStatus(): AdPromotionStatus = AdPromotionStatus(
+        schedule = promotions.schedule,
+        availability = when {
+            removeAdsPurchase.owned.value -> AdPromotionAvailability.Purchased
+            !adsEnabled() -> AdPromotionAvailability.AdsOff
+            canPromoteAdRemoval == true -> AdPromotionAvailability.Ready
+            canPromoteAdRemoval == false || !removeAdsPurchase.available -> AdPromotionAvailability.CheckoutUnavailable
+            else -> AdPromotionAvailability.CheckingCheckout
+        },
+        interstitialLoaded = interstitialAd != null,
+        interstitialGate = adPolicy.gate(SystemClock.elapsedRealtime()),
+        now = System.currentTimeMillis(),
+    )
+
     internal fun openAdRemovalPaywall(preview: Boolean = false): Boolean {
         val nav = navController ?: return false
         val debugPreview = BuildConfig.DEBUG && preview
-        if (!debugPreview && (!canPromoteAdRemoval || !adsEnabled())) return false
+        if (!debugPreview && (!canOfferAdRemoval || !adsEnabled())) return false
         if (!canAccessApp() ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             nav.currentDestination == null || nav.currentDestination?.hasRoute<RemoveAdsPaywall>() == true ||
@@ -351,13 +397,6 @@ class MainActivity : AppCompatActivity() {
         ) return false
         nav.navigate(RemoveAdsPaywall)
         return true
-    }
-
-    private fun takePromotionSlot(placement: String): Boolean {
-        val preferences = getPreferences(MODE_PRIVATE)
-        val next = (preferences.getInt(placement, 0) + 1) % 3
-        preferences.edit { putInt(placement, next) }
-        return next == 0
     }
 
     private fun loadInterstitialAd() {
@@ -463,7 +502,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        bannerPromotion?.let { outState.putBoolean(BANNER_PROMOTION, it) }
         super.onSaveInstanceState(outState)
         authGate.onSaveInstanceState(outState)
         outState.putString(HANDLED_REMINDER, handledReminder)
@@ -501,8 +539,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val BANNER_PROMOTION = "ad_removal_banner_rotation"
-        private const val INTERSTITIAL_PROMOTION = "ad_removal_interstitial_rotation"
         internal const val ACTION_OPEN_FROM_LAUNCHER = "com.breckneck.debtbook.action.OPEN_FROM_LAUNCHER"
         internal const val ACTION_OPEN_PAYMENT_RETURN = "com.breckneck.debtbook.action.OPEN_PAYMENT_RETURN"
         internal const val LAST_TAB = "last_tab"

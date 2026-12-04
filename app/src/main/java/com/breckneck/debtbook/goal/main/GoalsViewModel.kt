@@ -113,6 +113,7 @@ class GoalsViewModel @Inject constructor(
             reduce { state.copy(adjustment = adjustment.copy(error = GoalAdjustment.Error.SAVE_FAILED)) }
             return@intent
         }
+        postSideEffect(GoalsSideEffect.DepositSaved)
         val updated = goal.copy(savedSum = goal.savedSum + amount)
         if (goal.savedSum < goal.sum && updated.savedSum >= goal.sum) postSideEffect(GoalsSideEffect.GoalReached)
         domainGoals = domainGoals.map { if (it.id == updated.id) updated else it }

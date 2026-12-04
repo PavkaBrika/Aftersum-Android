@@ -105,12 +105,17 @@ class DevMenuJourneyTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 openDevMenu()
                 compose.onNodeWithText(app.getString(R.string.dev_ads_section)).assertIsDisplayed()
+                compose.onNodeWithText(app.getString(R.string.dev_ads_banner_status)).assertExists()
+                compose.onNodeWithText(app.getString(R.string.dev_ads_autopaywall_status)).assertExists()
+                compose.onNodeWithText(app.getString(R.string.dev_purchases_section)).assertExists()
+                compose.onNodeWithText(app.getString(R.string.dev_other_section)).assertExists()
                 action(R.string.dev_show_paywall).performClick()
                 compose.awaitRoute("RemoveAdsPaywall")
                 closePaywall()
 
                 action(R.string.dev_ad_removal_banner).assertIsOff().performClick()
                 action(R.string.dev_ad_removal_banner).assertIsOn()
+                await(hasText(app.getString(R.string.dev_ads_banner_preview_status))).assertExists()
                 action(R.string.remove_ads_promo_details).assertIsDisplayed()
                 scenario.recreate()
                 compose.awaitRoute("DevMenu")

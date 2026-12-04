@@ -243,6 +243,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     }
                 }
                 _journalDraft.value = null
+                usefulAction.tryEmit(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -290,6 +291,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val repaymentSaved: LiveData<Boolean> = _repaymentSaved
     private val feedback = MutableSharedFlow<RepaymentFeedback>(extraBufferCapacity = 1)
     val repaymentFeedback = feedback.asSharedFlow()
+    private val usefulAction = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    internal val usefulActionSaved = usefulAction.asSharedFlow()
     val repaymentRemaining = MutableLiveData<BigDecimal>()
 
     fun originalDebt(id: Int): DebtDomain? = _loans.value?.loan(id)?.original
@@ -370,6 +373,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     result
                 }
                 if (repayment == RecordRepaymentUseCase.Result.SETTLED) feedback.tryEmit(RepaymentFeedback.SETTLED)
+                if (repayment != RecordRepaymentUseCase.Result.ALREADY_RECORDED) usefulAction.tryEmit(Unit)
                 _repaymentSaved.value = true
                 _debtDeleted.value = Unit
             } catch (cancelled: CancellationException) {

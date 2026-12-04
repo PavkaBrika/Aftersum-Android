@@ -7,14 +7,29 @@ class InterstitialPolicy(private val sessionStartedAt: Long) {
     private var showing = false
 
     fun tryStart(now: Long): Boolean {
-        if (showing || attempts >= 2 || now - lastAttemptAt < MIN_INTERVAL_MS) return false
+        if (gate(now) != InterstitialGate.Ready) return false
         showing = true
         attempts++
         lastAttemptAt = now
         return true
     }
 
+    internal fun gate(now: Long): InterstitialGate = when {
+        showing -> InterstitialGate.Showing
+        attempts >= 2 -> InterstitialGate.SessionLimit
+        now - lastAttemptAt < MIN_INTERVAL_MS ->
+            InterstitialGate.Wait(MIN_INTERVAL_MS - (now - lastAttemptAt))
+        else -> InterstitialGate.Ready
+    }
+
     fun finish() { showing = false }
 
     companion object { const val MIN_INTERVAL_MS = 60_000L }
+}
+
+internal sealed interface InterstitialGate {
+    data object Ready : InterstitialGate
+    data object Showing : InterstitialGate
+    data object SessionLimit : InterstitialGate
+    data class Wait(val millis: Long) : InterstitialGate
 }

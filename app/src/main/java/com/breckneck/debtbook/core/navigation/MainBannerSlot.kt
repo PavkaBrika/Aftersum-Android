@@ -21,7 +21,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.BannerPlacement
@@ -43,6 +45,12 @@ internal fun MainBannerSlot(activity: MainActivity, inAdRemoval: Boolean, onSize
         false
     }
     val placement = if (preview) BannerPlacement.Promotion else scheduledPlacement
+    val lifecycle by activity.lifecycle.currentStateAsState()
+    LaunchedEffect(inAdRemoval, placement, preview, lifecycle) {
+        if (!inAdRemoval && placement == BannerPlacement.Promotion && !preview && lifecycle == Lifecycle.State.RESUMED) {
+            activity.recordPromoBannerShown()
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { onSize(it.height) }) {
         if (inAdRemoval || maxWidth < 1.dp) return@BoxWithConstraints
         if (placement == BannerPlacement.Ad) {

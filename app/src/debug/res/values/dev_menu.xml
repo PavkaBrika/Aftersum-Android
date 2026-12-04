@@ -27,4 +27,29 @@
     <string name="dev_ads_section">Ads</string>
     <string name="dev_show_paywall">Show paywall</string>
     <string name="dev_ad_removal_banner">Show ad removal banner instead of the ad banner</string>
+    <string name="dev_purchases_section">Purchases</string>
+    <string name="dev_other_section">Other</string>
+    <string name="dev_ads_banner_status">Ad removal banner status</string>
+    <string name="dev_ads_autopaywall_status">Automatic paywall status</string>
+    <string name="dev_ads_status_off">Test ads are off.</string>
+    <string name="dev_ads_status_purchased">Ad removal is active.</string>
+    <string name="dev_purchase_unavailable">Checkout is unavailable.</string>
+    <string name="dev_ads_checking_checkout">Checking checkout availability.</string>
+    <string name="dev_ads_first_useful_visit">Finish a useful action and return for a new visit.</string>
+    <string name="dev_ads_banner_preview_status">The banner preview is on.</string>
+    <string name="dev_ads_banner_this_visit">Scheduled for this visit.</string>
+    <string name="dev_ads_autopaywall_preview_status">Automatic display is paused while the banner preview is on.</string>
+    <string name="dev_ads_autopaywall_banner_seen">The offer banner was already shown this visit.</string>
+    <string name="dev_ads_autopaywall_action">Complete a useful action in this visit.</string>
+    <string name="dev_ads_autopaywall_cooldown">Available from %1$s at %2$s, at the next eligible transition.</string>
+    <string name="dev_ads_autopaywall_ad_limit">Interstitial limit reached for this app process.</string>
+    <string name="dev_ads_autopaywall_ad_showing">An interstitial is currently open.</string>
+    <string name="dev_ads_autopaywall_ad_wait">The interstitial has a %1$d s wait before its next eligible transition.</string>
+    <string name="dev_ads_autopaywall_ready">Ready on the next eligible tab switch.</string>
+    <string name="dev_ads_autopaywall_ad_pending">Waiting for a loaded interstitial and an eligible tab switch.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">The offer banner is scheduled for this visit.</string>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">In %1$d eligible visit.</item>
+        <item quantity="other">In %1$d eligible visits.</item>
+    </plurals>
 </resources>

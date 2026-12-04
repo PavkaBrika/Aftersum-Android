@@ -66,7 +66,9 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onAppSecurity = { open(AppSecurity) },
                 onDefaultCurrency = { open(DefaultCurrency) },
                 onAppearance = { open(Appearance) },
-                onRemoveAds = if (activity.removeAdsPurchase.available) ({ open(RemoveAds) }) else null,
+                onRemoveAds = if (activity.removeAdsPurchase.available) ({
+                    open(if (activity.canOfferAdRemoval) RemoveAdsPaywall else RemoveAds)
+                }) else null,
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
@@ -237,7 +239,7 @@ internal fun NavGraphBuilder.settingsDestinations(
         BackupRoute(hiltViewModel(entry), insets(), activity, ::back)
     }
 
-    devMenuDestination(nav, insets)
+    devMenuDestination(nav, insets, activity)
 }
 
 private const val RETURN_FROM_CHECKOUT = "remove_ads_return_from_checkout"
