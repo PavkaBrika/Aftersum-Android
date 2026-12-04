@@ -10,6 +10,10 @@ on:
         required: true
         default: patch
         options: [patch, minor, major]
+      store_drafts:
+        description: Подготовить черновики Google Play и RuStore
+        type: boolean
+        default: true
 
 permissions: {}
 concurrency:
@@ -38,9 +42,11 @@ jobs:
     steps:
       - name: Check release configuration
         env:
+          STORES_READY: ${{ !inputs.store_drafts || (secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && secrets.RUSTORE_KEY_ID != '' && secrets.RUSTORE_PRIVATE_KEY != '') }}
           CONFIGURED: ${{ secrets.SIMPLEDEBT_KEYSTORE_BASE64 != '' && secrets.SIMPLEDEBT_KEYSTORE_PASSWORD != '' && secrets.SIMPLEDEBT_KEY_ALIAS != '' && secrets.SIMPLEDEBT_KEY_PASSWORD != '' && secrets.SIMPLEDEBT_APPMETRICA_API_KEY != '' }}
         run: |
           [[ "$GITHUB_REF" == "refs/heads/$RELEASE_BRANCH" ]] || { echo "Run the workflow from $RELEASE_BRANCH"; exit 1; }
+          [[ "$STORES_READY" == true ]] || { echo "Configure the three store API secrets before starting the release"; exit 1; }
           [[ "$CONFIGURED" == true ]] || { echo "Configure all five Android release secrets"; exit 1; }
       - uses: actions/checkout@v4
         with:
@@ -198,3 +204,79 @@ jobs:
           name: Aftersum-R8-mapping
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
+
+  play:
+    name: Prepare Google Play internal draft and download signed APK
+    needs: bundle
+    if: always() && needs.bundle.result == 'success' && inputs.store_drafts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/store-tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aftersum-AAB
+          path: release-files
+      - name: Upload AAB, download and verify universal APK
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: python .github/scripts/store_drafts.py play
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aftersum-Play-APK
+          path: release-files/*.apk
+          if-no-files-found: error
+          overwrite: true
+
+  rustore_draft:
+    needs: play
+    if: always() && needs.play.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      draft: ${{ steps.create.outputs.draft }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/store-tools
+      - id: create
+        name: Create a manual release draft
+        env:
+          RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
+          RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
+        run: python .github/scripts/store_drafts.py create-draft
+
+  rustore_upload:
+    needs: rustore_draft
+    if: always() && needs.rustore_draft.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/store-tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aftersum-AAB
+          path: release-files
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aftersum-Play-APK
+          path: release-files
+      - name: Upload the main AAB and the compatible APK
+        env:
+          RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
+          RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
+          DRAFT: ${{ needs.rustore_draft.outputs.draft }}
+        run: |
+          python .github/scripts/store_drafts.py upload --draft "$DRAFT"
+          echo "Google Play: internal draft. RuStore draft ID: $DRAFT. AAB and additional Play APK uploaded." >> "$GITHUB_STEP_SUMMARY"
