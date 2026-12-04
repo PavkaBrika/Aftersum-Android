@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
@@ -42,14 +41,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -86,7 +83,6 @@ import com.breckneck.debtbook.settings.openSettingsIntent
 import java.text.NumberFormat
 
 private const val OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/offer.html"
-private const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
 
 @Composable
 internal fun RemoveAdsScreen(viewModel: RemoveAdsViewModel, insets: PaddingValues, onBack: () -> Unit) {
@@ -298,25 +294,7 @@ private fun RestorePurchaseSheet(
 ) {
     val code = rememberTextFieldState()
     val focus = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    var showHelp by rememberSaveable { mutableStateOf(false) }
-    var openingHelp by remember { mutableStateOf(false) }
-    if (showHelp) {
-        RecoveryHelpSheet(onDismiss = { showHelp = false })
-        return
-    }
-    BubbleBottomSheet(
-        onDismiss = {
-            if (openingHelp && !restored) {
-                openingHelp = false
-                showHelp = true
-            } else {
-                onDismiss()
-            }
-        },
-        dismissEnabled = !busy,
-        hideRequested = restored || openingHelp,
-    ) { enabled, close ->
+    BubbleBottomSheet(onDismiss = onDismiss, dismissEnabled = !busy, hideRequested = restored) { enabled, close ->
         BubbleSheetHeader(stringResource(R.string.remove_ads_restore), close, enabled = enabled)
         BubbleGroup {
             BubbleTextFieldRow(
@@ -346,58 +324,7 @@ private fun RestorePurchaseSheet(
         ) {
             Text(stringResource(R.string.remove_ads_restore_action))
         }
-        BubbleOutlinedButton(
-            onClick = {
-                keyboard?.hide()
-                focus.clearFocus()
-                openingHelp = true
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-        ) {
-            Text(stringResource(R.string.remove_ads_forgot_code))
-        }
     }
-}
-
-@Composable
-private fun RecoveryHelpSheet(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val colors = bubbleColors()
-    BubbleBottomSheet(onDismiss = onDismiss) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.remove_ads_forgot_code), close, enabled = enabled)
-        Text(
-            stringResource(R.string.remove_ads_forgot_code_instructions),
-            color = colors.muted,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        SelectionContainer {
-            Text(
-                stringResource(R.string.remove_ads_forgot_code_draft, PURCHASE_SUPPORT_EMAIL),
-                color = colors.muted,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        BubbleButton(
-            onClick = { context.openRecoveryEmail() },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-        ) {
-            Text(stringResource(R.string.remove_ads_open_email))
-        }
-    }
-}
-
-private fun Context.openRecoveryEmail() {
-    val subject = getString(R.string.remove_ads_recovery_email_subject)
-    val body = getString(R.string.remove_ads_recovery_email_body, BuildConfig.VERSION_NAME)
-    val encodedBody = Uri.encode(body.lineSequence().joinToString("\r\n"))
-    val mailto = "mailto:$PURCHASE_SUPPORT_EMAIL?subject=${Uri.encode(subject)}&body=$encodedBody"
-    openSettingsIntent(
-        Intent(Intent.ACTION_SENDTO, mailto.toUri())
-            .putExtra(Intent.EXTRA_SUBJECT, subject)
-            .putExtra(Intent.EXTRA_TEXT, body),
-    )
 }
 
 private fun copyCode(context: Context, code: String) {
