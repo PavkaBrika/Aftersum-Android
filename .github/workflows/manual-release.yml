@@ -85,9 +85,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ steps.version.outputs.head }}
         run: |
-          merged=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=$RELEASE_BRANCH&head=$GITHUB_REPOSITORY_OWNER:$DEVELOP_BRANCH&per_page=100" --jq ".[] | select(.merged_at != null and .head.sha == \"$HEAD_SHA\") | .merge_commit_sha")
+          merged=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=$RELEASE_BRANCH&head=$GITHUB_REPOSITORY_OWNER:$DEVELOP_BRANCH&per_page=100" --jq ".[] | select(.merged_at != null and .head.sha == \"$HEAD_SHA\") | [.number, .merge_commit_sha] | @tsv")
           if [[ -n "$merged" ]]; then
-            echo "merged=$merged" >> "$GITHUB_OUTPUT"
+            read -r number merge_sha <<< "$merged"
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+            echo "merged=$merge_sha" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$DEVELOP_BRANCH" --jq .object.sha)" == "$HEAD_SHA" ]] || { echo "$DEVELOP_BRANCH moved beyond this release candidate"; exit 1; }
@@ -165,6 +167,43 @@ jobs:
           fi
           [[ -n "$MERGED" ]]
           echo "sha=$MERGED" >> "$GITHUB_OUTPUT"
+  close_issues:
+    needs: [prepare, merge]
+    if: always() && needs.merge.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Close issues linked to the merged release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.prepare.outputs.pr }}
+          MERGE_SHA: ${{ needs.merge.outputs.sha }}
+        run: |
+          if [[ "$RELEASE_BRANCH" != master ]]; then
+            exit 0
+          fi
+          release=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" \
+            --json state,baseRefName,headRefName,isCrossRepository,mergeCommit,closingIssuesReferences)
+          jq -e --arg sha "$MERGE_SHA" --arg head "$DEVELOP_BRANCH" '
+            .state == "MERGED" and .baseRefName == "master" and .headRefName == $head
+            and (.isCrossRepository | not) and .mergeCommit.oid == $sha
+          ' <<< "$release" >/dev/null
+          issues=$(jq -r --arg repo "$GITHUB_REPOSITORY" '
+            .closingIssuesReferences[]
+            | select((.repository.owner.login + "/" + .repository.name | ascii_downcase) == ($repo | ascii_downcase))
+            | .number
+          ' <<< "$release")
+          while IFS= read -r number; do
+            [[ -n "$number" ]] || continue
+            issue="repos/$GITHUB_REPOSITORY/issues/$number"
+            state=$(gh api "$issue" --jq .state)
+            if [[ "$state" == open ]]; then
+              gh api --method PATCH "$issue" -f state=closed -f state_reason=completed --silent
+              echo "Closed issue #$number"
+            fi
+          done <<< "$issues"
   bundle:
     needs: merge
     if: always() && needs.merge.result == 'success'
