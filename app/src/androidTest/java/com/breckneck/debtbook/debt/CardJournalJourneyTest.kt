@@ -86,9 +86,13 @@ class CardJournalJourneyTest {
     }
 
     private fun openPerson(id: Int): SemanticsNodeInteraction {
-        val row = hasTestTag("person-$id")
-        compose.awaitTag("peopleList").performScrollToNode(row)
-        return compose.onNode(row).performClick()
+        val matcher = hasTestTag("person-$id")
+        val list = compose.awaitTag("peopleList").performScrollToNode(matcher)
+        val row = compose.onNode(matcher)
+        val overlap = row.fetchSemanticsNode().boundsInWindow.bottom -
+            compose.awaitTag("addHumanButton").fetchSemanticsNode().boundsInWindow.top
+        if (overlap > 0f) list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, overlap + 8f) }
+        return row.performClick()
     }
 
     private fun switchMode(scenario: ActivityScenario<MainActivity>, label: Int) {
@@ -256,7 +260,8 @@ class CardJournalJourneyTest {
             }
             compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-$store"))
             compose.onNodeWithTag("person-$store").assertTextContains(scenario.screenString(R.string.card_journal))
-                .assertTextContains(21750.toBigDecimal().signedMoney("RUB")).performClick()
+                .assertTextContains(21750.toBigDecimal().signedMoney("RUB"))
+            openPerson(store)
             compose.awaitTag("cardJournal")
             row("entry-${entry.id}").assertTextContains("Доставка заказа")
             switchMode(scenario, R.string.settled_debts)
