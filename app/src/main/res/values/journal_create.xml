@@ -1,5 +1,5 @@
 <resources>
-    <string name="create_as_journal">Keep as a journal</string>
+    <string name="journal_new_card">New journal</string>
     <string name="journal_operation_entry">Entry</string>
     <string name="journal_operation_debt">Loan</string>
     <string name="journal_create_failed">Could not save the entry</string>

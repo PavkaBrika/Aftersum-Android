@@ -10,11 +10,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -70,7 +69,8 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     val existingJournal = fromList && owner?.cardMode == CardMode.JOURNAL
     var createJournal by rememberSaveable { mutableStateOf(false) }
     var journalDebtOwnerId by rememberSaveable { mutableStateOf<Int?>(null) }
-    val journalEntry = (newPerson && createJournal) || (existingJournal && journalDebtOwnerId != owner.id)
+    val newJournal = newPerson && createJournal
+    val journalEntry = newJournal || (existingJournal && journalDebtOwnerId != owner.id)
     val amount = rememberTextFieldState(previous?.abs()?.let { DecimalInput.format(it, currency = currency) }.orEmpty())
     val note = rememberTextFieldState(args.info.orEmpty())
     var positive by rememberSaveable { mutableStateOf((previous?.signum() ?: 1) >= 0) }
@@ -117,10 +117,24 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
         topBar = {
             val title = when {
                 debtId > 0 -> R.string.editdebtcollaps
+                newJournal -> R.string.journal_new_card
                 fromList -> R.string.add
                 else -> R.string.newdebt
             }
-            BubbleTopBar(stringResource(title), back, hostInsets, backEnabled = !busy)
+            BubbleTopBar(stringResource(title), back, hostInsets, backEnabled = !busy) { diameter ->
+                if (newPerson) {
+                    BubbleActionsMenu(stringResource(R.string.debt_manage), diameter, enabled = !busy && savedOwner == null) { dismiss ->
+                        val label = if (newJournal) R.string.card_switch_to_debts else R.string.card_switch_to_journal
+                        val icon = if (newJournal) Icons.AutoMirrored.Outlined.ReceiptLong else Icons.AutoMirrored.Outlined.MenuBook
+                        BubbleActionItem(stringResource(label), icon, onClick = {
+                            dismiss()
+                            createJournal = !createJournal
+                        })
+                    }
+                } else {
+                    Spacer(Modifier.size(diameter))
+                }
+            }
         },
         bottomAction = {
             if (failed) Text(stringResource(if (journalEntry) R.string.journal_create_failed else R.string.debt_save_failed),
@@ -221,20 +235,6 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 val noteHint = if (journalEntry) R.string.journal_optional_comment else R.string.debt_note_hint
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), note, stringResource(noteHint), !busy, null,
                     { true }, {}, Modifier.testTag("debtInfoEditText"))
-                AnimatedVisibility(newPerson) {
-                    Column {
-                        HorizontalDivider(color = colors.border)
-                        BubbleListRow(
-                            Modifier.testTag("createJournalSwitch")
-                                .toggleable(createJournal, enabled = !busy, role = Role.Switch) { createJournal = it }
-                                .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 4.dp),
-                            leading = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = colors.muted) },
-                            trailing = { Switch(createJournal, onCheckedChange = null, enabled = !busy, colors = bubbleSwitchColors()) },
-                        ) {
-                            Text(stringResource(R.string.create_as_journal), style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
                 AnimatedVisibility(existingJournal) {
                     Column {
                         HorizontalDivider(color = colors.border)

@@ -1,5 +1,5 @@
 <resources>
-    <string name="create_as_journal">Вести как журнал</string>
+    <string name="journal_new_card">Новый журнал</string>
     <string name="journal_operation_entry">Запись</string>
     <string name="journal_operation_debt">Долг</string>
     <string name="journal_create_failed">Не удалось сохранить запись</string>

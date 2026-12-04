@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.breckneck.debtbook.core.navigation.DebtForm
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
+import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
@@ -19,6 +20,9 @@ import com.breckneck.deptbook.domain.usecase.Human.*
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.*
@@ -42,6 +46,7 @@ class CreateDebtViewModelTest {
     private val analytics: DebtUsageAnalytics = mock()
     private val existing = HumanDomain(7, "Person", BigDecimal.ZERO, "EUR")
     private val transaction = object : DataTransaction { override fun <T> run(block: () -> T): T = block() }
+    private val models = mutableListOf<CreateDebtViewModel>()
     @Before fun setup() {
         Dispatchers.setMain(Dispatchers.Unconfined)
         whenever(defaults.execute()).thenReturn("EUR")
@@ -50,14 +55,19 @@ class CreateDebtViewModelTest {
         whenever(people.getHuman(7)).thenReturn(existing)
         whenever(people.getAllHumans()).thenReturn(emptyList())
     }
-    @After fun teardown() = Dispatchers.resetMain()
+    @After fun teardown() {
+        runBlocking {
+            models.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
+        }
+        Dispatchers.resetMain()
+    }
     private fun vm(
         route: DebtForm = DebtForm(),
         saveTransaction: DataTransaction = transaction,
         savedState: SavedStateHandle = SavedStateHandle(),
     ) =
         CreateDebtViewModel(defaults, date, setHuman, latest, setDebt, editDebt, getDebts, addSum,
-            saveTransaction, savedState, people, analytics, route)
+            saveTransaction, savedState, people, analytics, route).also { models += it }
 
     @Test fun `duplicate save is ignored and navigation waits for persistence`() {
         val started = CountDownLatch(1)
