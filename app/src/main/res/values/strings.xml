@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">Aftersum</string>
-    <string name="notice_got_it">Got it</string>
     <string name="name">Name</string>
     <string name="sum">Amount</string>
     <string name="comment">Comment</string>
