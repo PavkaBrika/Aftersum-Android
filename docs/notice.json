@@ -1,8 +1,8 @@
 {
-  "enabled": false,
+  "enabled": true,
   "id": "incident-001",
-  "title": "",
-  "message": "",
+  "title": "HELLO WORLD",
+  "message": "JUST TESTING VERY VERY VERY VERY LONG VERVERY VERY VERY VERY LONG VERVERY VERY VERY VERY LONG VERVERY VERY VERY VERY LONG VER",
   "minVersionCode": null,
   "maxVersionCode": null,
   "expiresAt": null
