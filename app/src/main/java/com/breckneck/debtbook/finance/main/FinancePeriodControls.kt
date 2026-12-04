@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 
@@ -107,14 +108,15 @@ internal fun FinancePeriodControls(
 
 @Composable
 private fun PeriodLabel(period: FinancePeriod) {
-    val label = period.label()
+    val locale = regionalDateLocale()
+    val label = period.label(locale)
     val slideDistance = with(LocalDensity.current) { 12.dp.roundToPx() }
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) slideDistance else -slideDistance
     AnimatedContent(
         targetState = period,
         modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(label) },
         contentAlignment = Alignment.Center,
-        contentKey = { it.label() },
+        contentKey = { it.label(locale) },
         transitionSpec = {
             val from = initialState.days()
             val to = targetState.days()
@@ -125,6 +127,6 @@ private fun PeriodLabel(period: FinancePeriod) {
         },
         label = "Period",
     ) { shown ->
-        Text(shown.label(), textAlign = TextAlign.Center)
+        Text(shown.label(locale), textAlign = TextAlign.Center)
     }
 }

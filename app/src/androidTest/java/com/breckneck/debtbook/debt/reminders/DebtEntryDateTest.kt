@@ -17,10 +17,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.core.os.ConfigurationCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.debt.awaitTag
@@ -31,7 +31,6 @@ import database.AppDataBase
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import java.util.Locale
 
 class DebtEntryDateTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -47,12 +46,11 @@ class DebtEntryDateTest {
         try {
             prefs.edit().putBoolean("pin_code_is_enabled", false).commit()
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                var locale = Locale.getDefault()
-                scenario.onActivity { locale = ConfigurationCompat.getLocales(it.resources.configuration)[0] ?: locale }
+                val locale = context.regionalDateLocale()
                 val format = DebtDateInputFormat(DateFormat.getBestDateTimePattern(locale, "yyyyMMdd"))
-                fun input(year: String, month: String, day: String): String = when (locale.toLanguageTag()) {
-                    "en-US" -> "$month/$day/$year"
-                    "de-DE" -> "$day.$month.$year"
+                fun input(year: String, month: String, day: String): String = when (locale.country) {
+                    "US" -> "$month/$day/$year"
+                    "DE", "RU" -> "$day.$month.$year"
                     else -> format.digits("$year-$month-$day")
                 }
                 compose.openDebts()
@@ -77,7 +75,7 @@ class DebtEntryDateTest {
                 compose.onNodeWithText(rangeMessage).assertExists()
                 apply.assertIsNotEnabled()
                 compose.onNodeWithTag("dueCancelButton").performClick()
-                compose.revealDebtFormAction("createDebtDate").assertTextContains(LedgerDate.display(initial))
+                compose.revealDebtFormAction("createDebtDate").assertTextContains(LedgerDate.display(initial, locale))
 
                 compose.clickDebtFormAction("createDebtDate")
                 compose.enterRawDebtDate(scenario, input("2024", "02", "29"))

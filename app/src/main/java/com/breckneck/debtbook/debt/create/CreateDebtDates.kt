@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -44,20 +45,21 @@ import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
 
 @Composable
-internal fun DebtEntryDate(vm: CreateDebtViewModel) {
+internal fun DebtEntryDate(vm: CreateDebtViewModel, journalEntry: Boolean = false) {
     val date by vm.date.observeAsState()
     val due by vm.dueDay.observeAsState()
     val saving by vm.isSaving.observeAsState(false)
     var open by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    val title = stringResource(R.string.debt_entry_date)
+    val title = stringResource(if (journalEntry) R.string.journal_entry_date else R.string.debt_entry_date)
     BubbleFieldRow(Icons.Outlined.DateRange, title, Modifier.testTag("createDebtDate")
         .clickable(enabled = !saving && !vm.hasRepayments) { focus.clearFocus(); open = true }) {
-        Text(date?.let(LedgerDate::display).orEmpty())
+        Text(date?.let { regionalDate(it) }.orEmpty())
     }
     if (open) {
         val today = LedgerDate.today()
-        DebtDateSheet(title = title, initialDay = date, maxDay = due?.let { minOf(today, it) } ?: today,
+        val lastDay = if (journalEntry) today else due?.let { minOf(today, it) } ?: today
+        DebtDateSheet(title = title, initialDay = date, maxDay = lastDay,
             confirmText = stringResource(R.string.due_apply), onDismiss = { open = false }
         ) { day, _ -> day?.let(vm::setStoredDate) }
     }
@@ -68,7 +70,7 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
     val due by vm.dueDay.observeAsState()
     if (!vm.canRemind) {
         BubbleFieldRow(Icons.Outlined.DateRange, stringResource(R.string.debt_deadline), Modifier.testTag("createDebtDue")) {
-            Text(due?.let(LedgerDate::display) ?: stringResource(R.string.debt_no_due))
+            Text(due?.let { regionalDate(it) } ?: stringResource(R.string.debt_no_due))
         }
         return
     }
@@ -111,7 +113,7 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
         Icons.Outlined.DateRange,
         stringResource(R.string.debt_deadline),
         Modifier.testTag("createDebtDue").clickable(enabled = !saving, role = Role.Button) { focus.clearFocus(); calendarOpen = true },
-    ) { Text(due?.let(LedgerDate::display) ?: stringResource(R.string.debt_no_due)) }
+    ) { Text(due?.let { regionalDate(it) } ?: stringResource(R.string.debt_no_due)) }
 
     HorizontalDivider(color = colors.border)
     val enabled = !saving && (schedulable || reminder)

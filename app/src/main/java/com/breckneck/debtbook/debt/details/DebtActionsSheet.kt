@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -32,7 +33,6 @@ import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.model.DebtDomain
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 
@@ -60,7 +60,7 @@ internal fun DebtActionsSheet(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val amount = if (earlyEntry) debt.sum else debt.sum.abs()
                 val sign = if (earlyEntry && amount.signum() > 0) "+" else ""
-                Text("$sign${MoneyDisplay.formatExact(amount, currency)} $currency · ${LedgerDate.display(debt.date)}",
+                Text("$sign${MoneyDisplay.formatExact(amount, currency)} $currency · ${regionalDate(debt.date)}",
                     style = MaterialTheme.typography.titleSmall)
                 original?.let { Text(context.originalDebtLabel(it, currency), color = colors.muted) }
                 if (hasRepayments) Text(

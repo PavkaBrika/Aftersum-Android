@@ -64,14 +64,15 @@ internal fun NavGraphBuilder.debtDestinations(
         CreateDebtScreen(
             vm, insets(), route, ::back, activity::startTickVibration,
             onCurrencyClick = { open(Currencies(it)) },
-        ) { id, currency, name, positive ->
+        ) { owner, positive ->
             if (!isCurrent) return@CreateDebtScreen
-            nav.getBackStackEntry<Debts>().savedStateHandle[DEBT_LIST_CURRENCY] = currency
-            main.onAddDebt()
+            nav.getBackStackEntry<Debts>().savedStateHandle[DEBT_LIST_CURRENCY] = owner.currency
+            if (!owner.journalEntry) main.onAddDebt()
             if (nav.previousBackStackEntry?.destination?.hasRoute<DebtPerson>() == true) {
-                returnResult(DEBT_PERSON_RESULT, if (route.idDebt <= 0) if (positive) 1 else -1 else 0)
+                val direction = if (route.idDebt <= 0 && !owner.journalEntry) if (positive) 1 else -1 else 0
+                returnResult(DEBT_PERSON_RESULT, direction)
             } else {
-                open(DebtPerson(id, currency, name)) { popUpTo<Debts>() }
+                open(DebtPerson(owner.id, owner.currency, owner.name)) { popUpTo<Debts>() }
                 main.onActionClick()
             }
         }

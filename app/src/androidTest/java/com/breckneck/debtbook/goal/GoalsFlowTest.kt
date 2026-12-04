@@ -57,9 +57,9 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.common.toDMYFormat
-import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import entity.GoalDepositData
 import entity.GoalData
 import java.util.Date
@@ -310,7 +310,7 @@ class GoalsFlowTest {
             compose.onNode(hasText(name) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
             compose.awaitRoute("GoalDetails")
             awaitGoalContent(R.string.goal_deposit)
-            scrollToGoalContent(deposited.toDMYFormat()).assertIsDisplayed()
+            scrollToGoalContent(LedgerDate.display(LedgerDate.fromDate(deposited), context.regionalDateLocale())).assertIsDisplayed()
             scrollToGoalContent(deposit.toBigDecimal().formatGoalMoney("USD", showPlus = true, exact = true)).assertIsDisplayed()
             val opening = adjustment.toBigDecimal()
             if (opening.signum() == 0) {

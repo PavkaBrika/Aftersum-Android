@@ -1,6 +1,7 @@
 package com.breckneck.deptbook.domain.usecase.Debt
 
 import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyPolicy
 import org.apache.poi.hssf.model.InternalWorkbook
 import org.apache.poi.hssf.record.ExtendedFormatRecord
@@ -8,14 +9,22 @@ import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.apache.poi.ss.util.WorkbookUtil
 import java.io.OutputStream
 import java.math.BigDecimal
+import java.text.DateFormat
+import java.util.TimeZone
 
 data class DebtWorkbookRow(val date: String, val amount: BigDecimal, val description: String?)
 
 class ExportDebtDataInExcelUseCase {
-    fun execute(debtList: List<DebtDomain>, sheetName: String, currency: String, titles: List<String>, output: OutputStream) =
-        write(debtList.map { DebtWorkbookRow(it.date, it.sum, it.info) }, sheetName, currency, titles, output)
+    fun execute(
+        debtList: List<DebtDomain>, sheetName: String, currency: String, titles: List<String>,
+        dateFormat: DateFormat, output: OutputStream,
+    ) = write(debtList.map { DebtWorkbookRow(it.date, it.sum, it.info) }, sheetName, currency, titles, dateFormat, output)
 
-    fun write(rows: List<DebtWorkbookRow>, sheetName: String, currency: String, titles: List<String>, output: OutputStream) {
+    fun write(
+        rows: List<DebtWorkbookRow>, sheetName: String, currency: String, titles: List<String>,
+        dateFormat: DateFormat, output: OutputStream,
+    ) {
+        val calendarDayFormat = (dateFormat.clone() as DateFormat).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val amounts = rows.map { movement ->
             val amount = movement.amount.stripTrailingZeros()
             amount to amount.excelNumber()
@@ -39,7 +48,7 @@ class ExportDebtDataInExcelUseCase {
             var amountWidth = 30
             rows.forEachIndexed { index, movement ->
                 val row = sheet.createRow(index + 1)
-                row.createCell(0).setCellValue(movement.date)
+                row.createCell(0).setCellValue(LedgerDate.display(movement.date, calendarDayFormat))
                 val (amount, numeric) = amounts[index]
                 val amountCell = row.createCell(1)
                 if (numeric != null) {

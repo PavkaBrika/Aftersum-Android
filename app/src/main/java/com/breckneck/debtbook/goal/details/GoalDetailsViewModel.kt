@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
-import com.breckneck.debtbook.common.toDMYFormat
 import com.breckneck.debtbook.goal.main.GoalAdjustment
 import com.breckneck.debtbook.goal.main.GoalDeletion
 import com.breckneck.debtbook.goal.main.GoalSheetPhase
@@ -18,6 +17,7 @@ import com.breckneck.deptbook.domain.usecase.Goal.DeleteGoal
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetGoalDepositsByGoalId
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.SetGoalDeposit
 import com.breckneck.deptbook.domain.util.DecimalInput
+import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -179,7 +179,7 @@ class GoalDetailsViewModel @Inject constructor(
             }
             add(GoalMovement(
                 row.id, row.sum.formatGoalMoney(goal.currency, showPlus = true, exact = true),
-                row.date.toDMYFormat(), type,
+                LedgerDate.fromDate(row.date), type,
             ))
         }
         if (goal.openingAdjustment.signum() != 0) {

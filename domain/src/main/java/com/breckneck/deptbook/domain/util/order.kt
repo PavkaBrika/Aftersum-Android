@@ -4,7 +4,11 @@ import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
 import java.math.BigDecimal
 
-fun sortHumans(debtList: List<HumanDomain>, order: Pair<HumanOrderAttribute, Boolean>): List<HumanDomain> {
+fun sortHumans(
+    debtList: List<HumanDomain>,
+    order: Pair<HumanOrderAttribute, Boolean>,
+    balance: (HumanDomain) -> BigDecimal = HumanDomain::sumDebt,
+): List<HumanDomain> {
     val sortedList: List<HumanDomain>
     when (order.first) {
         HumanOrderAttribute.Date -> {
@@ -16,9 +20,9 @@ fun sortHumans(debtList: List<HumanDomain>, order: Pair<HumanOrderAttribute, Boo
         }
         HumanOrderAttribute.Sum -> {
             if (order.second) {
-                sortedList = debtList.sortedWith(comparator = compareBy {it.sumDebt})
+                sortedList = debtList.sortedBy(balance)
             } else {
-                sortedList = debtList.sortedWith(comparator = compareBy {it.sumDebt}).asReversed()
+                sortedList = debtList.sortedBy(balance).asReversed()
             }
         }
     }

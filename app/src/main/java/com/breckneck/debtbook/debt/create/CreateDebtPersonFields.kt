@@ -3,6 +3,7 @@ package com.breckneck.debtbook.debt.create
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,8 +43,12 @@ import com.breckneck.debtbook.debt.PersonAvatar
 import com.breckneck.debtbook.debt.encodePersonPhoto
 import com.breckneck.debtbook.debt.rememberDebtPhotoPicker
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.HumanDomain
+import java.math.BigDecimal
 import kotlinx.coroutines.launch
+
+private const val PERSON_FADE_DURATION = 180
 
 @Composable
 internal fun CreateDebtPersonFields(
@@ -59,6 +64,7 @@ internal fun CreateDebtPersonFields(
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current.applicationContext
     val people by vm.availablePeople.observeAsState(emptyList())
+    val personBalances by vm.personBalances.observeAsState(emptyMap())
     val selectedId by vm.selectedPersonId.observeAsState()
     val currency by vm.currency.observeAsState("")
     val saving by vm.isSaving.observeAsState(false)
@@ -105,7 +111,12 @@ internal fun CreateDebtPersonFields(
     AnimatedContent(
         targetState = selectedId != null,
         modifier = Modifier.fillMaxWidth(),
-        transitionSpec = { (fadeIn(tween(190)) togetherWith fadeOut(tween(140))).using(SizeTransform()) },
+        contentAlignment = Alignment.TopStart,
+        transitionSpec = {
+            (fadeIn(tween(PERSON_FADE_DURATION)) togetherWith fadeOut(tween(PERSON_FADE_DURATION))).using(
+                SizeTransform(clip = false) { _, _ -> snap(delayMillis = PERSON_FADE_DURATION) },
+            )
+        },
         label = "Debt person selection",
     ) { selected ->
         if (selected) {
@@ -117,86 +128,91 @@ internal fun CreateDebtPersonFields(
                         Icon(Icons.Outlined.Close, stringResource(R.string.debt_change_person))
                     }
                 },
-            ) { Text(selectedPerson?.name ?: name.text.toString(), style = MaterialTheme.typography.bodyLarge) }
-        } else {
-            Column(Modifier.fillMaxWidth()) {
-                BubbleTextFieldRow(
-                    Icons.Outlined.Person, stringResource(R.string.person_name), name,
-                    stringResource(R.string.debt_name_hint), !saving,
-                    when {
-                        nameMissing -> stringResource(R.string.debt_name_required)
-                        needsChoice -> stringResource(R.string.debt_choose_matching_person)
-                        else -> null
-                    },
-                    { true }, { vm.selectPerson(null) }, Modifier.testTag("humanNameEditText").bringIntoViewRequester(nameRequester),
-                    trailing = {
-                        TextButton(
-                            onClick = {
-                                focus.clearFocus()
-                                keyboard?.hide()
-                                chooseContact()
-                            },
-                            enabled = !saving && !loadingPhoto,
-                            modifier = Modifier.testTag("pickDebtContact"),
-                            contentPadding = PaddingValues(horizontal = 6.dp),
-                        ) { Text(stringResource(R.string.debt_contacts_short), style = MaterialTheme.typography.labelMedium) }
-                    },
-                )
-                AnimatedContent(
-                    targetState = matches,
-                    modifier = Modifier.fillMaxWidth(),
-                    transitionSpec = {
-                        (fadeIn(tween(210)) togetherWith fadeOut(tween(130))).using(
-                            SizeTransform { _, _ -> tween(240) },
-                        )
-                    },
-                    label = "Debt person suggestions",
-                ) { displayed ->
-                    if (displayed.isNotEmpty()) {
-                        DebtPersonChoices(displayed, needsChoice, !saving && selectedId == null) { person ->
-                            name.setTextAndPlaceCursorAtEnd(person.name)
-                            vm.selectPerson(person.id)
-                            focus.clearFocus()
-                        }
-                    }
-                }
-                AnimatedVisibility(canAddPhoto) {
-                    Column {
-                        HorizontalDivider(color = colors.border)
-                        BubbleListRow(
-                            Modifier.clickable(enabled = !saving && !loadingPhoto, role = Role.Button) {
-                                focus.clearFocus()
-                                choosePhoto()
-                            }.testTag("pickDebtPhoto").heightIn(min = 52.dp).padding(start = 14.dp, end = 8.dp),
-                            leading = {
-                                if (photo != null) PersonAvatar(1, photo, 34.dp)
-                                else Icon(Icons.Outlined.AddAPhoto, null, Modifier.padding(6.dp), tint = colors.muted)
-                            },
-                            trailing = if (photo == null) null else {
-                                {
-                                    IconButton({ vm.setPhoto { null } }, enabled = !saving && !loadingPhoto) {
-                                        Icon(Icons.Outlined.Close, stringResource(R.string.debt_remove_photo))
-                                    }
-                                }
-                            },
-                        ) {
-                            Text(
-                                stringResource(if (photo == null) R.string.debt_choose_photo else R.string.debt_replace_photo),
-                                color = colors.action,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        if (loadingPhoto) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        if (photoError && vm.photoMatchesName(query)) Text(
-                            stringResource(R.string.debt_photo_failed),
-                            Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                            color = colors.danger,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+            ) {
+                Column {
+                    Text(selectedPerson?.name ?: name.text.toString(), style = MaterialTheme.typography.bodyLarge)
+                    if (selectedPerson?.cardMode == CardMode.JOURNAL) {
+                        Text(stringResource(R.string.card_journal), style = MaterialTheme.typography.labelMedium, color = colors.muted)
                     }
                 }
             }
+        } else {
+            BubbleTextFieldRow(
+                Icons.Outlined.Person, stringResource(R.string.person_name), name,
+                stringResource(R.string.debt_name_hint), !saving,
+                when {
+                    nameMissing -> stringResource(R.string.debt_name_required)
+                    needsChoice -> stringResource(R.string.debt_choose_matching_person)
+                    else -> null
+                },
+                { true }, { vm.selectPerson(null) }, Modifier.testTag("humanNameEditText").bringIntoViewRequester(nameRequester),
+                trailing = {
+                    TextButton(
+                        onClick = {
+                            focus.clearFocus()
+                            keyboard?.hide()
+                            chooseContact()
+                        },
+                        enabled = !saving && !loadingPhoto,
+                        modifier = Modifier.testTag("pickDebtContact"),
+                        contentPadding = PaddingValues(horizontal = 6.dp),
+                    ) { Text(stringResource(R.string.debt_contacts_short), style = MaterialTheme.typography.labelMedium) }
+                },
+            )
+        }
+    }
+    AnimatedContent(
+        targetState = matches,
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopStart,
+        contentKey = { it.isNotEmpty() },
+        transitionSpec = {
+            (fadeIn(tween(PERSON_FADE_DURATION)) togetherWith fadeOut(tween(PERSON_FADE_DURATION))).using(null)
+        },
+        label = "Debt person suggestions",
+    ) { displayed ->
+        if (displayed.isNotEmpty()) {
+            DebtPersonChoices(displayed, personBalances, needsChoice, !saving && selectedId == null) { person ->
+                name.setTextAndPlaceCursorAtEnd(person.name)
+                vm.selectPerson(person.id)
+                focus.clearFocus()
+            }
+        }
+    }
+    AnimatedVisibility(canAddPhoto) {
+        Column {
+            HorizontalDivider(color = colors.border)
+            BubbleListRow(
+                Modifier.clickable(enabled = !saving && !loadingPhoto, role = Role.Button) {
+                    focus.clearFocus()
+                    choosePhoto()
+                }.testTag("pickDebtPhoto").heightIn(min = 52.dp).padding(start = 14.dp, end = 8.dp),
+                leading = {
+                    if (photo != null) PersonAvatar(1, photo, 34.dp)
+                    else Icon(Icons.Outlined.AddAPhoto, null, Modifier.padding(6.dp), tint = colors.muted)
+                },
+                trailing = if (photo == null) null else {
+                    {
+                        IconButton({ vm.setPhoto { null } }, enabled = !saving && !loadingPhoto) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.debt_remove_photo))
+                        }
+                    }
+                },
+            ) {
+                Text(
+                    stringResource(if (photo == null) R.string.debt_choose_photo else R.string.debt_replace_photo),
+                    color = colors.action,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (loadingPhoto) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (photoError && vm.photoMatchesName(query)) Text(
+                stringResource(R.string.debt_photo_failed),
+                Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                color = colors.danger,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -204,6 +220,7 @@ internal fun CreateDebtPersonFields(
 @Composable
 private fun DebtPersonChoices(
     people: List<HumanDomain>,
+    balances: Map<Int, BigDecimal>,
     needsChoice: Boolean,
     enabled: Boolean,
     onSelect: (HumanDomain) -> Unit,
@@ -232,15 +249,20 @@ private fun DebtPersonChoices(
                     leading = { PersonAvatar(person.id, person.photo, 32.dp) },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(person.sumDebt.financeMoney(person.currency), style = MaterialTheme.typography.bodySmall)
+                            val balance = balances[person.id] ?: person.sumDebt
+                            Text(balance.financeMoney(person.currency), style = MaterialTheme.typography.bodySmall)
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp))
                         }
                     },
                 ) {
                     Text(person.name, style = MaterialTheme.typography.titleSmall)
-                    Text(person.currency, style = MaterialTheme.typography.labelMedium)
+                    Text(personCardCaption(person), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun personCardCaption(person: HumanDomain): String =
+    if (person.cardMode == CardMode.JOURNAL) "${stringResource(R.string.card_journal)} · ${person.currency}" else person.currency
