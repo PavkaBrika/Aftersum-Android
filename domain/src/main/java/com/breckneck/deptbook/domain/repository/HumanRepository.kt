@@ -37,7 +37,7 @@ interface HumanRepository {
 
     fun getJournalTotals(): Map<Int, BigDecimal>
 
-    fun saveJournalEntry(entry: JournalEntry)
+    fun saveJournalEntry(entry: JournalEntry): Boolean
 
 
 }

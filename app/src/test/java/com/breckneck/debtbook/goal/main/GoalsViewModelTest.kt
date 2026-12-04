@@ -27,7 +27,7 @@ class GoalsViewModelTest {
     @Test fun loadFailureCanBeRetried() = runBlocking {
         val read = mock<GetAllGoals>()
         whenever(read.execute()).thenThrow(IllegalStateException("Read failed")).thenReturn(emptyList())
-        val vm = GoalsViewModel(read, mock<DeleteGoal>(), mock<SetGoalDeposit>())
+        val vm = GoalsViewModel(read, mock<DeleteGoal>(), mock(), mock<SetGoalDeposit>())
         val states = vm.container.stateFlow
         assertEquals(ListState.LOADING, states.value.listState)
         withTimeout(5000) { states.first { it.loadFailed } }

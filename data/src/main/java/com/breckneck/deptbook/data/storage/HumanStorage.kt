@@ -36,5 +36,5 @@ interface HumanStorage  {
 
     fun getJournalTotals(): Map<Int, BigDecimal>
 
-    fun saveJournalEntry(entry: JournalEntryData)
+    fun saveJournalEntry(entry: JournalEntryData): Boolean
 }

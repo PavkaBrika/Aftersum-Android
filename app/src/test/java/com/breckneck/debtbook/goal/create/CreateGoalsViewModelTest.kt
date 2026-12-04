@@ -8,6 +8,7 @@ import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.NameError
 import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
@@ -77,6 +78,7 @@ class CreateGoalsViewModelTest {
             getDefaultCurrency,
             savedStateHandle,
             getGoals,
+            mock(AppRatingPrompt::class.java),
             GoalForm(goalId = goal?.id ?: 0),
         )
     }

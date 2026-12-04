@@ -2,7 +2,6 @@ package sharedprefs
 
 import android.content.Context
 import com.breckneck.deptbook.data.storage.SettingsStorage
-import com.breckneck.deptbook.domain.util.DEBT_QUANTITY_FOR_NEXT_SHOW_APP_RATE_DIALOG
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import entity.UserData
 import util.DeviceCurrency
@@ -13,7 +12,6 @@ private const val SHARED_PREFS_SETTINGS = "shared_prefs_settings"
 private const val DEFAULT_CURRENCY = "default_currency"
 private const val APP_RATE = "app_rate"
 private const val APP_THEME = "app_theme"
-private const val DEBTS_QUANTITY_FOR_APP_RATE_DIALOG_SHOW = "debts_quantity_for_app_rate_dialog_show"
 private const val DEBT_ORDER_ATTRIBUTE = "debt_order_attribute"
 private const val DEBT_ORDER_BY_INCREASE = "debt_order_by_increase"
 private const val HUMAN_ORDER_ATTRIBUTE = "human_order_attribute"
@@ -66,14 +64,6 @@ class SharedPrefsSettingsStorageImpl(val context: Context): SettingsStorage {
 
     override fun getAppTheme(): String {
         return sharedPreferences.getString(APP_THEME, "")!!
-    }
-
-    override fun setDebtQuantityForAppRateDialogShow(quantity: Int) {
-        sharedPreferences.edit().putInt(DEBTS_QUANTITY_FOR_APP_RATE_DIALOG_SHOW, quantity).apply()
-    }
-
-    override fun getDebtQuantityForAppRateDialogShow(): Int {
-        return sharedPreferences.getInt(DEBTS_QUANTITY_FOR_APP_RATE_DIALOG_SHOW, DEBT_QUANTITY_FOR_NEXT_SHOW_APP_RATE_DIALOG)
     }
 
     override fun setDebtOrder(order: Pair<Int, Boolean>) {

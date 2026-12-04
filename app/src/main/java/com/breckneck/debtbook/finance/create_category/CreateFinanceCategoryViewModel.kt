@@ -6,6 +6,7 @@ import com.breckneck.debtbook.core.navigation.FinanceCategoryForm
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.lifecycle.ViewModel
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.SetFinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -47,6 +48,7 @@ sealed class CreateFinanceCategorySideEffect {
 @HiltViewModel
 class CreateFinanceCategoryViewModel @Inject constructor(
     private val saved: SavedStateHandle,
+    private val ratingPrompt: AppRatingPrompt,
     private val setFinanceCategory: SetFinanceCategory
 ) : ViewModel(), ContainerHost<CreateFinanceCategoryState, CreateFinanceCategorySideEffect> {
 
@@ -122,6 +124,7 @@ class CreateFinanceCategoryViewModel @Inject constructor(
                     )
                 )
             }
+            ratingPrompt.recordSave()
             postSideEffect(CreateFinanceCategorySideEffect.CategorySaved(id.toInt()))
         } catch (cancelled: CancellationException) {
             throw cancelled
