@@ -23,7 +23,10 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.reminders.enterDebtDate
+import com.breckneck.debtbook.debt.reminders.revealDebtFormAction
 import com.breckneck.debtbook.debt.reminders.screenString
+import com.breckneck.debtbook.debt.reminders.testDay
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
@@ -85,9 +88,13 @@ class CardJournalJourneyTest {
     }
 
     private fun openPerson(id: Int): SemanticsNodeInteraction {
-        val row = hasTestTag("person-$id")
-        compose.awaitTag("peopleList").performScrollToNode(row)
-        return compose.onNode(row).performClick()
+        val matcher = hasTestTag("person-$id")
+        val list = compose.awaitTag("peopleList").performScrollToNode(matcher)
+        val row = compose.onNode(matcher)
+        val overlap = row.fetchSemanticsNode().boundsInWindow.bottom -
+            compose.awaitTag("addHumanButton").fetchSemanticsNode().boundsInWindow.top
+        if (overlap > 0f) list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, overlap + 8f) }
+        return row.performClick()
     }
 
     private fun switchMode(scenario: ActivityScenario<MainActivity>, label: Int) {
@@ -181,7 +188,7 @@ class CardJournalJourneyTest {
         return row
     }
 
-    @Test fun earlyEntriesSwitchAddAndReopenWithoutChangingLoanTotals() {
+    @Test fun earlyEntriesSwitchAddAndReopenWithUpdatedOverview() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.openDebts()
             openPerson(store)
@@ -248,14 +255,15 @@ class CardJournalJourneyTest {
             balance(21750)
             pressBack()
             compose.awaitTag("peopleList").performScrollToIndex(0)
-            val overviewAmount = 22200.toBigDecimal().signedMoney("RUB")
+            val overviewAmount = 21750.toBigDecimal().signedMoney("RUB")
             compose.waitUntil(8_000) {
                 compose.onAllNodes(hasText(overviewAmount) and hasAnyAncestor(hasTestTag("debtBalance")), useUnmergedTree = true)
                     .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
             }
             compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-$store"))
             compose.onNodeWithTag("person-$store").assertTextContains(scenario.screenString(R.string.card_journal))
-                .assertTextContains(21750.toBigDecimal().signedMoney("RUB")).performClick()
+                .assertTextContains(21750.toBigDecimal().signedMoney("RUB"))
+            openPerson(store)
             compose.awaitTag("cardJournal")
             row("entry-${entry.id}").assertTextContains("Доставка заказа")
             switchMode(scenario, R.string.settled_debts)
@@ -282,6 +290,152 @@ class CardJournalJourneyTest {
             compose.awaitTag("personHistory")
             assertEquals("JOURNAL", dao.getHuman(store)?.cardMode)
             assertEquals("DEBTS", dao.getHuman(other)?.cardMode)
+        }
+    }
+
+    @Test fun journalExpenseMovesCardFromReceivableToPayable() {
+        dao.updateCardMode(store, "JOURNAL")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            val people = compose.awaitTag("peopleList")
+            val person = hasTestTag("person-$store")
+            fun selectFilter(label: Int) {
+                val chip = hasText(scenario.screenString(label)) and hasClickAction()
+                people.performScrollToNode(chip)
+                compose.onNode(chip).performClick().assertIsSelected()
+            }
+
+            selectFilter(R.string.show_positive)
+            openPerson(store)
+            compose.awaitTag("addJournalEntry").performClick()
+            compose.awaitTag("journalMinus").performClick()
+            compose.awaitTag("journalAmount").performTextInput("22700")
+            closeSoftKeyboard()
+            compose.awaitTag("journalSave").performClick()
+            balance(-500)
+            compose.onNodeWithContentDescription(scenario.screenString(R.string.back)).performClick()
+
+            people.performScrollToIndex(0)
+            val overview = hasAnyAncestor(hasTestTag("debtBalance"))
+            val total = overview and hasText((-500).toBigDecimal().signedMoney("RUB"))
+            compose.waitUntil(8_000) {
+                compose.onAllNodes(total, useUnmergedTree = true).fetchSemanticsNodes(false).isNotEmpty()
+            }
+            compose.onNode(overview and hasText(500.toBigDecimal().financeMoney("RUB")), useUnmergedTree = true)
+                .assertIsDisplayed()
+            compose.onNode(overview and hasText(BigDecimal.ZERO.financeMoney("RUB")), useUnmergedTree = true)
+                .assertIsDisplayed()
+            compose.onNode(person).assertDoesNotExist()
+
+            selectFilter(R.string.show_negative)
+            people.performScrollToNode(person)
+            compose.onNode(person).assertIsDisplayed().assertTextContains((-500).toBigDecimal().signedMoney("RUB"))
+        }
+    }
+
+    @Test fun mainFormCreatesAJournalAndAddsEntriesOrLoansToIt() {
+        val name = "Журнал с главной"
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.openDebts()
+                fun field(tag: String) = compose.revealDebtFormAction(tag)
+                fun enterName() {
+                    compose.awaitTag("addHumanButton").assertTextContains(scenario.screenString(R.string.newdebt)).performClick()
+                    field("humanNameEditText").performTextReplacement(name)
+                    closeSoftKeyboard()
+                }
+                fun inputAmount(value: String) {
+                    field("debtSumEditText").performTextReplacement(value)
+                    closeSoftKeyboard()
+                }
+                fun backToPeople() {
+                    compose.onNodeWithContentDescription(scenario.screenString(R.string.back)).performClick()
+                    compose.awaitTag("peopleList")
+                }
+                val formMenu = compose.onNodeWithContentDescription(scenario.screenString(R.string.debt_manage))
+                val debtTitle = compose.onNodeWithText(scenario.screenString(R.string.newdebt))
+                val journalTitle = compose.onNodeWithText(scenario.screenString(R.string.journal_new_card))
+                val entryTitle = compose.onNodeWithText(scenario.screenString(R.string.journal_new_entry))
+
+                enterName()
+                debtTitle.assertIsDisplayed()
+                switchMode(scenario, R.string.card_switch_to_journal)
+                journalTitle.assertIsDisplayed()
+                inputAmount("1000")
+                switchMode(scenario, R.string.card_switch_to_debts)
+                debtTitle.assertIsDisplayed()
+                field("debtSumEditText").assertTextContains("1000")
+                switchMode(scenario, R.string.card_switch_to_journal)
+                backToPeople()
+                assertTrue(dao.getAllHuman().none { it.name == name })
+
+                enterName()
+                debtTitle.assertIsDisplayed()
+                switchMode(scenario, R.string.card_switch_to_journal)
+                journalTitle.assertIsDisplayed()
+                inputAmount("1000")
+                compose.awaitTag("setFinanceButton").assertTextContains(scenario.screenString(R.string.journal_save_entry))
+                    .performClick()
+                compose.awaitTag("cardJournal")
+                balance(1000)
+                val person = dao.getAllHuman().single { it.name == name }
+                assertEquals("JOURNAL", person.cardMode)
+                assertTrue(dao.getAllDebtsById(person.id).isEmpty())
+                assertEquals(1000.toBigDecimal(), dao.getJournalEntries(person.id).single().amount)
+                backToPeople()
+
+                enterName()
+                field("debtPerson-${person.id}")
+                    .assertTextContains(scenario.screenString(R.string.card_journal), substring = true)
+                    .assertTextContains(1000.toBigDecimal().financeMoney("RUB"))
+                formMenu.assertDoesNotExist()
+                field("journalOperationEntry").assertIsSelected()
+                entryTitle.assertIsDisplayed()
+                field("directionNegative").performClick()
+                inputAmount("1500")
+                compose.awaitTag("setFinanceButton").performClick()
+                compose.awaitTag("cardJournal")
+                balance(-500)
+                assertEquals(listOf(-1500, 1000), dao.getJournalEntries(person.id).map { it.amount.toInt() }.sorted())
+                backToPeople()
+
+                val overview = hasAnyAncestor(hasTestTag("debtBalance"))
+                val payable = overview and hasText(500.toBigDecimal().financeMoney("RUB"))
+                compose.awaitTag("peopleList").performScrollToIndex(0)
+                compose.waitUntil(8_000) {
+                    compose.onAllNodes(payable, useUnmergedTree = true).fetchSemanticsNodes(false).isNotEmpty()
+                }
+
+                enterName()
+                field("debtPerson-${person.id}").assertTextContains((-500).toBigDecimal().financeMoney("RUB")).performClick()
+                field("journalOperationEntry").assertIsSelected()
+                inputAmount("200")
+                field("debtInfoEditText").performTextReplacement("Loan comment")
+                closeSoftKeyboard()
+                val entryDay = testDay(-1)
+                field("createDebtDate").performClick()
+                compose.enterDebtDate(scenario, entryDay)
+                compose.awaitTag("dueSaveButton").performClick()
+                field("journalOperationDebt").performClick().assertIsSelected()
+                debtTitle.assertIsDisplayed()
+                field("createDebtDue").assertIsDisplayed()
+                field("debtSumEditText").assertTextContains("200")
+                field("debtInfoEditText").assertTextContains("Loan comment")
+                compose.awaitTag("setFinanceButton").assertTextContains(scenario.screenString(R.string.debt_save)).performClick()
+                compose.awaitTag("cardJournal")
+                balance(-300)
+                val newLoan = dao.getAllDebtsById(person.id).single()
+                assertTrue(newLoan.recordedAsLoan)
+                assertEquals("Loan comment", newLoan.info)
+                assertEquals(entryDay, newLoan.date)
+                assertEquals("JOURNAL", dao.getHuman(person.id)?.cardMode)
+                assertEquals(2, dao.getJournalEntries(person.id).size)
+            }
+        } finally {
+            dao.getAllHuman().filter { it.name == name }.forEach {
+                dao.deleteDebtsByHumanId(it.id)
+                dao.deleteHumanById(it.id)
+            }
         }
     }
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
@@ -209,6 +210,7 @@ class BubbleDebtJourneyTest {
         compose.awaitRoute("DebtForm")
         compose.awaitTag("debtSumEditText").performTextReplacement("123")
         compose.awaitTag("humanNameEditText").performTextReplacement("Draft")
+        closeSoftKeyboard()
         val currencyButton = compose.onNodeWithContentDescription(context.getString(R.string.select_currency))
         currencyButton.performScrollTo().performClick()
         compose.awaitRoute("Currencies")
@@ -244,7 +246,20 @@ class BubbleDebtJourneyTest {
             2f,
         )
         name.performTextReplacement("clai")
-        compose.awaitTag("debtPerson-$euro").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        closeSoftKeyboard()
+        val suggestion = compose.awaitTag("debtPerson-$euro").performScrollTo()
+        val suggestions = compose.awaitTag("debtPersonSuggestions")
+        val bounds = suggestions.fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        try {
+            suggestion.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(80)
+            assertEquals(bounds, suggestions.fetchSemanticsNode().boundsInRoot)
+            compose.mainClock.advanceTimeBy(180)
+            suggestions.assertDoesNotExist()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         val currencyPicker = hasContentDescription(context.getString(R.string.select_currency))
         compose.waitUntil(8000) { compose.onAllNodes(currencyPicker).fetchSemanticsNodes().isEmpty() }
         text("Claire").assertExists()

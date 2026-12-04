@@ -44,20 +44,21 @@ import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
 
 @Composable
-internal fun DebtEntryDate(vm: CreateDebtViewModel) {
+internal fun DebtEntryDate(vm: CreateDebtViewModel, journalEntry: Boolean = false) {
     val date by vm.date.observeAsState()
     val due by vm.dueDay.observeAsState()
     val saving by vm.isSaving.observeAsState(false)
     var open by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    val title = stringResource(R.string.debt_entry_date)
+    val title = stringResource(if (journalEntry) R.string.journal_entry_date else R.string.debt_entry_date)
     BubbleFieldRow(Icons.Outlined.DateRange, title, Modifier.testTag("createDebtDate")
         .clickable(enabled = !saving && !vm.hasRepayments) { focus.clearFocus(); open = true }) {
         Text(date?.let(LedgerDate::display).orEmpty())
     }
     if (open) {
         val today = LedgerDate.today()
-        DebtDateSheet(title = title, initialDay = date, maxDay = due?.let { minOf(today, it) } ?: today,
+        val lastDay = if (journalEntry) today else due?.let { minOf(today, it) } ?: today
+        DebtDateSheet(title = title, initialDay = date, maxDay = lastDay,
             confirmText = stringResource(R.string.due_apply), onDismiss = { open = false }
         ) { day, _ -> day?.let(vm::setStoredDate) }
     }
