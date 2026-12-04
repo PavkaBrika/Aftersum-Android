@@ -366,6 +366,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun continueAppRating() {
         val rating = vm.appRating ?: return
+        if (!rating.writingReview && rating.rating in 1..5) vm.confirmAppRating()
         when {
             rating.writingReview -> {
                 if (openSettingsIntent(appReviewIntent(this, rating.rating, rating.reviewText))) {

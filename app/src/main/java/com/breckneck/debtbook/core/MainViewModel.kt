@@ -75,6 +75,8 @@ class MainViewModel @Inject constructor(
         appRating = appRating?.copy(rating = rating)
     }
 
+    internal fun confirmAppRating() = ratingPrompt.recordRating()
+
     internal fun showAppReview() {
         appRating = appRating?.copy(writingReview = true)
     }
