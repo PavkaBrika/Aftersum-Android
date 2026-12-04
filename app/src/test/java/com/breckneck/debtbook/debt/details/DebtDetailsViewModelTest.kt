@@ -209,7 +209,7 @@ class DebtDetailsViewModelTest {
         assertEquals(setOf(record, payment), model.resultedDebtList.value?.toSet())
     }
 
-    @Test fun `repeated repayment tap submits one request while write is pending`() {
+    @Test fun `repeated repayment tap submits once while saving or closing`() {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
         doAnswer { started.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)); Result.RECORDED }
@@ -222,7 +222,12 @@ class DebtDetailsViewModelTest {
         assertTrue(started.await(5, TimeUnit.SECONDS))
         model.saveRepayment()
         release.countDown()
-        model.repaymentDebtId.await { it == null }
+        model.repaymentSaved.await { it == true }
+        model.isDeleting.await { it == false }
+        assertEquals(record.id, model.repaymentDebtId.value)
+        model.saveRepayment()
+        model.closeRepayment()
+        assertNull(model.repaymentDebtId.value)
         verify(recordRepayment, times(1)).execute(any(), any(), any(), any(), any())
         verify(analytics).existingDebtActionSaved()
     }
@@ -234,7 +239,7 @@ class DebtDetailsViewModelTest {
         model.openRepayment(record)
         model.changeRepaymentAmount("2.34")
         model.saveRepayment()
-        model.repaymentDebtId.await { it == null }
+        model.repaymentSaved.await { it == true }
         verifyNoInteractions(analytics)
     }
 
