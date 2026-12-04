@@ -64,11 +64,11 @@ class DebtViewModel @Inject constructor(
         private set
     private val _balance = MutableLiveData<DebtListBalance>()
     internal val balance: LiveData<DebtListBalance> get() = _balance
-    private var summaryAmounts = emptyMap<Int, BigDecimal>()
     private val _cardAmounts = MutableLiveData<Map<Int, BigDecimal>>()
     internal val cardAmounts: LiveData<Map<Int, BigDecimal>> get() = _cardAmounts
     private var people: List<HumanDomain>? = null
     private var histories = emptyMap<Int, PersonDebtHistory>()
+    private var cardsWithJournalBalance = emptySet<Int>()
     private var currenciesWithDebts = emptySet<String>()
     private var hasEarlyEntries = false
     private val _availableUpgradeTopics = MutableLiveData<DebtUpgradeTopics?>()
@@ -164,11 +164,12 @@ class DebtViewModel @Inject constructor(
                 loadFailed.value = false
                 people = persons
                 histories = loans
-                val debtAmounts = persons.associate { person ->
-                    person.id to person.sumDebt - loans.getValue(person.id).openingRoundoff(person.openingAdjustment, person.currency)
+                cardsWithJournalBalance = journalTotals.filterValues { it.signum() != 0 }.keys
+                _cardAmounts.value = persons.associate { person ->
+                    val roundoff = loans.getValue(person.id).openingRoundoff(person.openingAdjustment, person.currency)
+                    val journalTotal = journalTotals[person.id] ?: BigDecimal.ZERO
+                    person.id to (person.sumDebt - roundoff + journalTotal)
                 }
-                summaryAmounts = debtAmounts
-                _cardAmounts.value = debtAmounts.mapValues { (id, amount) -> amount + (journalTotals[id] ?: BigDecimal.ZERO) }
                 currenciesWithDebts = recordedCurrencies
                 hasEarlyEntries = loans.values.any { it.earlyEntries.isNotEmpty() }
                 if (saved.remove<String>("pendingCurrencyHintChoice") in recordedCurrencies) {
@@ -195,16 +196,10 @@ class DebtViewModel @Inject constructor(
             (if (byAmount) HumanOrderAttribute.Sum else HumanOrderAttribute.Date) to (saved.get<Boolean>("listAscending") ?: order.second)
     }
 
-    private fun orderHumans(list: List<HumanDomain>): List<HumanDomain> {
-        return sortHumans(
-            debtList = list,
-            order = humanOrder.value!!
-        )
-    }
-
     private fun publishBalance() {
+        val amounts = _cardAmounts.value ?: return
         val inCurrency = people?.filter { it.currency == selectedCurrency }?.map {
-            summaryAmounts[it.id] ?: it.sumDebt
+            amounts.getValue(it.id)
         } ?: return
         _balance.value = DebtListBalance(
             currency = selectedCurrency,
@@ -215,16 +210,27 @@ class DebtViewModel @Inject constructor(
 
     private fun publishHumans() {
         val allPeople = people ?: return
+        val amounts = _cardAmounts.value ?: return
         val searching = _isSearching.value == true
         val filter = (if (searching) _searchFilter.value else _humanFilter.value) ?: Filter.ALL
         val query = if (searching) _searchQuery.value.trim() else ""
-        val visible = orderHumans(allPeople.filter { person ->
+        val visible = allPeople.filter { person ->
             (searching || person.currency == selectedCurrency) &&
                 person.name.contains(query, ignoreCase = true) &&
-                histories.getValue(person.id).matches(filter, person.sumDebt)
-        })
-        _resultedHumanList.value = visible
+                matchesFilter(person.id, amounts.getValue(person.id), filter)
+        }
+        _resultedHumanList.value = sortHumans(visible, humanOrder.value!!) { amounts.getValue(it.id) }
         _screenState.value = if (visible.isEmpty()) ScreenState.EMPTY else ScreenState.SUCCESS
+    }
+
+    private fun matchesFilter(id: Int, balance: BigDecimal, filter: Filter): Boolean {
+        // Journal movements can offset the debt balance without closing any individual loans.
+        if (id !in cardsWithJournalBalance) return histories.getValue(id).matches(filter, balance)
+        return when (filter) {
+            Filter.ALL -> true
+            Filter.POSITIVE -> balance.signum() > 0
+            Filter.NEGATIVE -> balance.signum() < 0
+        }
     }
 
     fun onSetHumanSort(filter: Filter, order: Pair<HumanOrderAttribute, Boolean>) {

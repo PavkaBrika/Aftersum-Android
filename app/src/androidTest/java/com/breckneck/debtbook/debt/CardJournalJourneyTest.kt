@@ -24,6 +24,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.reminders.enterDebtDate
 import com.breckneck.debtbook.debt.reminders.screenString
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
@@ -181,7 +182,7 @@ class CardJournalJourneyTest {
         return row
     }
 
-    @Test fun earlyEntriesSwitchAddAndReopenWithoutChangingLoanTotals() {
+    @Test fun earlyEntriesSwitchAddAndReopenWithUpdatedOverview() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.openDebts()
             openPerson(store)
@@ -248,7 +249,7 @@ class CardJournalJourneyTest {
             balance(21750)
             pressBack()
             compose.awaitTag("peopleList").performScrollToIndex(0)
-            val overviewAmount = 22200.toBigDecimal().signedMoney("RUB")
+            val overviewAmount = 21750.toBigDecimal().signedMoney("RUB")
             compose.waitUntil(8_000) {
                 compose.onAllNodes(hasText(overviewAmount) and hasAnyAncestor(hasTestTag("debtBalance")), useUnmergedTree = true)
                     .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
@@ -282,6 +283,46 @@ class CardJournalJourneyTest {
             compose.awaitTag("personHistory")
             assertEquals("JOURNAL", dao.getHuman(store)?.cardMode)
             assertEquals("DEBTS", dao.getHuman(other)?.cardMode)
+        }
+    }
+
+    @Test fun journalExpenseMovesCardFromReceivableToPayable() {
+        dao.updateCardMode(store, "JOURNAL")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            val people = compose.awaitTag("peopleList")
+            val person = hasTestTag("person-$store")
+            fun selectFilter(label: Int) {
+                val chip = hasText(scenario.screenString(label)) and hasClickAction()
+                people.performScrollToNode(chip)
+                compose.onNode(chip).performClick().assertIsSelected()
+            }
+
+            selectFilter(R.string.show_positive)
+            openPerson(store)
+            compose.awaitTag("addJournalEntry").performClick()
+            compose.awaitTag("journalMinus").performClick()
+            compose.awaitTag("journalAmount").performTextInput("22700")
+            closeSoftKeyboard()
+            compose.awaitTag("journalSave").performClick()
+            balance(-500)
+            compose.onNodeWithContentDescription(scenario.screenString(R.string.back)).performClick()
+
+            people.performScrollToIndex(0)
+            val overview = hasAnyAncestor(hasTestTag("debtBalance"))
+            val total = overview and hasText((-500).toBigDecimal().signedMoney("RUB"))
+            compose.waitUntil(8_000) {
+                compose.onAllNodes(total, useUnmergedTree = true).fetchSemanticsNodes(false).isNotEmpty()
+            }
+            compose.onNode(overview and hasText(500.toBigDecimal().financeMoney("RUB")), useUnmergedTree = true)
+                .assertIsDisplayed()
+            compose.onNode(overview and hasText(BigDecimal.ZERO.financeMoney("RUB")), useUnmergedTree = true)
+                .assertIsDisplayed()
+            compose.onNode(person).assertDoesNotExist()
+
+            selectFilter(R.string.show_negative)
+            people.performScrollToNode(person)
+            compose.onNode(person).assertIsDisplayed().assertTextContains((-500).toBigDecimal().signedMoney("RUB"))
         }
     }
 
