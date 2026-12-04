@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.debt.details
 
+import android.os.SystemClock
+import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -44,6 +48,8 @@ import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.MoneyDisplay
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +63,8 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
     val saved by vm.repaymentSaved.observeAsState(false)
     val interactive = !busy && !saved
     val ready = interactive && screen in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY)
+    val scope = rememberCoroutineScope()
+    val closeStartedAt = remember(saved) { SystemClock.uptimeMillis() }
     val currency = vm.humanCurrency.orEmpty()
     val rest = MoneyDisplay.formatExact(remaining, currency)
     val spacing = MaterialTheme.spacing
@@ -70,7 +78,18 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
     val inputError = errorText?.takeUnless { error == RepaymentError.SAVE_FAILED }
 
     DebtBookBottomSheet(
-        onDismiss = { if (!busy) vm.closeRepayment() },
+        onDismiss = {
+            if (saved) {
+                scope.launch {
+                    // Keep the modal window over the history if the exit finishes between taps.
+                    val elapsed = SystemClock.uptimeMillis() - closeStartedAt
+                    delay(ViewConfiguration.getDoubleTapTimeout() - elapsed)
+                    vm.closeRepayment()
+                }
+            } else if (interactive) {
+                vm.closeRepayment()
+            }
+        },
         hideRequested = saved,
         gesturesEnabled = interactive, containerColor = colors.background, contentColor = colors.ink,
         properties = ModalBottomSheetProperties(
