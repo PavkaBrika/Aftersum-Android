@@ -7,18 +7,16 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.format.DateFormat
-import androidx.core.app.LocaleManagerCompat
 import androidx.core.content.FileProvider
+import com.breckneck.debtbook.common.regionalDateLocale
 import java.io.File
 import java.io.OutputStream
 import java.text.SimpleDateFormat
-import java.util.Locale
 
 internal const val EXCEL_MIME = "application/vnd.ms-excel"
 
 internal fun Context.debtWorkbookDateFormat(): SimpleDateFormat {
-    val deviceLocale = LocaleManagerCompat.getSystemLocales(this)[0] ?: Locale.getDefault()
-    val locale = Locale.Builder().setLocale(deviceLocale).setUnicodeLocaleKeyword("ca", "gregory").build()
+    val locale = regionalDateLocale()
     return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "yyyyMMdd"), locale)
 }
 

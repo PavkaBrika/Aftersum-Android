@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.settings.synchronization.util.BackupDrive
 import com.breckneck.deptbook.domain.usecase.AppData.GetAllAppData
 import com.breckneck.deptbook.domain.usecase.AppData.ReplaceAllAppData
-import com.breckneck.deptbook.domain.usecase.Debt.SetDateUseCase
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.usecase.Settings.GetIsAuthorized
 import com.breckneck.deptbook.domain.usecase.Settings.GetLastSyncDate
 import com.breckneck.deptbook.domain.usecase.Settings.SetIsAuthorized
@@ -22,7 +22,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import java.util.Calendar
+import java.util.Date
 import javax.inject.Inject
 import android.content.Context
 import android.net.Uri
@@ -42,7 +42,6 @@ class SynchronizationViewModel @Inject constructor(
     private val getAllAppData: GetAllAppData,
     private val replaceAllAppData: ReplaceAllAppData,
     private val setUserData: SetUserData,
-    private val setDateUseCase: SetDateUseCase,
     private val setLastSyncDate: SetLastSyncDate,
     private val getLastSyncDate: GetLastSyncDate,
     savedStateHandle: SavedStateHandle,
@@ -101,29 +100,14 @@ class SynchronizationViewModel @Inject constructor(
     }
 
     fun setLastSyncDate() {
-        val calendar = Calendar.getInstance()
-        setLastSyncDate.execute(calendar.timeInMillis)
-        val date = setDateUseCase.execute(
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
-        _lastSyncDate.value = com.breckneck.deptbook.domain.util.LedgerDate.display(date)
+        val now = Date()
+        setLastSyncDate.execute(now.time)
+        _lastSyncDate.value = LedgerDate.fromDate(now)
     }
 
     private fun getLastSyncDate() {
-        val calendar = Calendar.getInstance()
-        calendar.timeInMillis = getLastSyncDate.execute()
-        if (calendar.timeInMillis == 0L) {
-            _lastSyncDate.value = ""
-        } else {
-            val date = setDateUseCase.execute(
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH)
-            )
-            _lastSyncDate.value = com.breckneck.deptbook.domain.util.LedgerDate.display(date)
-        }
+        val instant = getLastSyncDate.execute()
+        _lastSyncDate.value = if (instant == 0L) "" else LedgerDate.fromDate(Date(instant))
     }
 
     private fun getIsAuthorized() {

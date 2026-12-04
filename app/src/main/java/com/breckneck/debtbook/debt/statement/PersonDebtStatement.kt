@@ -11,6 +11,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import com.breckneck.deptbook.domain.util.sortDebts
 import java.math.BigDecimal
+import java.util.Locale
 
 /** Recipient-facing text shared by the person card and Bubble. Balance includes the opening adjustment. */
 fun formatPersonDebtStatement(
@@ -21,14 +22,15 @@ fun formatPersonDebtStatement(
     history: PersonDebtHistory,
     filter: Filter,
     order: Pair<DebtOrderAttribute, Boolean>,
+    dateLocale: Locale,
     includeSettled: Boolean = false,
     includeEarlyEntries: Boolean = false
 ): String = buildString {
-    val locale = ConfigurationCompat.getLocales(resources.configuration)[0] ?: java.util.Locale.getDefault()
+    val locale = ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.getDefault()
     fun money(value: BigDecimal) = "${MoneyDisplay.formatExact(value, currency, locale)} $currency"
     fun signed(value: BigDecimal) = if (value.signum() > 0) "+${money(value)}" else money(value)
     fun appendEntry(row: DebtDomain, label: String) {
-        append(LedgerDate.display(row.date, locale)).append(" · ").append(label)
+        append(LedgerDate.display(row.date, dateLocale)).append(" · ").append(label)
     }
 
     appendLine(resources.getString(R.string.statement_title))

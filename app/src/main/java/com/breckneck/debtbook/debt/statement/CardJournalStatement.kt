@@ -19,6 +19,7 @@ internal fun formatCardJournalStatement(
     journal: CardJournal,
     movements: List<JournalMovement>,
     filter: Filter,
+    dateLocale: Locale,
 ): String = buildString {
     val locale = ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.getDefault()
     appendLine(resources.getString(R.string.statement_title))
@@ -33,12 +34,12 @@ internal fun formatCardJournalStatement(
     if (movements.isEmpty()) append(resources.getString(R.string.statement_empty))
     for ((index, row) in movements.withIndex()) {
         if (index > 0) appendLine().appendLine()
-        append(LedgerDate.display(row.day, locale)).append(" · ").append(row.amount.signedStatementMoney(currency, locale))
-        for (line in row.statementDescription(resources, currency)) appendLine().append(line)
+        append(LedgerDate.display(row.day, dateLocale)).append(" · ").append(row.amount.signedStatementMoney(currency, locale))
+        for (line in row.statementDescription(resources, currency, dateLocale)) appendLine().append(line)
     }
 }
 
-internal fun JournalMovement.statementDescription(resources: Resources, currency: String): List<String> = buildList {
+internal fun JournalMovement.statementDescription(resources: Resources, currency: String, dateLocale: Locale): List<String> = buildList {
     val movement = this@statementDescription
     if (movement is JournalMovement.Debt && kind != JournalKind.EARLY) {
         val locale = ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.getDefault()
@@ -51,7 +52,7 @@ internal fun JournalMovement.statementDescription(resources: Resources, currency
         if (kind == JournalKind.REPAYMENT) {
             movement.loan?.original?.let { original ->
                 add(resources.getString(R.string.repayment_context, MoneyDisplay.formatExact(original.sum.abs(), currency, locale),
-                    currency, LedgerDate.display(original.date, locale)))
+                    currency, LedgerDate.display(original.date, dateLocale)))
                 original.info?.takeIf { it.isNotBlank() }?.let(::add)
             }
         }

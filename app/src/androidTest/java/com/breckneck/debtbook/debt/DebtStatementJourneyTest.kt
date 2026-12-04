@@ -15,6 +15,7 @@ import androidx.test.runner.intent.IntentCallback
 import androidx.test.runner.intent.IntentMonitorRegistry
 import androidx.core.app.LocaleManagerCompat
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.reminders.screenString
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -118,8 +119,17 @@ class DebtStatementJourneyTest {
                 compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-${person.id}"))
                 compose.onNodeWithTag("person-${person.id}").performSemanticsAction(SemanticsActions.OnClick)
                 compose.awaitTag("cardJournal").assertIsDisplayed()
+                val dateLocale = context.regionalDateLocale()
+                val displayDate = when (dateLocale.country) {
+                    "US" -> "Dec 1, 2026"
+                    "GB" -> "1 Dec 2026"
+                    else -> LedgerDate.display(entry.day, dateLocale)
+                }
+                compose.onNode(hasAnyAncestor(hasTestTag("cardJournal")) and hasText(displayDate), useUnmergedTree = true)
+                    .assertExists()
                 preview()
                 val text = displayedText()
+                assertTrue(text, text.contains("$displayDate · "))
                 assertTrue(text.contains(screen.screenString(R.string.card_balance)))
                 val journalLabel = screen.screenString(R.string.journal_entry)
                 assertFalse(text.contains(journalLabel))
@@ -213,7 +223,7 @@ class DebtStatementJourneyTest {
                 compose.record(early.id)
                     .assertTextContains(earlyNote)
                     .assertTextContains("+250\u00a0₽")
-                    .assertTextContains(LedgerDate.display(early.date))
+                    .assertTextContains(LedgerDate.display(early.date, context.regionalDateLocale()))
                     .assert(!hasText(screen.screenString(R.string.journal_entry)))
                     .performClick()
                 compose.awaitTag("editButton").assertExists()

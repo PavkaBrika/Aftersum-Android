@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -72,7 +73,6 @@ import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.model.JournalSort
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 import kotlinx.coroutines.delay
@@ -473,7 +473,7 @@ private fun HistoryEntry(row: DebtDomain, currency: String, enabled: Boolean, mo
                 Text(stringResource(row.historyTitle()), style = MaterialTheme.typography.titleSmall)
             }
             Text(
-                LedgerDate.display(row.date),
+                regionalDate(row.date),
                 style = if (early) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
                 color = if (early) colors.ink else colors.muted,
             )
@@ -532,7 +532,7 @@ private fun LoanCard(row: DebtDomain, rest: BigDecimal, currency: String, today:
                 }
             }
             Column(Modifier.testTag("historyDebtDates")) {
-                Text(LedgerDate.display(row.date), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                Text(regionalDate(row.date), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 if (!row.reminderDelivered && row.reminderMinute != null && rest.signum() > 0 && row.dueDay.orEmpty() >= today) {
                     Text(stringResource(R.string.due_reminder_on) + " · " + formatMinute(row.reminderMinute!!))
                 }

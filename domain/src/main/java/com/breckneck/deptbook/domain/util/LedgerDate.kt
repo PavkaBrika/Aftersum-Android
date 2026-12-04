@@ -31,7 +31,7 @@ object LedgerDate {
         }
         return formatter("yyyy-MM-dd", Locale.ROOT).format(calendar.time)
     }
-    fun fromDate(date: Date): String = Calendar.getInstance().apply { time = date }.let {
+    fun fromDate(date: Date): String = Calendar.getInstance(Locale.ROOT).apply { time = date }.let {
         day(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH))
     }
     fun localDate(day: String): Date? {
@@ -44,7 +44,7 @@ object LedgerDate {
     }
     fun dayFromPickerMillis(millis: Long): String = formatter("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
     fun fromPickerMillis(millis: Long): Date = requireNotNull(localDate(dayFromPickerMillis(millis)))
-    fun today(): String = Calendar.getInstance().let {
+    fun today(): String = Calendar.getInstance(Locale.ROOT).let {
         day(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH))
     }
     fun canonical(text: String): String? {
@@ -63,10 +63,9 @@ object LedgerDate {
         return candidates.singleOrNull()
     }
     fun display(text: String, locale: Locale = Locale.getDefault()): String =
-        canonical(text)?.let { parse(it, "yyyy-MM-dd", Locale.ROOT) }
-            ?.let { formatter("d MMM yyyy", locale).format(it) } ?: text
+        display(text, DateFormat.getDateInstance(DateFormat.MEDIUM, locale).apply { timeZone = utc })
 
-    fun displayForExport(text: String, formatter: DateFormat): String {
+    fun display(text: String, formatter: DateFormat): String {
         val date = if (dottedYearFirst.matches(text)) text.replace('.', '-') else text
         return canonical(date)?.let { parse(it, "yyyy-MM-dd", Locale.ROOT) }?.let(formatter::format) ?: text
     }

@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
+import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
@@ -78,7 +79,7 @@ internal fun BigDecimal.financeMoney(currency: String): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FinanceDatePicker(day: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun FinanceDatePicker(day: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) = WithRegionalCalendarLocale {
     val compact = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
     val picker = rememberDatePickerState(initialSelectedDateMillis = LedgerDate.pickerMillis(day),
         initialDisplayMode = if (compact) DisplayMode.Input else DisplayMode.Picker)

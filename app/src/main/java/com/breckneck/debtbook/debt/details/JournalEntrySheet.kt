@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleAmountField
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -128,7 +129,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                             focus.clearFocus()
                             pickingDay = true
                         }.testTag("journalDate"),
-                    ) { Text(LedgerDate.display(draft.day)) }
+                    ) { Text(regionalDate(draft.day)) }
                 }
             }
             if (error == JournalSaveError.FAILED) {

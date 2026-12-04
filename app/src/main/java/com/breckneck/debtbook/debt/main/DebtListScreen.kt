@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.main
 
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.animation.core.tween
@@ -76,8 +77,8 @@ internal fun dueLabel(day: String, open: Boolean, today: String): String = when 
     open && day == today -> stringResource(R.string.debt_today)
     open && day == remember(today) { LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(today) + 86_400_000L) } ->
         stringResource(R.string.debt_tomorrow)
-    open && day < today -> stringResource(R.string.debt_overdue, LedgerDate.display(day))
-    else -> stringResource(R.string.due_date, LedgerDate.display(day))
+    open && day < today -> stringResource(R.string.debt_overdue, regionalDate(day))
+    else -> stringResource(R.string.due_date, regionalDate(day))
 }
 
 @Composable

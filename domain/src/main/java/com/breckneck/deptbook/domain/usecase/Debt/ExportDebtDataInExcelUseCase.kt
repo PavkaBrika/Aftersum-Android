@@ -48,7 +48,7 @@ class ExportDebtDataInExcelUseCase {
             var amountWidth = 30
             rows.forEachIndexed { index, movement ->
                 val row = sheet.createRow(index + 1)
-                row.createCell(0).setCellValue(LedgerDate.displayForExport(movement.date, calendarDayFormat))
+                row.createCell(0).setCellValue(LedgerDate.display(movement.date, calendarDayFormat))
                 val (amount, numeric) = amounts[index]
                 val amountCell = row.createCell(1)
                 if (numeric != null) {

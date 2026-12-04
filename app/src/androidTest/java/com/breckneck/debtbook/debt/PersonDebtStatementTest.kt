@@ -24,7 +24,7 @@ class PersonDebtStatementTest {
     ): String {
         val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
         return formatPersonDebtStatement(context.createConfigurationContext(config).resources, "Anna", "RUB",
-            balance.toBigDecimal(), PersonDebtHistory.from(rows), Filter.ALL, DebtOrderAttribute.CreationDate to false,
+            balance.toBigDecimal(), PersonDebtHistory.from(rows), Filter.ALL, DebtOrderAttribute.CreationDate to false, Locale.forLanguageTag(language),
             includeEarlyEntries = includeEarlyEntries)
     }
 
