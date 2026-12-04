@@ -1,0 +1,7 @@
+<resources>
+    <string name="create_as_journal">Вести как журнал</string>
+    <string name="journal_operation_entry">Запись</string>
+    <string name="journal_operation_debt">Долг</string>
+    <string name="journal_create_failed">Не удалось сохранить запись</string>
+    <string name="debt_due_before_entry">Укажите срок возврата в день записи или позже.</string>
+</resources>

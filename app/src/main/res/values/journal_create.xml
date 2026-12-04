@@ -1,0 +1,7 @@
+<resources>
+    <string name="create_as_journal">Keep as a journal</string>
+    <string name="journal_operation_entry">Entry</string>
+    <string name="journal_operation_debt">Loan</string>
+    <string name="journal_create_failed">Could not save the entry</string>
+    <string name="debt_due_before_entry">Choose a due date on or after the entry date.</string>
+</resources>

@@ -147,7 +147,7 @@ internal fun DebtListScreen(
             if (!searching) {
                 BubbleButton(onAdd, Modifier.fillMaxWidth().testTag("addHumanButton")) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.newdebt), Modifier.padding(start = 8.dp))
+                    Text(stringResource(R.string.add), Modifier.padding(start = 8.dp))
                 }
             }
         },

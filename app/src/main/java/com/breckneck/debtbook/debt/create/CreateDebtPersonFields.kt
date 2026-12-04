@@ -42,6 +42,7 @@ import com.breckneck.debtbook.debt.PersonAvatar
 import com.breckneck.debtbook.debt.encodePersonPhoto
 import com.breckneck.debtbook.debt.rememberDebtPhotoPicker
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.HumanDomain
 import kotlinx.coroutines.launch
 
@@ -117,7 +118,14 @@ internal fun CreateDebtPersonFields(
                         Icon(Icons.Outlined.Close, stringResource(R.string.debt_change_person))
                     }
                 },
-            ) { Text(selectedPerson?.name ?: name.text.toString(), style = MaterialTheme.typography.bodyLarge) }
+            ) {
+                Column {
+                    Text(selectedPerson?.name ?: name.text.toString(), style = MaterialTheme.typography.bodyLarge)
+                    if (selectedPerson?.cardMode == CardMode.JOURNAL) {
+                        Text(stringResource(R.string.card_journal), style = MaterialTheme.typography.labelMedium, color = colors.muted)
+                    }
+                }
+            }
         } else {
             Column(Modifier.fillMaxWidth()) {
                 BubbleTextFieldRow(
@@ -232,15 +240,21 @@ private fun DebtPersonChoices(
                     leading = { PersonAvatar(person.id, person.photo, 32.dp) },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(person.sumDebt.financeMoney(person.currency), style = MaterialTheme.typography.bodySmall)
+                            if (person.cardMode == CardMode.DEBTS) {
+                                Text(person.sumDebt.financeMoney(person.currency), style = MaterialTheme.typography.bodySmall)
+                            }
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp))
                         }
                     },
                 ) {
                     Text(person.name, style = MaterialTheme.typography.titleSmall)
-                    Text(person.currency, style = MaterialTheme.typography.labelMedium)
+                    Text(personCardCaption(person), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun personCardCaption(person: HumanDomain): String =
+    if (person.cardMode == CardMode.JOURNAL) "${stringResource(R.string.card_journal)} · ${person.currency}" else person.currency

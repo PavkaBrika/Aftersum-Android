@@ -8,8 +8,10 @@ import com.breckneck.debtbook.core.navigation.DebtForm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
+import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import com.breckneck.deptbook.domain.model.HumanDomain
+import com.breckneck.deptbook.domain.model.JournalEntry
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.repository.HumanRepository
 import com.breckneck.deptbook.domain.usecase.Debt.*
@@ -20,6 +22,7 @@ import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
+import java.util.UUID
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -28,7 +31,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class SavedDebtOwner(val id: Int, val name: String, val currency: String)
+internal data class SavedDebtOwner(val id: Int, val name: String, val currency: String, val journalEntry: Boolean = false)
+
+internal fun List<HumanDomain>.matchingDebtOwners(name: String, currency: String): List<HumanDomain> =
+    filter { it.currency == currency && it.name.trim().equals(name.trim(), ignoreCase = true) }
 
 private const val CONTACT_PHOTO_NAME = "draftContactPhotoName"
 private const val DRAFT_PHOTO = "draftPersonPhoto"
@@ -155,11 +161,18 @@ class CreateDebtViewModel @AssistedInject internal constructor(
         if (selectedMinute != null) savedState["draftMinute"] = selectedMinute
     }
 
-    fun saveDebt(humanId: Int, debtId: Int, name: String, sum: BigDecimal,
-                 date: String, info: String) {
+    fun saveDebt(
+        humanId: Int, debtId: Int, name: String, sum: BigDecimal, date: String, info: String,
+        journalEntry: Boolean = false,
+    ) {
         if (isSaving.value == true || loadingPhoto.value == true || savedOwner.value != null) return
         val draftCurrency = requireNotNull(currency.value)
         val photo = draftPhoto.value.takeIf { photoMatchesName(name) }
+        val journalRequestId = if (journalEntry) {
+            savedState.get<String>("journalRequestId")
+                ?: UUID.randomUUID().toString().also { savedState["journalRequestId"] = it }
+        } else null
+        val comment = info.ifBlank { null }
         val selectedDay = dueDay.value
         val reminderEnabled = remind.value == true
         val selectedMinute = minute.value.takeIf { reminderEnabled }
@@ -171,22 +184,33 @@ class CreateDebtViewModel @AssistedInject internal constructor(
             try {
                 val owner = withContext(Dispatchers.IO) {
                     val (owner, reminderChanged) = transaction.run {
-                        val owner = resolveOwner(humanId, name.trim(), draftCurrency, photo)
+                        val owner = resolveOwner(humanId, name.trim(), draftCurrency, photo, journalEntry)
                         val id = owner.id
-                        val reminderChanged = if (debtId > 0) {
-                            val previous = requireNotNull(getDebts.execute(id).firstOrNull { it.id == debtId })
-                            editDebt.execute(debtId, sum, id, info.ifBlank { null }, date, due)
-                            addSum.execute(id, sum - previous.sum)
-                            due?.schedulesReminderComparedTo(previous) == true
-                        } else {
-                            setDebt.execute(sum, id, info.ifBlank { null }, date, selectedDay, selectedMinute)
-                            addSum.execute(id, sum)
-                            false
+                        val reminderChanged = when {
+                            journalRequestId != null -> {
+                                check(debtId <= 0)
+                                val day = requireNotNull(LedgerDate.canonical(date))
+                                val entry = JournalEntry(0, id, sum, day, comment, journalRequestId)
+                                entry.validate(owner.currency)
+                                people.saveJournalEntry(entry)
+                                false
+                            }
+                            debtId > 0 -> {
+                                val previous = requireNotNull(getDebts.execute(id).firstOrNull { it.id == debtId })
+                                editDebt.execute(debtId, sum, id, comment, date, due)
+                                addSum.execute(id, sum - previous.sum)
+                                due?.schedulesReminderComparedTo(previous) == true
+                            }
+                            else -> {
+                                setDebt.execute(sum, id, comment, date, selectedDay, selectedMinute)
+                                addSum.execute(id, sum)
+                                false
+                            }
                         }
                         owner to reminderChanged
                     }
                     when {
-                        debtId <= 0 -> debtUsageAnalytics.debtCreated()
+                        debtId <= 0 && !journalEntry -> debtUsageAnalytics.debtCreated()
                         reminderChanged -> debtUsageAnalytics.existingDebtActionSaved()
                     }
                     owner
@@ -206,18 +230,22 @@ class CreateDebtViewModel @AssistedInject internal constructor(
         }
     }
 
-    private fun resolveOwner(id: Int, name: String, currency: String, photo: String?): SavedDebtOwner {
+    private fun resolveOwner(id: Int, name: String, currency: String, photo: String?, journalEntry: Boolean): SavedDebtOwner {
         val existing = if (id > 0) {
             requireNotNull(people.getHuman(id))
         } else {
-            val matches = people.getAllHumans().filter { it.currency == currency && it.name.trim().equals(name, ignoreCase = true) }
+            val matches = people.getAllHumans().matchingDebtOwners(name, currency)
             if (matches.size > 1) throw AmbiguousDebtOwner()
             matches.singleOrNull()
         }
-        if (existing != null) return SavedDebtOwner(existing.id, existing.name, existing.currency)
+        if (existing != null) {
+            check(!journalEntry || existing.cardMode == CardMode.JOURNAL)
+            return SavedDebtOwner(existing.id, existing.name, existing.currency, journalEntry)
+        }
         require(name.isNotBlank())
-        setHuman.execute(name, BigDecimal.ZERO, currency, photo)
-        return SavedDebtOwner(getLastHumanId.exectute(), name, currency)
+        val mode = if (journalEntry) CardMode.JOURNAL else CardMode.DEBTS
+        setHuman.execute(name, BigDecimal.ZERO, currency, photo, mode)
+        return SavedDebtOwner(getLastHumanId.exectute(), name, currency, journalEntry)
     }
 
     private class AmbiguousDebtOwner : IllegalStateException()

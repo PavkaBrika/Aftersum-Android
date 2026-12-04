@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
@@ -209,6 +210,7 @@ class BubbleDebtJourneyTest {
         compose.awaitRoute("DebtForm")
         compose.awaitTag("debtSumEditText").performTextReplacement("123")
         compose.awaitTag("humanNameEditText").performTextReplacement("Draft")
+        closeSoftKeyboard()
         val currencyButton = compose.onNodeWithContentDescription(context.getString(R.string.select_currency))
         currencyButton.performScrollTo().performClick()
         compose.awaitRoute("Currencies")
@@ -305,7 +307,7 @@ class BubbleDebtJourneyTest {
         name.assert(fieldError(missingName))
         hint.assertIsDisplayed().assertTextEquals(missingAmount)
         assertTrue(hint.fetchSemanticsNode().boundsInWindow.top >= amount.fetchSemanticsNode().boundsInWindow.bottom)
-        assertTrue(hint.fetchSemanticsNode().boundsInWindow.bottom <= name.fetchSemanticsNode().boundsInWindow.top)
+        assertTrue(name.fetchSemanticsNode().boundsInWindow.bottom <= amount.fetchSemanticsNode().boundsInWindow.top)
 
         amount.performTextReplacement("0")
         save.performSemanticsAction(SemanticsActions.OnClick)
@@ -861,7 +863,7 @@ class BubbleDebtJourneyTest {
         assertTrue(accessibleButton("Анна").performAction(AccessibilityNodeInfo.ACTION_CLICK))
         compose.awaitTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         focus(context.getString(R.string.debt_repay))
-        assertTrue(accessibleButton(context.getString(R.string.newdebt)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        assertTrue(accessibleButton(context.getString(R.string.add)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
         compose.awaitTag("setFinanceButton")
         focus(context.getString(R.string.debt_save))
     }
