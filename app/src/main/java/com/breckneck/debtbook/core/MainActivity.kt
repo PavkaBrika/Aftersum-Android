@@ -100,7 +100,6 @@ class MainActivity : AppCompatActivity() {
         val fromLauncher = intent.action == ACTION_OPEN_FROM_LAUNCHER ||
             (savedInstanceState != null && intent.action == null)
 
-        vm.debtQuantity.observe(this) { vm.showAppRating(fromSettings = false) }
         vm.getAppTheme()
         vm.appTheme.observe(this) { theme ->
             AppCompatDelegate.setDefaultNightMode(AppTheme.fromPreference(theme).nightMode)

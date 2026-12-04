@@ -107,19 +107,25 @@ interface AppDao {
     fun updateJournalEntry(humanId: Int, id: Int, requestId: String, amount: BigDecimal, day: String, comment: String?): Int
 
     @Transaction
-    fun saveJournalEntry(entry: JournalEntryData) {
+    fun saveJournalEntry(entry: JournalEntryData): Boolean {
         val owner = requireNotNull(getHuman(entry.humanId))
         entry.toDomain().validate(owner.currency)
         if (entry.id == 0) {
             val previous = getJournalEntryByRequest(entry.requestId)
             if (previous != null) {
                 require(previous.humanId == entry.humanId)
-                return
+                return false
             }
             insertJournalEntry(entry)
         } else {
+            val previous = requireNotNull(getJournalEntryByRequest(entry.requestId))
+            require(previous.humanId == entry.humanId && previous.id == entry.id)
+            if (previous.amount.compareTo(entry.amount) == 0 && previous.day == entry.day &&
+                previous.comment.orEmpty() == entry.comment.orEmpty()
+            ) return false
             require(updateJournalEntry(entry.humanId, entry.id, entry.requestId, entry.amount, entry.day, entry.comment) == 1)
         }
+        return true
     }
 
     @Transaction
@@ -286,7 +292,7 @@ interface AppDao {
     suspend fun deleteFinance(financeData: FinanceData)
 
     @Update
-    fun updateFinance(financeData: FinanceData)
+    fun updateFinance(financeData: FinanceData): Int
 
     //Finance category
     @Query("SELECT * FROM financecategorydata")

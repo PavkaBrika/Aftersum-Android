@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -148,8 +149,13 @@ internal fun DebtBookHost(
         val lifecycleState by activity.lifecycle.currentStateAsState()
         val notice = emergencyNotice.current?.takeIf { it.isCurrent() }
         val rating = main.appRating
-        val canShowDialog = (notice != null || rating != null) &&
-            lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
+        val automaticRatingDue by main.automaticRatingDue.collectAsStateWithLifecycle(initialValue = false)
+        val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
+        LaunchedEffect(automaticRatingDue, canShowDialog, notice, rating) {
+            if (automaticRatingDue && canShowDialog && notice == null && rating == null) {
+                main.showAppRating(fromSettings = false)
+            }
+        }
         if (notice != null && canShowDialog) {
             EmergencyNoticeDialog(notice) { emergencyNotice.dismiss(notice.id) }
         } else if (rating != null && canShowDialog) {

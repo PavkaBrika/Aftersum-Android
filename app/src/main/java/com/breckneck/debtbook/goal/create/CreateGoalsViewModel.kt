@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.debtbook.goal.create.mapper.toCreateGoalUi
 import com.breckneck.debtbook.goal.create.mapper.toDomain
@@ -43,6 +44,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private val getDefaultCurrency: GetDefaultCurrency,
     private val savedStateHandle: SavedStateHandle,
     private val getGoals: GetAllGoals,
+    private val ratingPrompt: AppRatingPrompt,
     @Assisted private val route: GoalForm,
 ) : ViewModel(), ContainerHost<CreateGoalsState, CreateGoalsSideEffect> {
     @AssistedFactory
@@ -288,6 +290,12 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
                         originalGoal = original,
                     )
                     if (original != null) updateGoal.execute(savingGoal) else setGoal.execute(savingGoal)
+                    if (original == null || original.name != savingGoal.name ||
+                        original.sum.compareTo(savingGoal.sum) != 0 || original.currency != savingGoal.currency ||
+                        originalDeadline != deadline || original.photoPath != savingGoal.photoPath
+                    ) {
+                        ratingPrompt.recordSave()
+                    }
                 } catch (failure: Exception) {
                     newPhoto?.delete()
                     throw failure

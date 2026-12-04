@@ -202,19 +202,4 @@ class SettingsUseCasesTest {
         Assertions.assertEquals("Bob", captor.firstValue.name)
         Assertions.assertEquals("bob@example.com", captor.firstValue.email)
     }
-
-    // --- GetDebtQuantityForAppRateDialogShow / SetDebtQuantityForAppRateDialogShow ---
-
-    @Test
-    fun `GetDebtQuantityForAppRateDialogShow should return quantity from repository`() {
-        Mockito.`when`(settingsRepository.getDebtQuantityForAppRateDialogShow()).thenReturn(5)
-        val result = GetDebtQuantityForAppRateDialogShow(settingsRepository).execute()
-        Assertions.assertEquals(5, result)
-    }
-
-    @Test
-    fun `SetDebtQuantityForAppRateDialogShow should call repository with correct quantity`() {
-        SetDebtQuantityForAppRateDialogShow(settingsRepository).execute(quantity = 10)
-        verify(settingsRepository).setDebtQuantityForAppRateDialogShow(10)
-    }
 }
