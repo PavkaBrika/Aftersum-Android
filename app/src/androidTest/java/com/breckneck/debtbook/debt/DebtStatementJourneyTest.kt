@@ -105,11 +105,14 @@ class DebtStatementJourneyTest {
         dao.saveJournalEntry(entry)
         val earlyNote = "Earlier receipt"
         dao.saveDebt(Debt(0, BigDecimal.TEN, person.id, earlyNote, "2026-11-30"))
+        val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+        val previousCurrency = prefs.getString("default_currency", null)
         val sent = java.util.concurrent.CopyOnWriteArrayList<Intent>()
         val callback = IntentCallback { if (it.action == Intent.ACTION_CHOOSER) sent.add(it) }
         val monitor = IntentMonitorRegistry.getInstance()
         monitor.addIntentCallback(callback)
         try {
+            prefs.edit().putString("default_currency", "USD").commit()
             ActivityScenario.launch(MainActivity::class.java).use { screen ->
                 compose.openDebts()
                 compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-${person.id}"))
@@ -158,6 +161,7 @@ class DebtStatementJourneyTest {
                 dismissChooser(excelChooser, "cardJournal")
             }
         } finally {
+            prefs.edit().putString("default_currency", previousCurrency).commit()
             monitor.removeIntentCallback(callback)
             dao.deleteDebtsByHumanId(person.id)
             dao.deleteHumanById(person.id)
