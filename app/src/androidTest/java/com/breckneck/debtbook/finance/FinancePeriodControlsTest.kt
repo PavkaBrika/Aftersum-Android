@@ -2,6 +2,8 @@ package com.breckneck.debtbook.finance
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,6 +29,7 @@ import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.FinancePeriodControls
 import com.breckneck.debtbook.finance.main.label
 import com.breckneck.deptbook.domain.util.FinanceInterval
+import com.breckneck.deptbook.domain.util.LedgerDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,19 +38,25 @@ import org.junit.Test
 class FinancePeriodControlsTest {
     @get:Rule val compose = createComposeRule()
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Test fun manualDateInputReturnsTheRegionalDate() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val initialDay = "2026-02-10"
         var selection: String? = null
         compose.setContent {
             DebtBookTheme {
-                FinanceDatePicker("2026-02-10", onSelect = { selection = it }, onDismiss = {})
+                FinanceDatePicker(initialDay, onSelect = { selection = it }, onDismiss = {})
             }
         }
 
         val switchToInput = context.getString(androidx.compose.material3.R.string.m3c_date_picker_switch_to_input_mode)
-        val modeButton = compose.onNodeWithContentDescription(switchToInput)
         if (compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()) {
-            modeButton.performClick()
+            val monthLabel = DatePickerDefaults.dateFormatter().formatMonthYear(
+                LedgerDate.pickerMillis(initialDay),
+                context.regionalDateLocale(),
+            )
+            compose.onNodeWithText(requireNotNull(monthLabel)).assertIsDisplayed()
+            compose.onNodeWithContentDescription(switchToInput).performClick()
         }
         val digits = DateFormat.getDateFormatOrder(context).joinToString("") {
             when (it) {

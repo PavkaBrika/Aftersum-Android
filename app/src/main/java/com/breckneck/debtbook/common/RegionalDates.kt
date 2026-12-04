@@ -3,6 +3,9 @@ package com.breckneck.debtbook.common
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerFormatter
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -31,21 +34,35 @@ internal fun regionalDate(day: String): String = LedgerDate.display(day, regiona
 @Composable
 internal fun regionalDate(date: Date): String = regionalDate(LedgerDate.fromDate(date))
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun WithRegionalCalendarLocale(content: @Composable () -> Unit) {
-    val locale = regionalDateLocale()
+internal fun WithRegionalCalendarLocale(content: @Composable (DatePickerFormatter) -> Unit) {
+    val regionalLocale = regionalDateLocale()
     val configuration = LocalConfiguration.current
-    val calendarConfiguration = remember(configuration, locale) {
-        // Material 3 uses java.time on API 26+, where the ISO calendar key is iso8601.
+    val calendarConfiguration = remember(configuration, regionalLocale) {
+        // java.time defaults to ISO without a calendar keyword. Keep the regional week rules.
         val pickerLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("ca", "iso8601").build()
+            Locale.Builder().setLocale(regionalLocale).setUnicodeLocaleKeyword("ca", null).build()
         } else {
-            locale
+            regionalLocale
         }
         Configuration(configuration).apply {
             setLocale(pickerLocale)
             screenLayout = configuration.screenLayout
         }
     }
-    CompositionLocalProvider(LocalConfiguration provides calendarConfiguration, content = content)
+    val dateFormatter = remember(regionalLocale) {
+        // Use Gregorian labels even in regions whose ICU default calendar differs.
+        val formatter = DatePickerDefaults.dateFormatter()
+        object : DatePickerFormatter {
+            override fun formatMonthYear(monthMillis: Long?, locale: Locale): String? =
+                formatter.formatMonthYear(monthMillis, regionalLocale)
+
+            override fun formatDate(dateMillis: Long?, locale: Locale, forContentDescription: Boolean): String? =
+                formatter.formatDate(dateMillis, regionalLocale, forContentDescription)
+        }
+    }
+    CompositionLocalProvider(LocalConfiguration provides calendarConfiguration) {
+        content(dateFormatter)
+    }
 }
