@@ -54,6 +54,8 @@ import androidx.navigation.toRoute
 import androidx.navigation.compose.rememberNavController
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
+import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
+import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.debt.main.DebtViewModel
 import com.breckneck.debtbook.debt.main.debtDestinations
@@ -71,6 +73,7 @@ internal fun DebtBookHost(
     main: MainViewModel,
     launchTab: MainTab?,
     preferences: SharedPreferences,
+    emergencyNotice: EmergencyNoticeViewModel,
 ) {
     val navigator = remember { ScreenNavigator() }
     val nav = rememberNavController(navigator)
@@ -143,8 +146,12 @@ internal fun DebtBookHost(
         }
 
         val lifecycleState by activity.lifecycle.currentStateAsState()
+        val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
+        val notice = emergencyNotice.current?.takeIf { it.isCurrent() }
         val rating = main.appRating
-        if (rating != null && lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()) {
+        if (notice != null && canShowDialog) {
+            EmergencyNoticeDialog(notice) { emergencyNotice.dismiss(notice.id) }
+        } else if (rating != null && canShowDialog) {
             AppRatingSheet(
                 state = rating,
                 onSelect = {
