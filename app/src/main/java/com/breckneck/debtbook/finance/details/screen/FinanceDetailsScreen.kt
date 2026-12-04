@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -112,4 +113,5 @@ internal fun FinanceHistoryRow(entry: Finance, categoryName: String, onClick: ()
     }
 }
 
-internal fun Finance.displayDate(): String = LedgerDate.display(calendarDay ?: LedgerDate.fromDate(date))
+@Composable
+internal fun Finance.displayDate(): String = regionalDate(calendarDay ?: LedgerDate.fromDate(date))

@@ -72,7 +72,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -84,10 +83,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.breckneck.debtbook.common.WithRegionalCalendarLocale
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -102,7 +102,6 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 private val calendarGridWidth = 360.dp
 
@@ -122,7 +121,7 @@ internal fun DebtDateSheet(
     confirmText: String = stringResource(R.string.save),
     onDismiss: () -> Unit,
     onSave: suspend (day: String?, minute: Int?) -> Unit
-) {
+) = WithRegionalCalendarLocale {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reminders = remember(context) { DebtReminders.get(context) }
@@ -134,7 +133,7 @@ internal fun DebtDateSheet(
     val calendar = rememberDebtCalendar(initialDay, minDay, maxDay)
     val calendarDay = calendar.selectedDateMillis?.takeIf(calendar.selectableDates::isSelectableDate)
         ?.let(LedgerDate::dayFromPickerMillis)
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = regionalDateLocale()
     val inputFormat = remember(locale) { DebtDateInputFormat(DateFormat.getBestDateTimePattern(locale, "yyyyMMdd")) }
     var inputMode by rememberSaveable { mutableStateOf(compact) }
     val typing = compact || inputMode

@@ -28,6 +28,8 @@ import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.toRoute
+import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
@@ -237,7 +239,7 @@ private fun DebtSheets(
                     ConfirmationBottomSheet(
                         title = action,
                         message = if (repayment) listOfNotNull(
-                            "${MoneyDisplay.formatExact(debt.sum.abs(), currency)} $currency · ${LedgerDate.display(debt.date)}",
+                            "${MoneyDisplay.formatExact(debt.sum.abs(), currency)} $currency · ${regionalDate(debt.date)}",
                             original?.let { context.originalDebtLabel(it, currency) },
                             original?.info?.trim()?.takeIf(String::isNotEmpty),
                             stringResource(R.string.repayment_cancel_confirm, MoneyDisplay.formatExact(debt.sum.abs(), currency), currency)
@@ -267,13 +269,14 @@ private fun CoroutineScope.shareExcel(
 ) {
     val humanName = vm.humanName.value.orEmpty()
     val currency = vm.humanCurrency.orEmpty()
+    val dateLocale = context.regionalDateLocale()
     val journal = vm.journal.value
     val inJournal = vm.cardMode.value == CardMode.JOURNAL
     val rows = if (journal != null && (inJournal || journal.entries.isNotEmpty())) {
         val movements = if (inJournal) journal.movements else
             journal.statementMovements(vm.debtFilter.value ?: Filter.ALL, includeSettled, includeJournal)
         movements.map { row ->
-            val description = row.statementDescription(context.resources, currency).joinToString("\n")
+            val description = row.statementDescription(context.resources, currency, dateLocale).joinToString("\n")
             DebtWorkbookRow(row.day, row.amount, description)
         }
     } else vm.resultedDebtList.value.orEmpty().map { debt ->
@@ -284,7 +287,7 @@ private fun CoroutineScope.shareExcel(
         try {
             val uri = withContext(Dispatchers.IO) {
                 context.writeDebtWorkbook(humanName) { output ->
-                    ExportDebtDataInExcelUseCase().write(rows, humanName, currency, titles, output)
+                    ExportDebtDataInExcelUseCase().write(rows, humanName, currency, titles, context.debtWorkbookDateFormat(), output)
                 }
             }
             if (Build.VERSION.SDK_INT >= 29) Toast.makeText(context, R.string.excel_folder_toast_hint, Toast.LENGTH_SHORT).show()

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -100,16 +101,17 @@ internal fun DebtStatementSheet(
     val currentOrder = order
     val currentBalance = balance
     val resources = LocalResources.current
+    val dateLocale = regionalDateLocale()
     val currency = vm.humanCurrency.orEmpty()
     val statement = when {
         currentJournal != null && (inJournal || currentJournal.entries.isNotEmpty()) -> {
             val direction = if (inJournal) Filter.ALL else filter
             val rows = if (inJournal) currentJournal.movements else currentJournal.statementMovements(filter, includeSettled, includeJournal)
-            formatCardJournalStatement(resources, name, currency, currentJournal, rows, direction)
+            formatCardJournalStatement(resources, name, currency, currentJournal, rows, direction, dateLocale)
         }
         state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) &&
             currentHistory != null && currentOrder != null && currentBalance != null ->
-            formatPersonDebtStatement(resources, name, currency, currentBalance, currentHistory, filter, currentOrder,
+            formatPersonDebtStatement(resources, name, currency, currentBalance, currentHistory, filter, currentOrder, dateLocale,
                 includeSettled = includeSettled, includeEarlyEntries = includeJournal)
         else -> null
     }

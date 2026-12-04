@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
@@ -49,7 +50,6 @@ import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.JournalKind
 import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.model.JournalSort
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 
 @Composable
@@ -157,7 +157,7 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
             type.takeIf { note != null },
             debt?.loan?.let { stringResource(R.string.debt_remaining,
                 MoneyDisplay.formatExact(it.remaining, currency), currency) },
-            debt?.row?.dueDay?.let { "${stringResource(R.string.debt_deadline)} ${LedgerDate.display(it)}" },
+            debt?.row?.dueDay?.let { "${stringResource(R.string.debt_deadline)} ${regionalDate(it)}" },
         ).joinToString(" · ")
         JournalKind.REPAYMENT -> listOfNotNull(debt?.loan?.original?.info, note).joinToString(" · ")
         else -> null
@@ -186,7 +186,7 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
             },
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, textDecoration = decoration)
-            Text(listOfNotNull(LedgerDate.display(row.day), detail?.takeIf { it.isNotBlank() }).joinToString(" · "),
+            Text(listOfNotNull(regionalDate(row.day), detail?.takeIf { it.isNotBlank() }).joinToString(" · "),
                 color = colors.muted, style = MaterialTheme.typography.bodySmall, textDecoration = decoration)
         }
     }

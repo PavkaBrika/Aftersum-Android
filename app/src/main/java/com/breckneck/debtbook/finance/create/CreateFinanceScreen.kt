@@ -25,12 +25,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
-import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -131,7 +131,7 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
             BubbleGroup {
                 BubbleFieldRow(Icons.Outlined.DateRange, stringResource(R.string.finance_entry_date),
                     Modifier.clickable(enabled = enabled, role = Role.Button) { focus.clearFocus(); calendar = true }) {
-                    Text(LedgerDate.display(day))
+                    Text(regionalDate(day))
                 }
                 HorizontalDivider()
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,

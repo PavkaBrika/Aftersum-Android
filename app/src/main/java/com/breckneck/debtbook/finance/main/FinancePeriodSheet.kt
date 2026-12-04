@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.finance.main
 
 import android.content.Context
+import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
@@ -59,7 +61,10 @@ import com.breckneck.debtbook.settings.SettingsChoiceRow
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Formatter
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 private enum class DateField { ANCHOR, START, END }
@@ -67,6 +72,7 @@ private enum class DateField { ANCHOR, START, END }
 @Composable
 internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) -> Unit, onDismiss: () -> Unit) {
     val colors = bubbleColors()
+    val locale = regionalDateLocale()
     var interval by rememberSaveable { mutableStateOf(period.interval) }
     var day by rememberSaveable { mutableStateOf(period.day) }
     var rangeStart by rememberSaveable { mutableStateOf(period.days().start) }
@@ -85,23 +91,23 @@ internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) 
         BubbleGroup {
             when (interval) {
                 FinanceInterval.DATE_RANGE -> {
-                    PeriodField(R.string.finance_range_start, LedgerDate.display(rangeStart), active) {
+                    PeriodField(R.string.finance_range_start, LedgerDate.display(rangeStart, locale), active) {
                         dateField = DateField.START
                     }
                     HorizontalDivider(color = colors.border)
-                    PeriodField(R.string.finance_range_end, LedgerDate.display(rangeEnd), active) {
+                    PeriodField(R.string.finance_range_end, LedgerDate.display(rangeEnd, locale), active) {
                         dateField = DateField.END
                     }
                 }
                 FinanceInterval.WEEK ->
-                    PeriodField(R.string.finance_choose_week, requireNotNull(draft).label(), active) { choosingWeek = true }
+                    PeriodField(R.string.finance_choose_week, requireNotNull(draft).label(locale), active) { choosingWeek = true }
                 else -> {
                     val label = when (interval) {
                         FinanceInterval.MONTH -> R.string.finance_period_month_day
                         FinanceInterval.YEAR -> R.string.finance_period_year_day
                         else -> R.string.finance_period_day
                     }
-                    PeriodField(label, LedgerDate.display(day), active) { dateField = DateField.ANCHOR }
+                    PeriodField(label, LedgerDate.display(day, locale), active) { dateField = DateField.ANCHOR }
                 }
             }
         }
@@ -109,7 +115,7 @@ internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) 
             Text(stringResource(R.string.finance_range_invalid), color = colors.danger, style = MaterialTheme.typography.bodyMedium)
         } else if (interval == FinanceInterval.MONTH || interval == FinanceInterval.YEAR) {
             Text(
-                stringResource(R.string.finance_period_preview, draft.label()),
+                stringResource(R.string.finance_period_preview, draft.label(locale)),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -209,6 +215,7 @@ private fun PeriodField(label: Int, value: String, enabled: Boolean, onClick: ()
 private fun WeekPicker(day: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = bubbleColors()
     val context = LocalContext.current
+    val locale = regionalDateLocale()
     var monthDay by rememberSaveable { mutableStateOf(FinancePeriod(FinanceInterval.MONTH, day).days().start) }
     var choosingMonth by rememberSaveable { mutableStateOf(false) }
     val month = FinancePeriod(FinanceInterval.MONTH, monthDay)
@@ -234,7 +241,7 @@ private fun WeekPicker(day: String, onSelect: (String) -> Unit, onDismiss: () ->
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous_month))
                     }
                     TextButton({ choosingMonth = true }, Modifier.weight(1f)) {
-                        Text(month.label(), textAlign = TextAlign.Center)
+                        Text(month.label(locale), textAlign = TextAlign.Center)
                     }
                     IconButton({ monthDay = month.shifted(1).day }) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next_month))
@@ -242,7 +249,7 @@ private fun WeekPicker(day: String, onSelect: (String) -> Unit, onDismiss: () ->
                 }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).selectableGroup()) {
                     weeks.forEach { week ->
-                        SettingsChoiceRow(week.weekPickerLabel(context), selected = day in week) { onSelect(week.start) }
+                        SettingsChoiceRow(week.weekPickerLabel(context, locale), selected = day in week) { onSelect(week.start) }
                     }
                 }
             }
@@ -266,22 +273,29 @@ internal val FinanceInterval.labelResource: Int
         FinanceInterval.DATE_RANGE -> R.string.finance_date_range
     }
 
-internal fun FinancePeriod.label(): String = when (interval) {
-    FinanceInterval.DAY -> LedgerDate.display(day)
-    FinanceInterval.WEEK, FinanceInterval.DATE_RANGE -> days().dateLabel()
-    FinanceInterval.MONTH, FinanceInterval.YEAR ->
-        SimpleDateFormat(if (interval == FinanceInterval.MONTH) "LLLL yyyy" else "yyyy", Locale.getDefault())
-            .format(requireNotNull(LedgerDate.localDate(day)))
+internal fun FinancePeriod.label(locale: Locale): String = when (interval) {
+    FinanceInterval.DAY -> LedgerDate.display(day, locale)
+    FinanceInterval.WEEK, FinanceInterval.DATE_RANGE -> days().dateLabel(locale)
+    FinanceInterval.MONTH, FinanceInterval.YEAR -> {
+        val skeleton = if (interval == FinanceInterval.MONTH) "yMMMM" else "y"
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date(LedgerDate.pickerMillis(day)))
+    }
 }
 
-private fun ClosedRange<String>.dateLabel(): String =
-    if (start == endInclusive) LedgerDate.display(start)
-    else "${LedgerDate.display(start)} – ${LedgerDate.display(endInclusive)}"
+private fun ClosedRange<String>.dateLabel(locale: Locale): String =
+    if (start == endInclusive) LedgerDate.display(start, locale)
+    else "${LedgerDate.display(start, locale)} – ${LedgerDate.display(endInclusive, locale)}"
 
-internal fun ClosedRange<String>.weekPickerLabel(context: Context): String = DateUtils.formatDateRange(
-    context,
-    LedgerDate.pickerMillis(start),
-    // An interval ending at midnight can display the preceding day.
-    LedgerDate.pickerMillis(endInclusive) + TimeUnit.HOURS.toMillis(12),
-    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_UTC,
-)
+internal fun ClosedRange<String>.weekPickerLabel(context: Context, locale: Locale = context.regionalDateLocale()): String =
+    Formatter(locale).use { formatter ->
+        DateUtils.formatDateRange(
+            context,
+            formatter,
+            LedgerDate.pickerMillis(start),
+            // An interval ending at midnight can display the preceding day.
+            LedgerDate.pickerMillis(endInclusive) + TimeUnit.HOURS.toMillis(12),
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_UTC,
+        ).toString()
+    }

@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -140,10 +141,10 @@ private fun GoalDetailsContent(
                 BubbleGroup(Modifier.padding(top = 12.dp)) {
                     BubbleValueRow(stringResource(R.string.goal_remaining), goal.remainingAmount)
                     HorizontalDivider(color = colors.border)
-                    BubbleValueRow(stringResource(R.string.goal_created), goal.creationDate)
+                    BubbleValueRow(stringResource(R.string.goal_created), regionalDate(goal.creationDate))
                     if (goal.isReached && goal.deadline != null) {
                         HorizontalDivider(color = colors.border)
-                        BubbleValueRow(stringResource(R.string.goal_deadline), goal.deadline)
+                        BubbleValueRow(stringResource(R.string.goal_deadline), regionalDate(goal.deadline))
                     }
                 }
             }
@@ -212,7 +213,7 @@ private fun GoalHistoryRow(row: GoalMovement, first: Boolean, last: Boolean, mod
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                row.date?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+                row.date?.let { Text(regionalDate(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
                 if (largeText) GoalMovementAmount(row)
             }
             if (!last) HorizontalDivider(color = colors.border)
@@ -242,8 +243,8 @@ private fun GoalDetailsPreview() {
         currency = "RUB",
         isReached = false,
         remainingAmount = "54,000 ₽",
-        deadline = "1 Mar 2027",
-        creationDate = "1 Oct 2026",
+        deadline = "2027-03-01",
+        creationDate = "2026-10-01",
         isOverdue = false,
         percent = 40,
         savedValue = 36000.toBigDecimal(),
@@ -252,7 +253,7 @@ private fun GoalDetailsPreview() {
     DebtBookTheme {
         GoalDetailsContent(
             goal = goal,
-            state = GoalDetailsState(history = listOf(GoalMovement(1, "+8,500 ₽", "17 Nov 2026", GoalMovementType.DEPOSIT))),
+            state = GoalDetailsState(history = listOf(GoalMovement(1, "+8,500 ₽", "2026-11-17", GoalMovementType.DEPOSIT))),
             onBack = {}, onAdd = {}, onSubtract = {}, onEdit = {}, onDelete = {}, onRetry = {},
         )
     }

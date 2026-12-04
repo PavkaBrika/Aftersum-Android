@@ -1,8 +1,8 @@
 package com.breckneck.debtbook.goal.main.mapper
 
-import com.breckneck.debtbook.common.toDMYFormat
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.deptbook.domain.model.Goal
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.io.File
 import java.math.BigDecimal
@@ -27,8 +27,8 @@ fun Goal.toUi(): GoalUi {
         currency = currency,
         isReached = reached,
         remainingAmount = (sum - savedSum).max(BigDecimal.ZERO).formatGoalMoney(currency),
-        deadline = presentationGoalDate?.toDMYFormat(),
-        creationDate = creationDate.toDMYFormat(),
+        deadline = presentationGoalDate?.let(LedgerDate::fromDate),
+        creationDate = LedgerDate.fromDate(creationDate),
         isOverdue = isPastGoalDay,
         percent = fraction.movePointRight(2).toInt(),
         savedValue = savedSum,

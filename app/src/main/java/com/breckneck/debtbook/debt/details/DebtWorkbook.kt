@@ -6,11 +6,19 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.text.format.DateFormat
 import androidx.core.content.FileProvider
+import com.breckneck.debtbook.common.regionalDateLocale
 import java.io.File
 import java.io.OutputStream
+import java.text.SimpleDateFormat
 
 internal const val EXCEL_MIME = "application/vnd.ms-excel"
+
+internal fun Context.debtWorkbookDateFormat(): SimpleDateFormat {
+    val locale = regionalDateLocale()
+    return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "yyyyMMdd"), locale)
+}
 
 internal fun Context.writeDebtWorkbook(name: String, write: (OutputStream) -> Unit): Uri {
     val filename = name.replace(Regex("""[\p{Cntrl}/\\:*?"<>|]"""), "_").take(64) + "_debts.xls"

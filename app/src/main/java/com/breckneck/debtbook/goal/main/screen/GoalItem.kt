@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import coil3.compose.AsyncImage
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
@@ -174,8 +175,8 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
     val status = when {
         goal.isReached && onOpen == null -> stringResource(R.string.goal_reached)
         goal.deadline == null -> null
-        goal.isOverdue -> stringResource(R.string.goal_due_overdue, goal.deadline)
-        else -> stringResource(R.string.goal_due_by, goal.deadline)
+        goal.isOverdue -> stringResource(R.string.goal_due_overdue, regionalDate(goal.deadline))
+        else -> stringResource(R.string.goal_due_by, regionalDate(goal.deadline))
     }
     Column(cardModifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (goal.photoPath != null) {
