@@ -84,3 +84,23 @@ Workflow повышает версию коммитом в `develop_main`, от�
 5. Проверить актуальные ограничения Console и декларации, затем использовать тестовый трек в рамках поручения владельца.
 
 История предыдущих этапов находится в [журнале плана](../.cursor/plans/simpledebt_recovery_and_growth.plan.md).
+
+## Черновики Google Play и RuStore из GitHub Actions
+
+Запустите **Actions → Release Aftersum** на ветке `master` с включённым параметром `store_drafts`. Эквивалентная команда из репозитория:
+
+```sh
+gh workflow run manual-release.yml --ref master -f bump=patch -f store_drafts=true
+```
+
+Команда запускает существующий процесс повышения версии, проверок, слияния и сборки подписанного AAB. Для подготовки файлов он использует один и тот же артефакт `Aftersum-AAB`. В Google Play создаётся черновик на треке **Internal testing**. Универсальный APK от Google сохраняется в артефакте `Aftersum-Play-APK`. Перед загрузкой в RuStore проверяются подпись APK, пакет и код версии. В черновик RuStore первым загружается AAB для новых установок, затем дополнительный APK с подписью Google для обновлений с 5.x. ID черновика выводится в отчёте запуска. Отправка на проверку и публикация остаются ручными. [Google Generated APKs](https://developers.google.com/android-publisher/download-apks) · [Загрузка файлов RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication)
+
+К пяти существующим секретам подписи и AppMetrica добавьте три **repository secrets** в Settings → Secrets and variables → Actions:
+
+| Имя | Значение и доступ |
+| --- | --- |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Содержимое JSON-ключа сервисного аккаунта Google Cloud. Включите Google Play Android Developer API в его проекте. В Play Console → Пользователи и разрешения дайте адресу `client_email` доступ к Aftersum, просмотр информации приложения и выпуск версий в тестовых треках. |
+| `RUSTORE_KEY_ID` | ID приватного ключа Public API из RuStore Консоли с доступом к Aftersum, чтению версий, созданию черновиков и загрузке файлов. |
+| `RUSTORE_PRIVATE_KEY` | Приватная часть этого API-ключа в исходном Base64 из RuStore Консоли. Ключ подписи Android хранится отдельно. |
+
+Перед запуском завершите работу с другим черновиком в RuStore и другим черновиком на внутреннем треке Play. При ошибке после сборки используйте **Re-run failed jobs** того же запуска. Это сохранит исходный AAB, версию и ID уже созданного черновика. Если RuStore успел создать черновик, но ответ потерялся, проверьте его в консоли: новый запрос создания может удалить предыдущий черновик. Файлы из API могут появиться в интерфейсе только после отправки на модерацию. Для сборки без обращения к магазинам отключите `store_drafts`. [RuStore Public API](https://www.rustore.ru/help/work-with-rustore-api/api-upload-publication-app/create-draft-version)
