@@ -16,14 +16,12 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.view.SoftwareKeyboardControllerCompat
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -51,8 +49,6 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
     var calendar by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    val view = LocalView.current
-    val keyboard = remember(view) { SoftwareKeyboardControllerCompat(view) }
     val amount = rememberTextFieldState(vm.amount)
     val comment = rememberTextFieldState(vm.comment)
     val expense = direction == FinanceCategoryState.EXPENSE
@@ -84,12 +80,7 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
                 }
             }
             BubbleButton(
-                {
-                    attempted = true
-                    keyboard.hide()
-                    focus.clearFocus()
-                    vm.save()
-                },
+                { attempted = true; focus.clearFocus(); vm.save() },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 enabled = enabled,
                 colors = financeActionColors(direction),

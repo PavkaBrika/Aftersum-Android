@@ -532,17 +532,17 @@ class FinanceFlowTest {
         act(R.string.finance_add_income)
         val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
         amount.performTouchInput { click() }
-        fun keyboardVisible() = activity {
-            ViewCompat.getRootWindowInsets(it.window.decorView)
-                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        compose.waitUntil(8000) {
+            activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
         }
-        compose.waitUntil(8000) { keyboardVisible() }
         instrumentation.sendStringSync("1.23")
         awaitText("1.23")
         val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
         save.performTouchInput { click() }
 
-        compose.waitUntil(5000) { !keyboardVisible() }
         val error = node(hasText(str(R.string.you_must_select_category))).assertIsDisplayed()
         assertTrue(error.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
         awaitText("1.23")
