@@ -22,8 +22,9 @@ internal fun BubbleScaffold(
     tabs: (@Composable () -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
     scrollBehindBarsWithIme: Boolean = false,
+    statusBarScrim: Boolean = topBar == null,
     bottomBarScrim: Boolean = true,
-    content: @Composable (PaddingValues) -> Unit,
+    content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
     val colors = bubbleColors()
     val direction = LocalLayoutDirection.current
@@ -72,9 +73,9 @@ internal fun BubbleScaffold(
                     bottom = contentPadding.calculateBottomPadding() + if (insetContentForIme) 0.dp else bottom,
                 ))
             }
-            if (topBar == null) {
+            if (statusBarScrim) {
                 Spacer(
-                    Modifier.fillMaxWidth().height(top + 12.dp).background(
+                    Modifier.fillMaxWidth().height(hostInsets.calculateTopPadding() + 12.dp).background(
                         Brush.verticalGradient(
                             0f to colors.background.copy(alpha = .94f),
                             .45f to colors.background.copy(alpha = .84f),
