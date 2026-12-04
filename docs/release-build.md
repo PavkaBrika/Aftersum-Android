@@ -1,6 +1,6 @@
 # Сборка и подпись SimpleDebt
 
-Пакет — `com.breckneck.debtbook`. Google Play и RuStore используют один release-вариант. AppMetrica подключена с `4.6.5 (44)`, события использования долгов добавлены в `4.6.6 (45)`. [Воронка использования долгов](appmetrica-debt-usage.md). [Подготовка обновления с магазинной версии](r2.2-play-internal-2026-11-20.md).
+Пакет — `com.breckneck.debtbook`. Для выпуска с Robokassa Google Play и RuStore собираются отдельно. AppMetrica подключена с `4.6.5 (44)`, события использования долгов добавлены в `4.6.6 (45)`. [Воронка использования долгов](appmetrica-debt-usage.md). [Подготовка обновления с магазинной версии](r2.2-play-internal-2026-11-20.md).
 
 ## Локальная проверка и CI
 
@@ -69,7 +69,7 @@ Robokassa принимает оплату в сборке RuStore и в сбор
 
 В GitHub Actions запустите **Release Aftersum** с включённым `payments`, чтобы использовать `https://82.115.222.216` для обоих магазинов. Режим `verify` собирает и проверяет подписи выбранной ветки с существующими секретами GitHub. Чтобы получить сборки для закрытой проверки, передайте открытый RSA-сертификат получателя в `candidate_certificate` как DER в Base64. В этом режиме GitHub сохранит только зашифрованные пакеты `.cms` на три дня. Закрытый ключ остаётся у получателя.
 
-Для выпуска после согласования влейте рабочий PR в `develop_main`. Режим `release` с `master` повышает версию по выбранному `bump`. При включённой оплате используйте `Aftersum-AAB` для Google Play и `Aftersum-RuStore-APK` для RuStore. Пакеты с разными параметрами магазина проверяются перед загрузкой отдельно.
+Для выпуска после согласования влейте рабочий PR в `develop_main`. При включённой оплате основными файлами магазинов будут `Aftersum-AAB` для Google Play и `Aftersum-RuStore-AAB` для RuStore. `Aftersum-RuStore-APK` доступен для прямой установки на устройства с совместимой подписью.
 
 ## Оптимизация DEX в release
 
@@ -79,7 +79,7 @@ R8 применяется к релизному варианту. После с�
 
 ## Релиз через GitHub Actions
 
-В **Actions → Release Aftersum → Run workflow** выберите ветку `master`, тип повышения `patch`, `minor` или `major` и запустите workflow один раз.
+В **Actions → Release Aftersum → Run workflow** выберите ветку `develop_main`, режим `release` и тип повышения `patch`, `minor` или `major`. Запуск с `develop_main` использует новую версию workflow до её попадания в `master`.
 
 Workflow повышает версию коммитом в `develop_main`, открывает релизный PR в `master` и добавляет связанные задачи. Он проверяет сборку, модульные тесты и lint на результате слияния, затем мержит PR и загружает подписанный AAB и R8 mapping в **Artifacts** этого же запуска. Публикация в магазинах выполняется отдельно.
 
@@ -94,3 +94,23 @@ Workflow повышает версию коммитом в `develop_main`, от�
 5. Проверить актуальные ограничения Console и декларации, затем использовать тестовый трек в рамках поручения владельца.
 
 История предыдущих этапов находится в [журнале плана](../.cursor/plans/simpledebt_recovery_and_growth.plan.md).
+
+## Черновики Google Play и RuStore из GitHub Actions
+
+Чтобы подготовить черновики при выпуске с Robokassa, включите `store_drafts` и `payments`.
+
+```sh
+gh workflow run manual-release.yml --ref develop_main -f mode=release -f bump=patch -f payments=true -f store_drafts=true
+```
+
+В Google Play создаётся черновик на треке **Internal testing** из `Aftersum-AAB`. Универсальный APK от Google сохраняется в `Aftersum-Play-APK`. В черновик RuStore с включённым `payments` первым загружается отдельный `Aftersum-RuStore-AAB` для новых установок. При выключенном `payments` оба магазина получают `Aftersum-AAB`. Затем к черновику RuStore добавляется универсальный APK Google для обновлений с 5.x. Перед загрузкой проверяются подпись APK, пакет и код версии. ID черновика выводится в отчёте запуска. Отправка на проверку и публикация выполняются вручную. [Google Generated APKs](https://developers.google.com/android-publisher/download-apks) · [Загрузка файлов RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication)
+
+К пяти существующим секретам подписи и AppMetrica добавьте три **repository secrets** в Settings → Secrets and variables → Actions:
+
+| Имя | Значение и доступ |
+| --- | --- |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Содержимое JSON-ключа сервисного аккаунта Google Cloud. Включите Google Play Android Developer API в его проекте. В Play Console → Пользователи и разрешения дайте адресу `client_email` доступ к Aftersum, просмотр информации приложения и выпуск версий в тестовых треках. |
+| `RUSTORE_KEY_ID` | ID приватного ключа Public API из RuStore Консоли с доступом к Aftersum, чтению версий, созданию черновиков и загрузке файлов. |
+| `RUSTORE_PRIVATE_KEY` | Приватная часть этого API-ключа в исходном Base64 из RuStore Консоли. Ключ подписи Android хранится отдельно. |
+
+Перед запуском завершите работу с другим черновиком в RuStore и другим черновиком на внутреннем треке Play. При ошибке после сборки используйте **Re-run failed jobs** того же запуска. Это сохранит исходный AAB, версию и ID уже созданного черновика. Если RuStore успел создать черновик, но ответ потерялся, проверьте его в консоли: новый запрос создания может удалить предыдущий черновик. Файлы из API могут появиться в интерфейсе только после отправки на модерацию. Для сборки без обращения к магазинам отключите `store_drafts`. [RuStore Public API](https://www.rustore.ru/help/work-with-rustore-api/api-upload-publication-app/create-draft-version)
