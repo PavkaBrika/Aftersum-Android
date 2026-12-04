@@ -18,6 +18,12 @@
     <string name="remove_ads_restore">Kauf wiederherstellen</string>
     <string name="remove_ads_restore_action">Wiederherstellen</string>
     <string name="remove_ads_restore_hint">Wiederherstellungscode eingeben</string>
+    <string name="remove_ads_forgot_code">Code vergessen</string>
+    <string name="remove_ads_forgot_code_instructions">Gib die Bestellnummer aus der Robokassa-E-Mail an oder leite die Zahlungsbestätigung weiter, um einen neuen Code anzufordern. Wir prüfen den Kauf und antworten an die beim Bezahlen angegebene E-Mail-Adresse.</string>
+    <string name="remove_ads_forgot_code_draft">Deine E-Mail-App öffnet einen Entwurf an %1$s. Ergänze die Angaben und sende die Nachricht ab.</string>
+    <string name="remove_ads_open_email">E-Mail-App öffnen</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — Kauf wiederherstellen</string>
+    <string name="remove_ads_recovery_email_body">Ich möchte meinen Kauf „Werbung entfernen“ in Aftersum wiederherstellen.\n\nBestellnummer aus der Robokassa-E-Mail — ____\nAftersum-Version — %1$s</string>
     <string name="remove_ads_restore_not_found">Kein aktiver Kauf für diesen Code gefunden.</string>
     <string name="remove_ads_connection_error">Der Kauf konnte nicht geprüft werden. Stellen Sie eine Verbindung her und versuchen Sie es erneut.</string>
     <string name="remove_ads_price_changed">Der Preis hat sich geändert. Prüfen Sie ihn vor der Zahlung.</string>

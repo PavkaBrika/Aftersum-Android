@@ -18,6 +18,12 @@
     <string name="remove_ads_restore">Restaurer un achat</string>
     <string name="remove_ads_restore_action">Restaurer</string>
     <string name="remove_ads_restore_hint">Saisissez votre code de restauration</string>
+    <string name="remove_ads_forgot_code">Code oublié</string>
+    <string name="remove_ads_forgot_code_instructions">Pour demander un nouveau code, indiquez le numéro de commande figurant dans le courriel de Robokassa ou transférez la confirmation de paiement. Nous vérifierons l’achat et vous répondrons à l’adresse utilisée lors du paiement.</string>
+    <string name="remove_ads_forgot_code_draft">Votre application de messagerie ouvrira un brouillon destiné à %1$s. Complétez-le, puis envoyez-le.</string>
+    <string name="remove_ads_open_email">Ouvrir la messagerie</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — Restauration d’achat</string>
+    <string name="remove_ads_recovery_email_body">Je souhaite restaurer mon achat « Supprimer les publicités » dans Aftersum.\n\nNuméro de commande dans le courriel de Robokassa — ____\nVersion d’Aftersum — %1$s</string>
     <string name="remove_ads_restore_not_found">Aucun achat actif pour ce code.</string>
     <string name="remove_ads_connection_error">Impossible de vérifier l’achat. Vérifiez la connexion et réessayez.</string>
     <string name="remove_ads_price_changed">Le prix a changé. Vérifiez-le avant de payer.</string>

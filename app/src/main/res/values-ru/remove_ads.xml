@@ -18,6 +18,12 @@
     <string name="remove_ads_restore">Восстановить покупку</string>
     <string name="remove_ads_restore_action">Восстановить</string>
     <string name="remove_ads_restore_hint">Введите код восстановления</string>
+    <string name="remove_ads_forgot_code">Не помню код</string>
+    <string name="remove_ads_forgot_code_instructions">Чтобы запросить новый код, укажите номер заказа из письма Robokassa или перешлите письмо об оплате. Мы проверим покупку и ответим на адрес, указанный при оплате.</string>
+    <string name="remove_ads_forgot_code_draft">В почтовом приложении откроется черновик на %1$s. Дополните его и отправьте.</string>
+    <string name="remove_ads_open_email">Открыть почту</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — восстановление покупки</string>
+    <string name="remove_ads_recovery_email_body">Хочу восстановить покупку «Отключить рекламу» в Aftersum.\n\nНомер заказа из письма Robokassa — ____\nВерсия Aftersum — %1$s</string>
     <string name="remove_ads_restore_not_found">По этому коду нет активной покупки.</string>
     <string name="remove_ads_connection_error">Не удалось проверить покупку. Проверьте подключение и попробуйте снова.</string>
     <string name="remove_ads_price_changed">Цена изменилась. Проверьте её перед оплатой.</string>
