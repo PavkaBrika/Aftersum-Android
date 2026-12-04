@@ -1,4 +1,4 @@
-"""Prepare store drafts using the signed bundle from the same release run."""
+"""Prepare Google Play and submit the matching RuStore draft for moderation."""
 import argparse
 import base64
 import hashlib
@@ -106,10 +106,13 @@ def ru_request(method, path, **kwargs):
     ca = Path(__file__).with_name("rustore-root.pem")
     response = requests.request(method, RU + path, timeout=300, verify=str(ca),
                                 allow_redirects=False, **kwargs)
-    response.raise_for_status()
-    result = response.json()
-    if result.get("code") != "OK":
-        raise RuntimeError(f"RuStore: {result.get('message', 'unknown error')}")
+    try:
+        result = response.json()
+    except ValueError:
+        response.raise_for_status()
+        raise RuntimeError("RuStore returned an invalid JSON response") from None
+    if not response.ok or result.get("code") != "OK":
+        raise RuntimeError(f"RuStore HTTP {response.status_code}: {result.get('message') or response.reason}")
     return result.get("body")
 
 
@@ -124,23 +127,33 @@ def ru_headers():
     return {"Public-Token": token["jwe"]}
 
 
-def create_draft():
+def create_draft(notes):
     headers = ru_headers()
     drafts = ru_request("GET", VERSIONS, headers=headers,
                         params={"versionStatuses": "DRAFT", "page": 0, "size": 1})
     if drafts["totalElements"] != 0:
         raise RuntimeError("RuStore already has a draft. Creating another may delete it. Resolve it in the console.")
-    draft = int(ru_request("POST", VERSIONS, headers=headers, json={"publishType": "MANUAL"}))
+    payload = {"publishType": "MANUAL"}
+    if notes:
+        payload["whatsNew"] = notes
+    draft = int(ru_request("POST", VERSIONS, headers=headers, json=payload))
     print(f"RuStore draft {draft}", flush=True)
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print(f"draft={draft}", file=out)
 
 
+def manual_version(draft, headers):
+    detail = ru_request("GET", f"/v2/application/{PACKAGE}/version/{draft}", headers=headers)
+    if int(detail["versionId"]) != draft or detail.get("publishType") != "MANUAL":
+        raise RuntimeError("Expected the selected RuStore version with manual publication")
+    return detail
+
+
 def upload_ru(draft, file, version):
     headers = ru_headers()
-    detail = ru_request("GET", f"/v2/application/{PACKAGE}/version/{draft}", headers=headers)
-    if detail["versionStatus"] != "DRAFT" or int(detail["versionId"]) != draft:
-        raise RuntimeError("The selected RuStore version is no longer the expected draft.")
+    detail = manual_version(draft, headers)
+    if detail["versionStatus"] != "DRAFT":
+        raise RuntimeError("The selected RuStore version is no longer a draft")
     main = file.suffix == ".aab"
     for item in detail.get("packages") or []:
         if item.get("fileName") == file.name:
@@ -156,13 +169,37 @@ def upload_ru(draft, file, version):
     print(f"RuStore accepted {file.name} for draft {draft}")
 
 
+def submit_for_moderation(draft):
+    headers = ru_headers()
+    status = manual_version(draft, headers)["versionStatus"]
+    if status == "DRAFT":
+        ru_request("POST", f"{VERSIONS}/{draft}/commit", headers=headers,
+                   params={"priorityUpdate": 0})
+        for delay in (0, 3, 5, 8, 13):
+            time.sleep(delay)
+            status = manual_version(draft, headers)["versionStatus"]
+            if status != "DRAFT":
+                break
+
+    if status not in {"AUTO_CHECK", "TAKEN_FOR_MODERATION", "MODERATION", "READY_FOR_PUBLICATION"}:
+        raise RuntimeError(f"RuStore version {draft} did not enter moderation: {status}")
+    print(f"RuStore version {draft}: {status} (manual publication)")
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+        print(f"RuStore version ID: {draft}. Status: {status}. Publication: manual.", file=summary)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["play", "create-draft", "upload"])
+    parser.add_argument("action", choices=["play", "create-draft", "upload-aab", "upload-apk", "moderate"])
     parser.add_argument("--draft", type=int)
     args = parser.parse_args()
+    if args.action in {"upload-aab", "upload-apk", "moderate"} and not args.draft:
+        parser.error("--draft is required")
+
     if args.action == "create-draft":
-        create_draft()
+        create_draft(os.environ.get("RUSTORE_RELEASE_NOTES", "").strip())
+    elif args.action == "moderate":
+        submit_for_moderation(args.draft)
     else:
         aab, = Path("release-files").glob("*.aab")
         match = re.fullmatch(r"SimpleDebtBook-v[\d.]+\((\d+)\)-release\.aab", aab.name)
@@ -173,9 +210,8 @@ if __name__ == "__main__":
         if args.action == "play":
             play_apk(aab, version, apk)
             verify_apk(apk, version)
-        else:
-            if not args.draft:
-                parser.error("--draft is required for upload")
-            verify_apk(apk, version)
+        elif args.action == "upload-aab":
             upload_ru(args.draft, aab, version)
+        else:
+            verify_apk(apk, version)
             upload_ru(args.draft, apk, version)

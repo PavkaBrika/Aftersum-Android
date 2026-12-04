@@ -71,7 +71,7 @@ R8 применяется к релизному варианту. После с�
 
 В **Actions → Release Aftersum → Run workflow** выберите ветку `master`, тип повышения `patch`, `minor` или `major` и запустите workflow один раз.
 
-Workflow повышает версию коммитом в `develop_main`, открывает релизный PR в `master` и добавляет связанные задачи. Он проверяет сборку, модульные тесты и lint на результате слияния, затем мержит PR и загружает подписанный AAB и R8 mapping в **Artifacts** этого же запуска. Публикация в магазинах выполняется отдельно.
+Workflow повышает версию коммитом в `develop_main`, открывает релизный PR в `master` и добавляет связанные задачи. Он проверяет сборку, модульные тесты и lint на результате слияния, затем мержит PR и загружает подписанный AAB и R8 mapping в **Artifacts** этого же запуска. При включённом `store_drafts` этот же запуск готовит черновик Google Play и отправляет версию RuStore на модерацию. Публикация в магазинах выполняется отдельно.
 
 Если запуск завершился ошибкой, перезапустите тот же запуск. Он использует сохранённый релизный коммит, если версия уже была повышена. Если `develop_main` ушла вперёд после повышения версии, проверьте состояние ветки и релизного PR перед новым запуском.
 
@@ -85,22 +85,22 @@ Workflow повышает версию коммитом в `develop_main`, от�
 
 История предыдущих этапов находится в [журнале плана](../.cursor/plans/simpledebt_recovery_and_growth.plan.md).
 
-## Черновики Google Play и RuStore из GitHub Actions
+## Google Play и модерация RuStore из GitHub Actions
 
-Запустите **Actions → Release Aftersum** на ветке `master` с включённым параметром `store_drafts`. Эквивалентная команда из репозитория:
+Запустите **Actions → Release Aftersum** на ветке `master` с включённым параметром `store_drafts`. В поле `release_notes` можно указать «Что нового» для RuStore. Максимум 5000 символов. Если оставить поле пустым, RuStore подставит описание из активной версии. Эквивалентная команда из репозитория:
 
 ```sh
-gh workflow run manual-release.yml --ref master -f bump=patch -f store_drafts=true
+gh workflow run manual-release.yml --ref master -f bump=patch -f store_drafts=true -f release_notes="Исправили сбой при вводе даты."
 ```
 
-Команда запускает существующий процесс повышения версии, проверок, слияния и сборки подписанного AAB. Для подготовки файлов он использует один и тот же артефакт `Aftersum-AAB`. В Google Play создаётся черновик на треке **Internal testing**. Универсальный APK от Google сохраняется в артефакте `Aftersum-Play-APK`. Перед загрузкой в RuStore проверяются подпись APK, пакет и код версии. В черновик RuStore первым загружается AAB для новых установок, затем дополнительный APK с подписью Google для обновлений с 5.x. ID черновика выводится в отчёте запуска. Отправка на проверку и публикация остаются ручными. [Google Generated APKs](https://developers.google.com/android-publisher/download-apks) · [Загрузка файлов RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication)
+Команда запускает существующий процесс повышения версии, проверок, слияния и сборки подписанного AAB. Для подготовки файлов он использует один и тот же артефакт `Aftersum-AAB`. В Google Play создаётся черновик на треке **Internal testing**. Универсальный APK от Google сохраняется в артефакте `Aftersum-Play-APK`. Перед загрузкой в RuStore проверяются подпись APK, пакет и код версии. В RuStore отдельные задания загружают основной AAB для новых установок и дополнительный APK с подписью Google для обновлений с 5.x. После обеих загрузок workflow отправляет версию на модерацию через API и выводит ID и статус в **Summary**. Версия RuStore ждёт ручной публикации после одобрения. Google Play сохраняет черновик на внутреннем треке. [Google Generated APKs](https://developers.google.com/android-publisher/download-apks) · [Загрузка файлов RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication)
 
 К пяти существующим секретам подписи и AppMetrica добавьте три **repository secrets** в Settings → Secrets and variables → Actions:
 
 | Имя | Значение и доступ |
 | --- | --- |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Содержимое JSON-ключа сервисного аккаунта Google Cloud. Включите Google Play Android Developer API в его проекте. В Play Console → Пользователи и разрешения дайте адресу `client_email` доступ к Aftersum, просмотр информации приложения и выпуск версий в тестовых треках. |
-| `RUSTORE_KEY_ID` | ID приватного ключа Public API из RuStore Консоли с доступом к Aftersum, чтению версий, созданию черновиков и загрузке файлов. |
+| `RUSTORE_KEY_ID` | ID приватного ключа Public API из RuStore Консоли с доступом к Aftersum, чтению версий, созданию черновиков, загрузке файлов и отправке черновика на модерацию. |
 | `RUSTORE_PRIVATE_KEY` | Приватная часть этого API-ключа в исходном Base64 из RuStore Консоли. Ключ подписи Android хранится отдельно. |
 
-Перед запуском завершите работу с другим черновиком в RuStore и другим черновиком на внутреннем треке Play. При ошибке после сборки используйте **Re-run failed jobs** того же запуска. Это сохранит исходный AAB, версию и ID уже созданного черновика. Если RuStore успел создать черновик, но ответ потерялся, проверьте его в консоли: новый запрос создания может удалить предыдущий черновик. Файлы из API могут появиться в интерфейсе только после отправки на модерацию. Для сборки без обращения к магазинам отключите `store_drafts`. [RuStore Public API](https://www.rustore.ru/help/work-with-rustore-api/api-upload-publication-app/create-draft-version)
+Перед запуском завершите работу с другим черновиком в RuStore и другим черновиком на внутреннем треке Play. При ошибке после сборки используйте **Re-run failed jobs** того же запуска. Успешно завершённые джобы сохранят исходный AAB, версию, ID черновика и выполненные загрузки. Если таймаут произошёл во время отправки файла, сначала уточните состояние пакета в RuStore: файлы из API не видны в форме черновика до модерации. Если RuStore успел создать черновик, но ответ потерялся, проверьте его в консоли: новый запрос создания может удалить предыдущий черновик. Для сборки без обращения к магазинам отключите `store_drafts`. [RuStore Public API](https://www.rustore.ru/help/work-with-rustore-api/api-upload-publication-app/create-draft-version)
