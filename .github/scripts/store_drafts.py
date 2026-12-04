@@ -40,6 +40,15 @@ def play_apk(aab, version, apk):
     base = GOOGLE + PUBLISHER
     edit = check_google(session.post(base + "/edits", json={}, timeout=45)).json()["id"]
     url = f"{base}/edits/{edit}"
+    track_url = url + "/tracks/production"
+    track = check_google(session.get(track_url, timeout=45)).json()
+    releases = track.get("releases", [])
+    version_code = str(version)
+    already_on_track = any(version_code in release["versionCodes"] for release in releases)
+    if not already_on_track and any(release["status"] == "draft" for release in releases):
+        check_google(session.delete(url, timeout=45))
+        raise RuntimeError("Google Play Production already has a draft for another version.")
+
     with aab.open("rb") as binary:
         checksum = hashlib.file_digest(binary, "sha256").hexdigest()
     bundles = check_google(session.get(url + "/bundles", timeout=45)).json()
@@ -54,15 +63,21 @@ def play_apk(aab, version, apk):
     if bundle["versionCode"] != version or bundle["sha256"].lower() != checksum:
         raise RuntimeError("Play has a different AAB for this versionCode.")
 
-    track_url = url + "/tracks/internal"
-    track = check_google(session.get(track_url, timeout=45)).json()
-    releases = track.get("releases", [])
-    if not any(str(version) in release["versionCodes"] for release in releases):
-        if any(release["status"] == "draft" for release in releases):
-            raise RuntimeError("Internal track already has another draft. Resolve it in Play Console.")
-        releases.append({"versionCodes": [str(version)], "status": "draft"})
-        check_google(session.put(track_url, json={"track": "internal", "releases": releases}, timeout=45))
-        check_google(session.post(url + ":commit", timeout=120))
+    if not already_on_track:
+        draft = {"versionCodes": [version_code], "status": "draft"}
+        updated_track = check_google(session.put(
+            track_url, json={"track": "production", "releases": [*releases, draft]}, timeout=45,
+        )).json()
+        if not any(
+            release.get("status") == "draft" and release.get("versionCodes") == [version_code]
+            for release in updated_track.get("releases", [])
+        ):
+            check_google(session.delete(url, timeout=45))
+            raise RuntimeError("Google Play did not confirm the Production draft.")
+        check_google(session.post(
+            url + ":commit", params={"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"}, timeout=120,
+        ))
+        print(f"Google Play saved versionCode {version} as a Production draft")
     else:
         check_google(session.delete(url, timeout=45))  # Discard our read-only edit.
 
