@@ -73,8 +73,8 @@ android {
         applicationId "com.breckneck.debtbook"
         minSdk 23
         targetSdk 36
-        versionCode 51
-        versionName "5.0.4"
+        versionCode 52
+        versionName "5.0.5"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'String', 'PAYMENTS_URL', '""'
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
@@ -258,6 +258,10 @@ dependencies {
     if (distribution == 'play') {
         implementation "com.android.billingclient:billing:8.3.0"
     }
+
+    //Remote emergency notices
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.code.gson:gson:2.10.1'
 
     //Yandex Mobile Ads
     implementation 'com.yandex.android:mobileads:8.6.0'

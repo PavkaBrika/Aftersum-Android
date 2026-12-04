@@ -271,7 +271,11 @@ internal fun CreateGoalsContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GoalDatePickerDialog(currentDate: Date?, onDateSelected: (Date) -> Unit, onDismiss: () -> Unit) = WithRegionalCalendarLocale {
+private fun GoalDatePickerDialog(
+    currentDate: Date?,
+    onDateSelected: (Date) -> Unit,
+    onDismiss: () -> Unit,
+) = WithRegionalCalendarLocale { dateFormatter ->
     val today = LedgerDate.pickerMillis(LedgerDate.today())
     val selectableDates = remember(today) {
         object : SelectableDates {
@@ -295,7 +299,7 @@ private fun GoalDatePickerDialog(currentDate: Date?, onDateSelected: (Date) -> U
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     ) {
-        DatePicker(state = picker, showModeToggle = !smallWindow)
+        DatePicker(state = picker, dateFormatter = dateFormatter, showModeToggle = !smallWindow)
     }
 }
 
