@@ -90,23 +90,32 @@ private const val OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/off
 private const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
 
 @Composable
-internal fun RemoveAdsScreen(viewModel: RemoveAdsViewModel, insets: PaddingValues, onBack: () -> Unit) {
+internal fun RemoveAdsScreen(
+    viewModel: RemoveAdsViewModel,
+    insets: PaddingValues,
+    openRestore: Boolean,
+    onBack: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     BubbleScaffold(
         hostInsets = insets,
         topBar = { BubbleTopBar(stringResource(R.string.remove_ads), onBack, insets) },
     ) { padding ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-            PurchaseContent(viewModel, state)
+            PurchaseContent(viewModel, state, openRestore)
         }
     }
 }
 
 @Composable
-private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiState) {
+private fun PurchaseContent(
+    viewModel: RemoveAdsViewModel,
+    state: RemoveAdsUiState,
+    openRestore: Boolean,
+) {
     val context = LocalContext.current
     val colors = bubbleColors()
-    var restoreSheet by rememberSaveable { mutableStateOf(false) }
+    var restoreSheet by rememberSaveable { mutableStateOf(openRestore) }
     val status = state.purchase
     val recoverySheetCode = status?.takeIf { it.showRecoverySheet }?.recoveryCode
     val headline = if (status?.state == PurchaseState.Owned) {
@@ -159,7 +168,7 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
             }
             if (status != null && checkoutLabel != null) {
                 val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
-                BubbleButton(viewModel::startCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                BubbleButton({ viewModel.startCheckout() }, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(checkoutLabel, price))
                 }
             }

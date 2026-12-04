@@ -31,4 +31,12 @@
     <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
     <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>
     <string name="remove_ads_offer_consent">By paying, you agree to the &lt;a href=\"%1$s\">terms of purchase (in Russian)&lt;/a>.</string>
+    <string name="remove_ads_promo_title">Aftersum%1$swithout ads</string>
+    <string name="remove_ads_promo_description">Track debts, expenses and goals without banners or ad breaks.</string>
+    <string name="remove_ads_promo_one_time">One-time purchase</string>
+    <string name="remove_ads_promo_no_subscription">No subscription</string>
+    <string name="remove_ads_promo_close">Close offer</string>
+    <string name="remove_ads_promo_details">Details</string>
+    <string name="remove_ads_promo_banner_price">One-time purchase · %1$s</string>
+    <string name="remove_ads_promo_price" translatable="false">%1$s ₽</string>
 </resources>

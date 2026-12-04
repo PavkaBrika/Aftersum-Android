@@ -31,4 +31,11 @@
     <string name="remove_ads_connection_error">Der Kauf konnte nicht geprüft werden. Stellen Sie eine Verbindung her und versuchen Sie es erneut.</string>
     <string name="remove_ads_price_changed">Der Preis hat sich geändert. Prüfen Sie ihn vor der Zahlung.</string>
     <string name="remove_ads_offer_consent">Mit der Zahlung stimmen Sie den &lt;a href=\"%1$s\">Kaufbedingungen (auf Russisch)&lt;/a> zu.</string>
+    <string name="remove_ads_promo_title">Aftersum%1$sohne Werbung</string>
+    <string name="remove_ads_promo_description">Verwalte Schulden, Ausgaben und Sparziele ohne Banner oder Werbeunterbrechungen.</string>
+    <string name="remove_ads_promo_one_time">Einmaliger Kauf</string>
+    <string name="remove_ads_promo_no_subscription">Kein Abo</string>
+    <string name="remove_ads_promo_close">Angebot schließen</string>
+    <string name="remove_ads_promo_details">Details</string>
+    <string name="remove_ads_promo_banner_price">Einmaliger Kauf · %1$s</string>
 </resources>

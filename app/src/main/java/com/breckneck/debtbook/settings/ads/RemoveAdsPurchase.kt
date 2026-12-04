@@ -25,7 +25,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 private val recoveryCodePattern = Regex("[0-9a-f]{32}")
-private const val PRICE_KOPECKS = 29_900
+internal const val DEFAULT_REMOVE_ADS_PRICE_KOPECKS = 29_900
 
 internal enum class PurchaseState(val apiName: String) {
     Available("available"),
@@ -59,7 +59,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
 
     suspend fun cachedStatus(): RemoveAdsStatus = withContext(Dispatchers.IO) {
         mutex.withLock {
-            RemoveAdsStatus(currentLocal()?.state ?: PurchaseState.Available, PRICE_KOPECKS).withRecovery()
+            RemoveAdsStatus(currentLocal()?.state ?: PurchaseState.Available, DEFAULT_REMOVE_ADS_PRICE_KOPECKS).withRecovery()
         }
     }
 

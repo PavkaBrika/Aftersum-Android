@@ -31,4 +31,11 @@
     <string name="remove_ads_connection_error">Impossible de vérifier l’achat. Vérifiez la connexion et réessayez.</string>
     <string name="remove_ads_price_changed">Le prix a changé. Vérifiez-le avant de payer.</string>
     <string name="remove_ads_offer_consent">En payant, vous acceptez les &lt;a href=\"%1$s\">conditions d’achat (en russe)&lt;/a>.</string>
+    <string name="remove_ads_promo_title">Aftersum%1$ssans publicité</string>
+    <string name="remove_ads_promo_description">Suivez vos dettes, dépenses et objectifs sans bannières ni coupures publicitaires.</string>
+    <string name="remove_ads_promo_one_time">Achat unique</string>
+    <string name="remove_ads_promo_no_subscription">Sans abonnement</string>
+    <string name="remove_ads_promo_close">Fermer l’offre</string>
+    <string name="remove_ads_promo_details">Détails</string>
+    <string name="remove_ads_promo_banner_price">Achat unique · %1$s</string>
 </resources>

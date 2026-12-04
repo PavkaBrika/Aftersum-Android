@@ -31,6 +31,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
 import com.breckneck.debtbook.settings.ads.RemoveAdsScreen
 import com.breckneck.debtbook.settings.ads.RemoveAdsViewModel
 import com.breckneck.debtbook.settings.main.AppTheme
@@ -69,6 +70,31 @@ internal fun NavGraphBuilder.settingsDestinations(
         }
     }
 
+    destination<RemoveAdsPaywall>(nav) {
+        val vm = hiltViewModel<RemoveAdsViewModel>(entry)
+        val replacePaywall: () -> Unit = {
+            open(RemoveAds) { popUpTo<RemoveAdsPaywall> { inclusive = true } }
+        }
+        WhileResumed {
+            vm.checkout.collect { url ->
+                if (isCurrent && activity.canAccessApp()) {
+                    replacePaywall()
+                    activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))
+                }
+            }
+        }
+        AdRemovalPaywall(
+            vm,
+            close = ::back,
+            restore = {
+                if (isCurrent) {
+                    replacePaywall()
+                    nav.currentBackStackEntry?.savedStateHandle?.set(OPEN_RESTORE, true)
+                }
+            },
+        )
+    }
+
     destination<RemoveAds>(nav) {
         val vm = hiltViewModel<RemoveAdsViewModel>(entry)
         WhileResumed {
@@ -77,7 +103,9 @@ internal fun NavGraphBuilder.settingsDestinations(
                 if (isCurrent) activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))
             }
         }
-        RemoveAdsScreen(vm, insets(), ::back)
+        RemoveAdsScreen(
+            vm, insets(), openRestore = entry.savedStateHandle[OPEN_RESTORE] ?: false, onBack = ::back,
+        )
     }
 
     destination<DefaultCurrency>(nav) {
@@ -185,6 +213,8 @@ internal fun NavGraphBuilder.settingsDestinations(
 
     devMenuDestination(nav, insets)
 }
+
+private const val OPEN_RESTORE = "remove_ads_open_restore"
 
 private fun MainActivity.openSettingsLink(action: Int) {
     val intent = when (action) {

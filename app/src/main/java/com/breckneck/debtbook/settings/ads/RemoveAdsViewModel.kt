@@ -44,17 +44,24 @@ internal class RemoveAdsViewModel @Inject constructor(
         }
     }
 
-    fun startCheckout() = runPurchaseAction {
-        val previous = _state.value.purchase ?: return@runPurchaseAction
+    fun startCheckout(quotedPriceKopecks: Int? = null) = runPurchaseAction {
+        val expectedPrice = quotedPriceKopecks ?: _state.value.purchase?.priceKopecks
+            ?: return@runPurchaseAction
         val canPay = paymentAvailability.canPay()
         _state.update { it.copy(canPay = canPay) }
-        if (!canPay) return@runPurchaseAction
-        val status = purchase.startCheckout(previous.priceKopecks)
-        showStatus(status)
-        if (status.priceKopecks != previous.priceKopecks) {
-            _state.update { it.copy(message = R.string.remove_ads_price_changed) }
+        if (!canPay) {
+            _state.update { it.copy(message = R.string.remove_ads_unavailable) }
+            return@runPurchaseAction
         }
-        status.checkoutUrl?.let { _checkout.send(it) }
+        val status = purchase.startCheckout(expectedPrice)
+        showStatus(status)
+        when {
+            status.priceKopecks != expectedPrice ->
+                _state.update { it.copy(message = R.string.remove_ads_price_changed) }
+            status.checkoutUrl != null -> _checkout.send(status.checkoutUrl)
+            status.state != PurchaseState.Owned ->
+                _state.update { it.copy(message = R.string.remove_ads_connection_error) }
+        }
     }
 
     fun restore(code: String) = runPurchaseAction(

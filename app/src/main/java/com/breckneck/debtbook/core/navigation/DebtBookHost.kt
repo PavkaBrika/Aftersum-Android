@@ -1,6 +1,8 @@
 package com.breckneck.debtbook.core.navigation
 
 import android.content.SharedPreferences
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -51,6 +53,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
@@ -78,6 +81,10 @@ internal fun DebtBookHost(
     val navigator = remember { ScreenNavigator() }
     val nav = rememberNavController(navigator)
     val animate = activity.screenAnimationsEnabled()
+    val currentEntry by nav.currentBackStackEntryAsState()
+    val inAdRemoval = currentEntry?.destination?.let {
+        it.hasRoute<RemoveAdsPaywall>() || it.hasRoute<RemoveAds>()
+    } == true
 
     LaunchedEffect(nav) {
         activity.onGraphReady(nav)
@@ -92,7 +99,9 @@ internal fun DebtBookHost(
     DebtBookTheme {
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
-        DebtBookLayout(banner = { onSize -> MainBannerSlot(activity, onSize) }) { padding, bannerHeight ->
+        DebtBookLayout(banner = { onSize ->
+            MainBannerSlot(activity, inAdRemoval, onSize)
+        }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(LocalHostedTabBarHeight provides tabHeight) {
                 PreparedScreenHost(
@@ -112,12 +121,14 @@ internal fun DebtBookHost(
                     },
                     enterTransition = {
                         when {
+                            isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
                         }
                     },
                     exitTransition = {
                         when {
+                            isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> fadeOut(tween(280), targetAlpha = .65f)
                         }
@@ -225,6 +236,9 @@ internal fun NavDestination?.mainTab(): MainTab? = when {
     hasRoute<Settings>() -> MainTab.SETTINGS
     else -> null
 }
+
+private fun isAdRemovalHandoff(from: NavDestination, to: NavDestination) =
+    from.hasRoute<RemoveAdsPaywall>() && to.hasRoute<RemoveAds>()
 
 private fun isTabTransition(from: NavDestination, to: NavDestination) =
     from.mainTab() != null && to.mainTab() != null

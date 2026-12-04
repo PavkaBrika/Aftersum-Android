@@ -31,4 +31,11 @@
     <string name="remove_ads_connection_error">Не удалось проверить покупку. Проверьте подключение и попробуйте снова.</string>
     <string name="remove_ads_price_changed">Цена изменилась. Проверьте её перед оплатой.</string>
     <string name="remove_ads_offer_consent">Оплачивая покупку, вы соглашаетесь с &lt;a href=\"%1$s\">публичной офертой&lt;/a>.</string>
+    <string name="remove_ads_promo_title">Aftersum%1$sбез рекламы</string>
+    <string name="remove_ads_promo_description">Ведите долги, расходы и цели без баннеров и рекламных пауз.</string>
+    <string name="remove_ads_promo_one_time">Разовая покупка</string>
+    <string name="remove_ads_promo_no_subscription">Без подписки</string>
+    <string name="remove_ads_promo_close">Закрыть предложение</string>
+    <string name="remove_ads_promo_details">Подробнее</string>
+    <string name="remove_ads_promo_banner_price">Разовая покупка · %1$s</string>
 </resources>
