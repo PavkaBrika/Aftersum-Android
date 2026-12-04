@@ -146,9 +146,10 @@ internal fun DebtBookHost(
         }
 
         val lifecycleState by activity.lifecycle.currentStateAsState()
-        val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
         val notice = emergencyNotice.current?.takeIf { it.isCurrent() }
         val rating = main.appRating
+        val canShowDialog = (notice != null || rating != null) &&
+            lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
         if (notice != null && canShowDialog) {
             EmergencyNoticeDialog(notice) { emergencyNotice.dismiss(notice.id) }
         } else if (rating != null && canShowDialog) {
