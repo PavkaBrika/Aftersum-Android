@@ -19,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
@@ -75,16 +78,39 @@ internal fun NavGraphBuilder.settingsDestinations(
         val replacePaywall: () -> Unit = {
             open(RemoveAds) { popUpTo<RemoveAdsPaywall> { inclusive = true } }
         }
+        val openingBrowser by entry.savedStateHandle.getStateFlow(RETURN_FROM_CHECKOUT, false)
+            .collectAsStateWithLifecycle()
+        val finishCheckoutHandoff = {
+            if (isCurrent && entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) == true) {
+                replacePaywall()
+                true
+            } else {
+                false
+            }
+        }
+        DisposableEffect(activity, entry) {
+            val observer = LifecycleEventObserver { _, event ->
+                // Leave the paywall visible until the browser covers the app.
+                if (event == Lifecycle.Event.ON_STOP) finishCheckoutHandoff()
+            }
+            activity.lifecycle.addObserver(observer)
+            onDispose { activity.lifecycle.removeObserver(observer) }
+        }
         WhileResumed {
+            // A browser window may only pause the app. The flag also survives process recreation.
+            if (finishCheckoutHandoff()) return@WhileResumed
             vm.checkout.collect { url ->
-                if (isCurrent && activity.canAccessApp()) {
-                    replacePaywall()
-                    activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))
+                if (isCurrent && activity.canAccessApp() && entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) != true) {
+                    entry.savedStateHandle[RETURN_FROM_CHECKOUT] = true
+                    if (!activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))) {
+                        finishCheckoutHandoff()
+                    }
                 }
             }
         }
         AdRemovalPaywall(
             vm,
+            openingBrowser = openingBrowser,
             close = ::back,
             restore = {
                 if (isCurrent) {
@@ -214,6 +240,7 @@ internal fun NavGraphBuilder.settingsDestinations(
     devMenuDestination(nav, insets)
 }
 
+private const val RETURN_FROM_CHECKOUT = "remove_ads_return_from_checkout"
 private const val OPEN_RESTORE = "remove_ads_open_restore"
 
 private fun MainActivity.openSettingsLink(action: Int) {

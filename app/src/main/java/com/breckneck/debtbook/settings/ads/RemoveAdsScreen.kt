@@ -149,7 +149,7 @@ private fun PurchaseContent(
                 PurchaseState.Owned -> null
                 else -> when {
                     state.canPay -> if (BuildConfig.DEBUG) null else R.string.remove_ads_purchase_type
-                    !state.busy -> R.string.remove_ads_unavailable
+                    !state.busy && status != null -> R.string.remove_ads_unavailable
                     else -> null
                 }
             }

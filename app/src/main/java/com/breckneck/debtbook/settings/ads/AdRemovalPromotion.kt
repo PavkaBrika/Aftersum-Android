@@ -73,6 +73,7 @@ import java.text.NumberFormat
 @Composable
 internal fun AdRemovalPaywall(
     viewModel: RemoveAdsViewModel,
+    openingBrowser: Boolean,
     close: () -> Unit,
     restore: () -> Unit,
 ) {
@@ -80,7 +81,7 @@ internal fun AdRemovalPaywall(
     val price = state.purchase?.priceKopecks ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
     AdRemovalPaywallContent(
         priceKopecks = price,
-        busy = state.busy,
+        busy = state.busy || openingBrowser,
         message = state.message ?: R.string.remove_ads_owned.takeIf { state.purchase?.state == PurchaseState.Owned },
         canBuy = state.purchase?.state != PurchaseState.Owned && viewModel.available,
         close = close,
