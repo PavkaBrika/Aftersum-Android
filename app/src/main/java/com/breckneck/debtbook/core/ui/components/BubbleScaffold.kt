@@ -46,8 +46,7 @@ internal fun BubbleScaffold(
             }
         },
         bottomBar = {
-            val dock = if (tabs == null) Modifier else Modifier.background(colors.background)
-            Column(Modifier.fillMaxWidth().then(dock)) {
+            Column(Modifier.fillMaxWidth()) {
                 if (tabs != null && bottomAction != null) {
                     Column(
                         Modifier.fillMaxWidth().padding(
@@ -55,7 +54,7 @@ internal fun BubbleScaffold(
                         ),
                     ) { bottomAction() }
                 }
-                val scrim = if (bottomBarScrim && tabs == null) {
+                val scrim = if (bottomBarScrim) {
                     Modifier.background(
                         Brush.verticalGradient(listOf(colors.background.copy(alpha = 0f), colors.background.copy(alpha = .9f))),
                     )
