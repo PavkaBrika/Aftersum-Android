@@ -2,6 +2,8 @@
 
 Use the app's real launch activity and the visible navigation controls. Read the layout, theme, and state at the observed destination before changing components shared with other routes. Use `dp` for spacing, `sp` for type, and keep tap targets at least 48 dp. Honor system insets, large font scales, theme variants, and Compose's logical start/end in RTL. Keep interactive semantics, headings, and test tags used by existing tests.
 
+For a contemporary native look, pick an expressive role for each screen based on its actual content. Use a balance surface, a readable comparison, or a prominent progress treatment where appropriate. Let supportive lists and settings use calm but distinct groups. Use filled or tonal states for prominent actions and selections. Prefer spacing, rounded tonal surfaces, and inset dividers over lining every edge. The web tokens are references, and the platform's touch layouts and the product's visual character decide their application.
+
 For a repeated screen capture:
 
 1. Check existing AVDs and connected devices. Use a dedicated test device for fixtures or **any** action that modifies app data. Follow local rules for acquiring or cleaning up images and AVDs.
