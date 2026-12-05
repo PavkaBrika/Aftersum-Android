@@ -54,10 +54,11 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     }
     private val file = AtomicFile(File(context.noBackupFilesDir, "robokassa-remove-ads.json"))
     private val mutex = Mutex()
-    private var local = readLocal()
+    @Volatile private var local = readLocal()
     private val _owned = MutableStateFlow(local?.let { it.origin == endpoint && it.state == PurchaseState.Owned } == true)
     val owned = _owned.asStateFlow()
     val available: Boolean get() = endpoint != null
+    val hasPendingOrder: Boolean get() = currentLocal()?.state == PurchaseState.Pending
 
     suspend fun cachedStatus(): RemoveAdsStatus = withContext(Dispatchers.IO) {
         mutex.withLock {

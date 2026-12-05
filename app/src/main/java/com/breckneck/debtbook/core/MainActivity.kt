@@ -78,7 +78,8 @@ class MainActivity : AppCompatActivity() {
         AdRemovalPromotionStore(getSharedPreferences("ad_removal_promotions", MODE_PRIVATE))
     }
     private var canPromoteAdRemoval: Boolean? = null
-    internal val canOfferAdRemoval get() = canPromoteAdRemoval == true && !removeAdsPurchase.owned.value
+    internal val canOfferAdRemoval get() = canPromoteAdRemoval == true &&
+        !removeAdsPurchase.owned.value && !removeAdsPurchase.hasPendingOrder
     private var adInitializationJob: Job? = null
     private var interstitialAd: InterstitialAd? = null
     private var interstitialAdLoader: InterstitialAdLoader? = null
