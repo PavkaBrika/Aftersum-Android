@@ -17,6 +17,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
+import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.rememberSystemPhotoPicker
 import com.breckneck.debtbook.goal.create.CreateGoalsAction
@@ -35,6 +36,7 @@ import org.orbitmvi.orbit.compose.collectAsState
 internal fun NavGraphBuilder.goalDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
+    activity: MainActivity,
     main: MainViewModel,
 ) {
     destination<Goals>(nav) {
@@ -44,6 +46,7 @@ internal fun NavGraphBuilder.goalDestinations(
             vm.onAction(GoalsAction.RefreshAfterNavigation(null))
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
+                    GoalsSideEffect.DepositSaved -> activity.recordAdPromotionAction()
                     GoalsSideEffect.GoalReached ->
                         ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                 }
@@ -67,6 +70,7 @@ internal fun NavGraphBuilder.goalDestinations(
                     GoalDetailsEffect.WithdrawalRejected ->
                         ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.REJECT)
                     is GoalDetailsEffect.BalanceChanged -> {
+                        activity.recordAdPromotionAction()
                         if (effect.goal.savedSum >= effect.goal.sum) {
                             ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                         }
@@ -97,6 +101,7 @@ internal fun NavGraphBuilder.goalDestinations(
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
                     is CreateGoalsSideEffect.NavigateBack -> {
+                        if (effect.saved) activity.recordAdPromotionAction()
                         if (effect.saved && nav.previousBackStackEntry?.destination?.hasRoute<GoalDetails>() == true) {
                             returnResult(GOAL_EDIT_RESULT, true)
                         } else back()

@@ -38,6 +38,7 @@ internal class DevMenuViewModel @Inject constructor(
 ) : ViewModel() {
     private val app = application as App
     val testAdsEnabled = app.testAdsEnabled
+    val adRemovalBannerEnabled = app.debugAdRemovalBannerEnabled
     private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
     val demoDataStatus = _demoDataStatus.asStateFlow()
     val canResetTestPurchase = purchase.available
@@ -45,6 +46,8 @@ internal class DevMenuViewModel @Inject constructor(
     val resetStatus = _resetStatus.asStateFlow()
 
     fun setTestAdsEnabled(enabled: Boolean) = app.setTestAdsEnabled(enabled)
+
+    fun setAdRemovalBannerEnabled(enabled: Boolean) = app.setDebugAdRemovalBannerEnabled(enabled)
 
     fun resetTestPurchase() {
         if (!canResetTestPurchase || _resetStatus.value == TestPurchaseResetStatus.RESETTING) return

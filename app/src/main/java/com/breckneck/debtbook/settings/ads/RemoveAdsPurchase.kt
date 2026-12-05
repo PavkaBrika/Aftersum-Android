@@ -26,7 +26,7 @@ import org.json.JSONObject
 
 private val recoveryCodePattern = Regex("[0-9a-f]{32}")
 private val orderNumberPattern = Regex("[1-9][0-9]{0,15}")
-private const val PRICE_KOPECKS = 29_900
+internal const val DEFAULT_REMOVE_ADS_PRICE_KOPECKS = 29_900
 
 internal enum class PurchaseState(val apiName: String) {
     Available("available"),
@@ -54,16 +54,17 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     }
     private val file = AtomicFile(File(context.noBackupFilesDir, "robokassa-remove-ads.json"))
     private val mutex = Mutex()
-    private var local = readLocal()
+    @Volatile private var local = readLocal()
     private val _owned = MutableStateFlow(local?.let { it.origin == endpoint && it.state == PurchaseState.Owned } == true)
     val owned = _owned.asStateFlow()
     val available: Boolean get() = endpoint != null
+    val hasPendingOrder: Boolean get() = currentLocal()?.state == PurchaseState.Pending
 
     suspend fun cachedStatus(): RemoveAdsStatus = withContext(Dispatchers.IO) {
         mutex.withLock {
             val saved = currentLocal()
             val state = saved?.state ?: PurchaseState.Available
-            val price = saved?.order?.amountKopecks?.takeIf { state == PurchaseState.Pending } ?: PRICE_KOPECKS
+            val price = saved?.order?.amountKopecks?.takeIf { state == PurchaseState.Pending } ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
             RemoveAdsStatus(state, price, order = saved?.order).withRecovery()
         }
     }

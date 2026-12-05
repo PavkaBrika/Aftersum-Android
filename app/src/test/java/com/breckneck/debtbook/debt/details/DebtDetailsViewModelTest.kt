@@ -4,6 +4,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
@@ -28,8 +29,12 @@ import com.breckneck.deptbook.domain.util.Filter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -286,7 +291,11 @@ class DebtDetailsViewModelTest {
 
     @Test fun `refresh keeps cached rows until the new balance and records arrive`() {
         val model = vm()
-        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        // SUCCESS is published before the initial load job completes. Resume skips active loads.
+        runBlocking {
+            withTimeout(5_000) { model.viewModelScope.coroutineContext.job.children.toList().joinAll() }
+        }
+        assertEquals(DebtDetailsState.SUCCESS, model.screenState.value)
         model.onResume()
         verify(debts).execute(7)
         val started = CountDownLatch(1)

@@ -17,13 +17,21 @@ internal class DebugAdsSettings(context: Context) {
         }
     )
     val enabled = _enabled.asStateFlow()
+    private val _adRemovalBannerEnabled = MutableStateFlow(preferences.getBoolean(AD_REMOVAL_BANNER, false))
+    val adRemovalBannerEnabled = _adRemovalBannerEnabled.asStateFlow()
 
     fun setEnabled(enabled: Boolean) {
         preferences.edit { putBoolean(ADS_ENABLED, enabled) }
         _enabled.value = enabled
     }
 
+    fun setAdRemovalBannerEnabled(enabled: Boolean) {
+        preferences.edit { putBoolean(AD_REMOVAL_BANNER, enabled) }
+        _adRemovalBannerEnabled.value = enabled
+    }
+
     private companion object {
+        const val AD_REMOVAL_BANNER = "ad_removal_banner_enabled"
         const val ADS_ENABLED = "enabled"
     }
 }
