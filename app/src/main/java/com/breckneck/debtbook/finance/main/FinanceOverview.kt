@@ -22,10 +22,10 @@ internal fun FinanceOverview(state: FinanceSummary) {
         formattedBalance = formatted,
         currency = state.currency,
         first = BalanceFlow(
-            stringResource(R.string.expenses), expenses, expenses?.financeMoney(state.currency) ?: "…", BalanceDirection.Outgoing,
+            stringResource(R.string.revenues), income, income?.financeMoney(state.currency) ?: "…", BalanceDirection.Incoming,
         ),
         second = BalanceFlow(
-            stringResource(R.string.revenues), income, income?.financeMoney(state.currency) ?: "…", BalanceDirection.Incoming,
+            stringResource(R.string.expenses), expenses, expenses?.financeMoney(state.currency) ?: "…", BalanceDirection.Outgoing,
         ),
     )
 }

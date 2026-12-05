@@ -163,7 +163,7 @@ class FinanceFlowTest {
         assertTrue(overviewTitle.fetchSemanticsNode().boundsInRoot.bottom <= expenseTabBounds.top)
         fun overviewLabel(id: Int) = compose.onAllNodesWithText(str(id)).fetchSemanticsNodes()
             .single { it.boundsInRoot.bottom <= expenseTabBounds.top }.boundsInRoot
-        assertTrue(overviewLabel(R.string.expenses).left < overviewLabel(R.string.revenues).left)
+        assertTrue(overviewLabel(R.string.revenues).left < overviewLabel(R.string.expenses).left)
         direction(R.string.revenues)
         incomeTab.assertIsSelected()
         total("90")
