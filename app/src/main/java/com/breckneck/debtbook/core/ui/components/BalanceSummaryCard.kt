@@ -68,13 +68,15 @@ internal fun BalanceSummaryCard(
     }
     val breakdown: @Composable RowScope.() -> Unit = {
         for (flow in listOf(first, second)) {
-            BalanceFlowValue(
-                flow.label, flow.formattedAmount, flow.direction, palette.muted, Modifier.weight(1f), valueStyle,
-            )
+            key(currency, flow.direction) {
+                BalanceFlowValue(flow, palette.muted, Modifier.weight(1f), valueStyle)
+            }
         }
     }
     val split: @Composable () -> Unit = {
-        BalanceSplitTrack(first.amount, first.direction, second.amount, second.direction, palette.border)
+        key(currency) {
+            BalanceSplitTrack(first.amount, first.direction, second.amount, second.direction, palette.border)
+        }
     }
 
     Surface(
