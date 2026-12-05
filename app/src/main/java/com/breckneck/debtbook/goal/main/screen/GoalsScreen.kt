@@ -30,7 +30,6 @@ import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.ShimmerListPlaceholder
 import com.breckneck.debtbook.core.ui.components.bubbleRootTitleTopPadding
-import com.breckneck.debtbook.core.ui.components.homeActionColors
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsViewModel
@@ -56,7 +55,6 @@ internal fun GoalsScreen(
             BubbleButton(
                 onClick = onAdd,
                 modifier = Modifier.fillMaxWidth().testTag("addGoalButton"),
-                colors = homeActionColors(),
             ) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                 Text(stringResource(R.string.goal_new), Modifier.padding(start = 8.dp))

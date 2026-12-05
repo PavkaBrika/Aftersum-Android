@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
@@ -71,47 +71,51 @@ internal fun BubbleBalanceCard(
     palette: BubbleBalancePalette = bubbleBalancePalette(),
     artwork: (@Composable (Modifier) -> Unit)? = null,
     artworkExpansion: Float = 0f,
+    currencyAtEnd: Boolean = false,
+    footerSeparator: @Composable () -> Unit = { HorizontalDivider(color = palette.border) },
     footer: (@Composable (compact: Boolean) -> Unit)? = null,
 ) {
     val spacing = MaterialTheme.spacing
+    val bodyPadding = if (artwork == null) spacing.space20 else spacing.space12
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = palette.container,
         contentColor = palette.content,
-        border = BorderStroke(1.dp, palette.border),
+        border = if (artwork == null) null else BorderStroke(1.dp, palette.border),
     ) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(
-                horizontal = spacing.space12,
-                vertical = if (artwork == null) spacing.space12 else spacing.space8,
+                horizontal = bodyPadding,
+                vertical = if (artwork == null) bodyPadding else spacing.space8,
             ),
         ) {
             val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
-            val artworkWidth = (maxWidth * .32f).coerceAtMost(if (largeText) 76.dp else 96.dp)
             val drawCoins = showCoins && !largeText && artwork == null
-            val artworkInset = when {
+            val artworkWidth = (maxWidth * .35f).coerceAtMost(if (largeText) 82.dp else 108.dp)
+            val titleInset = when {
                 artwork != null -> artworkWidth + spacing.space8
                 drawCoins -> 82.dp
                 else -> 0.dp
             }
-            val controlShape = RoundedCornerShape(12.dp)
+            val balanceInset = if (drawCoins) 70.dp else titleInset
+            val headingGap = if (artwork == null) spacing.space8 else 0.dp
             val heading: @Composable () -> Unit = {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = artworkInset),
+                        modifier = Modifier.fillMaxWidth().padding(end = if (currencyAtEnd && drawCoins) 0.dp else titleInset),
                         horizontalArrangement = Arrangement.spacedBy(spacing.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(title, Modifier.weight(1f), color = palette.muted, style = MaterialTheme.typography.labelLarge)
+                        Text(title, Modifier.weight(1f, fill = currencyAtEnd), color = palette.muted, style = MaterialTheme.typography.labelLarge)
                         Box(
-                            Modifier.clip(controlShape)
+                            Modifier.clip(CircleShape)
                                 .clickable(enabled = onCurrencyClick != null, role = Role.Button) { onCurrencyClick?.invoke() }
                                 .height(48.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Row(
-                                Modifier.border(1.dp, palette.border, controlShape).padding(horizontal = 8.dp, vertical = 4.dp),
+                                Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(currency, style = MaterialTheme.typography.labelMedium)
@@ -120,11 +124,11 @@ internal fun BubbleBalanceCard(
                         }
                     }
                     val balanceStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = if (largeText) 30.sp else if (artwork == null) 42.sp else 34.sp,
-                        lineHeight = if (largeText) 34.sp else if (artwork == null) 46.sp else 38.sp,
+                        fontSize = if (artwork != null) 34.sp else if (largeText) 36.sp else 42.sp,
+                        lineHeight = if (artwork != null) 38.sp else if (largeText) 40.sp else 47.sp,
                         fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
                     )
-                    val balanceModifier = Modifier.padding(end = artworkInset)
+                    val balanceModifier = Modifier.padding(end = balanceInset)
                     if (balanceValue == null) Text(balance, balanceModifier, style = balanceStyle)
                     else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
                 }
@@ -135,13 +139,15 @@ internal fun BubbleBalanceCard(
                 } else {
                     Box(Modifier.fillMaxWidth()) {
                         if (drawCoins) {
-                            CoinStack(palette.container, Modifier.align(Alignment.TopEnd).size(78.dp, 69.dp))
+                            val artworkPosition = if (currencyAtEnd) Alignment.BottomEnd else Alignment.TopEnd
+                            val coinSize = if (currencyAtEnd) Modifier.size(64.dp, 52.dp) else Modifier.size(78.dp, 69.dp)
+                            CoinStack(palette.container, Modifier.align(artworkPosition).then(coinSize))
                         }
                         heading()
                     }
                 }
                 if (footer != null) {
-                    HorizontalDivider(color = palette.border)
+                    footerSeparator()
                     footer(largeText)
                 }
             }

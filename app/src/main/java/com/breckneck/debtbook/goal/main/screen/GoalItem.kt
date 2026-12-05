@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -256,7 +255,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
                 )
                 GoalProgressPercent(
                     goal, progress,
-                    Modifier.background(colors.mint, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
         } else {

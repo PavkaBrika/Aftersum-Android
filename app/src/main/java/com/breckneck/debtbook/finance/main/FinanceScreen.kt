@@ -180,7 +180,7 @@ private fun FinanceContent(
 
 @Composable
 private fun FinanceAddButton(direction: FinanceCategoryState, onAdd: () -> Unit, modifier: Modifier) {
-    BubbleButton(onAdd, modifier.testTag("addFinanceButton"), colors = homeActionColors()) {
+    BubbleButton(onAdd, modifier.testTag("addFinanceButton")) {
         Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
         val label = if (direction == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
         Text(stringResource(label), Modifier.padding(start = 8.dp))

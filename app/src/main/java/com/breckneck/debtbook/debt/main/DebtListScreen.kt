@@ -8,13 +8,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.NorthEast
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,7 +19,6 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -39,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.homeAccent
 import com.breckneck.debtbook.debt.DebtFilterChip
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
@@ -51,7 +46,6 @@ import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.math.BigDecimal
-import java.math.MathContext
 import kotlinx.coroutines.delay
 
 private val debtSearchButtonSize = 48.dp
@@ -97,7 +91,6 @@ internal fun DebtListScreen(
     onTick: () -> Unit,
 ) {
     val colors = bubbleColors()
-    val payableColor = Color(0xFFFFB297)
     val today = localDay()
     val balance = vm.balance.observeAsState().value
     val cardAmounts by vm.cardAmounts.observeAsState(emptyMap())
@@ -159,7 +152,7 @@ internal fun DebtListScreen(
         statusBarScrim = true,
         bottomAction = {
             if (!searching) {
-                BubbleButton(onAdd, Modifier.fillMaxWidth().testTag("addHumanButton"), colors = homeActionColors()) {
+                BubbleButton(onAdd, Modifier.fillMaxWidth().testTag("addHumanButton")) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                     Text(stringResource(R.string.newdebt), Modifier.padding(start = 8.dp))
                 }
@@ -180,37 +173,35 @@ internal fun DebtListScreen(
                 )
             }
             if (!searching) item(key = "balance") {
+                val palette = bubbleBalancePalette()
+                val receivable = balance?.receivable
+                val payable = balance?.payable?.abs()
                 BubbleBalanceCard(
                     title = stringResource(R.string.debt_total),
                     currency = currency,
                     balance = balance?.total?.signedMoney(currency) ?: "—",
                     onCurrencyClick = balance?.let { { onCurrencyClick(currency) } },
                     modifier = Modifier.testTag("debtBalance"),
+                    showCoins = true,
                     balanceValue = balance?.total,
+                    palette = palette,
+                    currencyAtEnd = true,
+                    footerSeparator = {
+                        BalanceSplitTrack(
+                            receivable, BalanceDirection.Incoming, payable, BalanceDirection.Outgoing, palette.border,
+                        )
+                    },
                 ) {
-                    val incoming = balance?.receivable ?: BigDecimal.ZERO
-                    val outgoing = balance?.payable?.abs() ?: BigDecimal.ZERO
-                    val gross = incoming + outgoing
-                    if (gross.signum() > 0) {
-                        val receivableShare = incoming.divide(gross, MathContext.DECIMAL64).toFloat().coerceIn(0f, 1f)
-                        Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
-                            .background(payableColor)) {
-                            Spacer(Modifier.fillMaxWidth(receivableShare).fillMaxHeight().background(homeAccent))
-                        }
-                    }
                     FlowRow(maxItemsInEachRow = if (it) 1 else 2,
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((label, value) in listOf(R.string.show_positive to balance?.receivable, R.string.show_negative to balance?.payable?.abs())) {
-                            Column(Modifier.weight(1f)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (label == R.string.show_positive) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
-                                        null, Modifier.size(16.dp),
-                                        tint = if (label == R.string.show_positive) homeAccent else payableColor)
-                                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = colors.heroMuted)
-                                }
-                                Text(value?.financeMoney(currency) ?: "—", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
-                            }
-                        }
+                        BalanceFlowValue(
+                            stringResource(R.string.show_positive), receivable?.financeMoney(currency) ?: "—",
+                            BalanceDirection.Incoming, palette.muted, Modifier.weight(1f),
+                        )
+                        BalanceFlowValue(
+                            stringResource(R.string.show_negative), payable?.financeMoney(currency) ?: "—",
+                            BalanceDirection.Outgoing, palette.muted, Modifier.weight(1f),
+                        )
                     }
                 }
             }
@@ -301,17 +292,17 @@ private fun DebtPersonRow(
 ) {
     val colors = bubbleColors()
     val amount = balance.signedMoney(person.currency)
-    val amountStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+    val amountStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)
     val amountText: @Composable () -> Unit = {
         Text(amount, style = amountStyle, color = if (balance.signum() < 0) colors.danger else colors.onMint)
     }
-    val avatarSize = 36.dp
+    val avatarSize = 38.dp
     val chevronSize = 18.dp
-    val spacing = 8.dp
+    val spacing = 10.dp
     val textMeasurer = rememberTextMeasurer()
     BoxWithConstraints(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-            .testTag("person-${person.id}").padding(12.dp),
+            .testTag("person-${person.id}").padding(14.dp),
     ) {
         // Inline amounts leave at least a third of the available text width to the name.
         val textWidth = (maxWidth - avatarSize - chevronSize - spacing * 3).coerceAtLeast(0.dp)

@@ -20,8 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.homeAccent
-import com.breckneck.debtbook.core.ui.theme.onHomeAccent
 
 @Composable
 internal fun BubbleButton(
@@ -43,12 +41,6 @@ internal fun BubbleButton(
         content = content,
     )
 }
-
-@Composable
-internal fun homeActionColors(): ButtonColors = ButtonDefaults.buttonColors(
-    containerColor = homeAccent,
-    contentColor = onHomeAccent,
-)
 
 @Composable
 internal fun BubbleOutlinedButton(
