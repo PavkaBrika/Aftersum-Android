@@ -173,37 +173,26 @@ internal fun DebtListScreen(
                 )
             }
             if (!searching) item(key = "balance") {
-                val palette = bubbleBalancePalette()
                 val receivable = balance?.receivable
                 val payable = balance?.payable?.abs()
-                BubbleBalanceCard(
+                BalanceSummaryCard(
                     title = stringResource(R.string.debt_total),
+                    balance = balance?.total,
+                    formattedBalance = balance?.total?.signedMoney(currency) ?: "—",
                     currency = currency,
-                    balance = balance?.total?.signedMoney(currency) ?: "—",
-                    onCurrencyClick = balance?.let { { onCurrencyClick(currency) } },
+                    first = BalanceFlow(
+                        stringResource(R.string.show_positive), receivable, receivable?.financeMoney(currency) ?: "—",
+                        BalanceDirection.Incoming,
+                    ),
+                    second = BalanceFlow(
+                        stringResource(R.string.show_negative), payable, payable?.financeMoney(currency) ?: "—",
+                        BalanceDirection.Outgoing,
+                    ),
                     modifier = Modifier.testTag("debtBalance"),
-                    showCoins = true,
-                    balanceValue = balance?.total,
-                    palette = palette,
-                    currencyAtEnd = true,
-                    footerSeparator = {
-                        BalanceSplitTrack(
-                            receivable, BalanceDirection.Incoming, payable, BalanceDirection.Outgoing, palette.border,
-                        )
+                    headingAction = {
+                        BubbleBalanceCurrencyButton(currency, balance?.let { { onCurrencyClick(currency) } }, bubbleBalancePalette())
                     },
-                ) {
-                    FlowRow(maxItemsInEachRow = if (it) 1 else 2,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BalanceFlowValue(
-                            stringResource(R.string.show_positive), receivable?.financeMoney(currency) ?: "—",
-                            BalanceDirection.Incoming, palette.muted, Modifier.weight(1f),
-                        )
-                        BalanceFlowValue(
-                            stringResource(R.string.show_negative), payable?.financeMoney(currency) ?: "—",
-                            BalanceDirection.Outgoing, palette.muted, Modifier.weight(1f),
-                        )
-                    }
-                }
+                )
             }
             if (!searching) {
                 item(key = "upgradeCurrencyHint") {

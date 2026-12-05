@@ -129,16 +129,20 @@ private fun FinanceContent(
                         verticalAlignment = Alignment.Top,
                     ) {
                         BubbleRootTitle(stringResource(R.string.finances))
-                        Box(Modifier.weight(1f)) { FinanceOverview(state, compact = true) }
+                        Box(Modifier.weight(1f)) { FinanceOverview(state) }
                     }
                 } else {
                     BubbleRootTitle(stringResource(R.string.finances))
-                    FinanceOverview(state, compact = compactOverview)
+                    FinanceOverview(state)
                 }
                 Spacer(Modifier.height(8.dp))
                 FinanceDirection(
                     selected,
-                    activeColors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper),
+                    activeColors = if (selected == FinanceCategoryState.EXPENSE) {
+                        financeActionColors(selected)
+                    } else {
+                        ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper)
+                    },
                 ) { direction ->
                     tabAnimation?.cancel()
                     tabAnimation = scope.launch { pager.animateScrollToPage(directions.indexOf(direction)) }

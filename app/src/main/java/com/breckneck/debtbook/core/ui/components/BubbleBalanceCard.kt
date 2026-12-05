@@ -71,8 +71,6 @@ internal fun BubbleBalanceCard(
     palette: BubbleBalancePalette = bubbleBalancePalette(),
     artwork: (@Composable (Modifier) -> Unit)? = null,
     artworkExpansion: Float = 0f,
-    currencyAtEnd: Boolean = false,
-    footerSeparator: @Composable () -> Unit = { HorizontalDivider(color = palette.border) },
     footer: (@Composable (compact: Boolean) -> Unit)? = null,
 ) {
     val spacing = MaterialTheme.spacing
@@ -103,25 +101,12 @@ internal fun BubbleBalanceCard(
             val heading: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = if (currencyAtEnd && drawCoins) 0.dp else titleInset),
+                        modifier = Modifier.fillMaxWidth().padding(end = titleInset),
                         horizontalArrangement = Arrangement.spacedBy(spacing.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(title, Modifier.weight(1f, fill = currencyAtEnd), color = palette.muted, style = MaterialTheme.typography.labelLarge)
-                        Box(
-                            Modifier.clip(CircleShape)
-                                .clickable(enabled = onCurrencyClick != null, role = Role.Button) { onCurrencyClick?.invoke() }
-                                .height(48.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(
-                                Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(currency, style = MaterialTheme.typography.labelMedium)
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
-                            }
-                        }
+                        Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
+                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     val balanceStyle = MaterialTheme.typography.displaySmall.copy(
                         fontSize = if (artwork != null) 34.sp else if (largeText) 36.sp else 42.sp,
@@ -139,18 +124,34 @@ internal fun BubbleBalanceCard(
                 } else {
                     Box(Modifier.fillMaxWidth()) {
                         if (drawCoins) {
-                            val artworkPosition = if (currencyAtEnd) Alignment.BottomEnd else Alignment.TopEnd
-                            val coinSize = if (currencyAtEnd) Modifier.size(64.dp, 52.dp) else Modifier.size(78.dp, 69.dp)
-                            CoinStack(palette.container, Modifier.align(artworkPosition).then(coinSize))
+                            CoinStack(palette.container, Modifier.align(Alignment.TopEnd).size(78.dp, 69.dp))
                         }
                         heading()
                     }
                 }
                 if (footer != null) {
-                    footerSeparator()
+                    HorizontalDivider(color = palette.border)
                     footer(largeText)
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun BubbleBalanceCurrencyButton(currency: String, onClick: (() -> Unit)?, palette: BubbleBalancePalette) {
+    Box(
+        Modifier.clip(CircleShape)
+            .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
+            .height(48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(currency, style = MaterialTheme.typography.labelMedium)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
         }
     }
 }
