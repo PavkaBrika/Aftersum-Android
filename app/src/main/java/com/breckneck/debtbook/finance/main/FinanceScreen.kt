@@ -15,14 +15,12 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -99,7 +97,9 @@ private fun FinanceContent(
         if (state.period.isCurrent(today)) null else ({ setPeriod(state.period.atToday(today)) })
     val layoutDirection = LocalLayoutDirection.current
     val windowSize = LocalWindowInfo.current.containerSize
-    val shortWindow = with(LocalDensity.current) { windowSize.height.toDp() < 420.dp }
+    val windowHeight = with(LocalDensity.current) { windowSize.height.toDp() }
+    val shortWindow = windowHeight < 420.dp
+    val compactOverview = windowHeight < 720.dp
     val headerInRow = shortWindow && with(LocalDensity.current) { windowSize.width.toDp() >= 540.dp }
 
     LaunchedEffect(pager) {
@@ -108,21 +108,19 @@ private fun FinanceContent(
 
     BubbleScaffold(
         hostInsets = hostInsets,
+        contentPadding = PaddingValues(
+            start = 16.dp, top = if (compactOverview) 4.dp else 8.dp, end = 16.dp, bottom = 16.dp,
+        ),
         topBar = {
             Column(
-                Modifier.fillMaxWidth().background(
-                    Brush.verticalGradient(
-                        0f to colors.background.copy(alpha = .94f),
-                        .6f to colors.background.copy(alpha = .86f),
-                        1f to colors.background.copy(alpha = .54f),
-                    ),
-                )
+                Modifier.fillMaxWidth().background(colors.background)
                     .padding(
                         start = hostInsets.calculateStartPadding(layoutDirection) + 16.dp,
                         end = hostInsets.calculateEndPadding(layoutDirection) + 16.dp,
                         top = hostInsets.calculateTopPadding() + bubbleRootTitleTopPadding,
                         bottom = 4.dp,
                     ),
+                verticalArrangement = Arrangement.spacedBy(bubbleRootBalanceSpacing),
             ) {
                 if (headerInRow) {
                     Row(
@@ -131,21 +129,28 @@ private fun FinanceContent(
                         verticalAlignment = Alignment.Top,
                     ) {
                         BubbleRootTitle(stringResource(R.string.finances))
-                        Box(Modifier.weight(1f)) { FinanceOverview(state) }
+                        Box(Modifier.weight(1f)) { FinanceOverview(state, onCurrencyClick) }
                     }
                 } else {
                     BubbleRootTitle(stringResource(R.string.finances))
-                    FinanceOverview(state)
+                    FinanceOverview(state, onCurrencyClick)
                 }
-                Spacer(Modifier.height(8.dp))
-                FinanceDirection(selected) { direction ->
+                FinanceDirection(
+                    selected,
+                    activeColors = if (selected == FinanceCategoryState.EXPENSE) {
+                        financeActionColors(selected)
+                    } else {
+                        ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper)
+                    },
+                ) { direction ->
                     tabAnimation?.cancel()
                     tabAnimation = scope.launch { pager.animateScrollToPage(directions.indexOf(direction)) }
                 }
             }
         },
-        bottomAction = if (shortWindow) null else {
-            { FinanceAddButton(selected, { onAdd(selected) }, Modifier.fillMaxWidth()) }
+        floatingActionButton = {
+            val label = if (selected == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
+            BubbleAddFab(stringResource(label), { onAdd(selected) }, Modifier.testTag("addFinanceButton"))
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
     ) { padding ->
@@ -158,11 +163,10 @@ private fun FinanceContent(
                 direction = directions[page],
                 listState = listStates[page],
                 padding = padding,
-                inlineAddAction = if (shortWindow) ({ onAdd(directions[page]) }) else null,
+                compact = compactOverview,
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
                 onCurrentPeriod = currentPeriodAction,
-                onCurrencyClick = onCurrencyClick,
                 onCategory = onCategory,
                 retry = retry,
             )
@@ -177,25 +181,15 @@ private fun FinanceContent(
 }
 
 @Composable
-private fun FinanceAddButton(direction: FinanceCategoryState, onAdd: () -> Unit, modifier: Modifier) {
-    BubbleButton(onAdd, modifier.testTag("addFinanceButton")) {
-        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-        val label = if (direction == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
-        Text(stringResource(label), Modifier.padding(start = 8.dp))
-    }
-}
-
-@Composable
 private fun FinancePage(
     state: FinanceSummary,
     direction: FinanceCategoryState,
     listState: LazyListState,
     padding: PaddingValues,
-    inlineAddAction: (() -> Unit)?,
+    compact: Boolean,
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
-    onCurrencyClick: () -> Unit,
     onCategory: (FinanceCategory) -> Unit,
     retry: () -> Unit,
 ) {
@@ -203,7 +197,8 @@ private fun FinancePage(
     val totals = state.totalsFor(direction)
     val amount = totals.total.takeIf { state.hasTotals }
     val expenses = direction == FinanceCategoryState.EXPENSE
-    val palette = bubbleBalancePalette()
+    val emptyPeriod = state.hasTotals && financeDirections.all { state.totalsFor(it).categories.isEmpty() }
+    val palette = BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border)
     var sharesOpen by rememberSaveable(direction) { mutableStateOf(false) }
     val hasCategories = totals.categories.isNotEmpty()
     val sharesExpanded = sharesOpen && hasCategories
@@ -237,24 +232,22 @@ private fun FinancePage(
             key(state.currency) {
                 BubbleBalanceCard(
                     stringResource(if (expenses) R.string.expenses else R.string.revenues),
-                    state.currency,
                     amount?.financeMoney(state.currency) ?: "…",
-                    onCurrencyClick = onCurrencyClick,
                     balanceValue = amount,
                     palette = palette,
-                    artwork = {
+                    artwork = if (hasCategories) ({ chartModifier ->
                         FinanceSummaryChart(
                             totals,
                             palette,
                             expanded = sharesExpanded,
                             expansion = progress,
-                            onToggle = if (hasCategories) ({
+                            onToggle = {
                                 sharesOpen = !sharesOpen
                                 revealChart = sharesOpen
-                            }) else null,
-                            modifier = it.bringIntoViewRequester(chartRequester).onSizeChanged { chartSize = it },
+                            },
+                            modifier = chartModifier.bringIntoViewRequester(chartRequester).onSizeChanged { chartSize = it },
                         )
-                    },
+                    }) else null,
                     artworkExpansion = progress,
                 ) {
                     FinancePeriodControls(
@@ -268,15 +261,16 @@ private fun FinancePage(
                 }
             }
         }
-        if (inlineAddAction != null) {
-            item(key = "add-operation") {
-                FinanceAddButton(direction, inlineAddAction, Modifier.fillMaxWidth().padding(top = 8.dp))
-            }
-        }
         item(key = "categories") {
-            BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(top = 16.dp, bottom = 8.dp)) {
+            BubbleSectionTitle(
+                stringResource(R.string.finance_categories),
+                Modifier.padding(top = if (compact) 8.dp else 12.dp, bottom = 4.dp),
+            ) {
                 Text(stringResource(state.period.interval.labelResource), color = colors.muted)
             }
+        }
+        if (emptyPeriod) item(key = "empty-period") {
+            Text(stringResource(R.string.finance_empty_period), Modifier.padding(vertical = 8.dp), color = colors.muted)
         }
         if (state.failed) item(key = "retry") {
             BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
@@ -298,16 +292,17 @@ private fun FinancePage(
                 } else Modifier
                 BubbleGroupedRow(index, totals.categories.size, placement) {
                     BubbleListRow(
-                        Modifier.clickable { onCategory(row.category) }.padding(12.dp),
+                        Modifier.clickable { onCategory(row.category) }
+                            .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
                         leading = { CategoryBadge(row.category) },
                         trailing = {
                             key(state.currency) {
-                                AnimatedAmount(row.amount, row.amount.financeMoney(state.currency), style = MaterialTheme.typography.titleSmall)
+                                AnimatedAmount(row.amount, row.amount.financeMoney(state.currency), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
                             }
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
                         },
                     ) {
-                        Text(row.category.localizedName(), fontWeight = FontWeight.Bold)
+                        Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
                         Text(stringResource(R.string.finance_share_of_total, row.percent), color = colors.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }

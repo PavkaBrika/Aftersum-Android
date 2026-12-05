@@ -10,10 +10,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.NorthEast
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -152,12 +149,9 @@ internal fun DebtListScreen(
             }
         } else null,
         statusBarScrim = true,
-        bottomAction = {
-            if (!searching) {
-                BubbleButton(onAdd, Modifier.fillMaxWidth().testTag("addHumanButton")) {
-                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.newdebt), Modifier.padding(start = 8.dp))
-                }
+        floatingActionButton = if (searching) null else {
+            {
+                BubbleAddFab(stringResource(R.string.newdebt), onAdd, Modifier.testTag("addHumanButton"))
             }
         },
         tabs = if (searching) null else { { BubbleScreenTabs(MainTab.DEBTS) } },
@@ -171,33 +165,28 @@ internal fun DebtListScreen(
             if (!searching) item(key = "title") {
                 BubbleRootTitle(
                     stringResource(R.string.debts),
-                    Modifier.padding(end = debtSearchButtonSize, bottom = 8.dp),
+                    Modifier.padding(end = debtSearchButtonSize, bottom = bubbleRootBalanceSpacing),
                 )
             }
             if (!searching) item(key = "balance") {
-                BubbleBalanceCard(
+                val receivable = balance?.receivable
+                val payable = balance?.payable?.abs()
+                BalanceSummaryCard(
                     title = stringResource(R.string.debt_total),
+                    balance = balance?.total,
+                    formattedBalance = balance?.total?.signedMoney(currency) ?: "—",
                     currency = currency,
-                    balance = balance?.total?.signedMoney(currency) ?: "—",
+                    first = BalanceFlow(
+                        stringResource(R.string.show_positive), receivable, receivable?.financeMoney(currency) ?: "—",
+                        BalanceDirection.Incoming,
+                    ),
+                    second = BalanceFlow(
+                        stringResource(R.string.show_negative), payable, payable?.financeMoney(currency) ?: "—",
+                        BalanceDirection.Outgoing,
+                    ),
                     onCurrencyClick = balance?.let { { onCurrencyClick(currency) } },
                     modifier = Modifier.testTag("debtBalance"),
-                    showCoins = true,
-                    balanceValue = balance?.total,
-                ) {
-                    FlowRow(maxItemsInEachRow = if (it) 1 else 2,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((label, value) in listOf(R.string.show_positive to balance?.receivable, R.string.show_negative to balance?.payable?.abs())) {
-                            Column(Modifier.weight(1f)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (label == R.string.show_positive) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
-                                        null, Modifier.size(15.dp), tint = colors.heroMuted)
-                                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = colors.heroMuted)
-                                }
-                                Text(value?.financeMoney(currency) ?: "—", style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                    }
-                }
+                )
             }
             if (!searching) {
                 item(key = "upgradeCurrencyHint") {

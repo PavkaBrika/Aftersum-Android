@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unslop"
+  short_description: "Refine native app and web screens"
+  default_prompt: "Use $unslop to audit and polish the requested screens."
