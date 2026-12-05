@@ -209,6 +209,13 @@ private fun AdRemovalPaywallContent(
 }
 
 private val PaywallMotionEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
+private val PaywallSparkColor = Color(0xFFD9F3AD)
+
+private fun paywallShimmer(startOffsetMillis: Int = 0) = infiniteRepeatable(
+    animation = tween<Float>(2900, easing = PaywallMotionEasing),
+    repeatMode = RepeatMode.Reverse,
+    initialStartOffset = StartOffset(startOffsetMillis, StartOffsetType.FastForward),
+)
 
 @Composable
 private fun PaywallIllustration(height: Dp) {
@@ -223,25 +230,9 @@ private fun PaywallIllustration(height: Dp) {
         ),
         label = "Card sway",
     )
-    val firstStar by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2900, easing = PaywallMotionEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "First star shimmer",
-    )
-    val secondStar by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2900, easing = PaywallMotionEasing),
-            repeatMode = RepeatMode.Reverse,
-            initialStartOffset = StartOffset(1400, StartOffsetType.FastForward),
-        ),
-        label = "Second star shimmer",
-    )
+    val firstStar by motion.animateFloat(0f, 1f, paywallShimmer(), label = "First star shimmer")
+    val secondStar by motion.animateFloat(0f, 1f, paywallShimmer(1400), label = "Second star shimmer")
+    val dotShimmer by motion.animateFloat(0f, 1f, paywallShimmer(2100), label = "Dot shimmer")
     val largeStar = remember { paywallStarPath(12f) }
     val smallStar = remember { paywallStarPath(8f) }
 
@@ -305,6 +296,12 @@ private fun PaywallIllustration(height: Dp) {
                 drawPaywallStar(smallStar, Offset(-102f, 53f), secondStar)
             }
         }
+        val dot = dotShimmer
+        drawCircle(
+            color = PaywallSparkColor.copy(alpha = lerp(.45f, 1f, dot)),
+            radius = artScale * lerp(1.5f, 1.8f, dot),
+            center = Offset(size.width * .81f, size.height * .78f),
+        )
     }
 }
 
@@ -322,7 +319,7 @@ private fun paywallStarPath(radius: Float): Path {
 }
 
 private fun DrawScope.drawPaywallStar(path: Path, center: Offset, shimmer: Float) {
-    val tint = Color(0xFFD9F3AD).copy(alpha = lerp(.45f, 1f, shimmer))
+    val tint = PaywallSparkColor.copy(alpha = lerp(.45f, 1f, shimmer))
     val starScale = lerp(.90f, 1.07f, shimmer)
     withTransform({
         translate(center.x, center.y)
