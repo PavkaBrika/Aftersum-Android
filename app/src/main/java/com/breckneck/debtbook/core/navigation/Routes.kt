@@ -70,6 +70,8 @@ internal data class Currencies(val selected: String, val available: List<String>
 
 @Serializable internal data object DefaultCurrency
 @Serializable internal data object Appearance
+@Serializable internal data object RemoveAdsPaywall
+@Serializable internal data class RemoveAds(val openRestore: Boolean = false)
 @Serializable internal data object AppSecurity
 @Serializable internal data class PinManagement(val action: String)
 @Serializable internal data object Backup

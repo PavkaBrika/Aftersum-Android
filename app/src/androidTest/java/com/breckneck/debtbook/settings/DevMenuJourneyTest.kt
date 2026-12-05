@@ -93,6 +93,55 @@ class DevMenuJourneyTest {
         }
     }
 
+    @Test fun paywallPreviewsWorkWithTestAdsOff() {
+        val previousTestAds = app.testAdsEnabled.value
+        val previousBanner = app.debugAdRemovalBannerEnabled.value
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            app.setTestAdsEnabled(false)
+            app.setDebugAdRemovalBannerEnabled(false)
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openDevMenu()
+                compose.onNodeWithText(app.getString(R.string.dev_ads_section)).assertIsDisplayed()
+                compose.onNodeWithText(app.getString(R.string.dev_ads_banner_status)).assertExists()
+                compose.onNodeWithText(app.getString(R.string.dev_ads_autopaywall_status)).assertExists()
+                compose.onNodeWithText(app.getString(R.string.dev_purchases_section)).assertExists()
+                compose.onNodeWithText(app.getString(R.string.dev_other_section)).assertExists()
+                action(R.string.dev_show_paywall).performClick()
+                compose.awaitRoute("RemoveAdsPaywall")
+                closePaywall()
+
+                action(R.string.dev_ad_removal_banner).assertIsOff().performClick()
+                action(R.string.dev_ad_removal_banner).assertIsOn()
+                await(hasText(app.getString(R.string.dev_ads_banner_preview_status))).assertExists()
+                action(R.string.remove_ads_promo_details).assertIsDisplayed()
+                scenario.recreate()
+                compose.awaitRoute("DevMenu")
+                action(R.string.dev_ad_removal_banner).assertIsOn()
+                action(R.string.remove_ads_promo_details).performClick()
+                compose.awaitRoute("RemoveAdsPaywall")
+                closePaywall()
+
+                action(R.string.dev_ad_removal_banner).performClick()
+                action(R.string.dev_ad_removal_banner).assertIsOff()
+                compose.onNodeWithText(app.getString(R.string.remove_ads_promo_details)).assertDoesNotExist()
+                action(R.string.dev_test_ads).assertIsOff()
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                app.setDebugAdRemovalBannerEnabled(previousBanner)
+                app.setTestAdsEnabled(previousTestAds)
+            }
+        }
+    }
+
+    private fun closePaywall() {
+        await(hasContentDescription(app.getString(R.string.remove_ads_promo_close))).performClick()
+        compose.awaitRoute("DevMenu")
+    }
+
     private fun openDevMenu() {
         action(R.string.settings).performClick()
         compose.awaitRoute("Settings")

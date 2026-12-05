@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dev_test_ads_purchase_hint">Bei einem aktiven Kauf bleiben Anzeigen ausgeblendet.</string>
+    <string name="dev_ads_section">Werbung</string>
+    <string name="dev_show_paywall">Paywall anzeigen</string>
+    <string name="dev_ad_removal_banner">Banner zum Entfernen von Werbung statt Werbebanner anzeigen</string>
+</resources>

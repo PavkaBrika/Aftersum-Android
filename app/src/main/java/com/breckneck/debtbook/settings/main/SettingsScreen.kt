@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -48,6 +49,7 @@ internal fun SettingsScreen(
     onAppSecurity: () -> Unit,
     onDefaultCurrency: () -> Unit,
     onAppearance: () -> Unit,
+    onRemoveAds: (() -> Unit)?,
     devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
 ) {
@@ -79,6 +81,14 @@ internal fun SettingsScreen(
                     leadingContent = { SettingsIcon(Icons.Outlined.DarkMode) },
                     onClick = onAppearance,
                 )
+                if (onRemoveAds != null) {
+                    SettingsDivider()
+                    SettingsRow(
+                        stringResource(R.string.remove_ads),
+                        leadingContent = { SettingsIcon(Icons.Outlined.Block) },
+                        onClick = onRemoveAds,
+                    )
+                }
                 devMenuRow?.invoke()
             }
             SettingsSection(stringResource(R.string.settings_data_security)) {

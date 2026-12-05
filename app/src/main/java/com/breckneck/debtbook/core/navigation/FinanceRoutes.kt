@@ -12,6 +12,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.first
 internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
+    activity: MainActivity,
     main: MainViewModel,
 ) {
     destination<Finances>(nav) {
@@ -93,6 +95,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                 back()
             } else if (active && saved == CreateFinanceViewModel.SaveState.SAVED) {
+                activity.recordAdPromotionAction()
                 back()
             }
         }
