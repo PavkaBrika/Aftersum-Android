@@ -258,7 +258,7 @@ class AppRatingTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 action(R.string.finances).performClick()
-                awaitNode(actionMatcher(R.string.finance_add_expense)).performClick()
+                awaitNode(hasContentDescription(context.getString(R.string.finance_add_expense)) and hasClickAction()).performClick()
                 awaitNode(withInputLabel(R.string.sum)).performScrollTo().performTextReplacement("15")
                 awaitNode(hasText(name) and hasClickAction()).performScrollTo()
                     .performSemanticsAction(SemanticsActions.OnClick)
@@ -268,7 +268,7 @@ class AppRatingTest {
                 assertEquals(2, prefs.getInt(remainingKey, -1))
 
                 action(R.string.goals).performClick()
-                awaitNode(actionMatcher(R.string.goal_new)).performClick()
+                awaitNode(hasContentDescription(context.getString(R.string.goal_new)) and hasClickAction()).performClick()
                 awaitNode(actionMatcher(R.string.goal_save)).performClick()
                 assertEquals(2, prefs.getInt(remainingKey, -1))
                 awaitNode(withInputLabel(R.string.name)).performScrollTo().performTextReplacement(name)

@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
@@ -150,12 +149,9 @@ internal fun DebtListScreen(
             }
         } else null,
         statusBarScrim = true,
-        bottomAction = {
-            if (!searching) {
-                BubbleButton(onAdd, Modifier.fillMaxWidth().testTag("addHumanButton")) {
-                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.newdebt), Modifier.padding(start = 8.dp))
-                }
+        floatingActionButton = if (searching) null else {
+            {
+                BubbleAddFab(stringResource(R.string.newdebt), onAdd, Modifier.testTag("addHumanButton"))
             }
         },
         tabs = if (searching) null else { { BubbleScreenTabs(MainTab.DEBTS) } },

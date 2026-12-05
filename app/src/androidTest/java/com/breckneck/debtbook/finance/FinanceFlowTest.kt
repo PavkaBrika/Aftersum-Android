@@ -175,7 +175,7 @@ class FinanceFlowTest {
         val shares = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
         val collapsedWidth = shares.fetchSemanticsNode().boundsInRoot.width
         shares.performClick()
-        val addIncome = node(hasText(str(R.string.finance_add_income)) and hasClickAction())
+        val addIncome = node(hasContentDescription(str(R.string.finance_add_income)) and hasClickAction())
         val ring = shares.fetchSemanticsNode().boundsInRoot
         assertTrue(ring.width > collapsedWidth)
         assertTrue(ring.bottom <= addIncome.fetchSemanticsNode().boundsInRoot.top + 1f)
@@ -263,14 +263,22 @@ class FinanceFlowTest {
         compose.onNode(currentPeriod).assertDoesNotExist()
 
         desc(R.string.finance_previous)
-        node(currentPeriod).performTouchInput { click(Offset(width - 8.dp.toPx(), center.y)) }
+        val returnAction = node(currentPeriod)
+        val fabTop = compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot.top
+        val covered = returnAction.fetchSemanticsNode().boundsInRoot.bottom - fabTop
+        if (covered > 0f) {
+            val clearance = with(compose.density) { 8.dp.toPx() }
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + clearance) }
+        }
+        assertTrue(returnAction.fetchSemanticsNode().boundsInRoot.bottom <= fabTop + 1f)
+        returnAction.performTouchInput { click(Offset(width - 8.dp.toPx(), center.y)) }
         node(hasText(LedgerDate.display(today)) and hasClickAction()).assertIsDisplayed()
         compose.onNode(currentPeriod).assertDoesNotExist()
     }
 
     @Test fun addButtonsBelongToThePageAndOpenItsOperation() {
-        val expense = hasText(str(R.string.finance_add_expense)) and hasClickAction()
-        val income = hasText(str(R.string.finance_add_income)) and hasClickAction()
+        val expense = hasContentDescription(str(R.string.finance_add_expense)) and hasClickAction()
+        val income = hasContentDescription(str(R.string.finance_add_income)) and hasClickAction()
         val incomeTab = hasText(str(R.string.revenues)) and hasClickAction()
         val expenseTab = hasText(str(R.string.expenses)) and hasClickAction()
         direction(R.string.revenues)
@@ -700,7 +708,7 @@ class FinanceFlowTest {
     private fun awaitText(text: String) { node(hasText(text)) }
     private fun act(id: Int) = act(str(id))
     private fun act(text: String) {
-        node(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        node((hasText(text) or hasContentDescription(text)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }
     private fun desc(id: Int) = node(hasContentDescription(str(id))).performClick()
@@ -755,7 +763,8 @@ class FinanceFlowTest {
         instrumentation.edgeSwipe(cancel) {
             capture("preview-$out-$cancel")
             assertTrue(compose.routeIsVisible(into))
-            compose.onNode(hasAnyAncestor(hasTestTag(into)) and hasText(previewText)).assertExists()
+            compose.onNode(hasAnyAncestor(hasTestTag(into)) and (hasText(previewText) or hasContentDescription(previewText)))
+                .assertExists()
             assertTrue(compose.onNodeWithTag(out).fetchSemanticsNode().boundsInRoot.left > 0f)
         }
         SystemClock.sleep(450)

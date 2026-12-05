@@ -246,7 +246,7 @@ class AuthAccessTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.awaitTag("bottomTab-goals").performClick()
             compose.awaitRoute("Goals")
-            compose.onNodeWithText(context.getString(R.string.goal_new)).performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.goal_new)).performClick()
             compose.awaitRoute("GoalForm")
             nameField.performTextReplacement(name)
             choose.performScrollTo().performClick()

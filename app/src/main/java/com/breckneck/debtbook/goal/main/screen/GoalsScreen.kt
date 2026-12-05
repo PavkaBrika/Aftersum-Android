@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
-import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.BubbleAddFab
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.ShimmerListPlaceholder
@@ -51,14 +48,8 @@ internal fun GoalsScreen(
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 8.dp),
-        bottomAction = {
-            BubbleButton(
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().testTag("addGoalButton"),
-            ) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.goal_new), Modifier.padding(start = 8.dp))
-            }
+        floatingActionButton = {
+            BubbleAddFab(stringResource(R.string.goal_new), onAdd, Modifier.testTag("addGoalButton"))
         },
         tabs = { BubbleScreenTabs(MainTab.GOALS) },
     ) { padding ->

@@ -20,6 +20,7 @@ internal fun BubbleScaffold(
     topBar: (@Composable () -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
     tabs: (@Composable () -> Unit)? = null,
+    floatingActionButton: (@Composable () -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
     scrollBehindBarsWithIme: Boolean = false,
     statusBarScrim: Boolean = topBar == null,
@@ -30,6 +31,7 @@ internal fun BubbleScaffold(
     val direction = LocalLayoutDirection.current
     val start = hostInsets.calculateStartPadding(direction)
     val end = hostInsets.calculateEndPadding(direction)
+    val fabClearance = if (floatingActionButton == null) 0.dp else bubbleAddFabSize + 16.dp
     val insetContentForIme = !scrollBehindBarsWithIme && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
         modifier = modifier.fillMaxSize().imePadding(),
@@ -38,6 +40,11 @@ internal fun BubbleScaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = { topBar?.invoke() },
         snackbarHost = snackbarHost,
+        floatingActionButton = {
+            if (floatingActionButton != null) {
+                Box(Modifier.padding(end = end)) { floatingActionButton() }
+            }
+        },
         bottomBar = {
             val dock = if (tabs == null) Modifier else Modifier.background(colors.background)
             Column(Modifier.fillMaxWidth().then(dock)) {
@@ -73,7 +80,7 @@ internal fun BubbleScaffold(
                     start = start + contentPadding.calculateStartPadding(direction),
                     top = contentPadding.calculateTopPadding() + if (insetContentForIme) 0.dp else top,
                     end = end + contentPadding.calculateEndPadding(direction),
-                    bottom = contentPadding.calculateBottomPadding() + if (insetContentForIme) 0.dp else bottom,
+                    bottom = contentPadding.calculateBottomPadding() + fabClearance + if (insetContentForIme) 0.dp else bottom,
                 ))
             }
             if (statusBarScrim) {

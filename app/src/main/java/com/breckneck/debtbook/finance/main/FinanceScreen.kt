@@ -15,7 +15,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -149,8 +148,9 @@ private fun FinanceContent(
                 }
             }
         },
-        bottomAction = if (shortWindow) null else {
-            { FinanceAddButton(selected, { onAdd(selected) }, Modifier.fillMaxWidth()) }
+        floatingActionButton = {
+            val label = if (selected == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
+            BubbleAddFab(stringResource(label), { onAdd(selected) }, Modifier.testTag("addFinanceButton"))
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
     ) { padding ->
@@ -164,7 +164,6 @@ private fun FinanceContent(
                 listState = listStates[page],
                 padding = padding,
                 compact = compactOverview,
-                inlineAddAction = if (shortWindow) ({ onAdd(directions[page]) }) else null,
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
                 onCurrentPeriod = currentPeriodAction,
@@ -183,22 +182,12 @@ private fun FinanceContent(
 }
 
 @Composable
-private fun FinanceAddButton(direction: FinanceCategoryState, onAdd: () -> Unit, modifier: Modifier) {
-    BubbleButton(onAdd, modifier.testTag("addFinanceButton")) {
-        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-        val label = if (direction == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
-        Text(stringResource(label), Modifier.padding(start = 8.dp))
-    }
-}
-
-@Composable
 private fun FinancePage(
     state: FinanceSummary,
     direction: FinanceCategoryState,
     listState: LazyListState,
     padding: PaddingValues,
     compact: Boolean,
-    inlineAddAction: (() -> Unit)?,
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
@@ -274,11 +263,6 @@ private fun FinancePage(
                         onCurrentPeriod = onCurrentPeriod,
                     )
                 }
-            }
-        }
-        if (inlineAddAction != null) {
-            item(key = "add-operation") {
-                FinanceAddButton(direction, inlineAddAction, Modifier.fillMaxWidth().padding(top = 8.dp))
             }
         }
         item(key = "categories") {
