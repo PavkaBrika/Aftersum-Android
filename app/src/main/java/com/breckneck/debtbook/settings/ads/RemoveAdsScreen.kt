@@ -87,6 +87,7 @@ import java.text.NumberFormat
 import java.util.Currency
 
 private const val OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/offer.html"
+private const val REFUND_TERMS_URL = "$OFFER_URL#refunds"
 private const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
 
 @Composable
@@ -107,6 +108,7 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
     val context = LocalContext.current
     val colors = bubbleColors()
     var restoreSheet by rememberSaveable { mutableStateOf(false) }
+    var refundSheet by rememberSaveable { mutableStateOf(false) }
     val status = state.purchase
     val recoverySheetCode = status?.takeIf { it.showRecoverySheet }?.recoveryCode
     val headline = if (status?.state == PurchaseState.Owned) {
@@ -174,7 +176,7 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 }
             }
             BubbleOutlinedButton(
-                onClick = { context.openRefundEmail(status) },
+                onClick = { refundSheet = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.remove_ads_request_refund))
@@ -229,6 +231,8 @@ private fun PurchaseContent(viewModel: RemoveAdsViewModel, state: RemoveAdsUiSta
                 viewModel.clearRestoreMessage()
             },
         )
+    } else if (refundSheet) {
+        RefundRequestSheet(status, onDismiss = { refundSheet = false })
     } else if (recoverySheetCode != null) {
         BubbleBottomSheet(onDismiss = { viewModel.dismissRecoverySheet(recoverySheetCode) }) { enabled, close ->
             BubbleSheetHeader(stringResource(R.string.remove_ads_recovery_title), close, enabled = enabled)
@@ -363,6 +367,41 @@ private fun RestorePurchaseSheet(
             enabled = enabled,
         ) {
             Text(stringResource(R.string.remove_ads_forgot_code))
+        }
+    }
+}
+
+@Composable
+private fun RefundRequestSheet(status: RemoveAdsStatus?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val colors = bubbleColors()
+    BubbleBottomSheet(onDismiss = onDismiss) { enabled, close ->
+        BubbleSheetHeader(stringResource(R.string.remove_ads_request_refund), close, enabled = enabled)
+        SelectionContainer {
+            Text(
+                stringResource(R.string.remove_ads_refund_instructions, PURCHASE_SUPPORT_EMAIL),
+                color = colors.muted,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Text(
+            stringResource(R.string.remove_ads_refund_terms_summary),
+            color = colors.muted,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        BubbleButton(
+            onClick = { context.openRefundEmail(status) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) {
+            Text(stringResource(R.string.remove_ads_open_email))
+        }
+        BubbleOutlinedButton(
+            onClick = { context.openSettingsIntent(Intent(Intent.ACTION_VIEW, REFUND_TERMS_URL.toUri())) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) {
+            Text(stringResource(R.string.remove_ads_refund_terms))
         }
     }
 }
