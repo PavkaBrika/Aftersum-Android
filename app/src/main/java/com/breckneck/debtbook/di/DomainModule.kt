@@ -59,7 +59,6 @@ import com.breckneck.deptbook.domain.usecase.Human.UpdateHuman
 import com.breckneck.deptbook.domain.usecase.Settings.GetAppTheme
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetDebtOrder
-import com.breckneck.deptbook.domain.usecase.Settings.GetDebtQuantityForAppRateDialogShow
 import com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetHumanOrder
 import com.breckneck.deptbook.domain.usecase.Settings.GetIsFingerprintAuthEnabled
@@ -73,7 +72,6 @@ import com.breckneck.deptbook.domain.usecase.Settings.GetUserData
 import com.breckneck.deptbook.domain.usecase.Settings.SetAppTheme
 import com.breckneck.deptbook.domain.usecase.Settings.SetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.SetDebtOrder
-import com.breckneck.deptbook.domain.usecase.Settings.SetDebtQuantityForAppRateDialogShow
 import com.breckneck.deptbook.domain.usecase.Settings.SetFinanceCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.SetHumanOrder
 import com.breckneck.deptbook.domain.usecase.Settings.SetIsFingerprintAuthEnabled
@@ -200,16 +198,6 @@ object DomainModule {
     @Singleton
     fun provideGetAppTheme(settingsRepository: SettingsRepository) =
         GetAppTheme(settingsRepository = settingsRepository)
-
-    @Provides
-    @Singleton
-    fun provideSetDebtQuantityForAppRateDialogShow(settingsRepository: SettingsRepository) =
-        SetDebtQuantityForAppRateDialogShow(settingsRepository = settingsRepository)
-
-    @Provides
-    @Singleton
-    fun provideGetDebtQuantityForAppRateDialogShow(settingsRepository: SettingsRepository) =
-        GetDebtQuantityForAppRateDialogShow(settingsRepository = settingsRepository)
 
     @Provides
     @Singleton

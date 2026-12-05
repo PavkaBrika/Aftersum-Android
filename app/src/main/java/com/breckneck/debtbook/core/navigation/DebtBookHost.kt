@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -49,14 +50,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.toRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
@@ -172,8 +174,17 @@ internal fun DebtBookHost(
         val lifecycleState by activity.lifecycle.currentStateAsState()
         val notice = emergencyNotice.current?.takeIf { it.isCurrent() }
         val rating = main.appRating
-        val canShowDialog = (notice != null || rating != null) &&
-            lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
+        val automaticRatingDue by main.automaticRatingDue.collectAsStateWithLifecycle(initialValue = false)
+        val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
+        val entry by nav.currentBackStackEntryAsState()
+        val entryState = entry?.lifecycle?.currentStateAsState()?.value
+        val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRatingPromptDestination()
+        val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
+            if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {
+                main.showAppRating(fromSettings = false)
+            }
+        }
         if (notice != null && canShowDialog) {
             EmergencyNoticeDialog(notice) { emergencyNotice.dismiss(notice.id) }
         } else if (rating != null && canShowDialog) {
@@ -191,6 +202,12 @@ internal fun DebtBookHost(
         }
     }
 }
+
+private fun NavDestination?.isRatingPromptDestination() = this?.run {
+    hasRoute<Debts>() || hasRoute<DebtPerson>() ||
+        hasRoute<Finances>() || hasRoute<FinanceHistory>() ||
+        hasRoute<Goals>() || hasRoute<GoalDetails>()
+} == true
 
 @Composable
 private fun DebtBookLayout(

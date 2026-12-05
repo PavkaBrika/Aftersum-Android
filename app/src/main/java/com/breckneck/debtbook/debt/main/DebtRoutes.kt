@@ -68,7 +68,6 @@ internal fun NavGraphBuilder.debtDestinations(
             if (!isCurrent) return@CreateDebtScreen
             activity.recordAdPromotionAction()
             nav.getBackStackEntry<Debts>().savedStateHandle[DEBT_LIST_CURRENCY] = owner.currency
-            if (!owner.journalEntry) main.onAddDebt()
             if (nav.previousBackStackEntry?.destination?.hasRoute<DebtPerson>() == true) {
                 val direction = if (route.idDebt <= 0 && !owner.journalEntry) if (positive) 1 else -1 else 0
                 returnResult(DEBT_PERSON_RESULT, direction)

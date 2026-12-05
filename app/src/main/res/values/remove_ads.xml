@@ -25,8 +25,14 @@
     <string name="remove_ads_recovery_email_subject">Aftersum — Purchase recovery</string>
     <string name="remove_ads_recovery_email_body">I would like to restore my Remove ads purchase in Aftersum.\n\nOrder number from the Robokassa email — ____\nAftersum version — %1$s</string>
     <string name="remove_ads_request_refund">Request a refund</string>
+    <string name="remove_ads_payment_problem">Having trouble with payment?</string>
+    <string name="remove_ads_payment_problem_email_subject">Aftersum — Payment issue</string>
+    <string name="remove_ads_payment_problem_email_body">My payment to remove ads in Aftersum is still pending. Please check the payment.\n\nRobokassa order number — %1$s\nDate and time of charge — ____\nAftersum version — %2$s</string>
+    <string name="remove_ads_refund_instructions">Your email app will open a draft addressed to %1$s. Enter the purchase date, fill in any missing details and attach your receipt if you have it. Then send the email.\n\nWe’ll check the purchase and reply by email. If it qualifies for a refund, we’ll process it through Robokassa.</string>
+    <string name="remove_ads_refund_terms_summary">You can request a refund without giving a reason within 7 calendar days, excluding the purchase date. Separate terms apply if you didn’t receive access or the feature doesn’t work properly.</string>
+    <string name="remove_ads_refund_terms">Refund terms (in Russian)</string>
     <string name="remove_ads_refund_email_subject">Aftersum — Refund request</string>
-    <string name="remove_ads_refund_email_body">I would like a refund for my Remove ads purchase in Aftersum.\n\nPurchase date — ____\nAmount — %1$s\nRobokassa order number, if known — %2$s\nAftersum version — %3$s\n\nPlease attach your receipt if you have it.</string>
+    <string name="remove_ads_refund_email_body">I would like a refund for my Remove ads purchase in Aftersum.\n\nPurchase date — ____\nAmount — %1$s\nRobokassa order number, if known — %2$s\nAftersum version — %3$s</string>
     <string name="remove_ads_restore_not_found">No active purchase found for this code.</string>
     <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
     <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>

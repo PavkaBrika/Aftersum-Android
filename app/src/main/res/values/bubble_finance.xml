@@ -3,6 +3,7 @@
     <string name="finance_add_income">Add income</string>
     <string name="finance_categories">Categories</string>
     <string name="finance_category_shares">Shares</string>
+    <string name="finance_open_category_shares">View shares by category</string>
     <string name="finance_collapse_shares">Collapse category shares</string>
     <string name="finance_next_sector">Next segment</string>
     <string name="finance_previous">Previous period</string>
@@ -38,4 +39,5 @@
     <string name="finance_choose_week">Choose a week</string>
     <string name="finance_previous_month">Previous month</string>
     <string name="finance_next_month">Next month</string>
+    <string name="finance_category_not_selected">No category selected</string>
 </resources>

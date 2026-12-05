@@ -75,6 +75,7 @@ bash ./gradlew :app:assembleDebug :domain:test :data:test :app:testDebugUnitTest
 ```
 
 - [GitHub Actions workflow](.github/workflows/tests.yml)
+- [Publish an in-app emergency notice](docs/emergency-notices.md)
 - [Repayments and balance calculations](docs/r2-partial-repayments.md)
 - [Due dates and reminder delivery](docs/r2-due-dates-reminders.md)
 - [Google Play descriptions](docs/google-play-descriptions.md) and [screenshot galleries](design/google-play/screenshots/README.md)

@@ -2,6 +2,7 @@ package com.breckneck.debtbook.goal.main
 
 import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.goal.main.mapper.toUi
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.usecase.Goal.DeleteGoal
@@ -23,6 +24,7 @@ import javax.inject.Inject
 class GoalsViewModel @Inject constructor(
     private val getAllGoals: GetAllGoals,
     private val deleteGoal: DeleteGoal,
+    private val ratingPrompt: AppRatingPrompt,
     private val setGoalDeposit: SetGoalDeposit,
 ) : ViewModel(), ContainerHost<GoalsState, GoalsSideEffect> {
 
@@ -106,6 +108,7 @@ class GoalsViewModel @Inject constructor(
         try {
             withContext(Dispatchers.IO) {
                 setGoalDeposit.execute(GoalDeposit(sum = amount, date = Date(), goalId = goal.id))
+                ratingPrompt.recordSave()
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

@@ -2,16 +2,22 @@ package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.filters.SdkSuppress
 import java.math.BigDecimal
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -21,6 +27,71 @@ import org.junit.Test
 
 class AnimatedBalanceComponentsTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun rollsBothBreakdownAmountsAndMovesTheSplitBoundary() {
+        val amounts = mutableStateOf(40 to 60)
+        val trackColor = Color(0xFFE9EDE2)
+        compose.setContent {
+            val (incoming, outgoing) = amounts.value
+            Column {
+                BalanceFlowValue(
+                    BalanceFlow("Income", incoming.toBigDecimal(), "$incoming\u00a0₽", BalanceDirection.Incoming),
+                    Color.Black,
+                )
+                BalanceFlowValue(
+                    BalanceFlow("Expenses", outgoing.toBigDecimal(), "$outgoing\u00a0₽", BalanceDirection.Outgoing),
+                    Color.Black,
+                )
+                BalanceSplitTrack(
+                    incoming.toBigDecimal(), BalanceDirection.Incoming,
+                    outgoing.toBigDecimal(), BalanceDirection.Outgoing,
+                    trackColor, Modifier.testTag("split-track"),
+                )
+            }
+        }
+
+        fun top(amount: String) = compose.onNode(
+            hasText(amount) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+            useUnmergedTree = true,
+        ).getUnclippedBoundsInRoot().top
+
+        fun track() = compose.onNodeWithTag("split-track").captureToImage().toPixelMap()
+        fun greenShare(): Float {
+            val pixels = track()
+            return (0 until pixels.width).count { pixels[it, pixels.height / 2] == BalanceDirection.Incoming.color } /
+                pixels.width.toFloat()
+        }
+
+        val incomeTop = top("40")
+        val expensesTop = top("60")
+        assertEquals(.4f, greenShare(), .01f)
+        val initial = track()
+        assertEquals(BalanceDirection.Outgoing.color, initial[initial.width * 9 / 10, initial.height / 2])
+
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnIdle { amounts.value = 80 to 20 }
+            compose.mainClock.advanceTimeBy(144)
+            assertTrue(top("40") < incomeTop)
+            assertTrue(top("60") > expensesTop)
+            val intermediate = greenShare()
+            assertTrue(intermediate > .4f && intermediate < .8f)
+            compose.mainClock.advanceTimeBy(500)
+            compose.onNodeWithText("80\u00a0₽").assertIsDisplayed()
+            compose.onNodeWithText("20\u00a0₽").assertIsDisplayed()
+            assertEquals(.8f, greenShare(), .01f)
+
+            compose.runOnIdle { amounts.value = 0 to 0 }
+            compose.mainClock.advanceTimeBy(500)
+            val empty = track()
+            assertEquals(0f, greenShare(), .001f)
+            assertEquals(trackColor, empty[empty.width * 9 / 10, empty.height / 2])
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
 
     @Test fun rollsChangingSignsAndKeepsAnUnchangedSignStill() {
         val amount = mutableStateOf(BigDecimal.ZERO)

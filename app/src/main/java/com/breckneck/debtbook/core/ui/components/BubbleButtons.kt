@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -20,6 +24,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+
+internal val bubbleAddFabSize = 56.dp
+
+@Composable
+internal fun BubbleAddFab(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = bubbleColors()
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = modifier.size(bubbleAddFabSize),
+        shape = RoundedCornerShape(16.dp),
+        containerColor = colors.action,
+        contentColor = colors.onAction,
+    ) {
+        Icon(Icons.Outlined.Add, contentDescription = label)
+    }
+}
 
 @Composable
 internal fun BubbleButton(

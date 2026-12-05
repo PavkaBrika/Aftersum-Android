@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -39,6 +40,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +89,7 @@ import java.text.NumberFormat
 import java.util.Currency
 
 private const val OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/offer.html"
+private const val REFUND_TERMS_URL = "$OFFER_URL#refunds"
 private const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
 
 @Composable
@@ -117,6 +120,7 @@ private fun PurchaseContent(
     val colors = bubbleColors()
     var restoreSheet by rememberSaveable { mutableStateOf(openRestore) }
     val status = state.purchase
+    var refundSheet by rememberSaveable(status?.state) { mutableStateOf(false) }
     val recoverySheetCode = status?.takeIf { it.showRecoverySheet }?.recoveryCode
     val headline = if (status?.state == PurchaseState.Owned) {
         R.string.remove_ads_owned
@@ -177,16 +181,15 @@ private fun PurchaseContent(
                     Text(stringResource(R.string.remove_ads_check))
                 }
             }
+            if (status?.state == PurchaseState.Pending) {
+                PurchaseSupportLink(R.string.remove_ads_payment_problem) {
+                    context.openPaymentProblemEmail(status.order)
+                }
+            }
             if (status?.state == PurchaseState.Available || status?.state == PurchaseState.Refunded) {
                 BubbleOutlinedButton({ restoreSheet = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_restore))
                 }
-            }
-            BubbleOutlinedButton(
-                onClick = { context.openRefundEmail(status) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.remove_ads_request_refund))
             }
             if (!BuildConfig.DEBUG && checkoutLabel != null) {
                 val consent = AnnotatedString.fromHtml(
@@ -223,6 +226,9 @@ private fun PurchaseContent(
                     fontWeight = FontWeight.SemiBold,
                 )
                 RecoveryCode(code)
+                if (status?.state == PurchaseState.Owned) {
+                    PurchaseSupportLink(R.string.remove_ads_request_refund) { refundSheet = true }
+                }
             }
         }
     }
@@ -238,6 +244,8 @@ private fun PurchaseContent(
                 viewModel.clearRestoreMessage()
             },
         )
+    } else if (refundSheet && status?.state == PurchaseState.Owned) {
+        RefundRequestSheet(status.order, onDismiss = { refundSheet = false })
     } else if (recoverySheetCode != null) {
         BubbleBottomSheet(onDismiss = { viewModel.dismissRecoverySheet(recoverySheetCode) }) { enabled, close ->
             BubbleSheetHeader(stringResource(R.string.remove_ads_recovery_title), close, enabled = enabled)
@@ -377,6 +385,53 @@ private fun RestorePurchaseSheet(
 }
 
 @Composable
+private fun PurchaseSupportLink(@StringRes label: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 4.dp)) {
+        Text(
+            stringResource(label),
+            color = bubbleColors().action,
+            style = MaterialTheme.typography.bodyMedium,
+            textDecoration = TextDecoration.Underline,
+        )
+    }
+}
+
+@Composable
+private fun RefundRequestSheet(order: RemoveAdsOrder?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val colors = bubbleColors()
+    BubbleBottomSheet(onDismiss = onDismiss) { enabled, close ->
+        BubbleSheetHeader(stringResource(R.string.remove_ads_request_refund), close, enabled = enabled)
+        SelectionContainer {
+            Text(
+                stringResource(R.string.remove_ads_refund_instructions, PURCHASE_SUPPORT_EMAIL),
+                color = colors.muted,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Text(
+            stringResource(R.string.remove_ads_refund_terms_summary),
+            color = colors.muted,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        BubbleButton(
+            onClick = { context.openRefundEmail(order) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) {
+            Text(stringResource(R.string.remove_ads_open_email))
+        }
+        BubbleOutlinedButton(
+            onClick = { context.openSettingsIntent(Intent(Intent.ACTION_VIEW, REFUND_TERMS_URL.toUri())) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) {
+            Text(stringResource(R.string.remove_ads_refund_terms))
+        }
+    }
+}
+
+@Composable
 private fun RecoveryHelpSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val colors = bubbleColors()
@@ -410,8 +465,8 @@ private fun Context.openRecoveryEmail() {
     openPurchaseSupportEmail(subject, body)
 }
 
-private fun Context.openRefundEmail(status: RemoveAdsStatus?) {
-    val amount = status?.orderAmountKopecks?.let { kopecks ->
+private fun Context.openRefundEmail(order: RemoveAdsOrder?) {
+    val amount = order?.amountKopecks?.let { kopecks ->
         NumberFormat.getCurrencyInstance().apply {
             currency = Currency.getInstance("RUB")
         }.format(kopecks / 100.0)
@@ -421,7 +476,18 @@ private fun Context.openRefundEmail(status: RemoveAdsStatus?) {
         body = getString(
             R.string.remove_ads_refund_email_body,
             amount ?: "____",
-            status?.orderNumber ?: "____",
+            order?.number ?: "____",
+            BuildConfig.VERSION_NAME,
+        ),
+    )
+}
+
+private fun Context.openPaymentProblemEmail(order: RemoveAdsOrder?) {
+    openPurchaseSupportEmail(
+        subject = getString(R.string.remove_ads_payment_problem_email_subject),
+        body = getString(
+            R.string.remove_ads_payment_problem_email_body,
+            order?.number ?: "____",
             BuildConfig.VERSION_NAME,
         ),
     )

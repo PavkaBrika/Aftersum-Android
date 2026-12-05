@@ -8,6 +8,7 @@ import com.breckneck.debtbook.core.navigation.DebtForm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import com.breckneck.deptbook.domain.model.HumanDomain
@@ -54,6 +55,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
     private val savedState: SavedStateHandle,
     private val people: HumanRepository,
     private val debtUsageAnalytics: DebtUsageAnalytics,
+    private val ratingPrompt: AppRatingPrompt,
     @Assisted private val route: DebtForm,
 ) : ViewModel() {
     @AssistedFactory
@@ -202,32 +204,37 @@ class CreateDebtViewModel @AssistedInject internal constructor(
         viewModelScope.launch {
             try {
                 val owner = withContext(Dispatchers.IO) {
-                    val (owner, reminderChanged) = transaction.run {
+                    val (owner, changed, reminderChanged) = transaction.run {
                         val owner = resolveOwner(humanId, name.trim(), draftCurrency, photo, journalEntry)
                         val id = owner.id
-                        val reminderChanged = when {
+                        var reminderChanged = false
+                        val changed = when {
                             journalRequestId != null -> {
                                 check(debtId <= 0)
                                 val day = requireNotNull(LedgerDate.canonical(date))
                                 val entry = JournalEntry(0, id, sum, day, comment, journalRequestId)
                                 entry.validate(owner.currency)
                                 people.saveJournalEntry(entry)
-                                false
                             }
                             debtId > 0 -> {
                                 val previous = requireNotNull(getDebts.execute(id).firstOrNull { it.id == debtId })
                                 editDebt.execute(debtId, sum, id, comment, date, due)
                                 addSum.execute(id, sum - previous.sum)
-                                due?.schedulesReminderComparedTo(previous) == true
+                                reminderChanged = due?.schedulesReminderComparedTo(previous) == true
+                                val dueChanged = due != null &&
+                                    (due.day != previous.dueDay || due.minute != previous.reminderMinute)
+                                previous.sum.compareTo(sum) != 0 || previous.info.orEmpty() != comment.orEmpty() ||
+                                    previous.date != date || dueChanged
                             }
                             else -> {
                                 setDebt.execute(sum, id, comment, date, selectedDay, selectedMinute)
                                 addSum.execute(id, sum)
-                                false
+                                true
                             }
                         }
-                        owner to reminderChanged
+                        Triple(owner, changed, reminderChanged)
                     }
+                    if (changed) ratingPrompt.recordSave()
                     when {
                         debtId <= 0 && !journalEntry -> debtUsageAnalytics.debtCreated()
                         reminderChanged -> debtUsageAnalytics.existingDebtActionSaved()

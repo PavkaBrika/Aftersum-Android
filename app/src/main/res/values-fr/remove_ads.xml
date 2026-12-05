@@ -25,8 +25,14 @@
     <string name="remove_ads_recovery_email_subject">Aftersum — Restauration d’achat</string>
     <string name="remove_ads_recovery_email_body">Je souhaite restaurer mon achat « Supprimer les publicités » dans Aftersum.\n\nNuméro de commande dans le courriel de Robokassa — ____\nVersion d’Aftersum — %1$s</string>
     <string name="remove_ads_request_refund">Demander un remboursement</string>
+    <string name="remove_ads_payment_problem">Un problème de paiement ?</string>
+    <string name="remove_ads_payment_problem_email_subject">Aftersum — Problème de paiement</string>
+    <string name="remove_ads_payment_problem_email_body">Mon paiement pour supprimer les publicités dans Aftersum est toujours en attente de confirmation. Merci de le vérifier.\n\nNuméro de commande Robokassa — %1$s\nDate et heure du débit — ____\nVersion d’Aftersum — %2$s</string>
+    <string name="remove_ads_refund_instructions">Votre application de messagerie ouvrira un brouillon destiné à %1$s. Indiquez la date d’achat, complétez les informations manquantes et joignez votre reçu si vous l’avez. Envoyez ensuite le message.\n\nNous vérifierons votre achat et vous répondrons par e-mail. Si un remboursement est possible, nous le traiterons via Robokassa.</string>
+    <string name="remove_ads_refund_terms_summary">Vous pouvez demander un remboursement sans justification dans un délai de 7 jours calendaires, hors jour d’achat. Des conditions particulières s’appliquent si vous n’avez pas obtenu l’accès ou si la fonctionnalité présente un défaut.</string>
+    <string name="remove_ads_refund_terms">Conditions de remboursement (en russe)</string>
     <string name="remove_ads_refund_email_subject">Aftersum — Demande de remboursement</string>
-    <string name="remove_ads_refund_email_body">Je souhaite obtenir le remboursement de mon achat « Supprimer les publicités » dans Aftersum.\n\nDate d’achat — ____\nMontant — %1$s\nNuméro de commande Robokassa, si connu — %2$s\nVersion d’Aftersum — %3$s\n\nSi vous avez le reçu, joignez-le à ce message.</string>
+    <string name="remove_ads_refund_email_body">Je souhaite obtenir le remboursement de mon achat « Supprimer les publicités » dans Aftersum.\n\nDate d’achat — ____\nMontant — %1$s\nNuméro de commande Robokassa, si connu — %2$s\nVersion d’Aftersum — %3$s</string>
     <string name="remove_ads_restore_not_found">Aucun achat actif pour ce code.</string>
     <string name="remove_ads_connection_error">Impossible de vérifier l’achat. Vérifiez la connexion et réessayez.</string>
     <string name="remove_ads_price_changed">Le prix a changé. Vérifiez-le avant de payer.</string>

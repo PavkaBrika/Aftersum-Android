@@ -25,6 +25,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 private val recoveryCodePattern = Regex("[0-9a-f]{32}")
+private val orderNumberPattern = Regex("[1-9][0-9]{0,15}")
 internal const val DEFAULT_REMOVE_ADS_PRICE_KOPECKS = 29_900
 
 internal enum class PurchaseState(val apiName: String) {
@@ -40,9 +41,10 @@ internal data class RemoveAdsStatus(
     val checkoutUrl: String? = null,
     val recoveryCode: String? = null,
     val showRecoverySheet: Boolean = false,
-    val orderNumber: String? = null,
-    val orderAmountKopecks: Int? = null,
+    val order: RemoveAdsOrder? = null,
 )
+
+internal data class RemoveAdsOrder(val number: String, val amountKopecks: Int?)
 
 @Singleton
 internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context: Context) {
@@ -59,7 +61,10 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
 
     suspend fun cachedStatus(): RemoveAdsStatus = withContext(Dispatchers.IO) {
         mutex.withLock {
-            RemoveAdsStatus(currentLocal()?.state ?: PurchaseState.Available, DEFAULT_REMOVE_ADS_PRICE_KOPECKS).withRecovery()
+            val saved = currentLocal()
+            val state = saved?.state ?: PurchaseState.Available
+            val price = saved?.order?.amountKopecks?.takeIf { state == PurchaseState.Pending } ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
+            RemoveAdsStatus(state, price, order = saved?.order).withRecovery()
         }
     }
 
@@ -70,7 +75,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     suspend fun startCheckout(expectedPriceKopecks: Int): RemoveAdsStatus = withLocalPurchase { savedCode ->
         // A repurchase needs its own code so the refunded order stays revoked.
         val code = if (currentLocal()?.state == PurchaseState.Refunded) newCode() else savedCode
-        if (!owned.value) saveOwnership(code, PurchaseState.Pending)
+        if (!owned.value) saveOwnership(code, PurchaseState.Pending, order = currentLocal()?.order)
         updateStatus(code, request(code, expectedPriceKopecks))
     }
 
@@ -83,7 +88,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                 if (saved?.state == PurchaseState.Owned || saved?.state == PurchaseState.Pending) return@withLock null
                 val purchase = request(code)
                 if (purchase.state != PurchaseState.Owned) return@withLock null
-                saveOwnership(code, purchase.state)
+                saveOwnership(code, purchase.state, order = purchase.order)
                 purchase.withRecovery()
             }
         }
@@ -93,7 +98,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         mutex.withLock {
             val saved = currentLocal() ?: return@withLock
             if (saved.showRecoverySheet && formatCode(saved.code) == code) {
-                saveOwnership(saved.code, saved.state)
+                saveOwnership(saved.code, saved.state, order = saved.order)
             }
         }
     }
@@ -121,12 +126,20 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
 
     private fun updateStatus(code: String, status: RemoveAdsStatus): RemoveAdsStatus {
         val previous = currentLocal()
-        if (previous?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
-            return status.copy(state = PurchaseState.Owned, checkoutUrl = null).withRecovery()
+        val state = if (previous?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
+            PurchaseState.Owned
+        } else {
+            status.state
         }
-        val newlyConfirmed = previous?.state == PurchaseState.Pending && status.state == PurchaseState.Owned
-        saveOwnership(code, status.state, showRecoverySheet = newlyConfirmed)
-        return status.withRecovery()
+        val showRecoverySheet = state == PurchaseState.Owned &&
+            (previous?.state == PurchaseState.Pending || previous?.showRecoverySheet == true)
+        val order = status.order ?: previous?.order?.takeIf { previous.code == code && state != PurchaseState.Available }
+        saveOwnership(code, state, showRecoverySheet, order)
+        return status.copy(
+            state = state,
+            checkoutUrl = status.checkoutUrl.takeIf { state == PurchaseState.Pending },
+            order = order,
+        ).withRecovery()
     }
 
     private fun RemoveAdsStatus.withRecovery(): RemoveAdsStatus {
@@ -148,8 +161,14 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     private fun newCode(): String =
         UUID.randomUUID().toString().replace("-", "").also { saveOwnership(it, PurchaseState.Available) }
 
-    private fun saveOwnership(code: String, state: PurchaseState, showRecoverySheet: Boolean = false) {
-        val next = LocalPurchase(endpoint ?: throw IOException("Purchase unavailable"), code, state, showRecoverySheet)
+    private fun saveOwnership(
+        code: String,
+        state: PurchaseState,
+        showRecoverySheet: Boolean = false,
+        order: RemoveAdsOrder? = null,
+    ) {
+        val origin = endpoint ?: throw IOException("Purchase unavailable")
+        val next = LocalPurchase(origin, code, state, showRecoverySheet, order)
         if (local == next) return
         val output = file.startWrite()
         try {
@@ -158,6 +177,8 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                 .put("code", next.code)
                 .put("state", next.state.apiName)
                 .put("showRecoverySheet", next.showRecoverySheet)
+                .put("orderNumber", next.order?.number)
+                .put("orderAmountKopecks", next.order?.amountKopecks)
             output.write(data.toString().toByteArray(Charsets.UTF_8))
             file.finishWrite(output)
         } catch (error: IOException) {
@@ -171,8 +192,13 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
     private fun readLocal(): LocalPurchase? = try {
         val data = JSONObject(String(file.readFully(), Charsets.UTF_8))
         val state = PurchaseState.entries.single { it.apiName == data.getString("state") }
-        LocalPurchase(data.getString("origin"), data.getString("code"), state, data.optBoolean("showRecoverySheet"))
-            .takeIf { recoveryCodePattern.matches(it.code) }
+        LocalPurchase(
+            origin = data.getString("origin"),
+            code = data.getString("code"),
+            state = state,
+            showRecoverySheet = data.optBoolean("showRecoverySheet"),
+            order = readOrder(data),
+        ).takeIf { recoveryCodePattern.matches(it.code) }
     } catch (_: IOException) {
         null
     } catch (_: JSONException) {
@@ -217,8 +243,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                     state = state,
                     priceKopecks = price,
                     checkoutUrl = url,
-                    orderNumber = body.optString("orderNumber", "").takeIf { it.isNotEmpty() },
-                    orderAmountKopecks = body.optInt("orderAmountKopecks").takeIf { it > 0 },
+                    order = readOrder(body),
                 )
             }
         } catch (error: JSONException) {
@@ -226,6 +251,11 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun readOrder(data: JSONObject): RemoveAdsOrder? {
+        val number = data.optString("orderNumber").takeIf(orderNumberPattern::matches) ?: return null
+        return RemoveAdsOrder(number, data.optInt("orderAmountKopecks").takeIf { it > 0 })
     }
 
     private fun checkedCheckoutUrl(url: String): String {
@@ -249,5 +279,6 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         val code: String,
         val state: PurchaseState,
         val showRecoverySheet: Boolean,
+        val order: RemoveAdsOrder?,
     )
 }

@@ -25,8 +25,14 @@
     <string name="remove_ads_recovery_email_subject">Aftersum — восстановление покупки</string>
     <string name="remove_ads_recovery_email_body">Хочу восстановить покупку «Отключить рекламу» в Aftersum.\n\nНомер заказа из письма Robokassa — ____\nВерсия Aftersum — %1$s</string>
     <string name="remove_ads_request_refund">Запросить возврат</string>
+    <string name="remove_ads_payment_problem">Проблема с оплатой?</string>
+    <string name="remove_ads_payment_problem_email_subject">Aftersum — проблема с оплатой</string>
+    <string name="remove_ads_payment_problem_email_body">Оплата за отключение рекламы в Aftersum ещё не подтверждена. Прошу проверить платёж.\n\nНомер заказа Robokassa — %1$s\nДата и время списания — ____\nВерсия Aftersum — %2$s</string>
+    <string name="remove_ads_refund_instructions">В почте откроется черновик на %1$s. Укажите дату покупки, заполните недостающие поля и приложите чек, если он есть. Затем отправьте письмо.\n\nМы проверим покупку и ответим вам по почте. Если возврат возможен, оформим его через Robokassa.</string>
+    <string name="remove_ads_refund_terms_summary">Запрос без объяснения причины можно отправить в течение 7 календарных дней, не считая дня покупки. Если доступ не появился или функция работает с ошибками, действуют отдельные условия.</string>
+    <string name="remove_ads_refund_terms">Условия возврата</string>
     <string name="remove_ads_refund_email_subject">Aftersum — возврат</string>
-    <string name="remove_ads_refund_email_body">Прошу вернуть деньги за покупку «Отключить рекламу» в Aftersum.\n\nДата покупки — ____\nСумма — %1$s\nНомер заказа Robokassa, если известен — %2$s\nВерсия Aftersum — %3$s\n\nЕсли у вас есть чек, приложите его к письму.</string>
+    <string name="remove_ads_refund_email_body">Прошу вернуть деньги за покупку «Отключить рекламу» в Aftersum.\n\nДата покупки — ____\nСумма — %1$s\nНомер заказа Robokassa, если известен — %2$s\nВерсия Aftersum — %3$s</string>
     <string name="remove_ads_restore_not_found">По этому коду нет активной покупки.</string>
     <string name="remove_ads_connection_error">Не удалось проверить покупку. Проверьте подключение и попробуйте снова.</string>
     <string name="remove_ads_price_changed">Цена изменилась. Проверьте её перед оплатой.</string>
