@@ -20,10 +20,6 @@ interface SettingsStorage {
 
     fun getAppTheme(): String
 
-    fun setDebtQuantityForAppRateDialogShow(quantity: Int)
-
-    fun getDebtQuantityForAppRateDialogShow(): Int
-
     fun setDebtOrder(order: Pair<Int, Boolean>)
 
     fun getDebtOrder(): Pair<Int, Boolean>

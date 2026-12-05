@@ -18,10 +18,6 @@ interface SettingsRepository {
 
     fun getAppTheme(): String
 
-    fun setDebtQuantityForAppRateDialogShow(quantity: Int)
-
-    fun getDebtQuantityForAppRateDialogShow(): Int
-
     fun setDebtOrder(order: Pair<DebtOrderAttribute, Boolean>)
 
     fun getDebtOrder(): Pair<DebtOrderAttribute, Boolean>

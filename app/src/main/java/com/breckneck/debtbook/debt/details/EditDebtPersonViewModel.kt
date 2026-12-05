@@ -5,6 +5,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.EditDebtPerson
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.repository.HumanRepository
@@ -33,6 +34,7 @@ internal data class EditDebtPersonState(
 internal class EditDebtPersonViewModel @Inject constructor(
     private val people: HumanRepository,
     private val transaction: DataTransaction,
+    private val ratingPrompt: AppRatingPrompt,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
     private val id = savedState.toRoute<EditDebtPerson>().idHuman
@@ -86,10 +88,13 @@ internal class EditDebtPersonViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    transaction.run {
+                    val changed = transaction.run {
                         val current = requireNotNull(people.getHuman(id))
-                        people.updateHuman(current.copy(name = name.trim(), photo = if (photoEdited) draft.photo else current.photo))
+                        val updated = current.copy(name = name.trim(), photo = if (photoEdited) draft.photo else current.photo)
+                        people.updateHuman(updated)
+                        current != updated
                     }
+                    if (changed) ratingPrompt.recordSave()
                 }
                 _state.update { it.copy(saved = true) }
             } catch (cancelled: CancellationException) {

@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.JournalEntry
 import com.breckneck.deptbook.domain.model.DebtDomain
@@ -54,6 +55,7 @@ class DebtDetailsViewModelTest {
     private val editDebt: EditDebtUseCase = mock()
     private val recordRepayment: RecordRepaymentUseCase = mock()
     private val upgradeGuidance: DebtUpgradeGuidance = mock()
+    private val ratingPrompt: AppRatingPrompt = mock()
     private val analytics: DebtUsageAnalytics = mock()
     private val record = DebtDomain(9, "12.34".toBigDecimal().stripTrailingZeros(), 7, null, "1 Jan 2026", recordedAsLoan = true)
 
@@ -73,7 +75,7 @@ class DebtDetailsViewModelTest {
         DebtDetailsViewModel(debts, latestId, people, deleteHuman, deleteHumanDebts, deleteDebt,
             addSum, getOrder, setOrder, object : DataTransaction {
                 override fun <T> run(block: () -> T): T = block()
-            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, DebtPerson(
+            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, ratingPrompt, DebtPerson(
                 idHuman = state["idHuman"] ?: 0,
                 currency = state["currency"],
                 newHuman = state["newHuman"] ?: false,
@@ -105,6 +107,7 @@ class DebtDetailsViewModelTest {
         doAnswer { call ->
             val entry = call.getArgument<JournalEntry>(0)
             whenever(people.getJournalEntries(7)).thenReturn(listOf(entry.copy(id = 1)))
+            true
         }.whenever(people).saveJournalEntry(any())
         model.openJournalDraft()
         model.updateJournalDraft { it.copy(amount = "2,34", positive = false) }
