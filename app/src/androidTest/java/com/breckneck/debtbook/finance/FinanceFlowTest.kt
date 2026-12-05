@@ -538,12 +538,20 @@ class FinanceFlowTest {
         awaitText("1.23")
         val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
         val category = categoryField().assertIsDisplayed()
-        val categoryError = SemanticsMatcher.expectValue(SemanticsProperties.Error, str(R.string.you_must_select_category))
+        val errorText = str(R.string.finance_category_not_selected)
+        val categoryError = SemanticsMatcher.expectValue(SemanticsProperties.Error, errorText)
         category.assert(!categoryError)
+        compose.onNodeWithText(errorText).assertDoesNotExist()
         save.performTouchInput { click() }
 
         category.assertIsDisplayed().assert(categoryError)
-        assertTrue(category.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
+        val message = node(hasText(errorText)).assertIsDisplayed()
+        val messageBounds = message.fetchSemanticsNode().boundsInWindow
+        assertTrue(category.fetchSemanticsNode().boundsInWindow.bottom <= messageBounds.top)
+        assertTrue(messageBounds.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
+        val messageRect = message.getUnclippedBoundsInRoot()
+        val messageHeight = messageRect.bottom - messageRect.top
+        assertEquals(with(compose.density) { messageHeight.toPx() }, messageBounds.height, 1f)
         assertTrue(activity { ViewCompat.getRootWindowInsets(it.window.decorView)
             ?.isVisible(WindowInsetsCompat.Type.ime()) == true })
         assertEquals(originalEntries, dao.getAllFinances().map { it.id })
@@ -552,6 +560,7 @@ class FinanceFlowTest {
         val salary = str(R.string.salary)
         node(hasText(salary) and hasClickAction()).performScrollTo().performTouchInput { click() }
         categoryField(salary).assert(!categoryError)
+        compose.onNodeWithText(errorText).assertDoesNotExist()
         awaitText("1.23")
         save.performTouchInput { click() }
         compose.awaitRoute("Finances")

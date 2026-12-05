@@ -207,29 +207,36 @@ private fun FinanceCategoryField(
 ) {
     val colors = bubbleColors()
     val prompt = stringResource(R.string.you_must_select_category)
-    BubbleGroup(modifier) {
-        BubbleFieldRow(
-            Icons.Outlined.Category,
-            stringResource(R.string.category),
-            Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics {
-                    if (showError) {
-                        error(prompt)
-                        liveRegion = LiveRegionMode.Polite
-                    }
+    val errorMessage = if (showError) stringResource(R.string.finance_category_not_selected) else null
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BubbleGroup {
+            BubbleFieldRow(
+                Icons.Outlined.Category,
+                stringResource(R.string.category),
+                Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    .semantics {
+                        if (errorMessage != null) {
+                            error(errorMessage)
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                    },
+                trailing = {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = colors.muted)
                 },
-            trailing = {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = colors.muted)
-            },
-        ) {
+            ) {
+                Text(
+                    selected?.localizedName() ?: prompt,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (selected == null) colors.muted else colors.ink,
+                )
+            }
+        }
+        if (errorMessage != null) {
             Text(
-                selected?.localizedName() ?: prompt,
-                style = MaterialTheme.typography.bodyLarge,
-                color = when {
-                    showError -> colors.danger
-                    selected == null -> colors.muted
-                    else -> colors.ink
-                },
+                errorMessage,
+                Modifier.padding(horizontal = 12.dp),
+                color = colors.danger,
+                style = MaterialTheme.typography.bodySmall,
             )
         }
     }
