@@ -118,7 +118,7 @@ private fun PurchaseContent(
     val colors = bubbleColors()
     var restoreSheet by rememberSaveable { mutableStateOf(openRestore) }
     val status = state.purchase
-    var supportSheet by rememberSaveable { mutableStateOf<PurchaseSupportTopic?>(null) }
+    var supportSheet by rememberSaveable(status?.state) { mutableStateOf<PurchaseSupportTopic?>(null) }
     val recoverySheetCode = status?.takeIf { it.showRecoverySheet }?.recoveryCode
     val headline = if (status?.state == PurchaseState.Owned) {
         R.string.remove_ads_owned
@@ -146,23 +146,23 @@ private fun PurchaseContent(
                 )
             }
             val info = state.message ?: when (status?.state) {
-                PurchaseState.Pending -> R.string.remove_ads_pending
                 PurchaseState.Refunded -> R.string.remove_ads_refunded
-                PurchaseState.Owned -> null
+                PurchaseState.Owned, PurchaseState.Pending -> null
                 else -> when {
                     state.canPay -> if (BuildConfig.DEBUG) null else R.string.remove_ads_purchase_type
                     !state.busy && status != null -> R.string.remove_ads_unavailable
                     else -> null
                 }
             }
-            info?.let {
-                Text(
-                    stringResource(it),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = colors.muted,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            if (status?.state == PurchaseState.Pending) {
+                Column {
+                    PurchaseStatusMessage(R.string.remove_ads_pending)
+                    PurchaseSupportLink(R.string.remove_ads_payment_problem) {
+                        supportSheet = PurchaseSupportTopic.Payment
+                    }
+                }
             }
+            info?.let { PurchaseStatusMessage(it) }
             val checkoutLabel = when (status?.takeIf { state.canPay }?.state) {
                 PurchaseState.Available, PurchaseState.Refunded -> R.string.remove_ads_buy
                 PurchaseState.Pending -> R.string.remove_ads_continue
@@ -177,11 +177,6 @@ private fun PurchaseContent(
             if (!state.canPay || status?.state == PurchaseState.Pending || status?.state == PurchaseState.Owned || state.message != null) {
                 BubbleOutlinedButton(viewModel::refresh, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_check))
-                }
-            }
-            if (status?.paymentIssue != null) {
-                PurchaseSupportLink(R.string.remove_ads_payment_problem) {
-                    supportSheet = PurchaseSupportTopic.Payment
                 }
             }
             if (status != null && status.state != PurchaseState.Owned) {
@@ -244,16 +239,24 @@ private fun PurchaseContent(
         )
     } else if (supportSheet == PurchaseSupportTopic.Refund && status?.state == PurchaseState.Owned) {
         PurchaseSupportSheet(PurchaseSupportTopic.Refund, status.order, onDismiss = { supportSheet = null })
-    } else if (supportSheet == PurchaseSupportTopic.Payment) {
-        val issue = status?.paymentIssue
-        val order = if (issue != null) issue.order else status?.order
-        PurchaseSupportSheet(PurchaseSupportTopic.Payment, order, onDismiss = { supportSheet = null })
+    } else if (supportSheet == PurchaseSupportTopic.Payment && status?.state == PurchaseState.Pending) {
+        PurchaseSupportSheet(PurchaseSupportTopic.Payment, status.order, onDismiss = { supportSheet = null })
     } else if (recoverySheetCode != null) {
         BubbleBottomSheet(onDismiss = { viewModel.dismissRecoverySheet(recoverySheetCode) }) { enabled, close ->
             BubbleSheetHeader(stringResource(R.string.remove_ads_recovery_title), close, enabled = enabled)
             RecoveryCode(recoverySheetCode, copyEnabled = enabled, onCopied = close)
         }
     }
+}
+
+@Composable
+private fun PurchaseStatusMessage(@StringRes message: Int) {
+    Text(
+        stringResource(message),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = bubbleColors().muted,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable
@@ -388,11 +391,12 @@ private fun RestorePurchaseSheet(
 }
 
 @Composable
-private fun PurchaseSupportLink(@StringRes label: Int, onClick: () -> Unit) {
-    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 4.dp)) {
+internal fun PurchaseSupportLink(@StringRes label: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    val colors = bubbleColors()
+    TextButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 4.dp)) {
         Text(
             stringResource(label),
-            color = bubbleColors().action,
+            color = if (enabled) colors.action else colors.muted,
             style = MaterialTheme.typography.bodyMedium,
             textDecoration = TextDecoration.Underline,
         )

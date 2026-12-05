@@ -3,6 +3,7 @@ package com.breckneck.debtbook.settings.ads
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -35,7 +36,6 @@ import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.openSettingsIntent
@@ -154,6 +154,18 @@ internal fun PurchaseSupportSheet(
             color = colors.muted,
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (refund) {
+            Column {
+                Text(
+                    stringResource(R.string.remove_ads_refund_terms_summary),
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                PurchaseSupportLink(R.string.remove_ads_refund_terms, enabled = enabled) {
+                    context.openSettingsIntent(Intent(Intent.ACTION_VIEW, "$PURCHASE_OFFER_URL#refunds".toUri()))
+                }
+            }
+        }
         BubbleButton(
             onClick = {
                 submitted = true
@@ -166,20 +178,6 @@ internal fun PurchaseSupportSheet(
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
         ) { Text(stringResource(R.string.remove_ads_open_email)) }
-        if (refund) {
-            Text(
-                stringResource(R.string.remove_ads_refund_terms_summary),
-                color = colors.muted,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            BubbleOutlinedButton(
-                onClick = {
-                    context.openSettingsIntent(Intent(Intent.ACTION_VIEW, "$PURCHASE_OFFER_URL#refunds".toUri()))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = enabled,
-            ) { Text(stringResource(R.string.remove_ads_refund_terms)) }
-        }
     }
 }
 
