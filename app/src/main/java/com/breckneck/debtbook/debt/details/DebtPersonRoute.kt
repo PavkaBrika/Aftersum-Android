@@ -108,6 +108,10 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         }
     }
 
+    WhileResumed {
+        vm.usefulActionSaved.collect { activity.recordAdPromotionAction() }
+    }
+
     var initialSheet by rememberSaveable { mutableStateOf(DebtSheet.ACTIONS) }
     var personSheet by rememberSaveable { mutableStateOf<PersonSheet?>(null) }
     var includeSettled by rememberSaveable { mutableStateOf(false) }

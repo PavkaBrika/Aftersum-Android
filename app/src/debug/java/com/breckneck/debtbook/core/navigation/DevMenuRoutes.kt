@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.settings.dev.DevMenuRow
 import com.breckneck.debtbook.settings.dev.DevMenuScreen
 import com.breckneck.debtbook.settings.dev.DevMenuViewModel
@@ -20,15 +21,21 @@ internal fun Destination.devMenuRow(): @Composable () -> Unit = {
 internal fun NavGraphBuilder.devMenuDestination(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
+    activity: MainActivity,
 ) {
     destination<DevMenu>(nav) {
         val vm = hiltViewModel<DevMenuViewModel>(entry)
-        DevMenuScreen(vm, insets(), ::back) {
-            if (isCurrent) {
-                vm.replayUpgradeGuidance()
-                nav.popBackStack()
-                nav.selectTab(MainTab.DEBTS)
-            }
-        }
+        DevMenuScreen(
+            vm, insets(), ::back,
+            readAdPromotionStatus = activity::adPromotionStatus,
+            onShowPaywall = { open(RemoveAdsPaywall) },
+            onReplay = {
+                if (isCurrent) {
+                    vm.replayUpgradeGuidance()
+                    nav.popBackStack()
+                    nav.selectTab(MainTab.DEBTS)
+                }
+            },
+        )
     }
 }
