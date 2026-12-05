@@ -39,4 +39,5 @@
     <string name="finance_choose_week">Choisir une semaine</string>
     <string name="finance_previous_month">Mois précédent</string>
     <string name="finance_next_month">Mois suivant</string>
+    <string name="finance_category_not_selected">Aucune catégorie sélectionnée</string>
 </resources>
