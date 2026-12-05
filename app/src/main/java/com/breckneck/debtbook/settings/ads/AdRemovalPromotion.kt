@@ -1,6 +1,14 @@
 package com.breckneck.debtbook.settings.ads
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,15 +47,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -61,6 +73,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
@@ -115,15 +128,12 @@ private fun AdRemovalPaywallContent(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    BubbleIconButton(
+                        onClick = close,
+                        modifier = Modifier.align(Alignment.End),
+                        containerColor = colors.fill,
                     ) {
-                        PaywallBrand()
-                        BubbleIconButton(close, containerColor = colors.fill) {
-                            Icon(Icons.Filled.Close, stringResource(R.string.remove_ads_promo_close))
-                        }
+                        Icon(Icons.Filled.Close, stringResource(R.string.remove_ads_promo_close))
                     }
                     PaywallIllustration(illustrationHeight)
                     Text(
@@ -196,46 +206,73 @@ private fun AdRemovalPaywallContent(
     }
 }
 
-@Composable
-private fun PaywallBrand() {
-    val colors = bubbleColors()
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(20.dp).clip(RoundedCornerShape(7.dp)).background(colors.action)) {
-            val stroke = 1.8.dp.toPx()
-            drawLine(colors.onAction, Offset(size.width * .27f, size.height * .52f),
-                Offset(size.width * .71f, size.height * .24f), stroke, cap = StrokeCap.Round)
-            drawLine(colors.onAction, Offset(size.width * .27f, size.height * .75f),
-                Offset(size.width * .71f, size.height * .47f), stroke, cap = StrokeCap.Round)
-        }
-        Text(
-            stringResource(R.string.app_name),
-            color = colors.action,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
+private val PaywallMotionEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 @Composable
 private fun PaywallIllustration(height: Dp) {
     val colors = bubbleColors()
-    Canvas(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(26.dp))) {
-        drawRect(Brush.radialGradient(listOf(colors.heroBorder, colors.hero), radius = size.width * .65f))
-        rotate(-27f) {
-            for (fraction in listOf(.70f, .91f, 1.12f)) {
-                val orbit = Size(size.width * fraction, size.height * fraction * .83f)
-                drawOval(
-                    colors.heroMuted.copy(alpha = .24f),
-                    topLeft = center - Offset(orbit.width / 2, orbit.height / 2),
-                    size = orbit,
-                    style = Stroke(1.dp.toPx()),
-                )
-            }
-        }
+    val motion = rememberInfiniteTransition(label = "Paywall illustration")
+    val screenOffset by motion.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3200, easing = PaywallMotionEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "Card sway",
+    )
+    val firstStar by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2900, easing = PaywallMotionEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "First star shimmer",
+    )
+    val secondStar by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2900, easing = PaywallMotionEasing),
+            repeatMode = RepeatMode.Reverse,
+            initialStartOffset = StartOffset(1400, StartOffsetType.FastForward),
+        ),
+        label = "Second star shimmer",
+    )
+
+    Canvas(
+        Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(26.dp))
+            .drawWithCache {
+                val glow = Brush.radialGradient(listOf(colors.heroBorder, colors.hero), radius = size.width * .65f)
+                val orbits = listOf(.70f, .91f, 1.12f).map { fraction ->
+                    Size(size.width * fraction, size.height * fraction * .83f)
+                }
+                val orbitColor = colors.heroMuted.copy(alpha = .24f)
+                val orbitStroke = Stroke(1.dp.toPx())
+                onDrawBehind {
+                    drawRect(glow)
+                    rotate(-27f) {
+                        for (orbit in orbits) {
+                            drawOval(
+                                orbitColor,
+                                topLeft = center - Offset(orbit.width / 2, orbit.height / 2),
+                                size = orbit,
+                                style = orbitStroke,
+                            )
+                        }
+                    }
+                }
+            },
+    ) {
         val artScale = size.height / 218f
         scale(artScale, pivot = center) {
             translate(center.x, center.y) {
-                rotate(-12f, pivot = Offset.Zero) {
+                val offset = screenOffset
+                withTransform({
+                    translate(left = offset)
+                    rotate(-12f, pivot = Offset.Zero)
+                }) {
                     val phone = Size(105f, 142f)
                     drawRoundRect(colors.ink.copy(alpha = .5f), Offset(-52f, -61f), phone, CornerRadius(20f))
                     drawRoundRect(colors.selectedTab, Offset(-58f, -71f), phone, CornerRadius(20f))
@@ -250,19 +287,31 @@ private fun PaywallIllustration(height: Dp) {
                         drawLine(colors.heroBorder, Offset(-23f, y + 10f), Offset(10f, y + 10f), 3f, StrokeCap.Round)
                     }
                 }
-                rotate(11f, pivot = Offset(53f, 23f)) {
+                withTransform({
+                    translate(left = -offset)
+                    rotate(11f, pivot = Offset(53f, 23f))
+                }) {
                     val badge = Size(65f, 65f)
                     drawRoundRect(colors.heroBorder, Offset(20f, -4f), badge, CornerRadius(20f))
                     drawRoundRect(colors.selectedTab, Offset(20f, -10f), badge, CornerRadius(20f))
                     drawLine(colors.hero, Offset(37f, 20f), Offset(49f, 32f), 3f, StrokeCap.Round)
                     drawLine(colors.hero, Offset(49f, 32f), Offset(69f, 12f), 3f, StrokeCap.Round)
                 }
-                for (spark in listOf(Offset(86f, -59f), Offset(-102f, 53f))) {
-                    drawLine(colors.onHero, spark - Offset(5f, 0f), spark + Offset(5f, 0f), 2f, StrokeCap.Round)
-                    drawLine(colors.onHero, spark - Offset(0f, 5f), spark + Offset(0f, 5f), 2f, StrokeCap.Round)
-                }
+                drawPaywallStar(Offset(86f, -59f), firstStar, colors.onHero)
+                drawPaywallStar(Offset(-102f, 53f), secondStar, colors.onHero)
             }
         }
+    }
+}
+
+private fun DrawScope.drawPaywallStar(spark: Offset, shimmer: Float, color: Color) {
+    val starColor = color.copy(alpha = lerp(.45f, 1f, shimmer))
+    val radius = lerp(4.5f, 5.35f, shimmer)
+    val horizontal = Offset(radius, 0f)
+    val vertical = Offset(0f, radius)
+    rotate(lerp(-12f, 12f, shimmer), pivot = spark) {
+        drawLine(starColor, spark - horizontal, spark + horizontal, 2f, StrokeCap.Round)
+        drawLine(starColor, spark - vertical, spark + vertical, 2f, StrokeCap.Round)
     }
 }
 
