@@ -250,7 +250,7 @@ class MainActivity : AppCompatActivity() {
         intent.action = null
         if (!removeAdsPurchase.available || nav.currentDestination?.hasRoute<RemoveAds>() == true) return
         if (!nav.popBackStack<Settings>(inclusive = false)) nav.selectTab(MainTab.SETTINGS)
-        nav.navigate(RemoveAds) { launchSingleTop = true }
+        nav.navigate(RemoveAds()) { launchSingleTop = true }
     }
 
     private fun openReminderWhenUnlocked() {

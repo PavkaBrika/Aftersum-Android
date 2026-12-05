@@ -42,9 +42,11 @@ internal data class RemoveAdsStatus(
     val recoveryCode: String? = null,
     val showRecoverySheet: Boolean = false,
     val order: RemoveAdsOrder? = null,
+    val paymentIssue: RemoveAdsPaymentIssue? = null,
 )
 
 internal data class RemoveAdsOrder(val number: String, val amountKopecks: Int?)
+internal data class RemoveAdsPaymentIssue(val order: RemoveAdsOrder?)
 
 @Singleton
 internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context: Context) {
@@ -65,7 +67,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
             val saved = currentLocal()
             val state = saved?.state ?: PurchaseState.Available
             val price = saved?.order?.amountKopecks?.takeIf { state == PurchaseState.Pending } ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
-            RemoveAdsStatus(state, price, order = saved?.order).withRecovery()
+            RemoveAdsStatus(state, price, order = saved?.order).withLocalDetails()
         }
     }
 
@@ -86,11 +88,14 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         return withContext(Dispatchers.IO) {
             mutex.withLock {
                 val saved = currentLocal()
-                if (saved?.state == PurchaseState.Owned || saved?.state == PurchaseState.Pending) return@withLock null
+                if (saved?.state == PurchaseState.Owned) return@withLock null
                 val purchase = request(code)
                 if (purchase.state != PurchaseState.Owned) return@withLock null
-                saveOwnership(code, purchase.state, order = purchase.order)
-                purchase.withRecovery()
+                // A payment confirmation can still arrive for the checkout started on this device.
+                val pending = saved?.takeIf { it.state == PurchaseState.Pending && it.code != code }
+                    ?.let { PendingCheckout(it.code, it.order) }
+                saveOwnership(code, purchase.state, order = purchase.order, pendingCheckout = pending)
+                purchase.withLocalDetails()
             }
         }
     }
@@ -99,7 +104,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         mutex.withLock {
             val saved = currentLocal() ?: return@withLock
             if (saved.showRecoverySheet && formatCode(saved.code) == code) {
-                saveOwnership(saved.code, saved.state, order = saved.order)
+                saveOwnership(saved.code, saved.state, order = saved.order, pendingCheckout = saved.pendingCheckout)
             }
         }
     }
@@ -127,6 +132,16 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
 
     private fun updateStatus(code: String, status: RemoveAdsStatus): RemoveAdsStatus {
         val previous = currentLocal()
+        val pending = previous?.pendingCheckout
+        if (status.state == PurchaseState.Refunded && pending != null) {
+            // Resume the earlier checkout once the restored purchase stops granting access.
+            saveOwnership(pending.code, PurchaseState.Pending, order = pending.order)
+            return RemoveAdsStatus(
+                PurchaseState.Pending,
+                pending.order?.amountKopecks ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS,
+                order = pending.order,
+            ).withLocalDetails()
+        }
         val state = if (previous?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
             PurchaseState.Owned
         } else {
@@ -135,19 +150,27 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         val showRecoverySheet = state == PurchaseState.Owned &&
             (previous?.state == PurchaseState.Pending || previous?.showRecoverySheet == true)
         val order = status.order ?: previous?.order?.takeIf { previous.code == code && state != PurchaseState.Available }
-        saveOwnership(code, state, showRecoverySheet, order)
+        saveOwnership(code, state, showRecoverySheet, order, pending)
         return status.copy(
             state = state,
             checkoutUrl = status.checkoutUrl.takeIf { state == PurchaseState.Pending },
             order = order,
-        ).withRecovery()
+        ).withLocalDetails()
     }
 
-    private fun RemoveAdsStatus.withRecovery(): RemoveAdsStatus {
+    private fun RemoveAdsStatus.withLocalDetails(): RemoveAdsStatus {
         val saved = currentLocal() ?: return this
-        return if (state == PurchaseState.Owned) {
-            copy(recoveryCode = formatCode(saved.code), showRecoverySheet = saved.showRecoverySheet)
-        } else this
+        val active = state == PurchaseState.Owned
+        val issue = if (state == PurchaseState.Pending) {
+            RemoveAdsPaymentIssue(order)
+        } else {
+            saved.pendingCheckout?.let { RemoveAdsPaymentIssue(it.order) }
+        }
+        return copy(
+            recoveryCode = if (active) formatCode(saved.code) else null,
+            showRecoverySheet = active && saved.showRecoverySheet,
+            paymentIssue = issue,
+        )
     }
 
     private suspend fun <T> withLocalPurchase(block: (String) -> T): T =
@@ -167,9 +190,10 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         state: PurchaseState,
         showRecoverySheet: Boolean = false,
         order: RemoveAdsOrder? = null,
+        pendingCheckout: PendingCheckout? = null,
     ) {
         val origin = endpoint ?: throw IOException("Purchase unavailable")
-        val next = LocalPurchase(origin, code, state, showRecoverySheet, order)
+        val next = LocalPurchase(origin, code, state, showRecoverySheet, order, pendingCheckout)
         if (local == next) return
         val output = file.startWrite()
         try {
@@ -180,6 +204,11 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                 .put("showRecoverySheet", next.showRecoverySheet)
                 .put("orderNumber", next.order?.number)
                 .put("orderAmountKopecks", next.order?.amountKopecks)
+                .put("pendingCheckout", next.pendingCheckout?.let {
+                    JSONObject().put("code", it.code)
+                        .put("orderNumber", it.order?.number)
+                        .put("orderAmountKopecks", it.order?.amountKopecks)
+                })
             output.write(data.toString().toByteArray(Charsets.UTF_8))
             file.finishWrite(output)
         } catch (error: IOException) {
@@ -199,6 +228,10 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
             state = state,
             showRecoverySheet = data.optBoolean("showRecoverySheet"),
             order = readOrder(data),
+            pendingCheckout = data.optJSONObject("pendingCheckout")?.let { pending ->
+                val code = pending.optString("code")
+                code.takeIf(recoveryCodePattern::matches)?.let { PendingCheckout(it, readOrder(pending)) }
+            },
         ).takeIf { recoveryCodePattern.matches(it.code) }
     } catch (_: IOException) {
         null
@@ -281,5 +314,8 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         val state: PurchaseState,
         val showRecoverySheet: Boolean,
         val order: RemoveAdsOrder?,
+        val pendingCheckout: PendingCheckout?,
     )
+
+    private data class PendingCheckout(val code: String, val order: RemoveAdsOrder?)
 }

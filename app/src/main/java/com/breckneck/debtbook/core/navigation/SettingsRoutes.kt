@@ -68,7 +68,7 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onDefaultCurrency = { open(DefaultCurrency) },
                 onAppearance = { open(Appearance) },
                 onRemoveAds = if (activity.removeAdsPurchase.available) ({
-                    open(if (activity.canOfferAdRemoval) RemoveAdsPaywall else RemoveAds)
+                    open(if (activity.canOfferAdRemoval) RemoveAdsPaywall else RemoveAds())
                 }) else null,
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
@@ -78,14 +78,14 @@ internal fun NavGraphBuilder.settingsDestinations(
 
     destination<RemoveAdsPaywall>(nav) {
         val vm = hiltViewModel<RemoveAdsViewModel>(entry)
-        val replacePaywall: () -> Unit = {
-            open(RemoveAds) { popUpTo<RemoveAdsPaywall> { inclusive = true } }
+        val replacePaywall: (RemoveAds) -> Unit = { route ->
+            open(route) { popUpTo<RemoveAdsPaywall> { inclusive = true } }
         }
         val openingBrowser by entry.savedStateHandle.getStateFlow(RETURN_FROM_CHECKOUT, false)
             .collectAsStateWithLifecycle()
         val finishCheckoutHandoff = {
             if (isCurrent && entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) == true) {
-                replacePaywall()
+                replacePaywall(RemoveAds())
                 true
             } else {
                 false
@@ -125,8 +125,7 @@ internal fun NavGraphBuilder.settingsDestinations(
             close = ::back,
             restore = {
                 if (isCurrent) {
-                    replacePaywall()
-                    nav.currentBackStackEntry?.savedStateHandle?.set(OPEN_RESTORE, true)
+                    replacePaywall(RemoveAds(openRestore = true))
                 }
             },
         )
@@ -141,7 +140,7 @@ internal fun NavGraphBuilder.settingsDestinations(
             }
         }
         RemoveAdsScreen(
-            vm, insets(), openRestore = entry.savedStateHandle[OPEN_RESTORE] ?: false, onBack = ::back,
+            vm, insets(), openRestore = entry.toRoute<RemoveAds>().openRestore, onBack = ::back,
         )
     }
 
@@ -252,7 +251,6 @@ internal fun NavGraphBuilder.settingsDestinations(
 }
 
 private const val RETURN_FROM_CHECKOUT = "remove_ads_return_from_checkout"
-private const val OPEN_RESTORE = "remove_ads_open_restore"
 
 private fun MainActivity.openSettingsLink(action: Int) {
     val intent = when (action) {
