@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -62,10 +63,10 @@ internal fun bubbleBalancePalette(): BubbleBalancePalette {
 @Composable
 internal fun BubbleBalanceCard(
     title: String,
-    currency: String,
     balance: String,
-    onCurrencyClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    currency: String? = null,
+    onCurrencyClick: (() -> Unit)? = null,
     showCoins: Boolean = false,
     balanceValue: java.math.BigDecimal? = null,
     palette: BubbleBalancePalette = bubbleBalancePalette(),
@@ -101,12 +102,12 @@ internal fun BubbleBalanceCard(
             val heading: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = titleInset),
+                        modifier = Modifier.fillMaxWidth().padding(end = titleInset).heightIn(min = 48.dp),
                         horizontalArrangement = Arrangement.spacedBy(spacing.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
-                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
+                        if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     val balanceStyle = MaterialTheme.typography.displaySmall.copy(
                         fontSize = if (artwork != null) 34.sp else if (largeText) 36.sp else 42.sp,

@@ -1,6 +1,8 @@
 package com.breckneck.debtbook.finance.main
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BalanceDirection
@@ -10,7 +12,7 @@ import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
 @Composable
-internal fun FinanceOverview(state: FinanceSummary) {
+internal fun FinanceOverview(state: FinanceSummary, onCurrencyClick: () -> Unit) {
     val income = state.totalsFor(FinanceCategoryState.INCOME).total.takeIf { state.hasTotals }
     val expenses = state.totalsFor(FinanceCategoryState.EXPENSE).total.takeIf { state.hasTotals }
     val net = if (income != null && expenses != null) income - expenses else null
@@ -27,5 +29,7 @@ internal fun FinanceOverview(state: FinanceSummary) {
         second = BalanceFlow(
             stringResource(R.string.expenses), expenses, expenses?.financeMoney(state.currency) ?: "…", BalanceDirection.Outgoing,
         ),
+        onCurrencyClick = onCurrencyClick,
+        modifier = Modifier.testTag("financeBalance"),
     )
 }

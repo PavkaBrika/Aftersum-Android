@@ -798,6 +798,7 @@ class BubbleDebtJourneyTest {
             return compose.onNode(title).assertIsDisplayed()
         }
         val debtTitle = title(R.string.debts).fetchSemanticsNode().boundsInWindow
+        val debtBalance = compose.awaitTag("debtBalance").fetchSemanticsNode().boundsInWindow
         capture("root-title-debts")
         compose.mainClock.autoAdvance = false
         try {
@@ -817,6 +818,9 @@ class BubbleDebtJourneyTest {
         }
         val finance = compose.awaitTag("addFinanceButton").fetchSemanticsNode().boundsInWindow
         val financeTitle = title(R.string.finances).fetchSemanticsNode().boundsInWindow
+        val financeBalance = compose.awaitTag("financeBalance").fetchSemanticsNode().boundsInWindow
+        assertEquals(debtBalance.top, financeBalance.top, 2f)
+        assertEquals(debtBalance.bottom, financeBalance.bottom, 2f)
         capture("root-title-finance")
         compose.awaitTag("bottomTab-goals").performClick()
         compose.awaitRoute("Goals")

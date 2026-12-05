@@ -120,6 +120,7 @@ private fun FinanceContent(
                         top = hostInsets.calculateTopPadding() + bubbleRootTitleTopPadding,
                         bottom = 4.dp,
                     ),
+                verticalArrangement = Arrangement.spacedBy(bubbleRootBalanceSpacing),
             ) {
                 if (headerInRow) {
                     Row(
@@ -128,13 +129,12 @@ private fun FinanceContent(
                         verticalAlignment = Alignment.Top,
                     ) {
                         BubbleRootTitle(stringResource(R.string.finances))
-                        Box(Modifier.weight(1f)) { FinanceOverview(state) }
+                        Box(Modifier.weight(1f)) { FinanceOverview(state, onCurrencyClick) }
                     }
                 } else {
                     BubbleRootTitle(stringResource(R.string.finances))
-                    FinanceOverview(state)
+                    FinanceOverview(state, onCurrencyClick)
                 }
-                Spacer(Modifier.height(8.dp))
                 FinanceDirection(
                     selected,
                     activeColors = if (selected == FinanceCategoryState.EXPENSE) {
@@ -167,7 +167,6 @@ private fun FinanceContent(
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
                 onCurrentPeriod = currentPeriodAction,
-                onCurrencyClick = onCurrencyClick,
                 onCategory = onCategory,
                 retry = retry,
             )
@@ -191,7 +190,6 @@ private fun FinancePage(
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
-    onCurrencyClick: () -> Unit,
     onCategory: (FinanceCategory) -> Unit,
     retry: () -> Unit,
 ) {
@@ -234,9 +232,7 @@ private fun FinancePage(
             key(state.currency) {
                 BubbleBalanceCard(
                     stringResource(if (expenses) R.string.expenses else R.string.revenues),
-                    state.currency,
                     amount?.financeMoney(state.currency) ?: "…",
-                    onCurrencyClick = onCurrencyClick,
                     balanceValue = amount,
                     palette = palette,
                     artwork = if (hasCategories) ({ chartModifier ->

@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.math.BigDecimal
 
+internal val bubbleRootBalanceSpacing = 8.dp
+
 internal data class BalanceFlow(
     val label: String,
     val amount: BigDecimal?,
@@ -40,8 +42,8 @@ internal fun BalanceSummaryCard(
     currency: String,
     first: BalanceFlow,
     second: BalanceFlow,
+    onCurrencyClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    headingAction: (@Composable () -> Unit)? = null,
 ) {
     val palette = bubbleBalancePalette()
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 720.dp }
@@ -91,7 +93,8 @@ internal fun BalanceSummaryCard(
                 vertical = if (compact) 6.dp else 12.dp,
             ),
         ) {
-            val inline = compact && maxWidth >= 280.dp && LocalDensity.current.fontScale <= 1.15f
+            // Reserve space for the currency button alongside the three amount columns.
+            val inline = compact && maxWidth >= 344.dp && LocalDensity.current.fontScale <= 1.15f
             Column(verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
                 if (inline) {
                     Row(
@@ -101,7 +104,7 @@ internal fun BalanceSummaryCard(
                     ) {
                         heading(Modifier.weight(1.25f).align(Alignment.CenterVertically))
                         breakdown()
-                        headingAction?.invoke()
+                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     split()
                 } else {
@@ -111,7 +114,7 @@ internal fun BalanceSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         heading(Modifier.weight(1f))
-                        headingAction?.invoke()
+                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     split()
                     Row(

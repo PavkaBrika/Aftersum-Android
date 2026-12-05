@@ -165,7 +165,7 @@ internal fun DebtListScreen(
             if (!searching) item(key = "title") {
                 BubbleRootTitle(
                     stringResource(R.string.debts),
-                    Modifier.padding(end = debtSearchButtonSize, bottom = 8.dp),
+                    Modifier.padding(end = debtSearchButtonSize, bottom = bubbleRootBalanceSpacing),
                 )
             }
             if (!searching) item(key = "balance") {
@@ -184,10 +184,8 @@ internal fun DebtListScreen(
                         stringResource(R.string.show_negative), payable, payable?.financeMoney(currency) ?: "—",
                         BalanceDirection.Outgoing,
                     ),
+                    onCurrencyClick = balance?.let { { onCurrencyClick(currency) } },
                     modifier = Modifier.testTag("debtBalance"),
-                    headingAction = {
-                        BubbleBalanceCurrencyButton(currency, balance?.let { { onCurrencyClick(currency) } }, bubbleBalancePalette())
-                    },
                 )
             }
             if (!searching) {
