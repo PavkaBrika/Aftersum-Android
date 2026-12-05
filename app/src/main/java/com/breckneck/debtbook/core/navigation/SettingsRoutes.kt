@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -108,6 +109,14 @@ internal fun NavGraphBuilder.settingsDestinations(
                         finishCheckoutHandoff()
                     }
                 }
+            }
+        }
+        if (isResumed() && LocalRouteActive.current) {
+            DisposableEffect(activity) {
+                val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                val lightStatusBars = insetsController.isAppearanceLightStatusBars
+                insetsController.isAppearanceLightStatusBars = false
+                onDispose { insetsController.isAppearanceLightStatusBars = lightStatusBars }
             }
         }
         AdRemovalPaywall(

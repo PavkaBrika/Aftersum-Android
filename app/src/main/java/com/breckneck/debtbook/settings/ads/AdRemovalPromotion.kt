@@ -17,11 +17,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -44,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,7 +74,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -116,92 +117,136 @@ private fun AdRemovalPaywallContent(
     restore: () -> Unit,
 ) {
     val colors = bubbleColors()
-    Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.ink) {
+    val safeArea = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    Surface(Modifier.fillMaxSize(), color = colors.hero, contentColor = colors.ink) {
         BoxWithConstraints(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
-            contentAlignment = Alignment.TopCenter,
+            Modifier.fillMaxSize().windowInsetsPadding(safeArea.only(WindowInsetsSides.Top)),
         ) {
-            val illustrationHeight = if (maxHeight < 620.dp) 148.dp else 218.dp
-            Column(
-                Modifier.widthIn(max = 440.dp).fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BubbleIconButton(
-                        onClick = close,
-                        modifier = Modifier.align(Alignment.End),
-                        containerColor = colors.fill,
-                    ) {
-                        Icon(Icons.Filled.Close, stringResource(R.string.remove_ads_promo_close))
-                    }
-                    PaywallIllustration(illustrationHeight)
-                    Text(
-                        stringResource(R.string.remove_ads_promo_title, "\n"),
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
+            val viewportHeight = maxHeight
+            Layout(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                content = {
+                    PaywallIllustration()
+                    PaywallOfferPanel(
+                        priceKopecks, busy, message, canBuy, buy, restore,
+                        insets = safeArea.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
-                    Text(
-                        stringResource(R.string.remove_ads_promo_description),
-                        color = colors.muted,
-                        style = MaterialTheme.typography.bodyLarge,
+                },
+            ) { measurables, constraints ->
+                val offer = measurables[1].measure(constraints.copy(minHeight = 0))
+                val overlap = 18.dp.roundToPx()
+                // Give the purchase panel its natural height and let short screens scroll.
+                val heroHeight = (viewportHeight.roundToPx() - offer.height + overlap)
+                    .coerceAtLeast(124.dp.roundToPx())
+                val illustration = measurables[0].measure(Constraints.fixed(constraints.maxWidth, heroHeight))
+                layout(constraints.maxWidth, heroHeight + offer.height - overlap) {
+                    illustration.placeRelative(0, 0)
+                    offer.placeRelative(0, heroHeight - overlap)
+                }
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .windowInsetsPadding(safeArea.only(WindowInsetsSides.Horizontal))
+                    .padding(top = 4.dp, end = 10.dp),
+            ) {
+                BubbleIconButton(onClick = close, containerColor = colors.heroBorder) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.remove_ads_promo_close),
+                        tint = colors.onHero,
                     )
                 }
-                Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = colors.mint,
-                        contentColor = colors.onMint,
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaywallOfferPanel(
+    priceKopecks: Int,
+    busy: Boolean,
+    message: Int?,
+    canBuy: Boolean,
+    buy: () -> Unit,
+    restore: () -> Unit,
+    insets: WindowInsets,
+) {
+    val colors = bubbleColors()
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = colors.background,
+        contentColor = colors.ink,
+    ) {
+        Box(
+            Modifier.fillMaxWidth().windowInsetsPadding(insets),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    stringResource(R.string.remove_ads_promo_title, " "),
+                    Modifier.padding(top = 12.dp).semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(R.string.remove_ads_promo_description),
+                    Modifier.padding(top = 8.dp, bottom = 16.dp),
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.mint,
+                    contentColor = colors.onMint,
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.remove_ads_promo_one_time),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    stringResource(R.string.remove_ads_promo_no_subscription),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
+                        Column(Modifier.weight(1f)) {
                             Text(
-                                formattedOfferPrice(priceKopecks),
-                                style = MaterialTheme.typography.headlineSmall,
+                                stringResource(R.string.remove_ads_promo_one_time),
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                             )
+                            Text(
+                                stringResource(R.string.remove_ads_promo_no_subscription),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
-                    }
-                    AnimatedVisibility(busy) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = colors.action)
-                    }
-                    val note = message ?: R.string.remove_ads_test_mode.takeIf { BuildConfig.DEBUG }
-                    if (note != null) {
                         Text(
-                            stringResource(note),
-                            Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                            color = colors.muted,
-                            style = MaterialTheme.typography.bodySmall,
+                            formattedOfferPrice(priceKopecks),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
-                    BubbleButton(
-                        buy, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = canBuy && !busy,
-                    ) {
-                        Text(stringResource(R.string.remove_ads), textAlign = TextAlign.Center)
-                    }
-                    TextButton(
-                        restore, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = canBuy && !busy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.action),
-                    ) {
-                        Text(stringResource(R.string.remove_ads_restore), textAlign = TextAlign.Center)
-                    }
+                }
+                AnimatedVisibility(busy) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = colors.action)
+                }
+                val note = message ?: R.string.remove_ads_test_mode.takeIf { BuildConfig.DEBUG }
+                if (note != null) {
+                    Text(
+                        stringResource(note),
+                        Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        color = colors.muted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                BubbleButton(
+                    buy, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = canBuy && !busy,
+                ) {
+                    Text(stringResource(R.string.remove_ads), textAlign = TextAlign.Center)
+                }
+                TextButton(
+                    restore, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = canBuy && !busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.action),
+                ) {
+                    Text(stringResource(R.string.remove_ads_restore), textAlign = TextAlign.Center)
                 }
             }
         }
@@ -218,7 +263,7 @@ private fun paywallShimmer(startOffsetMillis: Int = 0) = infiniteRepeatable(
 )
 
 @Composable
-private fun PaywallIllustration(height: Dp) {
+private fun PaywallIllustration() {
     val colors = bubbleColors()
     val motion = rememberInfiniteTransition(label = "Paywall illustration")
     val screenOffset by motion.animateFloat(
@@ -233,19 +278,23 @@ private fun PaywallIllustration(height: Dp) {
     val firstStar by motion.animateFloat(0f, 1f, paywallShimmer(), label = "First star shimmer")
     val secondStar by motion.animateFloat(0f, 1f, paywallShimmer(1400), label = "Second star shimmer")
     val dotShimmer by motion.animateFloat(0f, 1f, paywallShimmer(2100), label = "Dot shimmer")
-    val largeStar = remember { paywallStarPath(12f) }
-    val smallStar = remember { paywallStarPath(8f) }
 
     Canvas(
-        Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(26.dp))
+        Modifier.fillMaxSize()
             .drawWithCache {
-                val glow = Brush.radialGradient(listOf(colors.heroBorder, colors.hero), radius = size.width * .65f)
+                val artScale = size.paywallArtScale
+                val largeStar = paywallStarPath(12f * artScale)
+                val smallStar = paywallStarPath(8f * artScale)
+                val glow = Brush.radialGradient(
+                    listOf(colors.heroBorder, colors.hero),
+                    radius = minOf(size.width * .65f, size.height / 2f).coerceAtLeast(1f),
+                )
                 val orbits = listOf(.70f, .91f, 1.12f).map { fraction ->
                     Size(size.width * fraction, size.height * fraction * .83f)
                 }
                 val orbitColor = colors.heroMuted.copy(alpha = .24f)
                 val orbitStroke = Stroke(1.dp.toPx())
-                onDrawBehind {
+                onDrawWithContent {
                     drawRect(glow)
                     rotate(-27f) {
                         for (orbit in orbits) {
@@ -257,10 +306,19 @@ private fun PaywallIllustration(height: Dp) {
                             )
                         }
                     }
+                    drawContent()
+                    drawPaywallStar(largeStar, center + Offset(86f, -59f) * artScale, firstStar)
+                    drawPaywallStar(smallStar, center + Offset(-102f, 53f) * artScale, secondStar)
+                    val dot = dotShimmer
+                    drawCircle(
+                        color = PaywallSparkColor.copy(alpha = lerp(.45f, 1f, dot)),
+                        radius = artScale * lerp(1.5f, 1.8f, dot),
+                        center = Offset(size.width * .81f, size.height * .78f),
+                    )
                 }
             },
     ) {
-        val artScale = size.height / 218f
+        val artScale = size.paywallArtScale
         scale(artScale, pivot = center) {
             translate(center.x, center.y) {
                 val offset = screenOffset
@@ -292,18 +350,12 @@ private fun PaywallIllustration(height: Dp) {
                     drawLine(colors.hero, Offset(37f, 20f), Offset(49f, 32f), 3f, StrokeCap.Round)
                     drawLine(colors.hero, Offset(49f, 32f), Offset(69f, 12f), 3f, StrokeCap.Round)
                 }
-                drawPaywallStar(largeStar, Offset(86f, -59f), firstStar)
-                drawPaywallStar(smallStar, Offset(-102f, 53f), secondStar)
             }
         }
-        val dot = dotShimmer
-        drawCircle(
-            color = PaywallSparkColor.copy(alpha = lerp(.45f, 1f, dot)),
-            radius = artScale * lerp(1.5f, 1.8f, dot),
-            center = Offset(size.width * .81f, size.height * .78f),
-        )
     }
 }
+
+private val Size.paywallArtScale get() = minOf(width / 255f, height / 218f)
 
 private fun paywallStarPath(radius: Float): Path {
     val inner = radius * .13f

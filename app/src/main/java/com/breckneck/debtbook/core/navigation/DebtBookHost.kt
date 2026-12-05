@@ -9,7 +9,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -126,6 +128,8 @@ internal fun DebtBookHost(
                     enterTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
+                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
+                                slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
                         }
@@ -133,18 +137,23 @@ internal fun DebtBookHost(
                     exitTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
+                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
+                                ExitTransition.KeepUntilTransitionsFinished
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> fadeOut(tween(280), targetAlpha = .65f)
                         }
                     },
                     popEnterTransition = {
                         when {
+                            initialState.destination.hasRoute<RemoveAdsPaywall>() -> EnterTransition.None
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> fadeIn(tween(280), initialAlpha = .65f)
                         }
                     },
                     popExitTransition = {
                         when {
+                            initialState.destination.hasRoute<RemoveAdsPaywall>() ->
+                                slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
                         }
