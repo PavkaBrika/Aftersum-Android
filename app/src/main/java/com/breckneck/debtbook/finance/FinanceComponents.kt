@@ -45,14 +45,14 @@ internal fun financeActionColors(direction: FinanceCategoryState): ButtonColors 
 internal fun FinanceDirection(
     selected: FinanceCategoryState,
     enabled: Boolean = true,
+    activeColors: ButtonColors = financeActionColors(selected),
     select: (FinanceCategoryState) -> Unit,
 ) {
     val colors = bubbleColors()
-    val action = financeActionColors(selected)
-    BubbleDirectionTabs(financeDirections, selected, action.containerColor, enabled, select) { direction, active ->
+    BubbleDirectionTabs(financeDirections, selected, activeColors.containerColor, enabled, select) { direction, active ->
         Text(
             stringResource(if (direction == FinanceCategoryState.EXPENSE) R.string.expenses else R.string.revenues),
-            color = if (active) action.contentColor else colors.ink,
+            color = if (active) activeColors.contentColor else colors.ink,
             style = MaterialTheme.typography.titleSmall,
         )
     }

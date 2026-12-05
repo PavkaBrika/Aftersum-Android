@@ -33,6 +33,7 @@ internal fun SettingsRow(
     checked: Boolean? = null,
     value: String? = null,
     supportingContent: (@Composable () -> Unit)? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val action = when {
@@ -46,6 +47,7 @@ internal fun SettingsRow(
             BubbleListRow(
                 modifier = Modifier.alpha(if (enabled) 1f else .55f)
                     .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                leading = leadingContent,
                 trailing = {
                     if (value != null) Text(value, Modifier.widthIn(max = valueWidth), color = bubbleColors().muted,
                         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)

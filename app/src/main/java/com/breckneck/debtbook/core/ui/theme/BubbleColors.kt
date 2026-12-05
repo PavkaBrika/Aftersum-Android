@@ -65,6 +65,9 @@ private val darkBubble = BubbleColors(
     heroBorder = Color(0xFF456953),
 )
 
+internal val homeAccent = Color(0xFFDDF58A)
+internal val onHomeAccent = Color(0xFF1C301A)
+
 @Composable
 internal fun bubbleColors(): BubbleColors =
     if (LocalDebtBookDarkTheme.current) darkBubble else lightBubble

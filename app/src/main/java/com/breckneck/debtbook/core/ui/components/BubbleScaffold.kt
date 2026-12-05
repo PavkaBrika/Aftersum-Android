@@ -2,7 +2,6 @@ package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,7 +42,6 @@ internal fun BubbleScaffold(
             val dock = if (tabs == null) Modifier else Modifier.background(colors.background)
             Column(Modifier.fillMaxWidth().then(dock)) {
                 if (tabs != null && bottomAction != null) {
-                    HorizontalDivider(color = colors.border)
                     Column(
                         Modifier.fillMaxWidth().padding(
                             start = start + 16.dp, end = end + 16.dp, top = 4.dp, bottom = 4.dp,

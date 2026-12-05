@@ -98,7 +98,9 @@ private fun FinanceContent(
         if (state.period.isCurrent(today)) null else ({ setPeriod(state.period.atToday(today)) })
     val layoutDirection = LocalLayoutDirection.current
     val windowSize = LocalWindowInfo.current.containerSize
-    val shortWindow = with(LocalDensity.current) { windowSize.height.toDp() < 420.dp }
+    val windowHeight = with(LocalDensity.current) { windowSize.height.toDp() }
+    val shortWindow = windowHeight < 420.dp
+    val compactOverview = windowHeight < 720.dp
     val headerInRow = shortWindow && with(LocalDensity.current) { windowSize.width.toDp() >= 540.dp }
 
     LaunchedEffect(pager) {
@@ -107,7 +109,9 @@ private fun FinanceContent(
 
     BubbleScaffold(
         hostInsets = hostInsets,
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp, top = if (compactOverview) 4.dp else 8.dp, end = 16.dp, bottom = 16.dp,
+        ),
         topBar = {
             Column(
                 Modifier.fillMaxWidth().background(colors.background)
@@ -125,14 +129,17 @@ private fun FinanceContent(
                         verticalAlignment = Alignment.Top,
                     ) {
                         BubbleRootTitle(stringResource(R.string.finances))
-                        Box(Modifier.weight(1f)) { FinanceOverview(state) }
+                        Box(Modifier.weight(1f)) { FinanceOverview(state, compact = true) }
                     }
                 } else {
                     BubbleRootTitle(stringResource(R.string.finances))
-                    FinanceOverview(state)
+                    FinanceOverview(state, compact = compactOverview)
                 }
                 Spacer(Modifier.height(8.dp))
-                FinanceDirection(selected) { direction ->
+                FinanceDirection(
+                    selected,
+                    activeColors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper),
+                ) { direction ->
                     tabAnimation?.cancel()
                     tabAnimation = scope.launch { pager.animateScrollToPage(directions.indexOf(direction)) }
                 }
@@ -152,6 +159,7 @@ private fun FinanceContent(
                 direction = directions[page],
                 listState = listStates[page],
                 padding = padding,
+                compact = compactOverview,
                 inlineAddAction = if (shortWindow) ({ onAdd(directions[page]) }) else null,
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
@@ -172,7 +180,7 @@ private fun FinanceContent(
 
 @Composable
 private fun FinanceAddButton(direction: FinanceCategoryState, onAdd: () -> Unit, modifier: Modifier) {
-    BubbleButton(onAdd, modifier.testTag("addFinanceButton")) {
+    BubbleButton(onAdd, modifier.testTag("addFinanceButton"), colors = homeActionColors()) {
         Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
         val label = if (direction == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
         Text(stringResource(label), Modifier.padding(start = 8.dp))
@@ -185,6 +193,7 @@ private fun FinancePage(
     direction: FinanceCategoryState,
     listState: LazyListState,
     padding: PaddingValues,
+    compact: Boolean,
     inlineAddAction: (() -> Unit)?,
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
@@ -269,7 +278,10 @@ private fun FinancePage(
             }
         }
         item(key = "categories") {
-            BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(top = 12.dp, bottom = 4.dp)) {
+            BubbleSectionTitle(
+                stringResource(R.string.finance_categories),
+                Modifier.padding(top = if (compact) 8.dp else 12.dp, bottom = 4.dp),
+            ) {
                 Text(stringResource(state.period.interval.labelResource), color = colors.muted)
             }
         }
@@ -296,7 +308,8 @@ private fun FinancePage(
                 } else Modifier
                 BubbleGroupedRow(index, totals.categories.size, placement) {
                     BubbleListRow(
-                        Modifier.clickable { onCategory(row.category) }.padding(12.dp),
+                        Modifier.clickable { onCategory(row.category) }
+                            .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
                         leading = { CategoryBadge(row.category) },
                         trailing = {
                             key(state.currency) {

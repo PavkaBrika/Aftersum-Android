@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.homeAccent
 import com.breckneck.debtbook.debt.DebtFilterChip
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
@@ -96,7 +97,7 @@ internal fun DebtListScreen(
     onTick: () -> Unit,
 ) {
     val colors = bubbleColors()
-    val payableColor = Color(0xFFE6A996)
+    val payableColor = Color(0xFFFFB297)
     val today = localDay()
     val balance = vm.balance.observeAsState().value
     val cardAmounts by vm.cardAmounts.observeAsState(emptyMap())
@@ -158,7 +159,7 @@ internal fun DebtListScreen(
         statusBarScrim = true,
         bottomAction = {
             if (!searching) {
-                BubbleButton(onAdd, Modifier.fillMaxWidth().testTag("addHumanButton")) {
+                BubbleButton(onAdd, Modifier.fillMaxWidth().testTag("addHumanButton"), colors = homeActionColors()) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                     Text(stringResource(R.string.newdebt), Modifier.padding(start = 8.dp))
                 }
@@ -192,9 +193,9 @@ internal fun DebtListScreen(
                     val gross = incoming + outgoing
                     if (gross.signum() > 0) {
                         val receivableShare = incoming.divide(gross, MathContext.DECIMAL64).toFloat().coerceIn(0f, 1f)
-                        Row(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
+                        Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
                             .background(payableColor)) {
-                            Spacer(Modifier.fillMaxWidth(receivableShare).fillMaxHeight().background(colors.heroMuted))
+                            Spacer(Modifier.fillMaxWidth(receivableShare).fillMaxHeight().background(homeAccent))
                         }
                     }
                     FlowRow(maxItemsInEachRow = if (it) 1 else 2,
@@ -204,7 +205,7 @@ internal fun DebtListScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(if (label == R.string.show_positive) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
                                         null, Modifier.size(16.dp),
-                                        tint = if (label == R.string.show_positive) colors.heroMuted else payableColor)
+                                        tint = if (label == R.string.show_positive) homeAccent else payableColor)
                                     Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = colors.heroMuted)
                                 }
                                 Text(value?.financeMoney(currency) ?: "—", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))

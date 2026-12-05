@@ -76,12 +76,17 @@ internal fun BubbleBalanceCard(
     val spacing = MaterialTheme.spacing
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         color = palette.container,
         contentColor = palette.content,
         border = BorderStroke(1.dp, palette.border),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(spacing.space12)) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().padding(
+                horizontal = spacing.space12,
+                vertical = if (artwork == null) spacing.space12 else spacing.space8,
+            ),
+        ) {
             val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
             val artworkWidth = (maxWidth * .32f).coerceAtMost(if (largeText) 76.dp else 96.dp)
             val drawCoins = showCoins && !largeText && artwork == null
@@ -90,7 +95,7 @@ internal fun BubbleBalanceCard(
                 drawCoins -> 82.dp
                 else -> 0.dp
             }
-            val controlShape = RoundedCornerShape(8.dp)
+            val controlShape = RoundedCornerShape(12.dp)
             val heading: @Composable () -> Unit = {
                 Column {
                     Row(
@@ -115,7 +120,8 @@ internal fun BubbleBalanceCard(
                         }
                     }
                     val balanceStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = if (largeText) 32.sp else 38.sp, lineHeight = if (largeText) 36.sp else 42.sp,
+                        fontSize = if (largeText) 30.sp else if (artwork == null) 42.sp else 34.sp,
+                        lineHeight = if (largeText) 34.sp else if (artwork == null) 46.sp else 38.sp,
                         fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
                     )
                     val balanceModifier = Modifier.padding(end = artworkInset)

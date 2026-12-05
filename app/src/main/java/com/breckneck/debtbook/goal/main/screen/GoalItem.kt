@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,11 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -83,10 +86,10 @@ internal fun GoalItem(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(lerp(20.dp, 12.dp, fold)),
-        color = colors.paper,
+        shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
+        color = lerp(colors.paper, colors.mint, fold),
         contentColor = colors.ink,
-        border = BorderStroke(1.dp, colors.border),
+        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.62f)),
     ) {
         completion.AnimatedContent(
             contentAlignment = Alignment.TopStart,
@@ -157,13 +160,29 @@ private fun GoalBalanceContent(
     Column {
         GoalBalanceSummary(goal, progress, onOpen)
         if (onTopUp != null && onOpen != null) {
-            TextButton(
-                onClick = onTopUp,
-                modifier = Modifier.align(Alignment.End).padding(end = 8.dp, bottom = 4.dp).heightIn(min = 48.dp),
-                enabled = !goal.isReached,
+            val colors = bubbleColors()
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.goal_top_up), Modifier.padding(start = 4.dp))
+                Text(
+                    stringResource(R.string.goal_target_caption, goal.totalAmount),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.muted,
+                )
+                FilledTonalButton(
+                    onClick = onTopUp,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.mint, contentColor = colors.onMint),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    enabled = !goal.isReached,
+                ) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.goal_top_up), Modifier.padding(start = 4.dp))
+                }
             }
         } else if (onTopUp != null) {
             BubbleButton(
@@ -198,7 +217,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
         if (goal.photoPath != null) {
             AsyncImage(
                 goal.photoPath, stringResource(R.string.goal_s_photo),
-                Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(if (listCard) 8.dp else 15.dp)),
+                Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(if (listCard) 16.dp else 15.dp)),
                 contentScale = ContentScale.Crop,
             )
         }
@@ -225,26 +244,41 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
                 modifier = Modifier.padding(top = if (listCard) 0.dp else 6.dp),
             )
         }
-        AnimatedLinearProgressIndicator(
-            progress = progress,
-            modifier = Modifier.fillMaxWidth(),
-            color = accent,
-            trackColor = if (listCard) colors.fill else accent.copy(alpha = 0.16f),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.goal_target_caption, goal.totalAmount),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = secondary,
+        if (listCard) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AnimatedLinearProgressIndicator(
+                    progress = progress, modifier = Modifier.weight(1f).height(8.dp),
+                    color = accent, trackColor = colors.fill,
+                )
+                GoalProgressPercent(
+                    goal, progress,
+                    Modifier.background(colors.mint, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        } else {
+            AnimatedLinearProgressIndicator(
+                progress = progress, modifier = Modifier.fillMaxWidth(),
+                color = accent, trackColor = accent.copy(alpha = 0.16f),
             )
-            GoalProgressPercent(goal, progress)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.goal_target_caption, goal.totalAmount),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = secondary,
+                )
+                GoalProgressPercent(goal, progress)
+            }
         }
     }
 }
 
 @Composable
-private fun GoalProgressPercent(goal: GoalUi, progress: State<Float>) {
+private fun GoalProgressPercent(goal: GoalUi, progress: State<Float>, modifier: Modifier = Modifier) {
     val fraction = progress.value
     // At rest, keep the exact whole percent calculated from the monetary amounts.
     val percent = if (fraction == goal.progress) goal.percent else (fraction * 100).toInt()
@@ -252,6 +286,7 @@ private fun GoalProgressPercent(goal: GoalUi, progress: State<Float>) {
     val format = remember(locale) { NumberFormat.getPercentInstance(locale) }
     Text(
         text = remember(format, percent) { format.format(percent / 100.0) },
+        modifier = modifier,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
     )
