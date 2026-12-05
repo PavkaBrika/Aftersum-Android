@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -240,6 +242,8 @@ private fun PaywallIllustration(height: Dp) {
         ),
         label = "Second star shimmer",
     )
+    val largeStar = remember { paywallStarPath(12f) }
+    val smallStar = remember { paywallStarPath(8f) }
 
     Canvas(
         Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(26.dp))
@@ -297,21 +301,35 @@ private fun PaywallIllustration(height: Dp) {
                     drawLine(colors.hero, Offset(37f, 20f), Offset(49f, 32f), 3f, StrokeCap.Round)
                     drawLine(colors.hero, Offset(49f, 32f), Offset(69f, 12f), 3f, StrokeCap.Round)
                 }
-                drawPaywallStar(Offset(86f, -59f), firstStar, colors.onHero)
-                drawPaywallStar(Offset(-102f, 53f), secondStar, colors.onHero)
+                drawPaywallStar(largeStar, Offset(86f, -59f), firstStar)
+                drawPaywallStar(smallStar, Offset(-102f, 53f), secondStar)
             }
         }
     }
 }
 
-private fun DrawScope.drawPaywallStar(spark: Offset, shimmer: Float, color: Color) {
-    val starColor = color.copy(alpha = lerp(.45f, 1f, shimmer))
-    val radius = lerp(4.5f, 5.35f, shimmer)
-    val horizontal = Offset(radius, 0f)
-    val vertical = Offset(0f, radius)
-    rotate(lerp(-12f, 12f, shimmer), pivot = spark) {
-        drawLine(starColor, spark - horizontal, spark + horizontal, 2f, StrokeCap.Round)
-        drawLine(starColor, spark - vertical, spark + vertical, 2f, StrokeCap.Round)
+private fun paywallStarPath(radius: Float): Path {
+    val inner = radius * .13f
+    val outer = radius * .34f
+    return Path().apply {
+        moveTo(0f, -radius)
+        cubicTo(inner, -outer, outer, -inner, radius, 0f)
+        cubicTo(outer, inner, inner, outer, 0f, radius)
+        cubicTo(-inner, outer, -outer, inner, -radius, 0f)
+        cubicTo(-outer, -inner, -inner, -outer, 0f, -radius)
+        close()
+    }
+}
+
+private fun DrawScope.drawPaywallStar(path: Path, center: Offset, shimmer: Float) {
+    val tint = Color(0xFFD9F3AD).copy(alpha = lerp(.45f, 1f, shimmer))
+    val starScale = lerp(.90f, 1.07f, shimmer)
+    withTransform({
+        translate(center.x, center.y)
+        rotate(lerp(-12f, 12f, shimmer), pivot = Offset.Zero)
+        scale(starScale, starScale, pivot = Offset.Zero)
+    }) {
+        drawPath(path, tint)
     }
 }
 
