@@ -355,12 +355,12 @@ class GoalsFlowTest {
         textField(R.string.goal_target_amount).performTextReplacement("20000")
         click(R.string.goal_save)
         compose.awaitRoute("Goals")
+        compose.waitUntil(10000) { !keyboardVisible() }
         val list = compose.onNode(hasScrollToIndexAction())
         val viewport = list.fetchSemanticsNode().boundsInRoot
         val screenHeight = checkNotNull(onMain { it.window.decorView.height })
         assertEquals(0f, viewport.top, 1f)
         assertEquals(screenHeight.toFloat(), viewport.bottom, 1f)
-        compose.waitUntil(10000) { !keyboardVisible() }
         val createButton = addGoalButton().fetchSemanticsNode().boundsInRoot
         val sidePadding = with(compose.density) { 16.dp.toPx() }
         assertEquals(viewport.right - sidePadding, createButton.right, 1f)
