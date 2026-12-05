@@ -1,8 +1,10 @@
 package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -51,42 +53,69 @@ internal fun BalanceSummaryCard(
     )
     val valueStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
 
+    val heading: @Composable (Modifier) -> Unit = { headingModifier ->
+        Column(headingModifier) {
+            Text(
+                title, Modifier.semantics { heading() },
+                color = palette.muted, style = MaterialTheme.typography.labelMedium,
+            )
+            if (balance == null) {
+                Text(formattedBalance, style = balanceStyle)
+            } else {
+                key(currency) { AnimatedAmount(balance, formattedBalance, style = balanceStyle) }
+            }
+        }
+    }
+    val breakdown: @Composable RowScope.() -> Unit = {
+        for (flow in listOf(first, second)) {
+            BalanceFlowValue(
+                flow.label, flow.formattedAmount, flow.direction, palette.muted, Modifier.weight(1f), valueStyle,
+            )
+        }
+    }
+    val split: @Composable () -> Unit = {
+        BalanceSplitTrack(first.amount, first.direction, second.amount, second.direction, palette.border)
+    }
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(if (compact) 20.dp else 28.dp),
         color = palette.container,
         contentColor = palette.content,
     ) {
-        Column(
-            Modifier.padding(
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().padding(
                 horizontal = if (compact) 12.dp else 16.dp,
                 vertical = if (compact) 6.dp else 12.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        title, Modifier.semantics { heading() },
-                        color = palette.muted, style = MaterialTheme.typography.labelMedium,
-                    )
-                    if (balance == null) {
-                        Text(formattedBalance, style = balanceStyle)
-                    } else {
-                        key(currency) { AnimatedAmount(balance, formattedBalance, style = balanceStyle) }
+            val inline = compact && maxWidth >= 280.dp && LocalDensity.current.fontScale <= 1.15f
+            Column(verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
+                if (inline) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        heading(Modifier.weight(1.25f).align(Alignment.CenterVertically))
+                        breakdown()
+                        headingAction?.invoke()
                     }
-                }
-                headingAction?.invoke()
-            }
-            BalanceSplitTrack(first.amount, first.direction, second.amount, second.direction, palette.border)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (flow in listOf(first, second)) {
-                    BalanceFlowValue(
-                        flow.label, flow.formattedAmount, flow.direction, palette.muted, Modifier.weight(1f), valueStyle,
+                    split()
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        heading(Modifier.weight(1f))
+                        headingAction?.invoke()
+                    }
+                    split()
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        content = breakdown,
                     )
                 }
             }
