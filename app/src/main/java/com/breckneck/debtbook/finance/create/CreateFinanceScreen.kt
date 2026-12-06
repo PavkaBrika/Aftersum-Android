@@ -119,6 +119,10 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
         },
     ) { padding ->
         BubbleFormScroll(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!vm.editing) {
+                FinanceDirection(direction, enabled = enabled, select = vm::changeDirection)
+            }
+
             Column(
                 Modifier.bringIntoViewRequester(amountRequester),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -159,12 +163,9 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
             }
             if (vm.editing) {
                 selected?.let { BubbleGroup { BubbleValueRow(stringResource(R.string.category), it.localizedName()) } }
-            } else {
-                FinanceDirection(direction, enabled = enabled, select = vm::changeDirection)
-                if (selected != null) {
-                    TextButton({ confirmDelete = true }, enabled = enabled) {
-                        Text(stringResource(R.string.delete_category), color = colors.danger)
-                    }
+            } else if (selected != null) {
+                TextButton({ confirmDelete = true }, enabled = enabled) {
+                    Text(stringResource(R.string.delete_category), color = colors.danger)
                 }
             }
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }

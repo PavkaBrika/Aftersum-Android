@@ -103,7 +103,7 @@ internal fun BubbleBottomBar(
             border = BorderStroke(1.dp, colors.border),
             shadowElevation = 3.dp,
         ) {
-            Box(Modifier.padding(6.dp)) {
+            Box(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
                 Box(Modifier.matchParentSize()) {
                     Box(
                         Modifier.fillMaxWidth(1f / barTabs.size).fillMaxHeight()
