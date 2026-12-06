@@ -33,7 +33,6 @@ import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.navigation.DEBT_PERSON_RESULT
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.Destination
@@ -60,7 +59,7 @@ private enum class DebtSheet { ACTIONS, DUE, REMOVE }
 private enum class PersonSheet { DELETE, SHARE, STATEMENT }
 
 @Composable
-internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainActivity, main: MainViewModel) {
+internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainActivity) {
     val vm = hiltViewModel<DebtDetailsViewModel, DebtDetailsViewModel.Factory>(entry) {
         it.create(entry.toRoute())
     }
@@ -126,9 +125,9 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     DebtDetailsScreen(
         vm, insets, onBack = ::back, reportPlacement = reportPlacement,
         onAdd = { id, currency, name ->
-            openFromUser(DebtForm(idHuman = id, currency = currency, name = name), main)
+            openFromUser(DebtForm(idHuman = id, currency = currency, name = name), activity)
         },
-        editPerson = { vm.humanId?.let { openFromUser(EditDebtPerson(it), main) } },
+        editPerson = { vm.humanId?.let { openFromUser(EditDebtPerson(it), activity) } },
         delete = { personSheet = PersonSheet.DELETE },
         share = {
             includeSettled = false
@@ -148,7 +147,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
             date = debt.date, sum = debt.sum.toPlainString(), info = debt.info,
             dueDayOnEdit = debt.dueDay, remindOnEdit = pending,
             minuteOnEdit = debt.reminderMinute ?: -1, hasRepayments = hasRepayments, canRemind = canRemind,
-        ), main)
+        ), activity)
     }
     val closePersonSheet = { personSheet = null }
     when (personSheet) {

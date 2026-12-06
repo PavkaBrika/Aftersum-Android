@@ -22,7 +22,6 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val ratingPrompt: AppRatingPrompt,
-    private val interstitialActions: InterstitialActionCounter,
     private val getAppTheme: GetAppTheme,
     private val setPINCodeEnabled: SetPINCodeEnabled,
     private val getPINCodeEnabled: GetPINCodeEnabled,
@@ -87,8 +86,6 @@ class MainViewModel @Inject constructor(
         if (!rating.fromSettings) ratingPrompt.dismissAutomaticPrompt()
         appRating = null
     }
-
-    internal fun recordNavigationAction() = interstitialActions.recordAction()
 
     fun getAppTheme() {
         _appTheme.value = getAppTheme.execute()

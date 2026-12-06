@@ -25,7 +25,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.breckneck.debtbook.core.MainViewModel
+import com.breckneck.debtbook.core.MainActivity
 import kotlinx.coroutines.launch
 
 internal inline fun <reified T : Any> NavGraphBuilder.destination(
@@ -79,10 +79,10 @@ internal class Destination(
         if (isCurrent) nav.navigate(route, options)
     }
 
-    fun openFromUser(route: Any, main: MainViewModel) {
+    fun openFromUser(route: Any, activity: MainActivity) {
         if (!isCurrent) return
-        open(route)
-        main.recordNavigationAction()
+        nav.navigate(route)
+        nav.currentBackStackEntry?.let(activity::onUserNavigation)
     }
 
     fun <T : Any> returnResult(key: String, value: T) {

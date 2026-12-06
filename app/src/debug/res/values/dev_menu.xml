@@ -51,10 +51,10 @@
     <string name="dev_ads_autopaywall_checkout_pending">Waiting for confirmation of a pending purchase.</string>
     <string name="dev_ads_interstitial_limit">Fullscreen display limit reached for this app process.</string>
     <string name="dev_ads_interstitial_showing">A fullscreen offer or ad is open.</string>
-    <string name="dev_ads_interstitial_ready">Ready on the next eligible tab switch or after saving and closing a form.</string>
+    <string name="dev_ads_interstitial_ready">Ready on the next eligible screen opening or after saving and closing a form.</string>
     <string name="dev_ads_interstitial_paywall_ready">The next eligible show will open the test paywall.</string>
     <string name="dev_ads_interstitial_pending">Waiting for an interstitial ad to load.</string>
-    <string name="dev_ads_autopaywall_ready">Will replace the interstitial ad on the next eligible tab switch or after saving and closing a form.</string>
+    <string name="dev_ads_autopaywall_ready">Will replace the interstitial ad on the next eligible screen opening or after saving and closing a form.</string>
     <string name="dev_ads_autopaywall_interstitial_preview">Test mode skips the regular paywall schedule.</string>
     <string name="dev_ads_autopaywall_waiting_for_interstitial">Waiting for an interstitial to become eligible for display.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">The offer banner is scheduled for this visit.</string>

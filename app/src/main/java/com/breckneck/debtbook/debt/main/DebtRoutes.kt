@@ -8,7 +8,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.navigation.CURRENCY_RESULT
 import com.breckneck.debtbook.core.navigation.Currencies
 import com.breckneck.debtbook.core.navigation.DEBT_LIST_CURRENCY
@@ -27,7 +26,6 @@ internal fun NavGraphBuilder.debtDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
-    main: MainViewModel,
 ) {
     destination<Debts>(nav) {
         val vm = hiltViewModel<DebtViewModel>(entry)
@@ -42,13 +40,13 @@ internal fun NavGraphBuilder.debtDestinations(
             visible = isResumed() && activity.canAccessApp(),
             onCurrencyClick = { code ->
                 val available = (vm.overviewCurrencies.value.orEmpty() + code).filter(String::isNotBlank).distinct()
-                openFromUser(Currencies(code, available), main)
+                openFromUser(Currencies(code, available), activity)
             },
             onPerson = { id, currency, name ->
-                openFromUser(DebtPerson(id, currency, name), main)
+                openFromUser(DebtPerson(id, currency, name), activity)
             },
             onAdd = {
-                openFromUser(DebtForm(), main)
+                openFromUser(DebtForm(), activity)
             },
             onFilterLongClick = activity::onFilterButtonLongClick,
             onTick = activity::startTickVibration,
@@ -61,7 +59,7 @@ internal fun NavGraphBuilder.debtDestinations(
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         CreateDebtScreen(
             vm, insets(), route, ::back, activity::startTickVibration,
-            onCurrencyClick = { openFromUser(Currencies(it), main) },
+            onCurrencyClick = { openFromUser(Currencies(it), activity) },
         ) { owner, positive ->
             if (!isCurrent) return@CreateDebtScreen
             activity.onRecordSaved(entry)
@@ -75,7 +73,7 @@ internal fun NavGraphBuilder.debtDestinations(
         }
     }
 
-    destination<DebtPerson>(nav, waitForContent = true) { DebtPersonRoute(insets(), activity, main) }
+    destination<DebtPerson>(nav, waitForContent = true) { DebtPersonRoute(insets(), activity) }
 
     destination<EditDebtPerson>(nav) {
         EditDebtPersonScreen(hiltViewModel(entry), insets(), ::back) {

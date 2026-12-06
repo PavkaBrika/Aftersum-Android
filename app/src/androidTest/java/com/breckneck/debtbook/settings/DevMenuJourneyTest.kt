@@ -2,18 +2,24 @@ package com.breckneck.debtbook.settings
 
 import android.content.Context
 import androidx.core.content.edit
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,13 +28,19 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
+import entity.FinanceCategoryData
+import entity.FinanceData
 import entity.Human
 import java.math.BigDecimal
+import java.util.Date
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import repository.AppDataRepositoryImpl
+import sharedprefs.SharedPrefsSettingsStorageImpl
+import util.FinanceCategoryStateData
 
 class DevMenuJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -185,6 +197,70 @@ class DevMenuJourneyTest {
                 assertEquals(InterstitialPolicy.ACTIONS_REQUIRED, progress.getInt("action_count", 0))
             }
         } finally {
+            instrumentation.runOnMainSync {
+                app.setDebugInterstitialPaywallEnabled(previousPreview)
+                app.setTestAdsEnabled(previousTestAds)
+                progress.edit {
+                    if (previousCount == null) remove("action_count") else putInt("action_count", previousCount)
+                    if (previousLegacyCount == null) remove("saved_records") else putInt("saved_records", previousLegacyCount)
+                }
+            }
+        }
+    }
+
+    @Test fun interstitialPaywallOpensOnDetailsAndWaitsThroughDebtEntry() {
+        val dao = AppDataBase(app).appDao()
+        val settings = SharedPrefsSettingsStorageImpl(app)
+        val person = "Interstitial debt card"
+        val categoryName = "Interstitial expense category"
+        dao.insertHuman(Human(0, person, BigDecimal.TEN, settings.getDefaultCurrency()))
+        val category = FinanceCategoryData(0, categoryName, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA)
+        val categoryId = dao.insertFinanceCategory(category).toInt()
+        val currency = settings.getFinanceCurrency() ?: settings.getDefaultCurrency()
+        dao.insertFinance(FinanceData(0, BigDecimal.TEN, Date(), null, categoryId, currency, LedgerDate.today()))
+
+        val previousTestAds = app.testAdsEnabled.value
+        val previousPreview = app.debugInterstitialPaywallEnabled.value
+        val progress = app.getSharedPreferences("interstitial_ads", Context.MODE_PRIVATE)
+        val previousCount = progress.all["action_count"] as? Int
+        val previousLegacyCount = progress.all["saved_records"] as? Int
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            app.setTestAdsEnabled(false)
+            app.setDebugInterstitialPaywallEnabled(true)
+            progress.edit { putInt("action_count", 0) }
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                action(R.string.debts).performClick()
+                compose.awaitRoute("Debts")
+                progress.edit { putInt("action_count", InterstitialPolicy.ACTIONS_REQUIRED - 1) }
+                await(hasTestTag("addHumanButton")).performClick()
+                compose.awaitRoute("DebtForm")
+                assertEquals(InterstitialPolicy.ACTIONS_REQUIRED, progress.getInt("action_count", 0))
+                backToDebts()
+
+                await(hasText(person) and hasClickAction()).performClick()
+                compose.awaitRoute("RemoveAdsPaywall")
+                compose.waitUntil(5_000) { progress.getInt("action_count", -1) == 0 }
+                closePaywall("DebtPerson")
+                backToDebts()
+
+                action(R.string.finances).performClick()
+                compose.awaitRoute("Finances")
+                val expense = hasText(categoryName) and hasClickAction()
+                val summary = hasScrollToIndexAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+                await(summary).performScrollToNode(expense)
+                progress.edit { putInt("action_count", InterstitialPolicy.ACTIONS_REQUIRED - 1) }
+                await(expense).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+                compose.awaitRoute("RemoveAdsPaywall")
+                compose.waitUntil(5_000) { progress.getInt("action_count", -1) == 0 }
+                closePaywall("FinanceHistory")
+            }
+        } finally {
+            dao.getAllHuman().filter { it.name == person }.forEach(dao::deleteHuman)
+            dao.deleteFinanceCategory(category.copy(id = categoryId))
             instrumentation.runOnMainSync {
                 app.setDebugInterstitialPaywallEnabled(previousPreview)
                 app.setTestAdsEnabled(previousTestAds)

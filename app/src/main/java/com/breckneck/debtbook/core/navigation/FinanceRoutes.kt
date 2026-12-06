@@ -13,7 +13,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategoryScreen
@@ -30,7 +29,6 @@ internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
-    main: MainViewModel,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
@@ -42,12 +40,12 @@ internal fun NavGraphBuilder.financeDestinations(
         FinanceScreen(
             vm, insets(),
             onAdd = { direction, day, currency ->
-                openFromUser(FinanceForm(direction.name, currency, day), main)
+                openFromUser(FinanceForm(direction.name, currency, day), activity)
             },
             onCategory = { name, id, direction, currency, day ->
-                openFromUser(FinanceHistory(id, name, direction.name, currency, day), main)
+                openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
-            onCurrencyClick = { openFromUser(Currencies(it), main) },
+            onCurrencyClick = { openFromUser(Currencies(it), activity) },
         )
     }
 
@@ -65,10 +63,10 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceForm(
                     vm.direction.name, finance.currency, finance.calendarDay ?: LedgerDate.fromDate(finance.date),
                     finance.financeCategoryId, finance.id,
-                ), main)
+                ), activity)
             },
             {
-                openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), main)
+                openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
             },
         )
     }
@@ -99,7 +97,7 @@ internal fun NavGraphBuilder.financeDestinations(
         when (original) {
             CreateFinanceViewModel.OriginalState.READY ->
                 CreateFinanceScreen(vm, insets(), ::back) { direction ->
-                    openFromUser(FinanceCategoryForm(direction.name), main)
+                    openFromUser(FinanceCategoryForm(direction.name), activity)
                 }
             else -> RouteLoadingScreen(
                 insets(), R.string.finance_edit_entry, ::back,

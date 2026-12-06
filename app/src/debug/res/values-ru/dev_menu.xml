@@ -51,10 +51,10 @@
     <string name="dev_ads_autopaywall_checkout_pending">Ожидаем подтверждения начатой покупки.</string>
     <string name="dev_ads_interstitial_limit">Исчерпан лимит полноэкранных показов в текущем процессе.</string>
     <string name="dev_ads_interstitial_showing">Идёт полноэкранный показ.</string>
-    <string name="dev_ads_interstitial_ready">Готова к показу при следующей подходящей смене вкладки или после сохранения и закрытия формы.</string>
+    <string name="dev_ads_interstitial_ready">Готова к показу при следующем подходящем переходе на экран или после сохранения и закрытия формы.</string>
     <string name="dev_ads_interstitial_paywall_ready">При следующем подходящем показе откроется тестовый пейволл.</string>
     <string name="dev_ads_interstitial_pending">Ожидаем загрузки межстраничной рекламы.</string>
-    <string name="dev_ads_autopaywall_ready">Заменит межстраничную рекламу при следующей подходящей смене вкладки или после сохранения и закрытия формы.</string>
+    <string name="dev_ads_autopaywall_ready">Заменит межстраничную рекламу при следующем подходящем переходе на экран или после сохранения и закрытия формы.</string>
     <string name="dev_ads_autopaywall_interstitial_preview">В тестовом режиме условия обычного автопоказа пропускаются.</string>
     <string name="dev_ads_autopaywall_waiting_for_interstitial">Ожидает возможности межстраничного показа.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">На этот визит выбран баннер отключения рекламы.</string>

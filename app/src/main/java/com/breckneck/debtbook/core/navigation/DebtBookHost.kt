@@ -122,8 +122,7 @@ internal fun DebtBookHost(
                         if (!searching) {
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
                                 if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
-                                    main.recordNavigationAction()
-                                    nav.currentBackStackEntry?.let(activity::onTabChanged)
+                                    nav.currentBackStackEntry?.let(activity::onUserNavigation)
                                 }
                             }
                         }
@@ -163,9 +162,9 @@ internal fun DebtBookHost(
                     },
                 ) {
                     val screenInsets = @Composable { insets }
-                    debtDestinations(nav, screenInsets, activity, main)
-                    financeDestinations(nav, screenInsets, activity, main)
-                    goalDestinations(nav, screenInsets, activity, main)
+                    debtDestinations(nav, screenInsets, activity)
+                    financeDestinations(nav, screenInsets, activity)
+                    goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
                 }
@@ -203,6 +202,9 @@ internal fun DebtBookHost(
         }
     }
 }
+
+internal fun NavDestination?.allowsInterstitial() =
+    isRecordScreen() || mainTab() != null || this?.hasRoute<Appearance>() == true
 
 internal fun NavDestination?.isRecordScreen() = this?.run {
     hasRoute<Debts>() || hasRoute<DebtPerson>() ||

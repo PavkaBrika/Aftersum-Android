@@ -18,7 +18,6 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.rememberSystemPhotoPicker
 import com.breckneck.debtbook.goal.create.CreateGoalsAction
 import com.breckneck.debtbook.goal.create.CreateGoalsSideEffect
@@ -38,7 +37,6 @@ internal fun NavGraphBuilder.goalDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
-    main: MainViewModel,
 ) {
     destination<Goals>(nav) {
         val vm = hiltViewModel<GoalsViewModel>(entry)
@@ -57,8 +55,8 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         GoalsScreen(
             vm, insets(),
-            onAdd = { openFromUser(GoalForm(), main) },
-            onOpen = { openFromUser(GoalDetails(it), main) },
+            onAdd = { openFromUser(GoalForm(), activity) },
+            onOpen = { openFromUser(GoalDetails(it), activity) },
         )
     }
 
@@ -89,7 +87,7 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         val route = entry.toRoute<GoalDetails>()
-        GoalDetailsScreen(vm, insets(), ::back) { openFromUser(GoalForm(route.goalId), main) }
+        GoalDetailsScreen(vm, insets(), ::back) { openFromUser(GoalForm(route.goalId), activity) }
     }
 
     destination<GoalForm>(nav) {
@@ -120,7 +118,7 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         if (state.isInitialized) {
-            CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), main) }
+            CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), activity) }
         } else {
             RouteLoadingScreen(insets(), if (route.goalId > 0) R.string.goal_edit else R.string.goal_new,
                 ::back, state.loadFailed, vm::retry)

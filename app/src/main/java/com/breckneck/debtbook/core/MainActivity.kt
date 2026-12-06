@@ -38,8 +38,8 @@ import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
 import com.breckneck.debtbook.core.navigation.Settings
+import com.breckneck.debtbook.core.navigation.allowsInterstitial
 import com.breckneck.debtbook.core.navigation.isRecordScreen
-import com.breckneck.debtbook.core.navigation.mainTab
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.debt.reminders.DebtReminders
@@ -376,8 +376,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun onTabChanged(entry: NavBackStackEntry) {
-        requestInterstitial { entry }
+    internal fun onUserNavigation(entry: NavBackStackEntry) {
+        interstitialActions.recordAction()
+        if (entry.destination.allowsInterstitial()) requestInterstitial { entry }
     }
 
     private fun requestInterstitial(resolveTarget: suspend (NavHostController) -> NavBackStackEntry) {
@@ -418,7 +419,7 @@ class MainActivity : AppCompatActivity() {
         val recordScreen = target.destination.isRecordScreen()
         val paywallPreview = interstitialPaywallPreviewEnabled()
         if (navController?.currentBackStackEntry != target ||
-            (!recordScreen && target.destination.mainTab() == null) ||
+            !target.destination.allowsInterstitial() ||
             target.lifecycle.currentState != Lifecycle.State.RESUMED ||
             (!paywallPreview && !adsEnabled()) ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
