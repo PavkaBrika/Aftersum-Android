@@ -62,11 +62,11 @@ internal fun NavGraphBuilder.settingsDestinations(
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 vm, insets(), main,
-                onBackup = { open(Backup) },
+                onBackup = { openFromUser(Backup, activity) },
                 onRate = { if (isCurrent) main.showAppRating(fromSettings = true) },
-                onAppSecurity = { open(AppSecurity) },
-                onDefaultCurrency = { open(DefaultCurrency) },
-                onAppearance = { open(Appearance) },
+                onAppSecurity = { openFromUser(AppSecurity, activity) },
+                onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
+                onAppearance = { openFromUser(Appearance, activity) },
                 onRemoveAds = if (activity.removeAdsPurchase.available) ({
                     open(if (activity.canOfferAdRemoval) RemoveAdsPaywall else RemoveAds())
                 }) else null,
@@ -196,7 +196,7 @@ internal fun NavGraphBuilder.settingsDestinations(
             showBiometrics = biometrics == BiometricManager.BIOMETRIC_SUCCESS ||
                 (Build.VERSION.SDK_INT >= 30 && biometrics == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED),
             onBack = ::back,
-            onPin = { open(PinManagement(it.name)) },
+            onPin = { openFromUser(PinManagement(it.name), activity) },
             onBiometrics = {
                 if (isCurrent) when {
                     vm.isFingerprintAuthEnabled.value == true -> vm.setIsFingerprintAuthEnabled(false)

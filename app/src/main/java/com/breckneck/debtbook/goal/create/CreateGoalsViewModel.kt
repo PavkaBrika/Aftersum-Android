@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.debtbook.goal.create.mapper.toCreateGoalUi
@@ -45,6 +46,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private val savedStateHandle: SavedStateHandle,
     private val getGoals: GetAllGoals,
     private val ratingPrompt: AppRatingPrompt,
+    private val interstitialActions: InterstitialActionCounter,
     @Assisted private val route: GoalForm,
 ) : ViewModel(), ContainerHost<CreateGoalsState, CreateGoalsSideEffect> {
     @AssistedFactory
@@ -294,6 +296,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
                         original.sum.compareTo(savingGoal.sum) != 0 || original.currency != savingGoal.currency ||
                         originalDeadline != deadline || original.photoPath != savingGoal.photoPath
                     ) {
+                        interstitialActions.recordAction()
                         ratingPrompt.recordSave()
                     }
                 } catch (failure: Exception) {

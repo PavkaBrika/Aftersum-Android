@@ -26,9 +26,12 @@
     <string name="dev_test_purchase_failed">Could not reset the test purchase. Try again.</string>
     <string name="dev_ads_section">Ads</string>
     <string name="dev_show_paywall">Show paywall</string>
+    <string name="dev_interstitial_paywall">Show paywall instead of interstitial ads</string>
+    <string name="dev_interstitial_paywall_detail">Works with test ads off.</string>
     <string name="dev_ad_removal_banner">Show ad removal banner instead of the ad banner</string>
     <string name="dev_purchases_section">Purchases</string>
     <string name="dev_other_section">Other</string>
+    <string name="dev_ads_interstitial_status">Interstitial ad status</string>
     <string name="dev_ads_banner_status">Ad removal banner status</string>
     <string name="dev_ads_autopaywall_status">Automatic paywall status</string>
     <string name="dev_ads_status_off">Test ads are off.</string>
@@ -46,12 +49,19 @@
     <string name="dev_ads_autopaywall_action">Save a debt, transaction, or goal in this visit.</string>
     <string name="dev_ads_autopaywall_cooldown">On cooldown until %1$s at %2$s after the last automatic display.</string>
     <string name="dev_ads_autopaywall_checkout_pending">Waiting for confirmation of a pending purchase.</string>
-    <string name="dev_ads_autopaywall_ad_limit">Interstitial limit reached for this app process.</string>
-    <string name="dev_ads_autopaywall_ad_showing">An interstitial is currently open.</string>
-    <string name="dev_ads_autopaywall_ad_wait">The interstitial has a %1$d s wait before its next eligible transition.</string>
-    <string name="dev_ads_autopaywall_ready">Will replace the interstitial ad on the next eligible tab switch.</string>
-    <string name="dev_ads_autopaywall_ad_pending">Waiting for an interstitial ad to load.</string>
+    <string name="dev_ads_interstitial_limit">Fullscreen display limit reached for this app process.</string>
+    <string name="dev_ads_interstitial_showing">A fullscreen offer or ad is open.</string>
+    <string name="dev_ads_interstitial_ready">Ready on the next eligible screen opening or after saving and closing a form.</string>
+    <string name="dev_ads_interstitial_paywall_ready">The next eligible show will open the test paywall.</string>
+    <string name="dev_ads_interstitial_pending">Waiting for an interstitial ad to load.</string>
+    <string name="dev_ads_autopaywall_ready">Will replace the interstitial ad on the next eligible screen opening or after saving and closing a form.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Test mode skips the regular paywall schedule.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Waiting for an interstitial to become eligible for display.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">The offer banner is scheduled for this visit.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">%1$d more action before an interstitial can appear.</item>
+        <item quantity="other">%1$d more actions before an interstitial can appear.</item>
+    </plurals>
     <plurals name="dev_ads_banner_visits_left">
         <item quantity="one">In %1$d eligible visit.</item>
         <item quantity="other">In %1$d eligible visits.</item>

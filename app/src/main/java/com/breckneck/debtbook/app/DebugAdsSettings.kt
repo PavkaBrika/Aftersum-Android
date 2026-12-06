@@ -19,6 +19,8 @@ internal class DebugAdsSettings(context: Context) {
     val enabled = _enabled.asStateFlow()
     private val _adRemovalBannerEnabled = MutableStateFlow(preferences.getBoolean(AD_REMOVAL_BANNER, false))
     val adRemovalBannerEnabled = _adRemovalBannerEnabled.asStateFlow()
+    private val _interstitialPaywallEnabled = MutableStateFlow(preferences.getBoolean(INTERSTITIAL_PAYWALL, false))
+    val interstitialPaywallEnabled = _interstitialPaywallEnabled.asStateFlow()
 
     fun setEnabled(enabled: Boolean) {
         preferences.edit { putBoolean(ADS_ENABLED, enabled) }
@@ -30,8 +32,14 @@ internal class DebugAdsSettings(context: Context) {
         _adRemovalBannerEnabled.value = enabled
     }
 
+    fun setInterstitialPaywallEnabled(enabled: Boolean) {
+        preferences.edit { putBoolean(INTERSTITIAL_PAYWALL, enabled) }
+        _interstitialPaywallEnabled.value = enabled
+    }
+
     private companion object {
         const val AD_REMOVAL_BANNER = "ad_removal_banner_enabled"
+        const val INTERSTITIAL_PAYWALL = "interstitial_paywall_enabled"
         const val ADS_ENABLED = "enabled"
     }
 }

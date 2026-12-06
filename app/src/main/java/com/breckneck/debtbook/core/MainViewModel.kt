@@ -9,8 +9,6 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.debtbook.settings.rating.AppRatingState
-import com.breckneck.deptbook.domain.usecase.Ad.SaveClicksUseCase
-import com.breckneck.deptbook.domain.usecase.Ad.GetClicksUseCase
 import com.breckneck.deptbook.domain.usecase.Settings.GetAppTheme
 import com.breckneck.deptbook.domain.usecase.Settings.GetPINCodeEnabled
 import com.breckneck.deptbook.domain.usecase.Settings.GetPinLockDelay
@@ -24,8 +22,6 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val ratingPrompt: AppRatingPrompt,
-    private val getClicksUseCase: GetClicksUseCase,
-    private val saveClicks: SaveClicksUseCase,
     private val getAppTheme: GetAppTheme,
     private val setPINCodeEnabled: SetPINCodeEnabled,
     private val getPINCodeEnabled: GetPINCodeEnabled,
@@ -40,9 +36,7 @@ class MainViewModel @Inject constructor(
     internal var appRating by mutableStateOf<AppRatingState?>(null)
         private set
     internal val automaticRatingDue = ratingPrompt.due
-    private val _adClicksCounter = MutableLiveData<Int>()
-    val adClicksCounter: LiveData<Int>
-        get() = _adClicksCounter
+    internal fun isAutomaticRatingDue() = ratingPrompt.isDue()
     private val _appTheme = MutableLiveData<String>()
     val appTheme: LiveData<String>
         get() = _appTheme
@@ -55,14 +49,12 @@ class MainViewModel @Inject constructor(
 
     init {
         Log.e(TAG, "Main Activity View Model Started")
-        getAdClicksCounter()
         getAppTheme()
         loadAdsDisabled()
     }
 
     override fun onCleared() {
         super.onCleared()
-        saveClicks.execute(adClicksCounter.value!!)
         Log.e(TAG, "Main Activity View Model cleared")
     }
 
@@ -93,18 +85,6 @@ class MainViewModel @Inject constructor(
         val rating = appRating ?: return
         if (!rating.fromSettings) ratingPrompt.dismissAutomaticPrompt()
         appRating = null
-    }
-
-    private fun getAdClicksCounter() {
-        _adClicksCounter.value = getClicksUseCase.execute()
-    }
-
-    fun onActionClick() {
-        _adClicksCounter.value = _adClicksCounter.value!! + 1
-    }
-
-    fun onAdShow() {
-        _adClicksCounter.value = 0
     }
 
     fun getAppTheme() {

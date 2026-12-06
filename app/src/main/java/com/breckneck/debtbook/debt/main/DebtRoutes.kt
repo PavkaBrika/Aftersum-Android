@@ -8,7 +8,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.navigation.CURRENCY_RESULT
 import com.breckneck.debtbook.core.navigation.Currencies
 import com.breckneck.debtbook.core.navigation.DEBT_LIST_CURRENCY
@@ -27,7 +26,6 @@ internal fun NavGraphBuilder.debtDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
-    main: MainViewModel,
 ) {
     destination<Debts>(nav) {
         val vm = hiltViewModel<DebtViewModel>(entry)
@@ -42,15 +40,13 @@ internal fun NavGraphBuilder.debtDestinations(
             visible = isResumed() && activity.canAccessApp(),
             onCurrencyClick = { code ->
                 val available = (vm.overviewCurrencies.value.orEmpty() + code).filter(String::isNotBlank).distinct()
-                open(Currencies(code, available))
+                openFromUser(Currencies(code, available), activity)
             },
             onPerson = { id, currency, name ->
-                if (isCurrent) main.onActionClick()
-                open(DebtPerson(id, currency, name))
+                openFromUser(DebtPerson(id, currency, name), activity)
             },
             onAdd = {
-                if (isCurrent) main.onActionClick()
-                open(DebtForm())
+                openFromUser(DebtForm(), activity)
             },
             onFilterLongClick = activity::onFilterButtonLongClick,
             onTick = activity::startTickVibration,
@@ -63,22 +59,21 @@ internal fun NavGraphBuilder.debtDestinations(
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         CreateDebtScreen(
             vm, insets(), route, ::back, activity::startTickVibration,
-            onCurrencyClick = { open(Currencies(it)) },
+            onCurrencyClick = { openFromUser(Currencies(it), activity) },
         ) { owner, positive ->
             if (!isCurrent) return@CreateDebtScreen
-            activity.recordAdPromotionAction()
+            activity.onRecordSaved(entry)
             nav.getBackStackEntry<Debts>().savedStateHandle[DEBT_LIST_CURRENCY] = owner.currency
             if (nav.previousBackStackEntry?.destination?.hasRoute<DebtPerson>() == true) {
                 val direction = if (route.idDebt <= 0 && !owner.journalEntry) if (positive) 1 else -1 else 0
                 returnResult(DEBT_PERSON_RESULT, direction)
             } else {
                 open(DebtPerson(owner.id, owner.currency, owner.name)) { popUpTo<Debts>() }
-                main.onActionClick()
             }
         }
     }
 
-    destination<DebtPerson>(nav, waitForContent = true) { DebtPersonRoute(insets(), activity, main) }
+    destination<DebtPerson>(nav, waitForContent = true) { DebtPersonRoute(insets(), activity) }
 
     destination<EditDebtPerson>(nav) {
         EditDebtPersonScreen(hiltViewModel(entry), insets(), ::back) {

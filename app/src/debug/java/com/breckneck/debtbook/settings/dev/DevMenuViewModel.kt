@@ -39,6 +39,7 @@ internal class DevMenuViewModel @Inject constructor(
     private val app = application as App
     val testAdsEnabled = app.testAdsEnabled
     val adRemovalBannerEnabled = app.debugAdRemovalBannerEnabled
+    val interstitialPaywallEnabled = app.debugInterstitialPaywallEnabled
     private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
     val demoDataStatus = _demoDataStatus.asStateFlow()
     val canResetTestPurchase = purchase.available
@@ -48,6 +49,8 @@ internal class DevMenuViewModel @Inject constructor(
     fun setTestAdsEnabled(enabled: Boolean) = app.setTestAdsEnabled(enabled)
 
     fun setAdRemovalBannerEnabled(enabled: Boolean) = app.setDebugAdRemovalBannerEnabled(enabled)
+
+    fun setInterstitialPaywallEnabled(enabled: Boolean) = app.setDebugInterstitialPaywallEnabled(enabled)
 
     fun resetTestPurchase() {
         if (!canResetTestPurchase || _resetStatus.value == TestPurchaseResetStatus.RESETTING) return

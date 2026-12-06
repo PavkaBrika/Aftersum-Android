@@ -7,7 +7,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -24,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
@@ -38,6 +38,8 @@ import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
 import com.breckneck.debtbook.core.navigation.Settings
+import com.breckneck.debtbook.core.navigation.allowsInterstitial
+import com.breckneck.debtbook.core.navigation.isRecordScreen
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.debt.reminders.DebtReminders
@@ -62,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -71,6 +74,7 @@ class MainActivity : AppCompatActivity() {
     @Inject internal lateinit var removeAdsPurchase: RemoveAdsPurchase
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
+    @Inject internal lateinit var interstitialActions: InterstitialActionCounter
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
@@ -83,6 +87,10 @@ class MainActivity : AppCompatActivity() {
     private var adInitializationJob: Job? = null
     private var interstitialAd: InterstitialAd? = null
     private var interstitialAdLoader: InterstitialAdLoader? = null
+    private var interstitialLoading = false
+    private var interstitialRequestJob: Job? = null
+    private var interstitialTarget: NavBackStackEntry? = null
+    private var interstitialAttempt: InterstitialPolicy.Attempt? = null
     private var vib: Vibrator? = null
     private val interstitialTAG = "INTERSTITIAL AD"
 
@@ -136,7 +144,13 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (BuildConfig.DEBUG) {
-                    launch { (application as App).testAdsEnabled.collect { updateAds() } }
+                    val app = application as App
+                    launch { app.testAdsEnabled.collect { updateAds() } }
+                    launch {
+                        app.debugInterstitialPaywallEnabled.collect { preview ->
+                            if (!preview && interstitialAd == null) loadInterstitialAd()
+                        }
+                    }
                 }
                 removeAdsPurchase.owned.collect { updateAds() }
             }
@@ -211,8 +225,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        cancelInterstitialRequest()
         resumeChecksCompleted = CompletableDeferred()
         super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) showInterstitialIfReady()
     }
 
     internal fun canAccessApp() = authGate.canAccess()
@@ -304,6 +324,9 @@ class MainActivity : AppCompatActivity() {
         return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true
     }
 
+    private fun interstitialPaywallPreviewEnabled(): Boolean =
+        BuildConfig.DEBUG && (application as App).debugInterstitialPaywallEnabled.value
+
     private fun updateAds() {
         if (!adsEnabled()) {
             stopAds()
@@ -341,8 +364,45 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun recordAdPromotionAction() {
+    internal fun onRecordSaved(entry: NavBackStackEntry, awaitSheetDismissal: (suspend () -> Unit)? = null) {
         promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
+        requestInterstitial { nav ->
+            if (awaitSheetDismissal == null) {
+                nav.currentBackStackEntryFlow.first { it != entry }
+            } else {
+                awaitSheetDismissal()
+                entry
+            }
+        }
+    }
+
+    internal fun onUserNavigation(entry: NavBackStackEntry) {
+        interstitialActions.recordAction()
+        if (entry.destination.allowsInterstitial()) requestInterstitial { entry }
+    }
+
+    private fun requestInterstitial(resolveTarget: suspend (NavHostController) -> NavBackStackEntry) {
+        if ((!interstitialPaywallPreviewEnabled() && !adsEnabled()) ||
+            adPolicy.gate(interstitialActions.actionCount) != InterstitialGate.Ready ||
+            lifecycle.currentState != Lifecycle.State.RESUMED
+        ) return
+
+        val nav = navController ?: return
+        cancelInterstitialRequest()
+        interstitialRequestJob = lifecycleScope.launch {
+            val target = resolveTarget(nav)
+            if (nav.currentBackStackEntry != target) return@launch
+            if (target.awaitVisible() && nav.currentBackStackEntry == target) {
+                interstitialTarget = target
+                if (hasWindowFocus()) showInterstitialIfReady()
+            }
+        }
+    }
+
+    private fun cancelInterstitialRequest() {
+        interstitialRequestJob?.cancel()
+        interstitialRequestJob = null
+        interstitialTarget = null
     }
 
     internal fun recordPromoBannerShown() {
@@ -353,24 +413,57 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun maybeShowInterstitial() {
-        if (!adsEnabled() || interstitialAd == null ||
+    private fun showInterstitialIfReady() {
+        val target = interstitialTarget ?: return
+        interstitialTarget = null
+        val recordScreen = target.destination.isRecordScreen()
+        val paywallPreview = interstitialPaywallPreviewEnabled()
+        if (navController?.currentBackStackEntry != target ||
+            !target.destination.allowsInterstitial() ||
+            target.lifecycle.currentState != Lifecycle.State.RESUMED ||
+            (!paywallPreview && !adsEnabled()) ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
-            !canAccessApp() || vm.appRating != null || emergencyNotice.current?.isCurrent() == true ||
-            !adPolicy.tryStart(SystemClock.elapsedRealtime())
+            !canAccessApp() || vm.appRating != null || (recordScreen && vm.isAutomaticRatingDue()) ||
+            emergencyNotice.current?.isCurrent() == true
         ) return
+        val ad = interstitialAd
+        if (ad == null && !paywallPreview) {
+            loadInterstitialAd()
+            return
+        }
+        val attempt = adPolicy.tryStart(interstitialActions.actionCount) ?: return
+        interstitialAttempt = attempt
 
         val now = System.currentTimeMillis()
         val previewBanner = BuildConfig.DEBUG && (application as App).debugAdRemovalBannerEnabled.value
-        val canShowPromotion = canOfferAdRemoval && !previewBanner && bannerPlacement.value != BannerPlacement.Promotion &&
-            promotions.schedule.automaticPaywall(now) == AutomaticPaywallGate.Ready
-        if (canShowPromotion && openAdRemovalPaywall()) {
-            promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = now))
-            adPolicy.finish()
+        val showPaywall = paywallPreview ||
+            (canOfferAdRemoval && !previewBanner && bannerPlacement.value != BannerPlacement.Promotion &&
+                promotions.schedule.automaticPaywall(now) == AutomaticPaywallGate.Ready)
+        if (showPaywall && openAdRemovalPaywall(preview = paywallPreview)) {
+            val paywall = navController?.currentBackStackEntry
+            lifecycleScope.launch {
+                try {
+                    if (paywall?.awaitVisible() == true && adPolicy.recordShow(attempt)) {
+                        interstitialActions.recordShow()
+                        if (!paywallPreview) {
+                            promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = System.currentTimeMillis()))
+                        }
+                    }
+                } finally {
+                    finishInterstitial(attempt)
+                }
+            }
+        } else if (!paywallPreview && ad != null) {
+            showInterstitialAd(ad, attempt)
         } else {
-            showInterstitialAd()
+            finishInterstitial(attempt)
         }
     }
+
+    private suspend fun NavBackStackEntry.awaitVisible(): Boolean =
+        lifecycle.currentStateFlow.first {
+            it == Lifecycle.State.RESUMED || it == Lifecycle.State.DESTROYED
+        } == Lifecycle.State.RESUMED
 
     internal fun adPromotionStatus(): AdPromotionStatus = AdPromotionStatus(
         schedule = promotions.schedule,
@@ -383,7 +476,7 @@ class MainActivity : AppCompatActivity() {
         },
         checkoutPending = removeAdsPurchase.hasPendingOrder,
         interstitialLoaded = interstitialAd != null,
-        interstitialGate = adPolicy.gate(SystemClock.elapsedRealtime()),
+        interstitialGate = adPolicy.gate(interstitialActions.actionCount),
         now = System.currentTimeMillis(),
     )
 
@@ -401,62 +494,81 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadInterstitialAd() {
-        if (!adsEnabled()) return
+        if (!adsEnabled() || interstitialLoading || interstitialPaywallPreviewEnabled()) return
         val loader = interstitialAdLoader ?: return
         val request = AdRequest.Builder(if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2").build()
+        interstitialLoading = true
         loader.loadAd(request, object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
-                if (!adsEnabled() || loader !== interstitialAdLoader) return
+                if (loader !== interstitialAdLoader) return
+                interstitialLoading = false
+                if (!adsEnabled()) return
                 Log.i(interstitialTAG, "Interstitial ad load success")
                 this@MainActivity.interstitialAd = interstitialAd
             }
 
             override fun onAdFailedToLoad(error: AdRequestError) {
+                if (loader !== interstitialAdLoader) return
+                interstitialLoading = false
                 Log.e(interstitialTAG, "Interstitial ad load failed: ${error.description}")
             }
         })
     }
 
-    private fun showInterstitialAd() {
-        interstitialAd?.apply {
-            setAdEventListener(object : InterstitialAdEventListener {
-                override fun onAdShown() {
-                    Log.e(interstitialTAG, "Interstitial ad shown")
-                    vm.onAdShow()
+    private fun showInterstitialAd(ad: InterstitialAd, attempt: InterstitialPolicy.Attempt) {
+        ad.setAdEventListener(object : InterstitialAdEventListener {
+            override fun onAdShown() {
+                Log.i(interstitialTAG, "Interstitial ad shown")
+                if (adPolicy.recordShow(attempt)) {
+                    interstitialActions.recordShow()
                 }
+            }
 
-                override fun onAdFailedToShow(adError: AdError) {
-                    Log.e(interstitialTAG, "Interstitial ad failed to show: ${adError.description}")
-                    adPolicy.finish()
-                    destroyInterstitialAd()
-                    loadInterstitialAd()
-                }
+            override fun onAdFailedToShow(adError: AdError) {
+                Log.e(interstitialTAG, "Interstitial ad failed to show: ${adError.description}")
+                finishInterstitialAd(attempt)
+            }
 
-                override fun onAdDismissed() {
-                    Log.e(interstitialTAG, "Interstitial ad dismissed")
-                    adPolicy.finish()
-                    destroyInterstitialAd()
-                    loadInterstitialAd()
-                }
+            override fun onAdDismissed() {
+                Log.i(interstitialTAG, "Interstitial ad dismissed")
+                finishInterstitialAd(attempt)
+            }
 
-                override fun onAdClicked() {
-                    Log.e(interstitialTAG, "Interstitial ad clicked")
-                }
+            override fun onAdClicked() {
+                Log.i(interstitialTAG, "Interstitial ad clicked")
+            }
 
-                override fun onAdImpression(impressionData: ImpressionData?) {
-                    Log.e(interstitialTAG, "Interstitial ad impression")
-                }
-            })
-            show(this@MainActivity)
+            override fun onAdImpression(impressionData: ImpressionData?) {
+                Log.i(interstitialTAG, "Interstitial ad impression")
+            }
+        })
+        try {
+            ad.show(this)
+        } catch (failure: RuntimeException) {
+            Log.e(interstitialTAG, "Interstitial ad failed to show", failure)
+            finishInterstitialAd(attempt)
         }
     }
 
+    private fun finishInterstitialAd(attempt: InterstitialPolicy.Attempt) {
+        if (!finishInterstitial(attempt)) return
+        destroyInterstitialAd()
+        loadInterstitialAd()
+    }
+
+    private fun finishInterstitial(attempt: InterstitialPolicy.Attempt): Boolean {
+        if (!adPolicy.finish(attempt)) return false
+        interstitialAttempt = null
+        return true
+    }
+
     private fun stopAds() {
+        cancelInterstitialRequest()
         _bannerPlacement.value = BannerPlacement.Hidden
         adInitializationJob?.cancel()
         adInitializationJob = null
         stopLoadingInterstitials()
-        adPolicy.finish()
+        interstitialAttempt?.let(::finishInterstitial)
     }
 
     override fun onDestroy() {
@@ -493,6 +605,7 @@ class MainActivity : AppCompatActivity() {
     private fun stopLoadingInterstitials() {
         val loader = interstitialAdLoader
         interstitialAdLoader = null
+        interstitialLoading = false
         loader?.cancelLoading()
         destroyInterstitialAd()
     }
@@ -547,7 +660,7 @@ class MainActivity : AppCompatActivity() {
         internal const val REMINDER_REQUEST = "reminderRequest"
         private const val HANDLED_REMINDER = "handledReminder"
         private const val TAB_ROOT_STATE = "tabRootState"
-        private val adPolicy = InterstitialPolicy(SystemClock.elapsedRealtime())
+        private val adPolicy = InterstitialPolicy()
     }
 }
 

@@ -69,7 +69,7 @@ class CreateDebtViewModelTest {
         savedState: SavedStateHandle = SavedStateHandle(),
     ) =
         CreateDebtViewModel(defaults, date, setHuman, latest, setDebt, editDebt, getDebts, addSum,
-            saveTransaction, savedState, people, analytics, ratingPrompt, route).also { models += it }
+            saveTransaction, savedState, people, analytics, ratingPrompt, mock(), route).also { models += it }
 
     @Test fun `duplicate save is ignored and navigation waits for persistence`() {
         val started = CountDownLatch(1)

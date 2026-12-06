@@ -1,35 +1,48 @@
 package com.breckneck.debtbook.core
 
-/** Process-session limits. Only an explicit move between top-level tabs may call tryStart. */
-class InterstitialPolicy(private val sessionStartedAt: Long) {
-    private var attempts = 0
-    private var lastAttemptAt = sessionStartedAt
-    private var showing = false
+/** Allows one fullscreen presentation at a time and limits successful shows per process. */
+internal class InterstitialPolicy {
+    private var shows = 0
+    private var activeAttempt: Attempt? = null
 
-    fun tryStart(now: Long): Boolean {
-        if (gate(now) != InterstitialGate.Ready) return false
-        showing = true
-        attempts++
-        lastAttemptAt = now
+    class Attempt {
+        internal var counted = false
+    }
+
+    fun tryStart(actionCount: Int): Attempt? {
+        if (gate(actionCount) != InterstitialGate.Ready) return null
+        return Attempt().also { activeAttempt = it }
+    }
+
+    fun recordShow(attempt: Attempt): Boolean {
+        if (activeAttempt !== attempt || attempt.counted) return false
+        attempt.counted = true
+        shows++
         return true
     }
 
-    internal fun gate(now: Long): InterstitialGate = when {
-        showing -> InterstitialGate.Showing
-        attempts >= 2 -> InterstitialGate.SessionLimit
-        now - lastAttemptAt < MIN_INTERVAL_MS ->
-            InterstitialGate.Wait(MIN_INTERVAL_MS - (now - lastAttemptAt))
+    fun gate(actionCount: Int): InterstitialGate = when {
+        activeAttempt != null -> InterstitialGate.Showing
+        shows >= MAX_SHOWS -> InterstitialGate.SessionLimit
+        actionCount < ACTIONS_REQUIRED -> InterstitialGate.ActionsRemaining(ACTIONS_REQUIRED - actionCount)
         else -> InterstitialGate.Ready
     }
 
-    fun finish() { showing = false }
+    fun finish(attempt: Attempt): Boolean {
+        if (activeAttempt !== attempt) return false
+        activeAttempt = null
+        return true
+    }
 
-    companion object { const val MIN_INTERVAL_MS = 60_000L }
+    companion object {
+        const val ACTIONS_REQUIRED = 20
+        private const val MAX_SHOWS = 4
+    }
 }
 
 internal sealed interface InterstitialGate {
     data object Ready : InterstitialGate
     data object Showing : InterstitialGate
     data object SessionLimit : InterstitialGate
-    data class Wait(val millis: Long) : InterstitialGate
+    data class ActionsRemaining(val count: Int) : InterstitialGate
 }

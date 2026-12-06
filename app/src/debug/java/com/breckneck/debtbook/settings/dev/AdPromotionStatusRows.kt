@@ -17,19 +17,22 @@ import com.breckneck.debtbook.settings.SettingsRow
 import java.util.Date
 
 @Composable
-internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boolean) {
+internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boolean, paywallPreview: Boolean) {
     val border = bubbleColors().border
     val schedule = status.schedule
-    val availability = when (status.availability) {
-        AdPromotionAvailability.Ready -> null
+    val adsUnavailable = when (status.availability) {
         AdPromotionAvailability.AdsOff -> stringResource(R.string.dev_ads_status_off)
         AdPromotionAvailability.Purchased -> stringResource(R.string.dev_ads_status_purchased)
+        else -> null
+    }
+    val offerUnavailable = adsUnavailable ?: when (status.availability) {
         AdPromotionAvailability.CheckoutUnavailable -> stringResource(R.string.dev_purchase_unavailable)
         AdPromotionAvailability.CheckingCheckout -> stringResource(R.string.dev_ads_checking_checkout)
+        else -> null
     }
     val bannerStatus = when {
         bannerPreview -> stringResource(R.string.dev_ads_banner_preview_status)
-        availability != null -> availability
+        offerUnavailable != null -> offerUnavailable
         !schedule.returningAfterUsefulVisit -> firstUsefulVisitStatus(schedule)
         schedule.sawPromoBannerInVisit -> stringResource(R.string.dev_ads_banner_shown)
         schedule.promoteBannerInVisit == true -> stringResource(R.string.dev_ads_banner_this_visit)
@@ -37,11 +40,18 @@ internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boo
         else -> pluralStringResource(R.plurals.dev_ads_banner_visits_left, schedule.bannerVisitsLeft, schedule.bannerVisitsLeft)
     }
     HorizontalDivider(color = border)
+    SettingsRow(
+        stringResource(R.string.dev_ads_interstitial_status),
+        detail = if (adsUnavailable != null && !paywallPreview) adsUnavailable
+            else interstitialStatus(status, paywallPreview),
+    )
+    HorizontalDivider(color = border)
     SettingsRow(stringResource(R.string.dev_ads_banner_status), detail = bannerStatus)
     HorizontalDivider(color = border)
     SettingsRow(
         stringResource(R.string.dev_ads_autopaywall_status),
-        detail = availability ?: automaticPaywallStatus(status, bannerPreview),
+        detail = if (paywallPreview) stringResource(R.string.dev_ads_autopaywall_interstitial_preview)
+            else offerUnavailable ?: automaticPaywallStatus(status, bannerPreview),
     )
 }
 
@@ -75,14 +85,26 @@ private fun automaticPaywallStatus(status: AdPromotionStatus, bannerPreview: Boo
                 DateFormat.getTimeFormat(context).format(availableAt),
             )
         }
-        AutomaticPaywallGate.Ready -> when (val gate = status.interstitialGate) {
-            InterstitialGate.SessionLimit -> stringResource(R.string.dev_ads_autopaywall_ad_limit)
-            InterstitialGate.Showing -> stringResource(R.string.dev_ads_autopaywall_ad_showing)
-            is InterstitialGate.Wait -> stringResource(R.string.dev_ads_autopaywall_ad_wait, (gate.millis + 999L) / 1_000L)
-            InterstitialGate.Ready -> stringResource(
-                if (status.interstitialLoaded) R.string.dev_ads_autopaywall_ready
-                else R.string.dev_ads_autopaywall_ad_pending,
-            )
-        }
+        AutomaticPaywallGate.Ready -> stringResource(
+            if (status.interstitialGate == InterstitialGate.Ready && status.interstitialLoaded) {
+                R.string.dev_ads_autopaywall_ready
+            } else R.string.dev_ads_autopaywall_waiting_for_interstitial,
+        )
     }
+}
+
+@Composable
+private fun interstitialStatus(status: AdPromotionStatus, paywallPreview: Boolean): String = when (val gate = status.interstitialGate) {
+    InterstitialGate.SessionLimit -> stringResource(R.string.dev_ads_interstitial_limit)
+    InterstitialGate.Showing -> stringResource(R.string.dev_ads_interstitial_showing)
+    is InterstitialGate.ActionsRemaining -> pluralStringResource(
+        R.plurals.dev_ads_interstitial_actions_remaining, gate.count, gate.count,
+    )
+    InterstitialGate.Ready -> stringResource(
+        when {
+            paywallPreview -> R.string.dev_ads_interstitial_paywall_ready
+            status.interstitialLoaded -> R.string.dev_ads_interstitial_ready
+            else -> R.string.dev_ads_interstitial_pending
+        },
+    )
 }

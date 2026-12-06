@@ -4,6 +4,7 @@ import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.math.BigDecimal
+import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import androidx.lifecycle.LiveData
@@ -89,6 +90,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     private val upgradeGuidance: DebtUpgradeGuidance,
     private val debtUsageAnalytics: DebtUsageAnalytics,
     private val ratingPrompt: AppRatingPrompt,
+    private val interstitialActions: InterstitialActionCounter,
     @Assisted private val route: DebtPerson,
 ) : ViewModel() {
     @AssistedFactory
@@ -245,7 +247,10 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     } else {
                         people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
                     }
-                    if (changed) ratingPrompt.recordSave()
+                    if (changed) {
+                        interstitialActions.recordAction()
+                        ratingPrompt.recordSave()
+                    }
                 }
                 _journalDraft.value = null
                 usefulAction.tryEmit(Unit)
@@ -375,6 +380,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 val repayment = withContext(Dispatchers.IO) {
                     val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
                     if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) {
+                        interstitialActions.recordAction()
                         ratingPrompt.recordSave()
                         debtUsageAnalytics.existingDebtActionSaved()
                     }

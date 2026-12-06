@@ -78,9 +78,28 @@ class AdPromotionStatusRowsTest {
         assertStatus(R.string.dev_ads_autopaywall_ready)
     }
 
+    @Test fun interstitialProgressUpdatesEvenWhenCheckoutIsUnavailable() {
+        status.value = status.value.copy(
+            availability = AdPromotionAvailability.CheckoutUnavailable,
+            interstitialLoaded = false,
+            interstitialGate = InterstitialGate.ActionsRemaining(1),
+        )
+        showRows()
+        assertStatus(R.string.dev_ads_interstitial_status)
+        val remaining = context.resources.getQuantityString(R.plurals.dev_ads_interstitial_actions_remaining, 1, 1)
+        compose.onNodeWithText(remaining).assertExists()
+
+        compose.runOnIdle { status.value = status.value.copy(interstitialGate = InterstitialGate.Ready) }
+        compose.onNodeWithText(remaining).assertDoesNotExist()
+        assertStatus(R.string.dev_ads_interstitial_pending)
+
+        compose.runOnIdle { status.value = status.value.copy(interstitialLoaded = true) }
+        assertStatus(R.string.dev_ads_interstitial_ready)
+    }
+
     private fun showRows() = compose.setContent {
         DebtBookTheme {
-            Column { AdPromotionStatusRows(status.value, bannerPreview = false) }
+            Column { AdPromotionStatusRows(status.value, bannerPreview = false, paywallPreview = false) }
         }
     }
 

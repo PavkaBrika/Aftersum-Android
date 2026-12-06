@@ -122,7 +122,7 @@ internal fun DebtBookHost(
                         if (!searching) {
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
                                 if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
-                                    activity.maybeShowInterstitial()
+                                    nav.currentBackStackEntry?.let(activity::onUserNavigation)
                                 }
                             }
                         }
@@ -162,9 +162,9 @@ internal fun DebtBookHost(
                     },
                 ) {
                     val screenInsets = @Composable { insets }
-                    debtDestinations(nav, screenInsets, activity, main)
-                    financeDestinations(nav, screenInsets, activity, main)
-                    goalDestinations(nav, screenInsets, activity, main)
+                    debtDestinations(nav, screenInsets, activity)
+                    financeDestinations(nav, screenInsets, activity)
+                    goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
                 }
@@ -178,7 +178,7 @@ internal fun DebtBookHost(
         val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
         val entry by nav.currentBackStackEntryAsState()
         val entryState = entry?.lifecycle?.currentStateAsState()?.value
-        val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRatingPromptDestination()
+        val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRecordScreen()
         val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
             if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {
@@ -203,7 +203,10 @@ internal fun DebtBookHost(
     }
 }
 
-private fun NavDestination?.isRatingPromptDestination() = this?.run {
+internal fun NavDestination?.allowsInterstitial() =
+    isRecordScreen() || mainTab() != null || this?.hasRoute<Appearance>() == true
+
+internal fun NavDestination?.isRecordScreen() = this?.run {
     hasRoute<Debts>() || hasRoute<DebtPerson>() ||
         hasRoute<Finances>() || hasRoute<FinanceHistory>() ||
         hasRoute<Goals>() || hasRoute<GoalDetails>()
