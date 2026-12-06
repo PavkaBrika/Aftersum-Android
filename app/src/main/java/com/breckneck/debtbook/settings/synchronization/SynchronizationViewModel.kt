@@ -231,7 +231,9 @@ class SynchronizationViewModel @Inject constructor(
 
     private suspend fun preview(content: String, source: RestoreSource, fileName: String? = null): RestorePreview {
         val document = backupTransfer.preview(content)
-        return RestorePreview(document.createdAt, document.recordCount, document.photos.size,
+        // The file count includes category definitions for validation.
+        val records = document.recordCount - document.data.financeCategoryList.size
+        return RestorePreview(document.createdAt, records, document.photos.size,
             document.legacy, getFinanceCurrency.execute(), source, fileName)
     }
 

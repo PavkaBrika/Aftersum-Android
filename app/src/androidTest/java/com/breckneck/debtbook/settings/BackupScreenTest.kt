@@ -25,6 +25,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.settings.synchronization.SynchronizationViewModel
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.model.*
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import org.junit.Assert.*
@@ -35,6 +36,7 @@ import org.junit.Test
 import repository.AppDataRepositoryImpl
 import java.io.File
 import java.math.BigDecimal
+import java.util.Date
 
 class BackupScreenTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -183,6 +185,42 @@ class BackupScreenTest {
                 }
                 else action(R.string.pin_code_lock).assertExists()
             }
+        }
+    }
+
+    @Test fun filePreviewCountsExpensesWithoutCountingCategories() {
+        prefs.edit().putBoolean("is_authorized", false).commit()
+        val empty = AppDataLists(
+            emptyList(), emptyList(), emptyList(),
+            listOf(FinanceCategory(1, "Food", FinanceCategoryState.EXPENSE, "#123456", 123)),
+            emptyList(), emptyList(),
+        )
+        val withExpense = empty.copy(financeList = listOf(
+            Finance(1, BigDecimal("12"), Date(1794700800000L), null, 1),
+        ))
+        val codec = BackupCodec()
+        val file = File(context.cacheDir, "preview-count.json")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                action(R.string.settings).performClick()
+                action(R.string.synchronization).performScrollTo().performClick()
+                action(R.string.backup_import_file).assertIsEnabled()
+                lateinit var vm: SynchronizationViewModel
+                scenario.onActivity { vm = it.backupFixtureModel() }
+                for ((data, count) in listOf(empty to 0, withExpense to 1)) {
+                    file.writeText(codec.encode(data))
+                    action(R.string.backup_import_file).assertIsEnabled()
+                    scenario.onActivity { vm.restoreFile(Uri.fromFile(file)) }
+                    compose.waitUntil(5_000) { vm.restorePreview.value != null }
+                    val details = context.getString(R.string.backup_preview, "", count, 0)
+                        .substringAfter('\n')
+                    compose.onNodeWithText(details, substring = true).performScrollTo().assertIsDisplayed()
+                    closeSheet()
+                    compose.waitUntil(5_000) { vm.restorePreview.value == null }
+                }
+            }
+        } finally {
+            file.delete()
         }
     }
 
