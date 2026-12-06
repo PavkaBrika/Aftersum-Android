@@ -20,6 +20,7 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.reminders.enterDebtDate
@@ -340,7 +341,9 @@ class CardJournalJourneyTest {
                 compose.openDebts()
                 fun field(tag: String) = compose.revealDebtFormAction(tag)
                 fun enterName() {
-                    compose.awaitTag("addHumanButton").assertTextContains(scenario.screenString(R.string.newdebt)).performClick()
+                    compose.awaitTag("addHumanButton")
+                        .assertContentDescriptionEquals(scenario.screenString(R.string.newdebt))
+                        .performClick()
                     field("humanNameEditText").performTextReplacement(name)
                     closeSoftKeyboard()
                 }
@@ -413,11 +416,18 @@ class CardJournalJourneyTest {
                 field("debtInfoEditText").performTextReplacement("Loan comment")
                 closeSoftKeyboard()
                 val entryDay = testDay(-1)
+                var displayedEntryDay = ""
+                scenario.onActivity { displayedEntryDay = LedgerDate.display(entryDay, it.regionalDateLocale()) }
                 field("createDebtDate").performClick()
                 compose.enterDebtDate(scenario, entryDay)
-                compose.awaitTag("dueSaveButton").performClick()
+                compose.awaitTag("dueSaveButton").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+                compose.waitUntil(8_000) {
+                    compose.onAllNodesWithTag("debtDueSheet").fetchSemanticsNodes().isEmpty()
+                }
+                field("createDebtDate").assertTextContains(displayedEntryDay)
                 field("journalOperationDebt").performClick().assertIsSelected()
                 debtTitle.assertIsDisplayed()
+                field("createDebtDate").assertTextContains(displayedEntryDay)
                 field("createDebtDue").assertIsDisplayed()
                 field("debtSumEditText").assertTextContains("200")
                 field("debtInfoEditText").assertTextContains("Loan comment")

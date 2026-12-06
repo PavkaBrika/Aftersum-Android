@@ -18,7 +18,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
@@ -31,6 +35,9 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
+import com.breckneck.debtbook.settings.ads.RemoveAdsScreen
+import com.breckneck.debtbook.settings.ads.RemoveAdsViewModel
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.main.AppearanceScreen
 import com.breckneck.debtbook.settings.main.SettingsScreen
@@ -55,15 +62,86 @@ internal fun NavGraphBuilder.settingsDestinations(
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 vm, insets(), main,
-                onBackup = { open(Backup) },
+                onBackup = { openFromUser(Backup, activity) },
                 onRate = { if (isCurrent) main.showAppRating(fromSettings = true) },
-                onAppSecurity = { open(AppSecurity) },
-                onDefaultCurrency = { open(DefaultCurrency) },
-                onAppearance = { open(Appearance) },
+                onAppSecurity = { openFromUser(AppSecurity, activity) },
+                onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
+                onAppearance = { openFromUser(Appearance, activity) },
+                onRemoveAds = if (activity.removeAdsPurchase.available) ({
+                    open(if (activity.canOfferAdRemoval) RemoveAdsPaywall else RemoveAds())
+                }) else null,
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
         }
+    }
+
+    destination<RemoveAdsPaywall>(nav) {
+        val vm = hiltViewModel<RemoveAdsViewModel>(entry)
+        val replacePaywall: (RemoveAds) -> Unit = { route ->
+            open(route) { popUpTo<RemoveAdsPaywall> { inclusive = true } }
+        }
+        val openingBrowser by entry.savedStateHandle.getStateFlow(RETURN_FROM_CHECKOUT, false)
+            .collectAsStateWithLifecycle()
+        val finishCheckoutHandoff = {
+            if (isCurrent && entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) == true) {
+                replacePaywall(RemoveAds())
+                true
+            } else {
+                false
+            }
+        }
+        DisposableEffect(activity, entry) {
+            val observer = LifecycleEventObserver { _, event ->
+                // Leave the paywall visible until the browser covers the app.
+                if (event == Lifecycle.Event.ON_STOP) finishCheckoutHandoff()
+            }
+            activity.lifecycle.addObserver(observer)
+            onDispose { activity.lifecycle.removeObserver(observer) }
+        }
+        WhileResumed {
+            // A browser window may only pause the app. The flag also survives process recreation.
+            if (finishCheckoutHandoff()) return@WhileResumed
+            vm.checkout.collect { url ->
+                if (isCurrent && activity.canAccessApp() && entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) != true) {
+                    entry.savedStateHandle[RETURN_FROM_CHECKOUT] = true
+                    if (!activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))) {
+                        finishCheckoutHandoff()
+                    }
+                }
+            }
+        }
+        if (isResumed() && LocalRouteActive.current) {
+            DisposableEffect(activity) {
+                val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                val lightStatusBars = insetsController.isAppearanceLightStatusBars
+                insetsController.isAppearanceLightStatusBars = false
+                onDispose { insetsController.isAppearanceLightStatusBars = lightStatusBars }
+            }
+        }
+        AdRemovalPaywall(
+            vm,
+            openingBrowser = openingBrowser,
+            close = ::back,
+            restore = {
+                if (isCurrent) {
+                    replacePaywall(RemoveAds(openRestore = true))
+                }
+            },
+        )
+    }
+
+    destination<RemoveAds>(nav) {
+        val vm = hiltViewModel<RemoveAdsViewModel>(entry)
+        WhileResumed {
+            vm.refresh()
+            vm.checkout.collect { url ->
+                if (isCurrent) activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))
+            }
+        }
+        RemoveAdsScreen(
+            vm, insets(), openRestore = entry.toRoute<RemoveAds>().openRestore, onBack = ::back,
+        )
     }
 
     destination<DefaultCurrency>(nav) {
@@ -118,7 +196,7 @@ internal fun NavGraphBuilder.settingsDestinations(
             showBiometrics = biometrics == BiometricManager.BIOMETRIC_SUCCESS ||
                 (Build.VERSION.SDK_INT >= 30 && biometrics == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED),
             onBack = ::back,
-            onPin = { open(PinManagement(it.name)) },
+            onPin = { openFromUser(PinManagement(it.name), activity) },
             onBiometrics = {
                 if (isCurrent) when {
                     vm.isFingerprintAuthEnabled.value == true -> vm.setIsFingerprintAuthEnabled(false)
@@ -169,8 +247,10 @@ internal fun NavGraphBuilder.settingsDestinations(
         BackupRoute(hiltViewModel(entry), insets(), activity, ::back)
     }
 
-    devMenuDestination(nav, insets)
+    devMenuDestination(nav, insets, activity)
 }
+
+private const val RETURN_FROM_CHECKOUT = "remove_ads_return_from_checkout"
 
 private fun MainActivity.openSettingsLink(action: Int) {
     val intent = when (action) {

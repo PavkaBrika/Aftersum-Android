@@ -25,6 +25,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.settings.synchronization.SynchronizationViewModel
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.model.*
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import org.junit.Assert.*
@@ -35,6 +36,7 @@ import org.junit.Test
 import repository.AppDataRepositoryImpl
 import java.io.File
 import java.math.BigDecimal
+import java.util.Date
 
 class BackupScreenTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -183,6 +185,50 @@ class BackupScreenTest {
                 }
                 else action(R.string.pin_code_lock).assertExists()
             }
+        }
+    }
+
+    @Test fun filePreviewShowsSeparateTransactionDebtAndGoalCounts() {
+        prefs.edit().putBoolean("is_authorized", false).commit()
+        val empty = AppDataLists(
+            emptyList(), emptyList(), emptyList(),
+            listOf(FinanceCategory(1, "Food", FinanceCategoryState.EXPENSE, "#123456", 123)),
+            emptyList(), emptyList(),
+        )
+        val date = Date(1794700800000L)
+        val debts = snapshot(1, "24")
+        val debt = debts.debtList.single().copy(sum = BigDecimal("12"))
+        val mixed = empty.copy(
+            humanList = debts.humanList,
+            debtList = listOf(debt, debt.copy(id = 2)),
+            financeList = listOf(Finance(1, BigDecimal("12"), date, null, 1)),
+            goalList = List(3) { index ->
+                Goal(index + 1, "Goal ${index + 1}", BigDecimal("100"), BigDecimal.ZERO, "USD", null, date, null)
+            },
+        )
+        val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0).substringAfter('\n')
+        val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0).substringAfter('\n')
+        val codec = BackupCodec()
+        val file = File(context.cacheDir, "preview-count.json")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                action(R.string.settings).performClick()
+                action(R.string.synchronization).performScrollTo().performClick()
+                action(R.string.backup_import_file).assertIsEnabled()
+                lateinit var vm: SynchronizationViewModel
+                scenario.onActivity { vm = it.backupFixtureModel() }
+                for ((data, details) in listOf(empty to emptyDetails, mixed to mixedDetails)) {
+                    file.writeText(codec.encode(data))
+                    action(R.string.backup_import_file).assertIsEnabled()
+                    scenario.onActivity { vm.restoreFile(Uri.fromFile(file)) }
+                    compose.waitUntil(5_000) { vm.restorePreview.value != null }
+                    compose.onNodeWithText(details, substring = true).performScrollTo().assertIsDisplayed()
+                    closeSheet()
+                    compose.waitUntil(5_000) { vm.restorePreview.value == null }
+                }
+            }
+        } finally {
+            file.delete()
         }
     }
 

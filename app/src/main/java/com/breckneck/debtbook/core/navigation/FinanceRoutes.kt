@@ -12,7 +12,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.MainViewModel
+import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategoryScreen
@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.first
 internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
-    main: MainViewModel,
+    activity: MainActivity,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
@@ -40,14 +40,12 @@ internal fun NavGraphBuilder.financeDestinations(
         FinanceScreen(
             vm, insets(),
             onAdd = { direction, day, currency ->
-                if (isCurrent) main.onActionClick()
-                open(FinanceForm(direction.name, currency, day))
+                openFromUser(FinanceForm(direction.name, currency, day), activity)
             },
             onCategory = { name, id, direction, currency, day ->
-                if (isCurrent) main.onActionClick()
-                open(FinanceHistory(id, name, direction.name, currency, day))
+                openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
-            onCurrencyClick = { open(Currencies(it)) },
+            onCurrencyClick = { openFromUser(Currencies(it), activity) },
         )
     }
 
@@ -62,15 +60,13 @@ internal fun NavGraphBuilder.financeDestinations(
         FinanceDetailsScreen(
             vm, insets(), ::back,
             { finance ->
-                if (isCurrent) main.onActionClick()
-                open(FinanceForm(
+                openFromUser(FinanceForm(
                     vm.direction.name, finance.currency, finance.calendarDay ?: LedgerDate.fromDate(finance.date),
                     finance.financeCategoryId, finance.id,
-                ))
+                ), activity)
             },
             {
-                if (isCurrent) main.onActionClick()
-                open(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId))
+                openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
             },
         )
     }
@@ -93,6 +89,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                 back()
             } else if (active && saved == CreateFinanceViewModel.SaveState.SAVED) {
+                activity.onRecordSaved(entry)
                 back()
             }
         }
@@ -100,8 +97,7 @@ internal fun NavGraphBuilder.financeDestinations(
         when (original) {
             CreateFinanceViewModel.OriginalState.READY ->
                 CreateFinanceScreen(vm, insets(), ::back) { direction ->
-                    if (isCurrent) main.onActionClick()
-                    open(FinanceCategoryForm(direction.name))
+                    openFromUser(FinanceCategoryForm(direction.name), activity)
                 }
             else -> RouteLoadingScreen(
                 insets(), R.string.finance_edit_entry, ::back,

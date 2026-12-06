@@ -9,6 +9,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
@@ -43,6 +44,7 @@ class CreateDebtViewModelTest {
     private val getDebts: GetAllDebtsByIdUseCase = mock()
     private val addSum: AddSumUseCase = mock()
     private val people: HumanRepository = mock()
+    private val ratingPrompt: AppRatingPrompt = mock()
     private val analytics: DebtUsageAnalytics = mock()
     private val existing = HumanDomain(7, "Person", BigDecimal.ZERO, "EUR")
     private val transaction = object : DataTransaction { override fun <T> run(block: () -> T): T = block() }
@@ -67,7 +69,7 @@ class CreateDebtViewModelTest {
         savedState: SavedStateHandle = SavedStateHandle(),
     ) =
         CreateDebtViewModel(defaults, date, setHuman, latest, setDebt, editDebt, getDebts, addSum,
-            saveTransaction, savedState, people, analytics, route).also { models += it }
+            saveTransaction, savedState, people, analytics, ratingPrompt, mock(), route).also { models += it }
 
     @Test fun `duplicate save is ignored and navigation waits for persistence`() {
         val started = CountDownLatch(1)
@@ -178,7 +180,7 @@ class CreateDebtViewModelTest {
 
     @Test fun `retrying a journal write after draft restoration reuses its request id`() {
         whenever(people.getHuman(7)).thenReturn(existing.copy(cardMode = CardMode.JOURNAL))
-        doThrow(IllegalStateException("write failed")).doNothing().whenever(people).saveJournalEntry(any())
+        whenever(people.saveJournalEntry(any())).thenThrow(IllegalStateException("write failed")).thenReturn(true)
         val state = SavedStateHandle()
         val date = "2026-11-14"
         val model = vm(savedState = state)

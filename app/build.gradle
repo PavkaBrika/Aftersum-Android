@@ -38,6 +38,33 @@ def appMetricaTestApiKey = providers.environmentVariable('SIMPLEDEBT_APPMETRICA_
     .getOrElse(localProperties.getProperty('appMetricaTestApiKey', '')).trim()
 def appMetricaKeyPattern = /(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/
 
+// Keep the Google Play artifact as the default for existing build and CI commands.
+def distribution = providers.gradleProperty('simpleDebtDistribution').getOrElse('play')
+if (!(distribution in ['play', 'rustore'])) {
+    throw new GradleException('simpleDebtDistribution must be play or rustore.')
+}
+def paymentsOrigin = { String property, String legacyProperty, boolean debug ->
+    def legacy = providers.gradleProperty(legacyProperty)
+    if (legacy.getOrElse('').trim() && distribution != 'rustore') {
+        throw new GradleException("Use ${property} for a Google Play build.")
+    }
+    def localDefault = debug ? localProperties.getProperty(property, 'https://82.115.222.216:8443') : ''
+    def value = providers.gradleProperty(property).orElse(legacy).getOrElse(localDefault).trim().replaceAll('/+$', '')
+    if (value.isEmpty()) return ''
+    def uri = new URI(value)
+    def emulator = debug && uri.scheme == 'http' && uri.host == '10.0.2.2' && uri.port in 1..65535
+    if ((!emulator && (uri.scheme != 'https' || uri.host == null)) || uri.rawUserInfo != null ||
+        uri.rawPath || uri.rawQuery != null || uri.rawFragment != null) {
+        throw new GradleException("${property} must be an HTTPS origin (debug also allows http://10.0.2.2:PORT).")
+    }
+    return value
+}
+def testPaymentsOrigin = paymentsOrigin('simpleDebtTestPaymentsUrl', 'simpleDebtRuStoreTestPaymentsUrl', true)
+def livePaymentsOrigin = paymentsOrigin('simpleDebtPaymentsUrl', 'simpleDebtRuStorePaymentsUrl', false)
+if (livePaymentsOrigin && livePaymentsOrigin == testPaymentsOrigin) {
+    throw new GradleException('Use separate origins for the test and live payment services.')
+}
+
 android {
     namespace "com.breckneck.debtbook"
     compileSdk 36
@@ -46,9 +73,10 @@ android {
         applicationId "com.breckneck.debtbook"
         minSdk 23
         targetSdk 36
-        versionCode 52
-        versionName "5.0.5"
+        versionCode 53
+        versionName "5.0.6"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
+        buildConfigField 'String', 'PAYMENTS_URL', '""'
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -65,17 +93,20 @@ android {
     }
 
     sourceSets {
+        main.kotlin.directories.add("src/${distribution}/kotlin")
         androidTest.assets.srcDirs += ["$rootDir/data/schemas"]
     }
 
     buildTypes {
         debug {
+            buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(testPaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaTestApiKey)
             buildConfigField 'boolean', 'DEMO_ADS', providers.gradleProperty('demoAds').map {
                 Boolean.parseBoolean(it).toString()
             }.orElse('false').get()
         }
         release {
+            buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(livePaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaApiKey)
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -156,7 +187,8 @@ tasks.matching { it.name == 'preDebugBuild' }.configureEach {
 }
 
 base {
-    archivesName = "SimpleDebtBook-v${android.defaultConfig.versionName}(${android.defaultConfig.versionCode})"
+    def suffix = distribution == 'rustore' ? '-rustore' : ''
+    archivesName = "SimpleDebtBook-v${android.defaultConfig.versionName}(${android.defaultConfig.versionCode})${suffix}"
 }
 
 androidComponents {
@@ -222,6 +254,10 @@ dependencies {
     //Coil (image loading for Compose)
     implementation "io.coil-kt.coil3:coil-compose:3.1.0"
     implementation "io.coil-kt.coil3:coil-network-okhttp:3.1.0"
+
+    if (distribution == 'play') {
+        implementation "com.android.billingclient:billing:8.3.0"
+    }
 
     //Remote emergency notices
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'

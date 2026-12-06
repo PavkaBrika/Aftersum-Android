@@ -7,12 +7,14 @@ import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.usecase.AppData.ReplaceAllAppData
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import java.math.BigDecimal
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -24,32 +26,82 @@ import kotlinx.coroutines.withContext
 
 internal enum class DemoDataStatus { REPLACING, REPLACED, FAILED }
 
+internal enum class EdgeDataStatus { ADDING, ADDED, ALREADY_ADDED, FAILED }
+
+internal enum class TestPurchaseResetStatus { RESETTING, RESET, FAILED }
+
 @HiltViewModel
 internal class DevMenuViewModel @Inject constructor(
     application: Application,
     private val replaceAllAppData: ReplaceAllAppData,
     private val getDefaultCurrency: GetDefaultCurrency,
+    private val edgeToEdgeData: EdgeToEdgeTestData,
     private val guidance: DebtUpgradeGuidance,
+    private val purchase: RemoveAdsPurchase,
 ) : ViewModel() {
     private val app = application as App
     val testAdsEnabled = app.testAdsEnabled
+    val adRemovalBannerEnabled = app.debugAdRemovalBannerEnabled
+    val interstitialPaywallEnabled = app.debugInterstitialPaywallEnabled
     private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
     val demoDataStatus = _demoDataStatus.asStateFlow()
+    private val _edgeDataStatus = MutableStateFlow<EdgeDataStatus?>(null)
+    val edgeDataStatus = _edgeDataStatus.asStateFlow()
+    private val changingData: Boolean
+        get() = _demoDataStatus.value == DemoDataStatus.REPLACING || _edgeDataStatus.value == EdgeDataStatus.ADDING
+    val canResetTestPurchase = purchase.available
+    private val _resetStatus = MutableStateFlow<TestPurchaseResetStatus?>(null)
+    val resetStatus = _resetStatus.asStateFlow()
 
     fun setTestAdsEnabled(enabled: Boolean) = app.setTestAdsEnabled(enabled)
 
+    fun setAdRemovalBannerEnabled(enabled: Boolean) = app.setDebugAdRemovalBannerEnabled(enabled)
+
+    fun setInterstitialPaywallEnabled(enabled: Boolean) = app.setDebugInterstitialPaywallEnabled(enabled)
+
+    fun resetTestPurchase() {
+        if (!canResetTestPurchase || _resetStatus.value == TestPurchaseResetStatus.RESETTING) return
+        _resetStatus.value = TestPurchaseResetStatus.RESETTING
+        viewModelScope.launch {
+            try {
+                purchase.resetTestPurchase()
+                app.setTestAdsEnabled(true)
+                _resetStatus.value = TestPurchaseResetStatus.RESET
+            } catch (_: IOException) {
+                _resetStatus.value = TestPurchaseResetStatus.FAILED
+            }
+        }
+    }
+
     fun replaceWithDemoData() {
-        if (_demoDataStatus.value == DemoDataStatus.REPLACING) return
+        if (changingData) return
         _demoDataStatus.value = DemoDataStatus.REPLACING
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { replaceAllAppData.execute(demoData()) }
+                _edgeDataStatus.value = null
                 _demoDataStatus.value = DemoDataStatus.REPLACED
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 Log.e("DevMenu", "Could not replace demo data", error)
                 _demoDataStatus.value = DemoDataStatus.FAILED
+            }
+        }
+    }
+
+    fun addEdgeToEdgeData() {
+        if (changingData) return
+        _edgeDataStatus.value = EdgeDataStatus.ADDING
+        viewModelScope.launch {
+            try {
+                val added = withContext(Dispatchers.IO) { edgeToEdgeData.add() }
+                _edgeDataStatus.value = if (added) EdgeDataStatus.ADDED else EdgeDataStatus.ALREADY_ADDED
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e("DevMenu", "Could not add edge-to-edge test data", error)
+                _edgeDataStatus.value = EdgeDataStatus.FAILED
             }
         }
     }

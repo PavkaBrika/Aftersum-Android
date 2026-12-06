@@ -1,13 +1,17 @@
 package com.breckneck.debtbook.core.navigation
 
 import android.content.SharedPreferences
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -38,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -45,13 +50,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.toRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
@@ -78,6 +85,14 @@ internal fun DebtBookHost(
     val navigator = remember { ScreenNavigator() }
     val nav = rememberNavController(navigator)
     val animate = activity.screenAnimationsEnabled()
+    val currentEntry by nav.currentBackStackEntryAsState()
+    val inAdRemoval = currentEntry?.destination?.let {
+        it.hasRoute<RemoveAdsPaywall>() || it.hasRoute<RemoveAds>()
+    } == true
+
+    LaunchedEffect(inAdRemoval) {
+        if (!inAdRemoval) activity.updateBannerPlacement()
+    }
 
     LaunchedEffect(nav) {
         activity.onGraphReady(nav)
@@ -92,7 +107,9 @@ internal fun DebtBookHost(
     DebtBookTheme {
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
-        DebtBookLayout(banner = { onSize -> MainBannerSlot(activity, main, onSize) }) { padding, bannerHeight ->
+        DebtBookLayout(banner = { onSize ->
+            MainBannerSlot(activity, inAdRemoval, onSize)
+        }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(LocalHostedTabBarHeight provides tabHeight) {
                 PreparedScreenHost(
@@ -105,40 +122,49 @@ internal fun DebtBookHost(
                         if (!searching) {
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
                                 if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
-                                    activity.maybeShowInterstitial()
+                                    nav.currentBackStackEntry?.let(activity::onUserNavigation)
                                 }
                             }
                         }
                     },
                     enterTransition = {
                         when {
+                            isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
+                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
+                                slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
                         }
                     },
                     exitTransition = {
                         when {
+                            isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
+                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
+                                ExitTransition.KeepUntilTransitionsFinished
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> fadeOut(tween(280), targetAlpha = .65f)
                         }
                     },
                     popEnterTransition = {
                         when {
+                            initialState.destination.hasRoute<RemoveAdsPaywall>() -> EnterTransition.None
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> fadeIn(tween(280), initialAlpha = .65f)
                         }
                     },
                     popExitTransition = {
                         when {
+                            initialState.destination.hasRoute<RemoveAdsPaywall>() ->
+                                slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
                         }
                     },
                 ) {
                     val screenInsets = @Composable { insets }
-                    debtDestinations(nav, screenInsets, activity, main)
-                    financeDestinations(nav, screenInsets, main)
-                    goalDestinations(nav, screenInsets, main)
+                    debtDestinations(nav, screenInsets, activity)
+                    financeDestinations(nav, screenInsets, activity)
+                    goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
                 }
@@ -148,8 +174,17 @@ internal fun DebtBookHost(
         val lifecycleState by activity.lifecycle.currentStateAsState()
         val notice = emergencyNotice.current?.takeIf { it.isCurrent() }
         val rating = main.appRating
-        val canShowDialog = (notice != null || rating != null) &&
-            lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
+        val automaticRatingDue by main.automaticRatingDue.collectAsStateWithLifecycle(initialValue = false)
+        val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
+        val entry by nav.currentBackStackEntryAsState()
+        val entryState = entry?.lifecycle?.currentStateAsState()?.value
+        val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRecordScreen()
+        val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
+            if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {
+                main.showAppRating(fromSettings = false)
+            }
+        }
         if (notice != null && canShowDialog) {
             EmergencyNoticeDialog(notice) { emergencyNotice.dismiss(notice.id) }
         } else if (rating != null && canShowDialog) {
@@ -167,6 +202,15 @@ internal fun DebtBookHost(
         }
     }
 }
+
+internal fun NavDestination?.allowsInterstitial() =
+    isRecordScreen() || mainTab() != null || this?.hasRoute<Appearance>() == true
+
+internal fun NavDestination?.isRecordScreen() = this?.run {
+    hasRoute<Debts>() || hasRoute<DebtPerson>() ||
+        hasRoute<Finances>() || hasRoute<FinanceHistory>() ||
+        hasRoute<Goals>() || hasRoute<GoalDetails>()
+} == true
 
 @Composable
 private fun DebtBookLayout(
@@ -225,6 +269,9 @@ internal fun NavDestination?.mainTab(): MainTab? = when {
     hasRoute<Settings>() -> MainTab.SETTINGS
     else -> null
 }
+
+private fun isAdRemovalHandoff(from: NavDestination, to: NavDestination) =
+    from.hasRoute<RemoveAdsPaywall>() && to.hasRoute<RemoveAds>()
 
 private fun isTabTransition(from: NavDestination, to: NavDestination) =
     from.mainTab() != null && to.mainTab() != null

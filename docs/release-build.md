@@ -1,6 +1,6 @@
 # Сборка и подпись SimpleDebt
 
-Пакет — `com.breckneck.debtbook`. Google Play и RuStore используют один release-вариант. AppMetrica подключена с `4.6.5 (44)`, события использования долгов добавлены в `4.6.6 (45)`. [Воронка использования долгов](appmetrica-debt-usage.md). [Подготовка обновления с магазинной версии](r2.2-play-internal-2026-11-20.md).
+Пакет — `com.breckneck.debtbook`. Для выпуска с Robokassa Google Play и RuStore собираются отдельно. AppMetrica подключена с `4.6.5 (44)`, события использования долгов добавлены в `4.6.6 (45)`. [Воронка использования долгов](appmetrica-debt-usage.md). [Подготовка обновления с магазинной версии](r2.2-play-internal-2026-11-20.md).
 
 ## Локальная проверка и CI
 
@@ -20,7 +20,7 @@ CI выполняет ту же сборку, unit tests и lint на JDK 17. Н
 
 Откройте **Настройки → Dev меню** на тестовой установке.
 
-- **Тестовая реклама.** В обычной debug-сборке переключатель выключен по умолчанию. Он сразу управляет баннером и загрузкой полноэкранного объявления, а его положение сохраняется между запусками. Для проверки используются демонстрационные блоки Яндекса `demo-banner-yandex` и `demo-interstitial-yandex`. Параметр сборки `-PdemoAds=true` задаёт начальное положение переключателя на установке без сохранённого выбора. [Документация Яндекса](https://ads.yandex.com/helpcenter/ru/dev/android/compose/adaptive-sticky-banner)
+- **Тестовая реклама.** В обычной debug-сборке переключатель включён по умолчанию. Он сразу управляет баннером и загрузкой полноэкранного объявления, а его положение сохраняется между запусками. Для проверки используются демонстрационные блоки Яндекса `demo-banner-yandex` и `demo-interstitial-yandex`. Параметр сборки `-PdemoAds=false` выключает рекламу на установке без сохранённого выбора. Активная покупка отключает рекламу. [Документация Яндекса](https://ads.yandex.com/helpcenter/ru/dev/android/compose/adaptive-sticky-banner)
 - **Загрузить тестовые данные.** После подтверждения локальная база заменяется целиком. В разделе «Долги» появятся тестовый магазин с тремя ранними записями и частично погашенным долгом, а также поставщик в другой валюте.
 - **Повторить подсказки обновления.** После загрузки данных нажмите этот пункт. Откроются «Долги» с уведомлением об обновлении. Закройте его, чтобы увидеть подсказку о валютах. Откройте карточку магазина, чтобы увидеть подсказку «Журнал».
 
@@ -61,6 +61,16 @@ bash ./gradlew :app:bundleRelease
 
 `verifyReleaseSigning` проверяет наличие полного набора параметров и файла и блокирует `androiddebugkey`. Доступность ключа и корректность пароля проверяет Android Gradle Plugin при подписи. В каталоге с AAB проверьте подпись командой `jarsigner -verify 'SimpleDebtBook-v4.6.6(45)-release.aab'`, затем сравните SHA-256 из `keytool -printcert -jarfile 'SimpleDebtBook-v4.6.6(45)-release.aab'` с сертификатом **ключа загрузки** в Play Console. При отсутствии конфигурации сборка release останавливается до упаковки.
 
+## Сборки с оплатой
+
+Сборка по умолчанию предназначена для Google Play. Добавьте `-PsimpleDebtPaymentsUrl=https://pay.example.com` к обычной подписанной сборке для обоих магазинов. Для RuStore добавьте `-PsimpleDebtDistribution=rustore`. Имя RuStore APK и AAB получает суффикс `-rustore`. Один рабочий адрес позволяет восстановить покупку Robokassa по коду в обеих сборках. Обычный debug сразу использует песочницу. Параметр `simpleDebtTestPaymentsUrl` переопределяет её адрес. Параметры `simpleDebtRuStorePaymentsUrl` и `simpleDebtRuStoreTestPaymentsUrl` также действуют для RuStore.
+
+Robokassa принимает оплату в сборке RuStore и в сборке Play для страны аккаунта RU. В других странах и при неизвестной стране в сборке Play доступно восстановление по коду. Настройка сервиса, приёмка и декларация платёжной системы описаны в [инструкции платежей](../payments/README.md).
+
+В GitHub Actions запустите **Release Aftersum** с включённым `payments`, чтобы использовать `https://82.115.222.216` для обоих магазинов. Режим `verify` собирает и проверяет подписи выбранной ветки с существующими секретами GitHub. Чтобы получить сборки для закрытой проверки, передайте открытый RSA-сертификат получателя в `candidate_certificate` как DER в Base64. В этом режиме GitHub сохранит только зашифрованные пакеты `.cms` на три дня. Закрытый ключ остаётся у получателя.
+
+Для выпуска после согласования влейте рабочий PR в `develop_main`. При включённой оплате основными файлами магазинов будут `Aftersum-AAB` для Google Play и `Aftersum-RuStore-AAB` для RuStore. `Aftersum-RuStore-APK` доступен для прямой установки на устройства с совместимой подписью.
+
 ## Оптимизация DEX в release
 
 R8 применяется к релизному варианту. После сборки проверьте готовый AAB командой `android analyze --analysis=optimization '<путь к AAB>'`. Отчёт показывает размер несжатого DEX и показатели обфускации, оптимизации и удаления неиспользуемого кода. Для приложений с DEX больше 10 МБ порог Google Play составляет 25% по каждому показателю. [Документация Android](https://developer.android.com/google/play/vitals/code-optimization). [Требования Play Console](https://support.google.com/googleplay/android-developer/answer/17492799).
@@ -69,9 +79,11 @@ R8 применяется к релизному варианту. После с�
 
 ## Релиз через GitHub Actions
 
-В **Actions → Release Aftersum → Run workflow** выберите ветку `master`, тип повышения `patch`, `minor` или `major` и запустите workflow один раз.
+В **Actions → Release Aftersum → Run workflow** выберите ветку `develop_main`, режим `release` и тип повышения `patch`, `minor` или `major`. Запуск с `develop_main` использует новую версию workflow до её попадания в `master`.
 
 Workflow повышает версию коммитом в `develop_main`, открывает релизный PR в `master` и добавляет связанные задачи. Он проверяет сборку, модульные тесты и lint на результате слияния, затем мержит PR и загружает подписанный AAB и R8 mapping в **Artifacts** этого же запуска. При включённом `store_drafts` этот же запуск готовит черновик Google Play в Production и отправляет версию RuStore на модерацию. Публикация в магазинах выполняется отдельно.
+
+При конфликте с `master` шаг `Prepare version on develop_main` выведет конфликтующие файлы до отправки коммита версии. Разрешите конфликты в `develop_main`, затем запустите релиз снова.
 
 Если запуск завершился ошибкой, перезапустите тот же запуск. Он использует сохранённый релизный коммит, если версия уже была повышена. Если `develop_main` ушла вперёд после повышения версии, проверьте состояние ветки и релизного PR перед новым запуском.
 
@@ -87,13 +99,13 @@ Workflow повышает версию коммитом в `develop_main`, от�
 
 ## Google Play и модерация RuStore из GitHub Actions
 
-Запустите **Actions → Release Aftersum** на ветке `master` с включённым параметром `store_drafts`. В поле `release_notes` можно указать «Что нового» для RuStore. Максимум 5000 символов. Если оставить поле пустым, RuStore подставит описание из активной версии. Эквивалентная команда из репозитория:
+При выпуске с Robokassa включите `store_drafts` и `payments`. В `release_notes` можно указать до 5000 символов для раздела «Что нового» в RuStore. Если поле пустое, RuStore берёт описание из активной версии.
 
 ```sh
-gh workflow run manual-release.yml --ref master -f bump=patch -f store_drafts=true -f release_notes="Исправили сбой при вводе даты."
+gh workflow run manual-release.yml --ref develop_main -f mode=release -f bump=patch -f payments=true -f store_drafts=true -f release_notes="Исправили сбой при вводе даты."
 ```
 
-Команда запускает существующий процесс повышения версии, проверок, слияния и сборки подписанного AAB. Для подготовки файлов он использует один и тот же артефакт `Aftersum-AAB`. В Google Play создаётся черновик в **Production**. После проверки черновика отправьте его на модерацию из Play Console. Универсальный APK от Google сохраняется в артефакте `Aftersum-Play-APK`. Перед загрузкой в RuStore проверяются подпись APK, пакет и код версии. В RuStore отдельные задания загружают основной AAB для новых установок и дополнительный APK с подписью Google для обновлений с 5.x. После обеих загрузок workflow отправляет версию на модерацию через API и выводит ID и статус в **Summary**. Версия RuStore ждёт ручной публикации после одобрения. [Google Generated APKs](https://developers.google.com/android-publisher/download-apks) · [Загрузка файлов RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication)
+В Google Play создаётся черновик на треке **Production** из `Aftersum-AAB`. После проверки черновика отправьте его на модерацию из Play Console. Универсальный APK от Google сохраняется в `Aftersum-Play-APK`. Для новых установок RuStore получает `Aftersum-RuStore-AAB` при включённом `payments` и `Aftersum-AAB` при выключенном. Следующее задание проверяет подпись, пакет и код версии универсального APK и добавляет его в RuStore для обновлений с 5.x. После обеих загрузок workflow отправляет версию RuStore на модерацию и выводит ID и статус в **Summary**. Публикация после одобрения выполняется вручную. [Google Generated APKs](https://developers.google.com/android-publisher/download-apks) · [Загрузка файлов RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication)
 
 К пяти существующим секретам подписи и AppMetrica добавьте три **repository secrets** в Settings → Secrets and variables → Actions:
 

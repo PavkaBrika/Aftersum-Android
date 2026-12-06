@@ -17,7 +17,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
-import com.breckneck.debtbook.core.MainViewModel
+import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.rememberSystemPhotoPicker
 import com.breckneck.debtbook.goal.create.CreateGoalsAction
 import com.breckneck.debtbook.goal.create.CreateGoalsSideEffect
@@ -30,12 +30,13 @@ import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
+import kotlinx.coroutines.flow.first
 import org.orbitmvi.orbit.compose.collectAsState
 
 internal fun NavGraphBuilder.goalDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
-    main: MainViewModel,
+    activity: MainActivity,
 ) {
     destination<Goals>(nav) {
         val vm = hiltViewModel<GoalsViewModel>(entry)
@@ -44,6 +45,9 @@ internal fun NavGraphBuilder.goalDestinations(
             vm.onAction(GoalsAction.RefreshAfterNavigation(null))
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
+                    GoalsSideEffect.DepositSaved -> activity.onRecordSaved(entry) {
+                        vm.container.stateFlow.first { it.adjustment == null }
+                    }
                     GoalsSideEffect.GoalReached ->
                         ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                 }
@@ -51,8 +55,8 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         GoalsScreen(
             vm, insets(),
-            onAdd = { openGoal(GoalForm(), main) },
-            onOpen = { openGoal(GoalDetails(it), main) },
+            onAdd = { openFromUser(GoalForm(), activity) },
+            onOpen = { openFromUser(GoalDetails(it), activity) },
         )
     }
 
@@ -67,6 +71,9 @@ internal fun NavGraphBuilder.goalDestinations(
                     GoalDetailsEffect.WithdrawalRejected ->
                         ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.REJECT)
                     is GoalDetailsEffect.BalanceChanged -> {
+                        activity.onRecordSaved(entry) {
+                            vm.container.stateFlow.first { it.adjustment == null }
+                        }
                         if (effect.goal.savedSum >= effect.goal.sum) {
                             ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                         }
@@ -80,7 +87,7 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         val route = entry.toRoute<GoalDetails>()
-        GoalDetailsScreen(vm, insets(), ::back) { openGoal(GoalForm(route.goalId), main) }
+        GoalDetailsScreen(vm, insets(), ::back) { openFromUser(GoalForm(route.goalId), activity) }
     }
 
     destination<GoalForm>(nav) {
@@ -97,6 +104,7 @@ internal fun NavGraphBuilder.goalDestinations(
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
                     is CreateGoalsSideEffect.NavigateBack -> {
+                        if (effect.saved) activity.onRecordSaved(entry)
                         if (effect.saved && nav.previousBackStackEntry?.destination?.hasRoute<GoalDetails>() == true) {
                             returnResult(GOAL_EDIT_RESULT, true)
                         } else back()
@@ -110,15 +118,10 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         if (state.isInitialized) {
-            CreateGoalsScreen(vm, insets()) { open(Currencies(it)) }
+            CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), activity) }
         } else {
             RouteLoadingScreen(insets(), if (route.goalId > 0) R.string.goal_edit else R.string.goal_new,
                 ::back, state.loadFailed, vm::retry)
         }
     }
-}
-
-private fun Destination.openGoal(route: Any, main: MainViewModel) {
-    if (isCurrent) main.onActionClick()
-    open(route)
 }

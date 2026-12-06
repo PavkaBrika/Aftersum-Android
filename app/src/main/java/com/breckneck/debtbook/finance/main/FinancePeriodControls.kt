@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +63,7 @@ internal fun FinancePeriodControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val arrowColors = IconButtonDefaults.iconButtonColors(
-                containerColor = palette.border,
+                containerColor = palette.container,
                 contentColor = palette.content,
             )
             IconButton(onPrevious, colors = arrowColors) {
@@ -71,9 +72,10 @@ internal fun FinancePeriodControls(
             OutlinedButton(
                 onClick = onSelectPeriod,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                border = BorderStroke(1.dp, palette.muted.copy(alpha = .7f)),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, palette.border),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = palette.border.copy(alpha = .22f),
+                    containerColor = palette.container,
                     contentColor = palette.content,
                 ),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),

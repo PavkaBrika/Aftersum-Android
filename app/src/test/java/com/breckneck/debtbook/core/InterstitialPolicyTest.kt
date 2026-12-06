@@ -1,22 +1,51 @@
 package com.breckneck.debtbook.core
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InterstitialPolicyTest {
-    @Test fun `warmup cooldown in-flight and session cap prevent chains`() {
-        val policy = InterstitialPolicy(0)
-        assertFalse(policy.tryStart(59_999))
-        assertTrue(policy.tryStart(60_000))
-        assertFalse(policy.tryStart(400_000)) // still showing
-        policy.finish()
-        assertFalse(policy.tryStart(119_999)) // return from advertisement
-        assertTrue(policy.tryStart(120_000))
-        policy.finish()
-        assertFalse(policy.tryStart(9_000_000)) // session cap
+    @Test fun `starts at twenty actions and waits for another twenty after the count resets`() {
+        val policy = InterstitialPolicy()
+        assertEquals(InterstitialGate.ActionsRemaining(1), policy.gate(19))
+        assertNull(policy.tryStart(19))
+        val attempt = checkNotNull(policy.tryStart(20))
+        assertTrue(policy.recordShow(attempt))
+        assertTrue(policy.finish(attempt))
+        assertNull(policy.tryStart(0))
+        checkNotNull(policy.tryStart(20))
     }
 
-    @Test fun `clock moving backwards cannot bypass warmup`() {
-        assertFalse(InterstitialPolicy(10_000).tryStart(9_000))
+    @Test fun `failed attempts leave the four successful shows available`() {
+        val policy = InterstitialPolicy()
+        repeat(5) {
+            val failed = checkNotNull(policy.tryStart(20))
+            assertEquals(InterstitialGate.Showing, policy.gate(20))
+            assertNull(policy.tryStart(20))
+            assertTrue(policy.finish(failed))
+            assertEquals(InterstitialGate.Ready, policy.gate(20))
+        }
+        repeat(4) {
+            val shown = checkNotNull(policy.tryStart(20))
+            assertTrue(policy.recordShow(shown))
+            assertFalse(policy.recordShow(shown))
+            assertTrue(policy.finish(shown))
+        }
+        assertEquals(InterstitialGate.SessionLimit, policy.gate(20))
+        assertNull(policy.tryStart(20))
+        checkNotNull(InterstitialPolicy().tryStart(20))
+    }
+
+    @Test fun `late callbacks from an old attempt cannot count or dismiss the active attempt`() {
+        val policy = InterstitialPolicy()
+        val failed = checkNotNull(policy.tryStart(20))
+        assertTrue(policy.finish(failed))
+        val active = checkNotNull(policy.tryStart(20))
+        assertFalse(policy.recordShow(failed))
+        assertFalse(policy.finish(failed))
+        assertEquals(InterstitialGate.Showing, policy.gate(20))
+        assertTrue(policy.recordShow(active))
     }
 }

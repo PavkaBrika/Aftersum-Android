@@ -207,6 +207,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["play", "create-draft", "upload-aab", "upload-apk", "moderate"])
     parser.add_argument("--draft", type=int)
+    parser.add_argument("--distribution", choices=["play", "rustore"], default="play")
     args = parser.parse_args()
     if args.action in {"upload-aab", "upload-apk", "moderate"} and not args.draft:
         parser.error("--draft is required")
@@ -217,9 +218,11 @@ if __name__ == "__main__":
         submit_for_moderation(args.draft)
     else:
         aab, = Path("release-files").glob("*.aab")
-        match = re.fullmatch(r"SimpleDebtBook-v[\d.]+\((\d+)\)-release\.aab", aab.name)
+        rustore_bundle = args.action in {"upload-aab", "upload-apk"} and args.distribution == "rustore"
+        suffix = "-rustore" if rustore_bundle else ""
+        match = re.fullmatch(rf"SimpleDebtBook-v[\d.]+\((\d+)\){suffix}-release\.aab", aab.name)
         if not match:
-            parser.error("Unexpected AAB filename")
+            parser.error(f"Unexpected AAB filename: {aab.name}")
         version = int(match[1])
         apk = aab.with_name(f"Aftersum-{version}-play.apk")
         if args.action == "play":

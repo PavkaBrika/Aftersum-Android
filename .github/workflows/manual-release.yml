@@ -1,15 +1,29 @@
 name: Release Aftersum
-run-name: Release Aftersum · ${{ inputs.bump }}
+run-name: ${{ inputs.mode == 'verify' && 'Verify Aftersum' || format('Release Aftersum · {0}', inputs.bump) }}
 
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Verify this branch or prepare a release from develop_main
+        type: choice
+        required: true
+        default: release
+        options: [release, verify]
       bump:
         description: Повышение версии
         type: choice
         required: true
         default: patch
         options: [patch, minor, major]
+      payments:
+        description: Build Google Play and RuStore with the live Robokassa API
+        type: boolean
+        default: false
+      candidate_certificate:
+        description: Optional base64 DER public certificate for encrypted verify artifacts
+        type: string
+        required: false
       store_drafts:
         description: Создать черновик Production в Google Play и отправить RuStore на модерацию
         type: boolean
@@ -21,7 +35,7 @@ on:
 
 permissions: {}
 concurrency:
-  group: aftersum-manual-release
+  group: ${{ inputs.mode == 'verify' && format('aftersum-verify-{0}', github.ref) || 'aftersum-manual-release' }}
   cancel-in-progress: false
 
 defaults:
@@ -34,6 +48,7 @@ env:
 
 jobs:
   prepare:
+    if: inputs.mode == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,7 +66,7 @@ jobs:
           STORES_READY: ${{ !inputs.store_drafts || (secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && secrets.RUSTORE_KEY_ID != '' && secrets.RUSTORE_PRIVATE_KEY != '') }}
           CONFIGURED: ${{ secrets.SIMPLEDEBT_KEYSTORE_BASE64 != '' && secrets.SIMPLEDEBT_KEYSTORE_PASSWORD != '' && secrets.SIMPLEDEBT_KEY_ALIAS != '' && secrets.SIMPLEDEBT_KEY_PASSWORD != '' && secrets.SIMPLEDEBT_APPMETRICA_API_KEY != '' }}
         run: |
-          [[ "$GITHUB_REF" == "refs/heads/$RELEASE_BRANCH" ]] || { echo "Run the workflow from $RELEASE_BRANCH"; exit 1; }
+          [[ "$GITHUB_REF" == "refs/heads/$DEVELOP_BRANCH" || "$GITHUB_REF" == "refs/heads/$RELEASE_BRANCH" ]] || { echo "Run the workflow from $DEVELOP_BRANCH or $RELEASE_BRANCH"; exit 1; }
           if [[ "$STORE_DRAFTS" == true ]] && (( ${#RUSTORE_RELEASE_NOTES} > 5000 )); then
             echo "RuStore release notes must be at most 5000 characters"
             exit 1
@@ -75,6 +90,11 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app/build.gradle
             git commit -m "Release Aftersum $version"
+            if ! merge_result=$(git merge-tree --write-tree --name-only "origin/$RELEASE_BRANCH" HEAD 2>&1); then
+              echo "Cannot merge the release candidate into $RELEASE_BRANCH. Resolve conflicts in $DEVELOP_BRANCH before starting the release."
+              printf '%s\n' "$merge_result"
+              exit 1
+            fi
             git tag "$tag"
             git push --atomic origin "HEAD:refs/heads/$DEVELOP_BRANCH" "refs/tags/$tag"
           fi
@@ -206,22 +226,28 @@ jobs:
           done <<< "$issues"
   bundle:
     needs: merge
-    if: always() && needs.merge.result == 'success'
+    if: always() && (inputs.mode == 'verify' || needs.merge.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: ${{ fromJSON(inputs.payments && '["play","rustore"]' || '["play"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.merge.outputs.sha }}
+          ref: ${{ inputs.mode == 'verify' && github.sha || needs.merge.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build and verify signed bundle
+      - name: Build and verify signed packages
         env:
+          DISTRIBUTION: ${{ matrix.distribution }}
+          PAYMENTS_URL: ${{ inputs.payments && 'https://82.115.222.216' || '' }}
           KEYSTORE_BASE64: ${{ secrets.SIMPLEDEBT_KEYSTORE_BASE64 }}
           SIMPLEDEBT_KEYSTORE_PASSWORD: ${{ secrets.SIMPLEDEBT_KEYSTORE_PASSWORD }}
           SIMPLEDEBT_KEY_ALIAS: ${{ secrets.SIMPLEDEBT_KEY_ALIAS }}
@@ -233,31 +259,79 @@ jobs:
           trap 'rm -f "$SIMPLEDEBT_KEYSTORE_FILE"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIMPLEDEBT_KEYSTORE_FILE"
           unset KEYSTORE_BASE64
-          bash ./gradlew :app:bundleRelease --no-daemon
+          keytool -exportcert -keystore "$SIMPLEDEBT_KEYSTORE_FILE" -storepass:env SIMPLEDEBT_KEYSTORE_PASSWORD -alias "$SIMPLEDEBT_KEY_ALIAS" > "$RUNNER_TEMP/expected.der"
+          args=("-PsimpleDebtPaymentsUrl=$PAYMENTS_URL" "-PsimpleDebtDistribution=$DISTRIBUTION" --no-daemon)
+          tasks=(:app:bundleRelease)
+          if [[ "$DISTRIBUTION" == rustore ]]; then
+            tasks+=(:app:assembleRelease)
+          fi
+          bash ./gradlew "${tasks[@]}" "${args[@]}"
           shopt -s nullglob
           bundles=(app/build/outputs/bundle/release/*.aab)
           [[ ${#bundles[@]} == 1 ]]
           aab=${bundles[0]}
-          jarsigner -J-Duser.language=en -verify "$aab" > "$RUNNER_TEMP/verify.txt"
-          grep -Fq 'jar verified.' "$RUNNER_TEMP/verify.txt"
-          keytool -exportcert -keystore "$SIMPLEDEBT_KEYSTORE_FILE" -storepass:env SIMPLEDEBT_KEYSTORE_PASSWORD -alias "$SIMPLEDEBT_KEY_ALIAS" > "$RUNNER_TEMP/expected.der"
+          jarsigner -J-Duser.language=en -verify "$aab" > "$RUNNER_TEMP/bundle-verify.txt"
+          grep -Fq 'jar verified.' "$RUNNER_TEMP/bundle-verify.txt"
           keytool -printcert -rfc -jarfile "$aab" | openssl x509 -outform DER > "$RUNNER_TEMP/actual.der"
           cmp "$RUNNER_TEMP/expected.der" "$RUNNER_TEMP/actual.der"
+          if [[ "$DISTRIBUTION" == rustore ]]; then
+            apks=(app/build/outputs/apk/release/*.apk)
+            [[ ${#apks[@]} == 1 ]]
+            apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+            "$apksigner" verify --print-certs "${apks[0]}" > "$RUNNER_TEMP/verify.txt"
+            openssl dgst -sha256 -r "$RUNNER_TEMP/expected.der" | cut -d ' ' -f1 > "$RUNNER_TEMP/expected.sha256"
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/verify.txt" > "$RUNNER_TEMP/actual.sha256"
+            cmp "$RUNNER_TEMP/expected.sha256" "$RUNNER_TEMP/actual.sha256"
+          fi
+      - name: Encrypt the closed candidate
+        if: inputs.mode == 'verify' && inputs.candidate_certificate != ''
+        env:
+          CANDIDATE_CERTIFICATE: ${{ inputs.candidate_certificate }}
+          DISTRIBUTION: ${{ matrix.distribution }}
+        run: |
+          printf '%s' "$CANDIDATE_CERTIFICATE" | base64 --decode | openssl x509 -inform DER -out "$RUNNER_TEMP/recipient.pem"
+          shopt -s nullglob
+          if [[ "$DISTRIBUTION" == rustore ]]; then
+            packages=(app/build/outputs/apk/release/*.apk)
+          else
+            packages=(app/build/outputs/bundle/release/*.aab)
+          fi
+          [[ ${#packages[@]} == 1 ]]
+          package=${packages[0]}
+          mkdir -p "$RUNNER_TEMP/closed-candidate"
+          openssl cms -encrypt -aes-256-gcm -binary -outform DER -in "$package" \
+            -out "$RUNNER_TEMP/closed-candidate/${package##*/}.cms" \
+            -recip "$RUNNER_TEMP/recipient.pem" -keyopt rsa_padding_mode:oaep
       - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'verify' && inputs.candidate_certificate != ''
         with:
-          name: Aftersum-AAB
+          name: Aftersum-closed-${{ matrix.distribution }}
+          path: ${{ runner.temp }}/closed-candidate/*.cms
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'release'
+        with:
+          name: ${{ matrix.distribution == 'rustore' && 'Aftersum-RuStore-AAB' || 'Aftersum-AAB' }}
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'release' && matrix.distribution == 'rustore'
         with:
-          name: Aftersum-R8-mapping
+          name: Aftersum-RuStore-APK
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'release'
+        with:
+          name: ${{ matrix.distribution == 'rustore' && 'Aftersum-RuStore-R8-mapping' || 'Aftersum-R8-mapping' }}
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
 
   play:
     name: Prepare Google Play Production draft and download signed APK
-    needs: bundle
-    if: always() && needs.bundle.result == 'success' && inputs.store_drafts
+    needs: [merge, bundle]
+    if: inputs.mode == 'release' && inputs.store_drafts
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
@@ -265,6 +339,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.merge.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/store-tools
       - uses: actions/download-artifact@v4
@@ -283,8 +358,7 @@ jobs:
           overwrite: true
 
   rustore_draft:
-    needs: play
-    if: always() && needs.play.result == 'success'
+    needs: [merge, play]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -293,6 +367,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.merge.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/store-tools
       - id: create
@@ -304,39 +379,42 @@ jobs:
         run: python .github/scripts/store_drafts.py create-draft
 
   rustore_upload_aab:
-    needs: rustore_draft
+    needs: [merge, rustore_draft]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.merge.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/store-tools
       - uses: actions/download-artifact@v4
         with:
-          name: Aftersum-AAB
+          name: ${{ inputs.payments && 'Aftersum-RuStore-AAB' || 'Aftersum-AAB' }}
           path: release-files
       - name: Upload the main AAB
         env:
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
           RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
           DRAFT: ${{ needs.rustore_draft.outputs.draft }}
-        run: python .github/scripts/store_drafts.py upload-aab --draft "$DRAFT"
+          DISTRIBUTION: ${{ inputs.payments && 'rustore' || 'play' }}
+        run: python .github/scripts/store_drafts.py upload-aab --draft "$DRAFT" --distribution "$DISTRIBUTION"
 
   rustore_upload_apk:
-    needs: [rustore_draft, rustore_upload_aab]
+    needs: [merge, rustore_draft, rustore_upload_aab]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.merge.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/store-tools
       - uses: actions/download-artifact@v4
         with:
-          name: Aftersum-AAB
+          name: ${{ inputs.payments && 'Aftersum-RuStore-AAB' || 'Aftersum-AAB' }}
           path: release-files
       - uses: actions/download-artifact@v4
         with:
@@ -347,16 +425,18 @@ jobs:
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
           RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
           DRAFT: ${{ needs.rustore_draft.outputs.draft }}
-        run: python .github/scripts/store_drafts.py upload-apk --draft "$DRAFT"
+          DISTRIBUTION: ${{ inputs.payments && 'rustore' || 'play' }}
+        run: python .github/scripts/store_drafts.py upload-apk --draft "$DRAFT" --distribution "$DISTRIBUTION"
 
   rustore_moderation:
-    needs: [rustore_draft, rustore_upload_apk]
+    needs: [merge, rustore_draft, rustore_upload_apk]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.merge.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/store-tools
       - name: Submit the release for moderation with manual publication

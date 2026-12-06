@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.GoalDetails
+import com.breckneck.debtbook.core.InterstitialActionCounter
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.debtbook.goal.main.GoalAdjustment
 import com.breckneck.debtbook.goal.main.GoalDeletion
@@ -55,6 +57,8 @@ class GoalDetailsViewModel @Inject constructor(
     private val getGoals: GetAllGoals,
     private val setGoalDeposit: SetGoalDeposit,
     private val getGoalDepositsByGoalId: GetGoalDepositsByGoalId,
+    private val ratingPrompt: AppRatingPrompt,
+    private val interstitialActions: InterstitialActionCounter,
     private val deleteGoal: DeleteGoal,
 ) : ViewModel(), ContainerHost<GoalDetailsState, GoalDetailsEffect> {
 
@@ -110,6 +114,8 @@ class GoalDetailsViewModel @Inject constructor(
         try {
             withContext(Dispatchers.IO) {
                 setGoalDeposit.execute(GoalDeposit(sum = amountChange, date = Date(), goalId = goal.id))
+                interstitialActions.recordAction()
+                ratingPrompt.recordSave()
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

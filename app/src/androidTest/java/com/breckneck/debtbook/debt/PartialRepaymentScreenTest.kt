@@ -324,8 +324,7 @@ class PartialRepaymentScreenTest {
         dao.saveDebt(Debt(originalId, 1000.toBigDecimal(), humanId, null, "2026-12-02", recordedAsLoan = true))
         ActivityScenario.launch(MainActivity::class.java).use {
             open("Lena")
-            compose.record(originalId)
-            compose.onNodeWithTag("repay-$originalId").performClick()
+            openPayment()
             val amount = compose.onNodeWithTag("repaymentAmountInput")
             val save = compose.onNodeWithTag("repaymentSaveButton")
             amount.performTouchInput { click() }

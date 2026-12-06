@@ -79,9 +79,13 @@ class AuthorizationActivity : AppCompatActivity() {
         if (trustedCaller) {
             setResult(RESULT_OK, Intent().putExtra("PINCodeState", vm.pinCodeAction.value.name))
         } else {
+            val paymentReturn = intent.action == Intent.ACTION_VIEW &&
+                intent.dataString == "aftersum://payment-return"
             startActivity(Intent(this, MainActivity::class.java).apply {
-                action = MainActivity.ACTION_OPEN_FROM_LAUNCHER
+                action = if (paymentReturn) MainActivity.ACTION_OPEN_PAYMENT_RETURN
+                    else MainActivity.ACTION_OPEN_FROM_LAUNCHER
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (paymentReturn) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
         }
         finish()

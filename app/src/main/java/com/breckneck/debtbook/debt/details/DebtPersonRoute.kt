@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -32,7 +33,6 @@ import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.navigation.DEBT_PERSON_RESULT
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.Destination
@@ -51,6 +51,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -58,7 +59,7 @@ private enum class DebtSheet { ACTIONS, DUE, REMOVE }
 private enum class PersonSheet { DELETE, SHARE, STATEMENT }
 
 @Composable
-internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainActivity, main: MainViewModel) {
+internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainActivity) {
     val vm = hiltViewModel<DebtDetailsViewModel, DebtDetailsViewModel.Factory>(entry) {
         it.create(entry.toRoute())
     }
@@ -66,11 +67,12 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     val scope = rememberCoroutineScope()
     val deleted by vm.humanDeleted.observeAsState(false)
     val failed by vm.operationFailed.observeAsState(false)
+    val journalDraft by vm.journalDraft.observeAsState()
+    val repaymentDebtId by vm.repaymentDebtId.observeAsState()
     val active = LocalRouteActive.current
     LaunchedEffect(active, deleted) {
         if (active && deleted) {
             activity.startClickVibration()
-            main.onActionClick()
             back()
         }
     }
@@ -108,6 +110,14 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         }
     }
 
+    WhileResumed {
+        vm.usefulActionSaved.collect {
+            activity.onRecordSaved(entry) {
+                snapshotFlow { journalDraft == null && repaymentDebtId == null }.first { it }
+            }
+        }
+    }
+
     var initialSheet by rememberSaveable { mutableStateOf(DebtSheet.ACTIONS) }
     var personSheet by rememberSaveable { mutableStateOf<PersonSheet?>(null) }
     var includeSettled by rememberSaveable { mutableStateOf(false) }
@@ -115,10 +125,9 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     DebtDetailsScreen(
         vm, insets, onBack = ::back, reportPlacement = reportPlacement,
         onAdd = { id, currency, name ->
-            if (isCurrent) main.onActionClick()
-            open(DebtForm(idHuman = id, currency = currency, name = name))
+            openFromUser(DebtForm(idHuman = id, currency = currency, name = name), activity)
         },
-        editPerson = { vm.humanId?.let { open(EditDebtPerson(it)) } },
+        editPerson = { vm.humanId?.let { openFromUser(EditDebtPerson(it), activity) } },
         delete = { personSheet = PersonSheet.DELETE },
         share = {
             includeSettled = false
@@ -133,13 +142,12 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     DebtSheets(vm, initialSheet, resetSheet = { initialSheet = DebtSheet.ACTIONS }) { debt, currency, name, hasRepayments, canRemind ->
         val pending = canRemind && debt.reminderMinute != null && !debt.reminderDelivered &&
             debt.dueDay?.let(DebtReminderPolicy::canSchedule) == true
-        if (isCurrent) main.onActionClick()
-        open(DebtForm(
+        openFromUser(DebtForm(
             idHuman = debt.idHuman, idDebt = debt.id, currency = currency, name = name,
             date = debt.date, sum = debt.sum.toPlainString(), info = debt.info,
             dueDayOnEdit = debt.dueDay, remindOnEdit = pending,
             minuteOnEdit = debt.reminderMinute ?: -1, hasRepayments = hasRepayments, canRemind = canRemind,
-        ))
+        ), activity)
     }
     val closePersonSheet = { personSheet = null }
     when (personSheet) {

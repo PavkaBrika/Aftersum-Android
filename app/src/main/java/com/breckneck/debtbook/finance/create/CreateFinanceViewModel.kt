@@ -6,6 +6,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.core.navigation.FinanceForm
+import com.breckneck.debtbook.core.InterstitialActionCounter
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
@@ -34,6 +36,8 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val updateFinance: UpdateFinance,
     private val deleteCategory: DeleteFinanceCategory,
     private val getCategories: GetFinanceCategoriesByState,
+    private val ratingPrompt: AppRatingPrompt,
+    private val interstitialActions: InterstitialActionCounter,
     @Assisted private val route: FinanceForm,
 ) : ViewModel() {
     @AssistedFactory
@@ -153,6 +157,12 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             try {
                 withContext(Dispatchers.IO) {
                     if (editing) updateFinance.execute(finance) else setFinance.execute(finance)
+                    if (original == null || !sameDay || original.sum.compareTo(sum) != 0 ||
+                        original.info.orEmpty() != finance.info.orEmpty()
+                    ) {
+                        interstitialActions.recordAction()
+                        ratingPrompt.recordSave()
+                    }
                 }
                 status.value = SaveState.SAVED
             } catch (cancelled: CancellationException) {

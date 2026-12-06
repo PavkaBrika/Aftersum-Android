@@ -27,7 +27,7 @@ class DataBaseFinanceStorageImpl(context: Context): FinanceStorage {
     }
 
     override fun updateFinance(financeData: FinanceData) {
-        db.appDao().updateFinance(financeData = financeData)
+        check(db.appDao().updateFinance(financeData = financeData) == 1) { "Finance entry no longer exists" }
     }
 
     override fun deleteAllFinancesByCategoryId(financeCategoryId: Int) {

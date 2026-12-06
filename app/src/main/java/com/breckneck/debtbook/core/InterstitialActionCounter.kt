@@ -1,0 +1,39 @@
+package com.breckneck.debtbook.core
+
+import android.content.Context
+import androidx.core.content.edit
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class InterstitialActionCounter @Inject constructor(@ApplicationContext context: Context) {
+    private val preferences = context.getSharedPreferences("interstitial_ads", Context.MODE_PRIVATE)
+
+    internal val actionCount: Int
+        get() = preferences.getInt(ACTION_COUNT, preferences.getInt(LEGACY_SAVE_COUNT, 0))
+
+    @Synchronized
+    internal fun recordAction() {
+        val count = actionCount
+        if (count < InterstitialPolicy.ACTIONS_REQUIRED) {
+            preferences.edit {
+                putInt(ACTION_COUNT, count + 1)
+                remove(LEGACY_SAVE_COUNT)
+            }
+        }
+    }
+
+    @Synchronized
+    internal fun recordShow() {
+        preferences.edit {
+            putInt(ACTION_COUNT, 0)
+            remove(LEGACY_SAVE_COUNT)
+        }
+    }
+
+    private companion object {
+        const val ACTION_COUNT = "action_count"
+        const val LEGACY_SAVE_COUNT = "saved_records"
+    }
+}

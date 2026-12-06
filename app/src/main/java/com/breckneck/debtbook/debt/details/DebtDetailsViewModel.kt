@@ -4,6 +4,8 @@ import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.math.BigDecimal
+import com.breckneck.debtbook.core.InterstitialActionCounter
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -87,6 +89,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     private val recordRepayment: RecordRepaymentUseCase,
     private val upgradeGuidance: DebtUpgradeGuidance,
     private val debtUsageAnalytics: DebtUsageAnalytics,
+    private val ratingPrompt: AppRatingPrompt,
+    private val interstitialActions: InterstitialActionCounter,
     @Assisted private val route: DebtPerson,
 ) : ViewModel() {
     @AssistedFactory
@@ -232,17 +236,24 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    if (early) transaction.run {
+                    val changed = if (early) transaction.run {
                         val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
                         val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
                         val day = if (draft.day == draft.originalDay) original.date else draft.day
-                        editDebt.execute(original.id, if (unchangedAmount) original.sum else requireNotNull(amount),
-                            id, comment, day)
+                        val sum = if (unchangedAmount) original.sum else requireNotNull(amount)
+                        editDebt.execute(original.id, sum, id, comment, day)
+                        original.sum.compareTo(sum) != 0 || original.info.orEmpty() != comment.orEmpty() ||
+                            original.date != day
                     } else {
                         people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
                     }
+                    if (changed) {
+                        interstitialActions.recordAction()
+                        ratingPrompt.recordSave()
+                    }
                 }
                 _journalDraft.value = null
+                usefulAction.tryEmit(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -290,6 +301,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val repaymentSaved: LiveData<Boolean> = _repaymentSaved
     private val feedback = MutableSharedFlow<RepaymentFeedback>(extraBufferCapacity = 1)
     val repaymentFeedback = feedback.asSharedFlow()
+    private val usefulAction = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    internal val usefulActionSaved = usefulAction.asSharedFlow()
     val repaymentRemaining = MutableLiveData<BigDecimal>()
 
     fun originalDebt(id: Int): DebtDomain? = _loans.value?.loan(id)?.original
@@ -366,10 +379,15 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
             try {
                 val repayment = withContext(Dispatchers.IO) {
                     val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
-                    if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) debtUsageAnalytics.existingDebtActionSaved()
+                    if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) {
+                        interstitialActions.recordAction()
+                        ratingPrompt.recordSave()
+                        debtUsageAnalytics.existingDebtActionSaved()
+                    }
                     result
                 }
                 if (repayment == RecordRepaymentUseCase.Result.SETTLED) feedback.tryEmit(RepaymentFeedback.SETTLED)
+                if (repayment != RecordRepaymentUseCase.Result.ALREADY_RECORDED) usefulAction.tryEmit(Unit)
                 _repaymentSaved.value = true
                 _debtDeleted.value = Unit
             } catch (cancelled: CancellationException) {
@@ -538,12 +556,14 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     suspend fun saveDue(id: Int, day: String?, minute: Int?) {
         val owner = requireNotNull(humanId)
         withContext(Dispatchers.IO) {
-            val reminderChanged = transaction.run {
+            val (changed, reminderChanged) = transaction.run {
                 val current = getAllDebtsByIdUseCase.execute(owner).first { it.id == id }
                 val due = DebtDueChange(day, minute)
                 editDebt.execute(id, current.sum, owner, current.info, current.date, due)
-                due.schedulesReminderComparedTo(current)
+                (day != current.dueDay || minute != current.reminderMinute) to
+                    due.schedulesReminderComparedTo(current)
             }
+            if (changed) ratingPrompt.recordSave()
             if (reminderChanged) debtUsageAnalytics.existingDebtActionSaved()
         }
         retry()
@@ -609,7 +629,14 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         restoreRemaining.value = null
         viewModelScope.launch {
             try {
-                val settled = withContext(Dispatchers.IO) { recordRepayment.restore(debtId, owner) }
+                val settled = withContext(Dispatchers.IO) {
+                    val (restored, settled) = transaction.run {
+                        val cancelled = getAllDebtsByIdUseCase.execute(owner).any { it.id == debtId && it.cancelled }
+                        cancelled to recordRepayment.restore(debtId, owner)
+                    }
+                    if (restored) ratingPrompt.recordSave()
+                    settled
+                }
                 if (settled) feedback.tryEmit(RepaymentFeedback.SETTLED)
                 selectDebtAction(null)
             } catch (cancelled: CancellationException) {

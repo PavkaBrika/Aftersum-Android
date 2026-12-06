@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="remove_ads">Remove ads</string>
+    <string name="remove_ads_test_mode">Test mode. No money will be charged.</string>
+    <string name="remove_ads_unavailable">Purchase is currently unavailable</string>
+    <string name="remove_ads_offer">Remove all ads</string>
+    <string name="remove_ads_purchase_type">One-time purchase. Ads are removed permanently. No recurring payments.</string>
+    <string name="remove_ads_buy">Buy for %1$s ₽</string>
+    <string name="remove_ads_continue">Continue payment · %1$s ₽</string>
+    <string name="remove_ads_check">Check status</string>
+    <string name="remove_ads_pending">Waiting for payment confirmation.</string>
+    <string name="remove_ads_refunded">Purchase refunded.</string>
+    <string name="remove_ads_owned">Ads are turned off</string>
+    <string name="remove_ads_recovery_title">Recovery code</string>
+    <string name="remove_ads_recovery_hint">Save this code somewhere safe to restore your purchase after reinstalling or on a new device.</string>
+    <string name="remove_ads_copy">Copy code</string>
+    <string name="remove_ads_copied">Code copied</string>
+    <string name="remove_ads_restore">Restore purchase</string>
+    <string name="remove_ads_restore_action">Restore</string>
+    <string name="remove_ads_restore_hint">Enter your recovery code</string>
+    <string name="remove_ads_forgot_code">I forgot my code</string>
+    <string name="remove_ads_forgot_code_instructions">To request a new code, include the order number from your Robokassa email or forward the payment confirmation. We’ll check the purchase and reply to the email address you used at checkout.</string>
+    <string name="remove_ads_forgot_code_draft">Your email app will open a draft addressed to %1$s. Fill it in and send it.</string>
+    <string name="remove_ads_open_email">Open email app</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — Purchase recovery</string>
+    <string name="remove_ads_recovery_email_body">I would like to restore my Remove ads purchase in Aftersum.\n\nOrder number from the Robokassa email — ____\nAftersum version — %1$s</string>
+    <string name="remove_ads_request_refund">Request a refund</string>
+    <string name="remove_ads_payment_problem">Having trouble with payment?</string>
+    <string name="remove_ads_payment_problem_email_subject">Aftersum — Payment issue</string>
+    <string name="remove_ads_payment_problem_email_body">Please check my payment to remove ads in Aftersum.</string>
+    <string name="remove_ads_payment_problem_instructions">If you were charged, enter the date and time. Your email app will open a draft addressed to %1$s. Send it so we can check the payment and reply.</string>
+    <string name="remove_ads_refund_instructions">Your email app will open a draft addressed to %1$s. Attach your receipt if you have it, then send the email. We’ll review your request and reply. If it qualifies for a refund, we’ll process it through Robokassa.</string>
+    <string name="remove_ads_refund_terms_summary">You can request a refund without giving a reason within 7 calendar days, excluding the purchase date. Separate terms apply if you didn’t receive access or the feature doesn’t work properly.</string>
+    <string name="remove_ads_refund_terms">Refund terms (in Russian)</string>
+    <string name="remove_ads_refund_email_subject">Aftersum — Refund request</string>
+    <string name="remove_ads_refund_email_body">I would like a refund for my Remove ads purchase in Aftersum.</string>
+    <string name="remove_ads_support_order">Robokassa order number</string>
+    <string name="remove_ads_support_order_optional">If known</string>
+    <string name="remove_ads_support_amount">Amount</string>
+    <string name="remove_ads_support_purchase_date">Purchase date</string>
+    <string name="remove_ads_support_charge_date">Date charged</string>
+    <string name="remove_ads_support_charge_time">Time charged</string>
+    <string name="remove_ads_support_date_hint">DD.MM.YYYY</string>
+    <string name="remove_ads_support_time_hint">HH:MM</string>
+    <string name="remove_ads_support_date_error">Enter a date in DD.MM.YYYY format</string>
+    <string name="remove_ads_support_time_error">Enter a time in 24-hour format, such as 14:30</string>
+    <string name="remove_ads_support_amount_error">Enter the purchase amount in rubles</string>
+    <string name="remove_ads_support_version">Aftersum version — %1$s</string>
+    <string name="remove_ads_restore_not_found">No active purchase found for this code.</string>
+    <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
+    <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>
+    <string name="remove_ads_offer_consent">By paying, you agree to the &lt;a href=\"%1$s\">terms of purchase (in Russian)&lt;/a>.</string>
+    <string name="remove_ads_promo_title">Aftersum%1$swithout ads</string>
+    <string name="remove_ads_promo_description">Track debts, expenses and goals without banners or ad breaks.</string>
+    <string name="remove_ads_promo_one_time">One-time purchase</string>
+    <string name="remove_ads_promo_no_subscription">No subscription</string>
+    <string name="remove_ads_promo_close">Close offer</string>
+    <string name="remove_ads_promo_details">Details</string>
+    <string name="remove_ads_promo_banner_price">One-time purchase · %1$s</string>
+    <string name="remove_ads_promo_price" translatable="false">%1$s ₽</string>
+</resources>

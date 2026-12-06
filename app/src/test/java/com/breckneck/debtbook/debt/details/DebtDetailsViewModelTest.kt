@@ -4,9 +4,11 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.JournalEntry
 import com.breckneck.deptbook.domain.model.DebtDomain
@@ -27,8 +29,12 @@ import com.breckneck.deptbook.domain.util.Filter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -54,6 +60,7 @@ class DebtDetailsViewModelTest {
     private val editDebt: EditDebtUseCase = mock()
     private val recordRepayment: RecordRepaymentUseCase = mock()
     private val upgradeGuidance: DebtUpgradeGuidance = mock()
+    private val ratingPrompt: AppRatingPrompt = mock()
     private val analytics: DebtUsageAnalytics = mock()
     private val record = DebtDomain(9, "12.34".toBigDecimal().stripTrailingZeros(), 7, null, "1 Jan 2026", recordedAsLoan = true)
 
@@ -73,7 +80,7 @@ class DebtDetailsViewModelTest {
         DebtDetailsViewModel(debts, latestId, people, deleteHuman, deleteHumanDebts, deleteDebt,
             addSum, getOrder, setOrder, object : DataTransaction {
                 override fun <T> run(block: () -> T): T = block()
-            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, DebtPerson(
+            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, ratingPrompt, mock(), DebtPerson(
                 idHuman = state["idHuman"] ?: 0,
                 currency = state["currency"],
                 newHuman = state["newHuman"] ?: false,
@@ -105,6 +112,7 @@ class DebtDetailsViewModelTest {
         doAnswer { call ->
             val entry = call.getArgument<JournalEntry>(0)
             whenever(people.getJournalEntries(7)).thenReturn(listOf(entry.copy(id = 1)))
+            true
         }.whenever(people).saveJournalEntry(any())
         model.openJournalDraft()
         model.updateJournalDraft { it.copy(amount = "2,34", positive = false) }
@@ -283,7 +291,11 @@ class DebtDetailsViewModelTest {
 
     @Test fun `refresh keeps cached rows until the new balance and records arrive`() {
         val model = vm()
-        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        // SUCCESS is published before the initial load job completes. Resume skips active loads.
+        runBlocking {
+            withTimeout(5_000) { model.viewModelScope.coroutineContext.job.children.toList().joinAll() }
+        }
+        assertEquals(DebtDetailsState.SUCCESS, model.screenState.value)
         model.onResume()
         verify(debts).execute(7)
         val started = CountDownLatch(1)

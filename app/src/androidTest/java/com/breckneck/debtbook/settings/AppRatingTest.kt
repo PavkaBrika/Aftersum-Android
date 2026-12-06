@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
@@ -19,10 +20,13 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -34,31 +38,59 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.debtbook.settings.rating.appReviewIntent
+import com.breckneck.deptbook.domain.util.LedgerDate
+import database.AppDataBase
+import entity.FinanceCategoryData
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import util.FinanceCategoryStateData
 
 class AppRatingTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
-    private val promptKey = "debts_quantity_for_app_rate_dialog_show"
+    private val legacyPromptKey = "debts_quantity_for_app_rate_dialog_show"
+    private val remainingKey = "saves_until_rating_prompt"
+    private val activeDaysKey = "rating_save_days"
+    private val dismissedKey = "rating_prompts_dismissed"
+    private val dismissedAtKey = "first_rating_prompt_dismissed_at"
+    private val repeatReadyKey = "repeat_rating_prompt_ready"
+    private val ratedKey = "app_rate"
+    private val promptKeys = listOf(legacyPromptKey, remainingKey, activeDaysKey, dismissedKey,
+        dismissedAtKey, repeatReadyKey, ratedKey)
     private val pinKey = "pin_code_is_enabled"
     private lateinit var originalPrefs: Map<String, *>
 
     @Before fun prepareSettings() {
         originalPrefs = prefs.all
-        prefs.edit().putBoolean(pinKey, false).putInt(promptKey, Int.MAX_VALUE).commit()
+        prefs.edit().apply {
+            promptKeys.forEach { remove(it) }
+            putBoolean(pinKey, false)
+            putInt(legacyPromptKey, Int.MAX_VALUE)
+        }.commit()
     }
 
     @After fun restoreSettings() {
-        val edit = prefs.edit().remove(pinKey).remove(promptKey)
-        (originalPrefs[pinKey] as? Boolean)?.let { edit.putBoolean(pinKey, it) }
-        (originalPrefs[promptKey] as? Int)?.let { edit.putInt(promptKey, it) }
+        val edit = prefs.edit()
+        for (key in promptKeys + pinKey) {
+            when (val old = originalPrefs[key]) {
+                is Boolean -> edit.putBoolean(key, old)
+                is Int -> edit.putInt(key, old)
+                is Long -> edit.putLong(key, old)
+                is Set<*> -> edit.putStringSet(key, old.filterIsInstance<String>().toSet())
+                else -> edit.remove(key)
+            }
+        }
         edit.commit()
     }
 
@@ -89,7 +121,7 @@ class AppRatingTest {
                 awaitNode(hasSetTextAction()).assertTextContains(review)
                 action(R.string.continue_b).performScrollTo().performClick().assertDoesNotExist()
                 assertEquals(1, mail.hits)
-                assertEquals(Int.MAX_VALUE, prefs.getInt(promptKey, -1))
+                assertFalse(prefs.contains(dismissedKey))
             }
         } finally {
             instrumentation.removeMonitor(mail)
@@ -108,6 +140,7 @@ class AppRatingTest {
                     action(R.string.continue_b).performClick().assertDoesNotExist()
                 }
                 assertEquals(2, market.hits)
+                assertTrue(prefs.getBoolean(ratedKey, false))
             }
         } finally {
             instrumentation.removeMonitor(market)
@@ -157,20 +190,169 @@ class AppRatingTest {
         }
     }
 
-    @Test fun automaticPromptAdvancesOnceAfterTheReviewStep() {
-        prefs.edit().putInt(promptKey, 0).commit()
+    @Test fun dismissedUnconfirmedRatingCanBeOfferedOnceMore() {
+        val prompt = enableAutomaticPrompts()
+        reachFirstPrompt(prompt)
         ActivityScenario.launch(MainActivity::class.java).use {
-            star(1).performClick()
+            awaitNode(hasContentDescription(context.getString(R.string.settings_rating, 1))).performClick()
+            pressBack()
+            star(1).assertDoesNotExist()
+            assertFalse(prefs.getBoolean(ratedKey, false))
+            assertEquals(1, prefs.getInt(dismissedKey, -1))
+            assertEquals(20, prefs.getInt(remainingKey, -1))
+            val dismissedAt = prefs.getLong(dismissedAtKey, 0)
+            assertTrue(dismissedAt > 0)
+
+            val eligibleAt = dismissedAt + TimeUnit.DAYS.toMillis(14)
+            repeat(19) { prompt.recordSave(eligibleAt) }
+            star(1).assertDoesNotExist()
+            prompt.recordSave(eligibleAt)
+            awaitNode(hasContentDescription(context.getString(R.string.settings_rating, 1))).assertIsEnabled()
+            pressBack()
+            star(1).assertDoesNotExist()
+            assertEquals(2, prefs.getInt(dismissedKey, -1))
+        }
+    }
+
+    @Test fun automaticRatingConfirmationKeepsTheDraftAndStopsFurtherPrompts() {
+        val prompt = enableAutomaticPrompts()
+        val first = reachFirstPrompt(prompt)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            awaitNode(hasContentDescription(context.getString(R.string.settings_rating, 1))).performClick()
             action(R.string.continue_b).performClick()
             awaitNode(hasSetTextAction())
             pressBack()
             star(1).assertIsSelected()
-            assertEquals(0, prefs.getInt(promptKey, -1))
             pressBack()
-            compose.onNode(isDialog()).assertDoesNotExist()
-            assertEquals(10, prefs.getInt(promptKey, -1))
+            star(1).assertDoesNotExist()
+            assertTrue(prefs.getBoolean(ratedKey, false))
+        }
+        repeat(25) { prompt.recordSave(first + TimeUnit.DAYS.toMillis(15)) }
+        assertFalse(prompt.isDue())
+    }
+
+    @Test fun confirmingRatingFromSettingsCancelsTheRepeat() {
+        val prompt = enableAutomaticPrompts()
+        val first = reachFirstPrompt(prompt)
+        prompt.dismissAutomaticPrompt(first)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openRatingFromSettings()
+            star(2).performClick()
+            action(R.string.continue_b).performClick()
+            awaitNode(hasSetTextAction())
+            assertTrue(prefs.getBoolean(ratedKey, false))
+        }
+        repeat(25) { prompt.recordSave(first + TimeUnit.DAYS.toMillis(15)) }
+        assertFalse(prompt.isDue())
+    }
+
+    @Test fun debtFinanceAndGoalSavesShareThePersistedCounter() {
+        val prompt = enableAutomaticPrompts()
+        repeat(6) { prompt.recordSave(testDay(1)) }
+        prompt.recordSave(testDay(2))
+        val dao = AppDataBase(context).appDao()
+        val name = "Rating prompt test"
+        val categoryId = dao.insertFinanceCategory(
+            FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA),
+        ).toInt()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                action(R.string.finances).performClick()
+                awaitNode(hasContentDescription(context.getString(R.string.finance_add_expense)) and hasClickAction()).performClick()
+                awaitNode(withInputLabel(R.string.sum)).performScrollTo().performTextReplacement("15")
+                action(R.string.category).performScrollTo().performClick()
+                awaitNode(hasText(name) and hasClickAction()).performScrollTo()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                awaitNode(hasText(name) and actionMatcher(R.string.category))
+                action(R.string.finance_save_entry).performSemanticsAction(SemanticsActions.OnClick)
+                compose.awaitRoute("Finances")
+                assertEquals(2, prefs.getInt(remainingKey, -1))
+
+                action(R.string.goals).performClick()
+                awaitNode(hasContentDescription(context.getString(R.string.goal_new)) and hasClickAction()).performClick()
+                awaitNode(actionMatcher(R.string.goal_save)).performClick()
+                assertEquals(2, prefs.getInt(remainingKey, -1))
+                awaitNode(withInputLabel(R.string.name)).performScrollTo().performTextReplacement(name)
+                awaitNode(withInputLabel(R.string.goal_target_amount)).performScrollTo().performTextReplacement("100")
+                action(R.string.goal_save).performClick()
+                compose.awaitRoute("Goals")
+                assertEquals(1, prefs.getInt(remainingKey, -1))
+                star(1).assertDoesNotExist()
+            }
+
+            ActivityScenario.launch(MainActivity::class.java).use {
+                star(1).assertDoesNotExist()
+                action(R.string.debts).performClick()
+                compose.onNodeWithTag("addHumanButton").performClick()
+                awaitNode(withInputLabel(R.string.sum)).performTextReplacement("25")
+                compose.onNodeWithTag("humanNameEditText").performScrollTo().performTextReplacement(name)
+                compose.onNodeWithTag("setFinanceButton").performClick()
+                awaitNode(hasContentDescription(context.getString(R.string.settings_rating, 1)))
+                compose.awaitRoute("DebtPerson")
+                pressBack()
+                star(1).assertDoesNotExist()
+                assertEquals(20, prefs.getInt(remainingKey, -1))
+            }
+        } finally {
+            dao.getAllFinanceCategories().filter { it.id == categoryId }.forEach(dao::deleteFinanceCategory)
+            dao.getAllGoals().filter { it.name == name }.forEach(dao::deleteGoal)
+            dao.getAllHuman().filter { it.name == name }.forEach {
+                dao.deleteDebtsByHumanId(it.id)
+                dao.deleteHumanById(it.id)
+            }
         }
     }
+
+    @Test fun tenSavesOnTwoDaysWaitForASaveOnAThirdDay() {
+        val prompt = enableAutomaticPrompts()
+        repeat(9) { prompt.recordSave(testDay(1)) }
+        prompt.recordSave(testDay(2))
+        assertFalse(prompt.isDue())
+        prompt.recordSave(testDay(1))
+        assertFalse(prompt.isDue())
+        prompt.recordSave(testDay(3))
+        assertTrue(AppRatingPrompt(context).isDue())
+    }
+
+    @Test fun repeatWaitsUntilASaveAtLeastFourteenDaysAfterDismissal() {
+        val prompt = enableAutomaticPrompts()
+        val first = reachFirstPrompt(prompt)
+        prompt.dismissAutomaticPrompt(first)
+        val eligibleAt = first + TimeUnit.DAYS.toMillis(14)
+        repeat(20) { prompt.recordSave(eligibleAt - 1) }
+        assertFalse(prompt.isDue())
+        val restarted = AppRatingPrompt(context)
+        restarted.recordSave(eligibleAt)
+        assertTrue(restarted.isDue())
+        restarted.dismissAutomaticPrompt(eligibleAt)
+        repeat(25) { restarted.recordSave(eligibleAt + TimeUnit.DAYS.toMillis(14)) }
+        assertFalse(restarted.isDue())
+        assertEquals(2, prefs.getInt(dismissedKey, -1))
+    }
+
+    @Test fun oldDismissalWithUnknownOutcomeDoesNotCauseARepeat() {
+        prefs.edit().putInt(legacyPromptKey, 20).commit()
+        val prompt = AppRatingPrompt(context)
+        repeat(40) { prompt.recordSave(testDay(it % 3 + 1)) }
+        assertFalse(prompt.isDue())
+    }
+
+    private fun enableAutomaticPrompts(): AppRatingPrompt {
+        prefs.edit().remove(legacyPromptKey).commit()
+        return AppRatingPrompt(context)
+    }
+
+    private fun reachFirstPrompt(prompt: AppRatingPrompt): Long {
+        repeat(8) { prompt.recordSave(testDay(1)) }
+        prompt.recordSave(testDay(2))
+        val third = testDay(3)
+        prompt.recordSave(third)
+        return third
+    }
+
+    private fun testDay(day: Int): Long = requireNotNull(LedgerDate.localDate("2026-01-0$day")).time
+
+    private fun withInputLabel(id: Int) = hasSetTextAction() and hasText(context.getString(id))
 
     @Test fun mailtoContainsTheVersionRatingAndUnchangedReviewText() {
         val review = "Сбой при 100%: вопрос? a+b & x=y\nВторая строка 🙂"

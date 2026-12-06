@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -61,10 +63,10 @@ internal fun bubbleBalancePalette(): BubbleBalancePalette {
 @Composable
 internal fun BubbleBalanceCard(
     title: String,
-    currency: String,
     balance: String,
-    onCurrencyClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    currency: String? = null,
+    onCurrencyClick: (() -> Unit)? = null,
     showCoins: Boolean = false,
     balanceValue: java.math.BigDecimal? = null,
     palette: BubbleBalancePalette = bubbleBalancePalette(),
@@ -73,8 +75,20 @@ internal fun BubbleBalanceCard(
     footer: (@Composable (compact: Boolean) -> Unit)? = null,
 ) {
     val spacing = MaterialTheme.spacing
-    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = palette.container, contentColor = palette.content) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(spacing.space20)) {
+    val bodyPadding = if (artwork == null) spacing.space20 else spacing.space12
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = palette.container,
+        contentColor = palette.content,
+        border = if (artwork == null) null else BorderStroke(1.dp, palette.border),
+    ) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().padding(
+                horizontal = bodyPadding,
+                vertical = if (artwork == null) bodyPadding else spacing.space8,
+            ),
+        ) {
             val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
             val drawCoins = showCoins && !largeText && artwork == null
             val artworkWidth = (maxWidth * .35f).coerceAtMost(if (largeText) 82.dp else 108.dp)
@@ -84,31 +98,20 @@ internal fun BubbleBalanceCard(
                 else -> 0.dp
             }
             val balanceInset = if (drawCoins) 70.dp else titleInset
+            val headingGap = if (artwork == null) spacing.space8 else 0.dp
             val heading: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
                     Row(
-                        modifier = Modifier.padding(end = titleInset),
+                        modifier = Modifier.fillMaxWidth().padding(end = titleInset).heightIn(min = 48.dp),
                         horizontalArrangement = Arrangement.spacedBy(spacing.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
-                        Box(
-                            Modifier.clip(CircleShape)
-                                .clickable(enabled = onCurrencyClick != null, role = Role.Button) { onCurrencyClick?.invoke() }
-                                .height(48.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(
-                                Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(currency, style = MaterialTheme.typography.labelMedium)
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
-                            }
-                        }
+                        if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     val balanceStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = if (largeText) 36.sp else 42.sp, lineHeight = if (largeText) 40.sp else 47.sp,
+                        fontSize = if (artwork != null) 34.sp else if (largeText) 36.sp else 42.sp,
+                        lineHeight = if (artwork != null) 38.sp else if (largeText) 40.sp else 47.sp,
                         fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
                     )
                     val balanceModifier = Modifier.padding(end = balanceInset)
@@ -132,6 +135,24 @@ internal fun BubbleBalanceCard(
                     footer(largeText)
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun BubbleBalanceCurrencyButton(currency: String, onClick: (() -> Unit)?, palette: BubbleBalancePalette) {
+    Box(
+        Modifier.clip(CircleShape)
+            .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
+            .height(48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(currency, style = MaterialTheme.typography.labelMedium)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
         }
     }
 }

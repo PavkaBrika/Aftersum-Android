@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Aftersum · Возврат из оплаты</title>
+    <style>
+        @font-face {
+            font-family: Roboto;
+            src: url("{{ url_for('static', filename='roboto-regular.woff2') }}") format("woff2");
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+        :root {
+            --background: #f6f7ef;
+            --paper: #fffef8;
+            --ink: #192e22;
+            --muted: #536459;
+            --border: #d9dfd3;
+            --action: #204d39;
+            --on-action: #f6f9df;
+            --success-background: #dbedcd;
+            --success-ink: #244c30;
+            --danger: #984834;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #19251e;
+                --paper: #243128;
+                --ink: #eef5e5;
+                --muted: #b4c2b2;
+                --border: #3b4a3e;
+                --action: #c5e8ac;
+                --on-action: #18321d;
+                --success-background: #314e39;
+                --success-ink: #d3edc7;
+                --danger: #f4b29b;
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px 16px;
+            display: flex;
+            background: var(--background);
+            color: var(--ink);
+            font: 1rem/1.5 Roboto, Arial, sans-serif;
+        }
+        main {
+            width: 100%;
+            max-width: 420px;
+            margin: auto;
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background: var(--paper);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            margin: 0 0 20px;
+            font-size: 1.125rem;
+            font-weight: 700;
+        }
+        .brand img {
+            flex: none;
+            margin-right: 12px;
+        }
+        .success-mark {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 36px;
+            height: 36px;
+            margin-left: auto;
+            border-radius: 50%;
+            background: var(--success-background);
+            color: var(--success-ink);
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            line-height: 1.25;
+        }
+        .payment-fail h1 { color: var(--danger); }
+        .description { margin: 8px 0 24px; color: var(--muted); }
+        .button {
+            display: block;
+            padding: 13px 18px;
+            border-radius: 100px;
+            background: var(--action);
+            color: var(--on-action);
+            text-align: center;
+            text-decoration: none;
+            font-weight: 700;
+        }
+        .button:hover { filter: brightness(1.1); }
+        .button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+        .fallback {
+            margin: 16px 0 0;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: .875rem;
+        }
+    </style>
+</head>
+<body class="payment-{{ outcome }}">
+    <main>
+        <div class="brand">
+            <img src="{{ url_for('static', filename='aftersum-icon.png') }}" width="40" height="40" alt="">
+            <span>Aftersum</span>
+            {% if outcome == "success" %}
+            <span class="success-mark" aria-hidden="true">✓</span>
+            {% endif %}
+        </div>
+        {% if outcome == "fail" %}
+        <h1>Оплата не завершена</h1>
+        <p class="description">В приложении можно проверить статус или продолжить оплату того же заказа.</p>
+        {% elif outcome == "success" %}
+        <h1>Проверьте статус покупки</h1>
+        <p class="description">Откройте Aftersum. Реклама отключится, когда придёт подтверждение оплаты.</p>
+        {% else %}
+        <h1>Вернитесь в Aftersum</h1>
+        <p class="description">Проверьте статус покупки в приложении.</p>
+        {% endif %}
+        <a class="button" href="intent://payment-return#Intent;scheme=aftersum;package=com.breckneck.debtbook;end">Открыть Aftersum</a>
+        <p class="fallback">Если кнопка не сработала, откройте Aftersum вручную и перейдите в «Настройки → Отключить рекламу».</p>
+    </main>
+</body>
+</html>

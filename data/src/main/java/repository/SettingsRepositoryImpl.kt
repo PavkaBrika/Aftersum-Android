@@ -43,14 +43,6 @@ class SettingsRepositoryImpl(private val settingsStorage: SettingsStorage): Sett
         return settingsStorage.getAppTheme()
     }
 
-    override fun setDebtQuantityForAppRateDialogShow(quantity: Int) {
-        settingsStorage.setDebtQuantityForAppRateDialogShow(quantity = quantity)
-    }
-
-    override fun getDebtQuantityForAppRateDialogShow(): Int {
-        return settingsStorage.getDebtQuantityForAppRateDialogShow()
-    }
-
     override fun setDebtOrder(order: Pair<DebtOrderAttribute, Boolean>) {
         val debtAttribute: Int
         debtAttribute = when (order.first) {

@@ -121,7 +121,9 @@ internal fun FinanceSummaryChart(
         .clip(CircleShape)
         .clickable(
             role = Role.Button,
-            onClickLabel = if (expanded) stringResource(R.string.finance_collapse_shares) else null,
+            onClickLabel = stringResource(
+                if (expanded) R.string.finance_collapse_shares else R.string.finance_open_category_shares,
+            ),
             onClick = onToggle,
         )
     val sectorGesture = if (!showDetails) Modifier else Modifier.pointerInput(sectors) {
