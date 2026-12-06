@@ -42,9 +42,9 @@
     <string name="dev_ads_autopaywall_banner_seen">The offer banner was already shown this visit.</string>
     <string name="dev_ads_autopaywall_action">Complete a useful action in this visit.</string>
     <string name="dev_ads_autopaywall_cooldown">Available from %1$s at %2$s, at the next eligible transition.</string>
-    <string name="dev_ads_autopaywall_ad_limit">Interstitial limit reached for this app process.</string>
+    <string name="dev_ads_autopaywall_ad_limit">Fullscreen display limit reached for this app process.</string>
     <string name="dev_ads_autopaywall_ad_showing">An interstitial is currently open.</string>
-    <string name="dev_ads_autopaywall_ready">Ready after the next eligible save and form dismissal.</string>
+    <string name="dev_ads_autopaywall_ready">Ready on the next tab switch or after saving and closing a form.</string>
     <string name="dev_ads_autopaywall_ad_pending">Waiting for an interstitial ad to load.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">The offer banner is scheduled for this visit.</string>
     <plurals name="dev_ads_autopaywall_actions_remaining">

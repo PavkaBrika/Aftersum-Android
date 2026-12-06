@@ -1,27 +1,43 @@
 package com.breckneck.debtbook.core
 
-/** Applies the process limit after a saved form closes. */
+/** Allows one fullscreen presentation at a time and limits successful shows per process. */
 internal class InterstitialPolicy {
-    private var attempts = 0
-    private var showing = false
+    private var shows = 0
+    private var activeAttempt: Attempt? = null
 
-    fun tryStart(actionCount: Int): Boolean {
-        if (gate(actionCount) != InterstitialGate.Ready) return false
-        showing = true
-        attempts++
+    class Attempt {
+        internal var counted = false
+    }
+
+    fun tryStart(actionCount: Int): Attempt? {
+        if (gate(actionCount) != InterstitialGate.Ready) return null
+        return Attempt().also { activeAttempt = it }
+    }
+
+    fun recordShow(attempt: Attempt): Boolean {
+        if (activeAttempt !== attempt || attempt.counted) return false
+        attempt.counted = true
+        shows++
         return true
     }
 
     fun gate(actionCount: Int): InterstitialGate = when {
-        showing -> InterstitialGate.Showing
-        attempts >= 4 -> InterstitialGate.SessionLimit
+        activeAttempt != null -> InterstitialGate.Showing
+        shows >= MAX_SHOWS -> InterstitialGate.SessionLimit
         actionCount < ACTIONS_REQUIRED -> InterstitialGate.ActionsRemaining(ACTIONS_REQUIRED - actionCount)
         else -> InterstitialGate.Ready
     }
 
-    fun finish() { showing = false }
+    fun finish(attempt: Attempt): Boolean {
+        if (activeAttempt !== attempt) return false
+        activeAttempt = null
+        return true
+    }
 
-    companion object { const val ACTIONS_REQUIRED = 20 }
+    companion object {
+        const val ACTIONS_REQUIRED = 20
+        private const val MAX_SHOWS = 4
+    }
 }
 
 internal sealed interface InterstitialGate {

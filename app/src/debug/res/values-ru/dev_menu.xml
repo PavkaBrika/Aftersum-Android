@@ -42,9 +42,9 @@
     <string name="dev_ads_autopaywall_banner_seen">В этом визите уже был баннер отключения рекламы.</string>
     <string name="dev_ads_autopaywall_action">Завершите полезное действие в этом визите.</string>
     <string name="dev_ads_autopaywall_cooldown">Не раньше %1$s, %2$s, при подходящем переходе.</string>
-    <string name="dev_ads_autopaywall_ad_limit">Исчерпан лимит межстраничной рекламы в текущем процессе.</string>
+    <string name="dev_ads_autopaywall_ad_limit">Исчерпан лимит полноэкранных показов в текущем процессе.</string>
     <string name="dev_ads_autopaywall_ad_showing">Межстраничная реклама уже открыта.</string>
-    <string name="dev_ads_autopaywall_ready">Готов к показу после следующего подходящего сохранения и закрытия формы.</string>
+    <string name="dev_ads_autopaywall_ready">Готов к показу при следующей смене вкладки или после сохранения и закрытия формы.</string>
     <string name="dev_ads_autopaywall_ad_pending">Ожидаем загрузки межстраничной рекламы.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">На этот визит выбран баннер отключения рекламы.</string>
     <plurals name="dev_ads_autopaywall_actions_remaining">

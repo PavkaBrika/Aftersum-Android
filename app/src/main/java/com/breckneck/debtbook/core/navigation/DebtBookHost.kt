@@ -123,6 +123,7 @@ internal fun DebtBookHost(
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
                                 if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
                                     main.recordNavigationAction()
+                                    nav.currentBackStackEntry?.let(activity::onTabChanged)
                                 }
                             }
                         }

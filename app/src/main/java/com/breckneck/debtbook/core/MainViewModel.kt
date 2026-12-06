@@ -37,7 +37,7 @@ class MainViewModel @Inject constructor(
     internal var appRating by mutableStateOf<AppRatingState?>(null)
         private set
     internal val automaticRatingDue = ratingPrompt.due
-    internal fun isRatingPromptPending() = appRating != null || ratingPrompt.isDue()
+    internal fun isAutomaticRatingDue() = ratingPrompt.isDue()
     private val _appTheme = MutableLiveData<String>()
     val appTheme: LiveData<String>
         get() = _appTheme
