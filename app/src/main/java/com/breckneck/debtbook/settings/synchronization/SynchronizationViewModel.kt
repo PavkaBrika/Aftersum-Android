@@ -52,9 +52,17 @@ class SynchronizationViewModel @Inject constructor(
     enum class RestoreSource { FILE, DRIVE_LATEST, DRIVE_PREVIOUS, BEFORE_RESTORE }
     internal enum class SaveDestination { DRIVE, FILE }
     enum class CompletedOperation { FILE_SAVED, DRIVE_SAVED, RESTORED }
-    class RestorePreview(val createdAt: Long?, val records: Int, val photoCount: Int,
-        val legacy: Boolean, val legacyFinanceCurrency: String,
-        val source: RestoreSource, val fileName: String? = null)
+    class RestorePreview(
+        val createdAt: Long?,
+        val operationCount: Int,
+        val debtCount: Int,
+        val goalCount: Int,
+        val photoCount: Int,
+        val legacy: Boolean,
+        val legacyFinanceCurrency: String,
+        val source: RestoreSource,
+        val fileName: String? = null,
+    )
     data class DriveBackup(val source: RestoreSource, val content: String?, val preview: RestorePreview?)
     private var driveLoadJob: Job? = null
     val driveBackups = MutableLiveData<List<DriveBackup>?>(null)
@@ -231,10 +239,17 @@ class SynchronizationViewModel @Inject constructor(
 
     private suspend fun preview(content: String, source: RestoreSource, fileName: String? = null): RestorePreview {
         val document = backupTransfer.preview(content)
-        // The file count includes category definitions for validation.
-        val records = document.recordCount - document.data.financeCategoryList.size
-        return RestorePreview(document.createdAt, records, document.photos.size,
-            document.legacy, getFinanceCurrency.execute(), source, fileName)
+        return RestorePreview(
+            createdAt = document.createdAt,
+            operationCount = document.data.financeList.size,
+            debtCount = document.data.debtList.size,
+            goalCount = document.data.goalList.size,
+            photoCount = document.photos.size,
+            legacy = document.legacy,
+            legacyFinanceCurrency = getFinanceCurrency.execute(),
+            source = source,
+            fileName = fileName,
+        )
     }
 
     private fun prepareRestore(source: RestoreSource, uri: Uri? = null, read: suspend () -> String) {

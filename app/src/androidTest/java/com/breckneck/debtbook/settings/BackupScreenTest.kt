@@ -188,16 +188,26 @@ class BackupScreenTest {
         }
     }
 
-    @Test fun filePreviewCountsExpensesWithoutCountingCategories() {
+    @Test fun filePreviewShowsSeparateTransactionDebtAndGoalCounts() {
         prefs.edit().putBoolean("is_authorized", false).commit()
         val empty = AppDataLists(
             emptyList(), emptyList(), emptyList(),
             listOf(FinanceCategory(1, "Food", FinanceCategoryState.EXPENSE, "#123456", 123)),
             emptyList(), emptyList(),
         )
-        val withExpense = empty.copy(financeList = listOf(
-            Finance(1, BigDecimal("12"), Date(1794700800000L), null, 1),
-        ))
+        val date = Date(1794700800000L)
+        val debts = snapshot(1, "24")
+        val debt = debts.debtList.single().copy(sum = BigDecimal("12"))
+        val mixed = empty.copy(
+            humanList = debts.humanList,
+            debtList = listOf(debt, debt.copy(id = 2)),
+            financeList = listOf(Finance(1, BigDecimal("12"), date, null, 1)),
+            goalList = List(3) { index ->
+                Goal(index + 1, "Goal ${index + 1}", BigDecimal("100"), BigDecimal.ZERO, "USD", null, date, null)
+            },
+        )
+        val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0).substringAfter('\n')
+        val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0).substringAfter('\n')
         val codec = BackupCodec()
         val file = File(context.cacheDir, "preview-count.json")
         try {
@@ -207,13 +217,11 @@ class BackupScreenTest {
                 action(R.string.backup_import_file).assertIsEnabled()
                 lateinit var vm: SynchronizationViewModel
                 scenario.onActivity { vm = it.backupFixtureModel() }
-                for ((data, count) in listOf(empty to 0, withExpense to 1)) {
+                for ((data, details) in listOf(empty to emptyDetails, mixed to mixedDetails)) {
                     file.writeText(codec.encode(data))
                     action(R.string.backup_import_file).assertIsEnabled()
                     scenario.onActivity { vm.restoreFile(Uri.fromFile(file)) }
                     compose.waitUntil(5_000) { vm.restorePreview.value != null }
-                    val details = context.getString(R.string.backup_preview, "", count, 0)
-                        .substringAfter('\n')
                     compose.onNodeWithText(details, substring = true).performScrollTo().assertIsDisplayed()
                     closeSheet()
                     compose.waitUntil(5_000) { vm.restorePreview.value == null }
