@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.AdPromotionAvailability
 import com.breckneck.debtbook.core.AdPromotionStatus
+import com.breckneck.debtbook.core.AdRemovalPromotionSchedule
 import com.breckneck.debtbook.core.AutomaticPaywallGate
 import com.breckneck.debtbook.core.InterstitialGate
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -29,8 +30,10 @@ internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boo
     val bannerStatus = when {
         bannerPreview -> stringResource(R.string.dev_ads_banner_preview_status)
         availability != null -> availability
-        !schedule.returningAfterUsefulVisit -> stringResource(R.string.dev_ads_first_useful_visit)
+        !schedule.returningAfterUsefulVisit -> firstUsefulVisitStatus(schedule)
+        schedule.sawPromoBannerInVisit -> stringResource(R.string.dev_ads_banner_shown)
         schedule.promoteBannerInVisit == true -> stringResource(R.string.dev_ads_banner_this_visit)
+        schedule.promoteBannerInVisit == null -> stringResource(R.string.dev_ads_banner_slot_pending)
         else -> pluralStringResource(R.plurals.dev_ads_banner_visits_left, schedule.bannerVisitsLeft, schedule.bannerVisitsLeft)
     }
     HorizontalDivider(color = border)
@@ -43,11 +46,23 @@ internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boo
 }
 
 @Composable
+private fun firstUsefulVisitStatus(schedule: AdRemovalPromotionSchedule): String =
+    if (schedule.actionCompletedInVisit) {
+        stringResource(
+            R.string.dev_ads_waiting_for_new_visit,
+            AdRemovalPromotionSchedule.VISIT_GAP_MS / 60_000,
+        )
+    } else {
+        stringResource(R.string.dev_ads_first_useful_visit)
+    }
+
+@Composable
 private fun automaticPaywallStatus(status: AdPromotionStatus, bannerPreview: Boolean): String {
     val schedule = status.schedule
     if (bannerPreview) return stringResource(R.string.dev_ads_autopaywall_preview_status)
+    if (status.checkoutPending) return stringResource(R.string.dev_ads_autopaywall_checkout_pending)
     return when (schedule.automaticPaywall(status.now)) {
-        AutomaticPaywallGate.FirstUsefulVisit -> stringResource(R.string.dev_ads_first_useful_visit)
+        AutomaticPaywallGate.FirstUsefulVisit -> firstUsefulVisitStatus(schedule)
         AutomaticPaywallGate.BannerSeen -> stringResource(R.string.dev_ads_autopaywall_banner_seen)
         AutomaticPaywallGate.BannerScheduled -> stringResource(R.string.dev_ads_autopaywall_banner_scheduled)
         AutomaticPaywallGate.UsefulAction -> stringResource(R.string.dev_ads_autopaywall_action)

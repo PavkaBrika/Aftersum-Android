@@ -91,6 +91,7 @@ internal class AdRemovalPromotionStore(private val preferences: SharedPreference
 internal data class AdPromotionStatus(
     val schedule: AdRemovalPromotionSchedule,
     val availability: AdPromotionAvailability,
+    val checkoutPending: Boolean,
     val interstitialLoaded: Boolean,
     val interstitialGate: InterstitialGate,
     val now: Long,
