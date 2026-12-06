@@ -25,7 +25,7 @@ on:
         type: string
         required: false
       store_drafts:
-        description: Подготовить черновик Google Play и отправить RuStore на модерацию
+        description: Создать черновик Production в Google Play и отправить RuStore на модерацию
         type: boolean
         default: true
       release_notes:
@@ -324,7 +324,7 @@ jobs:
           if-no-files-found: error
 
   play:
-    name: Prepare Google Play internal draft and download signed APK
+    name: Prepare Google Play Production draft and download signed APK
     needs: [merge, bundle]
     if: inputs.mode == 'release' && inputs.store_drafts
     runs-on: ubuntu-24.04
