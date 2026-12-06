@@ -21,7 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -113,7 +113,14 @@ private fun FinanceContent(
         ),
         topBar = {
             Column(
-                Modifier.fillMaxWidth().background(colors.background)
+                Modifier.fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to colors.background.copy(alpha = .94f),
+                            .6f to colors.background.copy(alpha = .86f),
+                            1f to colors.background.copy(alpha = 0f),
+                        ),
+                    )
                     .padding(
                         start = hostInsets.calculateStartPadding(layoutDirection) + 16.dp,
                         end = hostInsets.calculateEndPadding(layoutDirection) + 16.dp,
