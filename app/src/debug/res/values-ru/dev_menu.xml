@@ -7,6 +7,17 @@
     <string name="dev_demo_data_replacing">Заменяем локальные данные…</string>
     <string name="dev_demo_data_replaced">Тестовые данные готовы. Они доступны в разделе «Долги».</string>
     <string name="dev_demo_data_failed">Не удалось загрузить данные. Попробуйте ещё раз.</string>
+    <string name="dev_edge_data">Добавить данные для edge-to-edge</string>
+    <string name="dev_edge_data_detail">Добавляет к текущим записям тестовые долги, операции и цели с длинными историями.</string>
+    <string name="dev_edge_data_adding">Добавляем тестовые данные…</string>
+    <string name="dev_edge_data_added">Тестовые истории готовы в разделах «Долги», «Финансы» и «Цели».</string>
+    <string name="dev_edge_data_already_added">Тестовые истории на сегодня уже есть.</string>
+    <string name="dev_edge_data_debt">Заём</string>
+    <string name="dev_edge_data_journal">Журнал</string>
+    <string name="dev_edge_data_expense">Расход</string>
+    <string name="dev_edge_data_income">Доход</string>
+    <string name="dev_edge_data_goal">Цель накопления</string>
+    <string name="dev_edge_data_note">Тестовая запись для проверки прокрутки под системными панелями</string>
     <string name="dev_replace_message">Тестовые данные заменят все локальные долги, записи журнала, финансы и цели.</string>
     <string name="dev_replace_confirm">Заменить данные</string>
     <string name="dev_replay_upgrade">Повторить подсказки обновления</string>

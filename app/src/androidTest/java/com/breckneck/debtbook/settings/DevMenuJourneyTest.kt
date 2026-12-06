@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
@@ -28,14 +30,21 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.deptbook.domain.model.CardMode
+import com.breckneck.deptbook.domain.model.PersonDebtHistory
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
+import entity.Debt
 import entity.FinanceCategoryData
 import entity.FinanceData
+import entity.GoalData
 import entity.Human
 import java.math.BigDecimal
 import java.util.Date
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import repository.AppDataRepositoryImpl
@@ -46,6 +55,169 @@ class DevMenuJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val app = ApplicationProvider.getApplicationContext<App>()
 
+    @Test fun edgeToEdgeDataAddsScrollableSectionsWithoutDuplicatingOrReplacingRecords() {
+        val repository = AppDataRepositoryImpl(app)
+        val previous = repository.getAllAppData()
+        val dao = AppDataBase(app).appDao()
+        try {
+            dao.insertHuman(Human(0, "Existing person", BigDecimal.ZERO, "USD"))
+            val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+                0, "Existing expense category", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+            )).toInt()
+            val today = LedgerDate.today()
+            dao.insertFinance(FinanceData(0, BigDecimal.TEN, Date(), "Existing transaction", categoryId, "USD", today))
+            val existing = repository.getAllAppData()
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openDevMenu()
+                action(R.string.dev_edge_data).performScrollTo().performClick()
+                await(hasText(app.getString(R.string.dev_edge_data_added))).performScrollTo().assertIsDisplayed()
+
+                val seeded = repository.getAllAppData()
+                val people = seeded.humanList - existing.humanList.toSet()
+                val categories = seeded.financeCategoryList - existing.financeCategoryList.toSet()
+                val goals = seeded.goalList - existing.goalList.toSet()
+                assertTrue(seeded.humanList.containsAll(existing.humanList))
+                assertTrue(seeded.financeCategoryList.containsAll(existing.financeCategoryList))
+                assertTrue(seeded.financeList.containsAll(existing.financeList))
+                assertEquals(17, people.size)
+                assertEquals(12, goals.size)
+                assertEquals(3, goals.count { it.savedSum >= it.sum })
+                val journal = people.single { it.cardMode == CardMode.JOURNAL }
+                assertEquals(21, seeded.journalEntryList.count { it.humanId == journal.id })
+                for (person in people.filter { it.cardMode == CardMode.DEBTS }) {
+                    val history = PersonDebtHistory.from(seeded.debtList.filter { it.idHuman == person.id })
+                    assertTrue(history.openLoans.size >= 21)
+                    assertTrue(history.settledLoans.size >= 16)
+                    assertTrue(history.openLoans.any { it.repayments.isNotEmpty() })
+                }
+                for (direction in FinanceCategoryState.entries) {
+                    val categoryIds = categories.filter { it.state == direction }.map { it.id }.toSet()
+                    assertEquals(12, categoryIds.size)
+                    categoryIds.forEach { categoryId ->
+                        val history = seeded.financeList.filter { it.financeCategoryId == categoryId }
+                        assertTrue(history.size >= 32)
+                        assertEquals(12, history.count { it.calendarDay == today })
+                    }
+                }
+                for (goal in goals) {
+                    val history = seeded.goalDepositList.filter { it.goalId == goal.id }
+                    assertTrue(history.size >= 21)
+                    assertTrue(history.any { it.sum.signum() < 0 })
+                    assertEquals(goal.savedSum, history.sumOf { it.sum })
+                }
+                seeded.validateJournal()
+
+                scenario.recreate()
+                compose.awaitRoute("DevMenu")
+                action(R.string.dev_edge_data).performScrollTo().performClick()
+                await(hasText(app.getString(R.string.dev_edge_data_already_added))).assertExists()
+                assertEquals(seeded, repository.getAllAppData())
+
+                activityBack()
+                compose.awaitRoute("Settings")
+                action(R.string.debts).performClick()
+                compose.awaitRoute("Debts")
+                val person = people.single { it.name.startsWith("EDGE · 8 · ") }
+                await(hasTestTag("peopleList")).performScrollToNode(hasText(person.name))
+                await(hasText(person.name) and hasClickAction()).assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                compose.awaitRoute("DebtPerson")
+                scrollThroughHistory(hasTestTag("personHistory"), 19)
+                await(hasTestTag("personHistory")).performScrollToIndex(0)
+                await(hasTestTag("settledDebtsTab")).performClick()
+                scrollThroughHistory(hasTestTag("personHistory"), 15)
+                backToDebts()
+
+                await(hasTestTag("peopleList")).performScrollToNode(hasText(journal.name))
+                await(hasText(journal.name) and hasClickAction()).assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                compose.awaitRoute("DebtPerson")
+                scrollThroughHistory(hasTestTag("cardJournal"), 19)
+                backToDebts()
+
+                action(R.string.finances).performClick()
+                compose.awaitRoute("Finances")
+                val verticalList = hasScrollToIndexAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+                for (direction in listOf(FinanceCategoryState.EXPENSE, FinanceCategoryState.INCOME)) {
+                    if (direction == FinanceCategoryState.INCOME) action(R.string.revenues).performClick()
+                    val category = categories.single { it.state == direction && it.name.startsWith("EDGE · 8 · ") }
+                    await(verticalList).performScrollToNode(hasText(category.name))
+                    await(hasText(category.name) and hasClickAction()).assertIsDisplayed()
+                        .performSemanticsAction(SemanticsActions.OnClick)
+                    compose.awaitRoute("FinanceHistory")
+                    scrollThroughHistory(verticalList, 25)
+                    activityBack()
+                    compose.awaitRoute("Finances")
+                }
+
+                action(R.string.goals).performClick()
+                compose.awaitRoute("Goals")
+                val goal = goals.single { it.name.startsWith("EDGE · 8 · ") }
+                await(verticalList).performScrollToNode(hasText(goal.name))
+                await(hasText(goal.name) and hasClickAction()).assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                compose.awaitRoute("GoalDetails")
+                scrollThroughHistory(verticalList, 24)
+            }
+        } finally {
+            repository.replaceAllAppData(previous)
+        }
+    }
+
+    @Test fun edgeToEdgeDataExtendsHistoriesCreatedByTheEarlierLoader() {
+        val repository = AppDataRepositoryImpl(app)
+        val previous = repository.getAllAppData()
+        val dao = AppDataBase(app).appDao()
+        try {
+            val today = LedgerDate.today()
+            val firstDay = LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(today) - TimeUnit.DAYS.toMillis(20))
+            val created = requireNotNull(LedgerDate.localDate(firstDay))
+            val settings = SharedPrefsSettingsStorageImpl(app)
+            val default = settings.getDefaultCurrency()
+            val finance = settings.getFinanceCurrency() ?: default
+            dao.insertHuman(Human(0, "E2E · 8 · Loan", BigDecimal.TEN, default, openingAdjustment = BigDecimal.ZERO))
+            val personId = dao.getLastHumanId()
+            dao.insertDebt(Debt(0, BigDecimal.TEN, personId, "Original sample", today, recordedAsLoan = true))
+            val oldDebt = dao.getAllDebtsById(personId).single()
+            val categoryId = dao.insertFinanceCategory(
+                FinanceCategoryData(0, "E2E · 8 · Expense", FinanceCategoryStateData.EXPENSE, "#FFCCBC", 0x1F6D2),
+            ).toInt()
+            dao.insertFinance(FinanceData(0, BigDecimal.TEN, Date(), "Original sample", categoryId, finance, today))
+            val initial = GoalData(0, "E2E · 8 · Goal", BigDecimal("5000"), BigDecimal("600"), default,
+                photoPath = null, creationDate = created, goalDate = null, openingAdjustment = BigDecimal.ZERO)
+            dao.createGoal(initial)
+            val goalId = dao.getAllGoals().single { it.name == initial.name }.id
+
+            ActivityScenario.launch(MainActivity::class.java).use {
+                openDevMenu()
+                action(R.string.dev_edge_data).performScrollTo().performClick()
+                await(hasText(app.getString(R.string.dev_edge_data_added))).assertExists()
+                val updated = repository.getAllAppData()
+                assertTrue(dao.getAllDebtsById(personId).contains(oldDebt))
+                assertTrue(dao.getAllDebtsById(personId).size >= 21)
+                assertTrue(updated.financeList.count { it.financeCategoryId == categoryId } >= 32)
+                assertTrue(updated.goalDepositList.count { it.goalId == goalId } >= 21)
+                assertEquals(initial.savedSum, requireNotNull(dao.getGoal(goalId)).savedSum)
+                assertEquals(17, updated.humanList.count { it.name.startsWith("EDGE · ") || it.name.startsWith("E2E · ") })
+                assertEquals(24, updated.financeCategoryList.count { it.name.startsWith("EDGE · ") || it.name.startsWith("E2E · ") })
+                assertEquals(12, updated.goalList.count { it.name.startsWith("EDGE · ") || it.name.startsWith("E2E · ") })
+            }
+        } finally {
+            repository.replaceAllAppData(previous)
+        }
+    }
+
+    private fun scrollThroughHistory(matcher: SemanticsMatcher, index: Int) {
+        val list = await(matcher)
+        val axisRange = SemanticsProperties.VerticalScrollAxisRange
+        compose.waitUntil(10_000) {
+            (list.fetchSemanticsNode().config.getOrNull(axisRange)?.maxValue?.invoke() ?: 0f) > 0f
+        }
+        list.performScrollToIndex(index)
+        assertTrue(list.fetchSemanticsNode().config[axisRange].value() > 0f)
+    }
+
     @Test fun demoDataReplacesRecordsAfterConfirmationAndReplaysBothTips() {
         val repository = AppDataRepositoryImpl(app)
         val previous = repository.getAllAppData()
@@ -55,11 +227,11 @@ class DevMenuJourneyTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 openDevMenu()
-                action(R.string.dev_demo_data).performClick()
+                action(R.string.dev_demo_data).performScrollTo().performClick()
                 action(R.string.cancel).performClick()
                 assertEquals(1, dao.getAllHuman().count { it.name == oldPerson })
 
-                action(R.string.dev_demo_data).performClick()
+                action(R.string.dev_demo_data).performScrollTo().performClick()
                 action(R.string.dev_replace_confirm).performClick()
                 await(hasText(app.getString(R.string.dev_demo_data_replaced))).assertIsDisplayed()
                 assertEquals(0, dao.getAllHuman().count { it.name == oldPerson })
@@ -287,7 +459,7 @@ class DevMenuJourneyTest {
     }
 
     private fun replayAndDismissNotice() {
-        action(R.string.dev_replay_upgrade).performClick()
+        action(R.string.dev_replay_upgrade).performScrollTo().performClick()
         compose.awaitRoute("Debts")
         await(hasText(app.getString(R.string.debt_upgrade_title))).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.debt_upgrade_currency_notice)).assertIsDisplayed()
