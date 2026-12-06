@@ -26,6 +26,8 @@ import kotlinx.coroutines.withContext
 
 internal enum class DemoDataStatus { REPLACING, REPLACED, FAILED }
 
+internal enum class EdgeDataStatus { ADDING, ADDED, ALREADY_ADDED, FAILED }
+
 internal enum class TestPurchaseResetStatus { RESETTING, RESET, FAILED }
 
 @HiltViewModel
@@ -33,6 +35,7 @@ internal class DevMenuViewModel @Inject constructor(
     application: Application,
     private val replaceAllAppData: ReplaceAllAppData,
     private val getDefaultCurrency: GetDefaultCurrency,
+    private val edgeToEdgeData: EdgeToEdgeTestData,
     private val guidance: DebtUpgradeGuidance,
     private val purchase: RemoveAdsPurchase,
 ) : ViewModel() {
@@ -42,6 +45,10 @@ internal class DevMenuViewModel @Inject constructor(
     val interstitialPaywallEnabled = app.debugInterstitialPaywallEnabled
     private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
     val demoDataStatus = _demoDataStatus.asStateFlow()
+    private val _edgeDataStatus = MutableStateFlow<EdgeDataStatus?>(null)
+    val edgeDataStatus = _edgeDataStatus.asStateFlow()
+    private val changingData: Boolean
+        get() = _demoDataStatus.value == DemoDataStatus.REPLACING || _edgeDataStatus.value == EdgeDataStatus.ADDING
     val canResetTestPurchase = purchase.available
     private val _resetStatus = MutableStateFlow<TestPurchaseResetStatus?>(null)
     val resetStatus = _resetStatus.asStateFlow()
@@ -67,17 +74,34 @@ internal class DevMenuViewModel @Inject constructor(
     }
 
     fun replaceWithDemoData() {
-        if (_demoDataStatus.value == DemoDataStatus.REPLACING) return
+        if (changingData) return
         _demoDataStatus.value = DemoDataStatus.REPLACING
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { replaceAllAppData.execute(demoData()) }
+                _edgeDataStatus.value = null
                 _demoDataStatus.value = DemoDataStatus.REPLACED
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 Log.e("DevMenu", "Could not replace demo data", error)
                 _demoDataStatus.value = DemoDataStatus.FAILED
+            }
+        }
+    }
+
+    fun addEdgeToEdgeData() {
+        if (changingData) return
+        _edgeDataStatus.value = EdgeDataStatus.ADDING
+        viewModelScope.launch {
+            try {
+                val added = withContext(Dispatchers.IO) { edgeToEdgeData.add() }
+                _edgeDataStatus.value = if (added) EdgeDataStatus.ADDED else EdgeDataStatus.ALREADY_ADDED
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e("DevMenu", "Could not add edge-to-edge test data", error)
+                _edgeDataStatus.value = EdgeDataStatus.FAILED
             }
         }
     }

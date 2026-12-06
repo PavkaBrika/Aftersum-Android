@@ -67,8 +67,9 @@ internal fun DevMenuScreen(
         }
     }
     val status by vm.demoDataStatus.collectAsStateWithLifecycle()
+    val edgeStatus by vm.edgeDataStatus.collectAsStateWithLifecycle()
     val resetStatus by vm.resetStatus.collectAsStateWithLifecycle()
-    val replacing = status == DemoDataStatus.REPLACING
+    val changingData = status == DemoDataStatus.REPLACING || edgeStatus == EdgeDataStatus.ADDING
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     val colors = bubbleColors()
@@ -78,6 +79,13 @@ internal fun DevMenuScreen(
         DemoDataStatus.REPLACED -> R.string.dev_demo_data_replaced
         DemoDataStatus.FAILED -> R.string.dev_demo_data_failed
     }
+    val edgeDetail = when (edgeStatus) {
+        null -> R.string.dev_edge_data_detail
+        EdgeDataStatus.ADDING -> R.string.dev_edge_data_adding
+        EdgeDataStatus.ADDED -> R.string.dev_edge_data_added
+        EdgeDataStatus.ALREADY_ADDED -> R.string.dev_edge_data_already_added
+        EdgeDataStatus.FAILED -> R.string.dev_demo_data_failed
+    }
     val purchaseDetail = when (resetStatus) {
         null -> if (vm.canResetTestPurchase) R.string.dev_test_purchase_detail else R.string.dev_purchase_unavailable
         TestPurchaseResetStatus.RESETTING -> R.string.dev_test_purchase_resetting
@@ -85,10 +93,10 @@ internal fun DevMenuScreen(
         TestPurchaseResetStatus.FAILED -> R.string.dev_test_purchase_failed
     }
 
-    RouteBackHandler(enabled = replacing) {}
+    RouteBackHandler(enabled = changingData) {}
     BubbleScaffold(
         hostInsets = hostInsets,
-        topBar = { BubbleTopBar(stringResource(R.string.dev_menu), onBack, hostInsets, backEnabled = !replacing) },
+        topBar = { BubbleTopBar(stringResource(R.string.dev_menu), onBack, hostInsets, backEnabled = !changingData) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
@@ -129,10 +137,15 @@ internal fun DevMenuScreen(
             BubbleSectionTitle(stringResource(R.string.dev_other_section))
             BubbleGroup {
                 SettingsRow(stringResource(R.string.dev_demo_data), detail = stringResource(demoDetail),
-                    enabled = !replacing) { confirmReplace = true }
+                    enabled = !changingData) { confirmReplace = true }
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.dev_replay_upgrade),
-                    detail = stringResource(R.string.dev_replay_upgrade_detail), enabled = !replacing, onClick = onReplay)
+                    detail = stringResource(R.string.dev_replay_upgrade_detail), enabled = !changingData, onClick = onReplay)
+                HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_edge_data), detail = stringResource(edgeDetail),
+                    enabled = !changingData, onClick = vm::addEdgeToEdgeData,
+                )
             }
         }
     }
