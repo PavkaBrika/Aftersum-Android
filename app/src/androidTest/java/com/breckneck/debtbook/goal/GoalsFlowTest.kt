@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
@@ -172,11 +173,12 @@ class GoalsFlowTest {
             compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() && onMain { it.hasWindowFocus() } == true
         }
         assertBalance(initialName, "1000", 1)
+        val confirmAdjustment = compose.onNodeWithTag("goal_adjustment_confirm")
         click(R.string.goal_top_up)
         textField(R.string.sum).performClick().performTextReplacement("2500")
-        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo().assertIsDisplayed()
+        confirmAdjustment.performScrollTo().assertIsDisplayed()
         capture("deposit-entry")
-        compose.onNodeWithTag("goal_adjustment_confirm").performClick()
+        confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8000) { dao.getAllGoals().any { it.name == initialName && it.savedSum.compareTo("3500".toBigDecimal()) == 0 } }
         openGoal(initialName)
 
@@ -184,12 +186,12 @@ class GoalsFlowTest {
         node(R.string.goal_withdraw_money).assertIsDisplayed()
         capture("withdraw-sheet")
         textField(R.string.sum).performTextReplacement("3501")
-        compose.onNodeWithTag("goal_adjustment_confirm").performClick()
+        confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         awaitText(R.string.goal_overdrawn)
         node(R.string.goal_overdrawn).performScrollTo().assertIsDisplayed()
         assertBalance(initialName, "3500", 2)
         textField(R.string.sum).performTextReplacement("300")
-        compose.onNodeWithTag("goal_adjustment_confirm").performClick()
+        confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         awaitHistory()
         assertBalance(initialName, "3200", 3)
         assertDisplayedAmount("3200")
@@ -210,11 +212,11 @@ class GoalsFlowTest {
         // Scroll back to the balance actions before completing the goal.
         scrollToGoalContent(R.string.goal_top_up).performClick()
         textField(R.string.sum).performTextReplacement("16800")
-        compose.onNodeWithTag("goal_adjustment_confirm").performClick()
+        confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         awaitText(R.string.goal_reached)
         assertBalance(finalName, "20000", 4)
         compose.onAllNodesWithText(context.getString(R.string.goal_top_up)).assertCountEquals(0)
-        compose.onAllNodesWithText(context.getString(R.string.goal_withdraw)).assertCountEquals(0)
+        scrollToGoalContent(R.string.goal_withdraw).assertIsDisplayed().assertIsEnabled()
         compose.onAllNodesWithText(context.getString(R.string.goal_edit)).assertCountEquals(0)
         compose.waitUntil(10000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         ordinaryBack("Goals")

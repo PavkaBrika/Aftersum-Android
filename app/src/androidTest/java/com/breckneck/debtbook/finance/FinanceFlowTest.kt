@@ -107,8 +107,18 @@ class FinanceFlowTest {
         act(R.string.emoji_tab_education)
         node(iconSetField and hasText(str(R.string.emoji_tab_education)))
         act("📚")
-        compose.onNodeWithContentDescription(context.getString(R.string.finance_color, 10)).performScrollTo().performClick()
+        val saveCategory = node(hasText(str(R.string.finance_save_category)) and hasClickAction())
+        val color = compose.onNodeWithContentDescription(context.getString(R.string.finance_color, 10)).performScrollTo()
+        val covered = color.fetchSemanticsNode().boundsInWindow.bottom - saveCategory.fetchSemanticsNode().boundsInWindow.top
+        if (covered > 0f) {
+            val formScroll = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            compose.onNode(formScroll).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + 8f) }
+        }
+        assertTrue("The color must be fully above the save button",
+            color.fetchSemanticsNode().boundsInWindow.bottom <= saveCategory.fetchSemanticsNode().boundsInWindow.top)
+        color.assertIsDisplayed().performClick()
         act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
         categoryField(books)
         awaitText("255,75")
         awaitText(note)

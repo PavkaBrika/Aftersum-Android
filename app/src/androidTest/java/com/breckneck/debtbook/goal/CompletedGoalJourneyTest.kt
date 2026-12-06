@@ -221,7 +221,7 @@ class CompletedGoalJourneyTest {
         text(R.string.goal_withdraw).performClick()
         text(R.string.goal_withdraw_money).assertIsDisplayed()
         compose.onNode(hasSetTextAction()).performTextReplacement("2")
-        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo().performClick()
+        confirmAdjustment()
         waitText(str(R.string.goal_top_up))
         text(R.string.goal_reached).assertDoesNotExist()
         val list = compose.onNode(hasScrollToIndexAction())
@@ -383,7 +383,13 @@ class CompletedGoalJourneyTest {
     private fun topUp(amount: String) {
         text(R.string.goal_top_up).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement(amount)
-        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo().assertIsDisplayed().performClick()
+        confirmAdjustment()
+    }
+
+    private fun confirmAdjustment() {
+        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo()
+            .assertIsDisplayed().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(8_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun trash(name: String) = compose.onNodeWithContentDescription(str(R.string.goal_delete_named, name))

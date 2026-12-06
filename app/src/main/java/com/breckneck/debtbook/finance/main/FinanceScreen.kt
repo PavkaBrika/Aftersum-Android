@@ -230,7 +230,9 @@ private fun FinancePage(
         }
     }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
+        modifier = Modifier.fillMaxSize()
+            .consumeWindowInsets(padding)
+            .testTag("financeCategories-${direction.name}"),
         state = listState,
         contentPadding = padding,
     ) {
