@@ -44,10 +44,13 @@
     <string name="dev_ads_autopaywall_cooldown">Available from %1$s at %2$s, at the next eligible transition.</string>
     <string name="dev_ads_autopaywall_ad_limit">Interstitial limit reached for this app process.</string>
     <string name="dev_ads_autopaywall_ad_showing">An interstitial is currently open.</string>
-    <string name="dev_ads_autopaywall_ad_wait">The interstitial has a %1$d s wait before its next eligible transition.</string>
-    <string name="dev_ads_autopaywall_ready">Ready on the next eligible tab switch.</string>
-    <string name="dev_ads_autopaywall_ad_pending">Waiting for a loaded interstitial and an eligible tab switch.</string>
+    <string name="dev_ads_autopaywall_ready">Ready after the next eligible save and form dismissal.</string>
+    <string name="dev_ads_autopaywall_ad_pending">Waiting for an interstitial ad to load.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">The offer banner is scheduled for this visit.</string>
+    <plurals name="dev_ads_autopaywall_saves_remaining">
+        <item quantity="one">%1$d more save before an interstitial can appear.</item>
+        <item quantity="other">%1$d more saves before an interstitial can appear.</item>
+    </plurals>
     <plurals name="dev_ads_banner_visits_left">
         <item quantity="one">In %1$d eligible visit.</item>
         <item quantity="other">In %1$d eligible visits.</item>

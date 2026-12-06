@@ -95,7 +95,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                 back()
             } else if (active && saved == CreateFinanceViewModel.SaveState.SAVED) {
-                activity.recordAdPromotionAction()
+                activity.onRecordSaved(entry)
                 back()
             }
         }

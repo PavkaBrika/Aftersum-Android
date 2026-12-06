@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -51,6 +52,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -66,6 +68,8 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     val scope = rememberCoroutineScope()
     val deleted by vm.humanDeleted.observeAsState(false)
     val failed by vm.operationFailed.observeAsState(false)
+    val journalDraft by vm.journalDraft.observeAsState()
+    val repaymentDebtId by vm.repaymentDebtId.observeAsState()
     val active = LocalRouteActive.current
     LaunchedEffect(active, deleted) {
         if (active && deleted) {
@@ -109,7 +113,11 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     }
 
     WhileResumed {
-        vm.usefulActionSaved.collect { activity.recordAdPromotionAction() }
+        vm.usefulActionSaved.collect {
+            activity.onRecordSaved(entry) {
+                snapshotFlow { journalDraft == null && repaymentDebtId == null }.first { it }
+            }
+        }
     }
 
     var initialSheet by rememberSaveable { mutableStateOf(DebtSheet.ACTIONS) }

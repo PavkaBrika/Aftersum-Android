@@ -44,10 +44,15 @@
     <string name="dev_ads_autopaywall_cooldown">Не раньше %1$s, %2$s, при подходящем переходе.</string>
     <string name="dev_ads_autopaywall_ad_limit">Исчерпан лимит межстраничной рекламы в текущем процессе.</string>
     <string name="dev_ads_autopaywall_ad_showing">Межстраничная реклама уже открыта.</string>
-    <string name="dev_ads_autopaywall_ad_wait">До следующего разрешённого межстраничного показа осталось %1$d с.</string>
-    <string name="dev_ads_autopaywall_ready">Готов к следующей подходящей смене вкладки.</string>
-    <string name="dev_ads_autopaywall_ad_pending">Ожидаем загрузки межстраничной рекламы и подходящего перехода.</string>
+    <string name="dev_ads_autopaywall_ready">Готов к показу после следующего подходящего сохранения и закрытия формы.</string>
+    <string name="dev_ads_autopaywall_ad_pending">Ожидаем загрузки межстраничной рекламы.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">На этот визит выбран баннер отключения рекламы.</string>
+    <plurals name="dev_ads_autopaywall_saves_remaining">
+        <item quantity="one">До межстраничного показа осталось %1$d сохранение.</item>
+        <item quantity="few">До межстраничного показа осталось %1$d сохранения.</item>
+        <item quantity="many">До межстраничного показа осталось %1$d сохранений.</item>
+        <item quantity="other">До межстраничного показа осталось %1$d сохранения.</item>
+    </plurals>
     <plurals name="dev_ads_banner_visits_left">
         <item quantity="one">Через %1$d подходящий визит.</item>
         <item quantity="few">Через %1$d подходящих визита.</item>

@@ -1,35 +1,32 @@
 package com.breckneck.debtbook.core
 
-/** Process-session limits. Only an explicit move between top-level tabs may call tryStart. */
-class InterstitialPolicy(private val sessionStartedAt: Long) {
+/** Applies the process limit after a saved form closes. */
+internal class InterstitialPolicy {
     private var attempts = 0
-    private var lastAttemptAt = sessionStartedAt
     private var showing = false
 
-    fun tryStart(now: Long): Boolean {
-        if (gate(now) != InterstitialGate.Ready) return false
+    fun tryStart(savedRecords: Int): Boolean {
+        if (gate(savedRecords) != InterstitialGate.Ready) return false
         showing = true
         attempts++
-        lastAttemptAt = now
         return true
     }
 
-    internal fun gate(now: Long): InterstitialGate = when {
+    fun gate(savedRecords: Int): InterstitialGate = when {
         showing -> InterstitialGate.Showing
-        attempts >= 2 -> InterstitialGate.SessionLimit
-        now - lastAttemptAt < MIN_INTERVAL_MS ->
-            InterstitialGate.Wait(MIN_INTERVAL_MS - (now - lastAttemptAt))
+        attempts >= 4 -> InterstitialGate.SessionLimit
+        savedRecords < SAVES_REQUIRED -> InterstitialGate.SavesRemaining(SAVES_REQUIRED - savedRecords)
         else -> InterstitialGate.Ready
     }
 
     fun finish() { showing = false }
 
-    companion object { const val MIN_INTERVAL_MS = 60_000L }
+    companion object { const val SAVES_REQUIRED = 10 }
 }
 
 internal sealed interface InterstitialGate {
     data object Ready : InterstitialGate
     data object Showing : InterstitialGate
     data object SessionLimit : InterstitialGate
-    data class Wait(val millis: Long) : InterstitialGate
+    data class SavesRemaining(val count: Int) : InterstitialGate
 }

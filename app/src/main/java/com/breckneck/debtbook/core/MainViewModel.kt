@@ -40,6 +40,7 @@ class MainViewModel @Inject constructor(
     internal var appRating by mutableStateOf<AppRatingState?>(null)
         private set
     internal val automaticRatingDue = ratingPrompt.due
+    internal fun isRatingPromptPending() = appRating != null || ratingPrompt.isDue()
     private val _adClicksCounter = MutableLiveData<Int>()
     val adClicksCounter: LiveData<Int>
         get() = _adClicksCounter

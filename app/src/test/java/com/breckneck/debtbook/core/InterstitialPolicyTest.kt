@@ -1,22 +1,31 @@
 package com.breckneck.debtbook.core
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InterstitialPolicyTest {
-    @Test fun `warmup cooldown in-flight and session cap prevent chains`() {
-        val policy = InterstitialPolicy(0)
-        assertFalse(policy.tryStart(59_999))
-        assertTrue(policy.tryStart(60_000))
-        assertFalse(policy.tryStart(400_000)) // still showing
+    @Test fun `starts at ten saves and waits for another ten after the count resets`() {
+        val policy = InterstitialPolicy()
+        assertEquals(InterstitialGate.SavesRemaining(1), policy.gate(9))
+        assertFalse(policy.tryStart(9))
+        assertTrue(policy.tryStart(10))
         policy.finish()
-        assertFalse(policy.tryStart(119_999)) // return from advertisement
-        assertTrue(policy.tryStart(120_000))
-        policy.finish()
-        assertFalse(policy.tryStart(9_000_000)) // session cap
+        assertFalse(policy.tryStart(0))
+        assertTrue(policy.tryStart(10))
     }
 
-    @Test fun `clock moving backwards cannot bypass warmup`() {
-        assertFalse(InterstitialPolicy(10_000).tryStart(9_000))
+    @Test fun `in-flight shows block another attempt and the process allows four attempts`() {
+        val policy = InterstitialPolicy()
+        repeat(4) {
+            assertTrue(policy.tryStart(10))
+            assertEquals(InterstitialGate.Showing, policy.gate(10))
+            assertFalse(policy.tryStart(10))
+            policy.finish()
+        }
+        assertEquals(InterstitialGate.SessionLimit, policy.gate(10))
+        assertFalse(policy.tryStart(10))
+        assertTrue(InterstitialPolicy().tryStart(10))
     }
 }
