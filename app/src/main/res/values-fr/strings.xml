@@ -181,7 +181,7 @@
     <string name="backup_restore_previous_cloud">Copie de secours</string>
     <string name="backup_operation_complete">Opération sur la sauvegarde terminée</string>
     <string name="backup_unknown_date">Date inconnue</string>
-    <string name="backup_preview">Créée le %1$s\nNombre d’enregistrements : %2$d\nNombre de photos : %3$d</string>
+    <string name="backup_preview">Créée le %1$s\nTransactions : %2$d\nDettes : %3$d\nObjectifs : %4$d\nPhotos : %5$d</string>
     <string name="backup_legacy_warning">Cette sauvegarde provient d’une ancienne version de l’application et ne contient aucune photo des objectifs. Les revenus et les dépenses seront restaurés en %2$s, car l’ancienne version n’enregistrait pas leur devise. Les dates seront restaurées selon le fuseau horaire de ce téléphone (%1$s).</string>
     <string name="backup_settings_hint">Enregistrez une sauvegarde dans un fichier ou dans Google Drive, ou restaurez vos données depuis une sauvegarde.</string>
     <string name="backup_drive_unavailable">Google Drive est indisponible sur cet appareil. Utilisez un fichier de sauvegarde.</string>

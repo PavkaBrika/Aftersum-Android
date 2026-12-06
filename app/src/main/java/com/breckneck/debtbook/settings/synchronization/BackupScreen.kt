@@ -227,5 +227,8 @@ private fun sourceTitle(source: RestoreSource) = when (source) {
 @Composable
 private fun previewDetails(preview: RestorePreview): String {
     val date = preview.createdAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, regionalDateLocale()).format(Date(it)) } ?: stringResource(R.string.backup_unknown_date)
-    return stringResource(R.string.backup_preview, date, preview.records, preview.photoCount)
+    return stringResource(
+        R.string.backup_preview, date, preview.operationCount, preview.debtCount,
+        preview.goalCount, preview.photoCount,
+    )
 }

@@ -178,7 +178,7 @@
     <string name="backup_restore_previous_cloud">Fallback copy</string>
     <string name="backup_operation_complete">Backup operation completed</string>
     <string name="backup_unknown_date">Unknown date</string>
-    <string name="backup_preview">Created: %1$s\nRecords: %2$d\nPhotos: %3$d</string>
+    <string name="backup_preview">Created: %1$s\nTransactions: %2$d\nDebts: %3$d\nGoals: %4$d\nPhotos: %5$d</string>
     <string name="backup_legacy_warning">This backup is from an older version of the app and contains no goal photos. Income and expenses will be restored in %2$s because the old version did not save their currency. Dates will use this phone’s time zone (%1$s).</string>
     <string name="backup_settings_hint">Save a backup to a file or to Google Drive, or restore your records from a backup.</string>
     <string name="backup_drive_unavailable">Google Drive is unavailable on this device. Use a backup file.</string>
