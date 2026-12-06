@@ -381,6 +381,7 @@ class MainActivity : AppCompatActivity() {
             canPromoteAdRemoval == false || !removeAdsPurchase.available -> AdPromotionAvailability.CheckoutUnavailable
             else -> AdPromotionAvailability.CheckingCheckout
         },
+        checkoutPending = removeAdsPurchase.hasPendingOrder,
         interstitialLoaded = interstitialAd != null,
         interstitialGate = adPolicy.gate(SystemClock.elapsedRealtime()),
         now = System.currentTimeMillis(),
