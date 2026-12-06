@@ -90,6 +90,11 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app/build.gradle
             git commit -m "Release Aftersum $version"
+            if ! merge_result=$(git merge-tree --write-tree --name-only "origin/$RELEASE_BRANCH" HEAD 2>&1); then
+              echo "Cannot merge the release candidate into $RELEASE_BRANCH. Resolve conflicts in $DEVELOP_BRANCH before starting the release."
+              printf '%s\n' "$merge_result"
+              exit 1
+            fi
             git tag "$tag"
             git push --atomic origin "HEAD:refs/heads/$DEVELOP_BRANCH" "refs/tags/$tag"
           fi
