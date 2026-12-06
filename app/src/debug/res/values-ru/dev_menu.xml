@@ -8,10 +8,10 @@
     <string name="dev_demo_data_replaced">Тестовые данные готовы. Они доступны в разделе «Долги».</string>
     <string name="dev_demo_data_failed">Не удалось загрузить данные. Попробуйте ещё раз.</string>
     <string name="dev_edge_data">Добавить данные для edge-to-edge</string>
-    <string name="dev_edge_data_detail">Добавляет тестовые долги, операции и цели с пометкой E2E к текущим записям.</string>
+    <string name="dev_edge_data_detail">Добавляет к текущим записям тестовые долги, операции и цели с длинными историями.</string>
     <string name="dev_edge_data_adding">Добавляем тестовые данные…</string>
-    <string name="dev_edge_data_added">Записи E2E готовы в разделах «Долги», «Финансы» и «Цели».</string>
-    <string name="dev_edge_data_already_added">Данные E2E на сегодня уже есть.</string>
+    <string name="dev_edge_data_added">Тестовые истории готовы в разделах «Долги», «Финансы» и «Цели».</string>
+    <string name="dev_edge_data_already_added">Тестовые истории на сегодня уже есть.</string>
     <string name="dev_edge_data_debt">Заём</string>
     <string name="dev_edge_data_journal">Журнал</string>
     <string name="dev_edge_data_expense">Расход</string>

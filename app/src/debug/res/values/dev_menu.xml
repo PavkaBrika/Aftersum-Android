@@ -8,10 +8,10 @@
     <string name="dev_demo_data_replaced">Demo data is ready. Find it under Debts.</string>
     <string name="dev_demo_data_failed">Could not load demo data. Try again.</string>
     <string name="dev_edge_data">Add data for edge-to-edge testing</string>
-    <string name="dev_edge_data_detail">Adds E2E sample debts, transactions and goals alongside existing records.</string>
+    <string name="dev_edge_data_detail">Adds sample debts, transactions and goals with long histories alongside existing records.</string>
     <string name="dev_edge_data_adding">Adding test data…</string>
-    <string name="dev_edge_data_added">E2E records are ready in Debts, Finances and Goals.</string>
-    <string name="dev_edge_data_already_added">E2E data is already available for today.</string>
+    <string name="dev_edge_data_added">Test histories are ready in Debts, Finances and Goals.</string>
+    <string name="dev_edge_data_already_added">Test histories are already available for today.</string>
     <string name="dev_edge_data_debt">Loan</string>
     <string name="dev_edge_data_journal">Journal</string>
     <string name="dev_edge_data_expense">Expense</string>
