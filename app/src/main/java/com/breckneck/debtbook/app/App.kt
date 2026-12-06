@@ -18,6 +18,7 @@ class App: Application() {
     private val debugAds by lazy { DebugAdsSettings(this) }
     internal val testAdsEnabled get() = debugAds.enabled
     internal val debugAdRemovalBannerEnabled get() = debugAds.adRemovalBannerEnabled
+    internal val debugInterstitialPaywallEnabled get() = debugAds.interstitialPaywallEnabled
     private var adsInitialization: CompletableDeferred<Unit>? = null
 
     override fun onCreate() {
@@ -36,6 +37,10 @@ class App: Application() {
 
     internal fun setDebugAdRemovalBannerEnabled(enabled: Boolean) {
         if (BuildConfig.DEBUG) debugAds.setAdRemovalBannerEnabled(enabled)
+    }
+
+    internal fun setDebugInterstitialPaywallEnabled(enabled: Boolean) {
+        if (BuildConfig.DEBUG) debugAds.setInterstitialPaywallEnabled(enabled)
     }
 
     internal suspend fun awaitAdsInitialization() {

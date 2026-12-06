@@ -55,6 +55,7 @@ internal fun DevMenuScreen(
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
     val bannerEnabled by vm.adRemovalBannerEnabled.collectAsStateWithLifecycle()
+    val interstitialPaywallEnabled by vm.interstitialPaywallEnabled.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var adStatus by remember { mutableStateOf(readAdPromotionStatus()) }
     LaunchedEffect(lifecycle) {
@@ -109,7 +110,13 @@ internal fun DevMenuScreen(
                     stringResource(R.string.dev_ad_removal_banner),
                     checked = bannerEnabled,
                 ) { vm.setAdRemovalBannerEnabled(!bannerEnabled) }
-                AdPromotionStatusRows(adStatus, bannerEnabled)
+                HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_interstitial_paywall),
+                    detail = stringResource(R.string.dev_interstitial_paywall_detail),
+                    checked = interstitialPaywallEnabled,
+                ) { vm.setInterstitialPaywallEnabled(!interstitialPaywallEnabled) }
+                AdPromotionStatusRows(adStatus, bannerEnabled, interstitialPaywallEnabled)
             }
             BubbleSectionTitle(stringResource(R.string.dev_purchases_section))
             BubbleGroup {

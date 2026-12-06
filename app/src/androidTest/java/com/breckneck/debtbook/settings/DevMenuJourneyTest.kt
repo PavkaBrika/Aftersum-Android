@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.settings
 
+import android.content.Context
+import androidx.core.content.edit
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -17,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
 import database.AppDataBase
@@ -137,9 +140,67 @@ class DevMenuJourneyTest {
         }
     }
 
-    private fun closePaywall() {
+    @Test fun interstitialPaywallUsesTheActionThresholdEvenWithTestAdsOff() {
+        val previousTestAds = app.testAdsEnabled.value
+        val previousPreview = app.debugInterstitialPaywallEnabled.value
+        val progress = app.getSharedPreferences("interstitial_ads", Context.MODE_PRIVATE)
+        val previousCount = progress.all["action_count"] as? Int
+        val previousLegacyCount = progress.all["saved_records"] as? Int
+        val promotions = app.getSharedPreferences("ad_removal_promotions", Context.MODE_PRIVATE)
+        val previousAutomaticShow = promotions.getLong("lastAutomaticPaywallAt", 0L)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            app.setTestAdsEnabled(false)
+            app.setDebugInterstitialPaywallEnabled(false)
+            progress.edit { putInt("action_count", 0) }
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openDevMenu()
+                action(R.string.dev_interstitial_paywall).performScrollTo().assertIsOff().performClick()
+                scenario.recreate()
+                compose.awaitRoute("DevMenu")
+                action(R.string.dev_interstitial_paywall).performScrollTo().assertIsOn()
+                progress.edit { putInt("action_count", InterstitialPolicy.ACTIONS_REQUIRED - 2) }
+                activityBack()
+                compose.awaitRoute("Settings")
+                action(R.string.finances).performClick()
+                compose.awaitRoute("Finances")
+                assertEquals(InterstitialPolicy.ACTIONS_REQUIRED - 1, progress.getInt("action_count", 0))
+
+                action(R.string.goals).performClick()
+                compose.awaitRoute("RemoveAdsPaywall")
+                compose.waitUntil(5_000) { progress.getInt("action_count", -1) == 0 }
+                assertEquals(previousAutomaticShow, promotions.getLong("lastAutomaticPaywallAt", 0L))
+                closePaywall("Goals")
+
+                openDevMenu()
+                action(R.string.dev_interstitial_paywall).performScrollTo().performClick()
+                action(R.string.dev_interstitial_paywall).assertIsOff()
+                progress.edit { putInt("action_count", InterstitialPolicy.ACTIONS_REQUIRED - 1) }
+                activityBack()
+                compose.awaitRoute("Settings")
+                action(R.string.finances).performClick()
+                compose.awaitRoute("Finances")
+                assertEquals(InterstitialPolicy.ACTIONS_REQUIRED, progress.getInt("action_count", 0))
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                app.setDebugInterstitialPaywallEnabled(previousPreview)
+                app.setTestAdsEnabled(previousTestAds)
+                progress.edit {
+                    if (previousCount == null) remove("action_count") else putInt("action_count", previousCount)
+                    if (previousLegacyCount == null) remove("saved_records") else putInt("saved_records", previousLegacyCount)
+                }
+            }
+        }
+    }
+
+    private fun activityBack() = await(hasContentDescription(app.getString(R.string.back))).performClick()
+
+    private fun closePaywall(destination: String = "DevMenu") {
         await(hasContentDescription(app.getString(R.string.remove_ads_promo_close))).performClick()
-        compose.awaitRoute("DevMenu")
+        compose.awaitRoute(destination)
     }
 
     private fun openDevMenu() {

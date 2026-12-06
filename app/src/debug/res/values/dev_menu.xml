@@ -26,6 +26,8 @@
     <string name="dev_test_purchase_failed">Could not reset the test purchase. Try again.</string>
     <string name="dev_ads_section">Ads</string>
     <string name="dev_show_paywall">Show paywall</string>
+    <string name="dev_interstitial_paywall">Show paywall instead of interstitial ads</string>
+    <string name="dev_interstitial_paywall_detail">Works with test ads off.</string>
     <string name="dev_ad_removal_banner">Show ad removal banner instead of the ad banner</string>
     <string name="dev_purchases_section">Purchases</string>
     <string name="dev_other_section">Other</string>
@@ -50,8 +52,10 @@
     <string name="dev_ads_interstitial_limit">Fullscreen display limit reached for this app process.</string>
     <string name="dev_ads_interstitial_showing">A fullscreen offer or ad is open.</string>
     <string name="dev_ads_interstitial_ready">Ready on the next eligible tab switch or after saving and closing a form.</string>
+    <string name="dev_ads_interstitial_paywall_ready">The next eligible show will open the test paywall.</string>
     <string name="dev_ads_interstitial_pending">Waiting for an interstitial ad to load.</string>
     <string name="dev_ads_autopaywall_ready">Will replace the interstitial ad on the next eligible tab switch or after saving and closing a form.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Test mode skips the regular paywall schedule.</string>
     <string name="dev_ads_autopaywall_waiting_for_interstitial">Waiting for an interstitial to become eligible for display.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">The offer banner is scheduled for this visit.</string>
     <plurals name="dev_ads_interstitial_actions_remaining">

@@ -99,7 +99,7 @@ class AdPromotionStatusRowsTest {
 
     private fun showRows() = compose.setContent {
         DebtBookTheme {
-            Column { AdPromotionStatusRows(status.value, bannerPreview = false) }
+            Column { AdPromotionStatusRows(status.value, bannerPreview = false, paywallPreview = false) }
         }
     }
 

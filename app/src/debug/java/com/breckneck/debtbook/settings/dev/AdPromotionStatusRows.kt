@@ -17,7 +17,7 @@ import com.breckneck.debtbook.settings.SettingsRow
 import java.util.Date
 
 @Composable
-internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boolean) {
+internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boolean, paywallPreview: Boolean) {
     val border = bubbleColors().border
     val schedule = status.schedule
     val adsUnavailable = when (status.availability) {
@@ -42,14 +42,16 @@ internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boo
     HorizontalDivider(color = border)
     SettingsRow(
         stringResource(R.string.dev_ads_interstitial_status),
-        detail = adsUnavailable ?: interstitialStatus(status),
+        detail = if (adsUnavailable != null && !paywallPreview) adsUnavailable
+            else interstitialStatus(status, paywallPreview),
     )
     HorizontalDivider(color = border)
     SettingsRow(stringResource(R.string.dev_ads_banner_status), detail = bannerStatus)
     HorizontalDivider(color = border)
     SettingsRow(
         stringResource(R.string.dev_ads_autopaywall_status),
-        detail = offerUnavailable ?: automaticPaywallStatus(status, bannerPreview),
+        detail = if (paywallPreview) stringResource(R.string.dev_ads_autopaywall_interstitial_preview)
+            else offerUnavailable ?: automaticPaywallStatus(status, bannerPreview),
     )
 }
 
@@ -92,14 +94,17 @@ private fun automaticPaywallStatus(status: AdPromotionStatus, bannerPreview: Boo
 }
 
 @Composable
-private fun interstitialStatus(status: AdPromotionStatus): String = when (val gate = status.interstitialGate) {
+private fun interstitialStatus(status: AdPromotionStatus, paywallPreview: Boolean): String = when (val gate = status.interstitialGate) {
     InterstitialGate.SessionLimit -> stringResource(R.string.dev_ads_interstitial_limit)
     InterstitialGate.Showing -> stringResource(R.string.dev_ads_interstitial_showing)
     is InterstitialGate.ActionsRemaining -> pluralStringResource(
         R.plurals.dev_ads_interstitial_actions_remaining, gate.count, gate.count,
     )
     InterstitialGate.Ready -> stringResource(
-        if (status.interstitialLoaded) R.string.dev_ads_interstitial_ready
-        else R.string.dev_ads_interstitial_pending,
+        when {
+            paywallPreview -> R.string.dev_ads_interstitial_paywall_ready
+            status.interstitialLoaded -> R.string.dev_ads_interstitial_ready
+            else -> R.string.dev_ads_interstitial_pending
+        },
     )
 }

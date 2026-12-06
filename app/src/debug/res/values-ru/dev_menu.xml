@@ -26,6 +26,8 @@
     <string name="dev_test_purchase_failed">Не удалось сбросить тестовую покупку. Попробуйте ещё раз.</string>
     <string name="dev_ads_section">Реклама</string>
     <string name="dev_show_paywall">Показать пейволл</string>
+    <string name="dev_interstitial_paywall">Показывать пейволл вместо межстраничной рекламы</string>
+    <string name="dev_interstitial_paywall_detail">Работает даже при выключенной тестовой рекламе.</string>
     <string name="dev_ad_removal_banner">Показывать баннер отключения рекламы вместо рекламного баннера</string>
     <string name="dev_purchases_section">Покупки</string>
     <string name="dev_other_section">Другое</string>
@@ -50,8 +52,10 @@
     <string name="dev_ads_interstitial_limit">Исчерпан лимит полноэкранных показов в текущем процессе.</string>
     <string name="dev_ads_interstitial_showing">Идёт полноэкранный показ.</string>
     <string name="dev_ads_interstitial_ready">Готова к показу при следующей подходящей смене вкладки или после сохранения и закрытия формы.</string>
+    <string name="dev_ads_interstitial_paywall_ready">При следующем подходящем показе откроется тестовый пейволл.</string>
     <string name="dev_ads_interstitial_pending">Ожидаем загрузки межстраничной рекламы.</string>
     <string name="dev_ads_autopaywall_ready">Заменит межстраничную рекламу при следующей подходящей смене вкладки или после сохранения и закрытия формы.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">В тестовом режиме условия обычного автопоказа пропускаются.</string>
     <string name="dev_ads_autopaywall_waiting_for_interstitial">Ожидает возможности межстраничного показа.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">На этот визит выбран баннер отключения рекламы.</string>
     <plurals name="dev_ads_interstitial_actions_remaining">

@@ -144,7 +144,13 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (BuildConfig.DEBUG) {
-                    launch { (application as App).testAdsEnabled.collect { updateAds() } }
+                    val app = application as App
+                    launch { app.testAdsEnabled.collect { updateAds() } }
+                    launch {
+                        app.debugInterstitialPaywallEnabled.collect { preview ->
+                            if (!preview && interstitialAd == null) loadInterstitialAd()
+                        }
+                    }
                 }
                 removeAdsPurchase.owned.collect { updateAds() }
             }
@@ -318,6 +324,9 @@ class MainActivity : AppCompatActivity() {
         return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true
     }
 
+    private fun interstitialPaywallPreviewEnabled(): Boolean =
+        BuildConfig.DEBUG && (application as App).debugInterstitialPaywallEnabled.value
+
     private fun updateAds() {
         if (!adsEnabled()) {
             stopAds()
@@ -372,7 +381,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestInterstitial(resolveTarget: suspend (NavHostController) -> NavBackStackEntry) {
-        if (!adsEnabled() || adPolicy.gate(interstitialActions.actionCount) != InterstitialGate.Ready ||
+        if ((!interstitialPaywallPreviewEnabled() && !adsEnabled()) ||
+            adPolicy.gate(interstitialActions.actionCount) != InterstitialGate.Ready ||
             lifecycle.currentState != Lifecycle.State.RESUMED
         ) return
 
@@ -406,16 +416,17 @@ class MainActivity : AppCompatActivity() {
         val target = interstitialTarget ?: return
         interstitialTarget = null
         val recordScreen = target.destination.isRecordScreen()
+        val paywallPreview = interstitialPaywallPreviewEnabled()
         if (navController?.currentBackStackEntry != target ||
             (!recordScreen && target.destination.mainTab() == null) ||
             target.lifecycle.currentState != Lifecycle.State.RESUMED ||
-            !adsEnabled() ||
+            (!paywallPreview && !adsEnabled()) ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             !canAccessApp() || vm.appRating != null || (recordScreen && vm.isAutomaticRatingDue()) ||
             emergencyNotice.current?.isCurrent() == true
         ) return
         val ad = interstitialAd
-        if (ad == null) {
+        if (ad == null && !paywallPreview) {
             loadInterstitialAd()
             return
         }
@@ -424,22 +435,27 @@ class MainActivity : AppCompatActivity() {
 
         val now = System.currentTimeMillis()
         val previewBanner = BuildConfig.DEBUG && (application as App).debugAdRemovalBannerEnabled.value
-        val canShowPromotion = canOfferAdRemoval && !previewBanner && bannerPlacement.value != BannerPlacement.Promotion &&
-            promotions.schedule.automaticPaywall(now) == AutomaticPaywallGate.Ready
-        if (canShowPromotion && openAdRemovalPaywall()) {
+        val showPaywall = paywallPreview ||
+            (canOfferAdRemoval && !previewBanner && bannerPlacement.value != BannerPlacement.Promotion &&
+                promotions.schedule.automaticPaywall(now) == AutomaticPaywallGate.Ready)
+        if (showPaywall && openAdRemovalPaywall(preview = paywallPreview)) {
             val paywall = navController?.currentBackStackEntry
             lifecycleScope.launch {
                 try {
                     if (paywall?.awaitVisible() == true && adPolicy.recordShow(attempt)) {
                         interstitialActions.recordShow()
-                        promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = System.currentTimeMillis()))
+                        if (!paywallPreview) {
+                            promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = System.currentTimeMillis()))
+                        }
                     }
                 } finally {
                     finishInterstitial(attempt)
                 }
             }
-        } else {
+        } else if (!paywallPreview && ad != null) {
             showInterstitialAd(ad, attempt)
+        } else {
+            finishInterstitial(attempt)
         }
     }
 
@@ -477,7 +493,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadInterstitialAd() {
-        if (!adsEnabled() || interstitialLoading) return
+        if (!adsEnabled() || interstitialLoading || interstitialPaywallPreviewEnabled()) return
         val loader = interstitialAdLoader ?: return
         val request = AdRequest.Builder(if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2").build()
         interstitialLoading = true
