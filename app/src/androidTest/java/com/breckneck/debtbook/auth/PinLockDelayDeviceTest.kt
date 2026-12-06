@@ -240,12 +240,8 @@ class PinLockDelayDeviceTest {
             scenario.moveToState(Lifecycle.State.CREATED)
             Thread.sleep(30_100) // real monotonic time; verifies the Activity wiring, not just the policy
             scenario.moveToState(Lifecycle.State.RESUMED)
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            action(R.string.pin_recovery_title).assertIsDisplayed()
             assertFalse(AuthSession.isUnlocked)
-            InstrumentationRegistry.getInstrumentation().runOnMainSync {
-                assertTrue(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
-                    .any { it is AuthorizationActivity })
-            }
         }
     }
 

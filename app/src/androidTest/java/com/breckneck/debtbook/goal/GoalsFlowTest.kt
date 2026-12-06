@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
@@ -214,7 +215,7 @@ class GoalsFlowTest {
         awaitText(R.string.goal_reached)
         assertBalance(finalName, "20000", 4)
         compose.onAllNodesWithText(context.getString(R.string.goal_top_up)).assertCountEquals(0)
-        compose.onAllNodesWithText(context.getString(R.string.goal_withdraw)).assertCountEquals(0)
+        scrollToGoalContent(R.string.goal_withdraw).assertIsDisplayed().assertIsEnabled()
         compose.onAllNodesWithText(context.getString(R.string.goal_edit)).assertCountEquals(0)
         compose.waitUntil(10000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         ordinaryBack("Goals")

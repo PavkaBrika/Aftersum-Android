@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -140,9 +141,11 @@ class DevMenuJourneyTest {
                 val verticalList = hasScrollToIndexAction() and
                     SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
                 for (direction in listOf(FinanceCategoryState.EXPENSE, FinanceCategoryState.INCOME)) {
-                    if (direction == FinanceCategoryState.INCOME) action(R.string.revenues).performClick()
+                    val tab = if (direction == FinanceCategoryState.EXPENSE) R.string.expenses else R.string.revenues
+                    action(tab).performClick()
+                    await(hasText(app.getString(tab)) and isSelected()).assertIsDisplayed()
                     val category = categories.single { it.state == direction && it.name.startsWith("EDGE · 8 · ") }
-                    await(verticalList).performScrollToNode(hasText(category.name))
+                    await(hasTestTag("financeCategories-${direction.name}")).performScrollToNode(hasText(category.name))
                     await(hasText(category.name) and hasClickAction()).assertIsDisplayed()
                         .performSemanticsAction(SemanticsActions.OnClick)
                     compose.awaitRoute("FinanceHistory")
