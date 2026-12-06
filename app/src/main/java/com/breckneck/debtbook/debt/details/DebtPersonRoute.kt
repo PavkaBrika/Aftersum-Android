@@ -74,7 +74,6 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     LaunchedEffect(active, deleted) {
         if (active && deleted) {
             activity.startClickVibration()
-            main.onActionClick()
             back()
         }
     }
@@ -127,10 +126,9 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     DebtDetailsScreen(
         vm, insets, onBack = ::back, reportPlacement = reportPlacement,
         onAdd = { id, currency, name ->
-            if (isCurrent) main.onActionClick()
-            open(DebtForm(idHuman = id, currency = currency, name = name))
+            openFromUser(DebtForm(idHuman = id, currency = currency, name = name), main)
         },
-        editPerson = { vm.humanId?.let { open(EditDebtPerson(it)) } },
+        editPerson = { vm.humanId?.let { openFromUser(EditDebtPerson(it), main) } },
         delete = { personSheet = PersonSheet.DELETE },
         share = {
             includeSettled = false
@@ -145,13 +143,12 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     DebtSheets(vm, initialSheet, resetSheet = { initialSheet = DebtSheet.ACTIONS }) { debt, currency, name, hasRepayments, canRemind ->
         val pending = canRemind && debt.reminderMinute != null && !debt.reminderDelivered &&
             debt.dueDay?.let(DebtReminderPolicy::canSchedule) == true
-        if (isCurrent) main.onActionClick()
-        open(DebtForm(
+        openFromUser(DebtForm(
             idHuman = debt.idHuman, idDebt = debt.id, currency = currency, name = name,
             date = debt.date, sum = debt.sum.toPlainString(), info = debt.info,
             dueDayOnEdit = debt.dueDay, remindOnEdit = pending,
             minuteOnEdit = debt.reminderMinute ?: -1, hasRepayments = hasRepayments, canRemind = canRemind,
-        ))
+        ), main)
     }
     val closePersonSheet = { personSheet = null }
     when (personSheet) {

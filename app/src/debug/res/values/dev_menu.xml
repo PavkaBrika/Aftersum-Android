@@ -47,9 +47,9 @@
     <string name="dev_ads_autopaywall_ready">Ready after the next eligible save and form dismissal.</string>
     <string name="dev_ads_autopaywall_ad_pending">Waiting for an interstitial ad to load.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">The offer banner is scheduled for this visit.</string>
-    <plurals name="dev_ads_autopaywall_saves_remaining">
-        <item quantity="one">%1$d more save before an interstitial can appear.</item>
-        <item quantity="other">%1$d more saves before an interstitial can appear.</item>
+    <plurals name="dev_ads_autopaywall_actions_remaining">
+        <item quantity="one">%1$d more action before an interstitial can appear.</item>
+        <item quantity="other">%1$d more actions before an interstitial can appear.</item>
     </plurals>
     <plurals name="dev_ads_banner_visits_left">
         <item quantity="one">In %1$d eligible visit.</item>

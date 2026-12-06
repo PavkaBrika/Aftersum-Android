@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
     @Inject internal lateinit var removeAdsPurchase: RemoveAdsPurchase
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
-    @Inject internal lateinit var interstitialSaves: InterstitialSaveCounter
+    @Inject internal lateinit var interstitialActions: InterstitialActionCounter
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
@@ -356,7 +356,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun onRecordSaved(entry: NavBackStackEntry, awaitSheetDismissal: (suspend () -> Unit)? = null) {
         promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
-        if (!adsEnabled() || adPolicy.gate(interstitialSaves.savedRecords) != InterstitialGate.Ready ||
+        if (!adsEnabled() || adPolicy.gate(interstitialActions.actionCount) != InterstitialGate.Ready ||
             lifecycle.currentState != Lifecycle.State.RESUMED
         ) return
 
@@ -399,7 +399,7 @@ class MainActivity : AppCompatActivity() {
             loadInterstitialAd()
             return
         }
-        if (!adPolicy.tryStart(interstitialSaves.savedRecords)) return
+        if (!adPolicy.tryStart(interstitialActions.actionCount)) return
 
         val now = System.currentTimeMillis()
         val previewBanner = BuildConfig.DEBUG && (application as App).debugAdRemovalBannerEnabled.value
@@ -410,7 +410,7 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 try {
                     if (paywall?.awaitVisible() == true) {
-                        interstitialSaves.recordShow()
+                        interstitialActions.recordShow()
                         promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = System.currentTimeMillis()))
                     }
                 } finally {
@@ -437,7 +437,7 @@ class MainActivity : AppCompatActivity() {
             else -> AdPromotionAvailability.CheckingCheckout
         },
         interstitialLoaded = interstitialAd != null,
-        interstitialGate = adPolicy.gate(interstitialSaves.savedRecords),
+        interstitialGate = adPolicy.gate(interstitialActions.actionCount),
         now = System.currentTimeMillis(),
     )
 
@@ -481,8 +481,7 @@ class MainActivity : AppCompatActivity() {
             setAdEventListener(object : InterstitialAdEventListener {
                 override fun onAdShown() {
                     Log.e(interstitialTAG, "Interstitial ad shown")
-                    interstitialSaves.recordShow()
-                    vm.onAdShow()
+                    interstitialActions.recordShow()
                 }
 
                 override fun onAdFailedToShow(adError: AdError) {

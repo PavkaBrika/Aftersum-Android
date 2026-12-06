@@ -42,15 +42,13 @@ internal fun NavGraphBuilder.debtDestinations(
             visible = isResumed() && activity.canAccessApp(),
             onCurrencyClick = { code ->
                 val available = (vm.overviewCurrencies.value.orEmpty() + code).filter(String::isNotBlank).distinct()
-                open(Currencies(code, available))
+                openFromUser(Currencies(code, available), main)
             },
             onPerson = { id, currency, name ->
-                if (isCurrent) main.onActionClick()
-                open(DebtPerson(id, currency, name))
+                openFromUser(DebtPerson(id, currency, name), main)
             },
             onAdd = {
-                if (isCurrent) main.onActionClick()
-                open(DebtForm())
+                openFromUser(DebtForm(), main)
             },
             onFilterLongClick = activity::onFilterButtonLongClick,
             onTick = activity::startTickVibration,
@@ -63,7 +61,7 @@ internal fun NavGraphBuilder.debtDestinations(
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         CreateDebtScreen(
             vm, insets(), route, ::back, activity::startTickVibration,
-            onCurrencyClick = { open(Currencies(it)) },
+            onCurrencyClick = { openFromUser(Currencies(it), main) },
         ) { owner, positive ->
             if (!isCurrent) return@CreateDebtScreen
             activity.onRecordSaved(entry)
@@ -73,7 +71,6 @@ internal fun NavGraphBuilder.debtDestinations(
                 returnResult(DEBT_PERSON_RESULT, direction)
             } else {
                 open(DebtPerson(owner.id, owner.currency, owner.name)) { popUpTo<Debts>() }
-                main.onActionClick()
             }
         }
     }

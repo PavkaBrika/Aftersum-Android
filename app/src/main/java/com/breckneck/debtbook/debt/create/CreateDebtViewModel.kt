@@ -8,7 +8,7 @@ import com.breckneck.debtbook.core.navigation.DebtForm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
-import com.breckneck.debtbook.core.InterstitialSaveCounter
+import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDueChange
@@ -57,7 +57,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
     private val people: HumanRepository,
     private val debtUsageAnalytics: DebtUsageAnalytics,
     private val ratingPrompt: AppRatingPrompt,
-    private val interstitialSaves: InterstitialSaveCounter,
+    private val interstitialActions: InterstitialActionCounter,
     @Assisted private val route: DebtForm,
 ) : ViewModel() {
     @AssistedFactory
@@ -237,7 +237,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
                         Triple(owner, changed, reminderChanged)
                     }
                     if (changed) {
-                        interstitialSaves.recordSave()
+                        interstitialActions.recordAction()
                         ratingPrompt.recordSave()
                     }
                     when {

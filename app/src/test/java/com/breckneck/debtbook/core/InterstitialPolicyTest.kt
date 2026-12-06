@@ -6,26 +6,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InterstitialPolicyTest {
-    @Test fun `starts at ten saves and waits for another ten after the count resets`() {
+    @Test fun `starts at twenty actions and waits for another twenty after the count resets`() {
         val policy = InterstitialPolicy()
-        assertEquals(InterstitialGate.SavesRemaining(1), policy.gate(9))
-        assertFalse(policy.tryStart(9))
-        assertTrue(policy.tryStart(10))
+        assertEquals(InterstitialGate.ActionsRemaining(1), policy.gate(19))
+        assertFalse(policy.tryStart(19))
+        assertTrue(policy.tryStart(20))
         policy.finish()
         assertFalse(policy.tryStart(0))
-        assertTrue(policy.tryStart(10))
+        assertTrue(policy.tryStart(20))
     }
 
     @Test fun `in-flight shows block another attempt and the process allows four attempts`() {
         val policy = InterstitialPolicy()
         repeat(4) {
-            assertTrue(policy.tryStart(10))
-            assertEquals(InterstitialGate.Showing, policy.gate(10))
-            assertFalse(policy.tryStart(10))
+            assertTrue(policy.tryStart(20))
+            assertEquals(InterstitialGate.Showing, policy.gate(20))
+            assertFalse(policy.tryStart(20))
             policy.finish()
         }
-        assertEquals(InterstitialGate.SessionLimit, policy.gate(10))
-        assertFalse(policy.tryStart(10))
-        assertTrue(InterstitialPolicy().tryStart(10))
+        assertEquals(InterstitialGate.SessionLimit, policy.gate(20))
+        assertFalse(policy.tryStart(20))
+        assertTrue(InterstitialPolicy().tryStart(20))
     }
 }

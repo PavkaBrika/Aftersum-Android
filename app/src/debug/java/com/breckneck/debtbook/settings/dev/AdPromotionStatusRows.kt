@@ -63,8 +63,8 @@ private fun automaticPaywallStatus(status: AdPromotionStatus, bannerPreview: Boo
         AutomaticPaywallGate.Ready -> when (val gate = status.interstitialGate) {
             InterstitialGate.SessionLimit -> stringResource(R.string.dev_ads_autopaywall_ad_limit)
             InterstitialGate.Showing -> stringResource(R.string.dev_ads_autopaywall_ad_showing)
-            is InterstitialGate.SavesRemaining -> pluralStringResource(
-                R.plurals.dev_ads_autopaywall_saves_remaining, gate.count, gate.count,
+            is InterstitialGate.ActionsRemaining -> pluralStringResource(
+                R.plurals.dev_ads_autopaywall_actions_remaining, gate.count, gate.count,
             )
             InterstitialGate.Ready -> stringResource(
                 if (status.interstitialLoaded) R.string.dev_ads_autopaywall_ready

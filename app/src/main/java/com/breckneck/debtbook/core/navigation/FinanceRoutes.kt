@@ -42,14 +42,12 @@ internal fun NavGraphBuilder.financeDestinations(
         FinanceScreen(
             vm, insets(),
             onAdd = { direction, day, currency ->
-                if (isCurrent) main.onActionClick()
-                open(FinanceForm(direction.name, currency, day))
+                openFromUser(FinanceForm(direction.name, currency, day), main)
             },
             onCategory = { name, id, direction, currency, day ->
-                if (isCurrent) main.onActionClick()
-                open(FinanceHistory(id, name, direction.name, currency, day))
+                openFromUser(FinanceHistory(id, name, direction.name, currency, day), main)
             },
-            onCurrencyClick = { open(Currencies(it)) },
+            onCurrencyClick = { openFromUser(Currencies(it), main) },
         )
     }
 
@@ -64,15 +62,13 @@ internal fun NavGraphBuilder.financeDestinations(
         FinanceDetailsScreen(
             vm, insets(), ::back,
             { finance ->
-                if (isCurrent) main.onActionClick()
-                open(FinanceForm(
+                openFromUser(FinanceForm(
                     vm.direction.name, finance.currency, finance.calendarDay ?: LedgerDate.fromDate(finance.date),
                     finance.financeCategoryId, finance.id,
-                ))
+                ), main)
             },
             {
-                if (isCurrent) main.onActionClick()
-                open(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId))
+                openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), main)
             },
         )
     }
@@ -103,8 +99,7 @@ internal fun NavGraphBuilder.financeDestinations(
         when (original) {
             CreateFinanceViewModel.OriginalState.READY ->
                 CreateFinanceScreen(vm, insets(), ::back) { direction ->
-                    if (isCurrent) main.onActionClick()
-                    open(FinanceCategoryForm(direction.name))
+                    openFromUser(FinanceCategoryForm(direction.name), main)
                 }
             else -> RouteLoadingScreen(
                 insets(), R.string.finance_edit_entry, ::back,

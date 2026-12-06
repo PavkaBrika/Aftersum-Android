@@ -2,7 +2,7 @@ package com.breckneck.debtbook.goal.main
 
 import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.goal.main.mapper.toUi
-import com.breckneck.debtbook.core.InterstitialSaveCounter
+import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
@@ -26,7 +26,7 @@ class GoalsViewModel @Inject constructor(
     private val getAllGoals: GetAllGoals,
     private val deleteGoal: DeleteGoal,
     private val ratingPrompt: AppRatingPrompt,
-    private val interstitialSaves: InterstitialSaveCounter,
+    private val interstitialActions: InterstitialActionCounter,
     private val setGoalDeposit: SetGoalDeposit,
 ) : ViewModel(), ContainerHost<GoalsState, GoalsSideEffect> {
 
@@ -110,7 +110,7 @@ class GoalsViewModel @Inject constructor(
         try {
             withContext(Dispatchers.IO) {
                 setGoalDeposit.execute(GoalDeposit(sum = amount, date = Date(), goalId = goal.id))
-                interstitialSaves.recordSave()
+                interstitialActions.recordAction()
                 ratingPrompt.recordSave()
             }
         } catch (cancelled: CancellationException) {

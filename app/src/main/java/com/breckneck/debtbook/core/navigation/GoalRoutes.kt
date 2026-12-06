@@ -57,8 +57,8 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         GoalsScreen(
             vm, insets(),
-            onAdd = { openGoal(GoalForm(), main) },
-            onOpen = { openGoal(GoalDetails(it), main) },
+            onAdd = { openFromUser(GoalForm(), main) },
+            onOpen = { openFromUser(GoalDetails(it), main) },
         )
     }
 
@@ -89,7 +89,7 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         val route = entry.toRoute<GoalDetails>()
-        GoalDetailsScreen(vm, insets(), ::back) { openGoal(GoalForm(route.goalId), main) }
+        GoalDetailsScreen(vm, insets(), ::back) { openFromUser(GoalForm(route.goalId), main) }
     }
 
     destination<GoalForm>(nav) {
@@ -120,15 +120,10 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         if (state.isInitialized) {
-            CreateGoalsScreen(vm, insets()) { open(Currencies(it)) }
+            CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), main) }
         } else {
             RouteLoadingScreen(insets(), if (route.goalId > 0) R.string.goal_edit else R.string.goal_new,
                 ::back, state.loadFailed, vm::retry)
         }
     }
-}
-
-private fun Destination.openGoal(route: Any, main: MainViewModel) {
-    if (isCurrent) main.onActionClick()
-    open(route)
 }

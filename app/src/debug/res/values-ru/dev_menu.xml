@@ -47,11 +47,11 @@
     <string name="dev_ads_autopaywall_ready">Готов к показу после следующего подходящего сохранения и закрытия формы.</string>
     <string name="dev_ads_autopaywall_ad_pending">Ожидаем загрузки межстраничной рекламы.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">На этот визит выбран баннер отключения рекламы.</string>
-    <plurals name="dev_ads_autopaywall_saves_remaining">
-        <item quantity="one">До межстраничного показа осталось %1$d сохранение.</item>
-        <item quantity="few">До межстраничного показа осталось %1$d сохранения.</item>
-        <item quantity="many">До межстраничного показа осталось %1$d сохранений.</item>
-        <item quantity="other">До межстраничного показа осталось %1$d сохранения.</item>
+    <plurals name="dev_ads_autopaywall_actions_remaining">
+        <item quantity="one">До межстраничного показа осталось %1$d действие.</item>
+        <item quantity="few">До межстраничного показа осталось %1$d действия.</item>
+        <item quantity="many">До межстраничного показа осталось %1$d действий.</item>
+        <item quantity="other">До межстраничного показа осталось %1$d действия.</item>
     </plurals>
     <plurals name="dev_ads_banner_visits_left">
         <item quantity="one">Через %1$d подходящий визит.</item>

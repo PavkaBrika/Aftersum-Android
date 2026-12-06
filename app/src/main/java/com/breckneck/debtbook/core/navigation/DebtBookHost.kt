@@ -121,7 +121,9 @@ internal fun DebtBookHost(
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
                         if (!searching) {
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
-                                if (nav.currentDestination.mainTab() != null) nav.selectTab(selected)
+                                if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
+                                    main.recordNavigationAction()
+                                }
                             }
                         }
                     },
