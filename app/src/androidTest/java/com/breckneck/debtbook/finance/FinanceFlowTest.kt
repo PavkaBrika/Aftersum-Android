@@ -58,9 +58,18 @@ class FinanceFlowTest {
     private val prefsBefore = prefs.all
     private val existingCategories = dao.getAllFinanceCategories().map { it.id }
     private val originalEntries = dao.getAllFinances().map { it.id }
+    private var baselineEntries = originalEntries
 
     @Before fun openFinance() {
         (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
+        if (!dao.hasFinanceEntries()) {
+            val category = dao.getAllFinanceCategories().firstOrNull()?.id ?: dao.insertFinanceCategory(
+                FinanceCategoryData(0, "Fixture category", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA),
+            ).toInt()
+            val day = "2000-01-01"
+            dao.insertFinance(FinanceData(0, 1.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)), null, category, "CHF", day))
+        }
+        baselineEntries = dao.getAllFinances().map { it.id }
         val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putString("app_theme", theme).putString("finance_currency", "USD")
@@ -589,7 +598,7 @@ class FinanceFlowTest {
         assertEquals(with(compose.density) { messageHeight.toPx() }, messageBounds.height, 1f)
         assertTrue(activity { ViewCompat.getRootWindowInsets(it.window.decorView)
             ?.isVisible(WindowInsetsCompat.Type.ime()) == true })
-        assertEquals(originalEntries, dao.getAllFinances().map { it.id })
+        assertEquals(baselineEntries, dao.getAllFinances().map { it.id })
 
         category.performTouchInput { click() }
         val salary = str(R.string.salary)
@@ -599,7 +608,7 @@ class FinanceFlowTest {
         awaitText("1.23")
         save.performTouchInput { click() }
         compose.awaitRoute("Finances")
-        val entry = dao.getAllFinances().single { it.id !in originalEntries }
+        val entry = dao.getAllFinances().single { it.id !in baselineEntries }
         assertEquals(0, "1.23".toBigDecimal().compareTo(entry.sum))
         assertEquals("USD", entry.currency)
     }

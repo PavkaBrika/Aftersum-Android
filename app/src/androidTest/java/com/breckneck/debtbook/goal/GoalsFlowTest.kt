@@ -245,7 +245,7 @@ class GoalsFlowTest {
         deleteButton.performClick()
         click(R.string.delete)
         compose.awaitRoute("Goals")
-        awaitText(R.string.goal_empty_list)
+        awaitText(R.string.first_entry_goal_title)
         assertTrue(dao.getAllGoals().none { it.name == finalName })
     }
 

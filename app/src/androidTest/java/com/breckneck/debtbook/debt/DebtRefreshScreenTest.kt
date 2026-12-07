@@ -4,6 +4,8 @@ import com.breckneck.debtbook.core.ui.awaitRoute
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import android.content.Context
+import android.os.SystemClock
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -27,10 +29,14 @@ class DebtRefreshScreenTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repo = AppDataRepositoryImpl(context)
     private val empty = AppDataLists(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+    private val progressIndicator = compose.onNode(
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo) and
+            hasAnyAncestor(hasTestTag("peopleList")),
+    )
     private fun await(condition: () -> Boolean) {
         compose.waitUntil(15_000, condition)
     }
-    @Test fun firstEmptyDebtVisitNeverShowsBalanceWhileLoading() {
+    @Test fun firstEmptyDebtVisitShowsNoBalanceOrProgressWhileLoading() {
         val original = repo.getAllAppData()
         val database = AppDataBase(context).openHelper.writableDatabase
         try {
@@ -41,7 +47,12 @@ class DebtRefreshScreenTest {
                 try {
                     compose.openDebts()
                     compose.awaitTag("bubbleRootTitle").assertIsDisplayed()
-                    compose.onNodeWithTag("debtBalance").assertDoesNotExist()
+                    val observeThrough = SystemClock.elapsedRealtime() + 500
+                    compose.waitUntil(5_000) {
+                        progressIndicator.assertDoesNotExist()
+                        compose.onNodeWithTag("debtBalance").assertDoesNotExist()
+                        SystemClock.elapsedRealtime() >= observeThrough
+                    }
                 } finally {
                     database.endTransaction()
                 }
@@ -75,10 +86,9 @@ class DebtRefreshScreenTest {
                 compose.openDebts()
                 val title = compose.awaitTag("bubbleRootTitle").assertIsDisplayed()
                 val titleTop = title.fetchSemanticsNode().boundsInWindow.top
-                compose.awaitTag("debtBalance").assertIsDisplayed()
-                compose.onAllNodesWithText("—", useUnmergedTree = true).assertCountEquals(3)
+                compose.onNodeWithTag("debtBalance").assertDoesNotExist()
                 database.endTransaction()
-                await { compose.onNodeWithText(context.getString(R.string.debt_empty_currency)).isDisplayed() }
+                await { compose.onNodeWithText(context.getString(R.string.first_entry_debt_title)).isDisplayed() }
                 assertEquals(titleTop, title.fetchSemanticsNode().boundsInWindow.top, 0f)
                 compose.awaitTag("addHumanButton").performClick()
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -89,24 +99,22 @@ class DebtRefreshScreenTest {
                 androidx.test.espresso.Espresso.pressBack()
                 await { compose.onNodeWithText("Refresh test").isDisplayed() }
 
-                fun visitSettingsAndReplace(data: AppDataLists) {
-                    compose.awaitTag("bottomTab-settings").performClick()
-                    compose.awaitRoute("Settings")
+                fun replaceAndResume(data: AppDataLists) {
+                    scenario.moveToState(Lifecycle.State.STARTED)
                     repo.replaceAllAppData(data)
-                    compose.openDebts()
+                    scenario.moveToState(Lifecycle.State.RESUMED)
                 }
-                visitSettingsAndReplace(empty.copy(humanList = listOf(HumanDomain(990001, "Replaced data", BigDecimal.TEN, "EUR"))))
+                replaceAndResume(empty.copy(humanList = listOf(HumanDomain(990001, "Replaced data", BigDecimal.TEN, "EUR"))))
                 await { compose.onNodeWithText("Replaced data").isDisplayed() }
-                visitSettingsAndReplace(empty)
-                await { compose.onNodeWithText(context.getString(R.string.debt_empty_currency)).isDisplayed() }
-                visitSettingsAndReplace(empty.copy(humanList = listOf(HumanDomain(990002, "After empty", BigDecimal.ONE, "EUR"))))
+                replaceAndResume(empty)
+                await { compose.onNodeWithText(context.getString(R.string.first_entry_debt_title)).isDisplayed() }
+                compose.onNodeWithText(context.getString(R.string.first_entry_add_tip)).assertDoesNotExist()
+                replaceAndResume(empty.copy(humanList = listOf(HumanDomain(990002, "After empty", BigDecimal.ONE, "EUR"))))
                 await { compose.onNodeWithText("After empty").isDisplayed() }
                 compose.onNodeWithContentDescription(context.getString(R.string.find_person)).performClick()
                 compose.onNode(hasSetTextAction()).performTextReplacement("absent")
                 await { compose.onNodeWithText(context.getString(R.string.debt_empty_search)).isDisplayed() }
-                scenario.moveToState(Lifecycle.State.STARTED)
-                repo.replaceAllAppData(empty.copy(humanList = listOf(HumanDomain(990003, "Absent match", BigDecimal.ONE, "EUR"))))
-                scenario.moveToState(Lifecycle.State.RESUMED)
+                replaceAndResume(empty.copy(humanList = listOf(HumanDomain(990003, "Absent match", BigDecimal.ONE, "EUR"))))
                 await { compose.onNodeWithText("Absent match").isDisplayed() }
             }
         } finally {

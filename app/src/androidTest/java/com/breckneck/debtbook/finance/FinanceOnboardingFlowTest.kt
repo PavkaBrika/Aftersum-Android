@@ -135,6 +135,14 @@ class FinanceOnboardingFlowTest {
         }
         assertEquals(setOf("RUB"), dao.getAllFinances().map { it.currency }.toSet())
         assertEquals(2, dao.getAllFinances().size)
+
+        runBlocking { dao.getAllFinances().forEach { dao.deleteFinance(it) } }
+        runFromLauncher {
+            compose.awaitRoute("Finances")
+            node(hasText(str(R.string.first_entry_income_title))).assertIsDisplayed()
+            compose.onNode(hasTestTag("financeBalance")).assertDoesNotExist()
+            compose.onNode(hasText(str(R.string.first_entry_add_tip))).assertDoesNotExist()
+        }
     }
 
     @Test fun aDatedExpenseShowsTheSelectedCafeAndSurvivesRecreatingTheForm() {

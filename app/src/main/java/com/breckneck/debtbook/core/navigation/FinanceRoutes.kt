@@ -56,7 +56,6 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
-            firstEntryHint = activity.onboarding.showHint(FirstEntrySection.FINANCES),
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
     }

@@ -86,7 +86,6 @@ internal fun DebtListScreen(
     vm: DebtViewModel,
     hostInsets: PaddingValues,
     visible: Boolean,
-    firstEntryHint: Boolean?,
     claimAddTip: () -> Boolean,
     onCurrencyClick: (String) -> Unit,
     onPerson: (Int, String, String) -> Unit,
@@ -109,9 +108,8 @@ internal fun DebtListScreen(
     val failed by vm.loadFailed.observeAsState(false)
     val searching by vm.isSearching.observeAsState(false)
     val bookEmpty by vm.isBookEmpty.observeAsState()
-    val showHint = firstEntryHint == true && bookEmpty == true && !searching && !failed
-    val waitingForHint = !searching && !failed &&
-        (firstEntryHint == null || (firstEntryHint && bookEmpty == null))
+    val showEmptyState = bookEmpty == true && !searching && !failed
+    val waitingForBook = bookEmpty == null && !searching && !failed
     val currencyHint = rememberDebtUpgradeHintTransition(
         R.string.debt_upgrade_open_currencies.takeIf {
             !searching && topics?.otherCurrencies == true && guidance?.showCurrencyHint == true
@@ -162,12 +160,11 @@ internal fun DebtListScreen(
             {
                 FirstAddTip(
                     claimAddTip,
-                    sectionReady = showHint || (!waitingForHint && (balance != null || failed)),
-                    highlightWhileEmpty = showHint,
-                ) { highlighted ->
+                    sectionReady = showEmptyState || balance != null || failed,
+                ) { tipVisible ->
                     BubbleAddFab(
                         stringResource(R.string.first_entry_add_debt), onAdd, Modifier.testTag("addHumanButton"),
-                        showLabel = true, pulse = highlighted && visible,
+                        showLabel = true, pulse = (showEmptyState || tipVisible) && visible,
                     )
                 }
             }
@@ -186,12 +183,9 @@ internal fun DebtListScreen(
                     Modifier.padding(end = debtSearchButtonSize, bottom = bubbleRootBalanceSpacing),
                 )
             }
-            if (waitingForHint) {
-                item(key = "loading") { DebtListProgress() }
-                return@LazyColumn
-            }
-            if (showHint) {
-                item(key = "firstEntryHint") {
+            if (waitingForBook) return@LazyColumn
+            if (showEmptyState) {
+                item(key = "emptyBook") {
                     Box(Modifier.fillMaxWidth().fillParentMaxHeight(.8f), contentAlignment = Alignment.Center) {
                         FirstEntryHint(FirstEntrySection.DEBTS)
                     }
@@ -265,7 +259,7 @@ internal fun DebtListScreen(
                 }
             }
         }
-        if (!searching && !showHint && !waitingForHint) {
+        if (!searching && !showEmptyState && !waitingForBook) {
             BubbleIconButton(
                 onClick = {
                     searchScroll.requestScrollToItem(0)

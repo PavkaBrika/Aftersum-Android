@@ -123,7 +123,13 @@ class DevMenuJourneyTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.awaitRoute("Finances")
-                await(hasText(alternateCurrency)).assertIsDisplayed()
+                val currencyPicker = hasText(alternateCurrency) and hasClickAction()
+                if (previous.financeList.isEmpty()) {
+                    await(hasText(app.getString(R.string.first_entry_income_title))).assertIsDisplayed()
+                    compose.onNode(currencyPicker).assertDoesNotExist()
+                } else {
+                    await(currencyPicker).assertIsDisplayed()
+                }
                 openDevMenu()
                 action(R.string.dev_edge_data).performScrollTo().performClick()
                 val added = hasText(app.getString(R.string.dev_edge_data_added))

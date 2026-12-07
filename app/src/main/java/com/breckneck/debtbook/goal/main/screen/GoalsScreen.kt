@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
@@ -40,7 +39,6 @@ import org.orbitmvi.orbit.compose.collectAsState
 internal fun GoalsScreen(
     vm: GoalsViewModel,
     hostInsets: PaddingValues,
-    showFirstEntry: Boolean?,
     claimAddTip: () -> Boolean,
     onAdd: () -> Unit,
     onOpen: (Int) -> Unit,
@@ -49,20 +47,16 @@ internal fun GoalsScreen(
     val onAction = vm::onAction
     val colors = bubbleColors()
     val listScroll = rememberLazyListState()
-    val showHint = showFirstEntry == true && !state.loadFailed && state.listState == ListState.EMPTY
-    val sectionReady = state.loadFailed || when (state.listState) {
-        ListState.LOADING -> false
-        ListState.EMPTY -> showFirstEntry != null
-        else -> true
-    }
+    val showEmptyState = !state.loadFailed && state.listState == ListState.EMPTY
+    val sectionReady = state.loadFailed || state.listState != ListState.LOADING
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 8.dp),
         floatingActionButton = {
-            FirstAddTip(claimAddTip, sectionReady, highlightWhileEmpty = showHint) { highlighted ->
+            FirstAddTip(claimAddTip, sectionReady) { tipVisible ->
                 BubbleAddFab(
                     stringResource(R.string.goal_create), onAdd, Modifier.testTag("addGoalButton"),
-                    showLabel = true, pulse = highlighted,
+                    showLabel = true, pulse = showEmptyState || tipVisible,
                 )
             }
         },
@@ -85,16 +79,11 @@ internal fun GoalsScreen(
             }
             when (state.listState) {
                 ListState.LOADING -> if (!state.loadFailed) item { ShimmerListPlaceholder(rowCount = 2, rowHeight = 156.dp) }
-                ListState.EMPTY -> if (!state.loadFailed && showFirstEntry != null) item(key = "empty-goals") {
-                    if (showHint) {
-                        FirstEntryHint(
-                            FirstEntrySection.GOALS,
-                            Modifier.fillParentMaxWidth().fillParentMaxHeight(0.72f),
-                        )
-                    } else {
-                        Text(stringResource(R.string.goal_empty_list), Modifier.fillMaxWidth().animateItem().padding(22.dp),
-                            color = colors.muted, textAlign = TextAlign.Center)
-                    }
+                ListState.EMPTY -> if (showEmptyState) item(key = "empty-goals") {
+                    FirstEntryHint(
+                        FirstEntrySection.GOALS,
+                        Modifier.fillParentMaxWidth().fillParentMaxHeight(0.72f),
+                    )
                 }
                 ListState.RECEIVED -> items(state.goalList, key = { it.goalId }) { goal ->
                     GoalItem(

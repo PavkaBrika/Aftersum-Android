@@ -56,7 +56,6 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         GoalsScreen(
             vm, insets(),
-            showFirstEntry = activity.onboarding.showHint(FirstEntrySection.GOALS),
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.GOALS) },
             onAdd = { openFromUser(GoalForm(), activity) },
             onOpen = { openFromUser(GoalDetails(it), activity) },

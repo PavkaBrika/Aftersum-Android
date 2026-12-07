@@ -12,10 +12,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
@@ -35,14 +32,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal fun FirstAddTip(
     claimTip: () -> Boolean,
     sectionReady: Boolean,
-    highlightWhileEmpty: Boolean,
     besideButton: Boolean = false,
-    content: @Composable (highlighted: Boolean) -> Unit,
+    content: @Composable (tipVisible: Boolean) -> Unit,
 ) {
     val tooltip = rememberTooltipState(isPersistent = true)
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = sectionReady && LocalRouteActive.current && lifecycle == Lifecycle.State.RESUMED
-    var highlightReady by remember(active) { mutableStateOf(false) }
     val claim by rememberUpdatedState(claimTip)
     val timeout = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
         originalTimeoutMillis = 4_500,
@@ -51,8 +46,7 @@ internal fun FirstAddTip(
 
     LaunchedEffect(active, timeout) {
         if (!active) return@LaunchedEffect
-        delay(3_500)
-        highlightReady = true
+        delay(1_500)
         if (claim()) withTimeoutOrNull(timeout) { tooltip.show() }
     }
 
@@ -78,6 +72,6 @@ internal fun FirstAddTip(
         focusable = false,
         enableUserInput = false,
     ) {
-        content(tooltip.isVisible || (highlightReady && highlightWhileEmpty))
+        content(tooltip.isVisible)
     }
 }
