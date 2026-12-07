@@ -142,11 +142,12 @@ flowViews.backup=()=>layout(
     '</div><p class="note">В прототипе копии Drive хранятся в этом браузере.</p>':''),
   {topBar:backbar('Резервная копия')}
 );
-flowViews.backupRestore=()=>layout(
-  '<div class="group">'+(driveAvailable?rowAction('backup-drive','Google Drive'):'')+
-    backupFilePicker('Файл','Выбрать файл копии')+'</div>',
-  {topBar:backbar('Восстановить из копии')}
-);
+flowViews.backupRestore=()=>guideScene(`
+  ${guidePanelHeading('Восстановить из копии')}
+  <div class="group guide-options">
+    ${driveAvailable?rowAction('backup-drive','Google Drive'):''}
+    ${backupFilePicker('Файл','Выбрать файл копии')}
+  </div>`);
 flowViews.backupRestoreDrive=()=>layout(driveBackupOptions(),{topBar:backbar('Копии в Drive')});
 
 flowActions['backup-save']=i=>{downloadFile('SimpleDebt-demo.json','application/json',JSON.stringify(demoSnapshot(),null,2));toast(i,'Файл копии подготовлен');};

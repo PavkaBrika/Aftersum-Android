@@ -4,9 +4,9 @@ flowNames.intro='Добро пожаловать';
 flowNames.welcome='Первый запуск';
 
 const entryLabels={expense:'Записать расход',income:'Записать доход',debt:'Записать долг',goal:'Создать цель'};
-const isGuideScene=route=>route==='intro'||route==='welcome';
+const isGuideScene=route=>route==='intro'||route==='welcome'||route==='backupRestore';
 const isGuideForm=route=>route==='financeForm'||route==='new'||route==='goalForm';
-const isGuideRoute=route=>isGuideScene(route)||route==='backupRestore'||route==='backupRestoreDrive';
+const isGuideRoute=route=>isGuideScene(route)||route==='backupRestoreDrive';
 const guideMotion={duration:1100,easing:'cubic-bezier(.36,.15,.24,1)'};
 const guideOrnaments='.guide-orbit,.guide-star,.guide-orbit-dot';
 
@@ -45,11 +45,15 @@ flowActions['guide-continue']=i=>{
   go(i,'welcome');
 };
 
-flowViews.welcome=()=>guideScene(`
-  <div class="guide-choice-heading">
+function guidePanelHeading(title) {
+  return `<div class="guide-choice-heading">
     ${iconButton('back','Назад','back')}
-    <h2 class="guide-title">С чего хотите начать?</h2>
-  </div>
+    <h2 class="guide-title">${escapeHtml(title)}</h2>
+  </div>`;
+}
+
+flowViews.welcome=()=>guideScene(`
+  ${guidePanelHeading('С чего хотите начать?')}
   <div class="group guide-options">
     ${guideOption('expense','give','Увидеть, на что ушли деньги')}
     ${guideOption('income','take','Учесть зарплату и другие поступления')}

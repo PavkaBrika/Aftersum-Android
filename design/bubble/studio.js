@@ -381,7 +381,8 @@ function render(i,keepScroll=false,committed=false) {
   const wasInGuide=target.hasAttribute('data-onboarding');
   const inGuide=isGuideRoute(f.route)||f.trail.some(isGuideRoute);
   target.toggleAttribute('data-onboarding',inGuide);
-  const changingGuideScene=navigation&&!sameRoute&&isGuideScene(target.dataset.route)&&isGuideScene(f.route);
+  const guideSceneVisible=!before&&isGuideScene(f.route);
+  const changingGuideScene=navigation&&!sameRoute&&isGuideScene(target.dataset.route)&&guideSceneVisible;
   const openingGuideForm=navigation?.direction==='forward'&&target.dataset.route==='welcome'&&isGuideForm(f.route);
   const previousGuide=(changingGuideScene||openingGuideForm)&&!reducedMotion.matches?guideBounds(target):null;
   f.navigation=null;f.trigger=null;
@@ -396,6 +397,7 @@ function render(i,keepScroll=false,committed=false) {
   const oldIndicator=debtDirectionChanged?getComputedStyle(target.querySelector('.segment'),'::before').backgroundColor:'';
   const lastRange=target.querySelector('.period-line')?.dataset.range;
   target.dataset.route=before?'':f.route;
+  target.toggleAttribute('data-guide-scene',guideSceneVisible);
   const y=keepScroll&&sameRoute?(target.querySelector('.scroll')?.scrollTop||0):0;
   for(const bar of target.querySelectorAll(screenBars))screenBarObserver.unobserve(bar);
   if(before) {
