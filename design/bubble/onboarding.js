@@ -18,7 +18,7 @@ flowViews.welcome=()=>layout(`
 
 function guideOption(value,symbol,description) {
   return `<button class="guide-option" data-act="guide-start" data-value="${value}">
-    <span class="settings-icon">${icon(symbol,20)}</span>
+    <span class="guide-option-icon">${icon(symbol,20)}</span>
     <span><strong>${entryLabels[value]}</strong><small>${description}</small></span>${icon('chevron',18)}
   </button>`;
 }

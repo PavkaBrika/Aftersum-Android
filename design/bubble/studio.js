@@ -158,7 +158,7 @@ function home(f) {
     plus,minus,'Мне должны','Я должен');
   const fab=f.search?'':addFab('new',entryLabels.debt,{showLabel:firstRun});
   if(!started.debts&&!f.search&&f.filter==='all') {
-    const hint=firstEntryPrompt('book','Одолжили деньги или взяли взаймы?','Здесь будет видно, сколько осталось вернуть.');
+    const hint=firstEntryPrompt('Одолжили деньги или взяли взаймы?','Здесь будет видно, сколько осталось вернуть.');
     return layout(headingRow+summary+hint,{fab,navigation:nav('home')});
   }
   const html=headingRow+summary+'<div class="section-title"><h3>Люди</h3>'+button('people-sort','Сортировка','','chip','settings')+'</div>'+debtChips(debtDirections,f.filter,'filter','Направление долга')+

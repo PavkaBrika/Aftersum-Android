@@ -54,7 +54,7 @@ function goalListItem(g) {
 flowViews.goals=f=>{
   const cards=savings.map(goalListItem).join('');
   const hint=started.goals?'<p class="empty">Целей пока нет.</p>':
-    firstEntryPrompt('flag','На что вы копите?','Задайте сумму и отмечайте пополнения.');
+    firstEntryPrompt('На что вы копите?','Задайте сумму и отмечайте пополнения.');
   return layout(heading('Цели')+(cards||hint),
     {fab:addFab('goal-new',entryLabels.goal,{showLabel:firstRun}),navigation:nav('goals')});
 };

@@ -79,8 +79,8 @@ flowViews.finance=f=>{
     </div>${today}`;
   if(firstEntry) {
     const hint=expense
-      ?firstEntryPrompt('give','Запишите первую покупку.','Здесь появятся расходы за день по категориям.')
-      :firstEntryPrompt('take','Запишите первое поступление.','Здесь будет видно, сколько денег пришло и из каких источников.');
+      ?firstEntryPrompt('Запишите первую покупку.','Здесь появятся расходы за день по категориям.')
+      :firstEntryPrompt('Запишите первое поступление.','Здесь будет видно, сколько денег пришло и из каких источников.');
     return layout(period+hint,{topBar,fab,navigation:nav('finance')});
   }
   const card=`<section class="finance-period${cats.length?' has-shares':''}">

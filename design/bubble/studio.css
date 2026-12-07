@@ -462,7 +462,6 @@ svg { display:block; flex-shrink:0 }
 .screen-body:has(.first-entry) { display:flex; flex-direction:column; min-height:100% }
 .screen-body:has(.first-entry) > .period-line { border-top:0; padding-top:0 }
 .first-entry { width:min(100%,292px); margin:auto; padding:14px 6px; text-align:center }
-.first-entry .settings-icon { width:52px; height:52px; margin:0 auto 14px; border-radius:16px }
 .first-entry h3 { font-size:25px; line-height:1.2; letter-spacing:-.5px; text-wrap:balance }
 .first-entry p { margin-top:8px; color:var(--soft); font-size:16px; line-height:1.45; text-wrap:pretty }
 @media (prefers-reduced-motion:no-preference) {
@@ -492,7 +491,6 @@ svg { display:block; flex-shrink:0 }
   .phone:has(.first-entry) .finance-header .unit-picker::before { border-color:var(--edge); background:var(--paper) }
   .phone:has(.first-entry) .finance-direction { grid-column:1 / -1 }
   .first-entry { padding-block:8px }
-  .first-entry .settings-icon { width:40px; height:40px; margin-bottom:8px }
   .first-entry h3 { font-size:22px }
   .first-entry p { font-size:15px; margin-top:6px }
 }
@@ -511,9 +509,6 @@ svg { display:block; flex-shrink:0 }
   .summary-grid strong { font-size:14px; line-height:20px }
 }
 
-@media (max-width:960px) and (max-height:610px) {
-  .panel[data-route=finance] .first-entry .settings-icon { display:none }
-}
 @media (max-width:960px) and (max-height:680px) {
   .phone:has(.first-entry) .summary-grid,
   .phone:has(.first-entry) .balance-split,
@@ -542,7 +537,8 @@ svg { display:block; flex-shrink:0 }
 .guide-option strong,.guide-option small { display:block }
 .guide-option strong { font-size:17px }
 .guide-option small { margin-top:3px; color:var(--soft); font-size:14px; line-height:1.35 }
-.guide-option[data-value=expense] .settings-icon { background:var(--coral-tint); color:var(--coral) }
+.guide-option-icon { display:grid; place-items:center; width:32px; color:var(--forest) }
+.guide-option[data-value=expense] .guide-option-icon { color:var(--coral) }
 .guide-option > svg { color:var(--soft) }
 .guide-link { width:100%; min-height:44px }
 .guide-options + .guide-link { margin-top:6px }
