@@ -382,7 +382,8 @@ function render(i,keepScroll=false,committed=false) {
   const inGuide=isGuideRoute(f.route)||f.trail.some(isGuideRoute);
   target.toggleAttribute('data-onboarding',inGuide);
   const changingGuideScene=navigation&&!sameRoute&&isGuideScene(target.dataset.route)&&isGuideScene(f.route);
-  const previousGuide=changingGuideScene&&!reducedMotion.matches?guideBounds(target):null;
+  const openingGuideForm=navigation?.direction==='forward'&&target.dataset.route==='welcome'&&isGuideForm(f.route);
+  const previousGuide=(changingGuideScene||openingGuideForm)&&!reducedMotion.matches?guideBounds(target):null;
   f.navigation=null;f.trigger=null;
   const outgoing=target.querySelector('.overlay:not(.leaving)');
   const lastSegment=target.querySelector('.segment .active')?.dataset.value;
@@ -407,6 +408,7 @@ function render(i,keepScroll=false,committed=false) {
   const title=f.route==='person'&&personAt(i)?.journal?'Журнал':screenNames[f.route]||flowNames[f.route];
   target.innerHTML='<div class="panel-heading">'+title+listState+'</div><div class="phone">'+html+(f.sheet?sheet(f):'')+'</div>';
   if(f.route==='new')updateDebtErrors(i);
+  const formReveal=openingGuideForm&&previousGuide?expandGuideForm(target,previousGuide):null;
   for(const bar of target.querySelectorAll(screenBars)){
     updateScreenInset(bar);
     screenBarObserver.observe(bar);
@@ -416,9 +418,16 @@ function render(i,keepScroll=false,committed=false) {
     const {origin,direction}=navigation;
     const heading=target.querySelector('.phone h2');
     if(heading)heading.tabIndex=-1;
-    restoreActionFocus(target,origin?.act,origin?.value,heading);
-    if(changingGuideScene)animateGuideTransition(target,previousGuide);
-    else enterRoute(target,direction==='back',inGuide||wasInGuide?guideMotion:undefined);
+    const focusDestination=()=>{
+      if(!heading||heading.isConnected)restoreActionFocus(target,origin?.act,origin?.value,heading);
+    };
+    const sceneMotion=changingGuideScene?animateGuideTransition(target,previousGuide):null;
+    const arrival=formReveal||sceneMotion;
+    if(arrival)arrival.finished.then(focusDestination,focusDestination);
+    else {
+      focusDestination();
+      enterRoute(target,direction==='back',inGuide||wasInGuide?guideMotion:undefined);
+    }
   }
   if(f.launchGuide&&f.route==='intro') {
     f.launchGuide=false;

@@ -583,15 +583,18 @@ svg { display:block; flex-shrink:0 }
   position:relative; width:min(88cqw,340px,98cqh); aspect-ratio:1;
   pointer-events:none;
 }
-.guide-mark,.guide-aura::before,.guide-aura::after {
+[data-route=welcome] .guide-artwork { width:min(76cqw,300px,98cqh) }
+.guide-mark,.guide-orbit {
   position:absolute; left:50%; top:50%; translate:-50% -50%;
 }
 .guide-mark { width:116%; height:auto }
 .guide-aura { position:absolute; inset:0 }
-.guide-aura::before,.guide-aura::after {
-  content:""; width:94%; height:57%; border:1px solid #a2c1a45e; border-radius:50%; rotate:-26deg;
+.guide-orbit {
+  width:94%; height:57%; border:1px solid #a2c1a45e; border-radius:50%; transform:rotate(-26deg);
 }
-.guide-aura::after { width:111%; height:69%; border-color:#a2c1a43a }
+.guide-orbit-outer { width:111%; height:69%; border-color:#a2c1a43a }
+[data-route=welcome] .guide-orbit { transform:rotate(-7deg) scale(1.17,.64) }
+[data-route=welcome] .guide-orbit-outer { transform:rotate(5deg) scale(1.12,.65) }
 .guide-star,.guide-orbit-dot { position:absolute; color:#d9f3ad }
 .guide-star svg {
   width:100%; height:auto; transform-origin:center;
@@ -601,6 +604,19 @@ svg { display:block; flex-shrink:0 }
 .guide-star-small { bottom:18%; left:10%; width:6%; rotate:-13deg }
 .guide-star-small svg { animation-delay:-2.2s; animation-duration:6.2s }
 .guide-orbit-dot { top:36%; left:8%; width:1.6%; aspect-ratio:1; border-radius:50%; background:currentColor; opacity:.64 }
+[data-route=welcome] .guide-star-large { transform:translate(250%,265%) }
+[data-route=welcome] .guide-star-small { transform:translate(-225%,-390%) }
+[data-route=welcome] .guide-orbit-dot { transform:translate(-120%,310%) }
+
+.guide-form-screen,.guide-form-backdrop { position:absolute; inset:0 }
+.guide-form-backdrop { background:var(--hero); pointer-events:none }
+.guide-form-status {
+  position:absolute; inset:0 0 auto; z-index:3; pointer-events:none;
+  background:var(--hero); color:var(--hero-ink);
+}
+.guide-form-status.on-paper { background:var(--bg); color:var(--soft) }
+.guide-form-screen { display:flex; flex-direction:column; background:var(--bg) }
+.guide-form-choice { position:absolute; pointer-events:none }
 @media (prefers-reduced-motion:no-preference) {
   .panel[data-onboarding] .phone button { transition-duration:1100ms; transition-timing-function:cubic-bezier(.36,.15,.24,1) }
 }

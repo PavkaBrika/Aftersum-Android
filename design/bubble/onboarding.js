@@ -5,8 +5,10 @@ flowNames.welcome='Первый запуск';
 
 const entryLabels={expense:'Записать расход',income:'Записать доход',debt:'Записать долг',goal:'Создать цель'};
 const isGuideScene=route=>route==='intro'||route==='welcome';
+const isGuideForm=route=>route==='financeForm'||route==='new'||route==='goalForm';
 const isGuideRoute=route=>isGuideScene(route)||route==='backupRestore'||route==='backupRestoreDrive';
 const guideMotion={duration:1100,easing:'cubic-bezier(.36,.15,.24,1)'};
+const guideOrnaments='.guide-orbit,.guide-star,.guide-orbit-dot';
 
 function guideScene(content) {
   // The four-point silhouette matches the stars in the Aftersum paywall.
@@ -15,6 +17,8 @@ function guideScene(content) {
     <div class="guide-art" aria-hidden="true">
       <div class="guide-artwork">
         <div class="guide-aura">
+          <i class="guide-orbit"></i>
+          <i class="guide-orbit guide-orbit-outer"></i>
           <span class="guide-star guide-star-large">${star}</span>
           <span class="guide-star guide-star-small">${star}</span>
           <i class="guide-orbit-dot"></i>
@@ -88,10 +92,16 @@ flowActions['guide-skip']=i=>finishFirstRun(i,'finance');
 function guideBounds(panel) {
   const artwork=panel.querySelector('.guide-artwork');
   const surface=panel.querySelector('.guide-surface');
-  if(artwork&&surface)return {
+  const content=panel.querySelector('.guide-content');
+  if(artwork&&surface&&content)return {
+    artwork,
     art:artwork.getBoundingClientRect(),
+    ornaments:Array.from(artwork.querySelectorAll(guideOrnaments),element=>getComputedStyle(element).transform),
     sheet:surface.getBoundingClientRect(),
-    content:panel.querySelector('.guide-content'),
+    radius:getComputedStyle(surface).borderTopLeftRadius,
+    content,
+    contentBounds:content.getBoundingClientRect(),
+    contentOpacity:getComputedStyle(content).opacity,
   };
 }
 
@@ -142,20 +152,24 @@ function animateGuideTransition(panel,previous) {
   const current=guideBounds(panel);
   const distance=previous.sheet.top-current.sheet.top;
   const sheet=panel.querySelector('.guide-panel');
-  sheet.animate([{transform:`translateY(${distance}px)`},{transform:'none'}],guideMotion);
+  current.content.inert=true;
+  const arrival=sheet.animate([{transform:`translateY(${distance}px)`},{transform:'none'}],guideMotion);
   panel.querySelector('.guide-surface').animate([{scale:`1 ${previous.sheet.height/current.sheet.height}`},{scale:'1 1'}],guideMotion);
   const dy=previous.art.top+previous.art.height/2-current.art.top-current.art.height/2;
   const scale=previous.art.width/current.art.width;
-  panel.querySelector('.guide-artwork').animate([{transform:`translateY(${dy}px) scale(${scale})`},{transform:'none'}],guideMotion);
+  const artwork=panel.querySelector('.guide-artwork');
+  artwork.animate([{transform:`translateY(${dy}px) scale(${scale})`},{transform:'none'}],guideMotion);
+  artwork.querySelectorAll(guideOrnaments).forEach((element,index)=>{
+    element.animate([{transform:previous.ornaments[index]},{transform:getComputedStyle(element).transform}],guideMotion);
+  });
   // Keep the departing text on the paper until the new step has begun to rise.
   const outgoing=previous.content;
   outgoing.classList.add('guide-content-leaving');
-  outgoing.inert=true;
-  outgoing.setAttribute('aria-hidden','true');
-  for(const control of outgoing.querySelectorAll('[data-act]'))control.removeAttribute('data-act');
+  retireGuideContent(outgoing);
   sheet.append(outgoing);
   const departure=outgoing.animate([
-    {opacity:1,offset:0,easing:'ease-in'},
+    {opacity:previous.contentOpacity,offset:0},
+    {opacity:previous.contentOpacity,offset:.26,easing:'ease-in'},
     {opacity:0,offset:.5},
     {opacity:0,offset:1},
   ],{duration:guideMotion.duration,fill:'forwards'});
@@ -164,6 +178,86 @@ function animateGuideTransition(panel,previous) {
   current.content.animate([
     {opacity:0,offset:0},
     {opacity:0,offset:.5,easing:'ease-out'},
+    {opacity:1,offset:.78},
     {opacity:1,offset:1},
   ],{duration:guideMotion.duration});
+  const enableContent=()=>{current.content.inert=false;};
+  arrival.finished.then(enableContent,enableContent);
+  return arrival;
+}
+
+function retireGuideContent(content) {
+  content.inert=true;
+  content.setAttribute('aria-hidden','true');
+  for(const control of content.querySelectorAll('[data-act]'))control.removeAttribute('data-act');
+}
+
+function expandGuideForm(panel,previous) {
+  const phone=panel.querySelector('.phone');
+  const bounds=phone.getBoundingClientRect();
+  const top=bounds.top+phone.clientTop, left=bounds.left+phone.clientLeft;
+
+  // Keep the form at its settled size while the edge of the paper moves.
+  const screen=document.createElement('div');
+  screen.className='guide-form-screen';
+  screen.inert=true;
+  screen.append(...phone.children);
+
+  const backdrop=document.createElement('div');
+  backdrop.className='guide-form-backdrop';
+  backdrop.setAttribute('aria-hidden','true');
+  const art=previous.artwork.cloneNode(true);
+  Object.assign(art.style,{
+    position:'absolute',top:`${previous.art.top-top}px`,left:`${previous.art.left-left}px`,
+    width:`${previous.art.width}px`,height:`${previous.art.height}px`,
+  });
+  art.querySelectorAll(guideOrnaments).forEach((element,index)=>{
+    element.style.transform=previous.ornaments[index];
+  });
+  backdrop.append(art);
+  const statusBar=screen.querySelector('.status');
+  const transitionStatus=statusBar.cloneNode(true);
+  transitionStatus.classList.add('guide-form-status');
+  statusBar.style.visibility='hidden';
+  phone.append(backdrop,screen,transitionStatus);
+  const outgoing=previous.content;
+  outgoing.className='guide-content guide-form-choice';
+  retireGuideContent(outgoing);
+  Object.assign(outgoing.style,{
+    top:`${previous.contentBounds.top-top}px`,left:`${previous.contentBounds.left-left}px`,
+    width:`${previous.contentBounds.width}px`,
+  });
+  screen.append(outgoing);
+  const edge=Math.max(0,previous.sheet.top-top);
+  const reveal=screen.animate([
+    {clipPath:`inset(${edge}px 0px 0px 0px round ${previous.radius} ${previous.radius} 0px 0px)`},
+    {clipPath:'inset(0px 0px 0px 0px round 0px 0px 0px 0px)'},
+  ],guideMotion);
+  const statusHeight=transitionStatus.offsetHeight;
+  const updateStatusTone=()=>{
+    if(!transitionStatus.isConnected)return;
+    const progress=reveal.effect.getComputedTiming().progress??Number(reveal.currentTime>=guideMotion.duration);
+    transitionStatus.classList.toggle('on-paper',edge*(1-progress)<=statusHeight);
+    requestAnimationFrame(updateStatusTone);
+  };
+  updateStatusTone();
+  outgoing.animate([
+    {opacity:previous.contentOpacity},{opacity:0,offset:.33},{opacity:0},
+  ],{duration:guideMotion.duration,fill:'forwards'});
+  for(const content of screen.querySelectorAll('.screen-top,.scroll,.sticky-action')) {
+    const header=content.classList.contains('screen-top');
+    content.animate([
+      {opacity:0},{opacity:0,offset:header ? .49 : .33,easing:'ease-out'},
+      {opacity:1,offset:header ? .76 : .67},{opacity:1},
+    ],{duration:guideMotion.duration});
+  }
+  const enableForm=()=>{
+    backdrop.remove();
+    outgoing.remove();
+    transitionStatus.remove();
+    statusBar.style.removeProperty('visibility');
+    screen.inert=false;
+  };
+  reveal.finished.then(enableForm,enableForm);
+  return reveal;
 }
