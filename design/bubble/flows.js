@@ -7,7 +7,7 @@ const firstRun = demoMode === 'onboarding';
 const demoStorageKey = firstRun ? 'simpledebt-first-run' : journalDemo ? 'simpledebt-journal-demo' : 'simpledebt-bubble-v2';
 const copiesStorageKey = firstRun ? 'simpledebt-first-run-copies' : 'simpledebt-review-copies';
 const flowNames = {personEdit:'Редактировать человека',categoryHistory:'История категории', financeForm:'Финансовая запись', categoryForm:'Новая категория', goalDetail:'Детали цели', goalForm:'Форма цели', backup:'Резервная копия', security:'Защита', pin:'Вход по PIN', recovery:'Восстановление PIN'};
-const flowRoots = {personEdit:'home',categoryHistory:'finance',financeForm:'finance',categoryForm:'finance',goalDetail:'goals',goalForm:'goals',backup:'settings',security:'settings',pin:'settings',recovery:'settings'};
+const flowRoots = {welcome:'intro',personEdit:'home',categoryHistory:'finance',financeForm:'finance',categoryForm:'finance',goalDetail:'goals',goalForm:'goals',backup:'settings',security:'settings',pin:'settings',recovery:'settings'};
 const currencyCodes = 'USD EUR RUB BYN UAH KZT JPY GBP AUD CAD CHF CNY SEK MXN PLN AED RON SAR RSD TJS TRY UZS MNT CZK AZN AMD BGN ILS VND BRL INR KRW IDR THB TWD NZD SGD HKD'.split(' ');
 function featureFrame() {
   return {financeDir:'Расходы',financeCur:defaultCurrency(),period:'День',day:TODAY,goalId:null,categoryId:null,trail:[],peopleOrder:prefs.peopleOrder,historyOrder:prefs.historyOrder,historyFilter:'all',personSection:'open'};

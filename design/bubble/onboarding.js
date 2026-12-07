@@ -1,12 +1,30 @@
 'use strict';
 
+flowNames.intro='Добро пожаловать';
 flowNames.welcome='Первый запуск';
 flowNames.guideExample='Пример';
 
 const entryLabels={expense:'Записать расход',income:'Записать доход',debt:'Записать долг',goal:'Создать цель'};
 
+flowViews.intro=()=>layout(`
+  <div class="intro-art" aria-hidden="true">
+    <img src="../../app/src/main/res/drawable-nodpi/aftersum_launcher_mark.png" alt="" width="432" height="432">
+  </div>
+  <section class="intro-copy">
+    <h2>Добро пожаловать<br>в Aftersum</h2>
+    <p>Записывайте расходы и доходы, следите за долгами и копите на цели.</p>
+  </section>`,{
+  action:primary('guide-continue','Начать','')+
+    button('guide-skip','Пропустить','','text-action guide-link')
+});
+
+flowActions['guide-continue']=i=>go(i,'welcome');
+
 flowViews.welcome=()=>layout(`
-  <h2 class="guide-title">С чего хотите начать?</h2>
+  <div class="guide-choice-heading">
+    ${iconButton('back','Назад','back')}
+    <h2 class="guide-title">С чего хотите начать?</h2>
+  </div>
   <div class="group guide-options">
     ${guideOption('expense','give','Увидеть, на что ушли деньги')}
     ${guideOption('income','take','Учесть зарплату и другие поступления')}

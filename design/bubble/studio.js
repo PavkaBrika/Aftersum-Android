@@ -99,7 +99,7 @@ function dueLabel(l) {
 function draft(cur=defaultCurrency()) { return {name:'',note:'',sum:'',cur,dir:1,date:TODAY,due:'',remind:false,time:'09:00',fixed:0}; }
 function frame(route) {
   const d=draft();
-  const f={route:firstRun&&!started.introSeen?'welcome':route,beforeScreen:route,personId:1,cur:defaultCurrency(),filter:'all',query:'',search:false,d,back:'home',sheet:null,error:'',returnPoints:new Map(),...featureFrame()};
+  const f={route:firstRun&&!started.introSeen?'intro':route,beforeScreen:route,personId:1,cur:defaultCurrency(),filter:'all',query:'',search:false,d,back:'home',sheet:null,error:'',returnPoints:new Map(),...featureFrame()};
   if(firstRun) {
     const latest=ledger.entries.reduce((recent,entry)=>!recent||entry.id>recent.id?entry:recent,null);
     if(latest) {
@@ -343,7 +343,7 @@ if (firstRun) {
   document.querySelector('#onboarding').onclick=event=>{
     event.preventDefault();
     frames[0]=frame('finance');
-    setRoute(frames[0],'welcome');
+    setRoute(frames[0],'intro');
     render(0);
   };
   document.querySelector('#onboarding').setAttribute('aria-current', 'page');
