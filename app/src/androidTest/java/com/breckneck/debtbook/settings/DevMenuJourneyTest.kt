@@ -65,7 +65,7 @@ class DevMenuJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val app = ApplicationProvider.getApplicationContext<App>()
 
-    @Test fun replayShowsChoiceOnceOnLauncherAndKeepsRecords() {
+    @Test fun replayShowsWelcomeOnceOnLauncherAndKeepsRecords() {
         val database = AppDataBase(app)
         val dao = database.appDao()
         val personId = database.runInTransaction<Int> {
@@ -86,13 +86,13 @@ class DevMenuJourneyTest {
             }
 
             launchFromLauncher()
-            compose.awaitRoute("OnboardingChoice")
+            compose.awaitRoute("OnboardingWelcome")
             assertEquals("Replay fixture", dao.getHuman(personId)?.name)
             finishMainActivity()
 
             launchFromLauncher()
             compose.awaitRoute("Finances")
-            compose.onNodeWithTag("OnboardingChoice").assertDoesNotExist()
+            compose.onNodeWithTag("OnboardingWelcome").assertDoesNotExist()
             assertEquals("Replay fixture", dao.getHuman(personId)?.name)
         } finally {
             finishMainActivity()

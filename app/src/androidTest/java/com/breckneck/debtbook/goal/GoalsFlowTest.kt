@@ -64,6 +64,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.testing.resetFirstRun
+import com.breckneck.debtbook.testing.startFirstEntry
 import entity.GoalDepositData
 import entity.GoalData
 import java.util.Date
@@ -366,7 +367,7 @@ class GoalsFlowTest {
                 dao.getAllHuman().isEmpty() && dao.getAllFinances().isEmpty())
         resetFirstRun(context)
         launchFromLauncher()
-        compose.awaitRoute("OnboardingChoice")
+        compose.startFirstEntry(context)
         node(R.string.goal_create).performClick()
         compose.awaitRoute("GoalForm")
         textField(R.string.name).performTextReplacement(initialName)

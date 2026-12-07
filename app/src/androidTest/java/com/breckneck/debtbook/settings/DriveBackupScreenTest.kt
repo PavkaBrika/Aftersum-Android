@@ -9,6 +9,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import org.junit.Rule
+import android.app.Activity
+import android.app.Instrumentation
 import android.content.Context
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -19,16 +21,22 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.openDebts
 import com.breckneck.debtbook.settings.synchronization.SynchronizationViewModel
 import com.breckneck.debtbook.settings.synchronization.util.BackupDrive
+import com.breckneck.debtbook.testing.onResumedLauncherActivity
+import com.breckneck.debtbook.testing.onboardingAction
+import com.breckneck.debtbook.testing.openFirstRunRestore
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.JournalEntry
 import com.breckneck.deptbook.domain.model.HumanDomain
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.api.services.drive.model.FileList
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import repository.AppDataRepositoryImpl
 import java.math.BigDecimal
@@ -133,6 +141,80 @@ class DriveBackupScreenTest {
                 .putInt("debts_quantity_for_app_rate_dialog_show", rate).putString("default_currency", oldCurrency).commit()
         }
     }
+
+    @Test fun launcherGoogleSignInCancellationKeepsSourcesAvailable() {
+        assumeTrue(GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val signIn = instrumentation.addMonitor(
+            "com.google.android.gms.auth.api.signin.internal.SignInHubActivity",
+            Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null),
+            true,
+        )
+        try {
+            withEmptyBookForFirstRunBackup(context, repo) { empty ->
+                compose.openFirstRunRestore(context)
+                lateinit var vm: SynchronizationViewModel
+                onResumedLauncherActivity { vm = it.onboardingBackupFixtureModel() }
+                repeat(2) { attempt ->
+                    compose.onboardingAction(context, R.string.first_entry_drive).performClick()
+                    await { signIn.hits == attempt + 1 && vm.driveSignInPending.value == false }
+                    compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
+                }
+                assertNull(vm.driveBackups.value)
+                assertFalse(vm.isAuthorized.value == true)
+                assertEquals(empty, repo.getAllAppData())
+            }
+        } finally {
+            instrumentation.removeMonitor(signIn)
+        }
+    }
+
+    @Test fun launcherDriveWaitsForConnectionAndUsesTheExistingPreview() {
+        assumeTrue(GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS)
+        val drive = FakeDrive()
+        withEmptyBookForFirstRunBackup(context, repo) { empty ->
+            compose.openFirstRunRestore(context)
+            lateinit var vm: SynchronizationViewModel
+            onResumedLauncherActivity { activity ->
+                vm = activity.onboardingBackupFixtureModel()
+                vm.setDriveServiceHelper(drive)
+                vm.setIsAuthorized(true)
+            }
+            compose.onboardingAction(context, R.string.first_entry_drive).performClick()
+            assertEquals(0, drive.queries)
+            assertNull(vm.driveBackups.value)
+            onResumedLauncherActivity { vm.setFileId(null) }
+            compose.waitUntil(15_000) {
+                compose.onNodeWithText(context.getString(R.string.backup_drive_empty)).isDisplayed()
+            }
+            assertEquals(2, drive.queries)
+            closeSheet()
+            await { vm.driveBackups.value == null }
+            compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
+            assertEquals(empty, repo.getAllAppData())
+
+            val latest = snapshot(990021)
+            val previous = snapshot(990022)
+            drive.files[SynchronizationViewModel.BACKUP_FILE_NAME] = BackupCodec().encode(latest)
+            drive.files[SynchronizationViewModel.PREVIOUS_FILE_NAME] = BackupCodec().encode(previous)
+            compose.onboardingAction(context, R.string.first_entry_drive).performClick()
+            await { vm.driveBackups.value?.size == 2 && vm.isRestoring.value == false }
+            action(R.string.backup_drive_previous).performScrollTo().performClick()
+            action(R.string.backup_back_to_copies).performScrollTo().performClick()
+            assertEquals(4, drive.queries)
+            assertEquals(2, drive.reads)
+            assertEquals(empty, repo.getAllAppData())
+            action(R.string.backup_drive_latest).performScrollTo().performClick()
+            action(R.string.backup_confirm_restore).performScrollTo().performClick()
+            compose.awaitRoute("Finances")
+            compose.onNodeWithTag("OnboardingWelcome").assertDoesNotExist()
+            assertEquals(latest, repo.getAllAppData())
+            assertEquals(0, drive.writes)
+            compose.openDebts()
+            compose.waitUntil(10_000) { compose.onNodeWithText(latest.humanList.single().name).isDisplayed() }
+        }
+    }
+
     @Test fun twoDatedCopiesPreviewCancelConfirmAndMainRefresh() = withScreen { scenario, vm, drive ->
         val incoming = snapshot(990011)
         val latest = incoming.copy(

@@ -34,6 +34,7 @@ import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.testing.resetFirstRun
+import com.breckneck.debtbook.testing.startFirstEntry
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
@@ -102,7 +103,7 @@ class FinanceOnboardingFlowTest {
     @Test fun firstIncomeShowsTheCategoryAndCanBeFollowedByAnotherIncomeAfterRelaunch() {
         val salary = str(R.string.salary)
         runFromLauncher {
-            compose.awaitRoute("OnboardingChoice")
+            compose.startFirstEntry(context)
             capture("choice")
             tap(R.string.finance_add_income)
             compose.awaitRoute("FinanceForm")
@@ -152,7 +153,7 @@ class FinanceOnboardingFlowTest {
         )).toInt()
         val yesterday = FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day
         runFromLauncher {
-            compose.awaitRoute("OnboardingChoice")
+            compose.startFirstEntry(context)
             tap(R.string.finance_add_expense)
             compose.awaitRoute("FinanceForm")
             node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
@@ -181,7 +182,7 @@ class FinanceOnboardingFlowTest {
     @Test fun anUnusedFinanceSectionKeepsItsHintAfterAbandoningTheForm() {
         preferences.edit().putString("finance_currency", "EUR").commit()
         runFromLauncher {
-            compose.awaitRoute("OnboardingChoice")
+            compose.startFirstEntry(context)
             tap(R.string.first_entry_skip)
             compose.awaitRoute("Finances")
             tap(R.string.revenues)
