@@ -7,7 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 
-private const val WelcomeDuration = 2310
+private const val ArtworkArrivalEnd = 1750
+private const val PanelDuration = 1020
+private const val WelcomeDuration = ArtworkArrivalEnd + PanelDuration
 
 internal class WelcomeArrival(play: Boolean) {
     private val clock = Animatable(if (play) 0f else WelcomeDuration.toFloat())
@@ -17,8 +19,8 @@ internal class WelcomeArrival(play: Boolean) {
     val innerOrbit get() = phase(620, 1510)
     val outerOrbit get() = phase(725, 1625)
     val largeStar get() = phase(880, 1620)
-    val smallStar get() = phase(1010, 1750)
-    val panel get() = phase(1290, WelcomeDuration)
+    val smallStar get() = phase(1010, ArtworkArrivalEnd)
+    val panel get() = phase(ArtworkArrivalEnd, WelcomeDuration)
 
     suspend fun play() {
         clock.animateTo(WelcomeDuration.toFloat(), tween(WelcomeDuration, easing = LinearEasing))
