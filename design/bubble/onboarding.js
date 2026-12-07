@@ -1,67 +1,83 @@
 'use strict';
 
-flowNames.welcome='Первая запись';
-flowNames.guideResult='Запись сохранена';
+flowNames.welcome='Первый запуск';
+flowNames.guideExample='Пример';
+
+const entryLabels={expense:'Записать расход',income:'Записать доход',debt:'Записать долг',goal:'Создать цель'};
 
 flowViews.welcome=()=>layout(`
-  <section class="guide-intro">
-    <h2>Что хотите записать?</h2>
-    <p>Попробуйте Aftersum на одной своей записи. Выберите, с чего начать.</p>
-  </section>
+  <h2 class="guide-title">С чего хотите начать?</h2>
   <div class="group guide-options">
-    ${guideOption('expense','pie','Покупку','Посмотреть, сколько потратили и на что.')}
-    ${guideOption('debt','book','Долг','Запомнить, кто кому должен и сколько.')}
-  </div>`,{action:button('guide-skip','Пока пропустить','','guide-skip')});
+    ${guideOption('expense','give','Увидеть, на что ушли деньги')}
+    ${guideOption('income','take','Учесть зарплату и другие поступления')}
+    ${guideOption('debt','book','Запомнить, кто кому должен и сколько')}
+    ${guideOption('goal','flag','Следить, сколько осталось накопить')}
+  </div>
+  ${button('guide-example','Посмотреть пример','','text-action guide-link')}`,
+  {action:button('guide-skip','Пропустить','','text-action guide-link')});
 
-function guideOption(value,symbol,title,description) {
+function guideOption(value,symbol,description) {
   return `<button class="guide-option" data-act="guide-start" data-value="${value}">
     <span class="settings-icon">${icon(symbol,20)}</span>
-    <span><strong>${title}</strong><small>${description}</small></span>${icon('chevron',18)}
+    <span><strong>${entryLabels[value]}</strong><small>${description}</small></span>${icon('chevron',18)}
   </button>`;
 }
 
+function startGuideDebt(i) {
+  const f=frames[i];
+  f.d=draft();
+  go(i,'new');
+}
+
 flowActions['guide-start']=(i,choice)=>{
-  const f=frames[i];
-  f.guided=true;
-  if(choice==='debt') {
-    f.d=draft();
-    f.back='home';
-    go(i,'new');
-  } else {
-    f.financeDir='Расходы';
-    f.day=TODAY;
-    flowActions['record-new'](i);
-  }
+  if(choice==='debt')return startGuideDebt(i);
+  if(choice==='goal')return flowActions['goal-new'](i);
+  newFinanceRecord(i,choice==='expense'?'Расходы':'Доходы');
 };
 
-flowActions['guide-skip']=i=>{
+function finishFirstRun(i,route) {
+  const f=frames[i];
   started.introSeen=true;
-  setRoute(frames[i],'finance','forward');
-  persistDemo();
-  render(i);
-};
-
-function showGuideResult(i,title,value,description,destination,label) {
-  const f=frames[i];
-  f.guided=false;
   f.trail=[];
-  f.guideResult={title,value,description,destination,label};
-  started.introSeen=true;
-  setRoute(f,'guideResult','forward');
+  f.returnPoints.clear();
+  setRoute(f,route,'replace');
   changed(i);
 }
 
-flowViews.guideResult=f=>{
-  const result=f.guideResult;
-  return layout(`<section class="guide-intro"><h2>${escapeHtml(result.title)}</h2></section>
-    <section class="balance guide-receipt"><strong>${escapeHtml(result.value)}</strong>
-    <p>${escapeHtml(result.description)}</p></section>`,
-    {action:primary('guide-finish',result.label,'chevron')});
+flowActions['guide-skip']=i=>finishFirstRun(i,'finance');
+
+flowActions['guide-example']=i=>{
+  const f=frames[i];
+  f.examplePerson={id:1,name:'Саша',art:0,cur:'RUB',
+    loans:[{id:1,principal:200000,date:TODAY,note:'',due:'',reminder:'',returns:[]}]};
+  f.personSection='open';
+  f.historyFilter='all';
+  go(i,'guideExample');
 };
 
-flowActions['guide-finish']=i=>{
+flowViews.guideExample=f=>{
+  const p=f.examplePerson;
+  return layout(`<section class="guide-example-note">
+      <strong>Пример</strong>
+      <p>Можно попробовать возврат. Ваши записи не изменятся.</p>
+    </section>
+    ${personBalance(p)}
+    ${history(p,f,true)}`,{
+    action:primary('guide-own-debt','Записать свой долг','plus')+
+      button('guide-back','Вернуться к выбору','','text-action guide-link'),
+    topBar:backbar(p.name,{avatar:personAvatar(p)})
+  });
+};
+
+flowActions['guide-back']=i=>{
+  frames[i].examplePerson=null;
+  pop(i);
+};
+
+flowActions['guide-own-debt']=i=>{
   const f=frames[i];
-  setRoute(f,f.guideResult.destination,'forward');
-  f.guideResult=null;
+  f.examplePerson=null;
+  f.d=draft();
+  setRoute(f,'new','replace');
   render(i);
 };

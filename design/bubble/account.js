@@ -20,7 +20,7 @@ function initializeDemoData() {
   ledger = freshLedger();
   if (firstRun) ledger.entries = [];
   savings = firstRun ? [] : freshGoals();
-  started = {finance: !firstRun, debts: !firstRun};
+  started = {introSeen: !firstRun, finance: !firstRun, debts: !firstRun, goals: !firstRun};
   serial = 100;
 }
 function resetDemo(){

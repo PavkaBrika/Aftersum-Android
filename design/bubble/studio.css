@@ -427,6 +427,7 @@ svg { display:block; flex-shrink:0 }
 .repayment-input > div:focus-within { border-color:var(--forest); box-shadow:inset 0 0 0 1px var(--forest) }
 .repayment-input input { min-width:0; flex:1; min-height:50px; border:0; background:none; color:var(--ink); outline:0 }
 .repayment-input:has([aria-invalid=true]) > div { border-color:var(--coral) }
+.note.repayment-hint { margin:4px 0 8px }
 .field-current { display:block; overflow-wrap:anywhere; color:var(--ink) }
 
 .history-three.segment { grid-template-columns:repeat(3,minmax(0,1fr)); border-radius:22px }
@@ -482,9 +483,16 @@ svg { display:block; flex-shrink:0 }
 
 @media (max-width:960px) and (max-height:680px) {
   .phone:has(.first-entry) .summary-grid,
-  .phone:has(.first-entry) .balance-split { display:none }
+  .phone:has(.first-entry) .balance-split,
+  .first-run .finance-header :is(.summary-grid,.balance-split) { display:none }
   .phone:has(.first-entry) .summary-card { padding-block:4px }
-  .phone:has(.first-entry) .finance-direction .segment button { min-height:40px }
+  .first-run .finance-header .apphead { margin-bottom:4px; min-height:40px }
+  .first-run .finance-header .apphead h2 { font-size:30px; line-height:36px }
+  .first-run .finance-direction .segment button { min-height:40px }
+  .first-run .finance-shares:not(.expanded) .share-ring { width:60px; height:60px; padding:6px }
+  .first-run .finance-period .eyebrow { margin:4px 0 }
+  .first-run [data-route=finance] .scroll { bottom:var(--screen-bottom-inset); --content-bottom:8px }
+  .first-run [data-route=finance] .fab-dock { padding-bottom:8px }
 }
 @media (max-width:680px) and (max-height:680px) {
   .first-run .identity { display:none }
@@ -493,16 +501,25 @@ svg { display:block; flex-shrink:0 }
   .first-run .phone { height:calc(100dvh - 54px) }
 }
 
-.guide-intro { margin:28px 0 22px }
-.guide-intro h2 { font-size:32px; line-height:1.12; letter-spacing:-.8px }
-.guide-intro p,.guide-instruction,.guide-receipt p { margin:10px 0 0; line-height:1.45 }
-.guide-intro p,.guide-instruction { color:var(--soft) }
-.guide-instruction { margin:4px 0 16px }
-.guide-option { display:flex; align-items:center; gap:12px; width:100%; padding:18px 14px; text-align:left }
+.panel:is([data-route=welcome],[data-route=guideExample]) .scroll { bottom:var(--screen-bottom-inset); --content-bottom:8px }
+.guide-title { margin:20px 0 16px; font-size:32px; line-height:1.12; letter-spacing:-.8px; text-wrap:balance }
+.guide-option { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; padding:14px; text-align:start }
 .guide-option + .guide-option { border-top:1px solid var(--edge) }
+.guide-option:focus-visible { outline-offset:-3px }
 .guide-option strong,.guide-option small { display:block }
-.guide-option strong { font-size:18px }
-.guide-option small { margin-top:4px; color:var(--soft); font-size:14px; line-height:1.4 }
-.guide-option > svg { margin-left:auto }
-.guide-skip { min-height:48px; width:100%; color:var(--forest); font-weight:600 }
-.guide-receipt strong { font-size:32px }
+.guide-option strong { font-size:17px }
+.guide-option small { margin-top:3px; color:var(--soft); font-size:14px; line-height:1.35 }
+.guide-option[data-value=expense] .settings-icon { background:var(--coral-tint); color:var(--coral) }
+.guide-option > svg { color:var(--soft) }
+.guide-link { width:100%; min-height:44px }
+.guide-options + .guide-link { margin-top:6px }
+.guide-example-note { margin:0 0 12px; padding:10px 14px; border-radius:var(--small-radius); background:var(--mint); color:var(--mint-ink) }
+.guide-example-note p { margin-top:3px; font-size:14px; line-height:1.35 }
+.panel[data-route=guideExample] .loan { margin-top:10px }
+
+@media (max-width:390px) and (max-height:680px) {
+  .guide-title { margin:8px 0 12px; font-size:26px }
+  .guide-option { gap:10px; padding:7px 10px }
+  .guide-option strong { font-size:16px; line-height:1.2 }
+  .guide-option small { font-size:13px; line-height:1.3 }
+}
