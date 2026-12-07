@@ -3,6 +3,8 @@ package com.breckneck.debtbook.debt.main
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import com.breckneck.debtbook.core.onboarding.FirstEntryHint
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -83,6 +85,7 @@ internal fun DebtListScreen(
     vm: DebtViewModel,
     hostInsets: PaddingValues,
     visible: Boolean,
+    firstEntryHint: Boolean,
     onCurrencyClick: (String) -> Unit,
     onPerson: (Int, String, String) -> Unit,
     onAdd: () -> Unit,
@@ -103,6 +106,8 @@ internal fun DebtListScreen(
     val people by vm.resultedHumanList.observeAsState(emptyList())
     val failed by vm.loadFailed.observeAsState(false)
     val searching by vm.isSearching.observeAsState(false)
+    val bookEmpty by vm.isBookEmpty.observeAsState()
+    val showHint = firstEntryHint && bookEmpty == true && !searching && !failed && balance != null
     val currencyHint = rememberDebtUpgradeHintTransition(
         R.string.debt_upgrade_open_currencies.takeIf {
             !searching && topics?.otherCurrencies == true && guidance?.showCurrencyHint == true
@@ -151,7 +156,10 @@ internal fun DebtListScreen(
         statusBarScrim = true,
         floatingActionButton = if (searching) null else {
             {
-                BubbleAddFab(stringResource(R.string.newdebt), onAdd, Modifier.testTag("addHumanButton"))
+                BubbleAddFab(
+                    stringResource(R.string.first_entry_add_debt), onAdd, Modifier.testTag("addHumanButton"),
+                    showLabel = true, pulse = showHint && visible,
+                )
             }
         },
         tabs = if (searching) null else { { BubbleScreenTabs(MainTab.DEBTS) } },
@@ -167,6 +175,14 @@ internal fun DebtListScreen(
                     stringResource(R.string.debts),
                     Modifier.padding(end = debtSearchButtonSize, bottom = bubbleRootBalanceSpacing),
                 )
+            }
+            if (showHint) {
+                item(key = "firstEntryHint") {
+                    Box(Modifier.fillMaxWidth().fillParentMaxHeight(.8f), contentAlignment = Alignment.Center) {
+                        FirstEntryHint(FirstEntrySection.DEBTS)
+                    }
+                }
+                return@LazyColumn
             }
             if (!searching) item(key = "balance") {
                 val receivable = balance?.receivable
@@ -235,7 +251,7 @@ internal fun DebtListScreen(
                 }
             }
         }
-        if (!searching) {
+        if (!searching && !showHint) {
             BubbleIconButton(
                 onClick = {
                     searchScroll.requestScrollToItem(0)

@@ -6,7 +6,7 @@ interface GoalStorage {
 
     fun getAllGoals(): List<GoalData>
 
-    fun setGoal(goalData: GoalData)
+    fun setGoal(goalData: GoalData): Int
 
     fun updateGoal(goalData: GoalData)
 

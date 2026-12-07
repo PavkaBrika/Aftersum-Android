@@ -6,15 +6,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
+import com.breckneck.debtbook.finance.create.FinanceEntryResult
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategoryScreen
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategorySideEffect
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategoryViewModel
@@ -25,6 +29,8 @@ import com.breckneck.debtbook.finance.main.FinanceViewModel
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.flow.first
 
+private const val FINANCE_ENTRY_RESULT = "financeEntryResult"
+
 internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
@@ -32,10 +38,14 @@ internal fun NavGraphBuilder.financeDestinations(
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
-        LaunchedEffect(vm) { vm.refresh() }
+        val applyEntryResult = {
+            entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
+            vm.refresh()
+        }
+        LaunchedEffect(vm) { applyEntryResult() }
         WhileResumed {
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
-            vm.refresh()
+            applyEntryResult()
         }
         FinanceScreen(
             vm, insets(),
@@ -46,6 +56,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
+            firstEntryHint = activity.onboarding.showHint(FirstEntrySection.FINANCES),
         )
     }
 
@@ -79,24 +90,36 @@ internal fun NavGraphBuilder.financeDestinations(
         val saved by vm.saveState.observeAsState()
         val context = LocalContext.current
         val active = LocalRouteActive.current
+        val resumed = isResumed()
+        val fromOnboarding = remember(entry) { isFromOnboarding }
         Result<Int>(CATEGORY_RESULT) {
             vm.categoryId.value = it
             vm.reload()
         }
         LaunchedEffect(vm) { vm.reload() }
-        LaunchedEffect(saved, original, active) {
-            if (active && original == CreateFinanceViewModel.OriginalState.MISSING) {
+        LaunchedEffect(saved, original, active, resumed) {
+            if (!active || !resumed || !isCurrent) return@LaunchedEffect
+            if (original == CreateFinanceViewModel.OriginalState.MISSING) {
                 Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                 back()
-            } else if (active && saved == CreateFinanceViewModel.SaveState.SAVED) {
+            } else if (vm.takeSaveCompletion()) {
+                val result = vm.entryResult
+                if (result != null) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
                 activity.onRecordSaved(entry)
-                back()
+                if (fromOnboarding && result != null) {
+                    nav.finishOnboarding(MainTab.FINANCES)
+                    nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_ENTRY_RESULT, result)
+                } else if (result != null && nav.previousBackStackEntry?.destination?.hasRoute<Finances>() == true) {
+                    returnResult(FINANCE_ENTRY_RESULT, result)
+                } else {
+                    back()
+                }
             }
         }
 
         when (original) {
             CreateFinanceViewModel.OriginalState.READY ->
-                CreateFinanceScreen(vm, insets(), ::back) { direction ->
+                CreateFinanceScreen(vm, insets(), ::back, fromOnboarding = fromOnboarding) { direction ->
                     openFromUser(FinanceCategoryForm(direction.name), activity)
                 }
             else -> RouteLoadingScreen(

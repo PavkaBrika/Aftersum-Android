@@ -135,14 +135,14 @@ interface AppDao {
     }
 
     @Transaction
-    fun saveDebt(debt: Debt) {
+    fun saveDebt(debt: Debt): Int {
         DebtReminderPolicy.validate(debt.toDomain())
         val history = getAllDebts()
         val repaidLoan = debt.repaymentOfId?.let { originalId ->
             val previous = history.firstOrNull { it.operationId == debt.operationId }
             if (previous != null) {
                 require(previous.repaymentOfId == debt.repaymentOfId && previous.idHuman == debt.idHuman && previous.sum.compareTo(debt.sum) == 0) { "Repayment request reused" }
-                return // Includes cancelled requests: retry must never resurrect a repayment.
+                return previous.id // Includes cancelled requests: retry must never resurrect a repayment.
             }
             require(!debt.cancelled && debt.id == 0) { "Invalid new repayment" }
             val original = requireNotNull(history.firstOrNull { it.id == originalId }) { "Missing original debt" }
@@ -154,9 +154,10 @@ interface AppDao {
         // A synthetic unused ID allows validation before Room assigns the real primary key.
         val candidate = debt.toDomain().copy(id = if (debt.id == 0) Int.MIN_VALUE else debt.id)
         RepaymentPolicy.validate(history.map { it.toDomain() } + candidate)
-        insertDebt(debt)
+        val id = insertDebt(debt).toInt()
         repaidLoan?.let { (original, remaining) -> clearReminderIfSettled(original, remaining) }
         addSum(debt.idHuman, BigDecimal.ZERO)
+        return id
     }
 
     @Transaction
@@ -264,7 +265,7 @@ interface AppDao {
     fun getDebtQuantity(): Int
 
     @Insert
-    fun insertDebt(debt: Debt)
+    fun insertDebt(debt: Debt): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertAllDebts(debtList: List<Debt>)
@@ -333,14 +334,15 @@ interface AppDao {
     //GOAL
 
     @Transaction
-    fun createGoal(goal: GoalData) {
+    fun createGoal(goal: GoalData): Int {
         require(goal.savedSum.signum() >= 0) { "Initial savings cannot be negative" }
-        val goalId = insertGoal(goal.copy(openingAdjustment = BigDecimal.ZERO))
+        val goalId = insertGoal(goal.copy(openingAdjustment = BigDecimal.ZERO)).toInt()
         if (goal.savedSum.signum() > 0) {
             insertGoalDeposit(
-                GoalDepositData(id = 0, sum = goal.savedSum, date = goal.creationDate, goalId = goalId.toInt(), isInitial = true)
+                GoalDepositData(id = 0, sum = goal.savedSum, date = goal.creationDate, goalId = goalId, isInitial = true)
             )
         }
+        return goalId
     }
 
     @Transaction

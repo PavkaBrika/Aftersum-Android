@@ -12,7 +12,7 @@ import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
 @Composable
-internal fun FinanceOverview(state: FinanceSummary, onCurrencyClick: () -> Unit) {
+internal fun FinanceOverview(state: FinanceSummary, onCurrencyClick: () -> Unit, showBreakdown: Boolean) {
     val income = state.totalsFor(FinanceCategoryState.INCOME).total.takeIf { state.hasTotals }
     val expenses = state.totalsFor(FinanceCategoryState.EXPENSE).total.takeIf { state.hasTotals }
     val net = if (income != null && expenses != null) income - expenses else null
@@ -31,5 +31,6 @@ internal fun FinanceOverview(state: FinanceSummary, onCurrencyClick: () -> Unit)
         ),
         onCurrencyClick = onCurrencyClick,
         modifier = Modifier.testTag("financeBalance"),
+        showBreakdown = showBreakdown,
     )
 }

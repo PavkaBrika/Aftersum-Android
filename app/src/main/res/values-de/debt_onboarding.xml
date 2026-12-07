@@ -1,0 +1,9 @@
+<resources>
+    <string name="debt_example_name">Sascha</string>
+    <string name="debt_example">Beispiel</string>
+    <string name="debt_example_description">Probiere eine Rückzahlung aus. Deine Einträge bleiben unverändert.</string>
+    <string name="debt_example_receivable">Dir geschuldet</string>
+    <string name="debt_example_create_own">Eigene Schuld erfassen</string>
+    <string name="debt_example_back">Zurück zur Auswahl</string>
+    <string name="repayment_partial_hint">Du kannst einen Teil der Schuld zurückzahlen.</string>
+</resources>

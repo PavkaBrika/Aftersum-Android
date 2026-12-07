@@ -1,0 +1,9 @@
+<resources>
+    <string name="debt_example_name">Sasha</string>
+    <string name="debt_example">Example</string>
+    <string name="debt_example_description">Try recording a repayment. Your records won’t change.</string>
+    <string name="debt_example_receivable">You are owed</string>
+    <string name="debt_example_create_own">Record your own debt</string>
+    <string name="debt_example_back">Back to choices</string>
+    <string name="repayment_partial_hint">You can repay part of the debt.</string>
+</resources>

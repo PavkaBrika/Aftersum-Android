@@ -148,7 +148,8 @@ internal fun CreateGoalsContent(
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.goal_save), Modifier.padding(start = 8.dp))
+                        Text(stringResource(if (state.isEditMode) R.string.goal_save else R.string.goal_create),
+                            Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -186,8 +187,9 @@ internal fun CreateGoalsContent(
                     accepts = { DecimalInput.isEditable(it, goal.currency) },
                     onChange = { onAction(CreateGoalsAction.SumChanged(it)) },
                 )
+            }
+            BubbleGroup {
                 if (!state.isEditMode) {
-                    HorizontalDivider(color = colors.border)
                     BubbleTextFieldRow(
                         icon = Icons.AutoMirrored.Outlined.CallReceived,
                         label = stringResource(R.string.already_saved_sum),
@@ -203,8 +205,8 @@ internal fun CreateGoalsContent(
                         accepts = { DecimalInput.isEditable(it, goal.currency) },
                         onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
                     )
+                    HorizontalDivider(color = colors.border)
                 }
-                HorizontalDivider(color = colors.border)
                 val currencyDescription = stringResource(R.string.a11y_currency_picker, currencyLabel(goal.currency))
                 BubbleFieldRow(
                     Icons.Outlined.PieChartOutline, stringResource(R.string.goal_currency),
@@ -232,8 +234,7 @@ internal fun CreateGoalsContent(
                     }
                 }
                 if (state.dateInvalid) Text(stringResource(R.string.goal_date_future), Modifier.padding(12.dp), color = colors.danger)
-            }
-            BubbleGroup {
+                HorizontalDivider(color = colors.border)
                 Column(
                     Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button) {
                         openPicker(CreateGoalsAction.PhotoCardClick)

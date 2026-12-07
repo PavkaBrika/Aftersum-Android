@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_entry_title">Womit möchtest du anfangen?</string>
+    <string name="first_entry_expense_description">Sieh, wofür du Geld ausgegeben hast</string>
+    <string name="first_entry_income_description">Erfasse Gehalt und andere Einnahmen</string>
+    <string name="first_entry_debt_description">Halte fest, wer wem wie viel schuldet</string>
+    <string name="first_entry_goal_description">Sieh, wie viel du noch sparen musst</string>
+    <string name="first_entry_example">Beispiel ansehen</string>
+    <string name="first_entry_skip">Überspringen</string>
+    <string name="first_entry_add_debt">Schuld erfassen</string>
+    <string name="first_entry_expense_title">Erfasse deinen ersten Einkauf.</string>
+    <string name="first_entry_expense_hint">Hier siehst du deine Tagesausgaben nach Kategorien.</string>
+    <string name="first_entry_income_title">Erfasse deine erste Einnahme.</string>
+    <string name="first_entry_income_hint">Hier siehst du, wie viel Geld du erhalten hast und woher es kommt.</string>
+    <string name="first_entry_debt_title">Geld verliehen oder geliehen?</string>
+    <string name="first_entry_debt_hint">Hier siehst du, wie viel noch zurückzuzahlen ist.</string>
+    <string name="first_entry_goal_title">Wofür sparst du?</string>
+    <string name="first_entry_goal_hint">Lege einen Zielbetrag fest und erfasse deine Einzahlungen.</string>
+</resources>

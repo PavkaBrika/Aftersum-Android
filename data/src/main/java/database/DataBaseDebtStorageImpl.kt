@@ -24,9 +24,7 @@ class DataBaseDebtStorageImpl(context: Context): DebtStorage {
         db.appDao().insertAllDebts(debtList = debtList)
     }
 
-    override fun setDebt(debt: Debt) {
-        db.appDao().saveDebt(debt)
-    }
+    override fun setDebt(debt: Debt): Int = db.appDao().saveDebt(debt)
 
     override fun deleteDebt(debt: Debt) {
         db.appDao().removeDebt(debt)

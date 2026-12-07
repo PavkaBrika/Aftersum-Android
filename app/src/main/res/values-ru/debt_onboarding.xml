@@ -1,0 +1,9 @@
+<resources>
+    <string name="debt_example_name">Саша</string>
+    <string name="debt_example">Пример</string>
+    <string name="debt_example_description">Можно попробовать возврат. Ваши записи не изменятся.</string>
+    <string name="debt_example_receivable">Вам должны</string>
+    <string name="debt_example_create_own">Записать свой долг</string>
+    <string name="debt_example_back">Вернуться к выбору</string>
+    <string name="repayment_partial_hint">Можно вернуть часть долга</string>
+</resources>

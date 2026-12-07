@@ -1,8 +1,11 @@
 package com.breckneck.debtbook.finance.main
 
+import android.content.Context
+import androidx.core.content.edit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.finance.create.FinanceEntryResult
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
@@ -13,6 +16,7 @@ import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,6 +27,10 @@ import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.RoundingMode
 import javax.inject.Inject
+
+internal const val LAST_FINANCE_ENTRY_DIRECTION = "last_finance_entry_direction"
+internal const val LAST_FINANCE_ENTRY_DAY = "last_finance_entry_day"
+private const val FINANCE_RESULT_VERSION = "finance_result_version"
 
 internal data class CategoryTotal(val category: FinanceCategory, val amount: BigDecimal, val percent: Int = 0)
 
@@ -37,6 +45,8 @@ internal data class FinanceSummary(
     val period: FinancePeriod,
     private val totals: Map<FinanceCategoryState, FinanceTotals> = emptyMap(),
     val failed: Boolean = false,
+    val hasEntries: Boolean = false,
+    val resultVersion: Int = 0,
 ) {
     fun totalsFor(direction: FinanceCategoryState): FinanceTotals = totals[direction] ?: FinanceTotals()
     val hasTotals: Boolean get() = totals.isNotEmpty()
@@ -69,19 +79,29 @@ internal fun summarizeFinances(
 @HiltViewModel
 class FinanceViewModel @Inject constructor(
     private val saved: SavedStateHandle,
+    @ApplicationContext context: Context,
     private val getCurrency: GetFinanceCurrency,
     private val getDefaultCurrency: GetDefaultCurrency,
     private val saveCurrency: SetFinanceCurrency,
     private val getEntries: GetAllCategoriesWithFinances,
 ) : ViewModel() {
-    private val savedDay = saved.get<String>("day") ?: LedgerDate.today()
+    private val preferences = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+    private val savedDay = saved.get<String>("day")
+        ?: preferences.getString(LAST_FINANCE_ENTRY_DAY, null)
+        ?: LedgerDate.today()
+    private val savedDirection = saved.get<FinanceCategoryState>("direction")
+        ?: FinanceCategoryState.entries.firstOrNull {
+            it.name == preferences.getString(LAST_FINANCE_ENTRY_DIRECTION, null)
+        } ?: FinanceCategoryState.EXPENSE
     private val current = MutableStateFlow(FinanceSummary(
-        getCurrency.execute(getDefaultCurrency::execute), saved["direction"] ?: FinanceCategoryState.EXPENSE,
-        FinancePeriod(
+        currency = getCurrency.execute(getDefaultCurrency::execute),
+        direction = savedDirection,
+        period = FinancePeriod(
             interval = saved["interval"] ?: FinanceInterval.DAY,
             day = savedDay,
             endDay = saved.get<String>("endDay") ?: savedDay,
         ),
+        resultVersion = saved[FINANCE_RESULT_VERSION] ?: 0,
     ))
     internal val summary = current.asStateFlow()
     private var requestedPeriod = current.value.period
@@ -96,17 +116,48 @@ class FinanceViewModel @Inject constructor(
         updateSummaries()
     }
 
-    internal fun setDirection(direction: FinanceCategoryState) {
+    internal fun setDirection(direction: FinanceCategoryState, resultVersion: Int) {
+        // The outgoing pager can still emit a settled page while a saved entry opens.
+        if (resultVersion != current.value.resultVersion || direction == current.value.direction) return
         saved["direction"] = direction
         current.value = current.value.copy(direction = direction)
     }
 
     internal fun setPeriod(period: FinancePeriod) {
+        rememberPeriod(period)
+        updateSummaries()
+    }
+
+    private fun rememberPeriod(period: FinancePeriod) {
         saved["interval"] = period.interval
         saved["day"] = period.day
         saved["endDay"] = period.endDay
         requestedPeriod = period
-        updateSummaries()
+    }
+
+    internal fun isDefaultCurrency(currency: String): Boolean = currency == getDefaultCurrency.execute()
+
+    internal fun applyEntryResult(result: FinanceEntryResult) {
+        val period = requestedPeriod.including(result.day)
+        val version = current.value.resultVersion + 1
+        saveCurrency.execute(result.currency)
+        requestedCurrency = result.currency
+        rememberPeriod(period)
+        saved["direction"] = result.direction
+        saved[FINANCE_RESULT_VERSION] = version
+        preferences.edit {
+            putString(LAST_FINANCE_ENTRY_DAY, result.day)
+            putString(LAST_FINANCE_ENTRY_DIRECTION, result.direction.name)
+        }
+        calculation?.cancel()
+        current.value = current.value.copy(
+            direction = result.direction,
+            period = period,
+            currency = result.currency,
+            resultVersion = version,
+            totals = emptyMap(),
+            failed = false,
+        )
     }
 
     internal fun stepPeriod(count: Int) {
@@ -122,8 +173,12 @@ class FinanceViewModel @Inject constructor(
         load?.cancel()
         load = viewModelScope.launch {
             try {
-                entries = withContext(Dispatchers.IO) { getEntries.execute() }
-                current.value = current.value.copy(failed = false)
+                val data = withContext(Dispatchers.IO) { getEntries.execute() }
+                entries = data
+                current.value = current.value.copy(
+                    failed = false,
+                    hasEntries = data.any { it.financeList.isNotEmpty() },
+                )
                 updateSummaries()
             } catch (cancelled: CancellationException) {
                 throw cancelled

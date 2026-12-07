@@ -18,6 +18,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.rememberSystemPhotoPicker
 import com.breckneck.debtbook.goal.create.CreateGoalsAction
 import com.breckneck.debtbook.goal.create.CreateGoalsSideEffect
@@ -55,6 +56,7 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         GoalsScreen(
             vm, insets(),
+            showFirstEntry = activity.onboarding.showHint(FirstEntrySection.GOALS),
             onAdd = { openFromUser(GoalForm(), activity) },
             onOpen = { openFromUser(GoalDetails(it), activity) },
         )
@@ -103,11 +105,23 @@ internal fun NavGraphBuilder.goalDestinations(
         WhileResumed {
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
-                    is CreateGoalsSideEffect.NavigateBack -> {
-                        if (effect.saved) activity.onRecordSaved(entry)
-                        if (effect.saved && nav.previousBackStackEntry?.destination?.hasRoute<GoalDetails>() == true) {
+                    CreateGoalsSideEffect.NavigateBack -> back()
+                    CreateGoalsSideEffect.Updated -> {
+                        activity.onRecordSaved(entry)
+                        if (nav.previousBackStackEntry?.destination?.hasRoute<GoalDetails>() == true) {
                             returnResult(GOAL_EDIT_RESULT, true)
                         } else back()
+                    }
+                    is CreateGoalsSideEffect.Created -> if (isCurrent) {
+                        activity.onboarding.recordCreated(FirstEntrySection.GOALS)
+                        if (isFromOnboarding) {
+                            nav.finishOnboarding(MainTab.GOALS)
+                            nav.navigate(GoalDetails(effect.goalId))
+                            activity.onRecordSaved(entry)
+                        } else {
+                            activity.onRecordSaved(entry)
+                            open(GoalDetails(effect.goalId)) { popUpTo<GoalForm> { inclusive = true } }
+                        }
                     }
                     CreateGoalsSideEffect.MissingGoal -> {
                         Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
@@ -117,7 +131,7 @@ internal fun NavGraphBuilder.goalDestinations(
                 }
             }
         }
-        if (state.isInitialized) {
+        if (state.isInitialized || state.isSaving) {
             CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), activity) }
         } else {
             RouteLoadingScreen(insets(), if (route.goalId > 0) R.string.goal_edit else R.string.goal_new,

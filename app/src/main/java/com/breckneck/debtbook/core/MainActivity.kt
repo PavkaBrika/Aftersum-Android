@@ -48,6 +48,7 @@ import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.rating.appReviewIntent
+import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.yandex.mobile.ads.common.AdError
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
@@ -75,6 +76,8 @@ class MainActivity : AppCompatActivity() {
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
     @Inject internal lateinit var interstitialActions: InterstitialActionCounter
+    internal val onboarding get() = (application as App).onboarding
+    @Inject internal lateinit var getDefaultCurrency: GetDefaultCurrency
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
@@ -163,12 +166,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
         lifecycleScope.launch {
-            val launchTab = if (!restoreNavigation && fromLauncher) {
-                val lastTab = preferences.getString(LAST_TAB, null)
+            val lastTab = preferences.getString(LAST_TAB, null)
+            val updated = wasUpdated()
+            val existingInstallation = updated || lastTab != null
+            val needsFirstRunCheck = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER &&
+                onboarding.couldShowChoice(existingInstallation)
+            val showOnboarding = if (needsFirstRunCheck) {
+                onboarding.load(existingInstallation) &&
+                    intent.action == ACTION_OPEN_FROM_LAUNCHER && canAccessApp()
+            } else {
+                launch { onboarding.load(existingInstallation) }
+                false
+            }
+            val launchTab = if (!showOnboarding && !restoreNavigation && fromLauncher) {
                 when {
                     lastTab != null -> MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
                         ?: MainTab.FINANCES
-                    wasUpdated() -> hasExistingDebtBook()?.let { hasPeople ->
+                    updated -> hasExistingDebtBook()?.let { hasPeople ->
                         if (hasPeople) MainTab.DEBTS else MainTab.FINANCES
                     }
                     else -> MainTab.FINANCES
@@ -177,7 +191,10 @@ class MainActivity : AppCompatActivity() {
             setContent {
                 // Saved stacks from older versions contain a fixed root under the current tab.
                 key(TAB_ROOT_STATE) {
-                    DebtBookHost(this@MainActivity, vm, launchTab, preferences, emergencyNotice)
+                    DebtBookHost(
+                        this@MainActivity, vm, launchTab, preferences, emergencyNotice,
+                        startOnboarding = showOnboarding,
+                    )
                 }
             }
         }

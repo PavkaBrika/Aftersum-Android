@@ -34,7 +34,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.onboarding.FirstEntryHint
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -54,6 +57,7 @@ internal fun FinanceScreen(
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onCategory: (String, Int, FinanceCategoryState, String, String) -> Unit,
     onCurrencyClick: (String) -> Unit,
+    firstEntryHint: Boolean,
 ) {
     val state by vm.summary.collectAsState()
     val entryDay = state.period.entryDay(LedgerDate.today())
@@ -66,6 +70,7 @@ internal fun FinanceScreen(
         onCategory = { onCategory(it.name, it.id, it.state, state.currency, entryDay) },
         onAdd = { onAdd(it, entryDay, state.currency) },
         retry = vm::refresh,
+        firstEntryHint = firstEntryHint && vm.isDefaultCurrency(state.currency),
         hostInsets = hostInsets,
     )
 }
@@ -76,34 +81,39 @@ private fun FinanceContent(
     setPeriod: (FinancePeriod) -> Unit,
     stepPeriod: (Int) -> Unit,
     onCurrencyClick: () -> Unit,
-    saveDirection: (FinanceCategoryState) -> Unit,
+    saveDirection: (FinanceCategoryState, Int) -> Unit,
     onCategory: (FinanceCategory) -> Unit,
     onAdd: (FinanceCategoryState) -> Unit,
     retry: () -> Unit,
+    firstEntryHint: Boolean = false,
     hostInsets: PaddingValues = PaddingValues(0.dp),
 ) {
     val colors = bubbleColors()
     val directions = financeDirections
-    val pager = key(directions) {
+    val pager = key(state.resultVersion) {
         rememberPagerState(directions.indexOf(state.direction)) { directions.size }
     }
     val selected = directions[pager.targetPage]
-    val listStates = key(directions) { listOf(rememberLazyListState(), rememberLazyListState()) }
+    val listStates = key(state.resultVersion) { listOf(rememberLazyListState(), rememberLazyListState()) }
     val scope = rememberCoroutineScope()
     var tabAnimation by remember { mutableStateOf<Job?>(null) }
     var choosingPeriod by rememberSaveable { mutableStateOf(false) }
     val today = LedgerDate.today()
+    val showHint = firstEntryHint && state.hasTotals && !state.failed && !state.hasEntries &&
+        state.period.interval == FinanceInterval.DAY && state.period.isCurrent(today)
+    val showOverview = state.hasTotals && !showHint
     val currentPeriodAction: (() -> Unit)? =
         if (state.period.isCurrent(today)) null else ({ setPeriod(state.period.atToday(today)) })
     val layoutDirection = LocalLayoutDirection.current
     val windowSize = LocalWindowInfo.current.containerSize
-    val windowHeight = with(LocalDensity.current) { windowSize.height.toDp() }
-    val shortWindow = windowHeight < 420.dp
-    val compactOverview = windowHeight < 720.dp
-    val headerInRow = shortWindow && with(LocalDensity.current) { windowSize.width.toDp() >= 540.dp }
+    val density = LocalDensity.current
+    val windowHeight = with(density) { windowSize.height.toDp() }
+    val shortWindow = windowHeight < 550.dp || density.fontScale >= 1.3f
+    val compactOverview = windowHeight < 720.dp || density.fontScale >= 1.3f
+    val headerInRow = shortWindow && with(density) { windowSize.width.toDp() >= 540.dp }
 
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { saveDirection(directions[it]) }
+        snapshotFlow { pager.settledPage }.collect { saveDirection(directions[it], state.resultVersion) }
     }
 
     BubbleScaffold(
@@ -129,18 +139,28 @@ private fun FinanceContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(bubbleRootBalanceSpacing),
             ) {
-                if (headerInRow) {
+                if (headerInRow || !showOverview) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        BubbleRootTitle(stringResource(R.string.finances))
-                        Box(Modifier.weight(1f)) { FinanceOverview(state, onCurrencyClick) }
+                        if (showOverview) {
+                            BubbleRootTitle(stringResource(R.string.finances))
+                            Box(Modifier.weight(1f)) {
+                                FinanceOverview(state, onCurrencyClick, showBreakdown = !shortWindow)
+                            }
+                        } else {
+                            Box(Modifier.weight(1f)) { BubbleRootTitle(stringResource(R.string.finances)) }
+                            BubbleBalanceCurrencyButton(
+                                state.currency, onCurrencyClick,
+                                BubbleBalancePalette(colors.background, colors.ink, colors.muted, colors.border),
+                            )
+                        }
                     }
                 } else {
                     BubbleRootTitle(stringResource(R.string.finances))
-                    FinanceOverview(state, onCurrencyClick)
+                    FinanceOverview(state, onCurrencyClick, showBreakdown = !shortWindow)
                 }
                 FinanceDirection(
                     selected,
@@ -156,8 +176,10 @@ private fun FinanceContent(
             }
         },
         floatingActionButton = {
-            val label = if (selected == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
-            BubbleAddFab(stringResource(label), { onAdd(selected) }, Modifier.testTag("addFinanceButton"))
+            BubbleAddFab(
+                stringResource(financeRecordLabel(selected)), { onAdd(selected) }, Modifier.testTag("addFinanceButton"),
+                showLabel = true, pulse = showHint && LocalRouteActive.current,
+            )
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
     ) { padding ->
@@ -171,6 +193,7 @@ private fun FinanceContent(
                 listState = listStates[page],
                 padding = padding,
                 compact = compactOverview,
+                firstEntryHint = showHint,
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
                 onCurrentPeriod = currentPeriodAction,
@@ -194,6 +217,7 @@ private fun FinancePage(
     listState: LazyListState,
     padding: PaddingValues,
     compact: Boolean,
+    firstEntryHint: Boolean,
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
@@ -204,7 +228,6 @@ private fun FinancePage(
     val totals = state.totalsFor(direction)
     val amount = totals.total.takeIf { state.hasTotals }
     val expenses = direction == FinanceCategoryState.EXPENSE
-    val emptyPeriod = state.hasTotals && financeDirections.all { state.totalsFor(it).categories.isEmpty() }
     val palette = BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border)
     var sharesOpen by rememberSaveable(direction) { mutableStateOf(false) }
     val hasCategories = totals.categories.isNotEmpty()
@@ -216,6 +239,8 @@ private fun FinancePage(
     LaunchedEffect(state.hasTotals, hasCategories) {
         if (state.hasTotals && !hasCategories) sharesOpen = false
     }
+    val onPrevious = { stepPeriod(-1) }
+    val onNext = { stepPeriod(1) }
     val chartBottomInset = with(LocalDensity.current) { padding.calculateBottomPadding().toPx() }
     LaunchedEffect(sharesExpanded, revealChart) {
         if (sharesExpanded && revealChart) {
@@ -236,6 +261,20 @@ private fun FinancePage(
         state = listState,
         contentPadding = padding,
     ) {
+        if (firstEntryHint) {
+            item(key = "period") {
+                FinancePeriodControls(state.period, palette, onPrevious, onNext, onPeriodClick, onCurrentPeriod)
+            }
+            item(key = "first-entry") {
+                Box(
+                    Modifier.fillMaxWidth().fillParentMaxHeight(.8f).padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FirstEntryHint(FirstEntrySection.FINANCES, income = !expenses)
+                }
+            }
+            return@LazyColumn
+        }
         item(key = "balance") {
             val progress = expansion.value
             key(state.currency) {
@@ -258,12 +297,13 @@ private fun FinancePage(
                         )
                     }) else null,
                     artworkExpansion = progress,
+                    compact = compact,
                 ) {
                     FinancePeriodControls(
                         period = state.period,
                         palette = palette,
-                        onPrevious = { stepPeriod(-1) },
-                        onNext = { stepPeriod(1) },
+                        onPrevious = onPrevious,
+                        onNext = onNext,
                         onSelectPeriod = onPeriodClick,
                         onCurrentPeriod = onCurrentPeriod,
                     )
@@ -277,9 +317,6 @@ private fun FinancePage(
             ) {
                 Text(stringResource(state.period.interval.labelResource), color = colors.muted)
             }
-        }
-        if (emptyPeriod) item(key = "empty-period") {
-            Text(stringResource(R.string.finance_empty_period), Modifier.padding(vertical = 8.dp), color = colors.muted)
         }
         if (state.failed) item(key = "retry") {
             BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
@@ -327,7 +364,7 @@ private fun FinancePreview() {
     DebtBookTheme {
         FinanceContent(
             FinanceSummary("RUB", FinanceCategoryState.EXPENSE, period, summarizeFinances(emptyList(), "RUB", period)),
-            {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, { _, _ -> }, {}, {}, {},
         )
     }
 }

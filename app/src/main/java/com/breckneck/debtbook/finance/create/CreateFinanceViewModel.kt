@@ -27,6 +27,16 @@ import kotlinx.coroutines.withContext
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import java.io.Serializable
+
+internal data class FinanceEntryResult(
+    val direction: FinanceCategoryState,
+    val day: String,
+    val currency: String,
+) : Serializable
+
+private const val SAVED_ENTRY = "saved_finance_entry"
+private const val SAVE_COMPLETED = "finance_save_completed"
 
 @HiltViewModel(assistedFactory = CreateFinanceViewModel.Factory::class)
 class CreateFinanceViewModel @AssistedInject internal constructor(
@@ -47,6 +57,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
 
     private var original: Finance? = null
     val editing = route.financeId > 0
+    internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
     val currency get() = original?.currency ?: route.currency
     val amount get() = saved.get<String>("amount") ?: original?.let { DecimalInput.format(it.sum, currency = currency) }.orEmpty()
     val comment get() = saved.get<String>("comment") ?: original?.info.orEmpty()
@@ -66,11 +77,20 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private var load: Job? = null
 
     enum class SaveState { IDLE, SAVING, SAVED, ERROR }
-    private val status = MutableLiveData(SaveState.IDLE)
+    private val status = MutableLiveData(
+        if (saved.get<Boolean>(SAVE_COMPLETED) == true) SaveState.SAVED else SaveState.IDLE,
+    )
     val saveState: LiveData<SaveState> = status
+    private var saveHandled = false
 
     init {
-        if (editing) loadOriginal()
+        if (editing && status.value != SaveState.SAVED) loadOriginal()
+    }
+
+    internal fun takeSaveCompletion(): Boolean {
+        if (status.value != SaveState.SAVED || saveHandled) return false
+        saveHandled = true
+        return true
     }
 
     fun loadOriginal() {
@@ -144,8 +164,10 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         if (originalStatus.value != OriginalState.READY) return
         val original = original
         val sum = parsedAmount() ?: return
-        val category = original?.financeCategoryId ?: categories.value?.find { it.id == categoryId.value }?.id ?: return
+        val selected = categories.value?.find { it.id == categoryId.value }
+        val category = original?.financeCategoryId ?: selected?.id ?: return
         val day = requireNotNull(day.value)
+        val result = selected?.takeUnless { editing }?.let { FinanceEntryResult(it.state, day, currency) }
         val sameDay = original != null && day == (original.calendarDay ?: LedgerDate.fromDate(original.date))
         val finance = Finance(
             id = original?.id ?: 0, sum = sum, info = comment, financeCategoryId = category, currency = currency,
@@ -164,6 +186,8 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                         ratingPrompt.recordSave()
                     }
                 }
+                saved[SAVED_ENTRY] = result
+                saved[SAVE_COMPLETED] = true
                 status.value = SaveState.SAVED
             } catch (cancelled: CancellationException) {
                 throw cancelled

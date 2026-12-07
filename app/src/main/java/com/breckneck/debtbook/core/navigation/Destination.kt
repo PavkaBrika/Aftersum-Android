@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -68,6 +69,9 @@ internal class Destination(
     val reportPlacement: () -> Unit,
 ) {
     val isCurrent get() = nav.currentBackStackEntry == entry
+    val isFromOnboarding: Boolean
+        get() = nav.navigatorProvider.getNavigator(ScreenNavigator::class.java)
+            .backStack.value.firstOrNull()?.destination?.hasRoute<OnboardingChoice>() == true
 
     fun back() {
         entry.lifecycleScope.launch {

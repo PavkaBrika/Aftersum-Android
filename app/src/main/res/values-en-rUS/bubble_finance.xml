@@ -1,6 +1,6 @@
 <resources>
-    <string name="finance_add_expense">Add expense</string>
-    <string name="finance_add_income">Add income</string>
+    <string name="finance_add_expense">Record expense</string>
+    <string name="finance_add_income">Record income</string>
     <string name="finance_categories">Categories</string>
     <string name="finance_category_shares">Shares</string>
     <string name="finance_open_category_shares">View shares by category</string>

@@ -27,7 +27,7 @@
     <string name="debt_clear_date">Убрать срок</string>
     <string name="debt_time">Время напоминания</string>
     <string name="debt_manage">Действия с карточкой</string>
-    <string name="debt_repay">Записать возврат</string>
+    <string name="debt_repay">Учесть возврат</string>
     <string name="debt_future_time">Выберите будущее время для напоминания.</string>
     <string name="debt_empty_search">Ничего не найдено. Попробуйте другое имя.</string>
     <string name="debt_person_balance">Баланс</string>

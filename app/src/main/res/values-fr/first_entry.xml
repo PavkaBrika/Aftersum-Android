@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_entry_title">Par quoi souhaitez-vous commencer ?</string>
+    <string name="first_entry_expense_description">Voir où est passé votre argent</string>
+    <string name="first_entry_income_description">Suivre votre salaire et vos autres revenus</string>
+    <string name="first_entry_debt_description">Retenir qui doit combien à qui</string>
+    <string name="first_entry_goal_description">Suivre ce qu’il vous reste à épargner</string>
+    <string name="first_entry_example">Voir un exemple</string>
+    <string name="first_entry_skip">Passer</string>
+    <string name="first_entry_add_debt">Enregistrer une dette</string>
+    <string name="first_entry_expense_title">Enregistrez votre premier achat.</string>
+    <string name="first_entry_expense_hint">Vos dépenses du jour apparaîtront ici par catégorie.</string>
+    <string name="first_entry_income_title">Enregistrez votre premier revenu.</string>
+    <string name="first_entry_income_hint">Vous verrez ici combien vous avez reçu et de quelles sources.</string>
+    <string name="first_entry_debt_title">Vous avez prêté ou emprunté de l’argent ?</string>
+    <string name="first_entry_debt_hint">Vous verrez ici combien il reste à rembourser.</string>
+    <string name="first_entry_goal_title">Pour quoi épargnez-vous ?</string>
+    <string name="first_entry_goal_hint">Fixez un montant à atteindre et notez vos versements.</string>
+</resources>
