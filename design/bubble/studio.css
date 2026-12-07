@@ -391,7 +391,7 @@ svg { display:block; flex-shrink:0 }
 .settings-value { max-width:35%; text-align:right; overflow-wrap:anywhere }
 .text-action {min-height:44px;font-size:14px;color:var(--forest);font-weight:600}.danger {color:var(--coral)}
 .choices,.group,.note,.button-pair,.sheet h3 {overflow-wrap:anywhere}
-.file-label { position:relative }.menu-row span {min-width:0}.history-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.file-label { position:relative }.file-label:focus-within { outline:2px solid var(--forest); outline-offset:-2px }.menu-row span {min-width:0}.history-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .sheet pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px}
 .sheet .statement-preview { max-height: min(50vh, 360px); overflow:auto; padding:14px }
 .due-sheet-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px }
@@ -595,7 +595,9 @@ svg { display:block; flex-shrink:0 }
 .intro-copy p { margin-top:12px; color:var(--soft); font-size:1rem; line-height:1.5 }
 .panel[data-route=intro] .screen-bottom-fade { background:var(--bg) }
 .panel[data-route=intro] .sticky-action { display:grid; gap:4px; padding:8px 24px 0 }
-.panel[data-route=intro] .guide-link { color:var(--soft) }
+.intro-links { display:flex; flex-wrap:wrap; justify-content:center; gap:0 8px }
+.intro-links .text-action { width:auto; min-height:44px; padding-inline:6px }
+.intro-links .guide-link { color:var(--soft) }
 
 .panel:is([data-route=welcome],[data-route=guideExample]) .scroll { bottom:var(--screen-bottom-inset); --content-bottom:8px }
 .guide-choice-heading { display:flex; align-items:center; gap:12px; margin:20px 0 16px }

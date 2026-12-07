@@ -15,7 +15,8 @@ flowViews.intro=()=>layout(`
     <p>Записывайте расходы и доходы, следите за долгами и копите на цели.</p>
   </section>`,{
   action:primary('guide-continue','Начать','')+
-    button('guide-skip','Пропустить','','text-action guide-link')
+    '<div class="intro-links">'+button('backup-restore-open','Восстановить из копии','','text-action')+
+    button('guide-skip','Пропустить','','text-action guide-link')+'</div>'
 });
 
 flowActions['guide-continue']=i=>go(i,'welcome');
@@ -53,13 +54,13 @@ flowActions['guide-start']=(i,choice)=>{
   newFinanceRecord(i,choice==='expense'?'Расходы':'Доходы');
 };
 
-function finishFirstRun(i,route) {
+function finishFirstRun(i,route,message) {
   const f=frames[i];
   started.introSeen=true;
   f.trail=[];
   f.returnPoints.clear();
   setRoute(f,route,'replace');
-  changed(i);
+  changed(i,message);
 }
 
 flowActions['guide-skip']=i=>finishFirstRun(i,'finance');
