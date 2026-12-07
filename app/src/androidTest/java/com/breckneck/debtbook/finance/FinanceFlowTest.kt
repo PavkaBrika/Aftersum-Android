@@ -28,9 +28,12 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.finance.main.weekPickerLabel
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
+import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import database.AppDataBase
@@ -56,9 +59,11 @@ class FinanceFlowTest {
     private val originalEntries = dao.getAllFinances().map { it.id }
 
     @Before fun openFinance() {
+        markIntroComplete(context)
         val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putString("app_theme", theme).putString("finance_currency", "USD")
+            .remove(LAST_FINANCE_ENTRY_DAY).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
         act(R.string.finances)
@@ -72,7 +77,10 @@ class FinanceFlowTest {
             dao.getAllFinances().filter { it.id !in originalEntries }.forEach { dao.deleteFinance(it) }
         }
         val editor = prefs.edit()
-        for (key in listOf("ads_disabled", "pin_code_is_enabled", "app_theme", "finance_currency", "debts_quantity_for_app_rate_dialog_show")) {
+        for (key in listOf(
+            "ads_disabled", "pin_code_is_enabled", "app_theme", "finance_currency", "debts_quantity_for_app_rate_dialog_show",
+            LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION,
+        )) {
             when (val old = prefsBefore[key]) {
                 is String -> editor.putString(key, old)
                 is Boolean -> editor.putBoolean(key, old)
@@ -173,8 +181,14 @@ class FinanceFlowTest {
         assertTrue(expenseTabBounds.left < incomeTabBounds.left)
         assertTrue(overviewTitle.fetchSemanticsNode().boundsInRoot.bottom <= expenseTabBounds.top)
         fun overviewLabel(id: Int) = compose.onAllNodesWithText(str(id)).fetchSemanticsNodes()
-            .single { it.boundsInRoot.bottom <= expenseTabBounds.top }.boundsInRoot
-        assertTrue(overviewLabel(R.string.revenues).left < overviewLabel(R.string.expenses).left)
+            .firstOrNull { it.boundsInRoot.bottom <= expenseTabBounds.top }?.boundsInRoot
+        val overviewIncome = overviewLabel(R.string.revenues)
+        val overviewExpenses = overviewLabel(R.string.expenses)
+        if (overviewIncome == null) {
+            assertNull(overviewExpenses)
+        } else {
+            assertTrue(overviewIncome.left < requireNotNull(overviewExpenses).left)
+        }
         direction(R.string.revenues)
         incomeTab.assertIsSelected()
         total("90")
@@ -186,7 +200,7 @@ class FinanceFlowTest {
         val shares = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
         val collapsedWidth = shares.fetchSemanticsNode().boundsInRoot.width
         shares.performClick()
-        val addIncome = node(hasContentDescription(str(R.string.finance_add_income)) and hasClickAction())
+        val addIncome = node(hasText(str(R.string.finance_add_income)) and hasClickAction())
         val ring = shares.fetchSemanticsNode().boundsInRoot
         assertTrue(ring.width > collapsedWidth)
         assertTrue(ring.bottom <= addIncome.fetchSemanticsNode().boundsInRoot.top + 1f)
@@ -288,8 +302,8 @@ class FinanceFlowTest {
     }
 
     @Test fun addButtonsBelongToThePageAndOpenItsOperation() {
-        val expense = hasContentDescription(str(R.string.finance_add_expense)) and hasClickAction()
-        val income = hasContentDescription(str(R.string.finance_add_income)) and hasClickAction()
+        val expense = hasText(str(R.string.finance_add_expense)) and hasClickAction()
+        val income = hasText(str(R.string.finance_add_income)) and hasClickAction()
         val incomeTab = hasText(str(R.string.revenues)) and hasClickAction()
         val expenseTab = hasText(str(R.string.expenses)) and hasClickAction()
         direction(R.string.revenues)

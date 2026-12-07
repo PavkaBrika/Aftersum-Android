@@ -9,7 +9,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.HumanDomain
 import database.AppDataBase
@@ -40,6 +42,7 @@ class DebtRefreshScreenTest {
         val database = AppDataBase(context).openHelper.writableDatabase
         try {
             repo.replaceAllAppData(empty)
+            (context as App).onboarding.recordCreated(FirstEntrySection.DEBTS)
             // Hold the writer used by DebtViewModel's read transaction until the first layout is visible.
             database.beginTransactionNonExclusive()
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->

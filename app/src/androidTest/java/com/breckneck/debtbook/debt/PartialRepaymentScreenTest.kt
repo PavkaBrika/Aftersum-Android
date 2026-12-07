@@ -14,6 +14,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,6 +22,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.details.*
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import database.AppDataBase
@@ -51,6 +53,7 @@ class PartialRepaymentScreenTest {
     private var oldCurrency: String? = null
 
     @Before fun setup() {
+        markIntroComplete(context)
         oldPin = prefs.getBoolean("pin_code_is_enabled", false)
         oldAds = prefs.getBoolean("ads_disabled", false)
         oldTheme = prefs.getString("app_theme", null)
@@ -270,18 +273,25 @@ class PartialRepaymentScreenTest {
 
     @Test fun progressInterpolatesWhileAnOpenLoanRefreshes() {
         seed(1)
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        ActivityScenario.launch(MainActivity::class.java).use {
             open()
             val progress = compose.record(originalId).let { compose.onNodeWithTag("repaymentProgress-$originalId") }
             fun fraction() = progress.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
             assertEquals(0f, fraction(), .001f)
             openPayment()
             compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("60")
+            closeSoftKeyboard()
+            compose.waitForIdle()
+            val updatedAmount = hasText(40.toBigDecimal().financeMoney("EUR")) and
+                hasAnyAncestor(hasTestTag("loanRemaining-$originalId"))
             compose.mainClock.autoAdvance = false
             try {
                 compose.onNodeWithTag("repaymentSaveButton").performSemanticsAction(SemanticsActions.OnClick)
                 await("payment not stored") { dao.getAllDebtsById(humanId).size == 2 }
-                ready()
+                compose.waitUntil(10_000) {
+                    compose.mainClock.advanceTimeByFrame()
+                    compose.onAllNodes(updatedAmount, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                }
                 compose.mainClock.advanceTimeBy(160)
                 val intermediate = fraction()
                 assertTrue("Intermediate fraction: $intermediate", intermediate > 0f && intermediate < .6f)

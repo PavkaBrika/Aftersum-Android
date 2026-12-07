@@ -32,7 +32,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doNothing
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.times
@@ -54,6 +54,7 @@ class CreateGoalsViewModelTest {
 
     private fun baseReadyState(): CreateGoalsState =
         CreateGoalsState.initial().copy(
+            isInitialized = true,
             goal = CreateGoalUi(
                 name = "Trip",
                 sum = "100",
@@ -142,10 +143,10 @@ class CreateGoalsViewModelTest {
     }
 
     @Test
-    fun `SaveClick when valid posts NavigateBack saved`() = runTest {
+    fun `valid save returns the inserted goal ID and ignores repeated taps`() = runTest {
         val scope = this
         val setGoal = mock(SetGoal::class.java)
-        doNothing().`when`(setGoal).execute(any())
+        `when`(setGoal.execute(any())).thenReturn(37)
         val vm = viewModel(setGoal = setGoal)
         vm.test(
             scope,
@@ -157,7 +158,7 @@ class CreateGoalsViewModelTest {
             vm.onAction(CreateGoalsAction.SaveClick)
             scope.advanceUntilIdle()
             expectState { copy(isSaving = true) }
-            expectSideEffect(CreateGoalsSideEffect.NavigateBack(saved = true))
+            expectSideEffect(CreateGoalsSideEffect.Created(37))
             vm.onAction(CreateGoalsAction.SaveClick)
             scope.advanceUntilIdle()
             verify(setGoal, times(1)).execute(any())
@@ -181,12 +182,27 @@ class CreateGoalsViewModelTest {
             scope.advanceUntilIdle()
             expectState { copy(isSaving = true) }
             expectState { copy(isSaving = false, saveFailed = true) }
-            doNothing().`when`(setGoal).execute(any())
+            doReturn(61).`when`(setGoal).execute(any())
             vm.onAction(CreateGoalsAction.SaveClick)
             scope.advanceUntilIdle()
             expectState { copy(isSaving = true, saveFailed = false) }
-            expectSideEffect(CreateGoalsSideEffect.NavigateBack(saved = true))
+            expectSideEffect(CreateGoalsSideEffect.Created(61))
             verify(setGoal, times(2)).execute(any())
+        }
+    }
+
+    @Test
+    fun `restored creation result is delivered without another insert`() = runBlocking<Unit> {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val setGoal = mock(SetGoal::class.java)
+            val vm = viewModel(setGoal = setGoal, savedStateHandle = SavedStateHandle(mapOf("createdGoalId" to 37)))
+            val result = withTimeout(5_000) { vm.container.sideEffectFlow.first() }
+            assertEquals(CreateGoalsSideEffect.Created(37), result)
+            vm.onAction(CreateGoalsAction.SaveClick).join()
+            verify(setGoal, times(0)).execute(any())
+        } finally {
+            Dispatchers.resetMain()
         }
     }
 

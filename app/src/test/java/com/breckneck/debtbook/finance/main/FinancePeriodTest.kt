@@ -36,6 +36,17 @@ class FinancePeriodTest {
         assertTrue(FinancePeriod(FinanceInterval.YEAR, "2024-01-01").isCurrent("2024-12-31"))
     }
 
+    @Test fun resultPeriodIncludesTheSavedDayWithoutDiscardingTheExistingInterval() {
+        val day = FinancePeriod(FinanceInterval.DAY, "2026-12-07")
+        assertEquals("2026-12-03".."2026-12-03", day.including("2026-12-03").days())
+        val month = FinancePeriod(FinanceInterval.MONTH, "2026-12-07")
+        assertEquals(month, month.including("2026-12-03"))
+        assertEquals("2027-01-01".."2027-01-31", month.including("2027-01-03").days())
+        val range = FinancePeriod(FinanceInterval.DATE_RANGE, "2026-12-05", "2026-12-07")
+        assertEquals("2026-12-03".."2026-12-05", range.including("2026-12-03").days())
+        assertEquals("2026-12-08".."2026-12-10", range.including("2026-12-10").days())
+    }
+
     @Test fun customRangeShiftsCalendarDaysAndEndsAtToday() {
         val range = FinancePeriod(FinanceInterval.DATE_RANGE, "2024-02-28", "2024-03-01")
         assertEquals("2024-02-25".."2024-02-27", range.shifted(-1).days())

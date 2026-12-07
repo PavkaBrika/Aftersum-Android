@@ -47,6 +47,7 @@ class CreateDebtViewModelTest {
     private val ratingPrompt: AppRatingPrompt = mock()
     private val analytics: DebtUsageAnalytics = mock()
     private val existing = HumanDomain(7, "Person", BigDecimal.ZERO, "EUR")
+    private val createdDebtId = 42
     private val transaction = object : DataTransaction { override fun <T> run(block: () -> T): T = block() }
     private val models = mutableListOf<CreateDebtViewModel>()
     @Before fun setup() {
@@ -54,6 +55,7 @@ class CreateDebtViewModelTest {
         whenever(defaults.execute()).thenReturn("EUR")
         whenever(date.execute()).thenReturn("14 Nov 2026")
         whenever(latest.exectute()).thenReturn(7)
+        whenever(setDebt.execute(any(), any(), anyOrNull(), any(), anyOrNull(), anyOrNull())).thenReturn(createdDebtId)
         whenever(people.getHuman(7)).thenReturn(existing)
         whenever(people.getAllHumans()).thenReturn(emptyList())
     }
@@ -74,22 +76,30 @@ class CreateDebtViewModelTest {
     @Test fun `duplicate save is ignored and navigation waits for persistence`() {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
-        doAnswer { started.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)); null }
+        doAnswer {
+            started.countDown()
+            assertTrue(release.await(5, TimeUnit.SECONDS))
+            createdDebtId
+        }
             .whenever(setDebt).execute(any(), any(), anyOrNull(), any(), anyOrNull(), anyOrNull())
-        val model = vm()
+        val state = SavedStateHandle()
+        val model = vm(savedState = state)
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
         assertTrue(started.await(5, TimeUnit.SECONDS))
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
         assertNull(model.savedOwner.value)
         release.countDown()
-        model.savedOwner.await { it?.id == 7 }
+        model.savedOwner.await { it?.createdDebtId == createdDebtId }
+        val restored = vm(savedState = state)
+        assertEquals(model.savedOwner.value, restored.savedOwner.value)
+        restored.saveDebt(7, -1, "Person", BigDecimal("12.34"), "14 Nov 2026", "")
         verify(setDebt, times(1)).execute("12.34".toBigDecimal().stripTrailingZeros(), 7, null, "14 Nov 2026", null, null)
         verify(addSum, times(1)).execute(7, "12.34".toBigDecimal().stripTrailingZeros())
         verify(analytics).debtCreated()
     }
 
     @Test fun `failed write permits retry without reporting success`() {
-        doThrow(IllegalStateException("write failed")).doNothing()
+        doThrow(IllegalStateException("write failed")).doReturn(createdDebtId)
             .whenever(setDebt).execute(any(), any(), anyOrNull(), any(), anyOrNull(), anyOrNull())
         val model = vm()
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
@@ -145,7 +155,7 @@ class CreateDebtViewModelTest {
         whenever(people.getAllHumans()).thenReturn(listOf(existing, existing.copy(id = 8, currency = "USD")))
         val model = vm()
         model.saveDebt(-1, -1, "  PERSON ", BigDecimal.TEN, "14 Nov 2026", "")
-        model.savedOwner.await { it == SavedDebtOwner(7, "Person", "EUR") }
+        model.savedOwner.await { it == SavedDebtOwner(7, "Person", "EUR", createdDebtId = createdDebtId) }
         verifyNoInteractions(setHuman)
         verify(setDebt).execute(BigDecimal.TEN, 7, null, "14 Nov 2026", null, null)
     }

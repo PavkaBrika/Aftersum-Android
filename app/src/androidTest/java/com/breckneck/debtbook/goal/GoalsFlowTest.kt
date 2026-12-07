@@ -61,9 +61,12 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
+import com.breckneck.debtbook.testing.markIntroComplete
+import com.breckneck.debtbook.testing.resetFirstRun
 import entity.GoalDepositData
 import entity.GoalData
 import java.util.Date
+import java.text.NumberFormat
 import database.AppDataBase
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -98,6 +101,7 @@ class GoalsFlowTest {
             .putBoolean("pin_code_is_enabled", false).putBoolean("ads_disabled", true)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         cleanGoals()
+        markIntroComplete(context)
         launchGoalsFromLauncher()
     }
 
@@ -131,13 +135,14 @@ class GoalsFlowTest {
         capture("empty")
         addGoalButton().performClick()
         compose.awaitRoute("GoalForm")
-        click(R.string.goal_save)
+        click(R.string.goal_create)
         node(R.string.youmustentername).performScrollTo().assertIsDisplayed()
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
         textField(R.string.already_saved_sum).performTextReplacement("1000")
-        click(R.string.goal_save)
-        compose.awaitRoute("Goals")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        ordinaryBack("Goals")
         assertBalance(initialName, "1000", 1)
         val goal = dao.getAllGoals().single { it.name == initialName }
         val openingDeposit = dao.getGoalDepositsByGoalId(goal.id).single()
@@ -251,8 +256,8 @@ class GoalsFlowTest {
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("500")
         textField(R.string.already_saved_sum).performTextReplacement("100")
-        click(R.string.goal_save)
-        compose.awaitRoute("Goals")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
         assertBalance(initialName, "100", 1)
 
         val goal = dao.getAllGoals().single { it.name == initialName }
@@ -333,9 +338,8 @@ class GoalsFlowTest {
             textField(R.string.name).performTextReplacement(name)
             textField(R.string.goal_target_amount).performTextReplacement("20000")
             if (savings.isNotEmpty()) textField(R.string.already_saved_sum).performTextReplacement(savings)
-            click(R.string.goal_save)
-            compose.awaitRoute("Goals")
-            openGoal(name)
+            click(R.string.goal_create)
+            compose.awaitRoute("GoalDetails")
             scrollToGoalContent(R.string.goal_empty_history).assertIsDisplayed()
             assertBalance(name, "0", 0)
             scrollToGoalContent(R.string.goal_top_up).performClick()
@@ -347,6 +351,53 @@ class GoalsFlowTest {
         }
     }
 
+    @Test fun firstGoalFromLauncherWithBlankSavings() {
+        createFirstGoal(savings = "")
+    }
+
+    @Test fun firstGoalFromLauncherWithInitialSavings() {
+        createFirstGoal(savings = "6000")
+    }
+
+    private fun createFirstGoal(savings: String) {
+        assumeTrue("Run first-entry tests with an empty test ledger",
+            dao.getAllGoals().isEmpty() && dao.getAllDebts().isEmpty() &&
+                dao.getAllHuman().isEmpty() && dao.getAllFinances().isEmpty())
+        resetFirstRun(context)
+        launchFromLauncher()
+        compose.awaitRoute("OnboardingChoice")
+        node(R.string.goal_create).performClick()
+        compose.awaitRoute("GoalForm")
+        textField(R.string.name).performTextReplacement(initialName)
+        textField(R.string.goal_target_amount).performTextReplacement("30000")
+        if (savings.isNotEmpty()) textField(R.string.already_saved_sum).performTextReplacement(savings)
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        awaitGoal(initialName)
+        compose.onNodeWithText(initialName).assertIsDisplayed()
+        node(R.string.goal_saved_title).assertIsDisplayed()
+        val initialSavings = savings.ifEmpty { "0" }.toBigDecimal()
+        compose.onNodeWithText(initialSavings.formatGoalMoney("RUB")).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(
+            R.string.goal_target_caption, "30000".toBigDecimal().formatGoalMoney("RUB"),
+        )).assertIsDisplayed()
+        val percent = NumberFormat.getPercentInstance().format(if (savings.isEmpty()) 0.0 else 0.2)
+        compose.onNodeWithText(percent).assertIsDisplayed()
+        node(R.string.goal_top_up).assertIsDisplayed()
+        node(R.string.goal_withdraw).assertIsDisplayed()
+        capture(if (savings.isEmpty()) "onboarding-goal-zero" else "onboarding-goal-savings")
+
+        assertBalance(initialName, initialSavings.toPlainString(), if (savings.isEmpty()) 0 else 1)
+        if (savings.isEmpty()) {
+            scrollToGoalContent(R.string.goal_empty_history).assertIsDisplayed()
+        } else {
+            awaitGoalContent(R.string.already_saved_sum)
+            scrollToGoalContent(initialSavings.formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
+        }
+        ordinaryBack("Goals")
+        addGoalButton().assertIsDisplayed()
+    }
+
     @Test fun goalListScrollsUnderTheBarsAndClearsTheLastAction() {
         addGoalButton().performClick()
         compose.awaitRoute("GoalForm")
@@ -355,8 +406,9 @@ class GoalsFlowTest {
         })
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
-        click(R.string.goal_save)
-        compose.awaitRoute("Goals")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        ordinaryBack("Goals")
         compose.waitUntil(10000) { !keyboardVisible() }
         val list = compose.onNode(hasScrollToIndexAction())
         val viewport = list.fetchSemanticsNode().boundsInRoot
@@ -549,7 +601,7 @@ class GoalsFlowTest {
     @Test fun goalFormsScrollUnderFixedControlsAndKeepInputAboveTheKeyboard() {
         addGoalButton().performClick()
         compose.awaitRoute("GoalForm")
-        fun verifyForm(title: Int) {
+        fun verifyForm(title: Int, submit: Int) {
             awaitText(R.string.goal_photo_choose)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val window = checkNotNull(onMain { it.window.decorView.height })
@@ -559,15 +611,15 @@ class GoalsFlowTest {
             val header = node(title).fetchSemanticsNode().boundsInRoot
             val back = compose.onNodeWithContentDescription(context.getString(R.string.back)).fetchSemanticsNode().boundsInRoot
             assertEquals(back.height, header.height, 1f)
-            val save = node(R.string.goal_save).fetchSemanticsNode().boundsInRoot
+            val save = node(submit).fetchSemanticsNode().boundsInRoot
             form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, window.toFloat()) }
             compose.waitForIdle()
             assertTrue(node(R.string.goal_photo_choose).fetchSemanticsNode().boundsInRoot.bottom <= save.top)
             assertEquals(header, node(title).fetchSemanticsNode().boundsInRoot)
-            assertEquals(save, node(R.string.goal_save).fetchSemanticsNode().boundsInRoot)
+            assertEquals(save, node(submit).fetchSemanticsNode().boundsInRoot)
             capture(if (title == R.string.goal_new) "form-new" else "form-edit")
         }
-        verifyForm(R.string.goal_new)
+        verifyForm(R.string.goal_new, R.string.goal_create)
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
         val amount = textField(R.string.already_saved_sum)
@@ -578,18 +630,17 @@ class GoalsFlowTest {
                 val decor = activity.window.decorView
                 decor.height - ViewCompat.getRootWindowInsets(decor)!!.getInsets(WindowInsetsCompat.Type.ime()).bottom
             })
-            val save = node(R.string.goal_save).fetchSemanticsNode().boundsInRoot
+            val save = node(R.string.goal_create).fetchSemanticsNode().boundsInRoot
             val field = amount.fetchSemanticsNode().boundsInRoot
             field.height > 0 && field.top >= node(R.string.goal_new).fetchSemanticsNode().boundsInRoot.bottom &&
                 field.bottom <= save.top && save.bottom <= imeTop + 1
         }
         capture("form-keyboard")
-        click(R.string.goal_save)
-        compose.awaitRoute("Goals")
-        openGoal(initialName)
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
         chooseGoalAction(R.string.goal_edit)
         compose.awaitRoute("GoalForm")
-        verifyForm(R.string.goal_edit)
+        verifyForm(R.string.goal_edit, R.string.goal_save)
         ordinaryBack("GoalDetails")
     }
 
@@ -688,9 +739,8 @@ class GoalsFlowTest {
         compose.awaitRoute("GoalForm")
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
-        click(R.string.goal_save)
-        compose.awaitRoute("Goals")
-        openGoal(initialName)
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
         chooseGoalAction(R.string.goal_edit)
         compose.awaitRoute("GoalForm")
         swipeBack(current = "GoalForm", previous = "GoalDetails", label = "edit-from-details")
@@ -756,7 +806,7 @@ class GoalsFlowTest {
     private fun cleanGoals() = dao.getAllGoals().filter { it.name in goalNames }.forEach(dao::deleteGoal)
     private fun node(id: Int) = compose.onNodeWithText(context.getString(id))
     private fun click(id: Int) = node(id).performClick()
-    private fun addGoalButton() = compose.onNodeWithContentDescription(context.getString(R.string.goal_new))
+    private fun addGoalButton() = compose.onNodeWithTag("addGoalButton")
     private fun textField(id: Int): SemanticsNodeInteraction =
         compose.onNode(hasSetTextAction() and hasText(context.getString(id))).performScrollTo()
 

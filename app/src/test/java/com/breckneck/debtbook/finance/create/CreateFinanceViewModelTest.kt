@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -122,6 +123,24 @@ class CreateFinanceViewModelTest {
             assertEquals("EUR", it.currency)
             assertEquals(17, it.financeCategoryId)
         })
+    }
+
+    @Test fun `saved result restores the actual direction and date without creating a second transaction`() {
+        val income = FinanceCategory(8, "Salary", FinanceCategoryState.INCOME, "#ffffff", 65)
+        vm.direction.value = FinanceCategoryState.INCOME
+        vm.categories.value = listOf(income)
+        vm.categoryId.value = income.id
+        vm.day.value = "2024-02-29"
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
+        vm = CreateFinanceViewModel(
+            snapshot, setFinance, mock(), updateFinance, mock(), mock(), ratingPrompt, interstitialActions, newEntry,
+        )
+        assertEquals(FinanceEntryResult(FinanceCategoryState.INCOME, "2024-02-29", "EUR"), vm.entryResult)
+        assertTrue(vm.takeSaveCompletion())
+        assertFalse(vm.takeSaveCompletion())
+        vm.save()
+        verify(setFinance, times(1)).execute(any())
     }
 
     @Test fun `failed edit remains retryable and reports success only after retry succeeds`() {
