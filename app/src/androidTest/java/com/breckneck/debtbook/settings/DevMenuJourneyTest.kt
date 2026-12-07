@@ -35,7 +35,10 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
+import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -98,11 +101,27 @@ class DevMenuJourneyTest {
         }
     }
 
-    @Test fun clearingRecordsRequiresConfirmationAndKeepsCategories() {
+    @Test fun clearingRecordsResetsHintsAndKeepsCategoriesAfterConfirmation() {
         val repository = AppDataRepositoryImpl(app)
         val previous = repository.getAllAppData()
+        val previousSections = app.onboarding.history()
+        val settings = SharedPrefsSettingsStorageImpl(app)
+        val currency = settings.getDefaultCurrency()
+        val alternateCurrency = if (currency == "EUR") "RUB" else "EUR"
+        val financeKeys = listOf(LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION, "finance_currency")
+        val preferences = settings.sharedPreferences
+        val previousFinance = financeKeys.associateWith { preferences.getString(it, null) }
+        val usedSections = FirstEntryHistory(finances = true, debts = true, goals = true)
+        app.onboarding.mergeRestored(usedSections)
+        preferences.edit {
+            putString(LAST_FINANCE_ENTRY_DAY, "2025-11-01")
+            putString(LAST_FINANCE_ENTRY_DIRECTION, FinanceCategoryState.INCOME.name)
+            putString("finance_currency", alternateCurrency)
+        }
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
+                compose.awaitRoute("Finances")
+                await(hasText(alternateCurrency)).assertIsDisplayed()
                 openDevMenu()
                 action(R.string.dev_edge_data).performScrollTo().performClick()
                 val added = hasText(app.getString(R.string.dev_edge_data_added))
@@ -112,11 +131,11 @@ class DevMenuJourneyTest {
                 assertTrue(seeded.debtList.isNotEmpty() && seeded.journalEntryList.isNotEmpty())
                 assertTrue(seeded.financeList.isNotEmpty() && seeded.financeCategoryList.isNotEmpty())
                 assertTrue(seeded.goalList.isNotEmpty() && seeded.goalDepositList.isNotEmpty())
-                val currency = SharedPrefsSettingsStorageImpl(app).getDefaultCurrency()
-
                 action(R.string.dev_clear_records).performScrollTo().performClick()
                 action(R.string.cancel).performClick()
                 assertEquals(seeded, repository.getAllAppData())
+                assertEquals(usedSections, app.onboarding.history())
+                assertEquals(alternateCurrency, settings.getFinanceCurrency())
 
                 action(R.string.dev_clear_records).performScrollTo().performClick()
                 action(R.string.delete).performClick()
@@ -125,10 +144,28 @@ class DevMenuJourneyTest {
                     humanList = emptyList(), debtList = emptyList(), journalEntryList = emptyList(),
                     financeList = emptyList(), goalList = emptyList(), goalDepositList = emptyList(),
                 ), repository.getAllAppData())
-                assertEquals(currency, SharedPrefsSettingsStorageImpl(app).getDefaultCurrency())
+                assertEquals(FirstEntryHistory(), app.onboarding.history())
+                assertEquals(currency, settings.getDefaultCurrency())
+                assertEquals(currency, settings.getFinanceCurrency())
+
+                activityBack()
+                compose.awaitRoute("Settings")
+                for ((tab, route, hint) in listOf(
+                    Triple(R.string.finances, "Finances", R.string.first_entry_expense_title),
+                    Triple(R.string.debts, "Debts", R.string.first_entry_debt_title),
+                    Triple(R.string.goals, "Goals", R.string.first_entry_goal_title),
+                )) {
+                    action(tab).performClick()
+                    compose.awaitRoute(route)
+                    await(hasText(app.getString(hint))).assertIsDisplayed()
+                }
             }
         } finally {
             repository.replaceAllAppData(previous)
+            app.onboarding.mergeRestored(previousSections)
+            preferences.edit {
+                previousFinance.forEach { (key, value) -> putString(key, value) }
+            }
         }
     }
 

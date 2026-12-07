@@ -52,6 +52,7 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
         ),
     ))
     private val bookLoaded = MutableStateFlow(false)
+    private var sectionResetGeneration = 0
 
     fun couldShowChoice(existingInstallation: Boolean): Boolean {
         val current = progress.value
@@ -59,6 +60,7 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
     }
 
     suspend fun load(existingInstallation: Boolean): Boolean {
+        val generation = synchronized(this) { sectionResetGeneration }
         val current = try {
             val database = AppDataBase(context)
             database.withTransaction {
@@ -71,9 +73,13 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
             Log.w("FirstRunState", "Unable to check first-entry history", failure)
             return false
         }
-        update { atLaunch(existingInstallation, current) }
-        bookLoaded.value = true
-        return !progress.value.introCompleted
+        return synchronized(this) {
+            if (generation == sectionResetGeneration) {
+                update { atLaunch(existingInstallation, current) }
+                bookLoaded.value = true
+            }
+            !progress.value.introCompleted
+        }
     }
 
     @Composable
@@ -98,6 +104,13 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
     fun history(): FirstEntryHistory = progress.value.history
 
     fun mergeRestored(history: FirstEntryHistory) = update { afterEntries(history) }
+
+    @Synchronized
+    fun resetSectionHints() {
+        sectionResetGeneration++
+        update { copy(history = FirstEntryHistory()) }
+        bookLoaded.value = true
+    }
 
     @VisibleForTesting
     internal fun resetForTest() {

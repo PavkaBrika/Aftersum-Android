@@ -1,7 +1,9 @@
 package com.breckneck.debtbook.settings.dev
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
@@ -10,12 +12,15 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.onboarding.devOnboardingReplayPending
 import com.breckneck.debtbook.core.onboarding.scheduleDevOnboardingReplay
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.usecase.AppData.ReplaceAllAppData
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
+import com.breckneck.deptbook.domain.usecase.Settings.SetFinanceCurrency
 import dagger.hilt.android.lifecycle.HiltViewModel
 import database.AppDataBase
 import java.io.IOException
@@ -41,6 +46,7 @@ internal class DevMenuViewModel @Inject constructor(
     application: Application,
     private val replaceAllAppData: ReplaceAllAppData,
     private val getDefaultCurrency: GetDefaultCurrency,
+    private val setFinanceCurrency: SetFinanceCurrency,
     private val edgeToEdgeData: EdgeToEdgeTestData,
     private val guidance: DebtUpgradeGuidance,
     private val purchase: RemoveAdsPurchase,
@@ -139,6 +145,12 @@ internal class DevMenuViewModel @Inject constructor(
                         deleteAllGoals()
                     }
                 }
+                app.onboarding.resetSectionHints()
+                app.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit {
+                    remove(LAST_FINANCE_ENTRY_DAY)
+                    remove(LAST_FINANCE_ENTRY_DIRECTION)
+                }
+                setFinanceCurrency.execute(getDefaultCurrency.execute())
                 _demoDataStatus.value = null
                 _edgeDataStatus.value = null
                 _clearRecordsStatus.value = ClearRecordsStatus.CLEARED
