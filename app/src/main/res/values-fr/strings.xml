@@ -221,6 +221,7 @@
     <string name="goal_first_contribution_date">Date du premier versement</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d versement</item>
+        <item quantity="many">%d de versements · un par mois</item>
         <item quantity="other">%d versements · un par mois</item>
     </plurals>
     <string name="goal_contribution_single_date">Le %1$s</string>
