@@ -7,14 +7,13 @@ function freshGoals() {
 let savings;
 const goalById=id=>savings.find(g=>g.id===id);
 const saved=g=>g.opening+g.deposits.reduce((sum,d)=>sum+d.cents,0);
-function goalBalance(g, overview=false) {
+function goalBalance(g) {
   const total=saved(g),done=total>=g.target,percent=Math.max(0,Math.min(100,Math.floor(total/g.target*100)));
   const due=g.due?(g.due<TODAY?'Срок прошёл · ':'К ')+dateText(g.due)+' '+g.due.slice(0,4):'';
   const status=done?`<div class="eyebrow goal-achieved" data-motion-row="achieved-${g.id}">${icon('check',15)}Цель достигнута</div>`
     :due?'<div class="eyebrow">'+due+'</div>':'';
   const photo=g.photo?'<img class="goal-photo" alt="" src="'+escapeHtml(g.photo)+'">':'';
-  const heading=overview?`<button class="goal-link" data-act="goal-open" data-value="${g.id}"><strong>${escapeHtml(g.name)}</strong>${icon('chevron')}</button>`:'';
-  return '<div class="goal-hero goal-card">'+photo+heading+status+'<div class="big-money">'+motionAmount('saved-'+g.id,total,g.cur)+'</div>'+progressTrack('goal-'+g.id+'-'+g.cur,percent)+'<div class="loan-numbers"><span>из '+amount(g.target,g.cur)+'</span><strong>'+percent+'%</strong></div></div>';
+  return '<div class="goal-hero goal-card">'+photo+status+'<div class="big-money">'+motionAmount('saved-'+g.id,total,g.cur)+'</div>'+progressTrack('goal-'+g.id+'-'+g.cur,percent)+'<div class="loan-numbers"><span>из '+amount(g.target,g.cur)+'</span><strong>'+percent+'%</strong></div></div>';
 }
 function goalDeleteButton(g) {
   return `<button type="button" class="icon-button goal-delete danger" data-act="goal-delete" data-value="${g.id}" aria-label="Удалить цель „${escapeHtml(g.name)}“">${icon('trash',22)}</button>`;
@@ -37,15 +36,25 @@ function goalListItem(g) {
       </button>${goalDeleteButton(g)}
     </article>`;
   }
-  return '<article class="goal-item" data-motion-row="goal-'+g.id+'">'+goalBalance(g,true)+pairButtons(
-    button('goal-add','Пополнить',g.id,'chip','plus'),
-    button('goal-edit','Редактировать',g.id,'chip','edit')
-  )+'</article>';
+  const percent=Math.max(0,Math.min(100,Math.floor(total/g.target*100)));
+  const overdue=g.due && g.due<TODAY;
+  const deadline=g.due?`<small class="${overdue?'late':''}">${overdue?'Срок прошёл · ':'К '}${dateText(g.due)} ${g.due.slice(0,4)}</small>`:'';
+  return `<article class="goal-item active-goal" data-motion-row="goal-${g.id}">
+    <button class="goal-overview" data-act="goal-open" data-value="${g.id}">
+      ${g.photo?`<img class="goal-photo" alt="" src="${escapeHtml(g.photo)}">`:''}
+      <span class="goal-link"><strong>${escapeHtml(g.name)}</strong>${icon('chevron',18)}</span>
+      ${deadline}
+      <span class="goal-saved">${motionAmount('saved-'+g.id,total,g.cur)}</span>
+      <span class="goal-progress">${progressTrack('goal-'+g.id+'-'+g.cur,percent)}<strong>${percent} %</strong></span>
+    </button>
+    <div class="goal-overview-footer"><span>из ${amount(g.target,g.cur)}</span>
+      ${button('goal-add','Пополнить',g.id,'goal-topup','plus')}</div>
+  </article>`;
 }
 flowViews.goals=f=>{
   const cards=savings.map(goalListItem).join('');
-  return layout(heading('Цели')+(cards||empty('Пока нет целей. Создайте первую цель накопления.')),
-    {action:primary('goal-new','Новая цель','plus'),navigation:nav('goals')});
+  return layout(heading('Цели')+(cards||'<p class="empty">Целей пока нет. Создайте первую цель накопления.</p>'),
+    {fab:addFab('goal-new','Новая цель'),navigation:nav('goals')});
 };
 flowActions['goal-open']=(i,v)=>{frames[i].goalId=Number(v);go(i,'goalDetail');};
 function goalMovementTitle(deposit) {

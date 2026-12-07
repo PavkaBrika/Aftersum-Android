@@ -1,16 +1,16 @@
 'use strict';
 
 const TODAY = '2026-11-20';
-const startScreens = ['home', 'finance', 'goals'];
+const startScreens = firstRun ? ['finance', 'home'] : ['finance', 'home', 'goals'];
 const screenNames = {home:'Список долгов', person:'История долгов', new:'Новый долг', finance:'Финансы', goals:'Цели', settings:'Настройки'};
-const tabs = [['home','Долги','book'],['finance','Финансы','pie'],['goals','Цели','flag'],['settings','Настройки','settings']];
+const tabs = [['finance','Финансы','pie'],['home','Долги','book'],['goals','Цели','flag'],['settings','Настройки','settings']];
 const currencySigns = {...Object.fromEntries(currencyCodes.map(code=>[code,code])), RUB:'₽', USD:'$', EUR:'€', GBP:'£', JPY:'¥'};
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const shapes = {
   edit:'<path d="m4 16-1 5 5-1L20 8l-4-4zM14 6l4 4"/>', more:'<g fill="currentColor"><circle cx="4" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="20" cy="12" r="1.2"/></g>',
   trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
   book:'<path d="M3 5.5c3-1 6.5-.1 9 2 2.5-2.1 6-3 9-2v13c-3-1-6.5 0-9 2-2.5-2-6-3-9-2zM12 8v12"/>',
-  pie:'<path d="M10 3.5a8.8 8.8 0 1 0 10.5 10H10zM14 2.5v7.4h7.4A8 8 0 0 0 14 2.5z"/>',
+  pie:'<path d="M10 3.1a9 9 0 0 0 0 17.8v-4.2a5 5 0 0 1 0-9.4zM14 3.1v4.2a5 5 0 0 1 2.7 2.7h4.2A9 9 0 0 0 14 3.1zM20.9 14h-4.2a5 5 0 0 1-2.7 2.7v4.2a9 9 0 0 0 6.9-6.9z"/>',
   flag:'<path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/>',
   settings:'<path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -26,6 +26,14 @@ const shapes = {
   reset:'<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>', check:'<path d="m4 12 5 5L20 6"/>',
   history:'<path d="M3 10a9 9 0 1 1 0 5M3 4v6h6M12 7v5l4 2"/>',
   chevron:'<path d="m9 5 7 7-7 7"/>', stack:'<path d="M4 9 12 4l8 5-8 5-8-5zm0 5 8 5 8-5"/>',
+  payments:'<rect x="3" y="5" width="18" height="12" rx="2"/><circle cx="12" cy="11" r="2.5"/><path d="M6 21h12"/>',
+  cloud:'<path d="M6 18h12a4 4 0 0 0 1-7.9A7 7 0 0 0 5.7 9 4.5 4.5 0 0 0 6 18zm6-2V9m-3 3 3-3 3 3"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  star:'<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  heart:'<path d="m12 20-8-8a4.8 4.8 0 0 1 8-5.2 4.8 4.8 0 0 1 8 5.2z"/>',
+  shield:'<path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 13v3m0-7h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
 };
 function svg(body, view='0 0 24 24', attrs='') {
   return '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="'+view+'" '+attrs+'>'+body+'</svg>';
@@ -47,12 +55,6 @@ function motif(index) {
 }
 function personAvatar(person) {
   return person.photo?'<img class="motif person-photo" alt="" src="'+escapeHtml(person.photo)+'">':motif(person.art);
-}
-// Parallel contours give the balance its engraved coin motif. The same ellipses fit a Compose Canvas.
-function coinArt() {
-  const coins = [[24,56,30],[21,49,30],[19,42,30],[43,32,31],[41,25,31],[39,18,31]];
-  const lines = coins.map(([x,y,r])=>'<g transform="translate('+x+' '+y+')"><path d="M0 0v6a'+r+' 10 0 0 0 '+(2*r)+' 0V0" fill="var(--hero)" stroke="currentColor"/><ellipse cx="'+r+'" cy="0" rx="'+r+'" ry="10" fill="var(--hero)" stroke="currentColor"/>'+[7,12,17,22,27,32,37,42,47,52].map(i=>'<path d="M'+i+' '+(7+2*Math.sin(i/60*Math.PI))+'v4" stroke="currentColor"/>').join('')+'</g>').join('');
-  return '<div class="art">'+svg('<g transform="rotate(-20 57 42)" color="var(--canvas-pattern)" stroke-width="1.3">'+lines+'<ellipse cx="70" cy="18" rx="22" ry="6" fill="none" stroke="currentColor"/></g>','0 0 114 83')+'</div>';
 }
 const status = '<div class="status" aria-hidden="true"><span>9:41</span><div class="status-icons">'+svg('<path fill="currentColor" d="M1 11h2v3H1zm4-3h2v6H5zm4-3h2v9H9zm4-3h2v12h-2z"/>','0 0 17 16')+svg('<path fill="currentColor" d="M0 5Q8-1 16 5l-8 9z"/>','0 0 16 16')+svg('<rect x="1" y="3" width="19" height="10" rx="2" fill="none" stroke="currentColor"/><rect x="3" y="5" width="14" height="6" rx="1" fill="currentColor"/><path d="M22 6v4" stroke="currentColor" stroke-width="2"/>','0 0 24 16')+'</div></div>';
 const gesture = '<div class="gesture" aria-hidden="true"></div>';
@@ -82,7 +84,7 @@ function freshData() {
   const people=specs.map(([name,principal,note,date,due],i)=>({id:i+1,name,cur:i===4?'USD':'RUB',art:i,loans:[{id:i+1,principal,note,date,due,reminder:'',returns:i===0?[{id:6,amount:360000,date:'2026-11-14',cancelled:false}]:[]}]}));
   return [...people,sampleShop()];
 }
-let people=freshData(), serial=10, currentPanel=0, before=false, dark=false;
+let people, started, serial, currentPanel=0, before=false, dark=false;
 const remaining = l => Math.abs(l.principal)-l.returns.reduce((sum,r)=>sum+(r.cancelled?0:r.amount),0);
 const debtBalance = p => p.loans.reduce((sum,l)=>sum+Math.sign(l.principal)*remaining(l),0);
 const balance = p => debtBalance(p) + (p.entries||[]).reduce((sum,entry)=>sum+entry.cents,0);
@@ -99,7 +101,7 @@ function frame(route) {
   const d=draft();
   return {route,beforeScreen:route,personId:1,cur:defaultCurrency(),filter:'all',query:'',search:false,d,back:'home',sheet:null,error:'',returnPoints:new Map(),...featureFrame()};
 }
-ledger=freshLedger(); savings=freshGoals();
+initializeDemoData();
 loadDemo();
 let frames=startScreens.map(frame);
 if(journalDemo && people.some(p=>p.id===shopId)) {
@@ -130,24 +132,29 @@ function peopleList(f) {
   return pool.length?pool.map(p=>{
     const next=p.loans.filter(l=>remaining(l)>0&&l.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
     const sub=p.journal?'Журнал':next?dueLabel(next):p.loans.every(l=>remaining(l)===0)?'Расчёт завершён':'Без срока';
-    return '<button class="person-row" data-act="person" data-value="'+p.id+'">'+personAvatar(p)+'<span class="person-text"><strong>'+escapeHtml(p.name)+'</strong><small class="'+(!p.journal&&next?.due<TODAY?'late':'')+'">'+sub+'</small></span><span class="money '+(balance(p)<0?'neg':'pos')+'">'+motionAmount('person-'+p.id,balance(p),p.cur,true)+'</span></button>';
+    return '<button class="person-row" data-act="person" data-value="'+p.id+'">'+personAvatar(p)+'<span class="person-text"><strong>'+escapeHtml(p.name)+'</strong><small class="'+(!p.journal&&next?.due<TODAY?'late':'')+'">'+sub+'</small></span><span class="money '+(balance(p)<0?'neg':'pos')+'">'+motionAmount('person-'+p.id,balance(p),p.cur,true)+'</span>'+icon('chevron',18)+'</button>';
   }).join(''):'<p class="empty">'+(f.query?'Никого не нашли. Попробуйте другое имя.':'Здесь пока нет записей для этого фильтра.')+'</p>';
 }
 function home(f) {
   const balances=people.filter(p=>p.cur===f.cur).map(debtBalance);
   const plus=balances.reduce((s,v)=>s+Math.max(0,v),0),minus=balances.reduce((s,v)=>s+Math.max(0,-v),0);
   const searchLabel=f.query?'Очистить поиск':'Закрыть поиск';
-  const topBar=`<div class="apphead debt-home-header">${f.search
-    ? `<div class="people-search"><input type="text" inputmode="search" data-bind="query" aria-label="Найти человека" placeholder="Найти человека" value="${escapeHtml(f.query)}">${iconButton('search-clear-or-close',searchLabel,'close')}</div>`
-    : '<h2>Долги</h2>'+iconButton('search','Найти человека','search')
-  }</div>`;
-  const summary=f.search?'':balanceCard('Общий баланс',
-      '<select data-bind="cur" aria-label="Валюта обзора">'+options([...new Set([defaultCurrency(),...people.map(p=>p.cur)])],f.cur)+'</select>',
-      motionAmount('net',plus-minus,f.cur,true),
-      '<div class="summary-grid"><div><span class="legend">'+icon('take',15)+'Мне должны</span><strong>'+motionAmount('credit',plus,f.cur)+'</strong></div><div><span class="legend">'+icon('give',15)+'Я должен</span><strong>'+motionAmount('debit',minus,f.cur)+'</strong></div></div>',coinArt());
-  const html=summary+'<div class="section-title"><h3>Люди</h3>'+button('people-sort','Порядок','','chip','settings')+'</div>'+debtChips(debtDirections,f.filter,'filter','Направление долга')+
+  const topBar=f.search?`<div class="apphead debt-home-header"><div class="people-search">
+    <input type="text" inputmode="search" data-bind="query" aria-label="Найти человека" placeholder="Найти человека" value="${escapeHtml(f.query)}">${iconButton('search-clear-or-close',searchLabel,'close')}
+  </div></div>`:'';
+  const headingRow=f.search?'':heading('Долги',iconButton('search','Найти человека','search'));
+  const summary=f.search?'':balanceSummary('Общий баланс',f.cur,
+    '<select data-bind="cur" aria-label="Валюта обзора">'+options([...new Set([defaultCurrency(),...people.map(p=>p.cur)])],f.cur)+'</select>',
+    plus,minus,'Мне должны','Я должен');
+  if (!started.debts && !f.search && f.filter === 'all') {
+    const prompt = firstEntryPrompt('book', 'Кто кому должен',
+      'Укажите человека и сумму. Здесь будет видно, сколько вам должны и сколько нужно вернуть.',
+      'new', 'Записать долг');
+    return layout(headingRow + summary + prompt, {navigation:nav('home')});
+  }
+  const html=headingRow+summary+'<div class="section-title"><h3>Люди</h3>'+button('people-sort','Сортировка','','chip','settings')+'</div>'+debtChips(debtDirections,f.filter,'filter','Направление долга')+
     '<div class="people">'+peopleList(f)+'</div>';
-  return layout(html,{topBar,action:f.search?'':primary('new','Новый долг','plus'),navigation:f.search?'':nav('home')});
+  return layout(html,{topBar,fab:f.search?'':addFab('new','Новый долг'),navigation:f.search?'':nav('home')});
 }
 function setPeopleSearch(i,open) {
   const f=frames[i],panel=sections[i];
@@ -169,8 +176,8 @@ function updatePeopleSearch(i,value) {
   button.title=value?'Очистить поиск':'Закрыть поиск';
   button.setAttribute('aria-label',button.title);
 }
-function layout(body,{action='',navigation='',topBar=''}={}) {
-  const cta=action?'<div class="sticky-action">'+action+'</div>':'';
+function layout(body,{action='',fab='',navigation='',topBar=''}={}) {
+  const cta=fab?'<div class="fab-dock">'+fab+'</div>':action?'<div class="sticky-action">'+action+'</div>':'';
   return '<div class="screen-top">'+status+topBar+'</div>'+
     '<div class="scroll"><div class="screen-body">'+body+'</div></div>'+
     '<div class="screen-dock">'+(navigation?cta:'')+
@@ -302,14 +309,23 @@ function updateScreenInset(bar) {
 const screenBarObserver=new ResizeObserver(entries=>{
   for(const {target} of entries)updateScreenInset(target);
 });
-for(let i=0;i<3;i++) {
+if (firstRun) {
+  document.body.classList.add('first-run');
+  document.title = 'Первый запуск · Aftersum';
+  document.querySelector('#onboarding').setAttribute('aria-current', 'page');
+  document.querySelector('#after').textContent = 'Примеры';
+  const reset = document.querySelector('#reset');
+  reset.title = 'Начать заново';
+  reset.setAttribute('aria-label', reset.title);
+}
+for(let i=0;i<startScreens.length;i++) {
   const section=document.createElement('section');
   section.className='panel'; section.dataset.index=i; board.appendChild(section); sections.push(section);
-  const button=document.createElement('button'); button.textContent=['Долги','Финансы','Цели'][i];button.onclick=()=>{currentPanel=i;updateTools()};mobile.appendChild(button);
+  const button=document.createElement('button'); button.textContent=tabs.find(([key])=>key===startScreens[i])[1];button.onclick=()=>{currentPanel=i;updateTools()};mobile.appendChild(button);
 }
 function updateTools() {
   document.documentElement.dataset.dark=String(dark);
-  document.querySelector('#after').setAttribute('aria-pressed',String(!before));
+  document.querySelector('#after').setAttribute('aria-pressed',String(!before && !firstRun));
   document.querySelector('#before').setAttribute('aria-pressed',String(before));
   document.querySelector('.haptic-review').hidden=before;
   const theme=document.querySelector('#theme');
@@ -347,7 +363,7 @@ function render(i,keepScroll=false,committed=false) {
     target.innerHTML='<div class="panel-heading">'+select+'</div><div class="phone before"><img class="thumb" src="before/'+f.beforeScreen+'.webp" alt="Текущий экран: '+screenNames[f.beforeScreen]+'"></div><div class="before-mobile">'+select+'</div>';
     return;
   }
-  const listState=listStateControl(f);
+  const listState=firstRun?'':listStateControl(f);
   const html=listState&&f.listState&&f.listState!=='Данные'?reviewList(f):f.route==='home'?home(f):f.route==='person'?person(f):f.route==='new'?newDebt(f):flowViews[f.route](f);
   const title=f.route==='person'&&personAt(i)?.journal?'Журнал':screenNames[f.route]||flowNames[f.route];
   target.innerHTML='<div class="panel-heading">'+title+listState+'</div><div class="phone">'+html+(f.sheet?sheet(f):'')+'</div>';
@@ -388,7 +404,7 @@ function render(i,keepScroll=false,committed=false) {
     const range=target.querySelector('.period-line')?.dataset.range;
     if(!reducedMotion.matches && lastRange && range && lastRange!==range) {
       const x=range>lastRange?12:-12;
-      for(const el of target.querySelectorAll('.period-current,.hero-money,.people,.scroll .empty')) {
+      for(const el of target.querySelectorAll('.period-current,.finance-period-summary,.people,.scroll .empty')) {
         el.animate([{opacity:.45,transform:`translateX(${x}px)`},{opacity:1,transform:'none'}],{duration:200,easing:settleEase});
       }
     }
@@ -403,13 +419,20 @@ function toast(i,message) {
 function toggleTheme() {dark=!dark;prefs.theme=dark?'Тёмная':'Светлая';persistDemo();renderAll(true);}
 document.querySelector('#theme').onclick=toggleTheme;
 document.querySelector('#before').onclick=()=>{before=true;frames.forEach(f=>f.beforeScreen=screenNames[f.route]?f.route:baseRoute(f.route));renderAll();};
-document.querySelector('#after').onclick=()=>{before=false;renderAll();};
+document.querySelector('#after').onclick=()=>{
+  if (firstRun) { location.href = 'index.html'; return; }
+  before=false;renderAll();
+};
 document.querySelector('#reset').onclick=()=>{
   const i=currentPanel;
   if(before){before=false;renderAll();}
-  confirmAction(i,document.querySelector('#reset'),'Сбросить демоданные?','Записи этого прототипа будут заменены исходными примерами.',()=>{
-    resetDemo();frames=startScreens.map(frame);currentPanel=0;before=false;persistDemo();renderAll();toast(0,'Демоданные восстановлены');
-  },'Сбросить');
+  const title = firstRun ? 'Начать первый запуск заново?' : 'Сбросить демоданные?';
+  const detail = firstRun ? 'Записи, созданные в этом сценарии, будут удалены.' : 'Записи этого прототипа будут заменены исходными примерами.';
+  confirmAction(i,document.querySelector('#reset'),title,detail,()=>{
+    resetDemo();frames=startScreens.map(frame);currentPanel=0;before=false;persistDemo();renderAll();
+    toast(0, firstRun ? 'Можно начать заново' : 'Демоданные восстановлены');
+    document.querySelector('#reset').focus({preventScroll:true});
+  },firstRun ? 'Начать заново' : 'Сбросить');
 };
 function setRoute(f,to,direction) {
   if(direction==='forward') {
@@ -559,6 +582,7 @@ function saveDebt(i) {
   if(d.editId)return updateEditedDebt(i,n);
   if(!p){p={id:serial++,name,art:people.length,cur:d.cur,photo:d.photo||undefined,loans:[]};people.unshift(p);}
   p.loans.unshift({id:serial++,principal:n*d.dir,note:d.note.trim(),date:d.date,due:d.due,reminder:d.remind?d.time:'',returns:[]});
+  started.debts = true;
   f.cur=p.cur;f.personId=p.id;f.personSection='open';
   if(!d.fixed)f.historyOrder=prefs.historyOrder;
   if(!d.fixed||f.historyFilter!==(d.dir>0?'positive':'negative'))f.historyFilter='all';

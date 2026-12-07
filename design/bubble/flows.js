@@ -1,8 +1,11 @@
 'use strict';
 // Classic scripts keep the design review usable offline from index.html.
 const flowViews = {}, flowActions = {};
-const journalDemo = new URLSearchParams(location.search).get('demo') === 'journal';
-const demoStorageKey = journalDemo ? 'simpledebt-journal-demo' : 'simpledebt-bubble-v2';
+const demoMode = new URLSearchParams(location.search).get('demo');
+const journalDemo = demoMode === 'journal';
+const firstRun = demoMode === 'onboarding';
+const demoStorageKey = firstRun ? 'simpledebt-first-run' : journalDemo ? 'simpledebt-journal-demo' : 'simpledebt-bubble-v2';
+const copiesStorageKey = firstRun ? 'simpledebt-first-run-copies' : 'simpledebt-review-copies';
 const flowNames = {personEdit:'Редактировать человека',categoryHistory:'История категории', financeForm:'Финансовая запись', categoryForm:'Новая категория', goalDetail:'Детали цели', goalForm:'Форма цели', backup:'Резервная копия', security:'Защита', pin:'Вход по PIN', recovery:'Восстановление PIN'};
 const flowRoots = {personEdit:'home',categoryHistory:'finance',financeForm:'finance',categoryForm:'finance',goalDetail:'goals',goalForm:'goals',backup:'settings',security:'settings',pin:'settings',recovery:'settings'};
 const currencyCodes = 'USD EUR RUB BYN UAH KZT JPY GBP AUD CAD CHF CNY SEK MXN PLN AED RON SAR RSD TJS TRY UZS MNT CZK AZN AMD BGN ILS VND BRL INR KRW IDR THB TWD NZD SGD HKD'.split(' ');
@@ -22,6 +25,14 @@ function button(action,label,value='',className='chip',symbol='') {
 function pairButtons(...buttons) { return '<div class="button-pair">'+buttons.join('')+'</div>'; }
 function errorText(f) {return f.error?'<p role="alert" class="error">'+escapeHtml(f.error)+'</p>':'';}
 function empty(text) {return '<div class="group empty">'+escapeHtml(text)+'</div>';}
+function firstEntryPrompt(symbol, title, description, action, label) {
+  return `<section class="first-entry">
+    <span class="first-entry-icon">${icon(symbol, 23)}</span>
+    <h3>${escapeHtml(title)}</h3>
+    <p>${escapeHtml(description)}</p>
+    ${primary(action, label, 'plus')}
+  </section>`;
+}
 function picker(scope, values, value, label) {
   return `<select aria-label="${escapeHtml(label)}" data-field="${scope}">${values.map(v=>`<option ${v===value?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select>`;
 }
@@ -39,8 +50,24 @@ function segment(action, options, current) {
 function amountFieldLayout(inputHtml, currencyHtml) {
   return '<div class="amount-field"><span class="eyebrow">Сумма</span><div class="amount-line">'+inputHtml+currencyHtml+'</div></div>';
 }
-function balanceCard(title, currencyPicker, amountHtml, footer, ornament='') {
-  return '<section class="hero">'+ornament+'<div class="upper"><span class="eyebrow">'+escapeHtml(title)+'</span><span class="unit-picker">'+currencyPicker+icon('down',13)+'</span></div><div class="hero-money">'+amountHtml+'</div>'+footer+'</section>';
+function addFab(action, label) {
+  return `<button class="add-fab" data-act="${action}" aria-label="${label}" title="${label}">${icon('plus',24)}</button>`;
+}
+function balanceSummary(title, currency, currencyPicker, incoming, outgoing, incomingLabel, outgoingLabel) {
+  const flow = (label, symbol, value) => `<div class="balance-flow">
+    <span class="legend">${icon(symbol,16)}${label}</span>
+    <strong>${motionAmount(symbol,value,currency)}</strong>
+  </div>`;
+  const total = incoming + outgoing;
+  const split = total > 0 ? `<span style="flex-grow:${incoming}"></span><i style="flex-grow:${outgoing}"></i>` : '';
+  return `<section class="hero summary-card">
+    <div class="summary-heading"><div><h3 class="eyebrow">${title}</h3>
+      <div class="summary-amount">${motionAmount('net',incoming-outgoing,currency,true)}</div></div>
+      <span class="unit-picker">${currencyPicker}${icon('chevron',16)}</span>
+    </div>
+    <div class="balance-split" aria-hidden="true">${split}</div>
+    <div class="summary-grid">${flow(incomingLabel,'take',incoming)}${flow(outgoingLabel,'give',outgoing)}</div>
+  </section>`;
 }
 function editAmount(scope,value,cur) {
   return amountFieldLayout(entry(scope,value,'text','inputmode="decimal" aria-label="Сумма" placeholder="0"'), '<strong>'+escapeHtml(cur)+'</strong>');
@@ -89,11 +116,15 @@ function persistDemo() {
   try {localStorage.setItem(demoStorageKey,JSON.stringify(demoSnapshot()));return true;} catch {return false;}
 }
 function demoSnapshot() {
-  return {format:'SimpleDebt-design-2',people,finance:ledger,goals:savings,preferences:{...prefs},serial};
+  return {format:'SimpleDebt-design-2',people,finance:ledger,goals:savings,preferences:{...prefs},serial,started:{...started}};
 }
 function applySnapshot(data) {
   const {defaultCur,theme,delay,peopleOrder=defaultPrefs().peopleOrder,historyOrder=defaultPrefs().historyOrder}=data.preferences;
   people=data.people;ledger=data.finance;savings=data.goals;prefs={defaultCur,theme,delay,peopleOrder,historyOrder};serial=data.serial;
+  started = {
+    finance: ledger.entries.length > 0 || data.started?.finance === true,
+    debts: people.length > 0 || data.started?.debts === true,
+  };
 }
 function baseRoute(route) {return flowRoots[route] || (route==='person'||route==='new'?'home':route);}
 function repairRoute(f) {
@@ -134,7 +165,9 @@ function reviewList(f){
   const titles={home:'Долги',finance:'Финансы',goals:'Цели',person:people.find(p=>p.id===f.personId)?.name,categoryHistory:categoryById(f.categoryId)?.name,goalDetail:goalById(f.goalId)?.name};
   const title=titles[f.route];
   const withHeader=(body,action='')=>layout((main?heading(title):'')+body,{
-    action,navigation:main?nav(root):'',topBar:main?'':backbar(title,{pillTitle:f.route==='goalDetail'})
+    action:main||!action?'':primary(...action,'plus'),
+    fab:main&&action?addFab(...action):'',navigation:main?nav(root):'',
+    topBar:main?'':backbar(title,{pillTitle:f.route==='goalDetail'})
   });
   if(f.listState==='Загрузка')return withHeader('<div class="skeleton" role="status" aria-label="Загрузка"><i></i><i></i><i></i></div>');
   if(f.listState==='Ошибка')return withHeader(empty('Не удалось загрузить записи.')+primary('list-retry','Повторить','reset',true));
@@ -143,6 +176,6 @@ function reviewList(f){
   const journal=f.route==='person'&&people.find(p=>p.id===f.personId)?.journal;
   if(journal)labels.person='В журнале пока нет записей.';
   const action=journal?['journal-entry','Добавить запись']:actions[f.route];
-  return withHeader(empty(labels[f.route]),action?primary(action[0],action[1],'plus'):'');
+  return withHeader(empty(labels[f.route]),action);
 }
 flowActions['list-retry']=i=>{frames[i].listState='Данные';render(i);};
