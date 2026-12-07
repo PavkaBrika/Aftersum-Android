@@ -6,7 +6,7 @@ flowNames.welcome='Первый запуск';
 const entryLabels={expense:'Записать расход',income:'Записать доход',debt:'Записать долг',goal:'Создать цель'};
 const isGuideScene=route=>route==='intro'||route==='welcome';
 const isGuideRoute=route=>isGuideScene(route)||route==='backupRestore'||route==='backupRestoreDrive';
-const guideMotion={duration:1500,easing:'cubic-bezier(.36,.15,.24,1)'};
+const guideMotion={duration:1200,easing:'cubic-bezier(.36,.15,.24,1)'};
 
 function guideScene(content) {
   // The four-point silhouette matches the stars in the Aftersum paywall.
@@ -113,7 +113,8 @@ function animateGuideLaunch(panel) {
   const viewport=phone.getBoundingClientRect();
   const dy=viewport.top+viewport.height/2-art.top-art.height/2;
   const launchMarkScale=1.5*cover.offsetWidth/mark.offsetWidth;
-  const revealMark={...guideMotion,delay:180};
+  const phaseDuration=guideMotion.duration;
+  const revealMark={...guideMotion,delay:phaseDuration*.12};
   const fade=launch.animate([{opacity:1},{opacity:0}],revealMark);
   const removeLaunch=()=>launch.remove();
   fade.finished.then(removeLaunch,removeLaunch);
@@ -121,11 +122,11 @@ function animateGuideLaunch(panel) {
     {...revealMark,fill:'backwards'});
   mark.animate([{scale:launchMarkScale},{scale:1}],{...revealMark,fill:'backwards'});
   phone.querySelector('.guide-aura').animate([{opacity:0,scale:.84},{opacity:1,scale:1}],
-    {...guideMotion,delay:680,fill:'backwards'});
+    {...guideMotion,delay:phaseDuration*.45,fill:'backwards'});
 
-  const lift={...guideMotion,delay:1660,fill:'backwards'};
+  const lift={...guideMotion,delay:phaseDuration*1.1,fill:'backwards'};
   const dock=phone.querySelector('.screen-bottom-fade');
-  const dockDelay=lift.delay+240;
+  const dockDelay=lift.delay+phaseDuration*.16;
   dock.animate([{visibility:'hidden'},{visibility:'visible'}],
     {delay:dockDelay,duration:1,fill:'backwards'});
   dock.querySelector('.gesture').animate([{opacity:0},{opacity:1}],lift);
