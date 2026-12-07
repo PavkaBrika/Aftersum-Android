@@ -595,9 +595,6 @@ svg { display:block; flex-shrink:0 }
 .intro-copy p { margin-top:12px; color:var(--soft); font-size:1rem; line-height:1.5 }
 .panel[data-route=intro] .screen-bottom-fade { background:var(--bg) }
 .panel[data-route=intro] .sticky-action { display:grid; gap:4px; padding:8px 24px 0 }
-.intro-links { display:flex; flex-wrap:wrap; justify-content:center; gap:0 8px }
-.intro-links .text-action { width:auto; min-height:44px; padding-inline:6px }
-.intro-links .guide-link { color:var(--soft) }
 
 .panel:is([data-route=welcome],[data-route=guideExample]) .scroll { bottom:var(--screen-bottom-inset); --content-bottom:8px }
 .guide-choice-heading { display:flex; align-items:center; gap:12px; margin:20px 0 16px }

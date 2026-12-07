@@ -15,8 +15,7 @@ flowViews.intro=()=>layout(`
     <p>Записывайте расходы и доходы, следите за долгами и копите на цели.</p>
   </section>`,{
   action:primary('guide-continue','Начать','')+
-    '<div class="intro-links">'+button('backup-restore-open','Восстановить из копии','','text-action')+
-    button('guide-skip','Пропустить','','text-action guide-link')+'</div>'
+    button('backup-restore-open','Восстановить из копии','','text-action')
 });
 
 flowActions['guide-continue']=i=>go(i,'welcome');
