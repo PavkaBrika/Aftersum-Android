@@ -462,8 +462,8 @@ svg { display:block; flex-shrink:0 }
 .screen-body:has(.first-entry) { display:flex; flex-direction:column; min-height:100% }
 .screen-body:has(.first-entry) > .period-line { border-top:0; padding-top:0 }
 .first-entry { width:min(100%,292px); margin:auto; padding:14px 6px; text-align:center }
-.first-entry > svg { margin:0 auto 10px; color:var(--forest) }
-.first-entry h3 { font-size:25px; line-height:1.2; letter-spacing:-.5px; text-wrap:balance }
+.first-entry > svg { margin:0 auto 8px; color:var(--forest) }
+.first-entry h3 { font-size:25px; font-weight:650; line-height:1.2; letter-spacing:-.5px; text-wrap:balance }
 .first-entry p { margin-top:8px; color:var(--soft); font-size:16px; line-height:1.45; text-wrap:pretty }
 @media (prefers-reduced-motion:no-preference) {
   .phone:has(.first-entry) .add-fab { position:relative }
@@ -484,13 +484,51 @@ svg { display:block; flex-shrink:0 }
 .first-run .panel-heading,.first-run .mobile-switch,.first-run #before,
 .first-run .haptic-review,.first-run .studio-foot > :not(:last-child) { display:none }
 .first-run .studio-foot { justify-content:center }
+.empty-currency { border-color:var(--edge); background:var(--paper) }
+.empty-currency select {
+  appearance:none; min-height:44px; padding:0 24px 0 12px;
+  border:0; border-radius:inherit; background:none; color:var(--ink); font-size:13px; font-weight:600
+}
+.first-run .finance-header .summary-card { gap:4px; padding:8px 12px }
+.first-run .finance-header .summary-heading { min-height:44px }
+.first-run .finance-header .summary-amount { font-size:26px; line-height:32px }
+.first-run .panel[data-route=finance] .section-title h3 { font-size:20px }
+.first-run .panel:is([data-route=financeForm],[data-route=new]) .amount-field {
+  margin-bottom:12px; padding:12px 16px; border:1px solid var(--edge);
+  border-radius:20px; background:var(--paper); color:var(--ink);
+}
+.first-run .panel:is([data-route=financeForm],[data-route=new]) .amount-field input::placeholder { color:var(--soft) }
+.first-run .panel:is([data-route=financeForm],[data-route=new],[data-route=goalForm]) .field-icon {
+  width:24px; height:24px; background:none;
+}
+.first-run .panel:is([data-route=financeForm],[data-route=new],[data-route=goalForm]) .group+.group { margin-top:12px }
+.first-run .panel:is([data-route=financeForm],[data-route=new],[data-route=goalForm],[data-route=person]) .scroll {
+  bottom:var(--screen-bottom-inset); --content-bottom:8px;
+}
+.first-run [data-route=financeForm] .finance-direction { margin:0 0 12px }
+.first-run [data-route=financeForm] .section-title { margin:12px 0 8px }
+.category-actions { display:flex; align-items:center; gap:4px }
+.category-actions .icon-button { width:44px; height:44px }
+.first-run .category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.first-run .category-choice { min-height:44px; padding:6px 8px; gap:8px; border-radius:12px; text-align:start; overflow-wrap:anywhere }
+.first-run [data-route=goalForm] .photo-picker { border:0; border-radius:0; background:none; color:var(--forest) }
+.first-run .goal-card .big-money { margin-top:8px }
+.first-run [data-route=goalDetail] .button-pair .btn { padding-inline:10px; gap:6px }
+.btn.outlined { border:1px solid var(--edge); background:var(--paper); color:var(--forest) }
+.first-run .loan-remaining {
+  display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px;
+  margin-top:12px; padding:4px 0; background:none; color:var(--soft);
+}
+.first-run .loan-remaining strong { color:var(--ink); font-size:22px }
+.repayment-balance {
+  display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+  margin-bottom:12px; padding:4px 0 12px; border-bottom:1px solid var(--edge); color:var(--soft); font-size:14px;
+}
+.repayment-balance strong { color:var(--ink) }
+.repayment-full { padding-inline:0 }
+.repayment-full + .note { margin-top:0 }
+
 @media (max-width:960px) and (max-height:760px) {
-  .phone:has(.first-entry) .finance-header { display:grid; grid-template-columns:1fr auto; align-items:center }
-  .phone:has(.first-entry) .finance-header :is(.summary-card,.summary-heading) { display:contents }
-  .phone:has(.first-entry) .finance-header :is(.summary-heading > div,.summary-grid,.balance-split) { display:none }
-  .phone:has(.first-entry) .finance-header .unit-picker { color:var(--ink) }
-  .phone:has(.first-entry) .finance-header .unit-picker::before { border-color:var(--edge); background:var(--paper) }
-  .phone:has(.first-entry) .finance-direction { grid-column:1 / -1 }
   .first-entry { padding-block:8px }
   .first-entry > svg { width:24px; height:24px; margin-bottom:6px }
   .first-entry h3 { font-size:22px }
@@ -512,10 +550,7 @@ svg { display:block; flex-shrink:0 }
 }
 
 @media (max-width:960px) and (max-height:680px) {
-  .phone:has(.first-entry) .summary-grid,
-  .phone:has(.first-entry) .balance-split,
   .first-run .finance-header :is(.summary-grid,.balance-split) { display:none }
-  .phone:has(.first-entry) .summary-card { padding-block:4px }
   .first-run .finance-header .apphead { margin-bottom:4px; min-height:40px }
   .first-run .finance-header .apphead h2 { font-size:30px; line-height:36px }
   .first-run .finance-direction .segment button { min-height:40px }
@@ -533,24 +568,61 @@ svg { display:block; flex-shrink:0 }
 
 .panel:is([data-route=welcome],[data-route=guideExample]) .scroll { bottom:var(--screen-bottom-inset); --content-bottom:8px }
 .guide-title { margin:20px 0 16px; font-size:32px; line-height:1.12; letter-spacing:-.8px; text-wrap:balance }
-.guide-option { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; padding:14px; text-align:start }
+.guide-options { border-radius:20px }
+.guide-option { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; padding:12px; text-align:start }
 .guide-option + .guide-option { border-top:1px solid var(--edge) }
 .guide-option:focus-visible { outline-offset:-3px }
 .guide-option strong,.guide-option small { display:block }
 .guide-option strong { font-size:17px }
 .guide-option small { margin-top:3px; color:var(--soft); font-size:14px; line-height:1.35 }
-.guide-option-icon { display:grid; place-items:center; width:32px; color:var(--forest) }
+.guide-option-icon { display:grid; place-items:center; width:28px; color:var(--forest) }
 .guide-option[data-value=expense] .guide-option-icon { color:var(--coral) }
 .guide-option > svg { color:var(--soft) }
 .guide-link { width:100%; min-height:44px }
 .guide-options + .guide-link { margin-top:6px }
-.guide-example-note { margin:0 0 12px; padding:10px 14px; border-radius:var(--small-radius); background:var(--mint); color:var(--mint-ink) }
-.guide-example-note p { margin-top:3px; font-size:14px; line-height:1.35 }
-.panel[data-route=guideExample] .loan { margin-top:10px }
+.guide-example-note { margin:0 0 12px; padding:4px 0 12px; border-bottom:1px solid var(--edge) }
+.guide-example-note strong { font-size:14px; font-weight:650 }
+.guide-example-note p { margin-top:4px; color:var(--soft); font-size:14px; line-height:1.4 }
+.panel[data-route=guideExample] .loan { margin-top:12px }
+.guide-example-actions { margin-top:16px }
+@media (max-width:960px) and (max-height:610px) {
+  .first-run .finance-header:has(.summary-card) {
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:4px 8px; padding-top:4px;
+  }
+  .first-run .finance-header:has(.summary-card) .apphead h2 { font-size:26px; line-height:32px }
+  .first-run .finance-header :is(.summary-card,.summary-heading) { display:contents }
+  .first-run .finance-header .summary-heading > div { color:var(--ink); text-align:end }
+  .first-run .finance-header .summary-heading .eyebrow { color:var(--soft); font-size:10px }
+  .first-run .finance-header .summary-amount { font-size:18px; line-height:1.2 }
+  .first-run .finance-header .summary-card .unit-picker { border:1px solid var(--edge); background:var(--paper); color:var(--ink) }
+  .first-run .finance-header .summary-card .unit-picker::before { content:none }
+  .first-run .finance-header .finance-direction { grid-column:1 / -1; margin-top:0 }
+  .first-run .finance-period.has-shares { padding:8px 8px 4px }
+  .first-run .finance-period-summary { margin-bottom:4px }
+  .first-run .finance-period .eyebrow { margin:0 }
+  .first-run .finance-period .big-money { font-size:29px }
+  .first-run .finance-shares:not(.expanded) .share-ring { width:44px; height:44px; padding:4px }
+  .first-run .finance-shares:not(.expanded) .share-ring svg { display:none }
+  .first-run .finance-period .period-line { padding-top:4px }
+  .first-run .finance-period :is(.period-step,.period-current) { min-height:44px }
+  .first-run .panel[data-route=finance] .section-title { min-height:24px; margin:8px 0 4px }
+  .first-run .panel[data-route=finance] .person-row { min-height:56px; padding-block:8px }
+  .first-run .panel:is([data-route=person],[data-route=guideExample]) .balance {
+    display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:12px;
+  }
+  .first-run .panel:is([data-route=person],[data-route=guideExample]) .balance .big-money { margin:0; font-size:28px }
+  .first-run .debt-history-controls { margin:4px 0 6px }
+  .first-run .debt-history-controls .segment button { padding-inline:4px; font-size:12px }
+  .first-run [data-route=person] .history-filter-row .tabs { margin-bottom:4px }
+  .first-run .loan { padding:12px }
+  .first-run .loan-remaining { margin-top:8px; padding:0 }
+  .first-run .loan .btn { margin-top:8px }
+}
+
 
 @media (max-width:390px) and (max-height:680px) {
   .guide-title { margin:8px 0 12px; font-size:26px }
-  .guide-option { gap:10px; padding:7px 10px }
+  .guide-option { gap:8px; padding:8px 10px }
   .guide-option strong { font-size:16px; line-height:1.2 }
   .guide-option small { font-size:13px; line-height:1.3 }
 }

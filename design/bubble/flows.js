@@ -47,7 +47,7 @@ function addFab(action, label, {showLabel=false}={}) {
 }
 function firstEntryPrompt(symbol,title,description) {
   return `<section class="first-entry">
-    ${icon(symbol,30)}
+    ${icon(symbol,28)}
     <h3>${escapeHtml(title)}</h3>
     <p>${escapeHtml(description)}</p>
   </section>`;

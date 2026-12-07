@@ -64,12 +64,15 @@ function goalMovementTitle(deposit) {
   return deposit.cents > 0 ? 'Пополнение' : 'Снятие';
 }
 function goalScreenLayout(title,body,{menu='',action=''}={}) {
-  return layout(body,{action,topBar:backbar(title,{action:menu,pillTitle:true})});
+  return layout(body,{action,topBar:backbar(title,{action:menu,pillTitle:!firstRun})});
 }
 flowViews.goalDetail=f=>{
   const g=goalById(f.goalId),sum=saved(g),done=sum>=g.target;
   const history=[...g.deposits].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(d=>'<div data-motion-row="deposit-'+d.id+'" class="timeline-row'+(d.cents<0?' withdrawal':'')+'"><span class="event-icon">'+icon(d.cents>=0?'take':'give',16)+'</span><span class="event-text"><strong>'+goalMovementTitle(d)+'</strong><small>'+dateText(d.date)+' '+d.date.slice(0,4)+'</small></span><span class="money">'+amount(d.cents,g.cur,true)+'</span></div>').join('');
-  const controls=done?'':pairButtons(button('goal-add','Пополнить',g.id,'btn secondary','plus'),button('goal-sub','Снять',g.id,'btn withdrawal','give'));
+  const controls=done?'':pairButtons(
+    button('goal-add','Пополнить',g.id,firstRun?'btn':'btn secondary','plus'),
+    button('goal-sub','Снять',g.id,firstRun?'btn outlined':'btn withdrawal','give')
+  );
   const menu=done?goalDeleteButton(g):goalMenu(g);
   return goalScreenLayout(g.name,goalBalance(g)+controls+'<div class="group spaced"><div class="setting"><span>Осталось накопить</span><strong>'+motionAmount('remaining',Math.max(0,g.target-sum),g.cur)+'</strong></div><div class="setting"><span>Создана</span><span>'+dateText(g.created)+' '+g.created.slice(0,4)+'</span></div></div>'+titleRow('История')+(history?'<div class="activity">'+history+'</div>':empty('Пополнения и снятия появятся здесь.')),{menu});
 };
@@ -99,7 +102,15 @@ flowViews.goalForm=f=>{
   const preview=d.photo?'<img class="goal-photo" alt="" src="'+escapeHtml(d.photo)+'">':'';
   const photo='<label>'+preview+'<span>'+(d.photo?'Заменить фото':'Выбрать фото')+'</span><input type="file" accept="image/*" data-file="goal-photo"></label>'
     +(d.photo?button('goal-photo-clear','Убрать фото','','text-action danger'):'');
-  return goalScreenLayout(d.id?'Редактировать цель':'Новая цель','<div class="group">'+field('flag','Название',entry('goalDraft.name',d.name,'text','maxlength="100" placeholder="На что копим?"'))+field('stack','Целевая сумма',entry('goalDraft.target',d.target,'text','inputmode="decimal" placeholder="0"'))+field('take','Уже накоплено',entry('goalDraft.saved',d.saved,'text','inputmode="decimal" placeholder="0"'))+field('pie','Валюта',picker('goalDraft.cur',currencyCodes,d.cur,'Валюта цели'))+field('date','Срок · необязательно',entry('goalDraft.due',d.due,'date','min="'+addDays(TODAY,1)+'"'))+'</div><div class="group spaced photo-picker">'+photo+'</div>'+errorText(f),{action:primary('goal-save',d.id?'Сохранить цель':entryLabels.goal,'check')});
+  const name=field('flag','Название',entry('goalDraft.name',d.name,'text','maxlength="100" placeholder="На что копим?"'));
+  const target=field('stack','Целевая сумма',entry('goalDraft.target',d.target,'text','inputmode="decimal" placeholder="0"'));
+  const details=field('take','Уже накоплено',entry('goalDraft.saved',d.saved,'text','inputmode="decimal" placeholder="0"'))+
+    field('pie','Валюта',picker('goalDraft.cur',currencyCodes,d.cur,'Валюта цели'))+
+    field('date','Срок · необязательно',entry('goalDraft.due',d.due,'date','min="'+addDays(TODAY,1)+'"'));
+  const fields='<div class="group">'+name+target+(firstRun?'</div><div class="group">':'')+details+'</div>';
+  return goalScreenLayout(d.id?'Редактировать цель':'Новая цель',
+    fields+'<div class="group spaced photo-picker">'+photo+'</div>'+errorText(f),
+    {action:primary('goal-save',d.id?'Сохранить цель':entryLabels.goal,'check')});
 };
 flowActions['goal-photo-clear']=i=>{frames[i].goalDraft.photo='';render(i,true);};
 async function readDemoPhoto(file,maxSize) {

@@ -57,14 +57,17 @@ flowActions['guide-example']=i=>{
 
 flowViews.guideExample=f=>{
   const p=f.examplePerson;
+  const practiced=p.loans.some(loan=>loan.returns.length);
   return layout(`<section class="guide-example-note">
       <strong>Пример</strong>
       <p>Можно попробовать возврат. Ваши записи не изменятся.</p>
     </section>
     ${personBalance(p)}
-    ${history(p,f,true)}`,{
-    action:primary('guide-own-debt','Записать свой долг','plus')+
-      button('guide-back','Вернуться к выбору','','text-action guide-link'),
+    ${history(p,f,true)}
+    <div class="guide-example-actions">
+      ${button('guide-own-debt','Записать свой долг','',practiced?'btn':'btn outlined','plus')}
+      ${button('guide-back','Вернуться к выбору','','text-action guide-link')}
+    </div>`,{
     topBar:backbar(p.name,{avatar:personAvatar(p)})
   });
 };

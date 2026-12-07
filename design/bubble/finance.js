@@ -65,9 +65,10 @@ flowViews.finance=f=>{
   const expense = f.financeDir === 'Расходы';
   const addLabel = expense ? entryLabels.expense : entryLabels.income;
   const fab=addFab('record-new',addLabel,{showLabel:firstRun});
-  const summary=balanceSummary('Баланс за период',f.financeCur,
-    picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов'),incoming,outgoing,'Доходы','Расходы');
-  const topBar=`<div class="finance-header">${heading('Финансы')}${summary}
+  const currency=picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов');
+  const headingCurrency=firstEntry?`<span class="unit-picker empty-currency">${currency}${icon('chevron',16)}</span>`:'';
+  const summary=firstEntry?'':balanceSummary('Баланс за период',f.financeCur,currency,incoming,outgoing,'Доходы','Расходы');
+  const topBar=`<div class="finance-header">${heading('Финансы',headingCurrency)}${summary}
     <div class="finance-direction ${expense?'expense':'income'}">${segment('finance-dir',directions,f.financeDir)}</div>
   </div>`;
   const [currentStart]=periodRange({...f,day:TODAY});
@@ -149,18 +150,37 @@ flowViews.financeForm=f=>{
   const r=f.record,cats=ledger.categories.filter(c=>c.dir===r.dir);
   const choices=cats.map(c=>`<button class="chip category-choice ${c.id===r.category?'active':''}" aria-pressed="${c.id===r.category}" data-act="record-category" data-value="${c.id}">${badge(c)}${escapeHtml(c.name)}</button>`).join('');
   const selected=categoryById(r.category);
-  const category=r.id?'<div class="setting group"><span>Категория</span><strong>'+escapeHtml(selected.name)+'</strong></div>':titleRow('Категория')+'<div class="category-grid">'+choices+button('category-new','Категория','','chip','plus')+'</div>'+(selected?button('category-delete','Удалить выбранную категорию',selected.id,'text-action danger'):'');
+  const categoryMenu=firstRun&&selected?contextActionMenu('Действия с категорией '+selected.name,
+    button('category-delete','Удалить категорию',selected.id,'menu-action danger','trash')):'';
+  const categoryHeading=firstRun
+    ?`<div class="section-title"><h3>Категория</h3><div class="category-actions">
+        ${iconButton('category-new','Новая категория','plus')}${categoryMenu}
+      </div></div>`
+    :titleRow('Категория');
+  const addCategory=firstRun?'':button('category-new','Категория','','chip','plus');
+  const deleteCategory=!firstRun&&selected?button('category-delete','Удалить выбранную категорию',selected.id,'text-action danger'):'';
+  const category=r.id?'<div class="setting group"><span>Категория</span><strong>'+escapeHtml(selected.name)+'</strong></div>':
+    categoryHeading+'<div class="category-grid">'+choices+addCategory+'</div>'+deleteCategory;
   const expense=r.dir==='Расходы';
+  const direction=r.id?'':segment('record-dir',directions,r.dir);
+  const directionStyle=firstRun&&!r.id
+    ?`<div class="finance-direction ${expense?'expense':'income'}">${direction}</div>`
+    :direction;
   const details='<div class="group spaced">'+field('date','Дата операции',entry('record.date',r.date,'date'))+
     field('note','Комментарий',entry('record.note',r.note,'text','maxlength="180" placeholder="Необязательно"'))+'</div>';
-  return layout((r.id?'':segment('record-dir',directions,r.dir))+editAmount('record.sum',r.sum,r.cur)+
+  return layout(directionStyle+editAmount('record.sum',r.sum,r.cur)+
     category+details+errorText(f),{
     action:primary('record-save',r.id?'Сохранить операцию':expense?entryLabels.expense:entryLabels.income,'check'),
     topBar:backbar(r.id?'Редактировать операцию':expense?'Новый расход':'Новый доход')
   });
 };
 flowActions['record-dir']=(i,v)=>{const r=frames[i].record;r.dir=v;r.category=0;render(i,true);};
-flowActions['record-category']=(i,v)=>{frames[i].record.category=Number(v);frames[i].error='';render(i,true);};
+flowActions['record-category']=(i,v)=>{
+  frames[i].record.category=Number(v);
+  frames[i].error='';
+  render(i,true);
+  restoreActionFocus(sections[i],'record-category',v);
+};
 flowActions['record-save']=i=>{
   const f=frames[i],r=f.record,c=categoryById(r.category),n=readMoney(r.sum,r.cur);
   if(!n)return fail(i,'Введите сумму больше нуля.');

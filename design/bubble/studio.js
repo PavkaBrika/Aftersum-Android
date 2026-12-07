@@ -146,6 +146,11 @@ function peopleList(f) {
   }).join(''):'<p class="empty">'+(f.query?'Никого не нашли. Попробуйте другое имя.':'Здесь пока нет записей для этого фильтра.')+'</p>';
 }
 function home(f) {
+  const fab=f.search?'':addFab('new',entryLabels.debt,{showLabel:firstRun});
+  if(!started.debts&&!f.search&&f.filter==='all') {
+    const hint=firstEntryPrompt('book','Одолжили деньги или взяли взаймы?','Здесь будет видно, сколько осталось вернуть.');
+    return layout(heading('Долги')+hint,{fab,navigation:nav('home')});
+  }
   const balances=people.filter(p=>p.cur===f.cur).map(debtBalance);
   const plus=balances.reduce((s,v)=>s+Math.max(0,v),0),minus=balances.reduce((s,v)=>s+Math.max(0,-v),0);
   const searchLabel=f.query?'Очистить поиск':'Закрыть поиск';
@@ -156,11 +161,6 @@ function home(f) {
   const summary=f.search?'':balanceSummary('Общий баланс',f.cur,
     '<select data-bind="cur" aria-label="Валюта обзора">'+options([...new Set([defaultCurrency(),...people.map(p=>p.cur)])],f.cur)+'</select>',
     plus,minus,'Мне должны','Я должен');
-  const fab=f.search?'':addFab('new',entryLabels.debt,{showLabel:firstRun});
-  if(!started.debts&&!f.search&&f.filter==='all') {
-    const hint=firstEntryPrompt('book','Одолжили деньги или взяли взаймы?','Здесь будет видно, сколько осталось вернуть.');
-    return layout(headingRow+summary+hint,{fab,navigation:nav('home')});
-  }
   const html=headingRow+summary+'<div class="section-title"><h3>Люди</h3>'+button('people-sort','Сортировка','','chip','settings')+'</div>'+debtChips(debtDirections,f.filter,'filter','Направление долга')+
     '<div class="people">'+peopleList(f)+'</div>';
   return layout(html,{topBar,fab,navigation:f.search?'':nav('home')});
@@ -284,10 +284,11 @@ function newDebt(f) {
   const suggestions=owner?'':debtErrorSlot('name')+'<div class="debt-person-suggestions" data-debt-person-suggestions>'+debtPersonSuggestions(d)+'</div>'+
     '<div data-draft-person-photo>'+debtDraftPhoto(d)+'</div>';
   const negative=d.dir<0?' debt-negative':'';
+  const details=field('note','Комментарий',input('d.note',d.note,'Необязательно','text','maxlength="160"'))+
+    field('date','Дата записи',input('d.date',d.date,'','date',d.locked?'readonly':''))+debtErrorSlot('date');
   return layout('<div class="segment'+negative+'">'+[[1,'Мне должны','take'],[-1,'Я должен','give']].map(([v,l,i])=>'<button '+(d.locked?'disabled ':'')+'data-act="direction" data-value="'+v+'" aria-pressed="'+(d.dir===v)+'" class="'+(d.dir===v?'active':'')+'">'+icon(i,16)+l+'</button>').join('')+'</div>'+
     '<div class="debt-amount'+negative+'">'+amountField('d.sum',d.sum,owner?.cur||d.cur,!owner,d.locked)+debtErrorSlot('sum')+'</div><div class="group">'+personField+suggestions+
-    field('note','Комментарий',input('d.note',d.note,'Необязательно','text','maxlength="160"'))+
-    field('date','Дата записи',input('d.date',d.date,'','date',d.locked?'readonly':''))+debtErrorSlot('date')+'</div>'+
+    (firstRun?'</div><div class="group">':'')+details+'</div>'+
     titleRow('Возврат')+scheduleFields(d,'d.',!d.settled)+errorText(f),
     {action:button('save','Сохранить долг','','btn'+negative,'check'),topBar:backbar(d.editId?'Редактировать долг':screenNames.new)});
 }
@@ -302,12 +303,15 @@ function sheet(f) {
   let body='<div class="sheet-head"><h3>'+name+'</h3>'+iconButton('close','Закрыть','close')+'</div><p class="note">'+escapeHtml(p.name)+' · '+escapeHtml(l.note||'Долг')+'</p>';
   if(s.kind==='repay') {
     const hint='Можно вернуть часть долга';
-    body+='<div class="setting group"><span>Остаток по записи</span><strong>'+amount(remaining(l),p.cur)+'</strong></div>'+
-      '<label class="repayment-input"><span>Сумма возврата</span><div>'+icon('edit',18)+
+    const balanceClass=firstRun?'repayment-balance':'setting group';
+    const amountIcon=firstRun?'':icon('edit',18);
+    body+='<div class="'+balanceClass+'"><span>Остаток по записи</span><strong>'+amount(remaining(l),p.cur)+'</strong></div>'+
+      '<label class="repayment-input"><span>Сумма возврата</span><div>'+amountIcon+
       input('s.sum',s.sum,'0','text','inputmode="decimal" aria-description="'+hint+'"')+'<strong>'+p.cur+'</strong></div></label>'+
       '<p class="note repayment-hint">'+hint+'</p>'+
       (f.error?'<p class="error" role="alert">'+f.error+'</p>':'')+
-      '<button class="chip" data-act="full">Весь остаток</button><p class="note" data-live="remaining"></p>';
+      button('full','Весь остаток','',firstRun?'text-action repayment-full':'chip')+
+      '<p class="note" data-live="remaining"></p>';
   } else if(s.kind==='due') {
     body+=scheduleFields(s,'s.',remaining(l)>0);
   } else {
