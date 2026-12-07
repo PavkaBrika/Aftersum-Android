@@ -98,8 +98,8 @@ function dueLabel(l) {
 }
 function draft(cur=defaultCurrency()) { return {name:'',note:'',sum:'',cur,dir:1,date:TODAY,due:'',remind:false,time:'09:00',fixed:0}; }
 function frame(route) {
-  const d=draft();
-  const f={route:firstRun&&!started.introSeen?'intro':route,beforeScreen:route,personId:1,cur:defaultCurrency(),filter:'all',query:'',search:false,d,back:'home',sheet:null,error:'',returnPoints:new Map(),...featureFrame()};
+  const d=draft(), launchGuide=firstRun&&!started.introSeen;
+  const f={route:launchGuide?'intro':route,launchGuide,beforeScreen:route,personId:1,cur:defaultCurrency(),filter:'all',query:'',search:false,d,back:'home',sheet:null,error:'',returnPoints:new Map(),...featureFrame()};
   if(firstRun) {
     const latest=ledger.entries.reduce((recent,entry)=>!recent||entry.id>recent.id?entry:recent,null);
     if(latest) {
@@ -192,35 +192,33 @@ function layout(body,{action='',fab='',navigation='',topBar=''}={}) {
     '<div class="screen-dock">'+(navigation?cta:'')+
     '<div class="screen-bottom-fade">'+(navigation||cta)+gesture+'</div></div>';
 }
-function loanCard(l,p,example) {
+function loanCard(l,p) {
   const left=remaining(l), paid=Math.abs(l.principal)-left;
   const tagClass=left===0?'ok':(l.due && l.due<TODAY?'late':'');
   const lent=l.principal>0;
-  const due=left&&!example?'<button class="tag '+tagClass+'" data-act="due" data-value="'+l.id+'" aria-label="Срок и напоминание: '+dueLabel(l)+'">'+icon('date',13)+dueLabel(l)+'</button>':
-    '<span class="tag '+tagClass+'"'+(left?'':' data-motion-row="settled-'+l.id+'"')+'>'+
-    icon(left?'date':'check',13)+dueLabel(l)+'</span>';
+  const due=left?'<button class="tag '+tagClass+'" data-act="due" data-value="'+l.id+'" aria-label="Срок и напоминание: '+dueLabel(l)+'">'+icon('date',13)+dueLabel(l)+'</button>':
+    '<span class="tag '+tagClass+'" data-motion-row="settled-'+l.id+'">'+icon('check',13)+dueLabel(l)+'</span>';
   return '<article class="loan '+(lent?'loan-lent':'loan-borrowed')+'"><div class="loan-top"><div><h4>'+(lent?'Дал в долг':'Взял в долг')+'</h4>'+
     (l.note?'<p class="loan-note">'+escapeHtml(l.note)+'</p>':'')+
     '<span class="subtle">'+dateText(l.date)+'</span></div>'+
     due+
-    (example?'':'<button class="loan-chevron" data-act="loan-actions" data-value="'+l.id+'" aria-label="Действия с записью">'+icon('chevron',18)+'</button>')+'</div>'+
+    '<button class="loan-chevron" data-act="loan-actions" data-value="'+l.id+'" aria-label="Действия с записью">'+icon('chevron',18)+'</button></div>'+
     (l.reminder?'<p class="subtle">Напомнить в '+l.reminder+'</p>':'')+
     '<div class="loan-remaining"><span>'+(lent?'Осталось получить':'Осталось вернуть')+'</span><strong>'+motionAmount('left-'+l.id,left,p.cur)+'</strong></div>'+
     progressTrack('paid-'+l.id,100*paid/Math.abs(l.principal))+'<div class="loan-numbers"><span>Возвращено '+motionAmount('paid-'+l.id,paid,p.cur)+'</span><span>из '+amount(Math.abs(l.principal),p.cur)+'</span></div>'+
     (left?'<button class="btn secondary" data-act="repay" data-value="'+l.id+'">'+icon(lent?'take':'give',17)+'Учесть возврат</button>':'')+'</article>';
 }
-function history(p,f,example=false) {
+function history(p,f) {
   return orderedLoans(p,f).map(l=>{
     const payments=[...l.returns].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(r=>{
       const label=r.cancelled?'Возврат отменён':l.principal>0?'Получен возврат':'Вернул долг';
       const content='<span class="event-icon return">'+icon('take',16)+'</span><span class="event-text"><strong>'+label+
         '</strong><small>'+dateText(r.date)+'</small></span><span class="money"'+(r.cancelled?' style="text-decoration:line-through"':'')+
         '>'+amount(-Math.sign(l.principal)*r.amount,p.cur,true)+'</span>';
-      if(example)return '<div class="timeline-row">'+content+'</div>';
       return '<button class="timeline-row" data-motion-row="return-'+l.id+'-'+r.id+(r.cancelled?'-cancelled':'')+'" data-act="'+(r.cancelled?'restore-repayment':'undo')+'" data-value="'+r.id+
         '">'+content+icon('chevron',16)+'</button>';
     }).join('');
-    return loanCard(l,p,example)+(payments?'<div class="activity">'+payments+'</div>':'');
+    return loanCard(l,p)+(payments?'<div class="activity">'+payments+'</div>':'');
   }).join('');
 }
 const debtDirections=[['all','Все'],['positive','Мне должны'],['negative','Я должен']];
@@ -293,7 +291,7 @@ function newDebt(f) {
     {action:button('save','Сохранить долг','','btn'+negative,'check'),topBar:backbar(d.editId?'Редактировать долг':screenNames.new)});
 }
 function returnPerson(f) {
-  return f.route==='guideExample'?f.examplePerson:people.find(p=>p.id===f.personId);
+  return people.find(p=>p.id===f.personId);
 }
 function findLoan(f,id) { return returnPerson(f).loans.find(l=>l.id===id); }
 function sheet(f) {
@@ -344,7 +342,9 @@ if (firstRun) {
     event.preventDefault();
     frames[0]=frame('finance');
     setRoute(frames[0],'intro');
-    render(0);
+    frames[0].launchGuide=true;
+    before=false;
+    renderAll();
   };
   document.querySelector('#onboarding').setAttribute('aria-current', 'page');
   document.querySelector('#after').textContent = 'Примеры';
@@ -378,6 +378,8 @@ function updateRemaining(i) {
 function render(i,keepScroll=false,committed=false) {
   const f=frames[i],target=sections[i], sameRoute=target.dataset.route===f.route;
   const navigation=f.navigation;
+  const changingGuideScene=navigation&&!sameRoute&&isGuideScene(target.dataset.route)&&isGuideScene(f.route);
+  const previousGuide=changingGuideScene&&!reducedMotion.matches?guideBounds(target):null;
   f.navigation=null;f.trigger=null;
   const outgoing=target.querySelector('.overlay:not(.leaving)');
   const lastSegment=target.querySelector('.segment .active')?.dataset.value;
@@ -412,7 +414,12 @@ function render(i,keepScroll=false,committed=false) {
     const heading=target.querySelector('.phone h2');
     if(heading)heading.tabIndex=-1;
     restoreActionFocus(target,origin?.act,origin?.value,heading);
-    enterRoute(target,direction==='back');
+    if(changingGuideScene)animateGuideTransition(target,previousGuide);
+    else enterRoute(target,direction==='back');
+  }
+  if(f.launchGuide&&f.route==='intro') {
+    f.launchGuide=false;
+    animateGuideLaunch(target);
   }
   if(f.sheet) {
     for(const element of target.querySelector('.phone').children) if(!element.classList.contains('overlay'))element.inert=true;
@@ -534,13 +541,8 @@ function confirmSheet(i) {
       playHaptic('reject');
       return fail(i,'Сумма превышает остаток по записи.',{currency,maximum});
     }
-    const example=f.route==='guideExample';
-    l.returns.push({id:example?l.returns.length+1:newId(),amount:n,date:TODAY,cancelled:false});
+    l.returns.push({id:newId(),amount:n,date:TODAY,cancelled:false});
     if(!remaining(l))l.reminder='';
-    if(example) {
-      if(!remaining(l))f.personSection='settled';
-      return closeSheet(i);
-    }
     message='Возврат записан';
   } else if(s.kind==='due') {
     if(!remaining(l))return closeSheet(i);
@@ -670,7 +672,6 @@ board.addEventListener('click',event=>{
     case 'filter':f.filter=value;render(i,true);return;
     case 'person':f.personId=Number(value);f.personSection='open';f.historyFilter='all';f.historyOrder=prefs.historyOrder;setRoute(f,'person','forward');break;
     case 'back':
-      if(f.route==='guideExample')return flowActions['guide-back'](i);
       if(f.trail.length||flowRoots[f.route])return pop(i);
       setRoute(f,f.route==='new'?f.back:'home','back');
       break;
@@ -681,11 +682,7 @@ board.addEventListener('click',event=>{
     }
     case 'direction':f.d.dir=Number(value);render(i,true);return;
     case 'save':return saveDebt(i);
-    case 'repay':{
-      const l=findLoan(f,Number(value));
-      const sum=f.route==='guideExample'?moneyInput(Math.min(50000,remaining(l))):'';
-      return openSheet(i,{kind:'repay',loan:l.id,sum},b);
-    }
+    case 'repay':return openSheet(i,{kind:'repay',loan:Number(value),sum:''},b);
     case 'due':{
       const l=findLoan(f,Number(value));
       if(!l||!remaining(l))return;
