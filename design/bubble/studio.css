@@ -611,7 +611,7 @@ svg { display:block; flex-shrink:0 }
 .guide-star-small svg { animation-delay:-2.2s; animation-duration:6.2s }
 .guide-orbit-dot { top:36%; left:8%; width:1.6%; aspect-ratio:1; border-radius:50%; background:currentColor; opacity:.64 }
 @media (prefers-reduced-motion:no-preference) {
-  .panel[data-onboarding] .phone button { transition-duration:1200ms; transition-timing-function:cubic-bezier(.36,.15,.24,1) }
+  .panel[data-onboarding] .phone button { transition-duration:1100ms; transition-timing-function:cubic-bezier(.36,.15,.24,1) }
 }
 @keyframes guide-starlight {
   from { opacity:.55; scale:.91; rotate:-12deg }

@@ -6,7 +6,7 @@ flowNames.welcome='Первый запуск';
 const entryLabels={expense:'Записать расход',income:'Записать доход',debt:'Записать долг',goal:'Создать цель'};
 const isGuideScene=route=>route==='intro'||route==='welcome';
 const isGuideRoute=route=>isGuideScene(route)||route==='backupRestore'||route==='backupRestoreDrive';
-const guideMotion={duration:1200,easing:'cubic-bezier(.36,.15,.24,1)'};
+const guideMotion={duration:1100,easing:'cubic-bezier(.36,.15,.24,1)'};
 
 function guideScene(content) {
   // The four-point silhouette matches the stars in the Aftersum paywall.
