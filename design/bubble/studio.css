@@ -583,20 +583,11 @@ svg { display:block; flex-shrink:0 }
   position:relative; width:min(88cqw,340px,98cqh); aspect-ratio:1;
   pointer-events:none;
 }
-.guide-mark,.guide-coin,.guide-aura::before,.guide-aura::after {
+.guide-mark,.guide-aura::before,.guide-aura::after {
   position:absolute; left:50%; top:50%; translate:-50% -50%;
 }
 .guide-mark { width:116%; height:auto }
 .guide-aura { position:absolute; inset:0 }
-.guide-coin {
-  width:70%; aspect-ratio:1; border-radius:50%;
-  border:1px solid #8db18486;
-  background:radial-gradient(ellipse at 38% 24%,#477451 0%,#2b5741 55%,#234b39 100%);
-  box-shadow:0 5px 12px #0a2a2466, inset 0 0 0 4px #d7efa018;
-}
-.guide-coin::after {
-  content:""; position:absolute; inset:8%; border:1px solid #c1d6a049; border-radius:50%;
-}
 .guide-aura::before,.guide-aura::after {
   content:""; width:94%; height:57%; border:1px solid #a2c1a45e; border-radius:50%; rotate:-26deg;
 }

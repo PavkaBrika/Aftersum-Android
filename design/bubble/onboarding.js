@@ -14,7 +14,7 @@ function guideScene(content) {
   return layout(`
     <div class="guide-art" aria-hidden="true">
       <div class="guide-artwork">
-        <div class="guide-aura"><i class="guide-coin"></i>
+        <div class="guide-aura">
           <span class="guide-star guide-star-large">${star}</span>
           <span class="guide-star guide-star-small">${star}</span>
           <i class="guide-orbit-dot"></i>
