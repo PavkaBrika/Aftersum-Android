@@ -55,19 +55,23 @@ internal fun OnboardingArtwork(
         val statusPx = with(density) { topInset.toPx() }
         val maxWelcomeWidth = with(density) { 340.dp.toPx() }
         val maxCompactWidth = with(density) { 300.dp.toPx() }
-        fun freeHeight() = (heightPx - statusPx - panelHeight()).coerceAtLeast(1f)
+        // The artwork follows the space the panel covers on this frame.
+        fun artworkAreaHeight() =
+            (heightPx - (statusPx + panelHeight()) * arrival.panel).coerceAtLeast(1f)
+
+        fun artworkCenterY() = statusPx * arrival.panel + artworkAreaHeight() / 2f
         fun artworkWidth(): Float = minOf(
             lerp(widthPx * .88f, widthPx * .76f, compact()),
             lerp(maxWelcomeWidth, maxCompactWidth, compact()),
-            freeHeight() * .98f,
+            artworkAreaHeight() * .98f,
         )
         fun artworkLayer() = Modifier.size(maxArt).graphicsLayer {
-            translationY = statusPx + freeHeight() / 2f - heightPx / 2f
+            translationY = artworkCenterY() - heightPx / 2f
         }
         Canvas(artworkLayer()) {
             val step = compact()
             val artwork = artworkWidth()
-            val drop = statusPx + freeHeight() / 2f + artwork * .75f
+            val drop = artworkCenterY() + artwork * .75f
             val stroke = Stroke(1.dp.toPx())
             fun orbit(width: Float, height: Float, angle: Float, opacity: Float, phase: Float, side: Float) {
                 val scale = artwork * lerp(1.45f, 1f, phase)
@@ -111,7 +115,7 @@ internal fun OnboardingArtwork(
         Canvas(artworkLayer()) {
             val step = compact()
             val artwork = artworkWidth()
-            val drop = statusPx + freeHeight() / 2f + artwork * .25f
+            val drop = artworkCenterY() + artwork * .25f
             fun star(position: Offset, radius: Float, angle: Float, glow: Float, phase: Float, side: Float) {
                 val arc = sin(PI * phase).toFloat() * side * artwork
                 val offset = center + position * artwork + Offset(arc, -drop * (1f - phase))
