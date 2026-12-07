@@ -472,9 +472,16 @@ svg { display:block; flex-shrink:0 }
     pointer-events:none; opacity:0;
     animation:first-entry-wave 620ms cubic-bezier(.2,.7,.3,1) 160ms 2;
   }
+  .panel[data-route=home] .first-entry-wave::after { animation:debt-entry-wave 1900ms linear infinite }
+  :root[data-page-hidden] .first-entry-wave::after { animation-play-state:paused }
 }
 @keyframes first-entry-wave {
   from { opacity:.9; transform:none }
+  to { opacity:0; transform:scale(1.14,1.4) }
+}
+@keyframes debt-entry-wave {
+  from { opacity:0; transform:none }
+  18% { opacity:.72 }
   to { opacity:0; transform:scale(1.14,1.4) }
 }
 .add-fab:has(span) { display:flex; align-items:center; justify-content:center; gap:8px; width:auto; padding:0 18px; font-size:15px; font-weight:600 }

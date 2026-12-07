@@ -403,7 +403,7 @@ function render(i,keepScroll=false,committed=false) {
     screenBarObserver.observe(bar);
   }
   target.querySelector('.scroll').scrollTop=navigation?.origin?.y ?? y;
-  if(!sameRoute && target.querySelector('.first-entry')) {
+  if((!sameRoute || f.route==='home') && target.querySelector('.first-entry')) {
     target.querySelector('.add-fab').classList.add('first-entry-wave');
   }
   if(navigation && !sameRoute) {
@@ -799,4 +799,9 @@ document.addEventListener('keydown',event=>{
     if(!event.shiftKey&&event.target===last){event.preventDefault();first.focus();}
   }
 });
+function updateMotionVisibility() {
+  document.documentElement.toggleAttribute('data-page-hidden',document.hidden);
+}
+document.addEventListener('visibilitychange',updateMotionVisibility);
+updateMotionVisibility();
 renderAll();
