@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="debt_example_name">Sasha</string>
     <string name="debt_example">Example</string>
     <string name="debt_example_description">Try recording a repayment. Your records won’t change.</string>
