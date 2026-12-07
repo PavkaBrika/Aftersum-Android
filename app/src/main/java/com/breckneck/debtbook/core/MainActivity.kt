@@ -132,6 +132,8 @@ class MainActivity : AppCompatActivity() {
 
         val preferences = getPreferences(MODE_PRIVATE)
         val restoreNavigation = savedInstanceState?.getBoolean(TAB_ROOT_STATE) == true
+        // Read the legacy visit marker before onStart records this visit.
+        val hadPreviousVisit = promotions.schedule.lastVisitActivityAt != 0L
         val fromLauncher = intent.action == ACTION_OPEN_FROM_LAUNCHER ||
             (savedInstanceState != null && intent.action == null)
 
@@ -169,7 +171,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val lastTab = preferences.getString(LAST_TAB, null)
             val updated = wasUpdated()
-            val existingInstallation = updated || lastTab != null
+            val existingInstallation = lastTab != null || (updated && hadPreviousVisit)
             val coldLauncherEntry = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER
             val replayOnboarding = coldLauncherEntry && canAccessApp() && consumeDevOnboardingReplay()
             val needsFirstRunCheck = coldLauncherEntry && !replayOnboarding &&
