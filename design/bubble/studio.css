@@ -462,6 +462,7 @@ svg { display:block; flex-shrink:0 }
 .screen-body:has(.first-entry) { display:flex; flex-direction:column; min-height:100% }
 .screen-body:has(.first-entry) > .period-line { border-top:0; padding-top:0 }
 .first-entry { width:min(100%,292px); margin:auto; padding:14px 6px; text-align:center }
+.first-entry > svg { margin:0 auto 10px; color:var(--forest) }
 .first-entry h3 { font-size:25px; line-height:1.2; letter-spacing:-.5px; text-wrap:balance }
 .first-entry p { margin-top:8px; color:var(--soft); font-size:16px; line-height:1.45; text-wrap:pretty }
 @media (prefers-reduced-motion:no-preference) {
@@ -491,6 +492,7 @@ svg { display:block; flex-shrink:0 }
   .phone:has(.first-entry) .finance-header .unit-picker::before { border-color:var(--edge); background:var(--paper) }
   .phone:has(.first-entry) .finance-direction { grid-column:1 / -1 }
   .first-entry { padding-block:8px }
+  .first-entry > svg { width:24px; height:24px; margin-bottom:6px }
   .first-entry h3 { font-size:22px }
   .first-entry p { font-size:15px; margin-top:6px }
 }

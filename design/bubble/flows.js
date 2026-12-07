@@ -45,8 +45,9 @@ function amountFieldLayout(inputHtml, currencyHtml) {
 function addFab(action, label, {showLabel=false}={}) {
   return `<button class="add-fab" data-act="${action}" aria-label="${label}" title="${label}">${icon('plus',24)}${showLabel ? '<span>'+escapeHtml(label)+'</span>' : ''}</button>`;
 }
-function firstEntryPrompt(title,description) {
+function firstEntryPrompt(symbol,title,description) {
   return `<section class="first-entry">
+    ${icon(symbol,30)}
     <h3>${escapeHtml(title)}</h3>
     <p>${escapeHtml(description)}</p>
   </section>`;
