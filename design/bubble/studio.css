@@ -466,20 +466,15 @@ svg { display:block; flex-shrink:0 }
 .first-entry h3 { font-size:25px; line-height:1.2; letter-spacing:-.5px; text-wrap:balance }
 .first-entry p { margin-top:8px; color:var(--soft); font-size:16px; line-height:1.45; text-wrap:pretty }
 @media (prefers-reduced-motion:no-preference) {
-  .first-entry-wave { position:relative }
-  .first-entry-wave::after {
+  .phone:has(.first-entry) .add-fab { position:relative }
+  .phone:has(.first-entry) .add-fab::after {
     content:""; position:absolute; inset:0; border:2px solid var(--forest); border-radius:inherit;
     pointer-events:none; opacity:0;
-    animation:first-entry-wave 620ms cubic-bezier(.2,.7,.3,1) 160ms 2;
+    animation:first-entry-wave 1900ms linear infinite;
   }
-  .panel[data-route=home] .first-entry-wave::after { animation:debt-entry-wave 1900ms linear infinite }
-  :root[data-page-hidden] .first-entry-wave::after { animation-play-state:paused }
+  :root[data-page-hidden] .add-fab::after { animation-play-state:paused }
 }
 @keyframes first-entry-wave {
-  from { opacity:.9; transform:none }
-  to { opacity:0; transform:scale(1.14,1.4) }
-}
-@keyframes debt-entry-wave {
   from { opacity:0; transform:none }
   18% { opacity:.72 }
   to { opacity:0; transform:scale(1.14,1.4) }
