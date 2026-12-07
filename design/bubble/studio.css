@@ -461,7 +461,7 @@ svg { display:block; flex-shrink:0 }
 .finance-period:has(.first-entry) { padding:12px 14px }
 .finance-period .first-entry { background:none; border:0; padding:0 }
 .add-fab:has(span) { display:flex; align-items:center; justify-content:center; gap:8px; width:auto; padding:0 18px; font-size:15px; font-weight:600 }
-.first-run .board { grid-template-columns:repeat(2,minmax(0,390px)) }
+.first-run .board { grid-template-columns:minmax(0,390px) }
 .first-run .panel-heading,.first-run .mobile-switch,.first-run #before,
 .first-run .haptic-review,.first-run .studio-foot > :not(:last-child) { display:none }
 .first-run .studio-foot { justify-content:center }
@@ -492,3 +492,17 @@ svg { display:block; flex-shrink:0 }
   .first-run .board { padding-top:4px }
   .first-run .phone { height:calc(100dvh - 54px) }
 }
+
+.guide-intro { margin:28px 0 22px }
+.guide-intro h2 { font-size:32px; line-height:1.12; letter-spacing:-.8px }
+.guide-intro p,.guide-instruction,.guide-receipt p { margin:10px 0 0; line-height:1.45 }
+.guide-intro p,.guide-instruction { color:var(--soft) }
+.guide-instruction { margin:4px 0 16px }
+.guide-option { display:flex; align-items:center; gap:12px; width:100%; padding:18px 14px; text-align:left }
+.guide-option + .guide-option { border-top:1px solid var(--edge) }
+.guide-option strong,.guide-option small { display:block }
+.guide-option strong { font-size:18px }
+.guide-option small { margin-top:4px; color:var(--soft); font-size:14px; line-height:1.4 }
+.guide-option > svg { margin-left:auto }
+.guide-skip { min-height:48px; width:100%; color:var(--forest); font-weight:600 }
+.guide-receipt strong { font-size:32px }

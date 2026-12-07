@@ -147,19 +147,30 @@ flowViews.financeForm=f=>{
   const choices=cats.map(c=>`<button class="chip category-choice ${c.id===r.category?'active':''}" aria-pressed="${c.id===r.category}" data-act="record-category" data-value="${c.id}">${badge(c)}${escapeHtml(c.name)}</button>`).join('');
   const selected=categoryById(r.category);
   const category=r.id?'<div class="setting group"><span>Категория</span><strong>'+escapeHtml(selected.name)+'</strong></div>':titleRow('Категория')+'<div class="category-grid">'+choices+button('category-new','Категория','','chip','plus')+'</div>'+(selected?button('category-delete','Удалить выбранную категорию',selected.id,'text-action danger'):'');
+  if(f.guided) {
+    return layout('<p class="guide-instruction">Введите цену покупки и выберите категорию. Так вы увидите, на что ушли деньги.</p>'+
+      editAmount('record.sum',r.sum,r.cur)+titleRow('Категория')+'<div class="category-grid">'+choices+
+      button('category-new','Категория','','chip','plus')+'</div>'+errorText(f),
+      {action:primary('record-save','Записать покупку','check'),topBar:backbar('Первая покупка')});
+  }
   return layout((r.id?'':segment('record-dir',directions,r.dir))+editAmount('record.sum',r.sum,r.cur)+
     '<div class="group">'+field('date','Дата операции',entry('record.date',r.date,'date'))+field('note','Комментарий',entry('record.note',r.note,'text','maxlength="180" placeholder="Необязательно"'))+'</div>'+category+errorText(f),
     {action:primary('record-save','Сохранить операцию','check'),topBar:backbar(r.id?'Редактировать операцию':r.dir==='Расходы'?'Новый расход':'Новый доход')});
 };
 flowActions['record-dir']=(i,v)=>{const r=frames[i].record;r.dir=v;r.category=0;render(i,true);};
-flowActions['record-category']=(i,v)=>{frames[i].record.category=Number(v);render(i,true);};
+flowActions['record-category']=(i,v)=>{frames[i].record.category=Number(v);frames[i].error='';render(i,true);};
 flowActions['record-save']=i=>{
   const f=frames[i],r=f.record,c=categoryById(r.category),n=readMoney(r.sum,r.cur);
+  if(f.guided && !n)return fail(i,'Введите сумму покупки больше нуля.');
+  if(f.guided && !c)return fail(i,'Выберите категорию покупки.');
   if(!n||!r.date||!c||c.dir!==r.dir)return fail(i,'Введите положительную сумму, выберите дату и категорию.');
   const e={id:r.id||newId(),category:c.id,cents:n,note:r.note.trim(),date:r.date,cur:r.cur};
   if(r.id)ledger.entries[ledger.entries.findIndex(old=>old.id===r.id)]=e;else ledger.entries.push(e);
   started.finance = true;
-  f.financeDir=c.dir;f.day=r.date;pop(i,'Операция сохранена');
+  f.financeDir=c.dir;f.day=r.date;
+  if(f.guided)return showGuideResult(i,'Покупка записана',amount(n,r.cur),
+    `Расход учтён в категории «${c.name}». В финансах видно, сколько вы потратили за период.`,'finance','Посмотреть расходы');
+  pop(i,'Операция сохранена');
 };
 flowActions['category-new']=i=>{frames[i].categoryDraft={name:'',emoji:'',color:'',emojiGroup:'Еда'};go(i,'categoryForm');};
 flowViews.categoryForm=f=>{

@@ -84,6 +84,10 @@ function setField(event,el,i) {
   const state=scope==='frame'?frames[i]:frames[i][scope];
   if(!state)return;
   state[key]=el.type==='checkbox'?el.checked:el.value;
+  if(scope==='record' && key==='sum' && frames[i].guided && frames[i].error) {
+    frames[i].error='';
+    sections[i].querySelector('.error')?.remove();
+  }
   if(scope==='sheet'&&key==='query'&&event.type==='input'){
     const rows=sections[i].querySelector('[data-contacts]');if(rows)rows.innerHTML=contactRows(el.value);
   }
@@ -114,6 +118,7 @@ function applySnapshot(data) {
   const {defaultCur,theme,delay,peopleOrder=defaultPrefs().peopleOrder,historyOrder=defaultPrefs().historyOrder}=data.preferences;
   people=data.people;ledger=data.finance;savings=data.goals;prefs={defaultCur,theme,delay,peopleOrder,historyOrder};serial=data.serial;
   started = {
+    introSeen:data.started?.introSeen === true,
     finance: ledger.entries.length > 0 || data.started?.finance === true,
     debts: people.length > 0 || data.started?.debts === true,
   };
@@ -135,7 +140,10 @@ function syncFrames(i) {
 }
 function changed(i,message) {
   frames[i].error='';syncFrames(i);
-  const stored=persistDemo();renderAll(true,true);toast(i,stored?message:message+' · Только в этой вкладке');
+  const stored=persistDemo();
+  renderAll(true,true);
+  if(!stored)toast(i,'Изменения сохранены только в этой вкладке');
+  else if(message)toast(i,message);
 }
 function newId(){return serial++;}
 function moneyInput(cents){return String(cents/100).replace('.',',');}

@@ -1,7 +1,7 @@
 'use strict';
 
 const TODAY = '2026-11-20';
-const startScreens = firstRun ? ['finance', 'home'] : ['finance', 'home', 'goals'];
+const startScreens = firstRun ? ['finance'] : ['finance', 'home', 'goals'];
 const screenNames = {home:'Список долгов', person:'История долгов', new:'Новый долг', finance:'Финансы', goals:'Цели', settings:'Настройки'};
 const tabs = [['finance','Финансы','pie'],['home','Долги','book'],['goals','Цели','flag'],['settings','Настройки','settings']];
 const currencySigns = {...Object.fromEntries(currencyCodes.map(code=>[code,code])), RUB:'₽', USD:'$', EUR:'€', GBP:'£', JPY:'¥'};
@@ -99,7 +99,7 @@ function dueLabel(l) {
 function draft(cur=defaultCurrency()) { return {name:'',note:'',sum:'',cur,dir:1,date:TODAY,due:'',remind:false,time:'09:00',fixed:0}; }
 function frame(route) {
   const d=draft();
-  return {route,beforeScreen:route,personId:1,cur:defaultCurrency(),filter:'all',query:'',search:false,d,back:'home',sheet:null,error:'',returnPoints:new Map(),...featureFrame()};
+  return {route:firstRun && !started.introSeen ? 'welcome' : route,beforeScreen:route,personId:1,cur:defaultCurrency(),filter:'all',query:'',search:false,d,back:'home',sheet:null,error:'',returnPoints:new Map(),...featureFrame()};
 }
 initializeDemoData();
 loadDemo();
@@ -267,9 +267,10 @@ function newDebt(f) {
   const suggestions=owner?'':debtErrorSlot('name')+'<div class="debt-person-suggestions" data-debt-person-suggestions>'+debtPersonSuggestions(d)+'</div>'+
     '<div data-draft-person-photo>'+debtDraftPhoto(d)+'</div>';
   const negative=d.dir<0?' debt-negative':'';
-  return layout('<div class="segment'+negative+'">'+[[1,'Мне должны','take'],[-1,'Я должен','give']].map(([v,l,i])=>'<button '+(d.locked?'disabled ':'')+'data-act="direction" data-value="'+v+'" aria-pressed="'+(d.dir===v)+'" class="'+(d.dir===v?'active':'')+'">'+icon(i,16)+l+'</button>').join('')+'</div>'+
+  const guidance=f.guided?'<p class="guide-instruction">Выберите, кто кому должен, затем укажите сумму и имя человека.</p>':'';
+  return layout(guidance+'<div class="segment'+negative+'">'+[[1,'Мне должны','take'],[-1,'Я должен','give']].map(([v,l,i])=>'<button '+(d.locked?'disabled ':'')+'data-act="direction" data-value="'+v+'" aria-pressed="'+(d.dir===v)+'" class="'+(d.dir===v?'active':'')+'">'+icon(i,16)+l+'</button>').join('')+'</div>'+
     '<div class="debt-amount'+negative+'">'+amountField('d.sum',d.sum,owner?.cur||d.cur,!owner,d.locked)+debtErrorSlot('sum')+'</div><div class="group">'+personField+suggestions+
-    field('note','Комментарий',input('d.note',d.note,'На что одолжили','text','maxlength="160"'))+field('date','Дата записи',input('d.date',d.date,'','date',d.locked?'readonly':''))+debtErrorSlot('date')+'</div>'+titleRow('Возврат')+scheduleFields(d,'d.',!d.settled)+(f.error?'<p role="alert" class="error">'+f.error+'</p>':''),
+    (f.guided ? '</div>' : field('note','Комментарий',input('d.note',d.note,'На что одолжили','text','maxlength="160"'))+field('date','Дата записи',input('d.date',d.date,'','date',d.locked?'readonly':''))+debtErrorSlot('date')+'</div>'+titleRow('Возврат')+scheduleFields(d,'d.',!d.settled))+(f.error?'<p role="alert" class="error">'+f.error+'</p>':''),
     {action:button('save','Сохранить долг','','btn'+negative,'check'),topBar:backbar(d.editId?'Редактировать долг':screenNames.new)});
 }
 function findLoan(f,id) { return people.find(p=>p.id===f.personId).loans.find(l=>l.id===id); }
@@ -312,6 +313,12 @@ const screenBarObserver=new ResizeObserver(entries=>{
 if (firstRun) {
   document.body.classList.add('first-run');
   document.title = 'Первый запуск · Aftersum';
+  document.querySelector('#onboarding').onclick=event=>{
+    event.preventDefault();
+    frames[0]=frame('finance');
+    setRoute(frames[0],'welcome');
+    render(0);
+  };
   document.querySelector('#onboarding').setAttribute('aria-current', 'page');
   document.querySelector('#after').textContent = 'Примеры';
   const reset = document.querySelector('#reset');
@@ -586,6 +593,10 @@ function saveDebt(i) {
   f.cur=p.cur;f.personId=p.id;f.personSection='open';
   if(!d.fixed)f.historyOrder=prefs.historyOrder;
   if(!d.fixed||f.historyFilter!==(d.dir>0?'positive':'negative'))f.historyFilter='all';
+  if(f.guided) {
+    const description=d.dir>0?`Вам должны. В карточке «${p.name}» можно отметить возврат.`:`Вы должны. В карточке «${p.name}» можно отметить возврат.`;
+    return showGuideResult(i,'Долг записан',amount(n,p.cur),description,'person','Открыть карточку');
+  }
   setRoute(f,'person',d.fixed?'back':'replace');refreshData(i,'Долг сохранён');
 }
 board.addEventListener('click',event=>{
@@ -629,7 +640,7 @@ board.addEventListener('click',event=>{
     }
     case 'filter':f.filter=value;render(i,true);return;
     case 'person':f.personId=Number(value);f.personSection='open';f.historyFilter='all';f.historyOrder=prefs.historyOrder;setRoute(f,'person','forward');break;
-    case 'back':if(f.trail.length)return pop(i);setRoute(f,f.route==='new'?f.back:'home','back');break;
+    case 'back':if(f.trail.at(-1)==='welcome')f.guided=false;if(f.trail.length)return pop(i);setRoute(f,f.route==='new'?f.back:'home','back');break;
     case 'new':{
       f.back=f.route;f.d=draft();
       if(f.route==='person'){const p=people.find(p=>p.id===f.personId);Object.assign(f.d,{fixed:p.id,name:p.name,cur:p.cur});}
