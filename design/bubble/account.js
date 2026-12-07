@@ -75,7 +75,27 @@ function validSnapshot(s) {
     return groups.every(group=>group.every(item=>item.id<s.serial));
   }catch{return false;}
 }
-flowViews.settings=f=>layout(heading('Настройки')+titleRow('Приложение')+'<div class="group">'+rowAction('pref','Валюта по умолчанию','defaultCur',defaultCurrency())+rowAction('pref','Оформление','theme',prefs.theme)+'</div>'+titleRow('Данные и защита')+'<div class="group">'+rowAction('backup-open','Резервная копия','','Файл / Drive')+rowAction('security-open','Защита входа','',demoPin?'PIN включён':'Выключена')+'</div>'+titleRow('О приложении')+'<div class="group">'+['Оценить приложение','Написать разработчику','Поддержать проект','Политика конфиденциальности'].map(v=>rowAction('external-preview',v,v)).join('')+'<div class="setting"><span>Версия Android-приложения</span><span>4.6.4</span></div></div>',
+function settingsRow(symbol,label,action='',value='',detail='') {
+  const content=`<span class="settings-icon">${icon(symbol,18)}</span>
+    <strong>${escapeHtml(label)}</strong>${detail?`<span class="settings-value">${escapeHtml(detail)}</span>`:''}
+    ${action?icon('chevron',18):''}`;
+  return action?`<button class="settings-row" data-act="${action}" data-value="${escapeHtml(value)}">${content}</button>`
+    :`<div class="settings-row">${content}</div>`;
+}
+function settingsSection(title,...rows) {
+  return `<section class="settings-section"><h3>${title}</h3><div class="group">${rows.join('')}</div></section>`;
+}
+flowViews.settings=()=>layout(heading('Настройки')+
+  settingsSection('Приложение',
+    settingsRow('payments','Валюта по умолчанию','pref','defaultCur',defaultCurrency()),
+    settingsRow('moon','Оформление','pref','theme',prefs.theme))+
+  settingsSection('Данные и защита',
+    settingsRow('cloud','Резервная копия','backup-open','','Drive / Файл'),
+    settingsRow('lock','Защита входа','security-open','',demoPin?'PIN включён':'PIN выключен'))+
+  settingsSection('О приложении',
+    ...[['star','Оценить приложение'],['mail','Написать разработчикам'],['heart','Поддержите нас'],['shield','Политика конфиденциальности']]
+      .map(([symbol,label])=>settingsRow(symbol,label,'external-preview',label)),
+    settingsRow('info','Версия приложения','','','5.0.6')),
   {navigation:nav('settings')});
 flowActions.pref=(i,key,b)=>{
   const labels={defaultCur:'Валюта по умолчанию',theme:'Оформление',delay:'Блокировать после выхода'};
@@ -93,8 +113,13 @@ flowActions.pref=(i,key,b)=>{
 };
 flowActions['external-preview']=(i,v,b)=>{
   if(v==='Оценить приложение')return rateDialog(i,b);
-  const descriptions={'Оценить приложение':'Android открывает страницу приложения в магазине.','Написать разработчику':'Android открывает почтовое приложение с адресом разработчика и версией в теме письма.','Поддержать проект':'Android открывает страницу поддержки проекта в браузере.','Политика конфиденциальности':'Android открывает политику приложения.'};
-  showDialog(i,v,()=>'<p class="note">'+descriptions[v]+'</p>'+(v==='Политика конфиденциальности'?'<a class="chip" href="../../docs/privacy_policy.html" target="_blank" rel="noopener">Прочитать политику</a>':v==='Написать разработчику'?'<a class="chip" href="mailto:pavlikbrichkin@yandex.ru?subject=SimpleDebt%204.6.4">Открыть почту</a>':'<a class="chip" href="https://pay.cloudtips.ru/p/5c867537" target="_blank" rel="noopener">Открыть страницу поддержки</a>'),b);
+  const descriptions={'Оценить приложение':'Android открывает страницу приложения в магазине.','Написать разработчикам':'Android открывает почтовое приложение с адресом разработчика и версией в теме письма.','Поддержите нас':'Android открывает страницу поддержки проекта в браузере.','Политика конфиденциальности':'Android открывает политику приложения.'};
+  const links={
+    'Написать разработчикам':'<a class="chip" href="mailto:pavlikbrichkin@yandex.ru?subject=Aftersum%205.0.6">Открыть почту</a>',
+    'Поддержите нас':'<a class="chip" href="https://pay.cloudtips.ru/p/5c867537" target="_blank" rel="noopener">Открыть страницу поддержки</a>',
+    'Политика конфиденциальности':'<a class="chip" href="../../docs/privacy_policy.html" target="_blank" rel="noopener">Прочитать политику</a>',
+  };
+  showDialog(i,v,()=>'<p class="note">'+descriptions[v]+'</p>'+(links[v]||''),b);
 };
 flowActions['backup-open']=i=>go(i,'backup');
 flowViews.backup=()=>layout(titleRow('Копия в файл')+'<div class="group">'+rowAction('backup-save','Сохранить файл')+'<label class="setting file-label"><strong>Восстановить из файла</strong>'+icon('chevron',16)+'<input type="file" accept=".json,application/json" data-file="backup" aria-label="Открыть копию прототипа"></label>'+(previousCopy?rowAction('backup-previous','Вернуть данные до восстановления'):'')+'</div><p class="note">Файл содержит демонстрационные записи прототипа.</p>'+titleRow('Google Drive')+'<div class="group">'+(driveSigned?rowAction('drive-save','Сохранить копию')+rowAction('drive-list','Выбрать копию','',String(cloudCopies.length))+rowAction('drive-logout','Выйти из демоаккаунта'):rowAction('drive-login','Войти в демоаккаунт'))+'</div><p class="note">В прототипе копии Drive хранятся в этом браузере.</p>',

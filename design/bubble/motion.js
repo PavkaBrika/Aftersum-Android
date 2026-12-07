@@ -9,7 +9,7 @@ function motionAmount(key, cents, cur, signed=false) {
 }
 
 function progressTrack(key, percent) {
-  return `<div class="track"><i data-progress="${escapeHtml(key)}" style="width:${percent}%"></i></div>`;
+  return `<span class="track"><i data-progress="${escapeHtml(key)}" style="width:${percent}%"></i></span>`;
 }
 
 // Keep the exact result available to assistive technology throughout the count.

@@ -29,29 +29,81 @@ function periodText(f,start,end) {
 }
 const categoryById=id=>ledger.categories.find(c=>c.id===id);
 function badge(c){return `<span class="category-icon" style="background:${c.color||'var(--fill)'}">${escapeHtml(c.emoji||'◇')}</span>`;}
+function categoryShares(f,categories,totals,total) {
+  const open=f.financeSharesOpen;
+  const selected=categories[(f.financeShareIndex||0)%categories.length];
+  let from=0;
+  const colors=categories.map(c=>{
+    const to=from+totals.get(c.id)/total*100;
+    const stop=`${c.color} ${from}% ${to}%`;
+    from=to;
+    return stop;
+  });
+  // A full ring also needs a start and an end in browsers that require two color stops.
+  if(colors.length===1)colors.push(colors[0]);
+  return `<div class="finance-shares${open?' expanded':''}">
+    <button class="share-ring" data-act="finance-shares" aria-expanded="${Boolean(open)}"
+      aria-label="${open?'Свернуть доли категорий':'Показать доли категорий'}"
+      style="--shares:conic-gradient(${colors.join(',')})">
+      <span>Доли ${icon('chevron',14)}</span>
+    </button>
+    ${open?`<div class="share-detail"><div><strong>${escapeHtml(selected.name)}</strong>
+      <small>${Math.round(totals.get(selected.id)/total*100)}% · ${amount(totals.get(selected.id),f.financeCur)}</small></div>
+      ${categories.length>1?iconButton('finance-next-share','Следующая категория','chevron'):''}</div>`:''}
+  </div>`;
+}
 flowViews.finance=f=>{
   const [start,end]=periodRange(f);
   const totals=new Map();
   for(const e of ledger.entries)if(e.cur===f.financeCur&&e.date>=start&&e.date<=end)totals.set(e.category,(totals.get(e.category)||0)+e.cents);
-  const cats=ledger.categories.filter(c=>c.dir===f.financeDir&&totals.has(c.id)).sort((a,b)=>totals.get(b.id)-totals.get(a.id));
+  const categories=ledger.categories.filter(c=>totals.has(c.id));
+  const cats=categories.filter(c=>c.dir===f.financeDir).sort((a,b)=>totals.get(b.id)-totals.get(a.id));
+  const incoming=categories.reduce((sum,c)=>sum+(c.dir==='Доходы'?totals.get(c.id):0),0);
+  const outgoing=categories.reduce((sum,c)=>sum+(c.dir==='Расходы'?totals.get(c.id):0),0);
   const total=cats.reduce((s,c)=>s+totals.get(c.id),0);
   const firstEntry = !started.finance && start <= TODAY && TODAY <= end;
   const expense = f.financeDir === 'Расходы';
   const addLabel = expense ? 'Добавить расход' : 'Добавить доход';
-  const header = heading('Финансы') + segment('finance-dir', directions, f.financeDir);
-  const card = balanceCard(f.financeDir, picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов'), motionAmount('total',total,f.financeCur),
-    '<div class="period-line" data-range="'+start+'/'+end+'">'+button('period-step','‹','-1','period-step')+button('period-pick',periodText(f,start,end),'','period-current','date')+button('period-step','›','1','period-step')+'</div>');
-  const today = f.day===TODAY ? '' : button('period-today','К текущей дате','','chip spaced','date');
+  const summary=balanceSummary('Баланс за период',f.financeCur,
+    picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов'),incoming,outgoing,'Доходы','Расходы');
+  const topBar=`<div class="finance-header">${heading('Финансы')}${summary}
+    <div class="finance-direction ${expense?'expense':'income'}">${segment('finance-dir',directions,f.financeDir)}</div>
+  </div>`;
+  const [currentStart]=periodRange({...f,day:TODAY});
+  const today=start===currentStart?'':button('period-today','К текущему периоду','','period-today','date');
+  const card=`<section class="finance-period${cats.length?' has-shares':''}">
+    <div class="finance-period-summary">
+      <div><h3 class="eyebrow">${f.financeDir}</h3><div class="big-money">${motionAmount('total',total,f.financeCur)}</div></div>
+      ${cats.length?categoryShares(f,cats,totals,total):''}
+    </div>
+    <div class="period-line" data-range="${start}/${end}">
+      <button class="period-step previous" data-act="period-step" data-value="-1" aria-label="Предыдущий период">${icon('chevron',22)}</button>
+      ${button('period-pick',periodText(f,start,end),'','period-current','date')}
+      <button class="period-step" data-act="period-step" data-value="1" aria-label="Следующий период">${icon('chevron',22)}</button>
+    </div>${today}
+  </section>`;
   if (firstEntry) {
     const prompt = firstEntryPrompt('pie',
       expense ? 'Расходы по категориям' : 'Доходы по категориям',
       expense ? 'Запишите покупку, чтобы увидеть, сколько ушло на продукты, кафе или транспорт.'
         : 'Запишите поступление, чтобы увидеть сумму доходов по каждому источнику.',
       'record-new', addLabel);
-    return layout(header + prompt + card + today, {navigation:nav('finance')});
+    return layout(prompt + card, {topBar,navigation:nav('finance')});
   }
-  const body = header + card + titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',14)}</button>`).join('')+'</div>':empty('За этот период записей нет.')) + today;
-  return layout(body,{action:primary('record-new',addLabel,'plus'),navigation:nav('finance')});
+  const body = card + titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',16)}</button>`).join('')+'</div>':'<p class="empty">За этот период записей нет.</p>');
+  return layout(body,{topBar,fab:addFab('record-new',addLabel),navigation:nav('finance')});
+};
+flowActions['finance-shares']=i=>{
+  const f=frames[i];
+  f.financeSharesOpen=!f.financeSharesOpen;
+  render(i,true);
+  restoreActionFocus(sections[i],'finance-shares');
+};
+flowActions['finance-next-share']=i=>{
+  const f=frames[i];
+  f.financeShareIndex=(f.financeShareIndex||0)+1;
+  render(i,true);
+  restoreActionFocus(sections[i],'finance-next-share');
 };
 flowActions['period-pick']=(i,v,b)=>{
   const f=frames[i]; showDialog(i,'Период',s=>'<div class="group">'+field('date','Интервал',picker('sheet.period',periods,s.period,'Интервал'))+field('date','Дата в периоде',entry('sheet.day',s.day,'date'))+'</div>',b,(_,s)=>{
