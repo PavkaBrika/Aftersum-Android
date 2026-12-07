@@ -119,11 +119,6 @@ class MainActivity : AppCompatActivity() {
         authGate.onCreate(savedInstanceState)
         handledReminder = savedInstanceState?.getString(HANDLED_REMINDER)
         enableBubbleEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            splashScreen.setOnExitAnimationListener { splash ->
-                splash.animate().alpha(0f).setDuration(150).withEndAction { splash.remove() }.start()
-            }
-        }
         vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         } else {
@@ -193,6 +188,12 @@ class MainActivity : AppCompatActivity() {
                     else -> MainTab.FINANCES
                 }
             } else null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                splashScreen.setOnExitAnimationListener { splash ->
+                    if (showOnboarding) splash.remove()
+                    else splash.animate().alpha(0f).setDuration(150).withEndAction { splash.remove() }.start()
+                }
+            }
             setContent {
                 // Saved stacks from older versions contain a fixed root under the current tab.
                 key(TAB_ROOT_STATE) {

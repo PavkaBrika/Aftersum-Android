@@ -13,6 +13,7 @@ internal enum class MainTab(val key: String, val route: Any, val persisted: Bool
 @Serializable internal data object Finances
 @Serializable internal data object Goals
 @Serializable internal data object Settings
+@Serializable internal data object OnboardingWelcome
 @Serializable internal data object OnboardingChoice
 @Serializable internal data object OnboardingExample
 

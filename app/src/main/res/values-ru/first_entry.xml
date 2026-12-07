@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="first_entry_welcome">Добро пожаловать\nв Aftersum</string>
+    <string name="first_entry_welcome_description">Записывайте расходы и доходы, следите за долгами и копите на цели.</string>
+    <string name="first_entry_start">Начать</string>
+    <string name="first_entry_restore">Восстановить из копии</string>
+    <string name="first_entry_file">Файл</string>
     <string name="first_entry_title">С чего хотите начать?</string>
     <string name="first_entry_expense_description">Увидеть, на что ушли деньги</string>
     <string name="first_entry_income_description">Учесть зарплату и другие поступления</string>
     <string name="first_entry_debt_description">Запомнить, кто кому должен и сколько</string>
     <string name="first_entry_goal_description">Следить, сколько осталось накопить</string>
-    <string name="first_entry_example">Посмотреть пример</string>
     <string name="first_entry_skip">Пропустить</string>
     <string name="first_entry_add_debt">Записать долг</string>
     <string name="first_entry_expense_title">Запишите первую покупку.</string>

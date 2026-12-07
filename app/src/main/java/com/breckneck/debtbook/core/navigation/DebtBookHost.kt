@@ -87,8 +87,10 @@ internal fun DebtBookHost(
     val nav = rememberNavController(navigator)
     val animate = activity.screenAnimationsEnabled()
     val currentEntry by nav.currentBackStackEntryAsState()
-    val bannerHidden = currentEntry?.destination.hidesBanner()
-    val startDestination: Any = if (startOnboarding) OnboardingChoice else launchTab?.route ?: Finances
+    val bannerHidden = currentEntry?.let { it.destination.hidesBanner() || nav.onboardingRoot() != null }
+        ?: startOnboarding
+    val firstRunMotion = remember { FirstRunNavigationMotion() }
+    val startDestination: Any = if (startOnboarding) OnboardingWelcome else launchTab?.route ?: Finances
 
     LaunchedEffect(bannerHidden) {
         if (!bannerHidden) activity.updateBannerPlacement()
@@ -116,6 +118,7 @@ internal fun DebtBookHost(
                     navController = nav,
                     startDestination = startDestination,
                     animate = animate,
+                    firstRunMotion = firstRunMotion,
                     tabBar = { entry, tab ->
                         val searching = tab == MainTab.DEBTS &&
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
@@ -162,7 +165,7 @@ internal fun DebtBookHost(
                     },
                 ) {
                     val screenInsets = @Composable { insets }
-                    onboardingDestinations(nav, screenInsets, activity)
+                    onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
                     debtDestinations(nav, screenInsets, activity)
                     financeDestinations(nav, screenInsets, activity)
                     goalDestinations(nav, screenInsets, activity)
@@ -206,7 +209,7 @@ internal fun DebtBookHost(
 
 private fun NavDestination?.hidesBanner(): Boolean = this?.run {
     hasRoute<RemoveAdsPaywall>() || hasRoute<RemoveAds>() ||
-        hasRoute<OnboardingChoice>() || hasRoute<OnboardingExample>()
+        isOnboardingRoot() || hasRoute<OnboardingExample>()
 } == true
 
 internal fun NavDestination?.allowsInterstitial() =
@@ -286,7 +289,7 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     if (currentDestination.mainTab() == tab) return false
 
     val root = navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value.first()
-    if (root.destination.hasRoute<OnboardingChoice>()) {
+    if (root.destination.isOnboardingRoot()) {
         finishOnboarding(tab)
         return true
     }

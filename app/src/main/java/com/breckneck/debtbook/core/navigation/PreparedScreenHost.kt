@@ -6,7 +6,13 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
@@ -14,6 +20,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavBackStackEntry
@@ -34,6 +44,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.createGraph
+import com.breckneck.debtbook.core.onboarding.FirstRunMotionDuration
+import com.breckneck.debtbook.core.onboarding.FirstRunMotionEasing
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
@@ -46,6 +58,7 @@ internal fun PreparedScreenHost(
     navController: NavHostController,
     startDestination: Any,
     animate: Boolean,
+    firstRunMotion: FirstRunNavigationMotion,
     tabBar: @Composable BoxScope.(NavBackStackEntry, MainTab) -> Unit,
     enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition,
     exitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition,
@@ -56,6 +69,7 @@ internal fun PreparedScreenHost(
     val graph = remember(navController, startDestination, builder) {
         navController.createGraph(startDestination, builder = builder)
     }
+    val density = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     navController.setViewModelStore(checkNotNull(LocalViewModelStoreOwner.current).viewModelStore)
     navController.graph = graph
@@ -96,6 +110,22 @@ internal fun PreparedScreenHost(
     val zIndices = remember { mutableMapOf<String, Float>() }
     val state = remember { SeekableTransitionState(entry) }
     val transition = rememberTransition(state, label = "Screen navigation")
+    val onboardingEntries = remember { mutableSetOf<String>() }
+    SideEffect {
+        if (stack.firstOrNull()?.destination.isOnboardingRoot()) {
+            stack.mapTo(onboardingEntries) { it.id }
+        }
+    }
+    val formReveal = transition.animateFloat(
+        transitionSpec = {
+            if (animate && initialState.destination.isOnboardingRoot() && targetState.destination.isFirstEntryForm()) {
+                tween(FirstRunMotionDuration, easing = LinearEasing)
+            } else {
+                snap()
+            }
+        },
+        label = "First-entry form reveal",
+    ) { if (it.destination.isOnboardingRoot()) 0f else 1f }
     LaunchedEffect(entry, gesture, animate) {
         if (gesture != null && animate) {
             snapshotFlow { gesture.progress }.collect { state.seekTo(it, gesture.to) }
@@ -118,11 +148,13 @@ internal fun PreparedScreenHost(
         if (navController.currentBackStackEntry == entry) {
             navigator.completeTransitions()
             zIndices.keys.retainAll(setOf(entry.id))
+            onboardingEntries.retainAll(navigator.backStack.value.map { it.id }.toSet())
         }
     }
 
     val from = state.currentState
     val to = state.targetState
+    val revealingForm = animate && from.destination.isOnboardingRoot() && to.destination.isFirstEntryForm()
     val sharedTabBar = from.destination.mainTab() != null && to.destination.mainTab() != null
     // Keep one indicator across tab switches. For a stacked screen the panel belongs to the root layer.
     val tabEntry = if (sharedTabBar) {
@@ -143,14 +175,24 @@ internal fun PreparedScreenHost(
                 }
                 zIndices[targetState.id] = toZ
                 val moving = animate && initialState in visibleEntries
+                val reveal = initialState.destination.isOnboardingRoot() && targetState.destination.isFirstEntryForm()
+                val onboarding = initialState.destination.isOnboardingRoot() || targetState.destination.isOnboardingRoot() ||
+                    initialState.id in onboardingEntries || targetState.id in onboardingEntries
                 ContentTransform(
                     targetContentEnter = when {
-                        !moving -> EnterTransition.None
+                        !moving || reveal -> EnterTransition.None
+                        onboarding -> fadeIn(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing), initialAlpha = .65f) +
+                            slideInHorizontally(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing)) {
+                                with(density) { (if (pop) -12.dp else 16.dp).roundToPx() }
+                            }
                         pop -> popEnterTransition()
                         else -> enterTransition()
                     },
                     initialContentExit = when {
                         !moving -> ExitTransition.None
+                        reveal -> ExitTransition.KeepUntilTransitionsFinished
+                        onboarding && pop -> fadeOut(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing))
+                        onboarding -> ExitTransition.KeepUntilTransitionsFinished
                         pop -> popExitTransition()
                         else -> exitTransition()
                     },
@@ -170,8 +212,19 @@ internal fun PreparedScreenHost(
                     onDispose { frames.remove(screen.id) }
                 }
                 screen.LocalOwnersProvider(saveableState) {
-                    (screen.destination as ScreenNavigator.Screen).content(screen, reportPlacement) {
-                        if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
+                    val isRevealedForm = revealingForm && screen == to
+                    val motion = if (revealingForm && (screen == from || isRevealedForm)) formReveal else null
+                    val modifier = if (isRevealedForm) {
+                        with(firstRunMotion) { Modifier.revealForm(formReveal) }.blockDuringFirstRunReveal()
+                    } else {
+                        Modifier
+                    }
+                    CompositionLocalProvider(LocalFirstRunFormReveal provides motion) {
+                        Box(Modifier.fillMaxSize().then(modifier)) {
+                            (screen.destination as ScreenNavigator.Screen).content(screen, reportPlacement) {
+                                if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
+                            }
+                        }
                     }
                 }
             }

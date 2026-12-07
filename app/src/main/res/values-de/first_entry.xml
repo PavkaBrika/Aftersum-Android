@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="first_entry_welcome">Willkommen bei\nAftersum</string>
+    <string name="first_entry_welcome_description">Erfasse Ausgaben und Einnahmen, behalte Schulden im Blick und spare für deine Ziele.</string>
+    <string name="first_entry_start">Loslegen</string>
+    <string name="first_entry_restore">Sicherung wiederherstellen</string>
+    <string name="first_entry_file">Datei</string>
     <string name="first_entry_title">Womit möchtest du anfangen?</string>
     <string name="first_entry_expense_description">Sieh, wofür du Geld ausgegeben hast</string>
     <string name="first_entry_income_description">Erfasse Gehalt und andere Einnahmen</string>
     <string name="first_entry_debt_description">Halte fest, wer wem wie viel schuldet</string>
     <string name="first_entry_goal_description">Sieh, wie viel du noch sparen musst</string>
-    <string name="first_entry_example">Beispiel ansehen</string>
     <string name="first_entry_skip">Überspringen</string>
     <string name="first_entry_add_debt">Schuld erfassen</string>
     <string name="first_entry_expense_title">Erfasse deinen ersten Einkauf.</string>
