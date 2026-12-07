@@ -4,4 +4,11 @@
     <string name="dev_ads_section">Werbung</string>
     <string name="dev_show_paywall">Paywall anzeigen</string>
     <string name="dev_ad_removal_banner">Banner zum Entfernen von Werbung statt Werbebanner anzeigen</string>
+    <string name="dev_replay_onboarding">Einführung beim nächsten Start zeigen</string>
+    <string name="dev_replay_onboarding_scheduled">Für den nächsten Kaltstart vorgemerkt</string>
+    <string name="dev_clear_records">Alle Einträge löschen</string>
+    <string name="dev_clear_records_message">Alle Einnahmen, Ausgaben, Personen, Schulden, Journaleinträge, Sparziele und Einzahlungen auf diesem Gerät löschen? Kategorien, Einstellungen und Sicherungen bleiben erhalten.</string>
+    <string name="dev_clear_records_clearing">Einträge werden gelöscht…</string>
+    <string name="dev_clear_records_done">Alle Einträge gelöscht</string>
+    <string name="dev_clear_records_failed">Einträge konnten nicht gelöscht werden</string>
 </resources>

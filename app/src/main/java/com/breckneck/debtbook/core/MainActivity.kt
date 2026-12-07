@@ -42,6 +42,7 @@ import com.breckneck.debtbook.core.navigation.allowsInterstitial
 import com.breckneck.debtbook.core.navigation.isRecordScreen
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
+import com.breckneck.debtbook.core.onboarding.consumeDevOnboardingReplay
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.settings.ads.PaymentAvailability
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
@@ -169,14 +170,16 @@ class MainActivity : AppCompatActivity() {
             val lastTab = preferences.getString(LAST_TAB, null)
             val updated = wasUpdated()
             val existingInstallation = updated || lastTab != null
-            val needsFirstRunCheck = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER &&
+            val coldLauncherEntry = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER
+            val replayOnboarding = coldLauncherEntry && canAccessApp() && consumeDevOnboardingReplay()
+            val needsFirstRunCheck = coldLauncherEntry && !replayOnboarding &&
                 onboarding.couldShowChoice(existingInstallation)
             val showOnboarding = if (needsFirstRunCheck) {
                 onboarding.load(existingInstallation) &&
                     intent.action == ACTION_OPEN_FROM_LAUNCHER && canAccessApp()
             } else {
                 launch { onboarding.load(existingInstallation) }
-                false
+                replayOnboarding
             }
             val launchTab = if (!showOnboarding && !restoreNavigation && fromLauncher) {
                 when {

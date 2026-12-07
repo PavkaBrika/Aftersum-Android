@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings
 
 import android.content.Context
+import android.content.Intent
 import androidx.core.content.edit
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,11 +28,14 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -55,6 +60,77 @@ import util.FinanceCategoryStateData
 class DevMenuJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val app = ApplicationProvider.getApplicationContext<App>()
+
+    @Test fun replayShowsChoiceOnceOnLauncherAndKeepsRecords() {
+        val database = AppDataBase(app)
+        val dao = database.appDao()
+        val personId = database.runInTransaction<Int> {
+            dao.insertHuman(Human(0, "Replay fixture", BigDecimal.ZERO, "USD"))
+            dao.getLastHumanId()
+        }
+        val preferences = app.getSharedPreferences("core.MainActivity", Context.MODE_PRIVATE)
+        val previousTab = preferences.getString(MainActivity.LAST_TAB, null)
+        preferences.edit().putString(MainActivity.LAST_TAB, "finances").commit()
+        markIntroComplete(app)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openDevMenu()
+                action(R.string.dev_replay_onboarding).performScrollTo().performClick()
+                await(hasText(app.getString(R.string.dev_replay_onboarding_scheduled))).assertIsDisplayed()
+                scenario.recreate()
+                compose.awaitRoute("DevMenu")
+            }
+
+            launchFromLauncher()
+            compose.awaitRoute("OnboardingChoice")
+            assertEquals("Replay fixture", dao.getHuman(personId)?.name)
+            finishMainActivity()
+
+            launchFromLauncher()
+            compose.awaitRoute("Finances")
+            compose.onNodeWithTag("OnboardingChoice").assertDoesNotExist()
+            assertEquals("Replay fixture", dao.getHuman(personId)?.name)
+        } finally {
+            finishMainActivity()
+            app.getSharedPreferences("dev_onboarding", Context.MODE_PRIVATE).edit().clear().commit()
+            preferences.edit().putString(MainActivity.LAST_TAB, previousTab).commit()
+            dao.deleteHumanById(personId)
+        }
+    }
+
+    @Test fun clearingRecordsRequiresConfirmationAndKeepsCategories() {
+        val repository = AppDataRepositoryImpl(app)
+        val previous = repository.getAllAppData()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                openDevMenu()
+                action(R.string.dev_edge_data).performScrollTo().performClick()
+                val added = hasText(app.getString(R.string.dev_edge_data_added))
+                val alreadyAdded = hasText(app.getString(R.string.dev_edge_data_already_added))
+                await(added or alreadyAdded)
+                val seeded = repository.getAllAppData()
+                assertTrue(seeded.debtList.isNotEmpty() && seeded.journalEntryList.isNotEmpty())
+                assertTrue(seeded.financeList.isNotEmpty() && seeded.financeCategoryList.isNotEmpty())
+                assertTrue(seeded.goalList.isNotEmpty() && seeded.goalDepositList.isNotEmpty())
+                val currency = SharedPrefsSettingsStorageImpl(app).getDefaultCurrency()
+
+                action(R.string.dev_clear_records).performScrollTo().performClick()
+                action(R.string.cancel).performClick()
+                assertEquals(seeded, repository.getAllAppData())
+
+                action(R.string.dev_clear_records).performScrollTo().performClick()
+                action(R.string.delete).performClick()
+                await(hasText(app.getString(R.string.dev_clear_records_done))).assertIsDisplayed()
+                assertEquals(seeded.copy(
+                    humanList = emptyList(), debtList = emptyList(), journalEntryList = emptyList(),
+                    financeList = emptyList(), goalList = emptyList(), goalDepositList = emptyList(),
+                ), repository.getAllAppData())
+                assertEquals(currency, SharedPrefsSettingsStorageImpl(app).getDefaultCurrency())
+            }
+        } finally {
+            repository.replaceAllAppData(previous)
+        }
+    }
 
     @Test fun edgeToEdgeDataAddsScrollableSectionsWithoutDuplicatingOrReplacingRecords() {
         val repository = AppDataRepositoryImpl(app)
@@ -452,6 +528,20 @@ class DevMenuJourneyTest {
     private fun closePaywall(destination: String = "DevMenu") {
         await(hasContentDescription(app.getString(R.string.remove_ads_promo_close))).performClick()
         compose.awaitRoute(destination)
+    }
+
+    private fun launchFromLauncher() {
+        val intent = checkNotNull(app.packageManager.getLaunchIntentForPackage(app.packageName))
+        app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    }
+
+    private fun finishMainActivity() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .filterIsInstance<MainActivity>().forEach { it.finish() }
+        }
+        instrumentation.waitForIdleSync()
     }
 
     private fun openDevMenu() {
