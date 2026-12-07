@@ -31,6 +31,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
@@ -395,7 +396,8 @@ class GoalsFlowTest {
             scrollToGoalContent(initialSavings.formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         }
         ordinaryBack("Goals")
-        node(R.string.first_entry_add_tip).assertIsDisplayed()
+        val tip = node(R.string.first_entry_add_tip)
+        compose.waitUntil(10_000) { tip.isDisplayed() }
         addGoalButton().assertIsDisplayed()
     }
 

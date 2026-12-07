@@ -160,10 +160,14 @@ internal fun DebtListScreen(
         statusBarScrim = true,
         floatingActionButton = if (searching) null else {
             {
-                FirstAddTip(claimAddTip) { tipVisible ->
+                FirstAddTip(
+                    claimAddTip,
+                    sectionReady = showHint || (!waitingForHint && (balance != null || failed)),
+                    highlightWhileEmpty = showHint,
+                ) { highlighted ->
                     BubbleAddFab(
                         stringResource(R.string.first_entry_add_debt), onAdd, Modifier.testTag("addHumanButton"),
-                        showLabel = true, pulse = (showHint || tipVisible) && visible,
+                        showLabel = true, pulse = highlighted && visible,
                     )
                 }
             }

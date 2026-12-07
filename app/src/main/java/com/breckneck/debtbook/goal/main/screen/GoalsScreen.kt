@@ -50,14 +50,19 @@ internal fun GoalsScreen(
     val colors = bubbleColors()
     val listScroll = rememberLazyListState()
     val showHint = showFirstEntry == true && !state.loadFailed && state.listState == ListState.EMPTY
+    val sectionReady = state.loadFailed || when (state.listState) {
+        ListState.LOADING -> false
+        ListState.EMPTY -> showFirstEntry != null
+        else -> true
+    }
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 8.dp),
         floatingActionButton = {
-            FirstAddTip(claimAddTip) { tipVisible ->
+            FirstAddTip(claimAddTip, sectionReady, highlightWhileEmpty = showHint) { highlighted ->
                 BubbleAddFab(
                     stringResource(R.string.goal_create), onAdd, Modifier.testTag("addGoalButton"),
-                    showLabel = true, pulse = showHint || tipVisible,
+                    showLabel = true, pulse = highlighted,
                 )
             }
         },

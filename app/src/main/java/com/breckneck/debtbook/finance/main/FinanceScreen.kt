@@ -192,10 +192,15 @@ private fun FinanceContent(
             }
         },
         floatingActionButton = {
-            FirstAddTip(claimAddTip) { tipVisible ->
+            FirstAddTip(
+                claimAddTip,
+                sectionReady = showHint || !state.loading,
+                highlightWhileEmpty = showHint,
+                besideButton = !introLayout && windowHeight < 600.dp,
+            ) { highlighted ->
                 BubbleAddFab(
                     stringResource(financeRecordLabel(selected)), { onAdd(selected) }, Modifier.testTag("addFinanceButton"),
-                    showLabel = true, pulse = showHint || tipVisible,
+                    showLabel = true, pulse = highlighted,
                 )
             }
         },
