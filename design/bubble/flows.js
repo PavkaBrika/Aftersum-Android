@@ -45,6 +45,13 @@ function amountFieldLayout(inputHtml, currencyHtml) {
 function addFab(action, label, {showLabel=false}={}) {
   return `<button class="add-fab" data-act="${action}" aria-label="${label}" title="${label}">${icon('plus',24)}${showLabel ? '<span>'+escapeHtml(label)+'</span>' : ''}</button>`;
 }
+function firstEntryPrompt(symbol,title,description) {
+  return `<section class="first-entry">
+    <span class="settings-icon">${icon(symbol,24)}</span>
+    <h3>${escapeHtml(title)}</h3>
+    <p>${escapeHtml(description)}</p>
+  </section>`;
+}
 function balanceSummary(title, currency, currencyPicker, incoming, outgoing, incomingLabel, outgoingLabel) {
   const flow = (label, symbol, value) => `<div class="balance-flow">
     <span class="legend">${icon(symbol,16)}${label}</span>

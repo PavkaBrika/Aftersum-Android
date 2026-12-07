@@ -72,24 +72,23 @@ flowViews.finance=f=>{
   </div>`;
   const [currentStart]=periodRange({...f,day:TODAY});
   const today=start===currentStart?'':button('period-today','К текущему периоду','','period-today','date');
-  const firstHint=expense?'Запишите первую покупку. Здесь появятся расходы за день по категориям.'
-    :'Запишите первое поступление. Здесь будет видно, сколько денег пришло и из каких источников.';
-  const card=`<section class="finance-period${cats.length?' has-shares':''}">
-    <div class="finance-period-summary">
-      ${firstEntry?`<p class="first-entry">${firstHint}</p>`:`<div><h3 class="eyebrow">${f.financeDir}</h3><div class="big-money">${motionAmount('total',total,f.financeCur)}</div></div>`}
-      ${cats.length?categoryShares(f,cats,totals,total):''}
-    </div>
-    <div class="period-line" data-range="${start}/${end}">
+  const period=`<div class="period-line" data-range="${start}/${end}">
       <button class="period-step previous" data-act="period-step" data-value="-1" aria-label="Предыдущий период">${icon('chevron',22)}</button>
       ${button('period-pick',periodText(f,start,end),'','period-current','date')}
       <button class="period-step" data-act="period-step" data-value="1" aria-label="Следующий период">${icon('chevron',22)}</button>
-    </div>${today}
-  </section>`;
-  if (firstEntry) {
-    return layout(card, {
-      topBar,fab,navigation:nav('finance'),
-    });
+    </div>${today}`;
+  if(firstEntry) {
+    const hint=expense
+      ?firstEntryPrompt('give','Запишите первую покупку.','Здесь появятся расходы за день по категориям.')
+      :firstEntryPrompt('take','Запишите первое поступление.','Здесь будет видно, сколько денег пришло и из каких источников.');
+    return layout(period+hint,{topBar,fab,navigation:nav('finance')});
   }
+  const card=`<section class="finance-period${cats.length?' has-shares':''}">
+    <div class="finance-period-summary">
+      <div><h3 class="eyebrow">${f.financeDir}</h3><div class="big-money">${motionAmount('total',total,f.financeCur)}</div></div>
+      ${cats.length?categoryShares(f,cats,totals,total):''}
+    </div>${period}
+  </section>`;
   const body = card + titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',16)}</button>`).join('')+'</div>':'<p class="empty">За этот период записей нет.</p>');
   return layout(body,{topBar,fab,navigation:nav('finance')});
 };

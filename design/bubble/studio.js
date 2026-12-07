@@ -158,8 +158,8 @@ function home(f) {
     plus,minus,'Мне должны','Я должен');
   const fab=f.search?'':addFab('new',entryLabels.debt,{showLabel:firstRun});
   if(!started.debts&&!f.search&&f.filter==='all') {
-    const hint='<p class="first-entry">Одолжили деньги или взяли взаймы? Здесь будет видно, сколько осталось вернуть.</p>';
-    return layout(headingRow+summary+titleRow('Люди')+hint,{fab,navigation:nav('home')});
+    const hint=firstEntryPrompt('book','Одолжили деньги или взяли взаймы?','Здесь будет видно, сколько осталось вернуть.');
+    return layout(headingRow+summary+hint,{fab,navigation:nav('home')});
   }
   const html=headingRow+summary+'<div class="section-title"><h3>Люди</h3>'+button('people-sort','Сортировка','','chip','settings')+'</div>'+debtChips(debtDirections,f.filter,'filter','Направление долга')+
     '<div class="people">'+peopleList(f)+'</div>';
@@ -403,8 +403,8 @@ function render(i,keepScroll=false,committed=false) {
     screenBarObserver.observe(bar);
   }
   target.querySelector('.scroll').scrollTop=navigation?.origin?.y ?? y;
-  if(!sameRoute && target.querySelector('.goal-invitation')) {
-    target.querySelector('.add-fab').classList.add('goal-action-pulse');
+  if(!sameRoute && target.querySelector('.first-entry')) {
+    target.querySelector('.add-fab').classList.add('first-entry-wave');
   }
   if(navigation && !sameRoute) {
     const {origin,direction}=navigation;
