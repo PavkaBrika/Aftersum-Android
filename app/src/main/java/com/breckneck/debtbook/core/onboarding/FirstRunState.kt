@@ -71,6 +71,9 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
             throw cancelled
         } catch (failure: Exception) {
             Log.w("FirstRunState", "Unable to check first-entry history", failure)
+            synchronized(this) {
+                if (generation == sectionResetGeneration) bookLoaded.value = true
+            }
             return false
         }
         return synchronized(this) {
@@ -83,14 +86,23 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
     }
 
     @Composable
-    fun showHint(section: FirstEntrySection): Boolean {
+    fun showHint(section: FirstEntrySection): Boolean? {
         val loaded by bookLoaded.collectAsStateWithLifecycle()
         val current by progress.collectAsStateWithLifecycle()
-        return loaded && when (section) {
-            FirstEntrySection.FINANCES -> !current.history.finances
-            FirstEntrySection.DEBTS -> !current.history.debts
-            FirstEntrySection.GOALS -> !current.history.goals
+        val used = when (section) {
+            FirstEntrySection.FINANCES -> current.history.finances
+            FirstEntrySection.DEBTS -> current.history.debts
+            FirstEntrySection.GOALS -> current.history.goals
         }
+        return if (used) false else true.takeIf { loaded }
+    }
+
+    @Synchronized
+    fun claimAddTip(section: FirstEntrySection): Boolean {
+        val shown = preferences.getStringSet(SHOWN_ADD_TIPS, emptySet()).orEmpty()
+        if (section.name in shown) return false
+        preferences.edit { putStringSet(SHOWN_ADD_TIPS, shown + section.name) }
+        return true
     }
 
     fun skip() = update { copy(introCompleted = true) }
@@ -109,13 +121,21 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
     fun resetSectionHints() {
         sectionResetGeneration++
         update { copy(history = FirstEntryHistory()) }
+        preferences.edit { remove(SHOWN_ADD_TIPS) }
         bookLoaded.value = true
     }
 
     @VisibleForTesting
+    @Synchronized
     internal fun resetForTest() {
+        sectionResetGeneration++
+        preferences.edit { remove(SHOWN_ADD_TIPS) }
         update { FirstRunProgress(installationChecked = true) }
         bookLoaded.value = false
+    }
+
+    private companion object {
+        const val SHOWN_ADD_TIPS = "shown_add_tips"
     }
 
     @Synchronized

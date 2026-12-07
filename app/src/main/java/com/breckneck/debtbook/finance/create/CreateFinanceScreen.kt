@@ -9,6 +9,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
@@ -30,7 +31,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
@@ -45,12 +48,15 @@ internal fun CreateFinanceScreen(
     hostInsets: PaddingValues,
     onBack: () -> Unit,
     fromOnboarding: Boolean,
+    onCurrencyClick: (String) -> Unit,
     onAddCategory: (FinanceCategoryState) -> Unit,
 ) {
     val colors = bubbleColors()
     val haptic = LocalHapticFeedback.current
     val direction by vm.direction.observeAsState(FinanceCategoryState.EXPENSE)
     val day by vm.day.observeAsState(requireNotNull(vm.day.value))
+    val draftCurrency by vm.draftCurrency.observeAsState(vm.currency)
+    val currency = if (vm.editing) vm.currency else draftCurrency
     val id by vm.categoryId.observeAsState(0)
     val categories by vm.categories.observeAsState(emptyList())
     val selected = categories.find { it.id == id }
@@ -134,13 +140,33 @@ internal fun CreateFinanceScreen(
             ) {
                 BubbleAmountField(
                     amount,
-                    vm.currency,
+                    currency,
                     vm::changeAmount,
                     acceptEdits = enabled,
                     errorMessage = amountError,
                     containerColor = colors.paper,
                     contentColor = colors.ink,
-                )
+                ) {
+                    if (vm.canChangeCurrency) {
+                        BubbleOutlinedButton(
+                            onClick = {
+                                focus.clearFocus()
+                                keyboard?.hide()
+                                onCurrencyClick(currency)
+                            },
+                            enabled = enabled,
+                        ) {
+                            Text(currency)
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                stringResource(R.string.select_currency),
+                                Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        Text(currency, color = colors.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
             }
 

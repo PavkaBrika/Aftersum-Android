@@ -44,6 +44,7 @@ internal fun NavGraphBuilder.debtDestinations(
             hostInsets = insets(),
             visible = isResumed() && activity.canAccessApp(),
             firstEntryHint = activity.onboarding.showHint(FirstEntrySection.DEBTS),
+            claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.DEBTS) },
             onCurrencyClick = { code ->
                 val available = (vm.overviewCurrencies.value.orEmpty() + code).filter(String::isNotBlank).distinct()
                 openFromUser(Currencies(code, available), activity)

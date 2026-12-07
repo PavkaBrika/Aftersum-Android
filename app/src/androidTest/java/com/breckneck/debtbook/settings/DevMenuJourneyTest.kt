@@ -38,6 +38,7 @@ import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
@@ -113,6 +114,7 @@ class DevMenuJourneyTest {
         val previousFinance = financeKeys.associateWith { preferences.getString(it, null) }
         val usedSections = FirstEntryHistory(finances = true, debts = true, goals = true)
         app.onboarding.mergeRestored(usedSections)
+        FirstEntrySection.entries.forEach { app.onboarding.claimAddTip(it) }
         preferences.edit {
             putString(LAST_FINANCE_ENTRY_DAY, "2025-11-01")
             putString(LAST_FINANCE_ENTRY_DIRECTION, FinanceCategoryState.INCOME.name)
@@ -158,6 +160,7 @@ class DevMenuJourneyTest {
                     action(tab).performClick()
                     compose.awaitRoute(route)
                     await(hasText(app.getString(hint))).assertIsDisplayed()
+                    await(hasText(app.getString(R.string.first_entry_add_tip))).assertIsDisplayed()
                 }
             }
         } finally {

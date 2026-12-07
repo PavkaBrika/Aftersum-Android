@@ -12,6 +12,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.testing.resetFirstRun
 import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.HumanDomain
 import database.AppDataBase
@@ -29,6 +30,31 @@ class DebtRefreshScreenTest {
     private fun await(condition: () -> Boolean) {
         compose.waitUntil(15_000, condition)
     }
+    @Test fun firstEmptyDebtVisitNeverShowsBalanceWhileLoading() {
+        val original = repo.getAllAppData()
+        val database = AppDataBase(context).openHelper.writableDatabase
+        try {
+            repo.replaceAllAppData(empty)
+            resetFirstRun(context)
+            database.beginTransactionNonExclusive()
+            ActivityScenario.launch(MainActivity::class.java).use {
+                try {
+                    compose.openDebts()
+                    compose.awaitTag("bubbleRootTitle").assertIsDisplayed()
+                    compose.onNodeWithTag("debtBalance").assertDoesNotExist()
+                } finally {
+                    database.endTransaction()
+                }
+                val hint = compose.onNodeWithText(context.getString(R.string.first_entry_debt_title))
+                await { hint.isDisplayed() }
+                compose.onNodeWithTag("debtBalance").assertDoesNotExist()
+            }
+        } finally {
+            if (database.inTransaction()) database.endTransaction()
+            repo.replaceAllAppData(original)
+        }
+    }
+
     @Test fun emptyListThenCreateThenReplaceThenEmptyRefreshWithoutRestart() {
         val original = repo.getAllAppData()
         val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)

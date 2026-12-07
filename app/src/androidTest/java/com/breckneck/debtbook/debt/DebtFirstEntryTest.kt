@@ -84,6 +84,7 @@ class DebtFirstEntryTest {
             compose.onNodeWithTag(repayTag).assertIsDisplayed()
             pressBack()
             compose.awaitRoute("Debts")
+            awaitText(R.string.first_entry_add_tip)
             compose.onNodeWithText(person.name).assertIsDisplayed()
             compose.onNodeWithText(context.getString(R.string.first_entry_debt_title)).assertDoesNotExist()
 

@@ -58,7 +58,10 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private var original: Finance? = null
     val editing = route.financeId > 0
     internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
-    val currency get() = original?.currency ?: route.currency
+    internal val canChangeCurrency = !editing && route.categoryId <= 0
+    private val selectedCurrency = saved.getLiveData("draftCurrency", route.currency)
+    internal val draftCurrency: LiveData<String> = selectedCurrency
+    val currency get() = original?.currency ?: requireNotNull(selectedCurrency.value)
     val amount get() = saved.get<String>("amount") ?: original?.let { DecimalInput.format(it.sum, currency = currency) }.orEmpty()
     val comment get() = saved.get<String>("comment") ?: original?.info.orEmpty()
     val day = saved.getLiveData("draftDay", route.day)
@@ -112,6 +115,12 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
 
     fun changeAmount(value: String) { saved["amount"] = value }
     fun changeComment(value: String) { saved["comment"] = value }
+
+    internal fun changeCurrency(code: String) {
+        if (canChangeCurrency && status.value != SaveState.SAVING && status.value != SaveState.SAVED) {
+            selectedCurrency.value = code
+        }
+    }
 
     fun changeDirection(value: FinanceCategoryState) {
         if (editing || direction.value == value) return

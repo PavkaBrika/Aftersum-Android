@@ -34,8 +34,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
@@ -57,7 +57,8 @@ internal fun FinanceScreen(
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onCategory: (String, Int, FinanceCategoryState, String, String) -> Unit,
     onCurrencyClick: (String) -> Unit,
-    firstEntryHint: Boolean,
+    firstEntryHint: Boolean?,
+    claimAddTip: () -> Boolean,
 ) {
     val state by vm.summary.collectAsState()
     val entryDay = state.period.entryDay(LedgerDate.today())
@@ -68,9 +69,17 @@ internal fun FinanceScreen(
         onCurrencyClick = { onCurrencyClick(state.currency) },
         saveDirection = vm::setDirection,
         onCategory = { onCategory(it.name, it.id, it.state, state.currency, entryDay) },
-        onAdd = { onAdd(it, entryDay, state.currency) },
+        onAdd = { direction ->
+            val currency = if (firstEntryHint != false && !state.hasEntries) {
+                vm.defaultCurrency()
+            } else {
+                state.currency
+            }
+            onAdd(direction, entryDay, currency)
+        },
         retry = vm::refresh,
-        firstEntryHint = firstEntryHint && vm.isDefaultCurrency(state.currency),
+        claimAddTip = claimAddTip,
+        firstEntryHint = firstEntryHint,
         hostInsets = hostInsets,
     )
 }
@@ -85,7 +94,8 @@ private fun FinanceContent(
     onCategory: (FinanceCategory) -> Unit,
     onAdd: (FinanceCategoryState) -> Unit,
     retry: () -> Unit,
-    firstEntryHint: Boolean = false,
+    claimAddTip: () -> Boolean = { false },
+    firstEntryHint: Boolean? = false,
     hostInsets: PaddingValues = PaddingValues(0.dp),
 ) {
     val colors = bubbleColors()
@@ -99,8 +109,8 @@ private fun FinanceContent(
     var tabAnimation by remember { mutableStateOf<Job?>(null) }
     var choosingPeriod by rememberSaveable { mutableStateOf(false) }
     val today = LedgerDate.today()
-    val showHint = firstEntryHint && state.hasTotals && !state.failed && !state.hasEntries &&
-        state.period.interval == FinanceInterval.DAY && state.period.isCurrent(today)
+    val introLayout = firstEntryHint != false && !state.hasEntries
+    val showHint = introLayout && firstEntryHint == true && !state.failed
     val currentPeriodAction: (() -> Unit)? =
         if (state.period.isCurrent(today)) null else ({ setPeriod(state.period.atToday(today)) })
     val layoutDirection = LocalLayoutDirection.current
@@ -110,7 +120,7 @@ private fun FinanceContent(
     val shortWindow = windowHeight < 550.dp || density.fontScale >= 1.3f
     val compactOverview = windowHeight < 720.dp || density.fontScale >= 1.3f
     val headerInRow = shortWindow && with(density) { windowSize.width.toDp() >= 540.dp }
-    val showOverview = state.hasTotals && !showHint
+    val showOverview = state.hasTotals && !introLayout
     val showBreakdown = windowHeight >= 680.dp && density.fontScale < 1.3f
     val overviewInList = showOverview && !headerInRow &&
         (windowHeight < 600.dp || (!showBreakdown && state.resultVersion > 0 && currentPeriodAction != null))
@@ -156,10 +166,12 @@ private fun FinanceContent(
                             }
                         } else {
                             Box(Modifier.weight(1f)) { BubbleRootTitle(stringResource(R.string.finances)) }
-                            BubbleBalanceCurrencyButton(
-                                state.currency, onCurrencyClick,
-                                BubbleBalancePalette(colors.background, colors.ink, colors.muted, colors.border),
-                            )
+                            if (!introLayout) {
+                                BubbleBalanceCurrencyButton(
+                                    state.currency, onCurrencyClick,
+                                    BubbleBalancePalette(colors.background, colors.ink, colors.muted, colors.border),
+                                )
+                            }
                         }
                     }
                 } else {
@@ -180,10 +192,12 @@ private fun FinanceContent(
             }
         },
         floatingActionButton = {
-            BubbleAddFab(
-                stringResource(financeRecordLabel(selected)), { onAdd(selected) }, Modifier.testTag("addFinanceButton"),
-                showLabel = true, pulse = showHint && LocalRouteActive.current,
-            )
+            FirstAddTip(claimAddTip) { tipVisible ->
+                BubbleAddFab(
+                    stringResource(financeRecordLabel(selected)), { onAdd(selected) }, Modifier.testTag("addFinanceButton"),
+                    showLabel = true, pulse = showHint || tipVisible,
+                )
+            }
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
     ) { padding ->
@@ -197,6 +211,7 @@ private fun FinanceContent(
                 listState = listStates[page],
                 padding = padding,
                 compact = compactOverview,
+                introLayout = introLayout,
                 firstEntryHint = showHint,
                 compactPeriodControls = windowHeight < 600.dp,
                 overview = if (overviewInList) ({ FinanceOverview(state, null, showBreakdown = true) }) else null,
@@ -223,6 +238,7 @@ private fun FinancePage(
     listState: LazyListState,
     padding: PaddingValues,
     compact: Boolean,
+    introLayout: Boolean,
     firstEntryHint: Boolean,
     compactPeriodControls: Boolean,
     overview: (@Composable () -> Unit)?,
@@ -269,17 +285,26 @@ private fun FinancePage(
         state = listState,
         contentPadding = padding,
     ) {
-        if (firstEntryHint) {
+        if (introLayout) {
             item(key = "period") {
-                FinancePeriodControls(state.period, palette, onPrevious, onNext, onPeriodClick, onCurrentPeriod)
+                FinancePeriodControls(
+                    state.period, palette, onPrevious, onNext, onPeriodClick, onCurrentPeriod,
+                    compact = compactPeriodControls,
+                )
             }
-            item(key = "first-entry") {
-                Box(
-                    Modifier.fillMaxWidth().fillParentMaxHeight(.8f).padding(vertical = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    FirstEntryHint(FirstEntrySection.FINANCES, income = !expenses)
+            when {
+                state.failed -> item(key = "retry") {
+                    BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
                 }
+                firstEntryHint -> item(key = "first-entry") {
+                    Box(
+                        Modifier.fillMaxWidth().fillParentMaxHeight(.8f).padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FirstEntryHint(FirstEntrySection.FINANCES, income = !expenses)
+                    }
+                }
+                else -> item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             }
             return@LazyColumn
         }

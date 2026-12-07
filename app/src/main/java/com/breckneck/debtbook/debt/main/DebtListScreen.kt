@@ -3,6 +3,7 @@ package com.breckneck.debtbook.debt.main
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import androidx.compose.animation.core.tween
@@ -85,7 +86,8 @@ internal fun DebtListScreen(
     vm: DebtViewModel,
     hostInsets: PaddingValues,
     visible: Boolean,
-    firstEntryHint: Boolean,
+    firstEntryHint: Boolean?,
+    claimAddTip: () -> Boolean,
     onCurrencyClick: (String) -> Unit,
     onPerson: (Int, String, String) -> Unit,
     onAdd: () -> Unit,
@@ -107,7 +109,9 @@ internal fun DebtListScreen(
     val failed by vm.loadFailed.observeAsState(false)
     val searching by vm.isSearching.observeAsState(false)
     val bookEmpty by vm.isBookEmpty.observeAsState()
-    val showHint = firstEntryHint && bookEmpty == true && !searching && !failed && balance != null
+    val showHint = firstEntryHint == true && bookEmpty == true && !searching && !failed
+    val waitingForHint = !searching && !failed &&
+        (firstEntryHint == null || (firstEntryHint && bookEmpty == null))
     val currencyHint = rememberDebtUpgradeHintTransition(
         R.string.debt_upgrade_open_currencies.takeIf {
             !searching && topics?.otherCurrencies == true && guidance?.showCurrencyHint == true
@@ -156,10 +160,12 @@ internal fun DebtListScreen(
         statusBarScrim = true,
         floatingActionButton = if (searching) null else {
             {
-                BubbleAddFab(
-                    stringResource(R.string.first_entry_add_debt), onAdd, Modifier.testTag("addHumanButton"),
-                    showLabel = true, pulse = showHint && visible,
-                )
+                FirstAddTip(claimAddTip) { tipVisible ->
+                    BubbleAddFab(
+                        stringResource(R.string.first_entry_add_debt), onAdd, Modifier.testTag("addHumanButton"),
+                        showLabel = true, pulse = (showHint || tipVisible) && visible,
+                    )
+                }
             }
         },
         tabs = if (searching) null else { { BubbleScreenTabs(MainTab.DEBTS) } },
@@ -175,6 +181,10 @@ internal fun DebtListScreen(
                     stringResource(R.string.debts),
                     Modifier.padding(end = debtSearchButtonSize, bottom = bubbleRootBalanceSpacing),
                 )
+            }
+            if (waitingForHint) {
+                item(key = "loading") { DebtListProgress() }
+                return@LazyColumn
             }
             if (showHint) {
                 item(key = "firstEntryHint") {
@@ -251,7 +261,7 @@ internal fun DebtListScreen(
                 }
             }
         }
-        if (!searching && !showHint) {
+        if (!searching && !showHint && !waitingForHint) {
             BubbleIconButton(
                 onClick = {
                     searchScroll.requestScrollToItem(0)

@@ -57,6 +57,7 @@ internal fun NavGraphBuilder.financeDestinations(
             },
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
             firstEntryHint = activity.onboarding.showHint(FirstEntrySection.FINANCES),
+            claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
     }
 
@@ -96,6 +97,7 @@ internal fun NavGraphBuilder.financeDestinations(
             vm.categoryId.value = it
             vm.reload()
         }
+        Result<String>(CURRENCY_RESULT, vm::changeCurrency)
         LaunchedEffect(vm) { vm.reload() }
         LaunchedEffect(saved, original, active, resumed) {
             if (!active || !resumed || !isCurrent) return@LaunchedEffect
@@ -119,9 +121,12 @@ internal fun NavGraphBuilder.financeDestinations(
 
         when (original) {
             CreateFinanceViewModel.OriginalState.READY ->
-                CreateFinanceScreen(vm, insets(), ::back, fromOnboarding = fromOnboarding) { direction ->
-                    openFromUser(FinanceCategoryForm(direction.name), activity)
-                }
+                CreateFinanceScreen(
+                    vm, insets(), ::back,
+                    fromOnboarding = fromOnboarding,
+                    onCurrencyClick = { openFromUser(Currencies(it), activity) },
+                    onAddCategory = { direction -> openFromUser(FinanceCategoryForm(direction.name), activity) },
+                )
             else -> RouteLoadingScreen(
                 insets(), R.string.finance_edit_entry, ::back,
                 failed = original == CreateFinanceViewModel.OriginalState.FAILED,

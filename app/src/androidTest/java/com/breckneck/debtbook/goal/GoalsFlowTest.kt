@@ -395,6 +395,7 @@ class GoalsFlowTest {
             scrollToGoalContent(initialSavings.formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         }
         ordinaryBack("Goals")
+        node(R.string.first_entry_add_tip).assertIsDisplayed()
         addGoalButton().assertIsDisplayed()
     }
 

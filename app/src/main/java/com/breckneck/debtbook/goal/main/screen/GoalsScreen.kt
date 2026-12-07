@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
@@ -39,7 +40,8 @@ import org.orbitmvi.orbit.compose.collectAsState
 internal fun GoalsScreen(
     vm: GoalsViewModel,
     hostInsets: PaddingValues,
-    showFirstEntry: Boolean,
+    showFirstEntry: Boolean?,
+    claimAddTip: () -> Boolean,
     onAdd: () -> Unit,
     onOpen: (Int) -> Unit,
 ) {
@@ -47,15 +49,17 @@ internal fun GoalsScreen(
     val onAction = vm::onAction
     val colors = bubbleColors()
     val listScroll = rememberLazyListState()
-    val showHint = showFirstEntry && !state.loadFailed && state.listState == ListState.EMPTY
+    val showHint = showFirstEntry == true && !state.loadFailed && state.listState == ListState.EMPTY
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 8.dp),
         floatingActionButton = {
-            BubbleAddFab(
-                stringResource(R.string.goal_create), onAdd, Modifier.testTag("addGoalButton"),
-                showLabel = true, pulse = showHint,
-            )
+            FirstAddTip(claimAddTip) { tipVisible ->
+                BubbleAddFab(
+                    stringResource(R.string.goal_create), onAdd, Modifier.testTag("addGoalButton"),
+                    showLabel = true, pulse = showHint || tipVisible,
+                )
+            }
         },
         tabs = { BubbleScreenTabs(MainTab.GOALS) },
     ) { padding ->
@@ -76,7 +80,7 @@ internal fun GoalsScreen(
             }
             when (state.listState) {
                 ListState.LOADING -> if (!state.loadFailed) item { ShimmerListPlaceholder(rowCount = 2, rowHeight = 156.dp) }
-                ListState.EMPTY -> if (!state.loadFailed) item(key = "empty-goals") {
+                ListState.EMPTY -> if (!state.loadFailed && showFirstEntry != null) item(key = "empty-goals") {
                     if (showHint) {
                         FirstEntryHint(
                             FirstEntrySection.GOALS,

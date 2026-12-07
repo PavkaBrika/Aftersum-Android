@@ -135,7 +135,7 @@ class FinanceViewModel @Inject constructor(
         requestedPeriod = period
     }
 
-    internal fun isDefaultCurrency(currency: String): Boolean = currency == getDefaultCurrency.execute()
+    internal fun defaultCurrency(): String = getDefaultCurrency.execute()
 
     internal fun applyEntryResult(result: FinanceEntryResult) {
         val period = requestedPeriod.including(result.day)

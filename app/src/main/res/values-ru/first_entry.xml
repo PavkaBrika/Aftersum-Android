@@ -16,4 +16,5 @@
     <string name="first_entry_debt_hint">Здесь будет видно, сколько осталось вернуть.</string>
     <string name="first_entry_goal_title">На что вы копите?</string>
     <string name="first_entry_goal_hint">Задайте сумму и отмечайте пополнения.</string>
+    <string name="first_entry_add_tip">Нажмите, чтобы добавить.</string>
 </resources>

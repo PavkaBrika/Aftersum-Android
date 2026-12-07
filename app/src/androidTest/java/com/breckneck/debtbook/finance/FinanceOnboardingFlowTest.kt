@@ -113,6 +113,7 @@ class FinanceOnboardingFlowTest {
             inputAmount("50000")
             tap(R.string.finance_add_income)
             compose.awaitRoute("Finances")
+            node(hasText(str(R.string.first_entry_add_tip))).assertIsDisplayed()
             assertFinanceRow(salary, "50000")
             node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
             node(hasText(str(R.string.finance_add_income)) and hasClickAction()).assertIsDisplayed()
@@ -122,6 +123,7 @@ class FinanceOnboardingFlowTest {
         runFromLauncher {
             compose.awaitRoute("Finances")
             assertFinanceRow(salary, "50000")
+            compose.onNode(hasText(str(R.string.first_entry_add_tip))).assertDoesNotExist()
             tap(R.string.finance_add_income)
             compose.awaitRoute("FinanceForm")
             node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
@@ -148,6 +150,10 @@ class FinanceOnboardingFlowTest {
             node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
             chooseDate(yesterday)
             pickCategory(cafe)
+            node(hasContentDescription(str(R.string.select_currency)) and hasClickAction()).performClick()
+            compose.awaitRoute("Currencies")
+            tap(R.string.eur)
+            compose.awaitRoute("FinanceForm")
             inputAmount("250")
             compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
             recreateActivity()
@@ -156,14 +162,16 @@ class FinanceOnboardingFlowTest {
             node(hasText(dayLabel(yesterday)) and hasClickAction()).performScrollTo().assertIsDisplayed()
             tap(R.string.finance_add_expense)
             compose.awaitRoute("Finances")
-            assertFinanceRow(cafe, "250")
+            assertFinanceRow(cafe, "250", currency = "EUR")
             node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
         }
-        assertEquals(yesterday, dao.getAllFinances().single().calendarDay)
+        val saved = dao.getAllFinances().single()
+        assertEquals(yesterday, saved.calendarDay)
+        assertEquals("EUR", saved.currency)
     }
 
     @Test fun anUnusedFinanceSectionKeepsItsHintAfterAbandoningTheForm() {
-        preferences.edit().putString("finance_currency", "RUB").commit()
+        preferences.edit().putString("finance_currency", "EUR").commit()
         runFromLauncher {
             compose.awaitRoute("OnboardingChoice")
             tap(R.string.first_entry_skip)
@@ -174,12 +182,16 @@ class FinanceOnboardingFlowTest {
             capture("finance-income-before")
             tap(R.string.finance_add_income)
             compose.awaitRoute("FinanceForm")
+            node(hasText("RUB") and hasClickAction()).assertIsDisplayed()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             compose.awaitRoute("Finances")
             node(incomeHint).assertIsDisplayed()
             node(hasContentDescription(str(R.string.finance_previous)) and hasClickAction()).performClick()
-            node(hasText(str(R.string.finance_empty_period))).assertIsDisplayed()
-            compose.onNode(incomeHint).assertDoesNotExist()
+            val yesterday = FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day
+            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            node(incomeHint).assertIsDisplayed()
+            compose.onNode(hasTestTag("financeBalance")).assertDoesNotExist()
+            compose.onNode(hasText("EUR") and hasClickAction()).assertDoesNotExist()
         }
     }
 
@@ -244,8 +256,8 @@ class FinanceOnboardingFlowTest {
         tap(android.R.string.ok)
     }
 
-    private fun assertFinanceRow(category: String, sum: String) {
-        val money = sum.toBigDecimal().financeMoney("RUB")
+    private fun assertFinanceRow(category: String, sum: String, currency: String = "RUB") {
+        val money = sum.toBigDecimal().financeMoney(currency)
         val row = node(hasText(category) and hasText(money) and hasClickAction()).assertIsDisplayed()
         val fab = node(hasTestTag("addFinanceButton")).assertIsDisplayed()
         val rowBounds = row.fetchSemanticsNode().boundsInRoot
