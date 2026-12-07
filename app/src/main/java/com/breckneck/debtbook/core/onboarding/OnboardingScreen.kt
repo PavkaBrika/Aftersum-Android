@@ -1,8 +1,6 @@
 package com.breckneck.debtbook.core.onboarding
 
-import android.os.Build
 import android.view.Window
-
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -15,7 +13,6 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +78,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -135,6 +131,7 @@ internal fun OnboardingScreen(
     insets: PaddingValues,
     page: OnboardingPage,
     animate: Boolean,
+    awaitSplash: suspend () -> Unit,
     resumed: Boolean,
     departure: () -> Float?,
     navigationMotion: FirstRunNavigationMotion,
@@ -144,30 +141,19 @@ internal fun OnboardingScreen(
     onSkip: () -> Unit,
 ) {
     val colors = bubbleColors()
-    // API 31+ masks the adaptive splash icon to a 192 dp circle. Older versions use launch_background.
-    val launchCoverSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 192.dp else 72.dp
     val active = LocalRouteActive.current
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val focusManager = LocalFocusManager.current
     var playedArrival by rememberSaveable { mutableStateOf(false) }
     val playArrival = remember { animate && !playedArrival && page == OnboardingPage.WELCOME }
-    var arrived by remember { mutableStateOf(!playArrival) }
-    val launch = updateTransition(arrived, label = "Welcome launch")
-    val mark by launch.animateFloat(
-        transitionSpec = { tween(FirstRunMotionDuration, delayMillis = 132, easing = FirstRunMotionEasing) },
-        label = "Launch mark",
-    ) { if (it) 1f else 0f }
-    val aura by launch.animateFloat(
-        transitionSpec = { tween(FirstRunMotionDuration, delayMillis = 495, easing = FirstRunMotionEasing) },
-        label = "Orbit arrival",
-    ) { if (it) 1f else 0f }
-    val lift by launch.animateFloat(
-        transitionSpec = { tween(FirstRunMotionDuration, delayMillis = 1210, easing = FirstRunMotionEasing) },
-        label = "Panel arrival",
-    ) { if (it) 1f else 0f }
-    LaunchedEffect(Unit) {
+    val arrival = remember { WelcomeArrival(playArrival) }
+    LaunchedEffect(arrival) {
         playedArrival = true
-        if (playArrival) withFrameNanos { arrived = true }
+        if (playArrival) {
+            awaitSplash()
+            withFrameNanos { }
+            arrival.play()
+        }
     }
 
     val scene = updateTransition(page, label = "First-run panel")
@@ -177,7 +163,8 @@ internal fun OnboardingScreen(
         },
         label = "Orbit shape",
     ) { if (it == OnboardingPage.WELCOME) 0f else 1f }
-    val interactive = active && resumed && lift == 1f && !scene.isRunning && scene.currentState == page
+    val launchFinished by remember(arrival) { derivedStateOf { arrival.panel == 1f } }
+    val interactive = active && resumed && launchFinished && !scene.isRunning && scene.currentState == page
     var returnFocus by rememberSaveable { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(interactive, returnFocus) {
@@ -215,15 +202,24 @@ internal fun OnboardingScreen(
     val navigationHeight = with(density) { insets.calculateBottomPadding().toPx() }
     var panelHeight by remember { mutableIntStateOf(0) }
     var sheetTop by remember { mutableStateOf(Float.POSITIVE_INFINITY) }
+    val launchPaperAtBars by remember(arrival) { derivedStateOf { arrival.fill < .95f } }
+    val welcomePaperAtNavigation by remember(arrival, navigationHeight) {
+        derivedStateOf { panelHeight * arrival.panel >= navigationHeight }
+    }
+    val darkStatusIcons = lightStatus &&
+        (launchPaperAtBars || (!active && (reveal == null ||
+            sheetTop * (1f - FirstRunMotionEasing.transform(reveal)) <= statusHeight)))
+    val darkNavigationIcons = lightNavigation &&
+        (launchPaperAtBars || welcomePaperAtNavigation || !active)
     SideEffect {
-        controller.isAppearanceLightStatusBars = lightStatus &&
-            (mark < .5f || (!active && (reveal == null ||
-                sheetTop * (1f - FirstRunMotionEasing.transform(reveal)) <= statusHeight)))
-        controller.isAppearanceLightNavigationBars = lightNavigation &&
-            (mark < .5f || panelHeight * lift >= navigationHeight || !active)
+        controller.isAppearanceLightStatusBars = darkStatusIcons
+        controller.isAppearanceLightNavigationBars = darkNavigationIcons
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(colors.hero)) {
+    val background = colorResource(R.color.bubble_window_background)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().clipToBounds().welcomeBackground(arrival, background, colors.hero),
+    ) {
         val direction = LocalLayoutDirection.current
         val headroom = (maxHeight * .18f).coerceIn(72.dp, 106.dp)
         val sidePadding = if (maxHeight < 600.dp) 18.dp else 22.dp
@@ -238,13 +234,10 @@ internal fun OnboardingScreen(
         OnboardingArtwork(
             modifier = Modifier.fillMaxSize(),
             topInset = insets.calculateTopPadding(),
-            launchMarkSize = launchCoverSize * 1.5f,
+            arrival = arrival,
             panelHeight = { panelHeight },
-            lift = { lift },
-            mark = { mark },
-            aura = { aura },
             compact = { compact },
-            shimmer = animate && active && lifecycle.isAtLeast(Lifecycle.State.RESUMED) && aura > 0f,
+            shimmer = animate && active && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
         )
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -255,7 +248,7 @@ internal fun OnboardingScreen(
                     sheetTop = top
                     if (active && page == OnboardingPage.CHOICE) navigationMotion.updateSheetTop(top)
                 }
-                .graphicsLayer { translationY = size.height * (1f - lift) }
+                .graphicsLayer { translationY = size.height * (1f - arrival.panel) }
                 .clip(RoundedCornerShape(topStart = FirstRunSheetRadius, topEnd = FirstRunSheetRadius))
                 .background(colors.background),
             contentAlignment = Alignment.TopCenter,
@@ -390,20 +383,6 @@ internal fun OnboardingScreen(
                         }
                     }
                 }
-            }
-        }
-        if (mark < 1f) {
-            Box(
-                Modifier.fillMaxSize().graphicsLayer { alpha = 1f - mark }
-                    .background(colorResource(R.color.bubble_window_background)),
-            ) {
-                Image(
-                    painterResource(R.drawable.aftersum_launcher_cover), null,
-                    Modifier.align(Alignment.Center).size(launchCoverSize).clip(CircleShape).graphicsLayer {
-                        scaleX = 1.5f
-                        scaleY = 1.5f
-                    },
-                )
             }
         }
     }

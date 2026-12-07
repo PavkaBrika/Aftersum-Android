@@ -32,16 +32,15 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleSparkColor
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import kotlin.math.PI
+import kotlin.math.sin
 
 @Composable
 internal fun OnboardingArtwork(
     modifier: Modifier,
     topInset: Dp,
-    launchMarkSize: Dp,
+    arrival: WelcomeArrival,
     panelHeight: () -> Int,
-    lift: () -> Float,
-    mark: () -> Float,
-    aura: () -> Float,
     compact: () -> Float,
     shimmer: Boolean,
 ) {
@@ -50,62 +49,87 @@ internal fun OnboardingArtwork(
     val smallShimmer = starShimmer(shimmer, 6200, 2200)
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val maxArt = minOf(maxWidth, maxHeight, 360.dp)
-        val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
-        val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
-        val statusPx = with(LocalDensity.current) { topInset.toPx() }
-        val maxWelcomeWidth = with(LocalDensity.current) { 340.dp.toPx() }
-        val maxCompactWidth = with(LocalDensity.current) { 300.dp.toPx() }
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val statusPx = with(density) { topInset.toPx() }
+        val maxWelcomeWidth = with(density) { 340.dp.toPx() }
+        val maxCompactWidth = with(density) { 300.dp.toPx() }
         fun freeHeight() = (heightPx - statusPx - panelHeight()).coerceAtLeast(1f)
         fun artworkWidth(): Float = minOf(
             lerp(widthPx * .88f, widthPx * .76f, compact()),
             lerp(maxWelcomeWidth, maxCompactWidth, compact()),
             freeHeight() * .98f,
         )
-        fun verticalOffset() = (statusPx + freeHeight() / 2f - heightPx / 2f) * lift()
-        Canvas(Modifier.size(maxArt).graphicsLayer { translationY = verticalOffset() }) {
+        fun artworkLayer() = Modifier.size(maxArt).graphicsLayer {
+            translationY = statusPx + freeHeight() / 2f - heightPx / 2f
+        }
+        Canvas(artworkLayer()) {
             val step = compact()
-            val artwork = artworkWidth() * lerp(.84f, 1f, aura())
+            val artwork = artworkWidth()
+            val drop = statusPx + freeHeight() / 2f + artwork * .75f
             val stroke = Stroke(1.dp.toPx())
-            fun orbit(width: Float, height: Float, angle: Float, opacity: Float) {
-                val oval = Size(artwork * width, artwork * height)
-                rotate(angle) {
-                    drawOval(colors.heroMuted.copy(alpha = opacity * aura()),
-                        topLeft = center - Offset(oval.width, oval.height) / 2f, size = oval, style = stroke)
+            fun orbit(width: Float, height: Float, angle: Float, opacity: Float, phase: Float, side: Float) {
+                val scale = artwork * lerp(1.45f, 1f, phase)
+                val oval = Size(scale * width, scale * height)
+                val pivot = center + Offset(side * artwork * (1f - phase), -drop * (1f - phase))
+                rotate(angle + 18f * (1f - phase), pivot) {
+                    drawOval(
+                        colors.heroMuted.copy(alpha = opacity * phase.coerceAtMost(.55f) / .55f),
+                        topLeft = pivot - Offset(oval.width, oval.height) / 2f,
+                        size = oval,
+                        style = stroke,
+                    )
                 }
             }
-            orbit(lerp(.94f, 1.10f, step), lerp(.57f, .365f, step), lerp(-26f, -7f, step), .34f)
-            orbit(lerp(1.11f, 1.24f, step), lerp(.69f, .45f, step), lerp(-26f, 5f, step), .22f)
+            orbit(lerp(.94f, 1.10f, step), lerp(.57f, .365f, step), lerp(-26f, -7f, step),
+                .34f, arrival.innerOrbit, -.16f)
+            orbit(lerp(1.11f, 1.24f, step), lerp(.69f, .45f, step), lerp(-26f, 5f, step),
+                .22f, arrival.outerOrbit, .19f)
+            val dot = arrival.smallStar
             drawCircle(
-                BubbleSparkColor.copy(alpha = .64f * aura()),
+                BubbleSparkColor.copy(alpha = .64f * dot),
                 radius = artwork * .008f,
-                center = center + Offset(lerp(-.412f, -.431f, step), lerp(-.132f, -.082f, step)) * artwork,
+                center = center + Offset(
+                    lerp(-.412f, -.431f, step) * artwork,
+                    lerp(-.132f, -.082f, step) * artwork - drop * (1f - dot),
+                ),
             )
         }
         Image(
             painter = painterResource(R.drawable.aftersum_launcher_mark),
             contentDescription = null,
-            modifier = Modifier.size(maxArt).graphicsLayer {
-                translationY = verticalOffset()
-                val scale = lerp(launchMarkSize.toPx(), artworkWidth() * 1.16f, mark()) / size.width.coerceAtLeast(1f)
+            modifier = artworkLayer().graphicsLayer {
+                val progress = arrival.mark
+                translationY = heightPx * .22f * (1f - progress)
+                alpha = (progress / .55f).coerceAtMost(1f)
+                val scale = artworkWidth() * 1.16f * lerp(.57f, 1f, progress) / size.width.coerceAtLeast(1f)
                 scaleX = scale
                 scaleY = scale
             },
         )
-        Canvas(Modifier.size(maxArt).graphicsLayer { translationY = verticalOffset() }) {
+        Canvas(artworkLayer()) {
             val step = compact()
-            val artwork = artworkWidth() * lerp(.84f, 1f, aura())
-            fun star(position: Offset, radius: Float, angle: Float, glow: Float) {
-                val offset = center + position * artwork
-                val starScale = artwork * radius * lerp(.91f, 1.07f, glow)
+            val artwork = artworkWidth()
+            val drop = statusPx + freeHeight() / 2f + artwork * .25f
+            fun star(position: Offset, radius: Float, angle: Float, glow: Float, phase: Float, side: Float) {
+                val arc = sin(PI * phase).toFloat() * side * artwork
+                val offset = center + position * artwork + Offset(arc, -drop * (1f - phase))
+                val starScale = artwork * radius * lerp(.65f, 1f, phase) * lerp(.91f, 1.07f, glow)
                 withTransform({
                     translate(offset.x, offset.y)
-                    rotate(angle + lerp(-12f, 12f, glow), pivot = Offset.Zero)
+                    rotate(angle + lerp(-12f, 12f, glow) + 24f * side * (1f - phase), pivot = Offset.Zero)
                 }) {
-                    drawPath(bubbleSparkPath(starScale), BubbleSparkColor.copy(alpha = aura() * lerp(.55f, 1f, glow)))
+                    drawPath(
+                        bubbleSparkPath(starScale),
+                        BubbleSparkColor.copy(alpha = phase.coerceAtMost(.55f) / .55f * lerp(.55f, 1f, glow)),
+                    )
                 }
             }
-            star(Offset(lerp(.355f, .58f, step), lerp(-.275f, -.036f, step)), .045f, 8f, largeShimmer.value)
-            star(Offset(lerp(-.37f, -.505f, step), lerp(.29f, .056f, step)), .030f, -13f, smallShimmer.value)
+            star(Offset(lerp(.355f, .58f, step), lerp(-.275f, -.036f, step)),
+                .045f, 8f, largeShimmer.value, arrival.largeStar, .23f)
+            star(Offset(lerp(-.37f, -.505f, step), lerp(.29f, .056f, step)),
+                .030f, -13f, smallShimmer.value, arrival.smallStar, -.26f)
         }
     }
 }

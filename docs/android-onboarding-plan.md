@@ -4,6 +4,10 @@
 
 [PR №74](https://github.com/PavkaBrika/Aftersum-Android/pull/74) · [Прототип версии `fc9a873a`](https://github.com/PavkaBrika/Aftersum-Android/tree/fc9a873a0bcb9393e66602e13fc4c875eab23921/design/bubble) · [До первой записи](https://github.com/PavkaBrika/Aftersum-Android/blob/fc9a873a0bcb9393e66602e13fc4c875eab23921/design/bubble/acceptance/onboarding-finance-before.png) · [После первой записи](https://github.com/PavkaBrika/Aftersum-Android/blob/fc9a873a0bcb9393e66602e13fc4c875eab23921/design/bubble/acceptance/onboarding-finance-after.png)
 
+## Доработка входной анимации
+
+После выхода системной заставки Compose за 540 мс заполняет экран зелёным кругом из центра. Затем знак A поднимается и увеличивается. Два овала по очереди опускаются сверху и уменьшаются, а звёзды входят по своим дугам. Панель приветствия начинает подниматься на 1290 мс. Кнопки доступны после 2310 мс. Проверки записаны в [отчёте](android-onboarding-acceptance.md#радиальное-раскрытие-приветствия).
+
 ## Приветствие и переходы по прототипу `a0d150ff`
 
 Этот этап уточняет общий вход, экран выбора и восстановление. Актуальные макеты и тайминги зафиксированы в [прототипе `a0d150ff`](https://github.com/PavkaBrika/Aftersum-Android/tree/a0d150ffb84c25382139d1687c6f52ba8b762977/design/bubble). Итог проверок по этапу ведётся в [отчёте приёмки](android-onboarding-acceptance.md). [PR №74](https://github.com/PavkaBrika/Aftersum-Android/pull/74)

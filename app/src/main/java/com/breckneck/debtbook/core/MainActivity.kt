@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -113,12 +114,29 @@ class MainActivity : AppCompatActivity() {
     private var openingReminder = false
     private var handledReminder: String? = null
     private var resumeChecksCompleted = CompletableDeferred<Unit>()
+    private val welcomeFrameCommitted = CompletableDeferred<Unit>()
+    private val launchSplashDismissed = CompletableDeferred<Unit>()
+    private var launchSplashExiting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         authGate.onCreate(savedInstanceState)
         handledReminder = savedInstanceState?.getString(HANDLED_REMINDER)
         enableBubbleEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splash ->
+                launchSplashExiting = true
+                val dismiss = Runnable {
+                    splash.remove()
+                    launchSplashDismissed.complete(Unit)
+                }
+                if (screenAnimationsEnabled()) {
+                    splash.animate().alpha(0f).setDuration(150).withEndAction(dismiss).start()
+                } else {
+                    dismiss.run()
+                }
+            }
+        }
         vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         } else {
@@ -188,11 +206,11 @@ class MainActivity : AppCompatActivity() {
                     else -> MainTab.FINANCES
                 }
             } else null
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                splashScreen.setOnExitAnimationListener { splash ->
-                    if (showOnboarding) splash.remove()
-                    else splash.animate().alpha(0f).setDuration(150).withEndAction { splash.remove() }.start()
-                }
+            val decor = window.decorView
+            if (showOnboarding && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && decor.isHardwareAccelerated) {
+                decor.viewTreeObserver.registerFrameCommitCallback { welcomeFrameCommitted.complete(Unit) }
+            } else {
+                welcomeFrameCommitted.complete(Unit)
             }
             setContent {
                 // Saved stacks from older versions contain a fixed root under the current tab.
@@ -203,6 +221,15 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             }
+        }
+    }
+
+    internal suspend fun awaitWelcomeSplash() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || launchSplashDismissed.isCompleted) return
+        welcomeFrameCommitted.await()
+        // Some entry paths have no system splash. Allow the first committed frame to dispatch an exit.
+        if (withTimeoutOrNull(300) { launchSplashDismissed.await() } == null && launchSplashExiting) {
+            launchSplashDismissed.await()
         }
     }
 

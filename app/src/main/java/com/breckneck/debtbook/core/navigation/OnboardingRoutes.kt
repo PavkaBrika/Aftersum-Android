@@ -68,6 +68,7 @@ private fun Destination.FirstRunScene(
             insets = insets,
             page = page,
             animate = animate,
+            awaitSplash = activity::awaitWelcomeSplash,
             resumed = resumed,
             departure = { departure?.value },
             navigationMotion = navigationMotion,
