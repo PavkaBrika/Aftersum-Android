@@ -16,7 +16,13 @@ import java.util.TimeZone
 
 /** Portable, explicit wire contract. Legacy flat JSON is read-only compatibility input. */
 class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
-    data class Document(val data: AppDataLists, val createdAt: Long?, val photos: Map<Int, String>, val legacy: Boolean) {
+    data class Document(
+        val data: AppDataLists,
+        val createdAt: Long?,
+        val photos: Map<Int, String>,
+        val legacy: Boolean,
+        val firstEntries: FirstEntryHistory = FirstEntryHistory(),
+    ) {
         val recordCount: Int get() = count(data)
     }
     private val gson = GsonBuilder().disableHtmlEscaping()
@@ -24,7 +30,12 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         .registerTypeAdapter(Date::class.java, JsonSerializer<Date> { value, _, _ -> JsonPrimitive(value.time) })
         .create()
 
-    fun encode(data: AppDataLists, photos: Map<Int, String> = emptyMap(), createdAt: Long = System.currentTimeMillis()): String {
+    fun encode(
+        data: AppDataLists,
+        photos: Map<Int, String> = emptyMap(),
+        createdAt: Long = System.currentTimeMillis(),
+        firstEntries: FirstEntryHistory = FirstEntryHistory(),
+    ): String {
         val root = JsonObject().apply {
             addProperty("format", FORMAT)
             addProperty("formatVersion", VERSION)
@@ -32,6 +43,13 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             addProperty("recordCount", count(data))
             add("data", gson.toJsonTree(data))
             add("photos", JsonObject().apply { photos.forEach { (id, content) -> addProperty(id.toString(), content) } })
+            if (firstEntries.hasAny) {
+                add("firstEntries", JsonObject().apply {
+                    addProperty("finances", firstEntries.finances)
+                    addProperty("debts", firstEntries.debts)
+                    addProperty("goals", firstEntries.goals)
+                })
+            }
         }
         return gson.toJson(root).also { decode(it) } // Exports must meet the same contract as imports.
     }
@@ -147,7 +165,14 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             }
             require(goals.all { it.photoPath == null }) { "Local photo paths are not portable" }
         }
-        return Document(data, created, photos, legacy)
+        // The v7 envelope allows optional fields. Earlier readers ignore this metadata.
+        val firstEntries = if (!legacy && root.has("firstEntries")) {
+            val flags = root.get("firstEntries").let { require(it.isJsonObject); it.asJsonObject }
+            FirstEntryHistory(flags.boolean("finances"), flags.boolean("debts"), flags.boolean("goals"))
+        } else {
+            FirstEntryHistory()
+        }
+        return Document(data, created, photos, legacy, firstEntries)
     }
 
     private fun parseStrict(content: String): JsonElement {

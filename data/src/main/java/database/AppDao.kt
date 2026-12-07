@@ -30,6 +30,12 @@ interface AppDao {
     @Query("SELECT EXISTS(SELECT 1 FROM human)")
     fun hasDebtPeople(): Boolean
 
+    @Query("SELECT EXISTS(SELECT 1 FROM FinanceData)")
+    fun hasFinanceEntries(): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM GoalData)")
+    fun hasGoalEntries(): Boolean
+
     @Query("DELETE FROM human")
     fun deleteAllHumans()
 

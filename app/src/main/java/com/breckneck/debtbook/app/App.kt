@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.core.onboarding.FirstRunState
 import com.yandex.mobile.ads.common.YandexAds
 import dagger.hilt.android.HiltAndroidApp
 import io.appmetrica.analytics.AppMetrica
@@ -14,6 +15,7 @@ import javax.inject.Inject
 @HiltAndroidApp
 class App: Application() {
     @Inject lateinit var debtUsageAnalytics: DebtUsageAnalytics
+    @Inject internal lateinit var onboarding: FirstRunState
 
     private val debugAds by lazy { DebugAdsSettings(this) }
     internal val testAdsEnabled get() = debugAds.enabled

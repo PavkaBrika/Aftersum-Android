@@ -33,6 +33,17 @@ class BackupCodecTest {
         assertFalse(document.legacy)
     }
 
+    @Test fun `optional first entry history round trips without changing the backup version`() {
+        val data = fixture()
+        val flags = FirstEntryHistory(finances = true, goals = true)
+        val root = JsonParser.parseString(codec.encode(data, firstEntries = flags)).asJsonObject
+        assertEquals(7, root.get("formatVersion").asInt)
+        assertEquals(flags, codec.decode(root.toString()).firstEntries)
+        root.remove("firstEntries")
+        assertEquals(FirstEntryHistory(), codec.decode(root.toString()).firstEntries)
+        assertEquals(data, codec.decode(root.toString()).data)
+    }
+
     @Test fun `a person photo travels with the right card and old copies still decode`() {
         val data = fixture()
         val jpeg = "/9j/2Q=="

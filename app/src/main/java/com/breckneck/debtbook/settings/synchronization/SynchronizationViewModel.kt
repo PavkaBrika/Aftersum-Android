@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.core.onboarding.FirstRunState
 import com.breckneck.debtbook.settings.synchronization.util.BackupDrive
 import com.breckneck.deptbook.domain.usecase.AppData.GetAllAppData
 import com.breckneck.deptbook.domain.usecase.AppData.ReplaceAllAppData
@@ -34,7 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @HiltViewModel
-class SynchronizationViewModel @Inject constructor(
+class SynchronizationViewModel @Inject internal constructor(
     @ApplicationContext private val context: Context,
     private val getFinanceCurrency: com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency,
     private val getIsAuthorized: GetIsAuthorized,
@@ -45,10 +46,19 @@ class SynchronizationViewModel @Inject constructor(
     private val setLastSyncDate: SetLastSyncDate,
     private val getLastSyncDate: GetLastSyncDate,
     savedStateHandle: SavedStateHandle,
+    firstRun: FirstRunState,
 ) : ViewModel() {
 
     private val backupFiles = BackupFiles(context)
-    private val backupTransfer = BackupTransfer(getAllAppData::execute, replaceAllAppData::execute, backupFiles::retainPrevious, backupFiles, getFinanceCurrency::execute)
+    private val backupTransfer = BackupTransfer(
+        readCurrentData = getAllAppData::execute,
+        replaceCurrentData = replaceAllAppData::execute,
+        retainPrevious = backupFiles::retainPrevious,
+        photos = backupFiles,
+        legacyFinanceCurrency = getFinanceCurrency::execute,
+        firstEntries = firstRun::history,
+        mergeRestoredEntries = firstRun::mergeRestored,
+    )
     enum class RestoreSource { FILE, DRIVE_LATEST, DRIVE_PREVIOUS, BEFORE_RESTORE }
     internal enum class SaveDestination { DRIVE, FILE }
     enum class CompletedOperation { FILE_SAVED, DRIVE_SAVED, RESTORED }
