@@ -403,6 +403,9 @@ function render(i,keepScroll=false,committed=false) {
     screenBarObserver.observe(bar);
   }
   target.querySelector('.scroll').scrollTop=navigation?.origin?.y ?? y;
+  if(!sameRoute && target.querySelector('.goal-invitation')) {
+    target.querySelector('.add-fab').classList.add('goal-action-pulse');
+  }
   if(navigation && !sameRoute) {
     const {origin,direction}=navigation;
     const heading=target.querySelector('.phone h2');
