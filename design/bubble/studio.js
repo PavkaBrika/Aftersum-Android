@@ -147,10 +147,10 @@ function home(f) {
     '<select data-bind="cur" aria-label="Валюта обзора">'+options([...new Set([defaultCurrency(),...people.map(p=>p.cur)])],f.cur)+'</select>',
     plus,minus,'Мне должны','Я должен');
   if (!started.debts && !f.search && f.filter === 'all') {
-    const prompt = firstEntryPrompt('book', 'Кто кому должен',
-      'Укажите человека и сумму. Здесь будет видно, сколько вам должны и сколько нужно вернуть.',
-      'new', 'Записать долг');
-    return layout(headingRow + summary + prompt, {navigation:nav('home')});
+    const hint='<p class="first-entry">Запишите, у кого заняли или кому одолжили. Здесь появятся имя и остаток долга.</p>';
+    return layout(headingRow + summary + titleRow('Люди') + hint, {
+      fab:addFab('new','Записать долг',{showLabel:true}), navigation:nav('home'),
+    });
   }
   const html=headingRow+summary+'<div class="section-title"><h3>Люди</h3>'+button('people-sort','Сортировка','','chip','settings')+'</div>'+debtChips(debtDirections,f.filter,'filter','Направление долга')+
     '<div class="people">'+peopleList(f)+'</div>';

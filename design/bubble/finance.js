@@ -71,9 +71,11 @@ flowViews.finance=f=>{
   </div>`;
   const [currentStart]=periodRange({...f,day:TODAY});
   const today=start===currentStart?'':button('period-today','К текущему периоду','','period-today','date');
+  const firstHint=expense?'Запишите покупку, чтобы увидеть расходы по категориям.'
+    :'Запишите поступление, чтобы увидеть доходы по источникам.';
   const card=`<section class="finance-period${cats.length?' has-shares':''}">
     <div class="finance-period-summary">
-      <div><h3 class="eyebrow">${f.financeDir}</h3><div class="big-money">${motionAmount('total',total,f.financeCur)}</div></div>
+      ${firstEntry?`<p class="first-entry">${firstHint}</p>`:`<div><h3 class="eyebrow">${f.financeDir}</h3><div class="big-money">${motionAmount('total',total,f.financeCur)}</div></div>`}
       ${cats.length?categoryShares(f,cats,totals,total):''}
     </div>
     <div class="period-line" data-range="${start}/${end}">
@@ -83,15 +85,12 @@ flowViews.finance=f=>{
     </div>${today}
   </section>`;
   if (firstEntry) {
-    const prompt = firstEntryPrompt('pie',
-      expense ? 'Расходы по категориям' : 'Доходы по категориям',
-      expense ? 'Запишите покупку, чтобы увидеть, сколько ушло на продукты, кафе или транспорт.'
-        : 'Запишите поступление, чтобы увидеть сумму доходов по каждому источнику.',
-      'record-new', addLabel);
-    return layout(prompt + card, {topBar,navigation:nav('finance')});
+    return layout(card, {
+      topBar, fab:addFab('record-new',addLabel,{showLabel:true}), navigation:nav('finance'),
+    });
   }
   const body = card + titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',16)}</button>`).join('')+'</div>':'<p class="empty">За этот период записей нет.</p>');
-  return layout(body,{topBar,fab:addFab('record-new',addLabel),navigation:nav('finance')});
+  return layout(body,{topBar,fab:addFab('record-new',addLabel,{showLabel:!started.finance}),navigation:nav('finance')});
 };
 flowActions['finance-shares']=i=>{
   const f=frames[i];

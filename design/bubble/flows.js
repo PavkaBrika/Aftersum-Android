@@ -25,14 +25,6 @@ function button(action,label,value='',className='chip',symbol='') {
 function pairButtons(...buttons) { return '<div class="button-pair">'+buttons.join('')+'</div>'; }
 function errorText(f) {return f.error?'<p role="alert" class="error">'+escapeHtml(f.error)+'</p>':'';}
 function empty(text) {return '<div class="group empty">'+escapeHtml(text)+'</div>';}
-function firstEntryPrompt(symbol, title, description, action, label) {
-  return `<section class="first-entry">
-    <span class="first-entry-icon">${icon(symbol, 23)}</span>
-    <h3>${escapeHtml(title)}</h3>
-    <p>${escapeHtml(description)}</p>
-    ${primary(action, label, 'plus')}
-  </section>`;
-}
 function picker(scope, values, value, label) {
   return `<select aria-label="${escapeHtml(label)}" data-field="${scope}">${values.map(v=>`<option ${v===value?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select>`;
 }
@@ -50,8 +42,8 @@ function segment(action, options, current) {
 function amountFieldLayout(inputHtml, currencyHtml) {
   return '<div class="amount-field"><span class="eyebrow">Сумма</span><div class="amount-line">'+inputHtml+currencyHtml+'</div></div>';
 }
-function addFab(action, label) {
-  return `<button class="add-fab" data-act="${action}" aria-label="${label}" title="${label}">${icon('plus',24)}</button>`;
+function addFab(action, label, {showLabel=false}={}) {
+  return `<button class="add-fab" data-act="${action}" aria-label="${label}" title="${label}">${icon('plus',24)}${showLabel ? '<span>'+escapeHtml(label)+'</span>' : ''}</button>`;
 }
 function balanceSummary(title, currency, currencyPicker, incoming, outgoing, incomingLabel, outgoingLabel) {
   const flow = (label, symbol, value) => `<div class="balance-flow">
