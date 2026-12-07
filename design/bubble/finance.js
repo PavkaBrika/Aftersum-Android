@@ -35,12 +35,23 @@ flowViews.finance=f=>{
   for(const e of ledger.entries)if(e.cur===f.financeCur&&e.date>=start&&e.date<=end)totals.set(e.category,(totals.get(e.category)||0)+e.cents);
   const cats=ledger.categories.filter(c=>c.dir===f.financeDir&&totals.has(c.id)).sort((a,b)=>totals.get(b.id)-totals.get(a.id));
   const total=cats.reduce((s,c)=>s+totals.get(c.id),0);
-  const body=heading('Финансы')+segment('finance-dir',directions,f.financeDir)+
-    balanceCard(f.financeDir, picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов'), motionAmount('total',total,f.financeCur),
-      '<div class="period-line" data-range="'+start+'/'+end+'">'+button('period-step','‹','-1','period-step')+button('period-pick',periodText(f,start,end),'','period-current','date')+button('period-step','›','1','period-step')+'</div>')+
-    titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',14)}</button>`).join('')+'</div>':empty('За этот период записей нет.'))+
-    (f.day===TODAY?'':button('period-today','К текущей дате','','chip spaced','date'));
-  return layout(body,{action:primary('record-new',f.financeDir==='Расходы'?'Добавить расход':'Добавить доход','plus'),navigation:nav('finance')});
+  const firstEntry = !started.finance && start <= TODAY && TODAY <= end;
+  const expense = f.financeDir === 'Расходы';
+  const addLabel = expense ? 'Добавить расход' : 'Добавить доход';
+  const header = heading('Финансы') + segment('finance-dir', directions, f.financeDir);
+  const card = balanceCard(f.financeDir, picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов'), motionAmount('total',total,f.financeCur),
+    '<div class="period-line" data-range="'+start+'/'+end+'">'+button('period-step','‹','-1','period-step')+button('period-pick',periodText(f,start,end),'','period-current','date')+button('period-step','›','1','period-step')+'</div>');
+  const today = f.day===TODAY ? '' : button('period-today','К текущей дате','','chip spaced','date');
+  if (firstEntry) {
+    const prompt = firstEntryPrompt('pie',
+      expense ? 'Расходы по категориям' : 'Доходы по категориям',
+      expense ? 'Запишите покупку, чтобы увидеть, сколько ушло на продукты, кафе или транспорт.'
+        : 'Запишите поступление, чтобы увидеть сумму доходов по каждому источнику.',
+      'record-new', addLabel);
+    return layout(header + prompt + card + today, {navigation:nav('finance')});
+  }
+  const body = header + card + titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',14)}</button>`).join('')+'</div>':empty('За этот период записей нет.')) + today;
+  return layout(body,{action:primary('record-new',addLabel,'plus'),navigation:nav('finance')});
 };
 flowActions['period-pick']=(i,v,b)=>{
   const f=frames[i]; showDialog(i,'Период',s=>'<div class="group">'+field('date','Интервал',picker('sheet.period',periods,s.period,'Интервал'))+field('date','Дата в периоде',entry('sheet.day',s.day,'date'))+'</div>',b,(_,s)=>{
@@ -96,6 +107,7 @@ flowActions['record-save']=i=>{
   if(!n||!r.date||!c||c.dir!==r.dir)return fail(i,'Введите положительную сумму, выберите дату и категорию.');
   const e={id:r.id||newId(),category:c.id,cents:n,note:r.note.trim(),date:r.date,cur:r.cur};
   if(r.id)ledger.entries[ledger.entries.findIndex(old=>old.id===r.id)]=e;else ledger.entries.push(e);
+  started.finance = true;
   f.financeDir=c.dir;f.day=r.date;pop(i,'Операция сохранена');
 };
 flowActions['category-new']=i=>{frames[i].categoryDraft={name:'',emoji:'',color:'',emojiGroup:'Еда'};go(i,'categoryForm');};

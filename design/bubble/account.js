@@ -15,20 +15,27 @@ const automaticCurrency=(()=>{
 function defaultPrefs(){return {defaultCur:null,theme:'Светлая',delay:delays[0],peopleOrder:'newest',historyOrder:'dateNewest'};}
 function defaultCurrency(){return prefs.defaultCur??automaticCurrency;}
 let prefs=defaultPrefs(), demoPin='',biometric=false,driveSigned=false,cloudCopies=[],previousCopy=null;
+function initializeDemoData() {
+  people = firstRun ? [] : freshData();
+  ledger = freshLedger();
+  if (firstRun) ledger.entries = [];
+  savings = firstRun ? [] : freshGoals();
+  started = {finance: !firstRun, debts: !firstRun};
+  serial = 100;
+}
 function resetDemo(){
-  people=freshData();ledger=freshLedger();savings=freshGoals();serial=100;prefs=defaultPrefs();dark=false;
+  initializeDemoData();prefs=defaultPrefs();dark=false;
   demoPin='';biometric=false;driveSigned=false;cloudCopies=[];previousCopy=null;notificationAccess='ask';
-  try{localStorage.removeItem('simpledebt-review-copies');}catch{}
+  try{localStorage.removeItem(copiesStorageKey);}catch{}
 }
 function applyDemoTheme(){dark=prefs.theme==='Тёмная'||(prefs.theme==='Системная'&&window.matchMedia('(prefers-color-scheme: dark)').matches);}
 function saveCopies(){
-  try{localStorage.setItem('simpledebt-review-copies',JSON.stringify({cloudCopies,previousCopy,driveSigned}));}catch{}
+  try{localStorage.setItem(copiesStorageKey,JSON.stringify({cloudCopies,previousCopy,driveSigned}));}catch{}
 }
 function loadDemo() {
-  serial=100;
   try {
     const raw=localStorage.getItem(demoStorageKey);if(raw){const snapshot=JSON.parse(raw);if(validSnapshot(snapshot))applySnapshot(snapshot);}
-    const stored=JSON.parse(localStorage.getItem('simpledebt-review-copies')||'{}');
+    const stored=JSON.parse(localStorage.getItem(copiesStorageKey)||'{}');
     previousCopy=validSnapshot(stored.previousCopy)?stored.previousCopy:null;
     cloudCopies=(Array.isArray(stored.cloudCopies)?stored.cloudCopies:[]).filter(c=>typeof c.label==='string'&&validSnapshot(c.data)).slice(0,5);
     driveSigned=stored.driveSigned===true;

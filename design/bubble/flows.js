@@ -1,8 +1,11 @@
 'use strict';
 // Classic scripts keep the design review usable offline from index.html.
 const flowViews = {}, flowActions = {};
-const journalDemo = new URLSearchParams(location.search).get('demo') === 'journal';
-const demoStorageKey = journalDemo ? 'simpledebt-journal-demo' : 'simpledebt-bubble-v2';
+const demoMode = new URLSearchParams(location.search).get('demo');
+const journalDemo = demoMode === 'journal';
+const firstRun = demoMode === 'onboarding';
+const demoStorageKey = firstRun ? 'simpledebt-first-run' : journalDemo ? 'simpledebt-journal-demo' : 'simpledebt-bubble-v2';
+const copiesStorageKey = firstRun ? 'simpledebt-first-run-copies' : 'simpledebt-review-copies';
 const flowNames = {personEdit:'Редактировать человека',categoryHistory:'История категории', financeForm:'Финансовая запись', categoryForm:'Новая категория', goalDetail:'Детали цели', goalForm:'Форма цели', backup:'Резервная копия', security:'Защита', pin:'Вход по PIN', recovery:'Восстановление PIN'};
 const flowRoots = {personEdit:'home',categoryHistory:'finance',financeForm:'finance',categoryForm:'finance',goalDetail:'goals',goalForm:'goals',backup:'settings',security:'settings',pin:'settings',recovery:'settings'};
 const currencyCodes = 'USD EUR RUB BYN UAH KZT JPY GBP AUD CAD CHF CNY SEK MXN PLN AED RON SAR RSD TJS TRY UZS MNT CZK AZN AMD BGN ILS VND BRL INR KRW IDR THB TWD NZD SGD HKD'.split(' ');
@@ -22,6 +25,14 @@ function button(action,label,value='',className='chip',symbol='') {
 function pairButtons(...buttons) { return '<div class="button-pair">'+buttons.join('')+'</div>'; }
 function errorText(f) {return f.error?'<p role="alert" class="error">'+escapeHtml(f.error)+'</p>':'';}
 function empty(text) {return '<div class="group empty">'+escapeHtml(text)+'</div>';}
+function firstEntryPrompt(symbol, title, description, action, label) {
+  return `<section class="first-entry">
+    <span class="first-entry-icon">${icon(symbol, 23)}</span>
+    <h3>${escapeHtml(title)}</h3>
+    <p>${escapeHtml(description)}</p>
+    ${primary(action, label, 'plus')}
+  </section>`;
+}
 function picker(scope, values, value, label) {
   return `<select aria-label="${escapeHtml(label)}" data-field="${scope}">${values.map(v=>`<option ${v===value?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select>`;
 }
@@ -89,11 +100,15 @@ function persistDemo() {
   try {localStorage.setItem(demoStorageKey,JSON.stringify(demoSnapshot()));return true;} catch {return false;}
 }
 function demoSnapshot() {
-  return {format:'SimpleDebt-design-2',people,finance:ledger,goals:savings,preferences:{...prefs},serial};
+  return {format:'SimpleDebt-design-2',people,finance:ledger,goals:savings,preferences:{...prefs},serial,started:{...started}};
 }
 function applySnapshot(data) {
   const {defaultCur,theme,delay,peopleOrder=defaultPrefs().peopleOrder,historyOrder=defaultPrefs().historyOrder}=data.preferences;
   people=data.people;ledger=data.finance;savings=data.goals;prefs={defaultCur,theme,delay,peopleOrder,historyOrder};serial=data.serial;
+  started = {
+    finance: ledger.entries.length > 0 || data.started?.finance === true,
+    debts: people.length > 0 || data.started?.debts === true,
+  };
 }
 function baseRoute(route) {return flowRoots[route] || (route==='person'||route==='new'?'home':route);}
 function repairRoute(f) {
