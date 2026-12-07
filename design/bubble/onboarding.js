@@ -5,6 +5,10 @@ flowNames.welcome='Первый запуск';
 
 const entryLabels={expense:'Записать расход',income:'Записать доход',debt:'Записать долг',goal:'Создать цель'};
 const isGuideScene=route=>route==='intro'||route==='welcome';
+const isGuideRoute=route=>isGuideScene(route)||route==='backupRestore'||route==='backupRestoreDrive';
+const guideEase='cubic-bezier(.30,.72,.28,1)';
+const guideRouteDuration=650;
+const guideSheetExitDuration=500;
 
 function guideScene(content) {
   // The four-point silhouette matches the stars in the Aftersum paywall.
@@ -111,22 +115,23 @@ function animateGuideLaunch(panel) {
   const viewport=phone.getBoundingClientRect();
   const dy=viewport.top+viewport.height/2-art.top-art.height/2;
   const launchMarkScale=1.5*cover.offsetWidth/mark.offsetWidth;
-  const ease='cubic-bezier(.22,1,.36,1)';
-  const fade=launch.animate([{opacity:1},{opacity:0}],{delay:140,duration:270,easing:ease});
+  const revealMark={delay:160,duration:680,easing:guideEase};
+  const fade=launch.animate([{opacity:1},{opacity:0}],revealMark);
   const removeLaunch=()=>launch.remove();
   fade.finished.then(removeLaunch,removeLaunch);
   phone.querySelector('.status').animate([{color:'var(--soft)'},{color:'var(--hero-ink)'}],
-    {delay:140,duration:270,fill:'backwards'});
-  mark.animate([{scale:launchMarkScale},{scale:1}],{delay:140,duration:430,easing:ease,fill:'backwards'});
+    {...revealMark,fill:'backwards'});
+  mark.animate([{scale:launchMarkScale},{scale:1}],{...revealMark,fill:'backwards'});
   phone.querySelector('.guide-aura').animate([{opacity:0,scale:.84},{opacity:1,scale:1}],
-    {delay:235,duration:430,easing:ease,fill:'backwards'});
+    {delay:335,duration:790,easing:guideEase,fill:'backwards'});
 
-  const lift={delay:540,duration:470,easing:ease,fill:'backwards'};
+  const lift={delay:840,duration:950,easing:guideEase,fill:'backwards'};
   const dock=phone.querySelector('.screen-bottom-fade');
+  const dockDelay=lift.delay+60;
   dock.animate([{visibility:'hidden'},{visibility:'visible'}],
-    {delay:lift.delay+25,duration:1,fill:'backwards'});
+    {delay:dockDelay,duration:1,fill:'backwards'});
   dock.querySelector('.gesture').animate([{opacity:0},{opacity:1}],
-    {delay:lift.delay+25,duration:135,fill:'backwards'});
+    {delay:dockDelay,duration:500,fill:'backwards'});
   artwork.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],lift);
   sheet.inert=true;
   const arrival=sheet.animate([{transform:`translateY(${sheet.offsetHeight}px)`},{transform:'none'}],lift);
@@ -138,7 +143,7 @@ function animateGuideTransition(panel,previous) {
   if(reducedMotion.matches||!previous)return;
   const current=guideBounds(panel);
   const distance=previous.sheet.top-current.sheet.top;
-  const movement={duration:360,easing:'cubic-bezier(.22,1,.36,1)'};
+  const movement={duration:1000,easing:guideEase};
   const sheet=panel.querySelector('.guide-panel');
   sheet.animate([{transform:`translateY(${distance}px)`},{transform:'none'}],movement);
   panel.querySelector('.guide-surface').animate([{scale:`1 ${previous.sheet.height/current.sheet.height}`},{scale:'1 1'}],movement);
@@ -152,9 +157,9 @@ function animateGuideTransition(panel,previous) {
   outgoing.setAttribute('aria-hidden','true');
   for(const control of outgoing.querySelectorAll('[data-act]'))control.removeAttribute('data-act');
   sheet.append(outgoing);
-  const swapAt=105;
+  const swapAt=movement.duration/2;
   const departure=outgoing.animate([{opacity:1},{opacity:0}],{duration:swapAt,easing:'ease-in',fill:'forwards'});
   const removeOutgoing=()=>outgoing.remove();
   departure.finished.then(removeOutgoing,removeOutgoing);
-  current.content.animate([{opacity:0},{opacity:1}],{delay:swapAt,duration:105,easing:'ease-out',fill:'backwards'});
+  current.content.animate([{opacity:0},{opacity:1}],{delay:swapAt,duration:swapAt,easing:guideEase,fill:'backwards'});
 }

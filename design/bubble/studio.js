@@ -378,6 +378,9 @@ function updateRemaining(i) {
 function render(i,keepScroll=false,committed=false) {
   const f=frames[i],target=sections[i], sameRoute=target.dataset.route===f.route;
   const navigation=f.navigation;
+  const wasInGuide=target.hasAttribute('data-onboarding');
+  const inGuide=isGuideRoute(f.route)||f.trail.some(isGuideRoute);
+  target.toggleAttribute('data-onboarding',inGuide);
   const changingGuideScene=navigation&&!sameRoute&&isGuideScene(target.dataset.route)&&isGuideScene(f.route);
   const previousGuide=changingGuideScene&&!reducedMotion.matches?guideBounds(target):null;
   f.navigation=null;f.trigger=null;
@@ -415,7 +418,7 @@ function render(i,keepScroll=false,committed=false) {
     if(heading)heading.tabIndex=-1;
     restoreActionFocus(target,origin?.act,origin?.value,heading);
     if(changingGuideScene)animateGuideTransition(target,previousGuide);
-    else enterRoute(target,direction==='back');
+    else enterRoute(target,direction==='back',inGuide||wasInGuide?guideRouteDuration:undefined);
   }
   if(f.launchGuide&&f.route==='intro') {
     f.launchGuide=false;
@@ -425,7 +428,7 @@ function render(i,keepScroll=false,committed=false) {
     for(const element of target.querySelector('.phone').children) if(!element.classList.contains('overlay'))element.inert=true;
     updateRemaining(i);
   } else if(outgoing && sameRoute) {
-    leaveSheet(target.querySelector('.phone'),outgoing);
+    leaveSheet(target.querySelector('.phone'),outgoing,inGuide?guideSheetExitDuration:undefined);
   }
   updateLedgerMotion(f,target,committed);
   if(sameRoute) {
@@ -519,7 +522,10 @@ function fail(i,message,amountRule) {
 }
 function openSheet(i,s,button) {
   const f=frames[i];f.sheet={...s,opener:button.dataset.act,openerValue:button.dataset.value};f.error='';
-  render(i,true);enterSheet(sections[i]);sections[i].querySelector(s.cancelBelow?'.sheet [data-act=close]':'.sheet button')?.focus({preventScroll:true});
+  const panel=sections[i];
+  render(i,true);
+  enterSheet(panel,panel.hasAttribute('data-onboarding')?guideRouteDuration:undefined);
+  panel.querySelector(s.cancelBelow?'.sheet [data-act=close]':'.sheet button')?.focus({preventScroll:true});
 }
 function restoreActionFocus(panel,act,value,fallback) {
   const trigger=act && [...panel.querySelectorAll('[data-act]')].find(el=>el.dataset.act===act && el.dataset.value===value);
