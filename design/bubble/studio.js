@@ -418,7 +418,7 @@ function render(i,keepScroll=false,committed=false) {
     if(heading)heading.tabIndex=-1;
     restoreActionFocus(target,origin?.act,origin?.value,heading);
     if(changingGuideScene)animateGuideTransition(target,previousGuide);
-    else enterRoute(target,direction==='back',inGuide||wasInGuide?guideRouteDuration:undefined);
+    else enterRoute(target,direction==='back',inGuide||wasInGuide?guideMotion:undefined);
   }
   if(f.launchGuide&&f.route==='intro') {
     f.launchGuide=false;
@@ -428,7 +428,7 @@ function render(i,keepScroll=false,committed=false) {
     for(const element of target.querySelector('.phone').children) if(!element.classList.contains('overlay'))element.inert=true;
     updateRemaining(i);
   } else if(outgoing && sameRoute) {
-    leaveSheet(target.querySelector('.phone'),outgoing,inGuide?guideSheetExitDuration:undefined);
+    leaveSheet(target.querySelector('.phone'),outgoing,inGuide?guideMotion:undefined);
   }
   updateLedgerMotion(f,target,committed);
   if(sameRoute) {
@@ -524,7 +524,7 @@ function openSheet(i,s,button) {
   const f=frames[i];f.sheet={...s,opener:button.dataset.act,openerValue:button.dataset.value};f.error='';
   const panel=sections[i];
   render(i,true);
-  enterSheet(panel,panel.hasAttribute('data-onboarding')?guideRouteDuration:undefined);
+  enterSheet(panel,panel.hasAttribute('data-onboarding')?guideMotion:undefined);
   panel.querySelector(s.cancelBelow?'.sheet [data-act=close]':'.sheet button')?.focus({preventScroll:true});
 }
 function restoreActionFocus(panel,act,value,fallback) {
