@@ -101,7 +101,6 @@ private fun FinanceContent(
     val today = LedgerDate.today()
     val showHint = firstEntryHint && state.hasTotals && !state.failed && !state.hasEntries &&
         state.period.interval == FinanceInterval.DAY && state.period.isCurrent(today)
-    val showOverview = state.hasTotals && !showHint
     val currentPeriodAction: (() -> Unit)? =
         if (state.period.isCurrent(today)) null else ({ setPeriod(state.period.atToday(today)) })
     val layoutDirection = LocalLayoutDirection.current
@@ -111,6 +110,11 @@ private fun FinanceContent(
     val shortWindow = windowHeight < 550.dp || density.fontScale >= 1.3f
     val compactOverview = windowHeight < 720.dp || density.fontScale >= 1.3f
     val headerInRow = shortWindow && with(density) { windowSize.width.toDp() >= 540.dp }
+    val showOverview = state.hasTotals && !showHint
+    val showBreakdown = windowHeight >= 680.dp && density.fontScale < 1.3f
+    val overviewInList = showOverview && !headerInRow &&
+        (windowHeight < 600.dp || (!showBreakdown && state.resultVersion > 0 && currentPeriodAction != null))
+    val overviewInHeader = showOverview && !overviewInList
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { saveDirection(directions[it], state.resultVersion) }
@@ -139,16 +143,16 @@ private fun FinanceContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(bubbleRootBalanceSpacing),
             ) {
-                if (headerInRow || !showOverview) {
+                if (headerInRow || !overviewInHeader) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (showOverview) {
+                        if (overviewInHeader) {
                             BubbleRootTitle(stringResource(R.string.finances))
                             Box(Modifier.weight(1f)) {
-                                FinanceOverview(state, onCurrencyClick, showBreakdown = !shortWindow)
+                                FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
                             }
                         } else {
                             Box(Modifier.weight(1f)) { BubbleRootTitle(stringResource(R.string.finances)) }
@@ -160,7 +164,7 @@ private fun FinanceContent(
                     }
                 } else {
                     BubbleRootTitle(stringResource(R.string.finances))
-                    FinanceOverview(state, onCurrencyClick, showBreakdown = !shortWindow)
+                    FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
                 }
                 FinanceDirection(
                     selected,
@@ -194,6 +198,7 @@ private fun FinanceContent(
                 padding = padding,
                 compact = compactOverview,
                 firstEntryHint = showHint,
+                overview = if (overviewInList) ({ FinanceOverview(state, null, showBreakdown = true) }) else null,
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
                 onCurrentPeriod = currentPeriodAction,
@@ -218,6 +223,7 @@ private fun FinancePage(
     padding: PaddingValues,
     compact: Boolean,
     firstEntryHint: Boolean,
+    overview: (@Composable () -> Unit)?,
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
@@ -313,7 +319,7 @@ private fun FinancePage(
         item(key = "categories") {
             BubbleSectionTitle(
                 stringResource(R.string.finance_categories),
-                Modifier.padding(top = if (compact) 8.dp else 12.dp, bottom = 4.dp),
+                Modifier.padding(top = if (compact) 4.dp else 12.dp, bottom = 4.dp),
             ) {
                 Text(stringResource(state.period.interval.labelResource), color = colors.muted)
             }
@@ -353,6 +359,9 @@ private fun FinancePage(
                     }
                 }
             }
+        }
+        if (overview != null) item(key = "overview") {
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { overview() }
         }
     }
 }

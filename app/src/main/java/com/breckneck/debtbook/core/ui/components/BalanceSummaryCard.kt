@@ -105,7 +105,7 @@ internal fun BalanceSummaryCard(
                     ) {
                         heading(Modifier.weight(1.25f).align(Alignment.CenterVertically))
                         breakdown()
-                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
+                        if (onCurrencyClick != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     split()
                 } else {
@@ -115,7 +115,7 @@ internal fun BalanceSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         heading(Modifier.weight(1f))
-                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
+                        if (onCurrencyClick != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     if (showBreakdown) {
                         split()

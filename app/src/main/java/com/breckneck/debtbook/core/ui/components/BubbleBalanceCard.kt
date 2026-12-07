@@ -121,7 +121,7 @@ internal fun BubbleBalanceCard(
                     else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+            Column(verticalArrangement = Arrangement.spacedBy(if (compact) spacing.space4 else spacing.space8)) {
                 if (artwork != null) {
                     BalanceCardArtwork(artworkWidth, artworkExpansion, heading, artwork)
                 } else {
