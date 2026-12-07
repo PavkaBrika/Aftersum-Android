@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -55,6 +56,7 @@ internal fun FinancePeriodControls(
     onNext: () -> Unit,
     onSelectPeriod: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
+    compact: Boolean = false,
 ) {
     Column {
         Row(
@@ -91,9 +93,14 @@ internal fun FinancePeriodControls(
             IconButton(onNext, colors = arrowColors) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next))
             }
+            if (compact && onCurrentPeriod != null) {
+                IconButton(onCurrentPeriod, colors = arrowColors) {
+                    Icon(Icons.Outlined.Today, stringResource(R.string.finance_current_period))
+                }
+            }
         }
         AnimatedVisibility(
-            visible = onCurrentPeriod != null,
+            visible = onCurrentPeriod != null && !compact,
             enter = expandVertically(tween(240), expandFrom = Alignment.Top) + fadeIn(tween(210)),
             exit = shrinkVertically(tween(240), shrinkTowards = Alignment.Top) + fadeOut(tween(180)),
         ) {

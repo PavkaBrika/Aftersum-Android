@@ -198,6 +198,7 @@ private fun FinanceContent(
                 padding = padding,
                 compact = compactOverview,
                 firstEntryHint = showHint,
+                compactPeriodControls = windowHeight < 600.dp,
                 overview = if (overviewInList) ({ FinanceOverview(state, null, showBreakdown = true) }) else null,
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
@@ -223,6 +224,7 @@ private fun FinancePage(
     padding: PaddingValues,
     compact: Boolean,
     firstEntryHint: Boolean,
+    compactPeriodControls: Boolean,
     overview: (@Composable () -> Unit)?,
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
@@ -312,6 +314,7 @@ private fun FinancePage(
                         onNext = onNext,
                         onSelectPeriod = onPeriodClick,
                         onCurrentPeriod = onCurrentPeriod,
+                        compact = compactPeriodControls,
                     )
                 }
             }

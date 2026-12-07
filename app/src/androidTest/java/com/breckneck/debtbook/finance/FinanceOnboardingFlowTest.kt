@@ -109,8 +109,8 @@ class FinanceOnboardingFlowTest {
             node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
             node(hasText(str(R.string.finance_new_income))).assertIsDisplayed()
             node(hasText(dayLabel(LedgerDate.today()))).assertIsDisplayed()
-            inputAmount("50000")
             pickCategory(salary)
+            inputAmount("50000")
             tap(R.string.finance_add_income)
             compose.awaitRoute("Finances")
             assertFinanceRow(salary, "50000")
@@ -125,8 +125,8 @@ class FinanceOnboardingFlowTest {
             tap(R.string.finance_add_income)
             compose.awaitRoute("FinanceForm")
             node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
-            inputAmount("2500")
             pickCategory(salary)
+            inputAmount("2500")
             tap(R.string.finance_save_entry)
             compose.awaitRoute("Finances")
             assertFinanceRow(salary, "52500")
@@ -152,7 +152,8 @@ class FinanceOnboardingFlowTest {
             compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
             recreateActivity()
             compose.awaitRoute("FinanceForm")
-            node(hasText(dayLabel(yesterday))).assertIsDisplayed()
+            compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
+            node(hasText(dayLabel(yesterday)) and hasClickAction()).performScrollTo().assertIsDisplayed()
             tap(R.string.finance_add_expense)
             compose.awaitRoute("Finances")
             assertFinanceRow(cafe, "250")
@@ -253,6 +254,7 @@ class FinanceOnboardingFlowTest {
     }
 
     private fun capture(name: String) {
+        instrumentation.uiAutomation.waitForIdle(250, 4000)
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
         try {
             File(context.getExternalFilesDir(null), "onboarding-$name.png").outputStream().use {
