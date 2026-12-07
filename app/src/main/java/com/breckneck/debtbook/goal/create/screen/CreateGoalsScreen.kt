@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.goal.create.screen
 
-import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.foundation.clickable
@@ -30,26 +29,18 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DisplayMode
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -80,9 +71,10 @@ import com.breckneck.debtbook.goal.create.CreateGoalsViewModel
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SavedSumError
 import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.debtbook.goal.ui.GoalDatePickerDialog
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
-import java.util.Date
+import java.util.concurrent.TimeUnit
 import org.orbitmvi.orbit.compose.collectAsState
 
 @Composable
@@ -262,44 +254,13 @@ internal fun CreateGoalsContent(
     }
     if (state.isDatePickerVisible) {
         GoalDatePickerDialog(
-            currentDate = goal.goalDate,
-            onDateSelected = { onAction(CreateGoalsAction.DateSelected(it)) },
+            selectedDay = goal.goalDate?.let(LedgerDate::fromDate),
+            firstSelectableMillis = LedgerDate.pickerMillis(LedgerDate.today()) + TimeUnit.DAYS.toMillis(1),
+            onSelect = { day ->
+                onAction(CreateGoalsAction.DateSelected(LedgerDate.fromPickerMillis(LedgerDate.pickerMillis(day))))
+            },
             onDismiss = { onAction(CreateGoalsAction.DismissDatePicker) },
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun GoalDatePickerDialog(
-    currentDate: Date?,
-    onDateSelected: (Date) -> Unit,
-    onDismiss: () -> Unit,
-) = WithRegionalCalendarLocale { dateFormatter ->
-    val today = LedgerDate.pickerMillis(LedgerDate.today())
-    val selectableDates = remember(today) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis > today
-        }
-    }
-    val smallWindow = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
-    val selected = currentDate?.let { LedgerDate.pickerMillis(LedgerDate.fromDate(it)) }?.takeIf { it > today }
-    val picker = rememberDatePickerState(
-        initialSelectedDateMillis = selected,
-        initialDisplayMode = if (smallWindow) DisplayMode.Input else DisplayMode.Picker,
-        selectableDates = selectableDates,
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = picker.selectedDateMillis?.let { it > today } == true,
-                onClick = { picker.selectedDateMillis?.let { onDateSelected(LedgerDate.fromPickerMillis(it)) } },
-            ) { Text(stringResource(android.R.string.ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    ) {
-        DatePicker(state = picker, dateFormatter = dateFormatter, showModeToggle = !smallWindow)
     }
 }
 

@@ -215,6 +215,17 @@
     <string name="goal_photo_remove">Retirer la photo</string>
     <string name="goal_photo_error">Impossible de lire la photo. Choisissez une autre image ou retirez-la.</string>
     <string name="goal_remaining">Reste à épargner</string>
+    <string name="goal_calculate_contribution">Calculer le versement</string>
+    <string name="goal_monthly_contribution">Versement mensuel</string>
+    <string name="goal_contribution_remaining">Il reste %1$s à épargner d’ici le %2$s</string>
+    <string name="goal_first_contribution_date">Date du premier versement</string>
+    <plurals name="goal_contribution_count">
+        <item quantity="one">%d versement</item>
+        <item quantity="other">%d versements · un par mois</item>
+    </plurals>
+    <string name="goal_contribution_single_date">Le %1$s</string>
+    <string name="goal_contribution_period">Du %1$s au %2$s</string>
+    <string name="goal_contribution_record_hint">Une fois le versement effectué, enregistrez-le via « Verser ».</string>
     <string name="goal_created">Création</string>
     <string name="goal_deposit">Versement</string>
     <string name="goal_withdrawal">Retrait</string>

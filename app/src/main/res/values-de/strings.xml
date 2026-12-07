@@ -214,6 +214,17 @@
     <string name="goal_photo_remove">Foto entfernen</string>
     <string name="goal_photo_error">Das Foto konnte nicht gelesen werden. Wählen Sie ein anderes Bild aus oder entfernen Sie das Foto.</string>
     <string name="goal_remaining">Noch zu sparen</string>
+    <string name="goal_calculate_contribution">Sparrate berechnen</string>
+    <string name="goal_monthly_contribution">Monatliche Sparrate</string>
+    <string name="goal_contribution_remaining">Noch %1$s zu sparen bis %2$s</string>
+    <string name="goal_first_contribution_date">Erster Einzahlungstermin</string>
+    <plurals name="goal_contribution_count">
+        <item quantity="one">%d Einzahlung</item>
+        <item quantity="other">%d Einzahlungen · eine pro Monat</item>
+    </plurals>
+    <string name="goal_contribution_single_date">Am %1$s</string>
+    <string name="goal_contribution_period">Vom %1$s bis zum %2$s</string>
+    <string name="goal_contribution_record_hint">Erfassen Sie die Einzahlung anschließend über „Einzahlen“.</string>
     <string name="goal_created">Erstellt am</string>
     <string name="goal_deposit">Einzahlung</string>
     <string name="goal_withdrawal">Entnahme</string>

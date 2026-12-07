@@ -212,6 +212,17 @@
     <string name="goal_photo_remove">Remove photo</string>
     <string name="goal_photo_error">Could not read the photo. Choose another image or remove it.</string>
     <string name="goal_remaining">Left to save</string>
+    <string name="goal_calculate_contribution">Calculate contribution</string>
+    <string name="goal_monthly_contribution">Monthly contribution</string>
+    <string name="goal_contribution_remaining">%1$s left to save by %2$s</string>
+    <string name="goal_first_contribution_date">First contribution date</string>
+    <plurals name="goal_contribution_count">
+        <item quantity="one">%d contribution</item>
+        <item quantity="other">%d contributions · one per month</item>
+    </plurals>
+    <string name="goal_contribution_single_date">On %1$s</string>
+    <string name="goal_contribution_period">From %1$s to %2$s</string>
+    <string name="goal_contribution_record_hint">After making a contribution, record it with “Add money”.</string>
     <string name="goal_created">Created</string>
     <string name="goal_deposit">Deposit</string>
     <string name="goal_withdrawal">Withdrawal</string>
