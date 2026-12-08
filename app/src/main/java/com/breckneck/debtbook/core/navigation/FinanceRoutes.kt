@@ -6,7 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -94,7 +97,12 @@ internal fun NavGraphBuilder.financeDestinations(
         val active = LocalRouteActive.current
         val resumed = isResumed()
         val fromOnboarding = remember(entry) { isFromOnboarding }
+        var choosingCategory by rememberSaveable { mutableStateOf(false) }
+        // A saved category can already be waiting when the form resumes.
+        val categoryPickerVisible = choosingCategory && active && resumed &&
+            !entry.savedStateHandle.contains(CATEGORY_RESULT)
         Result<Int>(CATEGORY_RESULT) {
+            choosingCategory = false
             vm.categoryId.value = it
             vm.reload()
         }
@@ -127,6 +135,8 @@ internal fun NavGraphBuilder.financeDestinations(
                     fromOnboarding = fromOnboarding,
                     onCurrencyClick = { openFromUser(Currencies(it), activity) },
                     onAddCategory = { direction -> openFromUser(FinanceCategoryForm(direction.name), activity) },
+                    categoryPickerVisible = categoryPickerVisible,
+                    onCategoryPickerChange = { choosingCategory = it },
                 )
             else -> RouteLoadingScreen(
                 insets(), R.string.finance_edit_entry, ::back,
