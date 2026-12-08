@@ -76,6 +76,8 @@ internal fun CreateFinanceScreen(
     val amount = rememberTextFieldState(vm.amount)
     val comment = rememberTextFieldState(vm.comment)
     val expense = direction == FinanceCategoryState.EXPENSE
+    val accentContainer = if (expense) colors.dangerContainer else colors.mint
+    val accentContent = if (expense) colors.danger else colors.onMint
     val title = if (vm.editing) R.string.finance_edit_entry else if (expense)
         R.string.finance_new_expense else R.string.finance_new_income
     val invalidAmount = amount.text.isEmpty() || vm.parsedAmount() == null
@@ -144,8 +146,8 @@ internal fun CreateFinanceScreen(
                     vm::changeAmount,
                     acceptEdits = enabled,
                     errorMessage = amountError,
-                    containerColor = colors.paper,
-                    contentColor = colors.ink,
+                    containerColor = accentContainer,
+                    contentColor = accentContent,
                 ) {
                     if (vm.canChangeCurrency) {
                         BubbleOutlinedButton(
@@ -164,7 +166,7 @@ internal fun CreateFinanceScreen(
                             )
                         }
                     } else {
-                        Text(currency, color = colors.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(currency, color = accentContent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
