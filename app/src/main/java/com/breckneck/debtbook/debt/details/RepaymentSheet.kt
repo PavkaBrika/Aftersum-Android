@@ -20,6 +20,7 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -37,8 +38,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.components.BubbleGroup
-import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.BubbleValueRow
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
@@ -52,7 +51,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
     val screen by vm.screenState.observeAsState()
@@ -61,11 +59,41 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
     val error by vm.repaymentError.observeAsState()
     val busy by vm.isDeleting.observeAsState(false)
     val saved by vm.repaymentSaved.observeAsState(false)
+    val currency = vm.humanCurrency.orEmpty()
+    RepaymentEntrySheet(
+        currency = currency,
+        amount = amount,
+        remaining = remaining,
+        originalDebtLabel = LocalContext.current.originalDebtLabel(debt, currency),
+        error = error,
+        busy = busy,
+        saved = saved,
+        canSubmit = screen == DebtDetailsState.SUCCESS || screen == DebtDetailsState.EMPTY,
+        onAmountChange = vm::changeRepaymentAmount,
+        onSave = vm::saveRepayment,
+        onDismiss = vm::closeRepayment,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun RepaymentEntrySheet(
+    currency: String,
+    amount: String,
+    remaining: BigDecimal,
+    originalDebtLabel: String,
+    error: RepaymentError?,
+    saved: Boolean,
+    onAmountChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+    busy: Boolean = false,
+    canSubmit: Boolean = true,
+) {
     val interactive = !busy && !saved
-    val ready = interactive && screen in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY)
+    val ready = interactive && canSubmit
     val scope = rememberCoroutineScope()
     val closeStartedAt = remember(saved) { SystemClock.uptimeMillis() }
-    val currency = vm.humanCurrency.orEmpty()
     val rest = MoneyDisplay.formatExact(remaining, currency)
     val spacing = MaterialTheme.spacing
     val colors = bubbleColors()
@@ -84,10 +112,10 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
                     // Keep the modal window over the history if the exit finishes between taps.
                     val elapsed = SystemClock.uptimeMillis() - closeStartedAt
                     delay(ViewConfiguration.getDoubleTapTimeout() - elapsed)
-                    vm.closeRepayment()
+                    onDismiss()
                 }
             } else if (interactive) {
-                vm.closeRepayment()
+                onDismiss()
             }
         },
         hideRequested = saved,
@@ -101,23 +129,28 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
             Modifier.fillMaxWidth().padding(spacing.space24).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(spacing.space12)
         ) {
-            BubbleSheetHeader(stringResource(R.string.debt_repay), vm::closeRepayment, enabled = interactive)
+            BubbleSheetHeader(stringResource(R.string.debt_repay), onDismiss, enabled = interactive)
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.space8)
             ) {
-                Text(LocalContext.current.originalDebtLabel(debt, currency), style = MaterialTheme.typography.bodyMedium)
-                BubbleGroup { BubbleValueRow(stringResource(R.string.debt_record_remaining), remaining.financeMoney(currency)) }
+                Text(originalDebtLabel, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                BubbleValueRow(stringResource(R.string.debt_record_remaining), remaining.financeMoney(currency))
                 OutlinedTextField(
                     value = amount,
-                    onValueChange = { if (interactive) vm.changeRepaymentAmount(it) },
+                    onValueChange = { if (interactive) onAmountChange(it) },
                     modifier = Modifier.fillMaxWidth().testTag("repaymentAmountInput")
                         .semantics { if (inputError != null) error(inputError) },
                     label = { Text(stringResource(R.string.repayment_amount)) },
                     placeholder = { Text("0") },
                     leadingIcon = { Icon(Icons.Outlined.Edit, null) },
                     trailingIcon = { Text(currency, Modifier.padding(horizontal = 12.dp)) },
-                    supportingText = inputError?.let { message -> { Text(message) } },
+                    supportingText = {
+                        Column {
+                            Text(stringResource(R.string.repayment_partial_hint), color = colors.muted)
+                            if (inputError != null) Text(inputError, color = MaterialTheme.colorScheme.error)
+                        }
+                    },
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = colors.paper, unfocusedContainerColor = colors.paper,
@@ -126,27 +159,33 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
                     singleLine = true,
                     isError = inputError != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (ready) vm.saveRepayment() })
+                    keyboardActions = KeyboardActions(onDone = { if (ready) onSave() })
                 )
                 if (remaining.signum() > 0) {
-                    BubbleOutlinedButton(
-                        onClick = { vm.changeRepaymentAmount(DecimalInput.format(remaining, currency = currency)) },
+                    TextButton(
+                        onClick = { onAmountChange(DecimalInput.format(remaining, currency = currency)) },
                         enabled = ready,
                         modifier = Modifier.testTag("repaymentFullButton"),
                     ) { Text(stringResource(R.string.repayment_full)) }
                 }
                 val entered = DecimalInput.parse(amount, currency, previous = remaining)
-                if (entered != null && entered.signum() > 0 && entered <= remaining) {
+                if (entered != null && repaymentValidationError(entered, remaining) == null) {
                     Text(stringResource(R.string.debt_after_repayment, (remaining - entered).financeMoney(currency)), color = colors.muted)
                 }
             }
             if (error == RepaymentError.SAVE_FAILED && errorText != null) {
                 Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            BubbleButton(onClick = vm::saveRepayment, enabled = ready,
+            BubbleButton(onClick = onSave, enabled = ready,
                 modifier = Modifier.fillMaxWidth().testTag("repaymentSaveButton")) {
                 Text(stringResource(R.string.debt_repay))
             }
         }
     }
+}
+
+internal fun repaymentValidationError(amount: BigDecimal?, remaining: BigDecimal): RepaymentError? = when {
+    amount == null || amount.signum() <= 0 -> RepaymentError.INVALID_AMOUNT
+    amount > remaining -> RepaymentError.EXCEEDS_REMAINING
+    else -> null
 }

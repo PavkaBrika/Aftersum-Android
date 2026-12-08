@@ -8,5 +8,6 @@ data class FinanceCategory(
     var state: FinanceCategoryState,
     var color: String,
     var image: Int,
-    var isChecked: Boolean = false
+    var isChecked: Boolean = false,
+    val archived: Boolean = false,
 )

@@ -47,9 +47,10 @@ class GoalUseCasesTest {
     // --- SetGoal ---
 
     @Test
-    fun `SetGoal should call setGoal with provided goal`() {
+    fun `SetGoal returns the inserted ID for the provided goal`() {
         val goal = createGoal(0, "New Car")
-        SetGoal(goalRepository).execute(goal = goal)
+        Mockito.`when`(goalRepository.setGoal(goal)).thenReturn(45)
+        Assertions.assertEquals(45, SetGoal(goalRepository).execute(goal = goal))
         verify(goalRepository).setGoal(goal = goal)
     }
 

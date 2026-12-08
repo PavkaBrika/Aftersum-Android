@@ -68,6 +68,7 @@ internal class Destination(
     val reportPlacement: () -> Unit,
 ) {
     val isCurrent get() = nav.currentBackStackEntry == entry
+    val isFromOnboarding get() = nav.onboardingRoot() != null
 
     fun back() {
         entry.lifecycleScope.launch {

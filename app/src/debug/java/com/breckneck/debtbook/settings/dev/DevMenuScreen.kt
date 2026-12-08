@@ -44,6 +44,8 @@ internal fun DevMenuRow(onClick: () -> Unit) {
     SettingsRow(stringResource(R.string.dev_menu), onClick = onClick)
 }
 
+private enum class DataChange { REPLACE, CLEAR }
+
 @Composable
 internal fun DevMenuScreen(
     vm: DevMenuViewModel,
@@ -69,8 +71,11 @@ internal fun DevMenuScreen(
     val status by vm.demoDataStatus.collectAsStateWithLifecycle()
     val edgeStatus by vm.edgeDataStatus.collectAsStateWithLifecycle()
     val resetStatus by vm.resetStatus.collectAsStateWithLifecycle()
-    val changingData = status == DemoDataStatus.REPLACING || edgeStatus == EdgeDataStatus.ADDING
-    var confirmReplace by rememberSaveable { mutableStateOf(false) }
+    val clearStatus by vm.clearRecordsStatus.collectAsStateWithLifecycle()
+    val replayPending by vm.replayPending.collectAsStateWithLifecycle()
+    val changingData = status == DemoDataStatus.REPLACING || edgeStatus == EdgeDataStatus.ADDING ||
+        clearStatus == ClearRecordsStatus.CLEARING
+    var confirmDataChange by rememberSaveable { mutableStateOf<DataChange?>(null) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     val colors = bubbleColors()
     val demoDetail = when (status) {
@@ -85,6 +90,12 @@ internal fun DevMenuScreen(
         EdgeDataStatus.ADDED -> R.string.dev_edge_data_added
         EdgeDataStatus.ALREADY_ADDED -> R.string.dev_edge_data_already_added
         EdgeDataStatus.FAILED -> R.string.dev_demo_data_failed
+    }
+    val clearDetail = when (clearStatus) {
+        null -> null
+        ClearRecordsStatus.CLEARING -> R.string.dev_clear_records_clearing
+        ClearRecordsStatus.CLEARED -> R.string.dev_clear_records_done
+        ClearRecordsStatus.FAILED -> R.string.dev_clear_records_failed
     }
     val purchaseDetail = when (resetStatus) {
         null -> if (vm.canResetTestPurchase) R.string.dev_test_purchase_detail else R.string.dev_purchase_unavailable
@@ -137,7 +148,7 @@ internal fun DevMenuScreen(
             BubbleSectionTitle(stringResource(R.string.dev_other_section))
             BubbleGroup {
                 SettingsRow(stringResource(R.string.dev_demo_data), detail = stringResource(demoDetail),
-                    enabled = !changingData) { confirmReplace = true }
+                    enabled = !changingData) { confirmDataChange = DataChange.REPLACE }
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.dev_replay_upgrade),
                     detail = stringResource(R.string.dev_replay_upgrade_detail), enabled = !changingData, onClick = onReplay)
@@ -146,6 +157,19 @@ internal fun DevMenuScreen(
                     stringResource(R.string.dev_edge_data), detail = stringResource(edgeDetail),
                     enabled = !changingData, onClick = vm::addEdgeToEdgeData,
                 )
+                HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_replay_onboarding),
+                    detail = if (replayPending) stringResource(R.string.dev_replay_onboarding_scheduled) else null,
+                    enabled = !replayPending && !changingData,
+                    onClick = vm::replayOnboardingOnNextLaunch,
+                )
+                HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_clear_records),
+                    detail = clearDetail?.let { stringResource(it) },
+                    enabled = !changingData,
+                ) { confirmDataChange = DataChange.CLEAR }
             }
         }
     }
@@ -167,19 +191,23 @@ internal fun DevMenuScreen(
         )
     }
 
-    if (confirmReplace) {
+    confirmDataChange?.let { change ->
+        val clearing = change == DataChange.CLEAR
+        val title = if (clearing) R.string.dev_clear_records else R.string.dev_demo_data
+        val message = if (clearing) R.string.dev_clear_records_message else R.string.dev_replace_message
+        val confirm = if (clearing) R.string.delete else R.string.dev_replace_confirm
         AlertDialog(
-            onDismissRequest = { confirmReplace = false },
-            title = { Text(stringResource(R.string.dev_demo_data)) },
-            text = { Text(stringResource(R.string.dev_replace_message)) },
+            onDismissRequest = { confirmDataChange = null },
+            title = { Text(stringResource(title)) },
+            text = { Text(stringResource(message)) },
             confirmButton = {
                 TextButton(onClick = {
-                    confirmReplace = false
-                    vm.replaceWithDemoData()
-                }) { Text(stringResource(R.string.dev_replace_confirm), color = colors.danger) }
+                    confirmDataChange = null
+                    if (clearing) vm.clearRecords() else vm.replaceWithDemoData()
+                }) { Text(stringResource(confirm), color = colors.danger) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReplace = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { confirmDataChange = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
+/** Pass a null [scrollState] when the content provides its own scrollable region. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BubbleBottomSheet(
@@ -48,7 +49,7 @@ internal fun BubbleBottomSheet(
     shape: Shape = BottomSheetDefaults.ExpandedShape,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
     hideRequested: Boolean = false,
-    scrollState: ScrollState = rememberScrollState(),
+    scrollState: ScrollState? = rememberScrollState(),
     content: @Composable (enabled: Boolean, close: () -> Unit) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -69,7 +70,10 @@ internal fun BubbleBottomSheet(
         contentColor = colors.ink,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(scrollState).padding(contentPadding),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (scrollState != null) Modifier.verticalScroll(scrollState) else Modifier)
+                .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) { content(dismissEnabled && !closing) { closeRequested = true } }
     }

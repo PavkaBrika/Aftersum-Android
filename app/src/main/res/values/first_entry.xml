@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="first_entry_welcome">Welcome to\nAftersum</string>
+    <string name="first_entry_welcome_description">Track expenses and income, keep tabs on debts, and save towards your goals.</string>
+    <string name="first_entry_start">Get started</string>
+    <string name="first_entry_restore">Restore from backup</string>
+    <string name="first_entry_file">File</string>
+    <string name="first_entry_drive" translatable="false">Google Drive</string>
+    <string name="first_entry_title">What would you like to start with?</string>
+    <string name="first_entry_expense_description">See where your money went</string>
+    <string name="first_entry_income_description">Track salary and other income</string>
+    <string name="first_entry_debt_description">Remember who owes whom and how much</string>
+    <string name="first_entry_goal_description">Track how much you have left to save</string>
+    <string name="first_entry_skip">Skip</string>
+    <string name="first_entry_add_debt">Record a debt</string>
+    <string name="first_entry_expense_title">Record your first purchase.</string>
+    <string name="first_entry_expense_hint">Your daily expenses will appear here by category.</string>
+    <string name="first_entry_income_title">Record your first income.</string>
+    <string name="first_entry_income_hint">See how much money came in and where it came from.</string>
+    <string name="first_entry_debt_title">Lent or borrowed money?</string>
+    <string name="first_entry_debt_hint">See how much is left to repay.</string>
+    <string name="first_entry_goal_title">What are you saving for?</string>
+    <string name="first_entry_goal_hint">Set a target amount and track your deposits.</string>
+    <string name="first_entry_add_tip">Tap here to add.</string>
+</resources>

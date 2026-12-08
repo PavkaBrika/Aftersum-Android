@@ -61,37 +61,37 @@ flowViews.finance=f=>{
   const incoming=categories.reduce((sum,c)=>sum+(c.dir==='Доходы'?totals.get(c.id):0),0);
   const outgoing=categories.reduce((sum,c)=>sum+(c.dir==='Расходы'?totals.get(c.id):0),0);
   const total=cats.reduce((s,c)=>s+totals.get(c.id),0);
-  const firstEntry = !started.finance && start <= TODAY && TODAY <= end;
+  const firstEntry = !started.finance && f.financeCur===defaultCurrency() && start<=TODAY && TODAY<=end;
   const expense = f.financeDir === 'Расходы';
-  const addLabel = expense ? 'Добавить расход' : 'Добавить доход';
-  const summary=balanceSummary('Баланс за период',f.financeCur,
-    picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов'),incoming,outgoing,'Доходы','Расходы');
-  const topBar=`<div class="finance-header">${heading('Финансы')}${summary}
+  const addLabel = expense ? entryLabels.expense : entryLabels.income;
+  const fab=addFab('record-new',addLabel,{showLabel:firstRun});
+  const currency=picker('frame.financeCur',currencyCodes,f.financeCur,'Валюта финансов');
+  const headingCurrency=firstEntry?`<span class="unit-picker empty-currency">${currency}${icon('chevron',16)}</span>`:'';
+  const summary=firstEntry?'':balanceSummary('Баланс за период',f.financeCur,currency,incoming,outgoing,'Доходы','Расходы');
+  const topBar=`<div class="finance-header">${heading('Финансы',headingCurrency)}${summary}
     <div class="finance-direction ${expense?'expense':'income'}">${segment('finance-dir',directions,f.financeDir)}</div>
   </div>`;
   const [currentStart]=periodRange({...f,day:TODAY});
   const today=start===currentStart?'':button('period-today','К текущему периоду','','period-today','date');
+  const period=`<div class="period-line" data-range="${start}/${end}">
+      <button class="period-step previous" data-act="period-step" data-value="-1" aria-label="Предыдущий период">${icon('chevron',22)}</button>
+      ${button('period-pick',periodText(f,start,end),'','period-current','date')}
+      <button class="period-step" data-act="period-step" data-value="1" aria-label="Следующий период">${icon('chevron',22)}</button>
+    </div>${today}`;
+  if(firstEntry) {
+    const hint=expense
+      ?firstEntryPrompt('give','Запишите первую покупку.','Здесь появятся расходы за день по категориям.')
+      :firstEntryPrompt('take','Запишите первое поступление.','Здесь будет видно, сколько денег пришло и из каких источников.');
+    return layout(period+hint,{topBar,fab,navigation:nav('finance')});
+  }
   const card=`<section class="finance-period${cats.length?' has-shares':''}">
     <div class="finance-period-summary">
       <div><h3 class="eyebrow">${f.financeDir}</h3><div class="big-money">${motionAmount('total',total,f.financeCur)}</div></div>
       ${cats.length?categoryShares(f,cats,totals,total):''}
-    </div>
-    <div class="period-line" data-range="${start}/${end}">
-      <button class="period-step previous" data-act="period-step" data-value="-1" aria-label="Предыдущий период">${icon('chevron',22)}</button>
-      ${button('period-pick',periodText(f,start,end),'','period-current','date')}
-      <button class="period-step" data-act="period-step" data-value="1" aria-label="Следующий период">${icon('chevron',22)}</button>
-    </div>${today}
+    </div>${period}
   </section>`;
-  if (firstEntry) {
-    const prompt = firstEntryPrompt('pie',
-      expense ? 'Расходы по категориям' : 'Доходы по категориям',
-      expense ? 'Запишите покупку, чтобы увидеть, сколько ушло на продукты, кафе или транспорт.'
-        : 'Запишите поступление, чтобы увидеть сумму доходов по каждому источнику.',
-      'record-new', addLabel);
-    return layout(prompt + card, {topBar,navigation:nav('finance')});
-  }
   const body = card + titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',16)}</button>`).join('')+'</div>':'<p class="empty">За этот период записей нет.</p>');
-  return layout(body,{topBar,fab:addFab('record-new',addLabel),navigation:nav('finance')});
+  return layout(body,{topBar,fab,navigation:nav('finance')});
 };
 flowActions['finance-shares']=i=>{
   const f=frames[i];
@@ -131,10 +131,13 @@ flowViews.categoryHistory=f=>{
   return layout('<div class="balance"><span class="eyebrow">За всё время · '+c.dir.toLowerCase()+'</span><div class="big-money">'+motionAmount('total',list.reduce((s,e)=>s+e.cents,0),f.financeCur)+'</div></div>'+titleRow('Операции',String(list.length))+(rows?'<div class="people">'+rows+'</div>':empty('Операций пока нет.')),
     {action:primary('record-new','Добавить операцию','plus'),topBar:backbar(c.name)});
 };
-flowActions['record-new']=i=>{
+function newFinanceRecord(i,dir=frames[i].financeDir) {
   const f=frames[i],c=f.route==='categoryHistory'?categoryById(f.categoryId):null;
-  f.record={id:0,dir:c?.dir||f.financeDir,category:c?.id||0,cur:f.financeCur,sum:'',date:f.day,note:''};go(i,'financeForm');
-};
+  f.record={id:0,dir:c?.dir||dir,category:c?.id||0,cur:firstRun?defaultCurrency():f.financeCur,
+    sum:'',date:firstRun?TODAY:f.day,note:''};
+  go(i,'financeForm');
+}
+flowActions['record-new']=i=>newFinanceRecord(i);
 flowActions['record-actions']=(i,v,b)=>{
   const e=ledger.entries.find(e=>e.id===Number(v));
   showDialog(i,amount(e.cents,e.cur),()=>'<p class="note">'+escapeHtml(e.note||categoryById(e.category).name)+' · '+dateText(e.date)+'</p><div class="group">'+rowAction('record-edit','Редактировать',v)+rowAction('record-delete','Удалить операцию',v)+'</div>',b);
@@ -147,20 +150,48 @@ flowViews.financeForm=f=>{
   const r=f.record,cats=ledger.categories.filter(c=>c.dir===r.dir);
   const choices=cats.map(c=>`<button class="chip category-choice ${c.id===r.category?'active':''}" aria-pressed="${c.id===r.category}" data-act="record-category" data-value="${c.id}">${badge(c)}${escapeHtml(c.name)}</button>`).join('');
   const selected=categoryById(r.category);
-  const category=r.id?'<div class="setting group"><span>Категория</span><strong>'+escapeHtml(selected.name)+'</strong></div>':titleRow('Категория')+'<div class="category-grid">'+choices+button('category-new','Категория','','chip','plus')+'</div>'+(selected?button('category-delete','Удалить выбранную категорию',selected.id,'text-action danger'):'');
-  return layout((r.id?'':segment('record-dir',directions,r.dir))+editAmount('record.sum',r.sum,r.cur)+
-    '<div class="group">'+field('date','Дата операции',entry('record.date',r.date,'date'))+field('note','Комментарий',entry('record.note',r.note,'text','maxlength="180" placeholder="Необязательно"'))+'</div>'+category+errorText(f),
-    {action:primary('record-save','Сохранить операцию','check'),topBar:backbar(r.id?'Редактировать операцию':r.dir==='Расходы'?'Новый расход':'Новый доход')});
+  const categoryMenu=firstRun&&selected?contextActionMenu('Действия с категорией '+selected.name,
+    button('category-delete','Удалить категорию',selected.id,'menu-action danger','trash')):'';
+  const categoryHeading=firstRun
+    ?`<div class="section-title"><h3>Категория</h3><div class="category-actions">
+        ${iconButton('category-new','Новая категория','plus')}${categoryMenu}
+      </div></div>`
+    :titleRow('Категория');
+  const addCategory=firstRun?'':button('category-new','Категория','','chip','plus');
+  const deleteCategory=!firstRun&&selected?button('category-delete','Удалить выбранную категорию',selected.id,'text-action danger'):'';
+  const category=r.id?'<div class="setting group"><span>Категория</span><strong>'+escapeHtml(selected.name)+'</strong></div>':
+    categoryHeading+'<div class="category-grid">'+choices+addCategory+'</div>'+deleteCategory;
+  const expense=r.dir==='Расходы';
+  const direction=r.id?'':segment('record-dir',directions,r.dir);
+  const directionStyle=firstRun&&!r.id
+    ?`<div class="finance-direction ${expense?'expense':'income'}">${direction}</div>`
+    :direction;
+  const details='<div class="group spaced">'+field('date','Дата операции',entry('record.date',r.date,'date'))+
+    field('note','Комментарий',entry('record.note',r.note,'text','maxlength="180" placeholder="Необязательно"'))+'</div>';
+  return layout(directionStyle+editAmount('record.sum',r.sum,r.cur)+
+    category+details+errorText(f),{
+    action:primary('record-save',r.id?'Сохранить операцию':expense?entryLabels.expense:entryLabels.income,'check'),
+    topBar:backbar(r.id?'Редактировать операцию':expense?'Новый расход':'Новый доход')
+  });
 };
 flowActions['record-dir']=(i,v)=>{const r=frames[i].record;r.dir=v;r.category=0;render(i,true);};
-flowActions['record-category']=(i,v)=>{frames[i].record.category=Number(v);render(i,true);};
+flowActions['record-category']=(i,v)=>{
+  frames[i].record.category=Number(v);
+  frames[i].error='';
+  render(i,true);
+  restoreActionFocus(sections[i],'record-category',v);
+};
 flowActions['record-save']=i=>{
   const f=frames[i],r=f.record,c=categoryById(r.category),n=readMoney(r.sum,r.cur);
-  if(!n||!r.date||!c||c.dir!==r.dir)return fail(i,'Введите положительную сумму, выберите дату и категорию.');
+  if(!n)return fail(i,'Введите сумму больше нуля.');
+  if(!c||c.dir!==r.dir)return fail(i,'Выберите категорию.');
+  if(!r.date)return fail(i,'Укажите дату операции.');
   const e={id:r.id||newId(),category:c.id,cents:n,note:r.note.trim(),date:r.date,cur:r.cur};
   if(r.id)ledger.entries[ledger.entries.findIndex(old=>old.id===r.id)]=e;else ledger.entries.push(e);
   started.finance = true;
-  f.financeDir=c.dir;f.day=r.date;pop(i,'Операция сохранена');
+  f.financeDir=c.dir;f.financeCur=r.cur;f.day=r.date;
+  if(f.trail.at(-1)==='welcome')return finishFirstRun(i,'finance');
+  pop(i,'Операция сохранена');
 };
 flowActions['category-new']=i=>{frames[i].categoryDraft={name:'',emoji:'',color:'',emojiGroup:'Еда'};go(i,'categoryForm');};
 flowViews.categoryForm=f=>{

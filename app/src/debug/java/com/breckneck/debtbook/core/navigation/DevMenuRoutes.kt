@@ -6,6 +6,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.settings.dev.ClearRecordsStatus
 import com.breckneck.debtbook.settings.dev.DevMenuRow
 import com.breckneck.debtbook.settings.dev.DevMenuScreen
 import com.breckneck.debtbook.settings.dev.DevMenuViewModel
@@ -25,6 +26,11 @@ internal fun NavGraphBuilder.devMenuDestination(
 ) {
     destination<DevMenu>(nav) {
         val vm = hiltViewModel<DevMenuViewModel>(entry)
+        WhileResumed {
+            vm.clearRecordsStatus.collect { status ->
+                if (status == ClearRecordsStatus.CLEARED) nav.clearBackStack<Finances>()
+            }
+        }
         DevMenuScreen(
             vm, insets(), ::back,
             readAdPromotionStatus = activity::adPromotionStatus,

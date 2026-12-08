@@ -6,8 +6,8 @@ const journalDemo = demoMode === 'journal';
 const firstRun = demoMode === 'onboarding';
 const demoStorageKey = firstRun ? 'simpledebt-first-run' : journalDemo ? 'simpledebt-journal-demo' : 'simpledebt-bubble-v2';
 const copiesStorageKey = firstRun ? 'simpledebt-first-run-copies' : 'simpledebt-review-copies';
-const flowNames = {personEdit:'Редактировать человека',categoryHistory:'История категории', financeForm:'Финансовая запись', categoryForm:'Новая категория', goalDetail:'Детали цели', goalForm:'Форма цели', backup:'Резервная копия', security:'Защита', pin:'Вход по PIN', recovery:'Восстановление PIN'};
-const flowRoots = {personEdit:'home',categoryHistory:'finance',financeForm:'finance',categoryForm:'finance',goalDetail:'goals',goalForm:'goals',backup:'settings',security:'settings',pin:'settings',recovery:'settings'};
+const flowNames = {personEdit:'Редактировать человека',categoryHistory:'История категории', financeForm:'Финансовая запись', categoryForm:'Новая категория', goalDetail:'Детали цели', goalForm:'Форма цели', backup:'Резервная копия',backupRestore:'Восстановить из копии',backupRestoreDrive:'Копии в Drive', security:'Защита', pin:'Вход по PIN', recovery:'Восстановление PIN'};
+const flowRoots = {welcome:'intro',personEdit:'home',categoryHistory:'finance',financeForm:'finance',categoryForm:'finance',goalDetail:'goals',goalForm:'goals',backup:'settings',backupRestore:'intro',backupRestoreDrive:'backupRestore',security:'settings',pin:'settings',recovery:'settings'};
 const currencyCodes = 'USD EUR RUB BYN UAH KZT JPY GBP AUD CAD CHF CNY SEK MXN PLN AED RON SAR RSD TJS TRY UZS MNT CZK AZN AMD BGN ILS VND BRL INR KRW IDR THB TWD NZD SGD HKD'.split(' ');
 function featureFrame() {
   return {financeDir:'Расходы',financeCur:defaultCurrency(),period:'День',day:TODAY,goalId:null,categoryId:null,trail:[],peopleOrder:prefs.peopleOrder,historyOrder:prefs.historyOrder,historyFilter:'all',personSection:'open'};
@@ -25,14 +25,6 @@ function button(action,label,value='',className='chip',symbol='') {
 function pairButtons(...buttons) { return '<div class="button-pair">'+buttons.join('')+'</div>'; }
 function errorText(f) {return f.error?'<p role="alert" class="error">'+escapeHtml(f.error)+'</p>':'';}
 function empty(text) {return '<div class="group empty">'+escapeHtml(text)+'</div>';}
-function firstEntryPrompt(symbol, title, description, action, label) {
-  return `<section class="first-entry">
-    <span class="first-entry-icon">${icon(symbol, 23)}</span>
-    <h3>${escapeHtml(title)}</h3>
-    <p>${escapeHtml(description)}</p>
-    ${primary(action, label, 'plus')}
-  </section>`;
-}
 function picker(scope, values, value, label) {
   return `<select aria-label="${escapeHtml(label)}" data-field="${scope}">${values.map(v=>`<option ${v===value?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select>`;
 }
@@ -50,8 +42,15 @@ function segment(action, options, current) {
 function amountFieldLayout(inputHtml, currencyHtml) {
   return '<div class="amount-field"><span class="eyebrow">Сумма</span><div class="amount-line">'+inputHtml+currencyHtml+'</div></div>';
 }
-function addFab(action, label) {
-  return `<button class="add-fab" data-act="${action}" aria-label="${label}" title="${label}">${icon('plus',24)}</button>`;
+function addFab(action, label, {showLabel=false}={}) {
+  return `<button class="add-fab" data-act="${action}" aria-label="${label}" title="${label}">${icon('plus',24)}${showLabel ? '<span>'+escapeHtml(label)+'</span>' : ''}</button>`;
+}
+function firstEntryPrompt(symbol,title,description) {
+  return `<section class="first-entry">
+    ${icon(symbol,28)}
+    <h3>${escapeHtml(title)}</h3>
+    <p>${escapeHtml(description)}</p>
+  </section>`;
 }
 function balanceSummary(title, currency, currencyPicker, incoming, outgoing, incomingLabel, outgoingLabel) {
   const flow = (label, symbol, value) => `<div class="balance-flow">
@@ -121,9 +120,12 @@ function demoSnapshot() {
 function applySnapshot(data) {
   const {defaultCur,theme,delay,peopleOrder=defaultPrefs().peopleOrder,historyOrder=defaultPrefs().historyOrder}=data.preferences;
   people=data.people;ledger=data.finance;savings=data.goals;prefs={defaultCur,theme,delay,peopleOrder,historyOrder};serial=data.serial;
+  const hasRecords=ledger.entries.length > 0 || people.length > 0 || savings.length > 0;
   started = {
-    finance: ledger.entries.length > 0 || data.started?.finance === true,
-    debts: people.length > 0 || data.started?.debts === true,
+    introSeen: started.introSeen || hasRecords || data.started?.introSeen === true,
+    finance: started.finance || ledger.entries.length > 0 || data.started?.finance === true,
+    debts: started.debts || people.length > 0 || data.started?.debts === true,
+    goals: started.goals || savings.length > 0 || data.started?.goals === true,
   };
 }
 function baseRoute(route) {return flowRoots[route] || (route==='person'||route==='new'?'home':route);}
@@ -143,7 +145,10 @@ function syncFrames(i) {
 }
 function changed(i,message) {
   frames[i].error='';syncFrames(i);
-  const stored=persistDemo();renderAll(true,true);toast(i,stored?message:message+' · Только в этой вкладке');
+  const stored=persistDemo();
+  renderAll(true,true);
+  if(!stored)toast(i,'Изменения сохранены только в этой вкладке');
+  else if(message)toast(i,message);
 }
 function newId(){return serial++;}
 function moneyInput(cents){return String(cents/100).replace('.',',');}

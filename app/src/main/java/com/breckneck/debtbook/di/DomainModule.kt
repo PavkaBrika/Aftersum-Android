@@ -36,6 +36,7 @@ import com.breckneck.deptbook.domain.usecase.FinanceCategory.DeleteFinanceCatego
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllFinanceCategories
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetFinanceCategoriesByState
+import com.breckneck.deptbook.domain.usecase.FinanceCategory.ManageFinanceCategories
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.ReplaceAllFinanceCategories
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.SetFinanceCategory
 import com.breckneck.deptbook.domain.usecase.Goal.DeleteGoal
@@ -357,6 +358,11 @@ object DomainModule {
     @Singleton
     fun provideDeleteFinanceCategory(financeCategoryRepository: FinanceCategoryRepository) =
         DeleteFinanceCategory(financeCategoryRepository = financeCategoryRepository)
+
+    @Provides
+    @Singleton
+    fun provideManageFinanceCategories(financeCategoryRepository: FinanceCategoryRepository) =
+        ManageFinanceCategories(financeCategoryRepository)
 
     @Provides
     @Singleton

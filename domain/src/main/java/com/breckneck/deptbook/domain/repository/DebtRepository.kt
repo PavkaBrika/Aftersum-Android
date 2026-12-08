@@ -11,7 +11,7 @@ interface DebtRepository {
 
     fun replaceAllDebts(debtList: List<DebtDomain>)
 
-    fun setDebt(debtDomain: DebtDomain)
+    fun setDebt(debtDomain: DebtDomain): Int
 
     fun deleteDebt(debtDomain: DebtDomain)
 

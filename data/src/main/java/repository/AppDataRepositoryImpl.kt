@@ -9,7 +9,6 @@ import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.repository.AppDataRepository
-import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import database.AppDataBase
 import entity.Debt
@@ -20,7 +19,6 @@ import entity.GoalData
 import entity.GoalDepositData
 import entity.Human
 import entity.JournalEntryData
-import util.FinanceCategoryStateData
 
 class AppDataRepositoryImpl(context: Context) : AppDataRepository {
 
@@ -33,18 +31,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             debtList = dao.getAllDebts().map {
                 it.toDomain()
             },
-            financeCategoryList = dao.getAllFinanceCategories().map {
-                FinanceCategory(
-                    id = it.id,
-                    name = it.name,
-                    state = when (it.state) {
-                        FinanceCategoryStateData.INCOME -> FinanceCategoryState.INCOME
-                        FinanceCategoryStateData.EXPENSE -> FinanceCategoryState.EXPENSE
-                    },
-                    color = it.color,
-                    image = it.image
-                )
-            },
+            financeCategoryList = dao.getAllFinanceCategories().map(FinanceCategoryData::toDomain),
             financeList = dao.getAllFinances().map {
                 Finance(id = it.id, sum = it.sum, date = it.date, info = it.info, financeCategoryId = it.financeCategoryId, currency = it.currency, calendarDay = it.calendarDay)
             },
@@ -68,18 +55,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
                 val closed = debt.repaymentOfId == null && com.breckneck.deptbook.domain.util.RepaymentPolicy.remaining(debt, appDataLists.debtList).signum() <= 0
                 (if (expired || closed) debt.copy(reminderMinute = null, reminderToken = null, reminderDelivered = false) else debt).toEntity()
             },
-            financeCategories = appDataLists.financeCategoryList.map {
-                FinanceCategoryData(
-                    id = it.id,
-                    name = it.name,
-                    state = when (it.state) {
-                        FinanceCategoryState.INCOME -> FinanceCategoryStateData.INCOME
-                        FinanceCategoryState.EXPENSE -> FinanceCategoryStateData.EXPENSE
-                    },
-                    color = it.color,
-                    image = it.image
-                )
-            },
+            financeCategories = appDataLists.financeCategoryList.map(FinanceCategory::toEntity),
             finances = appDataLists.financeList.map {
                 FinanceData(id = it.id, sum = it.sum, date = it.date, info = it.info, financeCategoryId = it.financeCategoryId, currency = normalizeCurrencyCode(it.currency), calendarDay = it.calendarDay)
             },
