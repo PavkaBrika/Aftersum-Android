@@ -314,7 +314,11 @@ class FinanceFlowTest {
     @Test fun emptyPeriodKeepsTheExpenseAndIncomeHeadingsCompact() {
         val today = LedgerDate.today()
         val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
-        for (direction in FinanceCategoryStateData.values()) {
+        val pages = listOf(
+            R.string.expenses to FinanceCategoryStateData.EXPENSE,
+            R.string.revenues to FinanceCategoryStateData.INCOME,
+        )
+        for ((_, direction) in pages) {
             val category = dao.insertFinanceCategory(
                 FinanceCategoryData(0, "Layout ${direction.name}", direction, "#C5E1A5", 0x1F4DA),
             ).toInt()
@@ -323,11 +327,12 @@ class FinanceFlowTest {
         act(R.string.debts)
         act(R.string.finances)
 
-        for ((tab, page) in listOf(R.string.expenses to "EXPENSE", R.string.revenues to "INCOME")) {
+        for ((tab, page) in pages) {
             direction(tab)
             total("12")
-            val inPage = hasAnyAncestor(hasTestTag("financeCategories-$page"))
-            val heading = node(hasText(str(tab)) and inPage)
+            val inPage = hasAnyAncestor(hasTestTag("financeCategories-${page.name}"))
+            val inOverview = hasAnyAncestor(hasTestTag("financeBalance"))
+            val heading = node(hasText(str(tab)) and inPage and !inOverview)
             val shares = hasText(str(R.string.finance_category_shares)) and hasClickAction() and inPage
             val currentPeriod = (hasText(str(R.string.finance_current_period)) or
                 hasContentDescription(str(R.string.finance_current_period))) and hasClickAction() and inPage
