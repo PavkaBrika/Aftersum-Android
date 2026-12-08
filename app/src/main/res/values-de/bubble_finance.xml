@@ -17,7 +17,13 @@
     <string name="finance_save_category">Kategorie speichern</string>
     <string name="finance_edit_entry">Buchung bearbeiten</string>
     <string name="finance_category_actions">Aktionen für „%1$s“</string>
-    <string name="finance_delete_category_all">Alle Buchungen der Kategorie „%1$s“ werden in allen Währungen gelöscht.</string>
+    <string name="finance_archived_categories">Archivierte Kategorien</string>
+    <string name="finance_archive_category">Kategorie archivieren</string>
+    <string name="finance_archive">Archivieren</string>
+    <string name="finance_archive_category_message">„%1$s“ wird bei der Kategorieauswahl ausgeblendet. Bisherige Buchungen bleiben im Verlauf und in Berichten erhalten.</string>
+    <string name="finance_delete_empty_category_message">„%1$s“ wird aus der Kategorieliste entfernt.</string>
+    <string name="finance_restore_category">Wiederherstellen</string>
+    <string name="finance_restore_category_named">„%1$s“ wiederherstellen</string>
     <string name="finance_color">Farbe %1$d</string>
     <string name="finance_all_time">Gesamter Zeitraum · %1$s</string>
     <string name="finance_entries">Buchungen</string>

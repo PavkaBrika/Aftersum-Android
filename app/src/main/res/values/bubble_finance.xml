@@ -17,7 +17,13 @@
     <string name="finance_save_category">Save category</string>
     <string name="finance_edit_entry">Edit transaction</string>
     <string name="finance_category_actions">Actions for %1$s</string>
-    <string name="finance_delete_category_all">All transactions in “%1$s” will be deleted in every currency.</string>
+    <string name="finance_archived_categories">Archived categories</string>
+    <string name="finance_archive_category">Archive category</string>
+    <string name="finance_archive">Archive</string>
+    <string name="finance_archive_category_message">“%1$s” will be hidden from the category picker. Past transactions will stay in your history and reports.</string>
+    <string name="finance_delete_empty_category_message">“%1$s” will be removed from the category list.</string>
+    <string name="finance_restore_category">Restore</string>
+    <string name="finance_restore_category_named">Restore “%1$s”</string>
     <string name="finance_color">Color %1$d</string>
     <string name="finance_all_time">All time · %1$s</string>
     <string name="finance_entries">Transactions</string>

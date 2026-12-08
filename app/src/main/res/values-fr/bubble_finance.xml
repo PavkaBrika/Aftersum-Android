@@ -17,7 +17,13 @@
     <string name="finance_save_category">Enregistrer la catégorie</string>
     <string name="finance_edit_entry">Modifier l’opération</string>
     <string name="finance_category_actions">Actions pour « %1$s »</string>
-    <string name="finance_delete_category_all">Toutes les opérations de la catégorie « %1$s » seront supprimées dans toutes les devises.</string>
+    <string name="finance_archived_categories">Catégories archivées</string>
+    <string name="finance_archive_category">Archiver la catégorie</string>
+    <string name="finance_archive">Archiver</string>
+    <string name="finance_archive_category_message">« %1$s » sera masquée dans le sélecteur de catégories. Les opérations passées resteront dans votre historique et vos rapports.</string>
+    <string name="finance_delete_empty_category_message">« %1$s » sera supprimée de la liste des catégories.</string>
+    <string name="finance_restore_category">Restaurer</string>
+    <string name="finance_restore_category_named">Restaurer « %1$s »</string>
     <string name="finance_color">Couleur %1$d</string>
     <string name="finance_all_time">Depuis le début · %1$s</string>
     <string name="finance_entries">Opérations</string>

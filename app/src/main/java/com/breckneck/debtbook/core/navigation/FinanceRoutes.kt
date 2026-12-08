@@ -77,7 +77,9 @@ internal fun NavGraphBuilder.financeDestinations(
                 ), activity)
             },
             {
-                openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
+                if (vm.history.value.canAddEntry) {
+                    openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
+                }
             },
         )
     }

@@ -4,6 +4,7 @@ import java.math.BigDecimal
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.util.Date
 
@@ -13,7 +14,8 @@ import java.util.Date
         parentColumns = ["id"],
         childColumns = ["financeCategoryId"],
         onDelete = ForeignKey.CASCADE
-    )]
+    )],
+    indices = [Index("financeCategoryId")],
 )
 data class FinanceData(
     @PrimaryKey(autoGenerate = true)

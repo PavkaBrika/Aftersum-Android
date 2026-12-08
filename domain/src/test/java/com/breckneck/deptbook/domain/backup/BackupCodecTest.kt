@@ -44,6 +44,21 @@ class BackupCodecTest {
         assertEquals(data, codec.decode(root.toString()).data)
     }
 
+    @Test fun `archived categories round trip and old backups keep their categories active`() {
+        val data = fixture()
+        val withArchive = data.copy(financeCategoryList = listOf(data.financeCategoryList.single().copy(archived = true)))
+        val root = JsonParser.parseString(codec.encode(withArchive)).asJsonObject
+        assertEquals(7, root.get("formatVersion").asInt)
+        assertEquals(withArchive, codec.decode(root.toString()).data)
+
+        val category = root.getAsJsonObject("data").getAsJsonArray("financeCategoryList")[0].asJsonObject
+        category.remove("archived")
+        assertEquals(data, codec.decode(root.toString()).data)
+
+        category.addProperty("archived", "true")
+        assertThrows(IllegalArgumentException::class.java) { codec.decode(root.toString()) }
+    }
+
     @Test fun `a person photo travels with the right card and old copies still decode`() {
         val data = fixture()
         val jpeg = "/9j/2Q=="

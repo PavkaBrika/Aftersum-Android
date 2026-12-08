@@ -452,16 +452,20 @@ class FinanceFlowTest {
         total("18.75", "EUR")
     }
 
-    @Test fun categoryPickerDeletesOnlyTheConfirmedCategoryInAllCurrencies() {
+    @Test fun categoryPickerArchivesUsedCategoriesAndDeletesEmptyOnes() {
         direction(R.string.expenses)
         val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
             0, books, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
         )).toInt()
         val day = LedgerDate.today()
         val date = requireNotNull(LedgerDate.localDate(day))
-        for (currency in listOf("EUR", "RUB")) {
-            dao.insertFinance(FinanceData(0, 4.toBigDecimal(), date, null, categoryId, currency, day))
-        }
+        val retainedNote = "Existing expense"
+        dao.insertFinance(FinanceData(0, 4.toBigDecimal(), date, retainedNote, categoryId, "RUB", day))
+        val earlierDay = "2001-01-01"
+        dao.insertFinance(FinanceData(
+            0, 5.toBigDecimal(), requireNotNull(LedgerDate.localDate(earlierDay)), null, categoryId, "EUR", earlierDay,
+        ))
+        val originalTransactions = dao.getAllFinances().filter { it.financeCategoryId == categoryId }.sortedBy { it.id }
         val unusedCategory = "Temporary category"
         dao.insertFinanceCategory(FinanceCategoryData(
             0, unusedCategory, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
@@ -480,28 +484,46 @@ class FinanceFlowTest {
         assertTrue(dao.getAllFinanceCategories().none { it.name == unusedCategory })
 
         openCategoryActions(books)
-        act(R.string.delete_category)
-        awaitText(context.getString(R.string.finance_delete_category_all, books))
+        compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
+        act(R.string.finance_archive_category)
+        awaitText(context.getString(R.string.finance_archive_category_message, books))
         node(hasText(str(R.string.cancel)) and hasClickAction()).performClick()
         node(hasText(books) and isSelected()).assertExists()
-        val remainingCurrencies = dao.getAllFinances()
-            .filter { it.financeCategoryId == categoryId }
-            .map { it.currency }
-            .sorted()
-        assertEquals(listOf("EUR", "RUB"), remainingCurrencies)
+        assertFalse(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
 
         openCategoryActions(books)
-        act(R.string.delete_category)
-        act(R.string.delete)
+        act(R.string.finance_archive_category)
+        act(R.string.finance_archive)
         awaitCategoryMenuRemoval(books)
-        assertTrue(dao.getAllFinanceCategories().none { it.id == categoryId })
+        assertTrue(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
+        assertEquals(originalTransactions, dao.getAllFinances().filter { it.financeCategoryId == categoryId }.sortedBy { it.id })
         desc(R.string.cancel)
         categoryField().assertExists()
         node(hasSetTextAction() and hasText("9")).assertExists()
         node(hasSetTextAction() and hasText(note)).assertExists()
         back()
-        total("0")
-        assertTrue(dao.getAllFinances().none { it.financeCategoryId == categoryId })
+        total("4")
+
+        act(books)
+        awaitText(retainedNote)
+        compose.onNodeWithText(str(R.string.finance_add_entry)).assertDoesNotExist()
+        editEntry(retainedNote)
+        input(R.string.sum, "6")
+        act(R.string.finance_save_entry)
+        total("6")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        total("6")
+
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        compose.onNodeWithContentDescription(categoryActions(books)).assertDoesNotExist()
+        act(R.string.finance_archived_categories)
+        node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
+            .performScrollTo().performClick()
+        node(hasText(books) and hasClickAction()).performScrollTo().performClick()
+        categoryField(books).assertExists()
+        assertFalse(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
     }
 
     @Test fun talkBackCanFocusSaveAndEdit() {
@@ -562,7 +584,7 @@ class FinanceFlowTest {
         val last = "Income category 24"
         openCategoryActions(last)
         act(R.string.delete_category)
-        awaitText(context.getString(R.string.finance_delete_category_all, last))
+        awaitText(context.getString(R.string.finance_delete_empty_category_message, last))
         back()
         val lastChoice = node(hasText(last) and hasClickAction())
         lastChoice.assertIsDisplayed().performClick()

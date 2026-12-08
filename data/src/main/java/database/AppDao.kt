@@ -17,6 +17,7 @@ import entity.GoalDepositData
 import entity.Human
 import entity.JournalEntryData
 import entity.relations.FinanceCategoryDataWithFinanceData
+import entity.relations.FinanceCategoryDataWithUsage
 import util.FinanceCategoryStateData
 
 
@@ -295,6 +296,15 @@ interface AppDao {
     @Insert
     fun insertFinance(financeData: FinanceData)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM FinanceCategoryData WHERE id = :id AND archived = 0)")
+    fun isFinanceCategoryActive(id: Int): Boolean
+
+    @Transaction
+    fun insertFinanceForActiveCategory(financeData: FinanceData) {
+        check(isFinanceCategoryActive(financeData.financeCategoryId)) { "Finance category is no longer active" }
+        insertFinance(financeData)
+    }
+
     @Delete
     suspend fun deleteFinance(financeData: FinanceData)
 
@@ -307,6 +317,31 @@ interface AppDao {
 
     @Query("SELECT * FROM financecategorydata WHERE state = :financeCategoryStateData")
     fun getFinanceCategoriesByState(financeCategoryStateData: FinanceCategoryStateData): List<FinanceCategoryData>
+
+    @Query(
+        """
+        SELECT category.*, EXISTS(
+            SELECT 1 FROM FinanceData WHERE financeCategoryId = category.id
+        ) AS hasTransactions
+        FROM FinanceCategoryData AS category
+        WHERE state = :state
+        ORDER BY category.id
+        """,
+    )
+    fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
+
+    @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")
+    fun setFinanceCategoryArchived(id: Int, archived: Boolean): Int
+
+    @Query(
+        """
+        DELETE FROM FinanceCategoryData
+        WHERE id = :id AND NOT EXISTS(
+            SELECT 1 FROM FinanceData WHERE financeCategoryId = :id
+        )
+        """,
+    )
+    fun deleteEmptyFinanceCategory(id: Int): Int
 
     @Transaction
     @Query("SELECT * FROM financecategorydata WHERE state = :financeCategoryStateData")
