@@ -168,8 +168,12 @@ internal fun OnboardingScreen(
     val interactive = active && resumed && launchFinished && panelProgress == null &&
         !scene.isRunning && scene.currentState == page
     var returnFocus by rememberSaveable { mutableIntStateOf(0) }
-    var focusedChoice by remember { mutableIntStateOf(0) }
+    var welcomeFocus by rememberSaveable { mutableIntStateOf(0) }
+    var focusedAction by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
+    fun focusAfterKeyboardActivation(@StringRes action: Int): Int = action.takeIf {
+        it == focusedAction && inputModeManager.inputMode == InputMode.Keyboard
+    } ?: 0
     LaunchedEffect(interactive, returnFocus) {
         if (interactive && returnFocus != 0) {
             focus.requestFocus()
@@ -179,7 +183,8 @@ internal fun OnboardingScreen(
     fun backToWelcome() {
         if (!interactive) return
         focusManager.clearFocus(force = true)
-        returnFocus = if (page == OnboardingPage.CHOICE) R.string.first_entry_start else R.string.first_entry_restore
+        returnFocus = welcomeFocus
+        welcomeFocus = 0
         onPage(OnboardingPage.WELCOME)
     }
     RouteBackHandler(enabled = page != OnboardingPage.WELCOME || !interactive) {
@@ -282,6 +287,10 @@ internal fun OnboardingScreen(
                 fun actionModifier(@StringRes action: Int) = Modifier
                     .then(if (enabled && returnFocus == action) Modifier.focusRequester(focus) else Modifier)
                     .focusProperties { canFocus = enabled }
+                    .onFocusChanged {
+                        if (it.isFocused) focusedAction = action
+                        else if (focusedAction == action) focusedAction = 0
+                    }
                 Column(
                     Modifier.fillMaxWidth()
                         .verticalScroll(rememberScrollState()).padding(panelPadding)
@@ -306,6 +315,7 @@ internal fun OnboardingScreen(
                             BubbleButton(
                                 onClick = {
                                     if (enabled) {
+                                        welcomeFocus = focusAfterKeyboardActivation(R.string.first_entry_start)
                                         focusManager.clearFocus(force = true)
                                         onPage(OnboardingPage.CHOICE)
                                     }
@@ -321,6 +331,7 @@ internal fun OnboardingScreen(
                             ) { Text(stringResource(R.string.first_entry_start)) }
                             OnboardingLink(R.string.first_entry_restore, actionModifier(R.string.first_entry_restore), enabled) {
                                 if (enabled) {
+                                    welcomeFocus = focusAfterKeyboardActivation(R.string.first_entry_restore)
                                     focusManager.clearFocus(force = true)
                                     onPage(OnboardingPage.RESTORE)
                                 }
@@ -333,14 +344,9 @@ internal fun OnboardingScreen(
                                     BubbleGroup {
                                         entryOptions.forEachIndexed { index, option ->
                                             if (index > 0) HorizontalDivider(color = colors.border)
-                                            val modifier = actionModifier(option.title).onFocusChanged {
-                                                if (it.isFocused) focusedChoice = option.title
-                                                else if (focusedChoice == option.title) focusedChoice = 0
-                                            }
-                                            EntryRow(option.title, option.description, option.icon, modifier, enabled) {
-                                                returnFocus = focusedChoice.takeIf {
-                                                    it == option.title && inputModeManager.inputMode == InputMode.Keyboard
-                                                } ?: 0
+                                            EntryRow(option.title, option.description, option.icon,
+                                                actionModifier(option.title), enabled) {
+                                                returnFocus = focusAfterKeyboardActivation(option.title)
                                                 focusManager.clearFocus(force = true)
                                                 onChoose(option.choice)
                                             }

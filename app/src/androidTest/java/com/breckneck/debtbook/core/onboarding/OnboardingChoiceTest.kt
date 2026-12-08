@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -100,14 +101,7 @@ class OnboardingChoiceTest {
         context.launchFromFirstRunLauncher()
         compose.startFirstEntry(context)
         val row = compose.onboardingAction(context, R.string.finance_add_expense)
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        repeat(6) {
-            if (row.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) != true) {
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
-            }
-        }
-        row.assertIsFocused()
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+        row.activateWithKeyboard()
         compose.awaitRoute("FinanceForm")
         pressBack()
         compose.awaitFirstEntryChoice(context)
@@ -158,22 +152,42 @@ class OnboardingChoiceTest {
         compose.onboardingAction(context, R.string.first_entry_add_debt).assertIsNotFocused()
     }
 
-    @Test fun choiceAndRestoreReturnToWelcomeWithFocusAfterRecreation() {
+    @Test fun touchReturnsToWelcomeWithoutFocusAfterRecreation() {
         context.launchFromFirstRunLauncher()
-        compose.startFirstEntry(context)
+        compose.awaitRoute("OnboardingWelcome")
+        val start = compose.onboardingAction(context, R.string.first_entry_start)
+        val restore = compose.onboardingAction(context, R.string.first_entry_restore)
+        start.performTouchInput { click() }
+        compose.awaitFirstEntryChoice(context)
         compose.recreateLauncherActivity()
         compose.awaitFirstEntryChoice(context)
-        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
-        compose.onboardingAction(context, R.string.first_entry_start).assertIsFocused()
+        compose.onNodeWithContentDescription(context.getString(R.string.back)).performTouchInput { click() }
+        start.assertIsNotFocused()
 
-        compose.onboardingAction(context, R.string.first_entry_restore).performScrollTo().performClick()
+        restore.performScrollTo().performTouchInput { click() }
         compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
         compose.recreateLauncherActivity()
         compose.awaitRoute("OnboardingWelcome")
         compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
         pressBack()
-        compose.onboardingAction(context, R.string.first_entry_restore).assertIsFocused()
+        restore.assertIsNotFocused()
         action(R.string.first_entry_file).assertDoesNotExist()
+    }
+
+    @Test fun keyboardReturnsFocusToTheWelcomeAction() {
+        context.launchFromFirstRunLauncher()
+        compose.awaitRoute("OnboardingWelcome")
+        val start = compose.onboardingAction(context, R.string.first_entry_start)
+        start.activateWithKeyboard()
+        compose.awaitFirstEntryChoice(context)
+        pressBack()
+        start.assertIsFocused()
+
+        val restore = compose.onboardingAction(context, R.string.first_entry_restore)
+        restore.activateWithKeyboard()
+        compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
+        pressBack()
+        restore.assertIsFocused()
     }
 
     @Test fun aRestoredLegacyRootStillReturnsToChoiceAndCanComplete() {
@@ -207,6 +221,17 @@ class OnboardingChoiceTest {
         context.launchFromFirstRunLauncher()
         compose.awaitRoute("Finances")
         action(R.string.first_entry_expense_title).assertExists()
+    }
+
+    private fun SemanticsNodeInteraction.activateWithKeyboard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        repeat(6) {
+            if (fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) != true) {
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
+            }
+        }
+        assertIsFocused()
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
     }
 
     private fun action(@StringRes label: Int) = compose.onNodeWithText(context.getString(label))
