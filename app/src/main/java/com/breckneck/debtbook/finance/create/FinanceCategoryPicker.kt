@@ -18,8 +18,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -89,7 +89,7 @@ internal fun FinanceCategoryPicker(
                                 onSelect(it)
                                 close()
                             },
-                            onDelete = vm::requestCategoryRemoval,
+                            onRemove = vm::requestCategoryRemoval,
                         )
                     }
                     if (archived.isNotEmpty()) {
@@ -147,7 +147,7 @@ private fun ActiveCategoryList(
     selectedId: Int,
     enabled: Boolean,
     onSelect: (FinanceCategory) -> Unit,
-    onDelete: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
 ) {
     val colors = bubbleColors()
     BubbleGroup(Modifier.selectableGroup()) {
@@ -168,12 +168,20 @@ private fun ActiveCategoryList(
                         leading = { CategoryBadge(category, Modifier.size(32.dp)) },
                         trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
                     ) { Text(name) }
-                    IconButton(
-                        onClick = { onDelete(category.id) },
+                    BubbleActionsMenu(
+                        description = stringResource(R.string.finance_category_actions, name),
+                        diameter = 36.dp,
+                        modifier = Modifier.padding(end = 4.dp),
                         enabled = enabled,
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = colors.muted),
-                    ) {
-                        Icon(Icons.Outlined.Delete, stringResource(R.string.finance_delete_category_named, name))
+                    ) { dismiss ->
+                        BubbleActionItem(
+                            label = stringResource(R.string.finance_remove_category),
+                            icon = Icons.Outlined.RemoveCircleOutline,
+                            onClick = {
+                                dismiss()
+                                onRemove(category.id)
+                            },
+                        )
                     }
                 }
             }

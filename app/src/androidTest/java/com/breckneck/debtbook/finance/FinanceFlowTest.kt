@@ -480,7 +480,7 @@ class FinanceFlowTest {
         awaitText(str(R.string.delete_category))
         awaitText(context.getString(R.string.finance_delete_empty_category_message, unusedCategory))
         act(R.string.delete)
-        awaitDeleteActionRemoval(unusedCategory)
+        awaitCategoryActionsRemoval(unusedCategory)
         node(hasText(books) and isSelected()).assertExists()
         assertTrue(dao.getAllFinanceCategories().none { it.name == unusedCategory })
 
@@ -493,7 +493,7 @@ class FinanceFlowTest {
 
         requestCategoryRemoval(books)
         act(R.string.finance_archive)
-        awaitDeleteActionRemoval(books)
+        awaitCategoryActionsRemoval(books)
         assertTrue(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
         assertEquals(originalTransactions, dao.getAllFinances().filter { it.financeCategoryId == categoryId }.sortedBy { it.id })
         desc(R.string.cancel)
@@ -516,7 +516,7 @@ class FinanceFlowTest {
 
         act(R.string.finance_add_expense)
         openCategoryPicker()
-        compose.onNodeWithContentDescription(deleteCategoryDescription(books)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(categoryActionsDescription(books)).assertDoesNotExist()
         node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
             .performScrollTo().performClick()
         node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
@@ -871,12 +871,16 @@ class FinanceFlowTest {
     private fun openCategoryPicker() {
         node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo().performClick()
     }
-    private fun deleteCategoryDescription(label: String) = context.getString(R.string.finance_delete_category_named, label)
+    private fun categoryActionsDescription(label: String) = context.getString(R.string.finance_category_actions, label)
     private fun requestCategoryRemoval(label: String) {
-        node(hasContentDescription(deleteCategoryDescription(label)) and hasClickAction()).performScrollTo().performClick()
+        node(hasContentDescription(categoryActionsDescription(label)) and hasClickAction()).performScrollTo().performClick()
+        val remove = node(hasText(str(R.string.finance_remove_category)) and hasClickAction())
+        compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.finance_archive_category)).assertDoesNotExist()
+        remove.performClick()
     }
-    private fun awaitDeleteActionRemoval(label: String) {
-        val actions = compose.onAllNodesWithContentDescription(deleteCategoryDescription(label))
+    private fun awaitCategoryActionsRemoval(label: String) {
+        val actions = compose.onAllNodesWithContentDescription(categoryActionsDescription(label))
         compose.waitUntil(8000) { actions.fetchSemanticsNodes().isEmpty() }
     }
     private fun pickCategory(label: String) {

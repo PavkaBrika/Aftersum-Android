@@ -16,7 +16,8 @@
     <string name="finance_save_entry">Buchung speichern</string>
     <string name="finance_save_category">Kategorie speichern</string>
     <string name="finance_edit_entry">Buchung bearbeiten</string>
-    <string name="finance_delete_category_named">Kategorie „%1$s“ löschen</string>
+    <string name="finance_category_actions">Aktionen für „%1$s“</string>
+    <string name="finance_remove_category">Kategorie entfernen</string>
     <string name="finance_archived_categories">Archivierte Kategorien</string>
     <string name="finance_archive_expanded">Ausgeklappt</string>
     <string name="finance_archive_collapsed">Eingeklappt</string>
