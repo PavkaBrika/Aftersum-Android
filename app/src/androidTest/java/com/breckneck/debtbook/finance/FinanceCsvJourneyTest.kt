@@ -81,7 +81,7 @@ class FinanceCsvJourneyTest {
             waitFor(balance).assertIsDisplayed()
             capture("balance")
             val exp = compose.onNodeWithTag("financeCategories-EXPENSE")
-            exp.performScrollToNode(hasText("Кафе") and hasClickAction())
+            exp.performScrollToNode(hasText("Кафе") and hasClickAction()).performTouchInput { swipeUp() }
             waitFor(hasText("Кафе") and hasClickAction()).performClick()
             compose.awaitRoute("FinanceHistory")
             val coffees = hasText("Кофе") and hasClickAction()
@@ -95,7 +95,7 @@ class FinanceCsvJourneyTest {
             val next = hasContentDescription(context.getString(R.string.finance_next))
             exp.performScrollToNode(next)
             waitFor(next).performClick()
-            exp.performScrollToNode(hasText("Продукты") and hasClickAction())
+            exp.performScrollToNode(hasText("Продукты") and hasClickAction()).performTouchInput { swipeUp() }
             waitFor(hasText("Продукты") and hasClickAction()).performClick()
             compose.awaitRoute("FinanceHistory")
             waitFor(hasText("Аптека в ноябре"))

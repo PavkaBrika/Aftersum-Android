@@ -259,7 +259,7 @@
     <string name="card_balance">Баланс карточки</string>
     <string name="csv_finance_menu">Меню финансов</string>
     <string name="csv_title">Перенести операции из CSV</string>
-    <string name="csv_intro">Подготовьте CSV в кодировке UTF-8 с одной валютой. Используйте столбцы из образца, даты в формате ГГГГ-ММ-ДД и суммы со знаком: плюс для доходов, минус для расходов. Замените строки образца своими.</string>
+    <string name="csv_intro">Подготовьте CSV в кодировке UTF-8 с одной валютой. Используйте столбцы из образца, даты в формате ГГГГ-ММ-ДД и суммы со знаком. Доходы указывайте с плюсом, расходы с минусом. Замените строки образца своими.</string>
     <string name="csv_choose">Выбрать CSV-файл</string>
     <string name="csv_choose_another">Выбрать другой файл</string>
     <string name="csv_template">Сохранить образец CSV</string>

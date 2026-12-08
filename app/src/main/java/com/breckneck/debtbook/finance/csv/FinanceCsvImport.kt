@@ -9,6 +9,7 @@ import com.breckneck.deptbook.domain.repository.FinanceCategoryRepository
 import com.breckneck.deptbook.domain.repository.FinanceRepository
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.categoryColorList
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.Serializable
@@ -70,13 +71,16 @@ internal class FinanceCsvImport(
         GetFinanceCategoryNameInLocalLanguage().execute(category.name, category.state, context)
     })
 
-    fun preview(filename: String, csv: FinanceCsv): CsvPreview {
+    fun preview(filename: String, csv: FinanceCsv): CsvPreview =
+        preview(filename, csv, categories.getAllFinanceCategories())
+
+    private fun preview(filename: String, csv: FinanceCsv, existing: List<FinanceCategory>): CsvPreview {
         val boundary = csv.currency?.let { currency ->
             finances.getAllFinance().asSequence()
                 .filter { normalizeCurrencyCode(it.currency) == currency }
                 .minOfOrNull { it.calendarDay ?: LedgerDate.fromDate(it.date) }
         }
-        val matches = categories.getAllFinanceCategories().sortedBy { it.id }.map { CsvCategoryMatch(it, categoryLabel(it)) }
+        val matches = existing.sortedBy { it.id }.map { CsvCategoryMatch(it, categoryLabel(it)) }
         val byName = matches.flatMap { match ->
             val category = match.category
             listOf(category.name, match.label).map { it.trim() }.distinct().map {
@@ -90,16 +94,21 @@ internal class FinanceCsvImport(
     }
 
     fun add(preview: CsvPreview, choices: Map<CsvCategory, Int>): CsvCommit = transaction.run {
-        val checked = preview(preview.filename, preview.csv)
+        val existing = categories.getAllFinanceCategories()
+        val checked = preview(preview.filename, preview.csv, existing)
         if (!checked.canAdd(choices) || checked.categories != preview.categories) {
             return@run CsvCommit.Changed(checked)
         }
+        val colorUse = existing.groupingBy { it.state to it.color.uppercase() }.eachCount().toMutableMap()
         val categoryIds = checked.categories.mapValues { (key, matches) ->
             when (matches.size) {
                 0 -> {
+                    val color = categoryColorList.minBy { colorUse[key.direction to it] ?: 0 }
+                    val colorKey = key.direction to color
+                    colorUse[colorKey] = (colorUse[colorKey] ?: 0) + 1
                     categories.setFinanceCategory(
                         FinanceCategory(
-                            name = key.name, state = key.direction, color = "#C5E1A5",
+                            name = key.name, state = key.direction, color = color,
                             image = if (key.direction == FinanceCategoryState.INCOME) 0x1F4B0 else 0x1F4DD,
                         ),
                     ).toInt()
