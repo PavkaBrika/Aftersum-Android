@@ -691,18 +691,24 @@ class GoalsFlowTest {
         try {
             rotate(UiAutomation.ROTATION_FREEZE_90, Configuration.ORIENTATION_LANDSCAPE)
             compose.awaitRoute("GoalForm")
+            if (keyboardVisible()) {
+                ordinaryBack("GoalForm")
+                compose.waitUntil(10000) { !keyboardVisible() }
+            }
             compose.onNodeWithText(initialName).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("20000").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("1000").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("JPY").performScrollTo().assertIsDisplayed()
             val header = node(R.string.goal_new).fetchSemanticsNode().boundsInRoot
             val save = node(R.string.goal_create).fetchSemanticsNode().boundsInRoot
             val photoText = context.getString(R.string.goal_photo_choose)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(photoText)))
             val height = form.fetchSemanticsNode().boundsInRoot.height
+            form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -height) }
+            val currency = compose.onNodeWithText("JPY")
+            compose.waitUntil(8000) { currency.isDisplayed() }
             form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, height) }
-            val photo = node(R.string.goal_photo_choose).assertIsDisplayed()
-            assertTrue(photo.fetchSemanticsNode().boundsInRoot.bottom <= save.top)
+            val photo = node(R.string.goal_photo_choose)
+            compose.waitUntil(8000) { photo.isDisplayed() && photo.fetchSemanticsNode().boundsInRoot.bottom <= save.top }
             assertEquals(header, node(R.string.goal_new).fetchSemanticsNode().boundsInRoot)
             capture("rotated-draft")
             assertTrue(dao.getAllGoals().none { it.name == initialName })
