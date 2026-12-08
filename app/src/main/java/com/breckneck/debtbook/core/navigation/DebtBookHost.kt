@@ -87,9 +87,9 @@ internal fun DebtBookHost(
     val nav = rememberNavController(navigator)
     val animate = activity.screenAnimationsEnabled()
     val currentEntry by nav.currentBackStackEntryAsState()
-    val bannerHidden = currentEntry?.let { it.destination.hidesBanner() || nav.onboardingRoot() != null }
-        ?: startOnboarding
     val firstRunMotion = remember { FirstRunNavigationMotion() }
+    val bannerHidden = firstRunMotion.isFinishingSkip ||
+        (currentEntry?.let { it.destination.hidesBanner() || nav.onboardingRoot() != null } ?: startOnboarding)
     val startDestination: Any = if (startOnboarding) OnboardingWelcome else launchTab?.route ?: Finances
 
     LaunchedEffect(bannerHidden) {

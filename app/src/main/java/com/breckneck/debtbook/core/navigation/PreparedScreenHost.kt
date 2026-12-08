@@ -82,13 +82,16 @@ internal fun PreparedScreenHost(
     val stack by navigator.backStack.collectAsState()
     val visibleEntries by navController.visibleEntries.collectAsState()
     var preview by remember { mutableStateOf<BackPreview?>(null) }
+    val entry = stack.lastOrNull() ?: return
+    val state = remember { SeekableTransitionState(entry) }
     PredictiveBackHandler(enabled = stack.size > 1) { events ->
         val entries = navigator.backStack.value
         if (entries.size < 2) return@PredictiveBackHandler
         val gesture = BackPreview(entries.last(), entries[entries.lastIndex - 1])
         try {
             events.collect { event ->
-                if (animate && navController.currentBackStackEntry == gesture.from) {
+                val openingPanel = state.currentState != gesture.from && firstRunMotion.usesPanel(gesture.to, gesture.from)
+                if (animate && !openingPanel && navController.currentBackStackEntry == gesture.from) {
                     if (preview !== gesture) {
                         navigator.prepareForTransition(gesture.from)
                         navigator.prepareForTransition(gesture.to)
@@ -104,11 +107,9 @@ internal fun PreparedScreenHost(
     }
 
     val saveableState = rememberSaveableStateHolder()
-    val entry = stack.lastOrNull() ?: return
     val gesture = preview?.takeIf { it.from == entry }
     val frames = remember { mutableStateMapOf<String, CompletableDeferred<Unit>>() }
     val zIndices = remember { mutableMapOf<String, Float>() }
-    val state = remember { SeekableTransitionState(entry) }
     val transition = rememberTransition(state, label = "Screen navigation")
     val onboardingEntries = remember { mutableSetOf<String>() }
     SideEffect {
@@ -116,15 +117,15 @@ internal fun PreparedScreenHost(
             stack.mapTo(onboardingEntries) { it.id }
         }
     }
-    val formReveal = transition.animateFloat(
+    val panelProgress = transition.animateFloat(
         transitionSpec = {
-            if (animate && initialState.destination.isOnboardingRoot() && targetState.destination.isFirstEntryForm()) {
+            if (animate && firstRunMotion.usesPanel(initialState, targetState)) {
                 tween(FirstRunMotionDuration, easing = LinearEasing)
             } else {
                 snap()
             }
         },
-        label = "First-entry form reveal",
+        label = "First-run panel expansion",
     ) { if (it.destination.isOnboardingRoot()) 0f else 1f }
     LaunchedEffect(entry, gesture, animate) {
         if (gesture != null && animate) {
@@ -147,6 +148,7 @@ internal fun PreparedScreenHost(
         }
         if (navController.currentBackStackEntry == entry) {
             navigator.completeTransitions()
+            firstRunMotion.onScreenSettled(entry)
             zIndices.keys.retainAll(setOf(entry.id))
             onboardingEntries.retainAll(navigator.backStack.value.map { it.id }.toSet())
         }
@@ -154,7 +156,7 @@ internal fun PreparedScreenHost(
 
     val from = state.currentState
     val to = state.targetState
-    val revealingForm = animate && from.destination.isOnboardingRoot() && to.destination.isFirstEntryForm()
+    val movingPanel = animate && firstRunMotion.usesPanel(from, to)
     val sharedTabBar = from.destination.mainTab() != null && to.destination.mainTab() != null
     // Keep one indicator across tab switches. For a stacked screen the panel belongs to the root layer.
     val tabEntry = if (sharedTabBar) {
@@ -166,7 +168,8 @@ internal fun PreparedScreenHost(
     Box(Modifier.fillMaxSize()) {
         transition.AnimatedContent(
             transitionSpec = {
-                val pop = gesture != null || navigator.isPop
+                val panel = firstRunMotion.usesPanel(initialState, targetState)
+                val pop = if (panel) targetState.destination.isOnboardingRoot() else gesture != null || navigator.isPop
                 val fromZ = zIndices[initialState.id] ?: 0f
                 val toZ = when {
                     initialState.id == targetState.id -> fromZ
@@ -175,12 +178,11 @@ internal fun PreparedScreenHost(
                 }
                 zIndices[targetState.id] = toZ
                 val moving = animate && initialState in visibleEntries
-                val reveal = initialState.destination.isOnboardingRoot() && targetState.destination.isFirstEntryForm()
                 val onboarding = initialState.destination.isOnboardingRoot() || targetState.destination.isOnboardingRoot() ||
                     initialState.id in onboardingEntries || targetState.id in onboardingEntries
                 ContentTransform(
                     targetContentEnter = when {
-                        !moving || reveal -> EnterTransition.None
+                        !moving || panel -> EnterTransition.None
                         onboarding -> fadeIn(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing), initialAlpha = .65f) +
                             slideInHorizontally(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing)) {
                                 with(density) { (if (pop) -12.dp else 16.dp).roundToPx() }
@@ -190,7 +192,7 @@ internal fun PreparedScreenHost(
                     },
                     initialContentExit = when {
                         !moving -> ExitTransition.None
-                        reveal -> ExitTransition.KeepUntilTransitionsFinished
+                        panel -> ExitTransition.KeepUntilTransitionsFinished
                         onboarding && pop -> fadeOut(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing))
                         onboarding -> ExitTransition.KeepUntilTransitionsFinished
                         pop -> popExitTransition()
@@ -212,14 +214,14 @@ internal fun PreparedScreenHost(
                     onDispose { frames.remove(screen.id) }
                 }
                 screen.LocalOwnersProvider(saveableState) {
-                    val isRevealedForm = revealingForm && screen == to
-                    val motion = if (revealingForm && (screen == from || isRevealedForm)) formReveal else null
-                    val modifier = if (isRevealedForm) {
-                        with(firstRunMotion) { Modifier.revealForm(formReveal) }.blockDuringFirstRunReveal()
+                    val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
+                    val guide = screen.destination.isOnboardingRoot()
+                    val modifier = if (progress != null && !guide) {
+                        with(firstRunMotion) { Modifier.moveScreen(progress) }.blockDuringFirstRunReveal()
                     } else {
                         Modifier
                     }
-                    CompositionLocalProvider(LocalFirstRunFormReveal provides motion) {
+                    CompositionLocalProvider(LocalFirstRunPanelProgress provides progress.takeIf { guide }) {
                         Box(Modifier.fillMaxSize().then(modifier)) {
                             (screen.destination as ScreenNavigator.Screen).content(screen, reportPlacement) {
                                 if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)

@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,20 +62,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
@@ -133,7 +133,7 @@ internal fun OnboardingScreen(
     animate: Boolean,
     awaitSplash: suspend () -> Unit,
     resumed: Boolean,
-    departure: () -> Float?,
+    panelProgress: State<Float>?,
     navigationMotion: FirstRunNavigationMotion,
     backup: OnboardingBackupActions,
     onPage: (OnboardingPage) -> Unit,
@@ -144,6 +144,7 @@ internal fun OnboardingScreen(
     val active = LocalRouteActive.current
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val focusManager = LocalFocusManager.current
+    val inputModeManager = LocalInputModeManager.current
     var playedArrival by rememberSaveable { mutableStateOf(false) }
     val playArrival = remember { animate && !playedArrival && page == OnboardingPage.WELCOME }
     val arrival = remember { WelcomeArrival(playArrival) }
@@ -164,8 +165,10 @@ internal fun OnboardingScreen(
         label = "Orbit shape",
     ) { if (it == OnboardingPage.WELCOME) 0f else 1f }
     val launchFinished by remember(arrival) { derivedStateOf { arrival.panel == 1f } }
-    val interactive = active && resumed && launchFinished && !scene.isRunning && scene.currentState == page
+    val interactive = active && resumed && launchFinished && panelProgress == null &&
+        !scene.isRunning && scene.currentState == page
     var returnFocus by rememberSaveable { mutableIntStateOf(0) }
+    var focusedChoice by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(interactive, returnFocus) {
         if (interactive && returnFocus != 0) {
@@ -192,23 +195,18 @@ internal fun OnboardingScreen(
             controller.isAppearanceLightNavigationBars = lightNavigation
         }
     }
-    val reveal = departure()
-    val choiceLayer = rememberGraphicsLayer()
-    DisposableEffect(choiceLayer, navigationMotion) {
-        onDispose { navigationMotion.forgetChoice(choiceLayer) }
-    }
     val density = LocalDensity.current
     val statusHeight = with(density) { insets.calculateTopPadding().toPx() }
     val navigationHeight = with(density) { insets.calculateBottomPadding().toPx() }
     var panelHeight by remember { mutableIntStateOf(0) }
-    var sheetTop by remember { mutableStateOf(Float.POSITIVE_INFINITY) }
     val launchPaperAtBars by remember(arrival) { derivedStateOf { arrival.fill < .95f } }
     val welcomePaperAtNavigation by remember(arrival, navigationHeight) {
         derivedStateOf { panelHeight * arrival.panel >= navigationHeight }
     }
-    val darkStatusIcons = lightStatus &&
-        (launchPaperAtBars || (!active && (reveal == null ||
-            sheetTop * (1f - FirstRunMotionEasing.transform(reveal)) <= statusHeight)))
+    val expandedPaperAtStatus by remember(panelProgress, navigationMotion, statusHeight) {
+        derivedStateOf { panelProgress?.let { navigationMotion.sheetTop(it.value) <= statusHeight } }
+    }
+    val darkStatusIcons = lightStatus && (launchPaperAtBars || (expandedPaperAtStatus ?: !active))
     val darkNavigationIcons = lightNavigation &&
         (launchPaperAtBars || welcomePaperAtNavigation || !active)
     SideEffect {
@@ -239,18 +237,22 @@ internal fun OnboardingScreen(
             compact = { compact },
             shimmer = animate && active && lifecycle.isAtLeast(Lifecycle.State.RESUMED),
         )
+        val sheet = if (panelProgress == null) {
+            Modifier.clip(RoundedCornerShape(topStart = FirstRunSheetRadius, topEnd = FirstRunSheetRadius))
+                .background(colors.background)
+        } else {
+            Box(with(navigationMotion) { Modifier.matchParentSize().drawPaper(panelProgress, colors.background) })
+            with(navigationMotion) { Modifier.moveChoice(panelProgress) }
+        }
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .heightIn(max = (maxHeight - insets.calculateTopPadding() - headroom).coerceAtLeast(1.dp))
                 .onSizeChanged { panelHeight = it.height }
                 .onGloballyPositioned {
-                    val top = it.boundsInRoot().top
-                    sheetTop = top
-                    if (active && page == OnboardingPage.CHOICE) navigationMotion.updateSheetTop(top)
+                    if (page == OnboardingPage.CHOICE) navigationMotion.updateChoiceTop(it.positionInRoot().y)
                 }
                 .graphicsLayer { translationY = size.height * (1f - arrival.panel) }
-                .clip(RoundedCornerShape(topStart = FirstRunSheetRadius, topEnd = FirstRunSheetRadius))
-                .background(colors.background),
+                .then(sheet),
             contentAlignment = Alignment.TopCenter,
         ) {
             scene.AnimatedContent(
@@ -280,22 +282,8 @@ internal fun OnboardingScreen(
                 fun actionModifier(@StringRes action: Int) = Modifier
                     .then(if (enabled && returnFocus == action) Modifier.focusRequester(focus) else Modifier)
                     .focusProperties { canFocus = enabled }
-                val choiceCapture = if (shown == OnboardingPage.CHOICE) {
-                    Modifier.onGloballyPositioned {
-                        if (active) navigationMotion.choicePosition = it.positionInRoot()
-                    }.drawWithContent {
-                        if (departure() == null) {
-                            choiceLayer.alpha = 1f
-                            choiceLayer.record { this@drawWithContent.drawContent() }
-                            navigationMotion.recordChoice(choiceLayer)
-                            drawLayer(choiceLayer)
-                        }
-                    }
-                } else {
-                    Modifier
-                }
                 Column(
-                    Modifier.fillMaxWidth().then(choiceCapture)
+                    Modifier.fillMaxWidth()
                         .verticalScroll(rememberScrollState()).padding(panelPadding)
                         .then(if (enabled) Modifier else Modifier.semantics { hideFromAccessibility() }),
                 ) {
@@ -345,10 +333,15 @@ internal fun OnboardingScreen(
                                     BubbleGroup {
                                         entryOptions.forEachIndexed { index, option ->
                                             if (index > 0) HorizontalDivider(color = colors.border)
-                                            EntryRow(option.title, option.description, option.icon,
-                                                actionModifier(option.title), enabled) {
+                                            val modifier = actionModifier(option.title).onFocusChanged {
+                                                if (it.isFocused) focusedChoice = option.title
+                                                else if (focusedChoice == option.title) focusedChoice = 0
+                                            }
+                                            EntryRow(option.title, option.description, option.icon, modifier, enabled) {
+                                                returnFocus = focusedChoice.takeIf {
+                                                    it == option.title && inputModeManager.inputMode == InputMode.Keyboard
+                                                } ?: 0
                                                 focusManager.clearFocus(force = true)
-                                                returnFocus = option.title
                                                 onChoose(option.choice)
                                             }
                                         }

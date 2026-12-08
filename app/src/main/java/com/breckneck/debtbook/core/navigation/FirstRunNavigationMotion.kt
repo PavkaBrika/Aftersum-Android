@@ -2,72 +2,98 @@ package com.breckneck.debtbook.core.navigation
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionEasing
 import com.breckneck.debtbook.core.onboarding.FirstRunSheetRadius
 
 internal class FirstRunNavigationMotion {
-    private val sheetTop = mutableFloatStateOf(0f)
-    private var choiceLayer: GraphicsLayer? = null
-    var choicePosition = Offset.Zero
+    private val choiceTop = mutableFloatStateOf(0f)
+    private var skipEntryId by mutableStateOf<String?>(null)
+    val isFinishingSkip: Boolean get() = skipEntryId != null
 
-    fun recordChoice(layer: GraphicsLayer) {
-        choiceLayer = layer
+    fun skipFrom(entryId: String) {
+        skipEntryId = entryId
     }
 
-    fun forgetChoice(layer: GraphicsLayer) {
-        if (choiceLayer === layer) choiceLayer = null
+    fun onScreenSettled(entry: NavBackStackEntry) {
+        if (entry.id != skipEntryId) skipEntryId = null
     }
 
-    fun updateSheetTop(top: Float) {
-        sheetTop.floatValue = top
+    fun usesPanel(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = when {
+        from.destination.isOnboardingRoot() -> to.destination.isFirstEntryForm() ||
+            (from.id == skipEntryId && to.destination.hasRoute<Finances>())
+        to.destination.isOnboardingRoot() -> from.destination.isFirstEntryForm()
+        else -> false
     }
 
-    fun Modifier.revealForm(progress: State<Float>): Modifier {
+    fun updateChoiceTop(top: Float) {
+        choiceTop.floatValue = top
+    }
+
+    fun sheetTop(progress: Float): Float = expandedTop(FirstRunMotionEasing.transform(progress))
+
+    fun Modifier.moveChoice(progress: State<Float>) = graphicsLayer {
+        translationY = sheetTop(progress.value) - choiceTop.floatValue
+        alpha = 1f - contentAlpha(progress.value, .04f, .28f)
+    }
+
+    fun Modifier.drawPaper(progress: State<Float>, color: Color): Modifier {
+        val path = Path()
+        return drawBehind {
+            drawPath(paperPath(path, progress.value), color)
+        }
+    }
+
+    fun Modifier.moveScreen(progress: State<Float>): Modifier {
         val path = Path()
         return drawWithContent {
-            val fraction = FirstRunMotionEasing.transform(progress.value)
-            val top = (sheetTop.floatValue * (1f - fraction)).coerceIn(0f, size.height)
-            val radius = CornerRadius(FirstRunSheetRadius.toPx() * (1f - fraction))
-            path.rewind()
-            path.addRoundRect(RoundRect(
-                rect = Rect(0f, top, size.width, size.height),
-                topLeft = radius,
-                topRight = radius,
-            ))
-            clipPath(path) {
-                this@drawWithContent.drawContent()
-                // The new paper covers the old screen. Draw the departing rows above it.
-                val layer = choiceLayer
-                if (layer != null && progress.value < .33f) {
-                    layer.alpha = 1f - progress.value / .33f
-                    translate(choicePosition.x, choicePosition.y) { drawLayer(layer) }
-                }
-            }
+            clipPath(paperPath(path, progress.value)) { this@drawWithContent.drawContent() }
+        }.graphicsLayer {
+            translationY = sheetTop(progress.value)
+            alpha = contentAlpha(progress.value, .27f, .62f)
         }
+    }
+
+    private fun expandedTop(fraction: Float) = choiceTop.floatValue * (1f - fraction)
+
+    private fun DrawScope.paperPath(path: Path, progress: Float): Path {
+        val fraction = FirstRunMotionEasing.transform(progress)
+        val top = expandedTop(fraction).coerceIn(0f, size.height)
+        val radius = CornerRadius(FirstRunSheetRadius.toPx() * (1f - fraction))
+        path.rewind()
+        path.addRoundRect(RoundRect(
+            rect = Rect(0f, top, size.width, size.height),
+            topLeft = radius,
+            topRight = radius,
+        ))
+        return path
     }
 }
 
-internal val LocalFirstRunFormReveal = staticCompositionLocalOf<State<Float>?> { null }
+internal val LocalFirstRunPanelProgress = staticCompositionLocalOf<State<Float>?> { null }
 
 internal fun NavDestination.isFirstEntryForm() =
     hasRoute<FinanceForm>() || hasRoute<DebtForm>() || hasRoute<GoalForm>()
@@ -84,8 +110,5 @@ internal fun Modifier.blockDuringFirstRunReveal() = focusProperties { canFocus =
 
 private val RevealEasing = CubicBezierEasing(0f, 0f, .58f, 1f)
 
-internal fun firstRunFormAlpha(progress: Float, header: Boolean): Float {
-    val start = if (header) .49f else .33f
-    val end = if (header) .76f else .67f
-    return RevealEasing.transform(((progress - start) / (end - start)).coerceIn(0f, 1f))
-}
+private fun contentAlpha(progress: Float, start: Float, end: Float): Float =
+    RevealEasing.transform(((progress - start) / (end - start)).coerceIn(0f, 1f))

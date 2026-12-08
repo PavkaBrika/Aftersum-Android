@@ -1,11 +1,17 @@
 package com.breckneck.debtbook.core.onboarding
 
 import android.content.Context
+import android.view.KeyEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -15,12 +21,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.navigation.OnboardingChoice
 import com.breckneck.debtbook.core.navigation.OnboardingWelcome
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.settings.edgeSwipe
+import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.debtbook.testing.awaitFirstEntryChoice
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
@@ -31,6 +43,9 @@ import com.breckneck.debtbook.testing.resetFirstRun
 import com.breckneck.debtbook.testing.startFirstEntry
 import com.breckneck.deptbook.domain.model.AppDataLists
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +72,7 @@ class OnboardingChoiceTest {
         repository.replaceAllAppData(previousBook)
     }
 
-    @Test fun cancellingEveryFormReturnsToChoiceAndRelaunchStartsAtWelcome() {
+    @Test fun touchOpensEachFormAndReturnsWithoutFocusBeforeRelaunch() {
         context.launchFromFirstRunLauncher()
         compose.startFirstEntry(context)
         compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("OnboardingChoicePanel")))
@@ -68,17 +83,62 @@ class OnboardingChoiceTest {
             R.string.first_entry_add_debt to "DebtForm",
             R.string.goal_create to "GoalForm",
         )) {
-            compose.onboardingAction(context, label).performScrollTo().performClick()
+            compose.onboardingAction(context, label).performScrollTo().performTouchInput { click() }
             compose.awaitRoute(route)
             pressBack()
             compose.awaitFirstEntryChoice(context)
-            compose.onboardingAction(context, label).assertIsFocused()
+            compose.onboardingAction(context, label).assertIsNotFocused()
         }
         finishLauncherActivities()
         context.launchFromFirstRunLauncher()
         compose.awaitRoute("OnboardingWelcome")
         compose.onboardingAction(context, R.string.first_entry_start).assertIsDisplayed()
         compose.onNodeWithTag("OnboardingChoicePanel").assertDoesNotExist()
+    }
+
+    @Test fun keyboardOpensTheFormAndBackRestoresFocusToItsRow() {
+        context.launchFromFirstRunLauncher()
+        compose.startFirstEntry(context)
+        val row = compose.onboardingAction(context, R.string.finance_add_expense)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        repeat(6) {
+            if (row.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) != true) {
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
+            }
+        }
+        row.assertIsFocused()
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+        compose.awaitRoute("FinanceForm")
+        pressBack()
+        compose.awaitFirstEntryChoice(context)
+        row.assertIsFocused()
+    }
+
+    @Test fun predictiveBackLowersTheFormAndCanCancelOrReturnToChoice() {
+        requirePredictiveGestures(context)
+        assumeTrue(context.screenAnimationsEnabled())
+        context.launchFromFirstRunLauncher()
+        compose.startFirstEntry(context)
+        val row = compose.onboardingAction(context, R.string.finance_add_expense)
+        row.performScrollTo().performTouchInput { click() }
+        compose.awaitRoute("FinanceForm")
+        val form = compose.onNodeWithTag("FinanceForm")
+        val openBounds = form.getUnclippedBoundsInRoot()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+        instrumentation.edgeSwipe(cancel = true) {
+            val previewBounds = form.getUnclippedBoundsInRoot()
+            assertEquals(openBounds.left, previewBounds.left)
+            assertTrue(previewBounds.top > openBounds.top + 1.dp)
+        }
+        compose.awaitRoute("FinanceForm")
+        assertEquals(openBounds, form.getUnclippedBoundsInRoot())
+
+        instrumentation.edgeSwipe(cancel = false) {
+            assertTrue(form.getUnclippedBoundsInRoot().top > openBounds.top + 1.dp)
+        }
+        compose.awaitFirstEntryChoice(context)
+        row.assertIsNotFocused()
     }
 
     @Test fun restoredFormStillReturnsToChoiceWithTheToolbar() {
@@ -95,7 +155,7 @@ class OnboardingChoiceTest {
         compose.awaitRoute("DebtForm")
         compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
         compose.awaitFirstEntryChoice(context)
-        compose.onboardingAction(context, R.string.first_entry_add_debt).assertIsFocused()
+        compose.onboardingAction(context, R.string.first_entry_add_debt).assertIsNotFocused()
     }
 
     @Test fun choiceAndRestoreReturnToWelcomeWithFocusAfterRecreation() {

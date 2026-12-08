@@ -10,13 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
-import com.breckneck.debtbook.core.navigation.LocalFirstRunFormReveal
-import com.breckneck.debtbook.core.navigation.firstRunFormAlpha
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 /** The scrollable fills the window. Apply the supplied padding inside its scroll range. */
@@ -36,9 +33,6 @@ internal fun BubbleScaffold(
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
     val colors = bubbleColors()
-    val reveal = LocalFirstRunFormReveal.current
-    fun Modifier.revealContent(header: Boolean = false) =
-        if (reveal == null) this else graphicsLayer { alpha = firstRunFormAlpha(reveal.value, header) }
     val direction = LocalLayoutDirection.current
     val start = hostInsets.calculateStartPadding(direction)
     val end = hostInsets.calculateEndPadding(direction)
@@ -53,12 +47,7 @@ internal fun BubbleScaffold(
         containerColor = colors.background,
         contentColor = colors.ink,
         contentWindowInsets = WindowInsets(0),
-        topBar = {
-            if (topBar != null) {
-                if (reveal == null) topBar()
-                else Box(Modifier.revealContent(header = true)) { topBar() }
-            }
-        },
+        topBar = { topBar?.invoke() },
         snackbarHost = snackbarHost,
         floatingActionButton = {
             if (floatingActionButton != null) {
@@ -68,7 +57,7 @@ internal fun BubbleScaffold(
             }
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().revealContent()) {
+            Column(Modifier.fillMaxWidth()) {
                 if (tabs != null && bottomAction != null) {
                     Column(
                         Modifier.fillMaxWidth().padding(
@@ -96,7 +85,7 @@ internal fun BubbleScaffold(
         val bottom = bars.calculateBottomPadding()
         Box(Modifier.fillMaxSize()) {
             // Give focus scrolling the unobstructed viewport while editing a field.
-            Box(Modifier.fillMaxSize().revealContent().then(if (insetContentForIme) Modifier.padding(top = top, bottom = bottom) else Modifier)) {
+            Box(Modifier.fillMaxSize().then(if (insetContentForIme) Modifier.padding(top = top, bottom = bottom) else Modifier)) {
                 content(PaddingValues(
                     start = start + contentPadding.calculateStartPadding(direction),
                     top = contentPadding.calculateTopPadding() + if (insetContentForIme) 0.dp else top,

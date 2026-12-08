@@ -9,7 +9,10 @@ import com.breckneck.debtbook.core.navigation.RouteResumed
 
 internal fun ComposeTestRule.awaitRoute(route: String, timeoutMillis: Long = 10_000) {
     val currentRoute = hasTestTag(route) and SemanticsMatcher.expectValue(RouteResumed, true)
-    waitUntil(timeoutMillis) { onNode(currentRoute).isDisplayed() }
+    waitUntil(timeoutMillis) {
+        onAllNodes(currentRoute).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
+            onNode(currentRoute).isDisplayed()
+    }
 }
 
 internal fun ComposeTestRule.routeIsVisible(route: String): Boolean = onNodeWithTag(route).isDisplayed()

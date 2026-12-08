@@ -49,9 +49,10 @@ private fun Destination.FirstRunScene(
 ) {
     var page by rememberSaveable { mutableStateOf(startPage) }
     val resumed = isResumed()
-    val departure = LocalFirstRunFormReveal.current
-    fun complete() {
+    val panelProgress = LocalFirstRunPanelProgress.current
+    fun complete(skipped: Boolean = false) {
         if (isCurrent) {
+            if (skipped) navigationMotion.skipFrom(entry.id)
             activity.onboarding.skip()
             nav.finishOnboarding(MainTab.FINANCES)
         }
@@ -61,7 +62,7 @@ private fun Destination.FirstRunScene(
         activity = activity,
         insets = insets,
         enabled = page == OnboardingPage.RESTORE,
-        onRestored = ::complete,
+        onRestored = { complete() },
     ) { backup ->
         OnboardingScreen(
             window = activity.window,
@@ -70,7 +71,7 @@ private fun Destination.FirstRunScene(
             animate = animate,
             awaitSplash = activity::awaitWelcomeSplash,
             resumed = resumed,
-            departure = { departure?.value },
+            panelProgress = panelProgress,
             navigationMotion = navigationMotion,
             backup = backup,
             onPage = { next ->
@@ -87,7 +88,7 @@ private fun Destination.FirstRunScene(
                     open(choice.form(activity))
                 }
             },
-            onSkip = ::complete,
+            onSkip = { complete(skipped = true) },
         )
     }
 }
