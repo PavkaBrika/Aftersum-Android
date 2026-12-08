@@ -20,6 +20,7 @@ from google.oauth2.service_account import Credentials
 PACKAGE = "com.breckneck.debtbook"
 GOOGLE = "https://androidpublisher.googleapis.com"
 PUBLISHER = f"/androidpublisher/v3/applications/{PACKAGE}"
+RUSTORE_SIGNING_DRAFT = "Aftersum RuStore compatibility APK"
 PLAY_CERT = "a39b25d55c8dd87cdbacd357d219dece94ab5f8fad628b488da14f0effe63318"
 RU = "https://public-api-m.rustore.ru/public"
 VERSIONS = f"/v1/application/{PACKAGE}/version"
@@ -31,7 +32,7 @@ def check_google(response):
     return response
 
 
-def play_apk(aab, version, apk):
+def play_apk(aab, version, apk, track_name):
     credentials = Credentials.from_service_account_info(
         json.loads(os.environ["PLAY_SERVICE_ACCOUNT_JSON"]),
         scopes=["https://www.googleapis.com/auth/androidpublisher"],
@@ -40,14 +41,23 @@ def play_apk(aab, version, apk):
     base = GOOGLE + PUBLISHER
     edit = check_google(session.post(base + "/edits", json={}, timeout=45)).json()["id"]
     url = f"{base}/edits/{edit}"
-    track_url = url + "/tracks/production"
+    track_url = f"{url}/tracks/{track_name}"
     track = check_google(session.get(track_url, timeout=45)).json()
-    releases = track.get("releases", [])
+    technical_upload = track_name == "internal"
     version_code = str(version)
+    releases = track.get("releases", [])
+    if technical_upload:
+        # Replace only the draft created by an earlier RuStore-only run.
+        releases = [
+            release for release in releases
+            if not (release["status"] == "draft"
+                    and release.get("name") == RUSTORE_SIGNING_DRAFT
+                    and version_code not in release["versionCodes"])
+        ]
     already_on_track = any(version_code in release["versionCodes"] for release in releases)
     if not already_on_track and any(release["status"] == "draft" for release in releases):
         check_google(session.delete(url, timeout=45))
-        raise RuntimeError("Google Play Production already has a draft for another version.")
+        raise RuntimeError(f"Google Play {track_name} already has a draft for another version.")
 
     with aab.open("rb") as binary:
         checksum = hashlib.file_digest(binary, "sha256").hexdigest()
@@ -65,8 +75,10 @@ def play_apk(aab, version, apk):
 
     if not already_on_track:
         draft = {"versionCodes": [version_code], "status": "draft"}
+        if technical_upload:
+            draft["name"] = RUSTORE_SIGNING_DRAFT
         updated_track = check_google(session.put(
-            track_url, json={"track": "production", "releases": [*releases, draft]}, timeout=45,
+            track_url, json={"track": track_name, "releases": [*releases, draft]}, timeout=45,
         )).json()
         if not any(
             release.get("status") == "draft" and release.get("versionCodes") == [version_code]
@@ -77,7 +89,7 @@ def play_apk(aab, version, apk):
         check_google(session.post(
             url + ":commit", params={"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"}, timeout=120,
         ))
-        print(f"Google Play saved versionCode {version} as a Production draft")
+        print(f"Google Play saved versionCode {version} as a draft on {track_name}")
     else:
         check_google(session.delete(url, timeout=45))  # Discard our read-only edit.
 
@@ -142,16 +154,13 @@ def ru_headers():
     return {"Public-Token": token["jwe"]}
 
 
-def create_draft(notes):
+def create_draft():
     headers = ru_headers()
     drafts = ru_request("GET", VERSIONS, headers=headers,
                         params={"versionStatuses": "DRAFT", "page": 0, "size": 1})
     if drafts["totalElements"] != 0:
         raise RuntimeError("RuStore already has a draft. Creating another may delete it. Resolve it in the console.")
-    payload = {"publishType": "MANUAL"}
-    if notes:
-        payload["whatsNew"] = notes
-    draft = int(ru_request("POST", VERSIONS, headers=headers, json=payload))
+    draft = int(ru_request("POST", VERSIONS, headers=headers, json={"publishType": "MANUAL"}))
     print(f"RuStore draft {draft}", flush=True)
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print(f"draft={draft}", file=out)
@@ -207,26 +216,25 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["play", "create-draft", "upload-aab", "upload-apk", "moderate"])
     parser.add_argument("--draft", type=int)
-    parser.add_argument("--distribution", choices=["play", "rustore"], default="play")
+    parser.add_argument("--track", choices=["production", "internal"], default="production")
     args = parser.parse_args()
     if args.action in {"upload-aab", "upload-apk", "moderate"} and not args.draft:
         parser.error("--draft is required")
 
     if args.action == "create-draft":
-        create_draft(os.environ.get("RUSTORE_RELEASE_NOTES", "").strip())
+        create_draft()
     elif args.action == "moderate":
         submit_for_moderation(args.draft)
     else:
         aab, = Path("release-files").glob("*.aab")
-        rustore_bundle = args.action in {"upload-aab", "upload-apk"} and args.distribution == "rustore"
-        suffix = "-rustore" if rustore_bundle else ""
+        suffix = "" if args.action == "play" else "-rustore"
         match = re.fullmatch(rf"SimpleDebtBook-v[\d.]+\((\d+)\){suffix}-release\.aab", aab.name)
         if not match:
             parser.error(f"Unexpected AAB filename: {aab.name}")
         version = int(match[1])
         apk = aab.with_name(f"Aftersum-{version}-play.apk")
         if args.action == "play":
-            play_apk(aab, version, apk)
+            play_apk(aab, version, apk, args.track)
             verify_apk(apk, version)
         elif args.action == "upload-aab":
             upload_ru(args.draft, aab, version)
