@@ -20,6 +20,13 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
+# Navigation resolves singleton route serializers by reflection, even when the
+# route is only referenced by its KClass (for example, a restored onboarding route).
+-keepclasseswithmembers @kotlinx.serialization.Serializable class com.breckneck.debtbook.core.navigation.* {
+    public static ** INSTANCE;
+    kotlinx.serialization.KSerializer serializer();
+}
+
 # BackupCodec writes these records with Gson and reads the existing JSON keys explicitly.
 -keepclassmembers,allowoptimization class com.breckneck.deptbook.domain.model.AppDataLists,com.breckneck.deptbook.domain.model.HumanDomain,com.breckneck.deptbook.domain.model.DebtDomain,com.breckneck.deptbook.domain.model.Finance,com.breckneck.deptbook.domain.model.FinanceCategory,com.breckneck.deptbook.domain.model.Goal,com.breckneck.deptbook.domain.model.GoalDeposit,com.breckneck.deptbook.domain.model.JournalEntry {
     !static !transient <fields>;
