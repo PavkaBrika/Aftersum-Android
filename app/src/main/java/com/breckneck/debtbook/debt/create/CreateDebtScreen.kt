@@ -44,7 +44,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues, args: DebtForm, fromOnboarding: Boolean,
+internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues, args: DebtForm,
     back: () -> Unit, feedback: () -> Unit,
     onCurrencyClick: (String) -> Unit, saved: (SavedDebtOwner, Boolean) -> Unit) {
     val context = LocalContext.current
@@ -212,11 +212,11 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                     BubbleAmountField(
                         amount, currency, {}, Modifier.testTag("debtSumEditText"),
                         acceptEdits = !busy, errorMessage = errorMessage,
-                        containerColor = if (fromOnboarding) colors.paper else amountContainer,
-                        contentColor = if (fromOnboarding) colors.ink else amountInk,
+                        containerColor = amountContainer,
+                        contentColor = amountInk,
                     ) {
                         if (!fromList || selectedPersonId != null) {
-                            Text(currency, color = if (fromOnboarding) colors.ink else amountInk)
+                            Text(currency, color = amountInk)
                         }
                         else BubbleOutlinedButton({
                             focus.clearFocus()

@@ -65,7 +65,7 @@ internal fun NavGraphBuilder.debtDestinations(
         val vm = hiltViewModel<CreateDebtViewModel, CreateDebtViewModel.Factory>(entry) { it.create(route) }
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         CreateDebtScreen(
-            vm, insets(), route, fromOnboarding, ::back, activity::startTickVibration,
+            vm, insets(), route, ::back, activity::startTickVibration,
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
         ) { owner, positive ->
             if (!isCurrent) return@CreateDebtScreen
