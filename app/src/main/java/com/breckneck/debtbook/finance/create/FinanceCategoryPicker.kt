@@ -1,15 +1,24 @@
 package com.breckneck.debtbook.finance.create
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,12 +26,15 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.breckneck.debtbook.R
@@ -48,7 +60,6 @@ internal fun FinanceCategoryPicker(
     val failed by vm.categoryChangeFailed.observeAsState(false)
     val pending = options.find { it.category.id == pendingId && !it.category.archived }
     val (archived, active) = options.partition { it.category.archived }
-    var archiveExpanded by rememberSaveable { mutableStateOf(false) }
 
     BubbleBottomSheet(
         onDismiss = {
@@ -56,90 +67,39 @@ internal fun FinanceCategoryPicker(
             onDismiss()
         },
         dismissEnabled = !changing && pending == null,
+        scrollState = null,
     ) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled)
-        BubbleOutlinedButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
-            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-            Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
-        }
-        if (failed && pending == null) CategoryChangeError()
-        if (archived.isNotEmpty()) {
-            TextButton(onClick = { archiveExpanded = !archiveExpanded }, enabled = enabled) {
-                Text(
-                    stringResource(
-                        if (archiveExpanded) R.string.finance_hide_archived_categories else R.string.finance_archived_categories,
-                    ),
-                )
-                Spacer(Modifier.width(4.dp))
-                Icon(if (archiveExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
-            }
-        }
-        AnimatedVisibility(archiveExpanded && archived.isNotEmpty()) {
-            BubbleGroup {
-                archived.forEachIndexed { index, option ->
-                    val category = option.category
-                    key(category.id) {
-                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                        val name = category.localizedName()
-                        val restoreLabel = stringResource(R.string.finance_restore_category_named, name)
-                        BubbleListRow(
-                            modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 4.dp),
-                            leading = { CategoryBadge(category, Modifier.size(32.dp)) },
-                            trailing = {
-                                TextButton(
-                                    onClick = { vm.restoreCategory(category.id) },
-                                    enabled = enabled,
-                                    modifier = Modifier.semantics { contentDescription = restoreLabel },
-                                ) {
-                                    Text(stringResource(R.string.finance_restore_category))
-                                }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled)
+            if (active.isNotEmpty() || archived.isNotEmpty() || (failed && pending == null)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (failed && pending == null) CategoryChangeError()
+                    if (active.isNotEmpty()) {
+                        ActiveCategoryList(
+                            categories = active,
+                            selectedId = selectedId,
+                            enabled = enabled,
+                            onSelect = {
+                                onSelect(it)
+                                close()
                             },
-                        ) { Text(name) }
+                            onDelete = vm::requestCategoryRemoval,
+                        )
+                    }
+                    if (archived.isNotEmpty()) {
+                        ArchivedCategoryList(archived, enabled, onRestore = vm::restoreCategory)
                     }
                 }
             }
-        }
-        if (active.isNotEmpty()) {
-            BubbleGroup(Modifier.selectableGroup()) {
-                active.forEachIndexed { index, option ->
-                    val category = option.category
-                    key(category.id) {
-                        val selected = category.id == selectedId
-                        val name = category.localizedName()
-                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            BubbleListRow(
-                                Modifier.weight(1f)
-                                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
-                                        onSelect(category)
-                                        close()
-                                    }
-                                    .heightIn(min = 52.dp)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                leading = { CategoryBadge(category, Modifier.size(32.dp)) },
-                                trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
-                            ) { Text(name) }
-                            BubbleActionsMenu(
-                                description = stringResource(R.string.finance_category_actions, name),
-                                diameter = 36.dp,
-                                modifier = Modifier.padding(end = 4.dp),
-                                enabled = enabled,
-                            ) { dismiss ->
-                                BubbleActionItem(
-                                    label = stringResource(
-                                        if (option.hasTransactions) R.string.finance_archive_category else R.string.delete_category,
-                                    ),
-                                    icon = if (option.hasTransactions) Icons.Outlined.Archive else Icons.Outlined.Delete,
-                                    onClick = {
-                                        dismiss()
-                                        vm.requestCategoryRemoval(category.id)
-                                    },
-                                    destructive = !option.hasTransactions,
-                                )
-                            }
-                        }
-                    }
-                }
+            BubbleButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -180,6 +140,123 @@ internal fun FinanceCategoryPicker(
         )
     }
 }
+
+@Composable
+private fun ActiveCategoryList(
+    categories: List<FinanceCategoryOption>,
+    selectedId: Int,
+    enabled: Boolean,
+    onSelect: (FinanceCategory) -> Unit,
+    onDelete: (Int) -> Unit,
+) {
+    val colors = bubbleColors()
+    BubbleGroup(Modifier.selectableGroup()) {
+        categories.forEachIndexed { index, option ->
+            val category = option.category
+            key(category.id) {
+                val selected = category.id == selectedId
+                val name = category.localizedName()
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BubbleListRow(
+                        Modifier.weight(1f)
+                            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
+                                onSelect(category)
+                            }
+                            .heightIn(min = 52.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        leading = { CategoryBadge(category, Modifier.size(32.dp)) },
+                        trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
+                    ) { Text(name) }
+                    IconButton(
+                        onClick = { onDelete(category.id) },
+                        enabled = enabled,
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = colors.muted),
+                    ) {
+                        Icon(Icons.Outlined.Delete, stringResource(R.string.finance_delete_category_named, name))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArchivedCategoryList(
+    categories: List<FinanceCategoryOption>,
+    enabled: Boolean,
+    onRestore: (Int) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var revealOnExpand by remember { mutableStateOf(false) }
+    val archiveVisibility = remember { MutableTransitionState(expanded) }
+    archiveVisibility.targetState = expanded
+    val firstArchivedRow = remember { BringIntoViewRequester() }
+    LaunchedEffect(expanded, archiveVisibility.isIdle, revealOnExpand) {
+        if (expanded && archiveVisibility.isIdle && revealOnExpand) {
+            firstArchivedRow.bringIntoView()
+            revealOnExpand = false
+        }
+    }
+
+    val disclosureState = stringResource(
+        if (expanded) R.string.finance_archive_expanded else R.string.finance_archive_collapsed,
+    )
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(ArchiveMotionMillis),
+        label = "Archive chevron",
+    )
+    Column {
+        TextButton(
+            onClick = {
+                expanded = !expanded
+                revealOnExpand = expanded
+            },
+            modifier = Modifier.fillMaxWidth().semantics { stateDescription = disclosureState },
+            enabled = enabled,
+            colors = ButtonDefaults.textButtonColors(contentColor = bubbleColors().muted),
+        ) {
+            Text(stringResource(R.string.finance_archived_categories), Modifier.weight(1f))
+            Icon(Icons.Outlined.ExpandMore, null, Modifier.rotate(chevronRotation))
+        }
+        AnimatedVisibility(
+            visibleState = archiveVisibility,
+            modifier = Modifier.testTag("financeArchivedCategoryList"),
+            enter = expandVertically(tween(ArchiveMotionMillis), expandFrom = Alignment.Top) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(ArchiveMotionMillis), shrinkTowards = Alignment.Top) + fadeOut(tween(180)),
+        ) {
+            BubbleGroup {
+                categories.forEachIndexed { index, option ->
+                    val category = option.category
+                    key(category.id) {
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                        val name = category.localizedName()
+                        val restoreLabel = stringResource(R.string.finance_restore_category_named, name)
+                        BubbleListRow(
+                            modifier = Modifier
+                                .then(if (index == 0) Modifier.bringIntoViewRequester(firstArchivedRow) else Modifier)
+                                .heightIn(min = 52.dp)
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                            leading = { CategoryBadge(category, Modifier.size(32.dp)) },
+                            trailing = {
+                                TextButton(
+                                    onClick = { onRestore(category.id) },
+                                    enabled = enabled && expanded,
+                                    modifier = Modifier.semantics { contentDescription = restoreLabel },
+                                ) {
+                                    Text(stringResource(R.string.finance_restore_category))
+                                }
+                            },
+                        ) { Text(name) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val ArchiveMotionMillis = 240
 
 @Composable
 private fun CategoryChangeError() {

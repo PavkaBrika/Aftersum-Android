@@ -476,25 +476,24 @@ class FinanceFlowTest {
         input(R.string.comment, note)
         compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
         openCategoryPicker()
-        openCategoryActions(unusedCategory)
-        act(R.string.delete_category)
+        requestCategoryRemoval(unusedCategory)
+        awaitText(str(R.string.delete_category))
+        awaitText(context.getString(R.string.finance_delete_empty_category_message, unusedCategory))
         act(R.string.delete)
-        awaitCategoryMenuRemoval(unusedCategory)
+        awaitDeleteActionRemoval(unusedCategory)
         node(hasText(books) and isSelected()).assertExists()
         assertTrue(dao.getAllFinanceCategories().none { it.name == unusedCategory })
 
-        openCategoryActions(books)
-        compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
-        act(R.string.finance_archive_category)
+        requestCategoryRemoval(books)
+        awaitText(str(R.string.finance_archive_category))
         awaitText(context.getString(R.string.finance_archive_category_message, books))
         node(hasText(str(R.string.cancel)) and hasClickAction()).performClick()
         node(hasText(books) and isSelected()).assertExists()
         assertFalse(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
 
-        openCategoryActions(books)
-        act(R.string.finance_archive_category)
+        requestCategoryRemoval(books)
         act(R.string.finance_archive)
-        awaitCategoryMenuRemoval(books)
+        awaitDeleteActionRemoval(books)
         assertTrue(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
         assertEquals(originalTransactions, dao.getAllFinances().filter { it.financeCategoryId == categoryId }.sortedBy { it.id })
         desc(R.string.cancel)
@@ -517,9 +516,9 @@ class FinanceFlowTest {
 
         act(R.string.finance_add_expense)
         openCategoryPicker()
-        compose.onNodeWithContentDescription(categoryActions(books)).assertDoesNotExist()
-        act(R.string.finance_archived_categories)
-        awaitText(str(R.string.finance_hide_archived_categories))
+        compose.onNodeWithContentDescription(deleteCategoryDescription(books)).assertDoesNotExist()
+        node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
+            .performScrollTo().performClick()
         node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
             .performScrollTo().performClick()
         node(hasText(books) and hasClickAction()).performScrollTo().performClick()
@@ -578,19 +577,76 @@ class FinanceFlowTest {
                 0, "Income category ${index + 1}", FinanceCategoryStateData.INCOME, "#DBEDCD", 0x1F4DA,
             ))
         }
+        val archived = "Archived income"
+        dao.insertFinanceCategory(FinanceCategoryData(
+            0, archived, FinanceCategoryStateData.INCOME, "#DBEDCD", 0x1F4DA, archived = true,
+        ))
         direction(R.string.revenues)
         act(R.string.finance_add_income)
         openCategoryPicker()
         node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
         val last = "Income category 24"
-        openCategoryActions(last)
-        act(R.string.delete_category)
+        requestCategoryRemoval(last)
+        awaitText(str(R.string.delete_category))
         awaitText(context.getString(R.string.finance_delete_empty_category_message, last))
         back()
         val lastChoice = node(hasText(last) and hasClickAction())
-        lastChoice.assertIsDisplayed().performClick()
+        lastChoice.assertIsDisplayed()
+        val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
+        val archiveToggle = node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
+        archiveToggle.performScrollTo().performClick()
+        node(hasContentDescription(context.getString(R.string.finance_restore_category_named, archived)))
+            .assertIsDisplayed()
+        create.assertIsDisplayed()
+        archiveToggle.performScrollTo().performClick()
+        lastChoice.performScrollTo().assertIsDisplayed().performClick()
         categoryField(last).assertIsDisplayed()
         node(hasText(str(R.string.finance_save_entry)) and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test fun categoryArchiveAnimatesWithTheCreateActionPinned() {
+        repeat(3) { index ->
+            dao.insertFinanceCategory(FinanceCategoryData(
+                0, "Archived income ${index + 1}", FinanceCategoryStateData.INCOME, "#DBEDCD", 0x1F4DA,
+                archived = true,
+            ))
+        }
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        openCategoryPicker()
+        val archiveToggle = node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
+            .performScrollTo().assertIsDisplayed()
+        val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
+        val archiveList = compose.onNodeWithTag("financeArchivedCategoryList")
+        archiveList.assertDoesNotExist()
+        val createBottom = create.fetchSemanticsNode().boundsInWindow.bottom
+
+        compose.mainClock.autoAdvance = false
+        try {
+            archiveToggle.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(112)
+            val openingHeight = archiveList.fetchSemanticsNode().size.height
+            assertEquals(createBottom, create.fetchSemanticsNode().boundsInWindow.bottom, 2f)
+
+            compose.mainClock.advanceTimeBy(300)
+            val openHeight = archiveList.fetchSemanticsNode().size.height
+            assertTrue("Archive opening height $openingHeight should be between 0 and $openHeight", openingHeight in 1 until openHeight)
+            val expanded = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, str(R.string.finance_archive_expanded))
+            archiveToggle.assert(expanded)
+
+            archiveToggle.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(112)
+            val closingHeight = archiveList.fetchSemanticsNode().size.height
+            assertTrue("Archive closing height $closingHeight should be between 0 and $openHeight", closingHeight in 1 until openHeight)
+            assertEquals(createBottom, create.fetchSemanticsNode().boundsInWindow.bottom, 2f)
+
+            compose.mainClock.advanceTimeBy(300)
+            archiveList.assertDoesNotExist()
+            val collapsed = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, str(R.string.finance_archive_collapsed))
+            archiveToggle.assert(collapsed)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
     }
 
     @Test fun keyboardLeavesSaveActionVisibleOnTheForm() {
@@ -815,13 +871,13 @@ class FinanceFlowTest {
     private fun openCategoryPicker() {
         node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo().performClick()
     }
-    private fun categoryActions(label: String) = context.getString(R.string.finance_category_actions, label)
-    private fun openCategoryActions(label: String) {
-        node(hasContentDescription(categoryActions(label)) and hasClickAction()).performScrollTo().performClick()
+    private fun deleteCategoryDescription(label: String) = context.getString(R.string.finance_delete_category_named, label)
+    private fun requestCategoryRemoval(label: String) {
+        node(hasContentDescription(deleteCategoryDescription(label)) and hasClickAction()).performScrollTo().performClick()
     }
-    private fun awaitCategoryMenuRemoval(label: String) {
-        val menus = compose.onAllNodesWithContentDescription(categoryActions(label))
-        compose.waitUntil(8000) { menus.fetchSemanticsNodes().isEmpty() }
+    private fun awaitDeleteActionRemoval(label: String) {
+        val actions = compose.onAllNodesWithContentDescription(deleteCategoryDescription(label))
+        compose.waitUntil(8000) { actions.fetchSemanticsNodes().isEmpty() }
     }
     private fun pickCategory(label: String) {
         openCategoryPicker()
