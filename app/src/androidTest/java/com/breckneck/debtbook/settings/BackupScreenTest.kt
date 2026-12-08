@@ -232,6 +232,45 @@ class BackupScreenTest {
         }
     }
 
+    @Test fun localRestoreDistinguishesInvalidAndUnreadableFilesAndAllowsAnotherCopy() {
+        prefs.edit().putBoolean("is_authorized", false).commit()
+        val repo = AppDataRepositoryImpl(context)
+        val original = repo.getAllAppData()
+        val current = snapshot(900027, "24")
+        val incoming = snapshot(900028, "12")
+        val file = File.createTempFile("local-restore-", ".json", context.cacheDir)
+        try {
+            repo.replaceAllAppData(current)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                action(R.string.settings).performClick()
+                action(R.string.synchronization).performScrollTo().performClick()
+                val restore = action(R.string.backup_import_file)
+                file.writeText("""{"export":""")
+                val invalid = Uri.fromFile(file)
+                val missing = Uri.fromFile(File(file.parentFile, "${file.name}.missing"))
+                for ((uri, message) in listOf(invalid to R.string.backup_file_invalid, missing to R.string.backup_file_read_failed)) {
+                    restore.assertIsEnabled()
+                    scenario.onActivity { it.backupFixtureModel().restoreFile(uri) }
+                    val text = context.getString(message)
+                    compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+                    compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+                    compose.onNodeWithText(context.getString(R.string.backup_confirm_restore_title)).assertDoesNotExist()
+                    assertEquals(current, repo.getAllAppData())
+                }
+                file.writeText(BackupCodec().encode(incoming))
+                restore.assertIsEnabled()
+                scenario.onActivity { it.backupFixtureModel().restoreFile(invalid) }
+                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.backup_file_read_failed)).assertDoesNotExist()
+                closeSheet()
+                assertEquals(current, repo.getAllAppData())
+            }
+        } finally {
+            file.delete()
+            repo.replaceAllAppData(original)
+        }
+    }
+
     @Test fun offlinePreviewCancelRecreateConfirmAndUndo() {
         val repo = AppDataRepositoryImpl(context); val original = repo.getAllAppData()
         val oldTheme = prefs.getString("app_theme", null)

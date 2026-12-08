@@ -82,7 +82,7 @@ internal fun BackupScreen(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.backup_wait))
             }
-            if (error != null) Text(stringResource(R.string.backup_transfer_failed),
+            if (error != null) Text(stringResource((error as? LocalRestoreFailure)?.messageRes ?: R.string.backup_transfer_failed),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.danger)
             BubbleSectionTitle(stringResource(R.string.authorize_to_avoid_losing_your_data))
             if (authorized) {

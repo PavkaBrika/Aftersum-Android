@@ -8,6 +8,8 @@
     <string name="backup_drive_previous">Ersatzsicherung</string>
     <string name="backup_before_restore">Einträge vor der letzten Wiederherstellung</string>
     <string name="backup_drive_empty">In diesem Konto gibt es noch keine Sicherungen. Speichern Sie zuerst eine Sicherung in Google Drive.</string>
+    <string name="backup_file_invalid">Diese Sicherung ist beschädigt, unvollständig oder wird nicht unterstützt. Wählen Sie eine andere Sicherungsdatei.</string>
+    <string name="backup_file_read_failed">Die Datei konnte nicht gelesen werden. Prüfen Sie den Dateizugriff und versuchen Sie es erneut.</string>
     <string name="backup_copy_unreadable">Diese Sicherung konnte nicht gelesen werden. Wählen Sie eine andere Sicherung aus.</string>
     <string name="backup_drive_save_confirm">Konto: %1$s\n\nAktuelle Einträge dieses Telefons in Google Drive sichern? Die neue Sicherung ist dann die neueste. Falls es bereits eine neueste Sicherung gibt, wird sie zur Ersatzsicherung und ersetzt die bisherige Ersatzsicherung.\n\nDie Einträge auf diesem Telefon bleiben unverändert.</string>
     <string name="backup_file_saved">Sicherungsdatei gespeichert</string>
