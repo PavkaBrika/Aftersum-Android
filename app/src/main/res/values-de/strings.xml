@@ -186,7 +186,6 @@
     <string name="backup_drive_unavailable">Google Drive ist auf diesem Gerät nicht verfügbar. Verwenden Sie eine Sicherungsdatei.</string>
     <string name="finance_currency_filter_hint">Es werden nur Buchungen in der ausgewählten Währung angezeigt.</string>
     <string name="goal_name_hint">Wofür sparen Sie?</string>
-    <string name="goal_currency">Währung</string>
     <string name="goal_choose_date">Datum wählen</string>
     <string name="goal_new">Neues Sparziel</string>
     <string name="goal_edit">Sparziel bearbeiten</string>

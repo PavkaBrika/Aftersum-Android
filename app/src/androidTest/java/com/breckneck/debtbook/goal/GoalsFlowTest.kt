@@ -551,6 +551,9 @@ class GoalsFlowTest {
         compose.awaitRoute("GoalForm")
         fun verifyForm(title: Int) {
             awaitText(R.string.goal_photo_choose)
+            val target = textField(R.string.goal_target_amount).fetchSemanticsNode().boundsInRoot
+            val name = textField(R.string.name).fetchSemanticsNode().boundsInRoot
+            assertTrue("The target amount is above the goal name", target.bottom <= name.top)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val window = checkNotNull(onMain { it.window.decorView.height })
             val viewport = form.fetchSemanticsNode().boundsInRoot
@@ -637,18 +640,14 @@ class GoalsFlowTest {
             compose.onNodeWithText("20000").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("1000").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("JPY").performScrollTo().assertIsDisplayed()
-            val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val header = node(R.string.goal_new).fetchSemanticsNode().boundsInRoot
-            val draftName = compose.onNodeWithText(initialName)
-            draftName.performScrollTo()
-            val beforeScroll = draftName.fetchSemanticsNode().boundsInRoot
-            val distance = beforeScroll.center.y - header.center.y
-            if (distance > 0f) {
-                form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
-            }
-            compose.waitUntil(8_000) {
-                draftName.fetchSemanticsNode().boundsInRoot.top < header.bottom
-            }
+            val save = node(R.string.goal_save).fetchSemanticsNode().boundsInRoot
+            val photoText = context.getString(R.string.goal_photo_choose)
+            val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(photoText)))
+            val height = form.fetchSemanticsNode().boundsInRoot.height
+            form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, height) }
+            val photo = node(R.string.goal_photo_choose).assertIsDisplayed()
+            assertTrue(photo.fetchSemanticsNode().boundsInRoot.bottom <= save.top)
             assertEquals(header, node(R.string.goal_new).fetchSemanticsNode().boundsInRoot)
             capture("rotated-draft")
             assertTrue(dao.getAllGoals().none { it.name == initialName })

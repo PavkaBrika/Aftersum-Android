@@ -38,17 +38,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import coil3.compose.AsyncImage
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
@@ -57,7 +54,10 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.model.GoalUi
+import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
+import com.breckneck.debtbook.goal.ui.goalCoverCornerRadius
+import com.breckneck.debtbook.goal.ui.goalListCardContentPadding
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -203,7 +203,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
     val accent = if (listCard) colors.action else colors.onMint
     val secondary = if (listCard) colors.muted else colors.onMint
     val cardModifier = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)
-    val bodyPadding = if (listCard) 16.dp else 18.dp
+    val bodyPadding = if (listCard) goalListCardContentPadding else 18.dp
     val status = when {
         goal.isReached && onOpen == null -> stringResource(R.string.goal_reached)
         goal.deadline == null -> null
@@ -214,11 +214,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
         start = bodyPadding, top = bodyPadding, end = bodyPadding, bottom = if (listCard) 4.dp else bodyPadding,
     ), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (goal.photoPath != null) {
-            AsyncImage(
-                goal.photoPath, stringResource(R.string.goal_s_photo),
-                Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(if (listCard) 16.dp else 15.dp)),
-                contentScale = ContentScale.Crop,
-            )
+            GoalCoverPhoto(goal.photoPath, cornerRadius = if (listCard) goalCoverCornerRadius else 15.dp)
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (onOpen != null) {
