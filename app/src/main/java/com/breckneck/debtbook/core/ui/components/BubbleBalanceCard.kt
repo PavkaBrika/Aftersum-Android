@@ -53,6 +53,10 @@ internal data class BubbleBalancePalette(
     val border: Color,
 )
 
+internal enum class BubbleBalanceCardSize {
+    Compact, Regular, Large,
+}
+
 @Composable
 internal fun bubbleBalancePalette(): BubbleBalancePalette {
     val colors = bubbleColors()
@@ -72,11 +76,12 @@ internal fun BubbleBalanceCard(
     palette: BubbleBalancePalette = bubbleBalancePalette(),
     artwork: (@Composable (Modifier) -> Unit)? = null,
     artworkExpansion: Float = 0f,
-    compact: Boolean = false,
+    size: BubbleBalanceCardSize = if (artwork == null) BubbleBalanceCardSize.Large else BubbleBalanceCardSize.Regular,
     footer: (@Composable (compact: Boolean) -> Unit)? = null,
 ) {
+    val compact = size == BubbleBalanceCardSize.Compact
+    val large = size == BubbleBalanceCardSize.Large
     val spacing = MaterialTheme.spacing
-    val bodyPadding = if (artwork == null && !compact) spacing.space20 else spacing.space12
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
@@ -86,8 +91,8 @@ internal fun BubbleBalanceCard(
     ) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(
-                horizontal = bodyPadding,
-                vertical = if (artwork == null && !compact) bodyPadding else spacing.space8,
+                horizontal = if (large) spacing.space20 else spacing.space12,
+                vertical = if (large) spacing.space20 else spacing.space8,
             ),
         ) {
             val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
@@ -99,7 +104,7 @@ internal fun BubbleBalanceCard(
                 else -> 0.dp
             }
             val balanceInset = if (drawCoins) 70.dp else titleInset
-            val headingGap = if (artwork == null && !compact) spacing.space8 else 0.dp
+            val headingGap = if (large) spacing.space8 else 0.dp
             val heading: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
                     Row(
@@ -112,8 +117,16 @@ internal fun BubbleBalanceCard(
                         if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     val balanceStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = if (compact) 26.sp else if (artwork != null) 34.sp else if (largeText) 36.sp else 42.sp,
-                        lineHeight = if (compact) 31.sp else if (artwork != null) 38.sp else if (largeText) 40.sp else 47.sp,
+                        fontSize = when (size) {
+                            BubbleBalanceCardSize.Compact -> 26.sp
+                            BubbleBalanceCardSize.Regular -> 34.sp
+                            BubbleBalanceCardSize.Large -> if (largeText) 36.sp else 42.sp
+                        },
+                        lineHeight = when (size) {
+                            BubbleBalanceCardSize.Compact -> 31.sp
+                            BubbleBalanceCardSize.Regular -> 38.sp
+                            BubbleBalanceCardSize.Large -> if (largeText) 40.sp else 47.sp
+                        },
                         fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
                     )
                     val balanceModifier = Modifier.padding(end = balanceInset)

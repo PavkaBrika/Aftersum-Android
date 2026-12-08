@@ -331,7 +331,7 @@ private fun FinancePage(
                         )
                     }) else null,
                     artworkExpansion = progress,
-                    compact = compact,
+                    size = if (compact) BubbleBalanceCardSize.Compact else BubbleBalanceCardSize.Regular,
                 ) {
                     FinancePeriodControls(
                         period = state.period,

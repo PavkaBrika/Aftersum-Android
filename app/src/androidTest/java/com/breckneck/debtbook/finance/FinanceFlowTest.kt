@@ -311,6 +311,46 @@ class FinanceFlowTest {
         compose.onNode(currentPeriod).assertDoesNotExist()
     }
 
+    @Test fun emptyPeriodKeepsTheExpenseAndIncomeHeadingsCompact() {
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        for (direction in FinanceCategoryStateData.values()) {
+            val category = dao.insertFinanceCategory(
+                FinanceCategoryData(0, "Layout ${direction.name}", direction, "#C5E1A5", 0x1F4DA),
+            ).toInt()
+            dao.insertFinance(FinanceData(0, 12.toBigDecimal(), Date(), null, category, "RUB", today))
+        }
+        act(R.string.debts)
+        act(R.string.finances)
+
+        for ((tab, page) in listOf(R.string.expenses to "EXPENSE", R.string.revenues to "INCOME")) {
+            direction(tab)
+            total("12")
+            val inPage = hasAnyAncestor(hasTestTag("financeCategories-$page"))
+            val heading = node(hasText(str(tab)) and inPage)
+            val shares = hasText(str(R.string.finance_category_shares)) and hasClickAction() and inPage
+            val currentPeriod = (hasText(str(R.string.finance_current_period)) or
+                hasContentDescription(str(R.string.finance_current_period))) and hasClickAction() and inPage
+            fun headingHeight(day: String): Float {
+                val date = node(hasText(LedgerDate.display(day)) and hasClickAction() and inPage)
+                return date.fetchSemanticsNode().boundsInRoot.top - heading.fetchSemanticsNode().boundsInRoot.top
+            }
+
+            node(shares).assertIsDisplayed()
+            val populatedHeight = headingHeight(today)
+            desc(R.string.finance_previous)
+            awaitText(str(R.string.finance_empty_period))
+            compose.onNode(shares).assertDoesNotExist()
+            node(currentPeriod).assertIsDisplayed()
+            assertEquals(str(tab), populatedHeight, headingHeight(yesterday), 1f)
+
+            node(currentPeriod).performClick()
+            node(shares).assertIsDisplayed()
+            assertEquals(str(tab), populatedHeight, headingHeight(today), 1f)
+            compose.onNode(currentPeriod).assertDoesNotExist()
+        }
+    }
+
     @Test fun addButtonsBelongToThePageAndOpenItsOperation() {
         val expense = hasText(str(R.string.finance_add_expense)) and hasClickAction()
         val income = hasText(str(R.string.finance_add_income)) and hasClickAction()
