@@ -4,6 +4,8 @@ import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -252,10 +255,17 @@ internal fun CreateGoalsContent(
             }
             BubbleGroup(Modifier.bringIntoViewRequester(photoRequester)) {
                 photoTransition.AnimatedContent(
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    transitionSpec = {
+                        (fadeIn(tween(180)) togetherWith fadeOut(tween(150)))
+                            .using(SizeTransform { _, _ -> tween(220) })
+                    },
+                    contentAlignment = Alignment.TopCenter,
                     contentKey = { it != null },
                 ) { cover ->
-                    if (cover != null) {
+                    if (cover == null) {
+                        // Keep the width fixed so SizeTransform only animates the height.
+                        Spacer(Modifier.fillMaxWidth())
+                    } else {
                         GoalCoverPhoto(
                             cover,
                             Modifier.padding(
