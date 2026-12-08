@@ -188,7 +188,6 @@
     <string name="backup_drive_unavailable">Google Drive недоступен на этом устройстве. Используйте резервную копию в файле.</string>
     <string name="finance_currency_filter_hint">Показаны только операции в выбранной валюте.</string>
     <string name="goal_name_hint">На что копим?</string>
-    <string name="goal_currency">Валюта</string>
     <string name="goal_choose_date">Выбрать дату</string>
     <string name="goal_new">Новая цель</string>
     <string name="goal_edit">Изменить цель</string>
