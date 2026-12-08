@@ -154,7 +154,10 @@ internal fun CreateGoalsContent(
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.goal_save), Modifier.padding(start = 8.dp))
+                        Text(
+                            stringResource(if (state.isEditMode) R.string.goal_save else R.string.goal_create),
+                            Modifier.padding(start = 8.dp),
+                        )
                     }
                 }
             }

@@ -28,6 +28,7 @@ internal data class FinanceHistory(
     val deleteFailed: Boolean = false,
     val deleting: Boolean = false,
     val categoryDeleted: Boolean = false,
+    val canAddEntry: Boolean = false,
 )
 
 @HiltViewModel
@@ -51,15 +52,20 @@ class FinanceDetailsViewModel @Inject constructor(
         load?.cancel()
         load = viewModelScope.launch {
             try {
-                val (entries, missing) = withContext(Dispatchers.IO) {
-                    val list = getFinances.execute(categoryId).filter { it.currency == currency }
-                    list to (list.isEmpty() && getCategories.execute(direction).none { it.id == categoryId })
+                current.value = withContext(Dispatchers.IO) {
+                    val entries = getFinances.execute(categoryId).filter { it.currency == currency }
+                    val category = getCategories.execute(direction).find { it.id == categoryId }
+                    FinanceHistory(
+                        entries = entries,
+                        loading = false,
+                        categoryDeleted = category == null && entries.isEmpty(),
+                        canAddEntry = category?.archived == false,
+                    )
                 }
-                current.value = FinanceHistory(entries = entries, loading = false, categoryDeleted = missing)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                current.value = current.value.copy(loading = false, loadFailed = true, deleting = false)
+                current.value = current.value.copy(loading = false, loadFailed = true, deleting = false, canAddEntry = false)
             }
         }
     }

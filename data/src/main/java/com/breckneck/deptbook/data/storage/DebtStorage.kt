@@ -11,7 +11,7 @@ interface DebtStorage {
 
     fun replaceAllDebts(debtList: List<Debt>)
 
-    fun setDebt(debt: Debt)
+    fun setDebt(debt: Debt): Int
 
     fun deleteDebt(debt: Debt)
 

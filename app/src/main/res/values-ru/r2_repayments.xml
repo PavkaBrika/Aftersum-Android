@@ -10,7 +10,7 @@
     <string name="debt_remaining">Осталось: %1$s %2$s</string>
     <string name="debt_repaid">Возвращено: %1$s %2$s</string>
     <string name="repayment_context">Долг от %3$s на %1$s %2$s</string>
-    <string name="repayment_full">Указать весь остаток</string>
+    <string name="repayment_full">Весь остаток</string>
     <string name="repayment_invalid">Введите сумму больше нуля с допустимым для валюты числом знаков после запятой.</string>
     <string name="repayment_over">Возврат превышает остаток %1$s %2$s. Укажите меньшую сумму.</string>
     <string name="repayment_save_failed">Не удалось сохранить возврат. Повторите попытку.</string>

@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,9 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
-import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
@@ -127,10 +126,9 @@ private fun GoalDetailsContent(
         ) {
             item { GoalBalanceCard(goal, onTopUp = onAdd) }
             item {
-                BubbleButton(
+                BubbleOutlinedButton(
                     onClick = onSubtract,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.dangerContainer, contentColor = colors.danger),
                     enabled = goal.hasSavings,
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.CallMade, null, Modifier.size(18.dp))

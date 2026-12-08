@@ -1,19 +1,28 @@
 package com.breckneck.debtbook.settings.dev
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.onboarding.devOnboardingReplayPending
+import com.breckneck.debtbook.core.onboarding.scheduleDevOnboardingReplay
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.usecase.AppData.ReplaceAllAppData
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
+import com.breckneck.deptbook.domain.usecase.Settings.SetFinanceCurrency
 import dagger.hilt.android.lifecycle.HiltViewModel
+import database.AppDataBase
 import java.io.IOException
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -26,6 +35,8 @@ import kotlinx.coroutines.withContext
 
 internal enum class DemoDataStatus { REPLACING, REPLACED, FAILED }
 
+internal enum class ClearRecordsStatus { CLEARING, CLEARED, FAILED }
+
 internal enum class EdgeDataStatus { ADDING, ADDED, ALREADY_ADDED, FAILED }
 
 internal enum class TestPurchaseResetStatus { RESETTING, RESET, FAILED }
@@ -35,6 +46,7 @@ internal class DevMenuViewModel @Inject constructor(
     application: Application,
     private val replaceAllAppData: ReplaceAllAppData,
     private val getDefaultCurrency: GetDefaultCurrency,
+    private val setFinanceCurrency: SetFinanceCurrency,
     private val edgeToEdgeData: EdgeToEdgeTestData,
     private val guidance: DebtUpgradeGuidance,
     private val purchase: RemoveAdsPurchase,
@@ -47,8 +59,13 @@ internal class DevMenuViewModel @Inject constructor(
     val demoDataStatus = _demoDataStatus.asStateFlow()
     private val _edgeDataStatus = MutableStateFlow<EdgeDataStatus?>(null)
     val edgeDataStatus = _edgeDataStatus.asStateFlow()
+    private val _clearRecordsStatus = MutableStateFlow<ClearRecordsStatus?>(null)
+    val clearRecordsStatus = _clearRecordsStatus.asStateFlow()
+    private val _replayPending = MutableStateFlow(app.devOnboardingReplayPending)
+    val replayPending = _replayPending.asStateFlow()
     private val changingData: Boolean
-        get() = _demoDataStatus.value == DemoDataStatus.REPLACING || _edgeDataStatus.value == EdgeDataStatus.ADDING
+        get() = _demoDataStatus.value == DemoDataStatus.REPLACING ||
+            _edgeDataStatus.value == EdgeDataStatus.ADDING || _clearRecordsStatus.value == ClearRecordsStatus.CLEARING
     val canResetTestPurchase = purchase.available
     private val _resetStatus = MutableStateFlow<TestPurchaseResetStatus?>(null)
     val resetStatus = _resetStatus.asStateFlow()
@@ -80,6 +97,7 @@ internal class DevMenuViewModel @Inject constructor(
             try {
                 withContext(Dispatchers.IO) { replaceAllAppData.execute(demoData()) }
                 _edgeDataStatus.value = null
+                _clearRecordsStatus.value = null
                 _demoDataStatus.value = DemoDataStatus.REPLACED
             } catch (error: CancellationException) {
                 throw error
@@ -96,12 +114,51 @@ internal class DevMenuViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val added = withContext(Dispatchers.IO) { edgeToEdgeData.add() }
+                if (added) _clearRecordsStatus.value = null
                 _edgeDataStatus.value = if (added) EdgeDataStatus.ADDED else EdgeDataStatus.ALREADY_ADDED
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 Log.e("DevMenu", "Could not add edge-to-edge test data", error)
                 _edgeDataStatus.value = EdgeDataStatus.FAILED
+            }
+        }
+    }
+
+    fun replayOnboardingOnNextLaunch() {
+        app.scheduleDevOnboardingReplay()
+        _replayPending.value = true
+    }
+
+    fun clearRecords() {
+        if (changingData) return
+        _clearRecordsStatus.value = ClearRecordsStatus.CLEARING
+        viewModelScope.launch {
+            try {
+                val database = AppDataBase(app)
+                database.withTransaction {
+                    with(database.appDao()) {
+                        deleteAllFinances()
+                        deleteAllDebts()
+                        deleteAllHumans() // Also deletes each person's journal entries.
+                        deleteAllGoalDeposits()
+                        deleteAllGoals()
+                    }
+                }
+                app.onboarding.resetSectionHints()
+                app.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit {
+                    remove(LAST_FINANCE_ENTRY_DAY)
+                    remove(LAST_FINANCE_ENTRY_DIRECTION)
+                }
+                setFinanceCurrency.execute(getDefaultCurrency.execute())
+                _demoDataStatus.value = null
+                _edgeDataStatus.value = null
+                _clearRecordsStatus.value = ClearRecordsStatus.CLEARED
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e("DevMenu", "Could not clear records", error)
+                _clearRecordsStatus.value = ClearRecordsStatus.FAILED
             }
         }
     }

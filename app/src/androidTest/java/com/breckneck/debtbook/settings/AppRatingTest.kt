@@ -258,7 +258,7 @@ class AppRatingTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 action(R.string.finances).performClick()
-                awaitNode(hasContentDescription(context.getString(R.string.finance_add_expense)) and hasClickAction()).performClick()
+                awaitNode(hasText(context.getString(R.string.finance_add_expense)) and hasClickAction()).performClick()
                 awaitNode(withInputLabel(R.string.sum)).performScrollTo().performTextReplacement("15")
                 action(R.string.category).performScrollTo().performClick()
                 awaitNode(hasText(name) and hasClickAction()).performScrollTo()
@@ -269,13 +269,14 @@ class AppRatingTest {
                 assertEquals(2, prefs.getInt(remainingKey, -1))
 
                 action(R.string.goals).performClick()
-                awaitNode(hasContentDescription(context.getString(R.string.goal_new)) and hasClickAction()).performClick()
-                awaitNode(actionMatcher(R.string.goal_save)).performClick()
+                compose.onNodeWithTag("addGoalButton").performClick()
+                compose.awaitRoute("GoalForm")
+                awaitNode(actionMatcher(R.string.goal_create)).performClick()
                 assertEquals(2, prefs.getInt(remainingKey, -1))
                 awaitNode(withInputLabel(R.string.name)).performScrollTo().performTextReplacement(name)
                 awaitNode(withInputLabel(R.string.goal_target_amount)).performScrollTo().performTextReplacement("100")
-                action(R.string.goal_save).performClick()
-                compose.awaitRoute("Goals")
+                action(R.string.goal_create).performClick()
+                compose.awaitRoute("GoalDetails")
                 assertEquals(1, prefs.getInt(remainingKey, -1))
                 star(1).assertDoesNotExist()
             }

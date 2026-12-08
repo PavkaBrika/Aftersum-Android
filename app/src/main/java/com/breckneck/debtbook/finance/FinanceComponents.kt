@@ -28,6 +28,9 @@ import java.util.Currency
 
 internal val financeDirections = listOf(FinanceCategoryState.EXPENSE, FinanceCategoryState.INCOME)
 
+internal fun financeRecordLabel(direction: FinanceCategoryState): Int =
+    if (direction == FinanceCategoryState.EXPENSE) R.string.finance_add_expense else R.string.finance_add_income
+
 @Composable
 internal fun financeActionColors(direction: FinanceCategoryState): ButtonColors {
     val colors = bubbleColors()

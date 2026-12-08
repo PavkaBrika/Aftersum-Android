@@ -186,7 +186,7 @@ private fun GoalBalanceContent(
         } else if (onTopUp != null) {
             BubbleButton(
                 onClick = onTopUp,
-                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 enabled = !goal.isReached,
             ) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
@@ -203,7 +203,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
     val accent = if (listCard) colors.action else colors.onMint
     val secondary = if (listCard) colors.muted else colors.onMint
     val cardModifier = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)
-    val bodyPadding = if (listCard) goalListCardContentPadding else 18.dp
+    val bodyPadding = if (listCard) goalListCardContentPadding else 16.dp
     val status = when {
         goal.isReached && onOpen == null -> stringResource(R.string.goal_reached)
         goal.deadline == null -> null
@@ -230,13 +230,15 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
                     color = if (goal.isOverdue && !goal.isReached) colors.danger else secondary,
                 )
             }
+            if (!listCard) {
+                Text(stringResource(R.string.goal_saved_title), style = MaterialTheme.typography.labelLarge, color = secondary)
+            }
             AnimatedAmount(
                 value = goal.savedValue,
                 formattedText = goal.savedAmount,
                 style = if (listCard) MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
                 ) else MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(top = if (listCard) 0.dp else 6.dp),
             )
         }
         if (listCard) {

@@ -33,10 +33,7 @@ class DebtRepositoryImpl(val debtStorage: DebtStorage): DebtRepository {
         debtStorage.replaceAllDebts(debtList = debtDataList)
     }
 
-    override fun setDebt(debtDomain: DebtDomain) {
-        val debt = debtDomain.toEntity()
-        debtStorage.setDebt(debt)
-    }
+    override fun setDebt(debtDomain: DebtDomain): Int = debtStorage.setDebt(debtDomain.toEntity())
 
     override fun deleteDebt(debtDomain: DebtDomain) {
         val debt = debtDomain.toEntity()

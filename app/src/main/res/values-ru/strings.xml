@@ -219,7 +219,7 @@
     <string name="goal_deposit">Пополнение</string>
     <string name="goal_withdrawal">Снятие</string>
     <string name="goal_empty_history">Пополнения и снятия появятся здесь.</string>
-    <string name="goal_empty_list">Целей пока нет. Создайте первую цель накопления.</string>
+    <string name="goal_empty_list">Целей пока нет.</string>
     <string name="goal_opening_adjustment">Корректировка начального баланса</string>
     <string name="goal_target_above_savings">Введите целевую сумму больше уже накопленной.</string>
     <string name="goal_invalid_saved_amount">Введите сумму меньше целевой.</string>

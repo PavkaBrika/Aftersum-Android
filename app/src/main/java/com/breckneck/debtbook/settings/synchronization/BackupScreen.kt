@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.settings.synchronization
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -173,18 +174,31 @@ internal fun BackupScreen(
             }, modifier = Modifier.fillMaxWidth(), enabled = active && enabled) { Text(stringResource(if (save) R.string.synchronize else R.string.log_out)) }
         }
     }
+    BackupRestoreSheets(vm)
+}
+
+@Composable
+internal fun BackupRestoreSheets(
+    vm: SynchronizationViewModel,
+    sheet: @Composable (onDismiss: () -> Unit, scroll: ScrollState, content: @Composable (Boolean, () -> Unit) -> Unit) -> Unit =
+        { onDismiss, scroll, content -> BubbleBottomSheet(onDismiss = onDismiss, scrollState = scroll, content = content) },
+) {
+    val colors = bubbleColors()
+    val busy = vm.isRestoring.observeAsState(false).value == true
+    val copies by vm.driveBackups.observeAsState()
+    val preview by vm.restorePreview.observeAsState()
     if (copies != null || preview != null) {
         val listScroll = rememberScrollState()
         val current = preview
         key(current) {
-            BubbleBottomSheet(onDismiss = {
+            sheet({
                 // A dismiss animation can finish after another file has already been selected.
                 if (vm.restorePreview.value === current) vm.backFromRestore()
             },
-                scrollState = if (current == null) listScroll else rememberScrollState()) { active, close ->
+                if (current == null) listScroll else rememberScrollState()) { active, close ->
                 if (current == null) {
                     BubbleSheetHeader(stringResource(R.string.backup_drive_choose), close, enabled = active)
-                    if (restoring) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if (copies.isNullOrEmpty()) Text(stringResource(R.string.backup_drive_empty))
                     else {
                         Text(stringResource(R.string.backup_drive_versions_hint))
@@ -193,7 +207,7 @@ internal fun BackupScreen(
                                 if (index > 0) HorizontalDivider(color = colors.border)
                                 SettingsRow(stringResource(sourceTitle(copy.source)),
                                     copy.preview?.let { previewDetails(it) } ?: stringResource(R.string.backup_copy_unreadable),
-                                    active && !restoring && copy.preview != null) { vm.chooseDriveBackup(copy) }
+                                    active && !busy && copy.preview != null) { vm.chooseDriveBackup(copy) }
                             }
                         }
                     }

@@ -18,7 +18,7 @@ import util.DATA_BASE_NAME
 
 @Database(
     entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class, JournalEntryData::class],
-    version = 23
+    version = 24
 )
 @TypeConverters(Converters::class)
 abstract class AppDataBase : RoomDatabase() {

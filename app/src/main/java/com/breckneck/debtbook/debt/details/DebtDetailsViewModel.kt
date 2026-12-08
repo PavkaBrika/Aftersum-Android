@@ -92,10 +92,11 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     @Assisted private val route: DebtPerson,
+    @Assisted createdDebtId: Int = -1,
 ) : ViewModel() {
     @AssistedFactory
     internal interface Factory {
-        fun create(route: DebtPerson): DebtDetailsViewModel
+        fun create(route: DebtPerson, createdDebtId: Int): DebtDetailsViewModel
     }
 
 
@@ -150,7 +151,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     internal val cardMode: LiveData<CardMode> get() = _cardMode
     private var storedMode = CardMode.DEBTS
     private var showTargetDebt = savedStateHandle.get<Boolean>("showTargetDebt")
-        ?: (route.showSettledDebts || route.openDebtId > 0)
+        ?: (route.showSettledDebts || route.openDebtId > 0 || createdDebtId > 0)
+    private var preferredDebtId = savedStateHandle.get<Int>("preferredDebtId") ?: createdDebtId
 
     private val _journalDraft = savedStateHandle.getLiveData<JournalDraft?>("journalDraft", null)
     internal val journalDraft: LiveData<JournalDraft?> get() = _journalDraft
@@ -317,6 +319,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     }
 
     internal fun onDebtSectionClick(section: DebtSection) {
+        if (section != _section.value) clearPreferredDebt()
         if (section == DebtSection.EARLY && _section.value != DebtSection.EARLY) {
             completeEarlyEntriesHint()
         }
@@ -362,15 +365,13 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         val rest = remaining(debt)
         repaymentRemaining.value = rest
         val amount = DecimalInput.parse(repaymentAmount.value.orEmpty(), humanCurrency, previous = rest)
-        if (amount == null || amount.signum() <= 0) {
-            repaymentError.value = RepaymentError.INVALID_AMOUNT
+        val error = repaymentValidationError(amount, rest)
+        if (error != null) {
+            if (error == RepaymentError.EXCEEDS_REMAINING) feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
+            repaymentError.value = error
             return
         }
-        if (amount > rest) {
-            feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
-            repaymentError.value = RepaymentError.EXCEEDS_REMAINING
-            return
-        }
+        checkNotNull(amount)
         val request = savedStateHandle.get<String>("repaymentRequestId") ?: return
         val day = savedStateHandle.get<String>("repaymentDay") ?: return
         _isDeleting.value = true
@@ -538,7 +539,13 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         val loans = if (_section.value == DebtSection.SETTLED) history.settledLoans else history.openLoans
         val sectionById = loans.associateBy { it.original.id }
         val rows = buildList {
+            val preferred = sectionById[preferredDebtId]?.takeIf { loan -> sorted.any { it.id == loan.original.id } }
+            if (preferred != null) {
+                add(preferred.original)
+                addAll(preferred.repayments)
+            }
             for (row in sorted) {
+                if (row.id == preferred?.original?.id) continue
                 val loan = sectionById[row.id] ?: continue
                 add(loan.original)
                 addAll(loan.repayments)
@@ -654,6 +661,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     }
 
     fun onSetDebtSort(filter: Filter, order: Pair<DebtOrderAttribute, Boolean>) {
+        clearPreferredDebt()
         _debtFilter.value = filter
         _debtOrder.value = order
         savedStateHandle["historyFilter"] = filter.name
@@ -664,5 +672,10 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         }
         savedStateHandle["historyAscending"] = order.second
         if (_initialDebtList.value != null) applySort() else retry()
+    }
+
+    private fun clearPreferredDebt() {
+        preferredDebtId = -1
+        savedStateHandle["preferredDebtId"] = preferredDebtId
     }
 }

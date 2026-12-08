@@ -24,6 +24,7 @@ import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.Serializable
 import java.math.BigDecimal
 import java.util.UUID
 import dagger.assisted.Assisted
@@ -34,7 +35,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class SavedDebtOwner(val id: Int, val name: String, val currency: String, val journalEntry: Boolean = false)
+internal data class SavedDebtOwner(
+    val id: Int,
+    val name: String,
+    val currency: String,
+    val journalEntry: Boolean = false,
+    val createdDebtId: Int = -1,
+) : Serializable
 
 internal fun List<HumanDomain>.matchingDebtOwners(name: String, currency: String): List<HumanDomain> =
     filter { it.currency == currency && it.name.trim().equals(name.trim(), ignoreCase = true) }
@@ -71,7 +78,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
     internal val draftPhoto = savedState.getLiveData<String?>(DRAFT_PHOTO, null)
     internal val loadingPhoto = MutableLiveData(false)
     internal val photoError = MutableLiveData(false)
-    internal val savedOwner = MutableLiveData<SavedDebtOwner>()
+    internal val savedOwner = savedState.getLiveData<SavedDebtOwner>("savedDebtOwner")
     internal val needsPersonChoice = MutableLiveData(false)
     private val _availablePeople = MutableLiveData<List<HumanDomain>>(emptyList())
     internal val availablePeople: LiveData<List<HumanDomain>> = _availablePeople
@@ -210,6 +217,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
                         val owner = resolveOwner(humanId, name.trim(), draftCurrency, photo, journalEntry)
                         val id = owner.id
                         var reminderChanged = false
+                        var result = owner
                         val changed = when {
                             journalRequestId != null -> {
                                 check(debtId <= 0)
@@ -229,12 +237,13 @@ class CreateDebtViewModel @AssistedInject internal constructor(
                                     previous.date != date || dueChanged
                             }
                             else -> {
-                                setDebt.execute(sum, id, comment, date, selectedDay, selectedMinute)
+                                val createdDebtId = setDebt.execute(sum, id, comment, date, selectedDay, selectedMinute)
                                 addSum.execute(id, sum)
+                                result = owner.copy(createdDebtId = createdDebtId)
                                 true
                             }
                         }
-                        Triple(owner, changed, reminderChanged)
+                        Triple(result, changed, reminderChanged)
                     }
                     if (changed) {
                         interstitialActions.recordAction()

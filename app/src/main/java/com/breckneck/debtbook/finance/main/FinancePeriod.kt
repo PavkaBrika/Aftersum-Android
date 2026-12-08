@@ -47,6 +47,13 @@ internal data class FinancePeriod(
         else -> today in days()
     }
 
+    fun including(entryDay: String): FinancePeriod {
+        if (entryDay in days()) return this
+        if (interval != FinanceInterval.DATE_RANGE) return FinancePeriod(interval, entryDay)
+        val nearestBoundary = if (entryDay < day) day else endDay
+        return shiftRange(daysBetween(nearestBoundary, entryDay))
+    }
+
     fun entryDay(today: String): String =
         if (interval == FinanceInterval.DATE_RANGE && today in day..endDay) today else day
 

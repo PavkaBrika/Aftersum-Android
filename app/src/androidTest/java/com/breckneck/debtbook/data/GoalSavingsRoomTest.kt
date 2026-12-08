@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.gson.JsonParser
 import database.AppDataBase
 import database.DatabaseMigrations
+import entity.GoalData
 import entity.GoalDepositData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +18,26 @@ import java.util.Date
 
 class GoalSavingsRoomTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test fun newGoalReturnsTheIdUsedByItsInitialSavingsEntry() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
+            val dao = db.appDao()
+            val draft = GoalData(0, "Trip", "30000".toBigDecimal(), "6000".toBigDecimal(), "RUB",
+                photoPath = null, creationDate = Date(1000), goalDate = null)
+            val goalId = dao.createGoal(draft)
+            assertEquals("Trip", checkNotNull(dao.getGoal(goalId)).name)
+            assertEquals(GoalDepositData(
+                id = 0, sum = draft.savedSum, date = draft.creationDate, goalId = goalId, isInitial = true,
+            ), dao.getGoalDepositsByGoalId(goalId).single().copy(id = 0))
+
+            val goalWithoutSavings = dao.createGoal(draft.copy(savedSum = BigDecimal.ZERO))
+            assertEquals("Trip", checkNotNull(dao.getGoal(goalWithoutSavings)).name)
+            assertEquals(emptyList<GoalDepositData>(), dao.getGoalDepositsByGoalId(goalWithoutSavings))
+        } finally {
+            db.close()
+        }
+    }
 
     @Test fun editingMigratedGoalKeepsCurrentSavingsAndHistoryAfterReopen() {
         val name = "goal-savings-room-18"

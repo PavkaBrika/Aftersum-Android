@@ -81,17 +81,19 @@ internal fun DebtBookHost(
     launchTab: MainTab?,
     preferences: SharedPreferences,
     emergencyNotice: EmergencyNoticeViewModel,
+    startOnboarding: Boolean,
 ) {
     val navigator = remember { ScreenNavigator() }
     val nav = rememberNavController(navigator)
     val animate = activity.screenAnimationsEnabled()
     val currentEntry by nav.currentBackStackEntryAsState()
-    val inAdRemoval = currentEntry?.destination?.let {
-        it.hasRoute<RemoveAdsPaywall>() || it.hasRoute<RemoveAds>()
-    } == true
+    val firstRunMotion = remember { FirstRunNavigationMotion() }
+    val bannerHidden = firstRunMotion.isFinishingSkip ||
+        (currentEntry?.let { it.destination.hidesBanner() || nav.onboardingRoot() != null } ?: startOnboarding)
+    val startDestination: Any = if (startOnboarding) OnboardingWelcome else launchTab?.route ?: Finances
 
-    LaunchedEffect(inAdRemoval) {
-        if (!inAdRemoval) activity.updateBannerPlacement()
+    LaunchedEffect(bannerHidden) {
+        if (!bannerHidden) activity.updateBannerPlacement()
     }
 
     LaunchedEffect(nav) {
@@ -108,14 +110,15 @@ internal fun DebtBookHost(
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
         DebtBookLayout(banner = { onSize ->
-            MainBannerSlot(activity, inAdRemoval, onSize)
+            MainBannerSlot(activity, bannerHidden, onSize)
         }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(LocalHostedTabBarHeight provides tabHeight) {
                 PreparedScreenHost(
                     navController = nav,
-                    startDestination = launchTab?.route ?: Finances,
+                    startDestination = startDestination,
                     animate = animate,
+                    firstRunMotion = firstRunMotion,
                     tabBar = { entry, tab ->
                         val searching = tab == MainTab.DEBTS &&
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
@@ -162,6 +165,7 @@ internal fun DebtBookHost(
                     },
                 ) {
                     val screenInsets = @Composable { insets }
+                    onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
                     debtDestinations(nav, screenInsets, activity)
                     financeDestinations(nav, screenInsets, activity)
                     goalDestinations(nav, screenInsets, activity)
@@ -202,6 +206,11 @@ internal fun DebtBookHost(
         }
     }
 }
+
+private fun NavDestination?.hidesBanner(): Boolean = this?.run {
+    hasRoute<RemoveAdsPaywall>() || hasRoute<RemoveAds>() ||
+        isOnboardingRoot() || hasRoute<OnboardingExample>()
+} == true
 
 internal fun NavDestination?.allowsInterstitial() =
     isRecordScreen() || mainTab() != null || this?.hasRoute<Appearance>() == true
@@ -280,6 +289,10 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     if (currentDestination.mainTab() == tab) return false
 
     val root = navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value.first()
+    if (root.destination.isOnboardingRoot()) {
+        finishOnboarding(tab)
+        return true
+    }
     navigate(tab.route) {
         restoreState = true
         popUpTo(root.destination.id) {

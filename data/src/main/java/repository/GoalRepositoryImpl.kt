@@ -24,7 +24,7 @@ class GoalRepositoryImpl(private val goalStorage: GoalStorage) : GoalRepository 
         }
     }
 
-    override fun setGoal(goal: Goal) {
+    override fun setGoal(goal: Goal): Int =
         goalStorage.setGoal(
             goalData = GoalData(
                 id = goal.id,
@@ -37,8 +37,6 @@ class GoalRepositoryImpl(private val goalStorage: GoalStorage) : GoalRepository 
                 photoPath = goal.photoPath
             )
         )
-    }
-
     override fun updateGoal(goal: Goal) {
         goalStorage.updateGoal(
             goalData = GoalData(

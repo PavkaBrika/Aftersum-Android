@@ -20,7 +20,7 @@ function initializeDemoData() {
   ledger = freshLedger();
   if (firstRun) ledger.entries = [];
   savings = firstRun ? [] : freshGoals();
-  started = {finance: !firstRun, debts: !firstRun};
+  started = {introSeen: !firstRun, finance: !firstRun, debts: !firstRun, goals: !firstRun};
   serial = 100;
 }
 function resetDemo(){
@@ -121,34 +121,77 @@ flowActions['external-preview']=(i,v,b)=>{
   };
   showDialog(i,v,()=>'<p class="note">'+descriptions[v]+'</p>'+(links[v]||''),b);
 };
+const driveAvailable = new URLSearchParams(location.search).get('drive') !== 'unavailable';
+
+function backupFilePicker(label, inputLabel=label) {
+  return `<label class="setting file-label"><strong>${escapeHtml(label)}</strong>${icon('chevron',16)}
+    <input type="file" accept=".json,application/json" data-file="backup" data-act="backup-file" data-value="" aria-label="${escapeHtml(inputLabel)}">
+  </label>`;
+}
+
 flowActions['backup-open']=i=>go(i,'backup');
-flowViews.backup=()=>layout(titleRow('Копия в файл')+'<div class="group">'+rowAction('backup-save','Сохранить файл')+'<label class="setting file-label"><strong>Восстановить из файла</strong>'+icon('chevron',16)+'<input type="file" accept=".json,application/json" data-file="backup" aria-label="Открыть копию прототипа"></label>'+(previousCopy?rowAction('backup-previous','Вернуть данные до восстановления'):'')+'</div><p class="note">Файл содержит демонстрационные записи прототипа.</p>'+titleRow('Google Drive')+'<div class="group">'+(driveSigned?rowAction('drive-save','Сохранить копию')+rowAction('drive-list','Выбрать копию','',String(cloudCopies.length))+rowAction('drive-logout','Выйти из демоаккаунта'):rowAction('drive-login','Войти в демоаккаунт'))+'</div><p class="note">В прототипе копии Drive хранятся в этом браузере.</p>',
-  {topBar:backbar('Резервная копия')});
+flowActions['backup-restore-open']=i=>go(i,'backupRestore');
+flowViews.backup=()=>layout(
+  titleRow('Копия в файл')+'<div class="group">'+rowAction('backup-save','Сохранить файл')+
+    backupFilePicker('Восстановить из файла','Открыть копию прототипа')+
+    (previousCopy?rowAction('backup-previous','Вернуть данные до восстановления'):'')+'</div>'+
+  '<p class="note">Файл содержит демонстрационные записи прототипа.</p>'+
+  (driveAvailable?titleRow('Google Drive')+'<div class="group">'+
+    (driveSigned?rowAction('drive-save','Сохранить копию')+rowAction('drive-list','Выбрать копию','',String(cloudCopies.length))+
+      rowAction('drive-logout','Выйти из демоаккаунта'):rowAction('drive-login','Войти в демоаккаунт'))+
+    '</div><p class="note">В прототипе копии Drive хранятся в этом браузере.</p>':''),
+  {topBar:backbar('Резервная копия')}
+);
+flowViews.backupRestore=()=>guideScene(`
+  ${guidePanelHeading('Восстановить из копии')}
+  <div class="group guide-options">
+    ${driveAvailable?rowAction('backup-drive','Google Drive'):''}
+    ${backupFilePicker('Файл','Выбрать файл копии')}
+  </div>`);
+flowViews.backupRestoreDrive=()=>layout(driveBackupOptions(),{topBar:backbar('Копии в Drive')});
+
 flowActions['backup-save']=i=>{downloadFile('SimpleDebt-demo.json','application/json',JSON.stringify(demoSnapshot(),null,2));toast(i,'Файл копии подготовлен');};
 function snapshotCounts(s){return 'Людей: '+s.people.length+' · Долгов: '+s.people.reduce((n,p)=>n+p.loans.length,0)+' · Финансовых операций: '+s.finance.entries.length+' · Целей: '+s.goals.length;}
 function restorePreview(i,data,label,b) {
+  const fromOnboarding=frames[i].route!=='backup';
   confirmAction(i,b,'Восстановить копию?',label+'. '+snapshotCounts(data)+'. Текущие записи будут заменены. Их можно вернуть из предыдущей копии.',()=>{
     previousCopy=structuredClone(demoSnapshot());applySnapshot(structuredClone(data));applyDemoTheme();saveCopies();
-    frames=startScreens.map(frame);frames[i].route='backup';frames[i].trail=['settings'];changed(i,'Данные восстановлены');
+    frames=startScreens.map(frame);
+    if(fromOnboarding)return finishFirstRun(i,'finance','Данные восстановлены');
+    frames[i].route='backup';frames[i].trail=['settings'];changed(i,'Данные восстановлены');
   },'Восстановить');
 }
 async function readBackupFile(i,file) {
   const opener=sections[i].querySelector('[data-file=backup]');
+  opener.disabled=true;
   try{
     if(file.size>16*1024*1024)throw Error();
     const data=JSON.parse(await file.text());if(!validSnapshot(data))throw Error();
-    if(frames[i].route==='backup')restorePreview(i,data,file.name,opener);
-  }catch{toast(i,'Файл повреждён или имеет другой формат. Данные сохранены.');}
-  opener.value='';
+    if(opener.isConnected)restorePreview(i,data,file.name,opener);
+  }catch{if(opener.isConnected)toast(i,'Файл повреждён или имеет другой формат. Данные сохранены.');}
+  finally{opener.value='';opener.disabled=false;}
 }
 flowActions['backup-previous']=(i,v,b)=>{if(previousCopy)restorePreview(i,previousCopy,'Копия до восстановления',b);};
-flowActions['drive-login']=(i,v,b)=>confirmAction(i,b,'Демоаккаунт Drive','Вход покажет экраны сохранения и выбора версий на тестовом аккаунте.',()=>{driveSigned=true;saveCopies();changed(i,'Демоаккаунт подключён');},'Продолжить');
+function signInDemoDrive(i,b,onSignedIn) {
+  confirmAction(i,b,'Демоаккаунт Drive','Подключите демоаккаунт, чтобы увидеть копии Drive в этом браузере.',()=>{
+    driveSigned=true;saveCopies();onSignedIn();
+  },'Продолжить');
+}
+flowActions['drive-login']=(i,v,b)=>signInDemoDrive(i,b,()=>changed(i,'Демоаккаунт подключён'));
+flowActions['backup-drive']=(i,v,b)=>{
+  if(driveSigned)return go(i,'backupRestoreDrive');
+  signInDemoDrive(i,b,()=>go(i,'backupRestoreDrive'));
+};
 flowActions['drive-logout']=(i,v,b)=>confirmAction(i,b,'Выйти из аккаунта?','Записи на устройстве сохранятся.',()=>{driveSigned=false;saveCopies();changed(i,'Вы вышли из демоаккаунта');},'Выйти');
 flowActions['drive-save']=i=>{
   const entry={label:'20 ноября · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),data:structuredClone(demoSnapshot())};
   cloudCopies.unshift(entry);cloudCopies=cloudCopies.slice(0,5);saveCopies();changed(i,'Демокопия сохранена');
 };
-flowActions['drive-list']=(i,v,b)=>showDialog(i,'Копии в Drive',()=>cloudCopies.length?'<div class="group">'+cloudCopies.map((c,j)=>rowAction('drive-restore',c.label,j,j?'Предыдущая':'Последняя')).join('')+'</div>':empty('Ещё нет сохранённых копий.'),b);
+function driveBackupOptions() {
+  return cloudCopies.length?'<div class="group">'+cloudCopies.map((c,j)=>
+    rowAction('drive-restore',c.label,j,j?'Предыдущая':'Последняя')).join('')+'</div>':empty('Ещё нет сохранённых копий.');
+}
+flowActions['drive-list']=(i,v,b)=>showDialog(i,'Копии в Drive',driveBackupOptions,b);
 flowActions['drive-restore']=(i,v,b)=>{const copy=cloudCopies[Number(v)];if(copy)restorePreview(i,copy.data,copy.label,b);};
 flowActions['security-open']=i=>go(i,'security');
 flowViews.security=()=>layout('<div class="group">'+(demoPin?rowAction('pin-start','Проверить вход','unlock')+rowAction('pin-start','Изменить PIN','change')+rowAction('pin-start','Выключить PIN','disable')+rowAction('pref','Блокировать после выхода','delay',prefs.delay)+rowAction('bio-pref','Биометрия','',biometric?'Вкл.':'Выкл.'):rowAction('pin-start','Установить тестовый PIN','setup'))+'</div><p class="note">Демонстрационный PIN действует до перезагрузки вкладки. Используйте тестовые цифры.</p>',
