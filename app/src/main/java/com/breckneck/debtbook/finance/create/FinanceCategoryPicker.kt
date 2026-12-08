@@ -60,6 +60,8 @@ internal fun FinanceCategoryPicker(
     val failed by vm.categoryChangeFailed.observeAsState(false)
     val pending = options.find { it.category.id == pendingId && !it.category.archived }
     val (archived, active) = options.partition { it.category.archived }
+    val listScrollState = rememberScrollState()
+    var archiveExpanded by rememberSaveable { mutableStateOf(false) }
 
     BubbleBottomSheet(
         onDismiss = {
@@ -76,7 +78,7 @@ internal fun FinanceCategoryPicker(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(listScrollState),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (failed && pending == null) CategoryChangeError()
@@ -93,7 +95,13 @@ internal fun FinanceCategoryPicker(
                         )
                     }
                     if (archived.isNotEmpty()) {
-                        ArchivedCategoryList(archived, enabled, onRestore = vm::restoreCategory)
+                        ArchivedCategoryList(
+                            categories = archived,
+                            enabled = enabled,
+                            expanded = archiveExpanded,
+                            onExpandedChange = { archiveExpanded = it },
+                            onRestore = vm::restoreCategory,
+                        )
                     }
                 }
             }
@@ -193,9 +201,10 @@ private fun ActiveCategoryList(
 private fun ArchivedCategoryList(
     categories: List<FinanceCategoryOption>,
     enabled: Boolean,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     onRestore: (Int) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
     var revealOnExpand by remember { mutableStateOf(false) }
     val archiveVisibility = remember { MutableTransitionState(expanded) }
     archiveVisibility.targetState = expanded
@@ -218,8 +227,8 @@ private fun ArchivedCategoryList(
     Column {
         TextButton(
             onClick = {
-                expanded = !expanded
-                revealOnExpand = expanded
+                onExpandedChange(!expanded)
+                revealOnExpand = !expanded
             },
             modifier = Modifier.fillMaxWidth().semantics { stateDescription = disclosureState },
             enabled = enabled,

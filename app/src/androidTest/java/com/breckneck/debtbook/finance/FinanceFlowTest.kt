@@ -138,6 +138,7 @@ class FinanceFlowTest {
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         categoryField(books)
+        compose.onNodeWithText(str(R.string.create_new_category)).assertDoesNotExist()
         awaitText("255,75")
         awaitText(note)
         act(R.string.finance_save_entry)
@@ -616,6 +617,29 @@ class FinanceFlowTest {
         focus(str(R.string.finance_edit_entry))
     }
 
+    @Test fun cancellingNewExpenseCategoryReturnsToThePickerAndKeepsTheDraft() {
+        val category = "Existing expense"
+        dao.insertFinanceCategory(FinanceCategoryData(
+            0, category, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
+        ))
+        act(R.string.finance_add_expense)
+        input(R.string.sum, "125")
+        input(R.string.comment, note)
+        pickCategory(category)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        compose.awaitRoute("FinanceCategoryForm")
+        desc(R.string.back)
+        compose.awaitRoute("FinanceForm")
+        node(hasText(category) and isSelected()).assertIsDisplayed()
+
+        back()
+        compose.onNodeWithText(str(R.string.create_new_category)).assertDoesNotExist()
+        categoryField(category).assertIsDisplayed()
+        awaitText("125")
+        awaitText(note)
+    }
+
     @Test fun categoryPickerScrollsToTheLastChoice() {
         repeat(24) { index ->
             dao.insertFinanceCategory(FinanceCategoryData(
@@ -640,8 +664,15 @@ class FinanceFlowTest {
         val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
         val archiveToggle = node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
         archiveToggle.performScrollTo().performClick()
-        node(hasContentDescription(context.getString(R.string.finance_restore_category_named, archived)))
+        val archivedChoice = node(hasContentDescription(context.getString(R.string.finance_restore_category_named, archived)))
             .assertIsDisplayed()
+        val archivedBounds = archivedChoice.fetchSemanticsNode().boundsInRoot
+        create.assertIsDisplayed().performClick()
+        compose.awaitRoute("FinanceCategoryForm")
+        back()
+        compose.awaitRoute("FinanceForm")
+        archivedChoice.assertIsDisplayed()
+        assertEquals(archivedBounds, archivedChoice.fetchSemanticsNode().boundsInRoot)
         create.assertIsDisplayed()
         archiveToggle.performScrollTo().performClick()
         lastChoice.performScrollTo().assertIsDisplayed().performClick()

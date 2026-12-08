@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -39,6 +40,8 @@ import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
+private const val CategoryPickerStateKey = "categoryPicker"
+
 @Composable
 internal fun CreateFinanceScreen(
     vm: CreateFinanceViewModel,
@@ -47,6 +50,8 @@ internal fun CreateFinanceScreen(
     fromOnboarding: Boolean,
     onCurrencyClick: (String) -> Unit,
     onAddCategory: (FinanceCategoryState) -> Unit,
+    categoryPickerVisible: Boolean,
+    onCategoryPickerChange: (Boolean) -> Unit,
 ) {
     val colors = bubbleColors()
     val haptic = LocalHapticFeedback.current
@@ -65,7 +70,7 @@ internal fun CreateFinanceScreen(
     val failed by vm.loadFailed.observeAsState(false)
     var attempted by rememberSaveable { mutableStateOf(false) }
     var revealInvalidField by remember { mutableIntStateOf(0) }
-    var choosingCategory by rememberSaveable { mutableStateOf(false) }
+    val categoryPickerState = rememberSaveableStateHolder()
     var calendar by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -177,7 +182,8 @@ internal fun CreateFinanceScreen(
                 ) {
                     focus.clearFocus()
                     keyboard?.hide()
-                    choosingCategory = true
+                    categoryPickerState.removeState(CategoryPickerStateKey)
+                    onCategoryPickerChange(true)
                 }
             }
 
@@ -196,23 +202,22 @@ internal fun CreateFinanceScreen(
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
         }
     }
-    if (choosingCategory) {
-        FinanceCategoryPicker(
-            vm = vm,
-            options = categories,
-            selectedId = id,
-            onDismiss = { choosingCategory = false },
-            onSelect = { category ->
-                if (id != category.id) {
-                    vm.categoryId.value = category.id
-                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                }
-            },
-            onAdd = {
-                choosingCategory = false
-                onAddCategory(direction)
-            },
-        )
+    if (categoryPickerVisible) {
+        categoryPickerState.SaveableStateProvider(CategoryPickerStateKey) {
+            FinanceCategoryPicker(
+                vm = vm,
+                options = categories,
+                selectedId = id,
+                onDismiss = { onCategoryPickerChange(false) },
+                onSelect = { category ->
+                    if (id != category.id) {
+                        vm.categoryId.value = category.id
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    }
+                },
+                onAdd = { onAddCategory(direction) },
+            )
+        }
     }
     if (calendar) FinanceDatePicker(day, onSelect = { vm.day.value = it; calendar = false }, onDismiss = { calendar = false })
 }
