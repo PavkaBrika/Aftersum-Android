@@ -73,8 +73,8 @@ android {
         applicationId "com.breckneck.debtbook"
         minSdk 23
         targetSdk 36
-        versionCode 53
-        versionName "5.0.6"
+        versionCode 54
+        versionName "5.1.0"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'String', 'PAYMENTS_URL', '""'
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
