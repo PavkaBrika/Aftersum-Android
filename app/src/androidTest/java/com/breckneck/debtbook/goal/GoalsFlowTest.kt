@@ -551,6 +551,9 @@ class GoalsFlowTest {
         compose.awaitRoute("GoalForm")
         fun verifyForm(title: Int) {
             awaitText(R.string.goal_photo_choose)
+            val target = textField(R.string.goal_target_amount).fetchSemanticsNode().boundsInRoot
+            val name = textField(R.string.name).fetchSemanticsNode().boundsInRoot
+            assertTrue("The target amount is above the goal name", target.bottom <= name.top)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val window = checkNotNull(onMain { it.window.decorView.height })
             val viewport = form.fetchSemanticsNode().boundsInRoot

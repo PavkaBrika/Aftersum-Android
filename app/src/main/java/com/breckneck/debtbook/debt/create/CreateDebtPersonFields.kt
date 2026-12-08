@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
@@ -182,29 +181,18 @@ internal fun CreateDebtPersonFields(
     AnimatedVisibility(canAddPhoto) {
         Column {
             HorizontalDivider(color = colors.border)
-            BubbleListRow(
-                Modifier.clickable(enabled = !saving && !loadingPhoto, role = Role.Button) {
+            BubblePhotoPickerRow(
+                label = stringResource(if (photo == null) R.string.debt_choose_photo else R.string.debt_replace_photo),
+                removeLabel = stringResource(R.string.debt_remove_photo),
+                onPick = {
                     focus.clearFocus()
                     choosePhoto()
-                }.testTag("pickDebtPhoto").heightIn(min = 52.dp).padding(start = 14.dp, end = 8.dp),
-                leading = {
-                    if (photo != null) PersonAvatar(1, photo, 34.dp)
-                    else Icon(Icons.Outlined.AddAPhoto, null, Modifier.padding(6.dp), tint = colors.muted)
                 },
-                trailing = if (photo == null) null else {
-                    {
-                        IconButton({ vm.setPhoto { null } }, enabled = !saving && !loadingPhoto) {
-                            Icon(Icons.Outlined.Close, stringResource(R.string.debt_remove_photo))
-                        }
-                    }
-                },
-            ) {
-                Text(
-                    stringResource(if (photo == null) R.string.debt_choose_photo else R.string.debt_replace_photo),
-                    color = colors.action,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+                modifier = Modifier.testTag("pickDebtPhoto"),
+                enabled = !saving && !loadingPhoto,
+                thumbnail = photo?.let { { PersonAvatar(1, it, 34.dp) } },
+                onRemove = photo?.let { { vm.setPhoto { null } } },
+            )
             if (loadingPhoto) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (photoError && vm.photoMatchesName(query)) Text(
                 stringResource(R.string.debt_photo_failed),

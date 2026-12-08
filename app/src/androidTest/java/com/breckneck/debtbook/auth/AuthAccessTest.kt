@@ -266,6 +266,11 @@ class AuthAccessTest {
             compose.onNodeWithText(replace).assertIsDisplayed()
             nameField.assertTextContains(name)
             assertGoalFormUnlocked()
+
+            compose.onNodeWithContentDescription(context.getString(R.string.goal_photo_remove)).performClick()
+            choose.assertIsDisplayed()
+            nameField.assertTextContains(name)
+            assertGoalFormUnlocked()
         }
     }
 
