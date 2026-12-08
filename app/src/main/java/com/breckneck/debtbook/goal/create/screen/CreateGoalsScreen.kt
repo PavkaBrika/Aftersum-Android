@@ -3,6 +3,11 @@ package com.breckneck.debtbook.goal.create.screen
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +16,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
@@ -41,8 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -56,7 +60,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleAmountField
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -78,6 +81,8 @@ import com.breckneck.debtbook.goal.create.CreateGoalsViewModel
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SavedSumError
 import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
+import com.breckneck.debtbook.goal.ui.goalListCardContentPadding
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.util.Date
@@ -238,23 +243,34 @@ internal fun CreateGoalsContent(
                 }
                 if (state.dateInvalid) Text(stringResource(R.string.goal_date_future), Modifier.padding(12.dp), color = colors.danger)
             }
-            BubbleGroup {
-                val photo = goal.imagePath ?: goal.imageUri
+            val photo = goal.imagePath ?: goal.imageUri
+            val photoTransition = updateTransition(photo, label = "Goal cover")
+            val photoRequester = remember { BringIntoViewRequester() }
+            val previewReady = photoTransition.currentState == photo && !photoTransition.isRunning
+            LaunchedEffect(goal.imageUri, previewReady) {
+                if (goal.imageUri != null && previewReady) photoRequester.bringIntoView()
+            }
+            BubbleGroup(Modifier.bringIntoViewRequester(photoRequester)) {
+                photoTransition.AnimatedContent(
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    contentKey = { it != null },
+                ) { cover ->
+                    if (cover != null) {
+                        GoalCoverPhoto(
+                            cover,
+                            Modifier.padding(
+                                start = goalListCardContentPadding,
+                                top = goalListCardContentPadding,
+                                end = goalListCardContentPadding,
+                            ),
+                        )
+                    }
+                }
                 BubblePhotoPickerRow(
                     label = stringResource(if (photo == null) R.string.goal_photo_choose else R.string.goal_photo_replace),
                     removeLabel = stringResource(R.string.goal_photo_remove),
                     onPick = { openPicker(CreateGoalsAction.PhotoCardClick) },
                     enabled = enabled,
-                    thumbnail = photo?.let {
-                        {
-                            AsyncImage(
-                                model = it,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)),
-                            )
-                        }
-                    },
                     onRemove = photo?.let { { onAction(CreateGoalsAction.DeleteImage) } },
                 )
             }

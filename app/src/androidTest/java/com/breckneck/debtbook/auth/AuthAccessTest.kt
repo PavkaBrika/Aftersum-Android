@@ -264,11 +264,14 @@ class AuthAccessTest {
                 compose.onAllNodesWithText(replace).fetchSemanticsNodes(false).isNotEmpty()
             }
             compose.onNodeWithText(replace).assertIsDisplayed()
+            val preview = compose.onNodeWithContentDescription(context.getString(R.string.goal_s_photo))
+            preview.assertIsDisplayed()
             nameField.assertTextContains(name)
             assertGoalFormUnlocked()
 
-            compose.onNodeWithContentDescription(context.getString(R.string.goal_photo_remove)).performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.goal_photo_remove)).performScrollTo().performClick()
             choose.assertIsDisplayed()
+            preview.assertDoesNotExist()
             nameField.assertTextContains(name)
             assertGoalFormUnlocked()
         }
