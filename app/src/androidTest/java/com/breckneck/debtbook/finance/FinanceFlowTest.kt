@@ -402,11 +402,10 @@ class FinanceFlowTest {
         assertEquals(defaultCurrency, prefs.getString("default_currency", null))
     }
 
-    @Test fun outsidePeriodHistoryAndCrossCurrencyCategoryDeletion() {
+    @Test fun outsidePeriodHistoryAndIncomeEditing() {
         direction(R.string.expenses)
-        // Use a private category so confirming deletion can never remove a built-in category.
-        val categoryId = dao.insertFinanceCategory(entity.FinanceCategoryData(0, books,
-            util.FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA)).toInt()
+        dao.insertFinanceCategory(FinanceCategoryData(0, books,
+            FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA))
         act(R.string.finance_add_expense)
         pickCategory(books)
         input(R.string.sum, "3")
@@ -433,6 +432,7 @@ class FinanceFlowTest {
         act(R.string.finance_save_entry)
         awaitText("From history")
         total("6.25")
+        compose.hideKeyboardBeforeBack(activity { it.window })
         back()
         total("4.25")
         currency("RUB", R.string.eur)
@@ -442,12 +442,26 @@ class FinanceFlowTest {
         input(R.string.sum, "17,50")
         act(R.string.finance_save_entry)
         total("17.5", "EUR")
-        direction(R.string.expenses)
-        act(R.string.finance_add_expense)
-        pickCategory(books)
-        input(R.string.sum, "4")
+        act(R.string.salary)
+        editEntry(str(R.string.salary))
+        awaitText(str(R.string.salary))
+        input(R.string.sum, "18,75")
         act(R.string.finance_save_entry)
-        total("4", "EUR")
+        total("18.75", "EUR")
+        back()
+        total("18.75", "EUR")
+    }
+
+    @Test fun categoryPickerDeletesOnlyTheConfirmedCategoryInAllCurrencies() {
+        direction(R.string.expenses)
+        val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+            0, books, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val day = LedgerDate.today()
+        val date = requireNotNull(LedgerDate.localDate(day))
+        for (currency in listOf("EUR", "RUB")) {
+            dao.insertFinance(FinanceData(0, 4.toBigDecimal(), date, null, categoryId, currency, day))
+        }
         val unusedCategory = "Temporary category"
         dao.insertFinanceCategory(FinanceCategoryData(
             0, unusedCategory, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
@@ -470,7 +484,11 @@ class FinanceFlowTest {
         awaitText(context.getString(R.string.finance_delete_category_all, books))
         node(hasText(str(R.string.cancel)) and hasClickAction()).performClick()
         node(hasText(books) and isSelected()).assertExists()
-        assertEquals(listOf("EUR", "RUB", "RUB", "RUB"), dao.getAllFinances().filter { it.financeCategoryId == categoryId }.map { it.currency }.sorted())
+        val remainingCurrencies = dao.getAllFinances()
+            .filter { it.financeCategoryId == categoryId }
+            .map { it.currency }
+            .sorted()
+        assertEquals(listOf("EUR", "RUB"), remainingCurrencies)
 
         openCategoryActions(books)
         act(R.string.delete_category)
@@ -482,18 +500,8 @@ class FinanceFlowTest {
         node(hasSetTextAction() and hasText("9")).assertExists()
         node(hasSetTextAction() and hasText(note)).assertExists()
         back()
-        total("0", "EUR")
+        total("0")
         assertTrue(dao.getAllFinances().none { it.financeCategoryId == categoryId })
-        direction(R.string.revenues)
-        total("17.5", "EUR")
-        act(R.string.salary)
-        editEntry(str(R.string.salary))
-        awaitText(str(R.string.salary))
-        input(R.string.sum, "18,75")
-        act(R.string.finance_save_entry)
-        total("18.75", "EUR")
-        back()
-        total("18.75", "EUR")
     }
 
     @Test fun talkBackCanFocusSaveAndEdit() {
