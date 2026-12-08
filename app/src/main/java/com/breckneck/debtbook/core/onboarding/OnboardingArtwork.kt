@@ -17,12 +17,17 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -110,7 +115,7 @@ internal fun OnboardingArtwork(
                 val scale = artworkWidth() * 1.16f * lerp(.57f, 1f, progress) / size.width.coerceAtLeast(1f)
                 scaleX = scale
                 scaleY = scale
-            },
+            }.clipWelcomeMark(),
         )
         Canvas(artworkLayer()) {
             val step = compact()
@@ -135,6 +140,24 @@ internal fun OnboardingArtwork(
             star(Offset(lerp(-.37f, -.505f, step), lerp(.29f, .056f, step)),
                 .030f, -13f, smallShimmer.value, arrival.smallStar, -.26f)
         }
+    }
+}
+
+// Trace the letter, ribbon, and banknotes in the launcher's 432 px artwork.
+// The two openings and the tinted border are part of the launcher bitmap.
+private fun Modifier.clipWelcomeMark() = drawWithCache {
+    val outline = PathParser().parsePathString(
+        "M 214,122 C 198,122 193,125 187,138 L 125,290 " +
+            "Q 122,297 130,297 L 157,297 Q 165,297 167,287 L 168,282 " +
+            "L 176.5,285.5 V 253.5 H 253 L 269,292 Q 271,297 277,297 " +
+            "H 302 Q 309,297 307,291 L 242,138 C 237,124 229,122 214,122 Z " +
+            "M 214.8,156.5 L 201.5,191 L 219.8,186.3 L 222,194.8 L 230.5,194 Z",
+    ).toPath().apply {
+        fillType = PathFillType.EvenOdd
+        transform(Matrix().apply { scale(size.width / 432f, size.height / 432f) })
+    }
+    onDrawWithContent {
+        clipPath(outline) { this@onDrawWithContent.drawContent() }
     }
 }
 
