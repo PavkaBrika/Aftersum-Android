@@ -12,6 +12,10 @@ class DataBaseFinanceStorageImpl(context: Context): FinanceStorage {
         db.appDao().insertFinanceForActiveCategory(finance)
     }
 
+    override fun appendHistoricalFinances(finances: List<FinanceData>) {
+        db.appDao().appendHistoricalFinances(finances)
+    }
+
     override fun getAllFinance(): List<FinanceData> {
         return db.appDao().getAllFinances()
     }

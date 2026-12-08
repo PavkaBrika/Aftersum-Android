@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.finance.create.FinanceEntryResult
+import com.breckneck.debtbook.finance.csv.CsvImportedPeriod
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
@@ -157,6 +158,21 @@ class FinanceViewModel @Inject constructor(
             resultVersion = version,
             totals = emptyMap(),
             failed = false,
+        )
+    }
+
+    internal fun applyImportedPeriod(result: CsvImportedPeriod) {
+        val period = FinancePeriod(FinanceInterval.DATE_RANGE, result.start, result.end)
+        val version = current.value.resultVersion + 1
+        saveCurrency.execute(result.currency)
+        requestedCurrency = result.currency
+        rememberPeriod(period)
+        saved["direction"] = result.direction
+        saved[FINANCE_RESULT_VERSION] = version
+        calculation?.cancel()
+        current.value = current.value.copy(
+            currency = result.currency, direction = result.direction, period = period,
+            resultVersion = version, totals = emptyMap(), failed = false,
         )
     }
 

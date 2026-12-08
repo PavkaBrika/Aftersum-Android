@@ -1,0 +1,172 @@
+package com.breckneck.debtbook.finance
+
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.finance.csv.CSV_TEMPLATE
+import com.breckneck.debtbook.testing.finishLauncherActivities
+import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
+import com.breckneck.debtbook.testing.markIntroComplete
+import com.breckneck.debtbook.testing.recreateLauncherActivity
+import com.breckneck.deptbook.domain.util.LedgerDate
+import database.AppDataBase
+import entity.FinanceCategoryData
+import entity.FinanceData
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import util.FinanceCategoryStateData
+
+class FinanceCsvJourneyTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val dao get() = AppDataBase(context).appDao()
+
+    @Test fun importsOctoberIntoExistingFinancesAndRejectsTheSameFileAgain() {
+        val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+        val original = prefs.all
+        val ids = dao.getAllFinanceCategories().map { it.id }.toSet()
+        val file = File(context.cacheDir, "october.csv").apply { writeText(CSV_TEMPLATE) }
+        try {
+            assertTrue("Use a disposable book with no RUB operations", dao.getAllFinances().none { it.currency == "RUB" })
+            val groceries = dao.insertFinanceCategory(
+                FinanceCategoryData(0, "Продукты", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F96C),
+            ).toInt()
+            val november = "2026-11-01"
+            // An existing row without a calendarDay still defines the boundary.
+            dao.insertFinance(FinanceData(
+                0, 250.toBigDecimal(), requireNotNull(LedgerDate.localDate(november)), "Аптека в ноябре", groceries, "RUB",
+            ))
+            markIntroComplete(context)
+            (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
+            prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
+                .putString("finance_currency", "EUR").putString("app_theme", "LIGHT").commit()
+            context.launchFromFirstRunLauncher()
+            if (!compose.onNodeWithTag("Finances").isDisplayed()) click(R.string.finances)
+            compose.awaitRoute("Finances")
+
+            openImport()
+            capture("entry")
+            pickFile(file, R.string.csv_choose)
+            waitFor(hasText(file.name)).assertIsDisplayed()
+            val expenseTotal = "3580".toBigDecimal().financeMoney("RUB")
+            val incomeTotal = "15000".toBigDecimal().financeMoney("RUB")
+            waitFor(hasText(context.resources.getQuantityString(R.plurals.csv_expense_count, 3, 3, expenseTotal)))
+            waitFor(hasText(context.resources.getQuantityString(R.plurals.csv_income_count, 1, 1, incomeTotal)))
+            assertEquals(1, dao.getAllFinances().count { it.currency == "RUB" })
+            assertFalse(dao.getAllFinanceCategories().any { it.name == "Кафе" })
+            compose.recreateLauncherActivity()
+            waitFor(hasText(file.name))
+            capture("preview")
+
+            click(R.string.csv_add)
+            waitFor(hasText(context.getString(R.string.csv_saved)))
+            click(R.string.csv_view_period)
+            compose.awaitRoute("Finances")
+            val balance = hasText("+" + "11420".toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(hasTestTag("financeBalance"))
+            waitFor(balance).assertIsDisplayed()
+            capture("balance")
+            val exp = compose.onNodeWithTag("financeCategories-EXPENSE")
+            exp.performScrollToNode(hasText("Кафе") and hasClickAction())
+            waitFor(hasText("Кафе") and hasClickAction()).performClick()
+            compose.awaitRoute("FinanceHistory")
+            val coffees = hasText("Кофе") and hasClickAction()
+            compose.waitUntil(15_000) { compose.onAllNodes(coffees).fetchSemanticsNodes().size == 2 }
+            capture("coffee")
+            assertEquals(2, dao.getAllFinances().count { it.info == "Кофе" && it.sum.compareTo(340.toBigDecimal()) == 0 })
+            assertEquals(groceries, dao.getAllFinances().single { it.calendarDay == "2026-10-10" }.financeCategoryId)
+            waitFor(hasContentDescription(context.getString(R.string.back))).performClick()
+            compose.awaitRoute("Finances")
+            waitFor(balance)
+            val next = hasContentDescription(context.getString(R.string.finance_next))
+            exp.performScrollToNode(next)
+            waitFor(next).performClick()
+            exp.performScrollToNode(hasText("Продукты") and hasClickAction())
+            waitFor(hasText("Продукты") and hasClickAction()).performClick()
+            compose.awaitRoute("FinanceHistory")
+            waitFor(hasText("Аптека в ноябре"))
+
+            waitFor(hasContentDescription(context.getString(R.string.back))).performClick()
+            compose.awaitRoute("Finances")
+            openImport()
+            pickFile(file, R.string.csv_choose)
+            val firstError = hasText(context.getString(R.string.csv_error_line, 2, context.getString(R.string.csv_error_overlap)))
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(firstError)
+            waitFor(firstError).assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.csv_add)).assertDoesNotExist()
+            assertEquals(5, dao.getAllFinances().count { it.currency == "RUB" })
+            capture("overlap")
+        } finally {
+            finishLauncherActivities()
+            dao.getAllFinanceCategories().filter { it.id !in ids }.forEach(dao::deleteFinanceCategory)
+            val editor = prefs.edit().clear()
+            for ((key, value) in original) {
+                when (value) {
+                    is Boolean -> editor.putBoolean(key, value)
+                    is String -> editor.putString(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Float -> editor.putFloat(key, value)
+                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                }
+            }
+            editor.commit()
+            file.delete()
+        }
+    }
+
+    private fun openImport() {
+        waitFor(hasContentDescription(context.getString(R.string.csv_finance_menu))).performClick()
+        click(R.string.csv_title)
+        compose.awaitRoute("FinanceCsvImport")
+    }
+
+    private fun pickFile(file: File, label: Int) {
+        val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply { addDataType("*/*") }
+        val result = Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+        val picker = instrumentation.addMonitor(filter, result, true)
+        try {
+            click(label)
+            waitFor(hasText(file.name))
+            assertEquals(1, picker.hits)
+        } finally {
+            instrumentation.removeMonitor(picker)
+        }
+    }
+
+    private fun click(label: Int) = waitFor(hasText(context.getString(label)) and hasClickAction()).performClick()
+
+    private fun waitFor(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
+        }
+        return compose.onNode(matcher)
+    }
+
+    private fun capture(step: String) {
+        if (InstrumentationRegistry.getArguments().getString("capture") != "finance-csv") return
+        compose.waitForIdle()
+        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try {
+            File(context.getExternalFilesDir(null), "csv-$step.png").outputStream().use {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+}

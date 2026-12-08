@@ -296,6 +296,10 @@ interface AppDao {
     @Insert
     fun insertFinance(financeData: FinanceData)
 
+    // Historical rows may reference an archived category without making it active again.
+    @Insert
+    fun appendHistoricalFinances(finances: List<FinanceData>)
+
     @Query("SELECT EXISTS(SELECT 1 FROM FinanceCategoryData WHERE id = :id AND archived = 0)")
     fun isFinanceCategoryActive(id: Int): Boolean
 

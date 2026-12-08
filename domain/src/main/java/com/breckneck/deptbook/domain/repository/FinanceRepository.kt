@@ -6,6 +6,8 @@ interface FinanceRepository {
 
     fun setFinance(finance: Finance)
 
+    fun appendHistoricalFinances(finances: List<Finance>)
+
     fun getAllFinance(): List<Finance>
 
     suspend fun getFinanceByCategoryId(categoryId: Int): List<Finance>

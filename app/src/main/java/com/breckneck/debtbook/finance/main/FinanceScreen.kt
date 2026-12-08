@@ -15,6 +15,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,6 +58,7 @@ internal fun FinanceScreen(
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onCategory: (String, Int, FinanceCategoryState, String, String) -> Unit,
     onCurrencyClick: (String) -> Unit,
+    onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
 ) {
     val state by vm.summary.collectAsState()
@@ -66,6 +68,7 @@ internal fun FinanceScreen(
         setPeriod = vm::setPeriod,
         stepPeriod = vm::stepPeriod,
         onCurrencyClick = { onCurrencyClick(state.currency) },
+        onImportCsv = onImportCsv,
         saveDirection = vm::setDirection,
         onCategory = { onCategory(it.name, it.id, it.state, state.currency, entryDay) },
         onAdd = { direction ->
@@ -92,6 +95,7 @@ private fun FinanceContent(
     onCategory: (FinanceCategory) -> Unit,
     onAdd: (FinanceCategoryState) -> Unit,
     retry: () -> Unit,
+    onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
     hostInsets: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -150,29 +154,33 @@ private fun FinanceContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(bubbleRootBalanceSpacing),
             ) {
-                if (headerInRow || !overviewInHeader) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (overviewInHeader) {
-                            BubbleRootTitle(stringResource(R.string.finances))
-                            Box(Modifier.weight(1f)) {
-                                FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
-                            }
-                        } else {
-                            Box(Modifier.weight(1f)) { BubbleRootTitle(stringResource(R.string.finances)) }
-                            if (!bookEmptyOrLoading) {
-                                BubbleBalanceCurrencyButton(
-                                    state.currency, onCurrencyClick,
-                                    BubbleBalancePalette(colors.background, colors.ink, colors.muted, colors.border),
-                                )
-                            }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (overviewInHeader && headerInRow) {
+                        BubbleRootTitle(stringResource(R.string.finances))
+                        Box(Modifier.weight(1f)) {
+                            FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
+                        }
+                    } else {
+                        Box(Modifier.weight(1f)) { BubbleRootTitle(stringResource(R.string.finances)) }
+                        if (!overviewInHeader && !bookEmptyOrLoading) {
+                            BubbleBalanceCurrencyButton(
+                                state.currency, onCurrencyClick,
+                                BubbleBalancePalette(colors.background, colors.ink, colors.muted, colors.border),
+                            )
                         }
                     }
-                } else {
-                    BubbleRootTitle(stringResource(R.string.finances))
+                    BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
+                        BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
+                            dismiss()
+                            onImportCsv()
+                        })
+                    }
+                }
+                if (overviewInHeader && !headerInRow) {
                     FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
                 }
                 FinanceDirection(
