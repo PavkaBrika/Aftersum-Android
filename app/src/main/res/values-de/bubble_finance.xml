@@ -18,6 +18,7 @@
     <string name="finance_edit_entry">Buchung bearbeiten</string>
     <string name="finance_category_actions">Aktionen für „%1$s“</string>
     <string name="finance_archived_categories">Archivierte Kategorien</string>
+    <string name="finance_hide_archived_categories">Archivierte Kategorien ausblenden</string>
     <string name="finance_archive_category">Kategorie archivieren</string>
     <string name="finance_archive">Archivieren</string>
     <string name="finance_archive_category_message">„%1$s“ wird bei der Kategorieauswahl ausgeblendet. Bisherige Buchungen bleiben im Verlauf und in Berichten erhalten.</string>

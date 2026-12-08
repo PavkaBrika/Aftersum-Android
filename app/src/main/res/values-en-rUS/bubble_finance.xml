@@ -18,6 +18,7 @@
     <string name="finance_edit_entry">Edit transaction</string>
     <string name="finance_category_actions">Actions for %1$s</string>
     <string name="finance_archived_categories">Archived categories</string>
+    <string name="finance_hide_archived_categories">Hide archived categories</string>
     <string name="finance_archive_category">Archive category</string>
     <string name="finance_archive">Archive</string>
     <string name="finance_archive_category_message">“%1$s” will be hidden from the category picker. Past transactions will stay in your history and reports.</string>

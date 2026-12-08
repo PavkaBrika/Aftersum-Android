@@ -336,7 +336,7 @@ interface AppDao {
     @Query(
         """
         DELETE FROM FinanceCategoryData
-        WHERE id = :id AND NOT EXISTS(
+        WHERE id = :id AND archived = 0 AND NOT EXISTS(
             SELECT 1 FROM FinanceData WHERE financeCategoryId = :id
         )
         """,

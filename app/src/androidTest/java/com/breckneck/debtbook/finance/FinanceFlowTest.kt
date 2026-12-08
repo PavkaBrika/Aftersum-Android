@@ -519,6 +519,7 @@ class FinanceFlowTest {
         openCategoryPicker()
         compose.onNodeWithContentDescription(categoryActions(books)).assertDoesNotExist()
         act(R.string.finance_archived_categories)
+        awaitText(str(R.string.finance_hide_archived_categories))
         node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
             .performScrollTo().performClick()
         node(hasText(books) and hasClickAction()).performScrollTo().performClick()

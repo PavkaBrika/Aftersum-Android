@@ -37,6 +37,9 @@ class FinanceCategoryRoomTest {
                 assertTrue(categories.none { it.category.archived })
                 assertEquals(listOf(true, false), categories.map { it.hasTransactions })
                 assertEquals(0, dao.deleteEmptyFinanceCategory(71))
+                assertEquals(1, dao.setFinanceCategoryArchived(72, true))
+                assertEquals(0, dao.deleteEmptyFinanceCategory(72))
+                assertEquals(1, dao.setFinanceCategoryArchived(72, false))
                 assertEquals(1, dao.deleteEmptyFinanceCategory(72))
 
                 assertEquals(1, dao.setFinanceCategoryArchived(71, true))

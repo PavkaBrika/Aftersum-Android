@@ -18,6 +18,7 @@
     <string name="finance_edit_entry">Редактировать операцию</string>
     <string name="finance_category_actions">Действия с категорией «%1$s»</string>
     <string name="finance_archived_categories">Архивные категории</string>
+    <string name="finance_hide_archived_categories">Скрыть архивные категории</string>
     <string name="finance_archive_category">Архивировать категорию</string>
     <string name="finance_archive">Архивировать</string>
     <string name="finance_archive_category_message">«%1$s» исчезнет из списка выбора. Прежние операции останутся в истории и отчётах.</string>

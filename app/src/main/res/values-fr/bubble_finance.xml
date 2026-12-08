@@ -18,6 +18,7 @@
     <string name="finance_edit_entry">Modifier l’opération</string>
     <string name="finance_category_actions">Actions pour « %1$s »</string>
     <string name="finance_archived_categories">Catégories archivées</string>
+    <string name="finance_hide_archived_categories">Masquer les catégories archivées</string>
     <string name="finance_archive_category">Archiver la catégorie</string>
     <string name="finance_archive">Archiver</string>
     <string name="finance_archive_category_message">« %1$s » sera masquée dans le sélecteur de catégories. Les opérations passées resteront dans votre historique et vos rapports.</string>

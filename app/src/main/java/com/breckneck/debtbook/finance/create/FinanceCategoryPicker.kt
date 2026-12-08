@@ -65,7 +65,11 @@ internal fun FinanceCategoryPicker(
         if (failed && pending == null) CategoryChangeError()
         if (archived.isNotEmpty()) {
             TextButton(onClick = { archiveExpanded = !archiveExpanded }, enabled = enabled) {
-                Text(stringResource(R.string.finance_archived_categories))
+                Text(
+                    stringResource(
+                        if (archiveExpanded) R.string.finance_hide_archived_categories else R.string.finance_archived_categories,
+                    ),
+                )
                 Spacer(Modifier.width(4.dp))
                 Icon(if (archiveExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
             }
