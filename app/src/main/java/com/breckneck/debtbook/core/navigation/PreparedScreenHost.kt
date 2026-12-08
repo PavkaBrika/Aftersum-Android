@@ -6,9 +6,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloat
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavBackStackEntry
@@ -45,7 +39,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.createGraph
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionDuration
-import com.breckneck.debtbook.core.onboarding.FirstRunMotionEasing
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
@@ -69,7 +62,6 @@ internal fun PreparedScreenHost(
     val graph = remember(navController, startDestination, builder) {
         navController.createGraph(startDestination, builder = builder)
     }
-    val density = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     navController.setViewModelStore(checkNotNull(LocalViewModelStoreOwner.current).viewModelStore)
     navController.graph = graph
@@ -111,12 +103,6 @@ internal fun PreparedScreenHost(
     val frames = remember { mutableStateMapOf<String, CompletableDeferred<Unit>>() }
     val zIndices = remember { mutableMapOf<String, Float>() }
     val transition = rememberTransition(state, label = "Screen navigation")
-    val onboardingEntries = remember { mutableSetOf<String>() }
-    SideEffect {
-        if (stack.firstOrNull()?.destination.isOnboardingRoot()) {
-            stack.mapTo(onboardingEntries) { it.id }
-        }
-    }
     val panelProgress = transition.animateFloat(
         transitionSpec = {
             if (animate && firstRunMotion.usesPanel(initialState, targetState)) {
@@ -150,7 +136,6 @@ internal fun PreparedScreenHost(
             navigator.completeTransitions()
             firstRunMotion.onScreenSettled(entry)
             zIndices.keys.retainAll(setOf(entry.id))
-            onboardingEntries.retainAll(navigator.backStack.value.map { it.id }.toSet())
         }
     }
 
@@ -178,23 +163,15 @@ internal fun PreparedScreenHost(
                 }
                 zIndices[targetState.id] = toZ
                 val moving = animate && initialState in visibleEntries
-                val onboarding = initialState.destination.isOnboardingRoot() || targetState.destination.isOnboardingRoot() ||
-                    initialState.id in onboardingEntries || targetState.id in onboardingEntries
                 ContentTransform(
                     targetContentEnter = when {
                         !moving || panel -> EnterTransition.None
-                        onboarding -> fadeIn(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing), initialAlpha = .65f) +
-                            slideInHorizontally(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing)) {
-                                with(density) { (if (pop) -12.dp else 16.dp).roundToPx() }
-                            }
                         pop -> popEnterTransition()
                         else -> enterTransition()
                     },
                     initialContentExit = when {
                         !moving -> ExitTransition.None
                         panel -> ExitTransition.KeepUntilTransitionsFinished
-                        onboarding && pop -> fadeOut(tween(FirstRunMotionDuration, easing = FirstRunMotionEasing))
-                        onboarding -> ExitTransition.KeepUntilTransitionsFinished
                         pop -> popExitTransition()
                         else -> exitTransition()
                     },

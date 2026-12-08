@@ -3,6 +3,7 @@ package com.breckneck.debtbook.finance
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.KeyEvent
 import androidx.compose.ui.test.SemanticsMatcher
@@ -27,6 +28,7 @@ import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.main.FinancePeriod
@@ -179,6 +181,28 @@ class FinanceOnboardingFlowTest {
         assertEquals("EUR", saved.currency)
     }
 
+    @Test fun firstIncomeCurrencyAndSaveUseRegularNavigationTiming() {
+        val animationScale = Settings.Global.getFloat(
+            context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+        )
+        assumeTrue("Requires a system animator scale of 1x", animationScale == 1f)
+        val salary = str(R.string.salary)
+        runFromLauncher {
+            compose.startFirstEntry(context)
+            tap(R.string.finance_add_income)
+            compose.awaitRoute("FinanceForm")
+            assertRegularTransitionTo("Currencies") {
+                node(hasContentDescription(str(R.string.select_currency)) and hasClickAction()).performClick()
+            }
+            assertRegularTransitionTo("FinanceForm") { tap(R.string.eur) }
+            pickCategory(salary)
+            inputAmount("250")
+            compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
+            assertRegularTransitionTo("Finances") { tap(R.string.finance_add_income) }
+            assertFinanceRow(salary, "250", currency = "EUR")
+        }
+    }
+
     @Test fun anUnusedFinanceSectionKeepsItsHintAfterAbandoningTheForm() {
         preferences.edit().putString("finance_currency", "EUR").commit()
         runFromLauncher {
@@ -201,6 +225,32 @@ class FinanceOnboardingFlowTest {
             node(incomeHint).assertIsDisplayed()
             compose.onNode(hasTestTag("financeBalance")).assertDoesNotExist()
             compose.onNode(hasText("EUR") and hasClickAction()).assertDoesNotExist()
+        }
+    }
+
+    private fun assertRegularTransitionTo(route: String, navigate: () -> Unit) {
+        val target = hasTestTag(route)
+        val resumed = target and SemanticsMatcher.expectValue(RouteResumed, true)
+        val clock = compose.mainClock
+        clock.autoAdvance = false
+        try {
+            navigate()
+            // Advance just enough to stage the destination, including the asynchronous save result.
+            compose.waitUntil(10_000) {
+                if (compose.onAllNodes(target).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()) {
+                    true
+                } else {
+                    clock.advanceTimeByFrame()
+                    false
+                }
+            }
+            clock.advanceTimeBy(96)
+            compose.onNode(resumed).assertDoesNotExist()
+            // Allow for layout and frame rounding beyond the normal 280 ms navigation tween.
+            clock.advanceTimeBy(400)
+            compose.onNode(resumed).assertIsDisplayed()
+        } finally {
+            clock.autoAdvance = true
         }
     }
 
