@@ -19,6 +19,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
@@ -251,10 +252,12 @@ class BackupScreenTest {
                 for ((uri, message) in listOf(invalid to R.string.backup_file_invalid, missing to R.string.backup_file_read_failed)) {
                     restore.assertIsEnabled()
                     scenario.onActivity { it.backupFixtureModel().restoreFile(uri) }
-                    val text = context.getString(message)
-                    compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-                    compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+                    val dialogMessage = hasText(context.getString(message)) and hasAnyAncestor(isDialog())
+                    compose.waitUntil(5_000) { compose.onAllNodes(dialogMessage).fetchSemanticsNodes().isNotEmpty() }
+                    compose.onNode(dialogMessage).assertIsDisplayed()
                     compose.onNodeWithText(context.getString(R.string.backup_confirm_restore_title)).assertDoesNotExist()
+                    if (uri == invalid) action(R.string.notice_got_it).performClick() else pressBack()
+                    compose.onNode(isDialog()).assertDoesNotExist()
                     assertEquals(current, repo.getAllAppData())
                 }
                 file.writeText(BackupCodec().encode(incoming))

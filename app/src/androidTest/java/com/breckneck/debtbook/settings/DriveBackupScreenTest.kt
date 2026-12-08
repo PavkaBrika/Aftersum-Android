@@ -315,7 +315,9 @@ class DriveBackupScreenTest {
         drive.pendingQuery = Tasks.forException(java.io.IOException("Offline"))
         action(R.string.backup_drive_choose).performScrollTo().performClick()
         await { vm.operationError.value != null && vm.driveBackups.value == null }
-        compose.onNodeWithText(context.getString(R.string.backup_transfer_failed)).assertExists()
+        compose.onNode(hasText(context.getString(R.string.backup_transfer_failed)) and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+        action(R.string.notice_got_it).performClick()
         drive.pendingQuery = null
         action(R.string.backup_drive_choose).performScrollTo().performClick()
         await { vm.driveBackups.value != null && vm.isRestoring.value == false }

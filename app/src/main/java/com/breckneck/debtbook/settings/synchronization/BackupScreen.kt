@@ -16,9 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
@@ -59,7 +56,6 @@ internal fun BackupScreen(
     val hasPrevious by vm.hasPrevious.observeAsState(false)
     val copies by vm.driveBackups.observeAsState()
     val preview by vm.restorePreview.observeAsState()
-    val error by vm.operationError.observeAsState()
     val email by vm.emailAddress.observeAsState("")
     val lastSaved by vm.lastSyncDate.observeAsState("")
     val name by vm.userName.observeAsState("")
@@ -82,8 +78,6 @@ internal fun BackupScreen(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.backup_wait))
             }
-            if (error != null) Text(stringResource((error as? LocalRestoreFailure)?.messageRes ?: R.string.backup_transfer_failed),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.danger)
             BubbleSectionTitle(stringResource(R.string.authorize_to_avoid_losing_your_data))
             if (authorized) {
                 BubbleGroup {
