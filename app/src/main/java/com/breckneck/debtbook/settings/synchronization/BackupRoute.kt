@@ -7,8 +7,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
@@ -52,8 +59,10 @@ internal fun BackupRoute(
     activity: MainActivity,
     onBack: () -> Unit,
 ) {
+    val colors = bubbleColors()
+    val failure by vm.operationError.observeAsState()
     BackupActivityIntegration(vm, activity, reconnectOnEntry = true) { actions ->
-        Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
+        Surface(color = colors.background, contentColor = colors.ink) {
             BackupScreen(
                 vm, insets, actions.driveAvailable, actions.snackbar,
                 onBack = { if (!vm.blocksExit) onBack() },
@@ -69,6 +78,24 @@ internal fun BackupRoute(
                 onPrivacy = {
                     activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, activity.getString(R.string.privacy_policy_url).toUri())) {
                         actions.feedback.show(R.string.settings_no_handler)
+                    }
+                },
+            )
+        }
+
+        val error = failure
+        if (LocalRouteActive.current && error != null && error !is UserRecoverableAuthIOException) {
+            val message = (error as? LocalRestoreFailure)?.messageRes ?: R.string.backup_transfer_failed
+            AlertDialog(
+                onDismissRequest = vm::dismissOperationError,
+                containerColor = colors.paper,
+                titleContentColor = colors.ink,
+                textContentColor = colors.ink,
+                title = { Text(stringResource(R.string.error)) },
+                text = { Text(stringResource(message), Modifier.verticalScroll(rememberScrollState())) },
+                confirmButton = {
+                    TextButton(onClick = vm::dismissOperationError) {
+                        Text(stringResource(R.string.notice_got_it))
                     }
                 },
             )

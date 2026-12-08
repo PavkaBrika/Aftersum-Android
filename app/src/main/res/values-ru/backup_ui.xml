@@ -8,6 +8,8 @@
     <string name="backup_drive_previous">Резервная копия</string>
     <string name="backup_before_restore">Записи до последнего восстановления</string>
     <string name="backup_drive_empty">В этом аккаунте ещё нет копий. Сначала сохраните копию в Google Drive.</string>
+    <string name="backup_file_invalid">Эта копия повреждена, неполна или не поддерживается. Выберите другой файл резервной копии.</string>
+    <string name="backup_file_read_failed">Не удалось прочитать файл. Проверьте доступ к нему и попробуйте снова.</string>
     <string name="backup_copy_unreadable">Не удалось прочитать эту копию. Выберите другую копию для восстановления.</string>
     <string name="backup_drive_save_confirm">Аккаунт: %1$s\n\nСохранить текущие записи с этого телефона в Google Drive? Новая копия станет последней. Если последняя копия уже есть, она станет резервной и заменит прежнюю резервную копию.\n\nЗаписи на телефоне сохранятся.</string>
     <string name="backup_file_saved">Файл с копией сохранён</string>

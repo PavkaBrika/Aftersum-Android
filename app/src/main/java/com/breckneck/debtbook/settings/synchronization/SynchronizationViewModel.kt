@@ -28,11 +28,15 @@ import javax.inject.Inject
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.annotation.StringRes
+import com.breckneck.debtbook.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+internal class LocalRestoreFailure(@StringRes val messageRes: Int, cause: Exception) : Exception(cause)
 
 @HiltViewModel
 class SynchronizationViewModel @Inject internal constructor(
@@ -267,8 +271,10 @@ class SynchronizationViewModel @Inject internal constructor(
         _isRestoring.value = true
         _operationError.value = null
         viewModelScope.launch {
+            var fileRead = false
             try {
                 val content = read()
+                fileRead = true
                 val name = uri?.let { withContext(Dispatchers.IO) {
                     if (it.scheme == "file") it.lastPathSegment else
                         runCatching {
@@ -280,8 +286,16 @@ class SynchronizationViewModel @Inject internal constructor(
                 val document = preview(content, source, name)
                 pendingRestore = content
                 restorePreview.value = document
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { _operationError.value = error }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _operationError.value = when {
+                    source != RestoreSource.FILE -> error
+                    fileRead || error is BackupSizeLimitExceededException ->
+                        LocalRestoreFailure(R.string.backup_file_invalid, error)
+                    else -> LocalRestoreFailure(R.string.backup_file_read_failed, error)
+                }
+            }
             finally { _isRestoring.value = false }
         }
     }
