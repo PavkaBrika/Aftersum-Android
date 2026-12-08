@@ -16,6 +16,7 @@
     <string name="finance_save_entry">Save transaction</string>
     <string name="finance_save_category">Save category</string>
     <string name="finance_edit_entry">Edit transaction</string>
+    <string name="finance_category_actions">Actions for %1$s</string>
     <string name="finance_delete_category_all">All transactions in “%1$s” will be deleted in every currency.</string>
     <string name="finance_color">Color %1$d</string>
     <string name="finance_all_time">All time · %1$s</string>

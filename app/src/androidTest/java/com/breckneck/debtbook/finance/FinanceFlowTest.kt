@@ -448,15 +448,39 @@ class FinanceFlowTest {
         input(R.string.sum, "4")
         act(R.string.finance_save_entry)
         total("4", "EUR")
+        val unusedCategory = "Temporary category"
+        dao.insertFinanceCategory(FinanceCategoryData(
+            0, unusedCategory, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        ))
         act(R.string.finance_add_expense)
         pickCategory(books)
-        act(R.string.delete_category)
-        awaitText(context.getString(R.string.finance_delete_category_all, books))
-        act(R.string.cancel)
-        assertEquals(listOf("EUR", "RUB", "RUB", "RUB"), dao.getAllFinances().filter { it.financeCategoryId == categoryId }.map { it.currency }.sorted())
+        input(R.string.sum, "9")
+        input(R.string.comment, note)
+        compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
+        openCategoryPicker()
+        openCategoryActions(unusedCategory)
         act(R.string.delete_category)
         act(R.string.delete)
-        compose.waitUntil(8000) { dao.getAllFinanceCategories().none { it.id == categoryId } }
+        awaitCategoryMenuRemoval(unusedCategory)
+        node(hasText(books) and isSelected()).assertExists()
+        assertTrue(dao.getAllFinanceCategories().none { it.name == unusedCategory })
+
+        openCategoryActions(books)
+        act(R.string.delete_category)
+        awaitText(context.getString(R.string.finance_delete_category_all, books))
+        node(hasText(str(R.string.cancel)) and hasClickAction()).performClick()
+        node(hasText(books) and isSelected()).assertExists()
+        assertEquals(listOf("EUR", "RUB", "RUB", "RUB"), dao.getAllFinances().filter { it.financeCategoryId == categoryId }.map { it.currency }.sorted())
+
+        openCategoryActions(books)
+        act(R.string.delete_category)
+        act(R.string.delete)
+        awaitCategoryMenuRemoval(books)
+        assertTrue(dao.getAllFinanceCategories().none { it.id == categoryId })
+        desc(R.string.cancel)
+        categoryField().assertExists()
+        node(hasSetTextAction() and hasText("9")).assertExists()
+        node(hasSetTextAction() and hasText(note)).assertExists()
         back()
         total("0", "EUR")
         assertTrue(dao.getAllFinances().none { it.financeCategoryId == categoryId })
@@ -528,7 +552,12 @@ class FinanceFlowTest {
         openCategoryPicker()
         node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
         val last = "Income category 24"
-        node(hasText(last) and hasClickAction()).performScrollTo().assertIsDisplayed().performClick()
+        openCategoryActions(last)
+        act(R.string.delete_category)
+        awaitText(context.getString(R.string.finance_delete_category_all, last))
+        back()
+        val lastChoice = node(hasText(last) and hasClickAction())
+        lastChoice.assertIsDisplayed().performClick()
         categoryField(last).assertIsDisplayed()
         node(hasText(str(R.string.finance_save_entry)) and hasClickAction()).assertIsDisplayed()
     }
@@ -754,6 +783,14 @@ class FinanceFlowTest {
     )
     private fun openCategoryPicker() {
         node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo().performClick()
+    }
+    private fun categoryActions(label: String) = context.getString(R.string.finance_category_actions, label)
+    private fun openCategoryActions(label: String) {
+        node(hasContentDescription(categoryActions(label)) and hasClickAction()).performScrollTo().performClick()
+    }
+    private fun awaitCategoryMenuRemoval(label: String) {
+        val menus = compose.onAllNodesWithContentDescription(categoryActions(label))
+        compose.waitUntil(8000) { menus.fetchSemanticsNodes().isEmpty() }
     }
     private fun pickCategory(label: String) {
         openCategoryPicker()

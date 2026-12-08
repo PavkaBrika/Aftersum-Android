@@ -16,6 +16,7 @@
     <string name="finance_save_entry">Enregistrer l’opération</string>
     <string name="finance_save_category">Enregistrer la catégorie</string>
     <string name="finance_edit_entry">Modifier l’opération</string>
+    <string name="finance_category_actions">Actions pour « %1$s »</string>
     <string name="finance_delete_category_all">Toutes les opérations de la catégorie « %1$s » seront supprimées dans toutes les devises.</string>
     <string name="finance_color">Couleur %1$d</string>
     <string name="finance_all_time">Depuis le début · %1$s</string>

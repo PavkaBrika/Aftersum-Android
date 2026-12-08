@@ -15,11 +15,13 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
@@ -65,12 +68,10 @@ internal fun CreateFinanceScreen(
     val enabled = saveState != CreateFinanceViewModel.SaveState.SAVING && saveState != CreateFinanceViewModel.SaveState.SAVED && !deleting
     com.breckneck.debtbook.core.navigation.RouteBackHandler(enabled = !enabled) {}
     val failed by vm.loadFailed.observeAsState(false)
-    val deleteFailed by vm.deleteFailed.observeAsState(false)
     var attempted by rememberSaveable { mutableStateOf(false) }
     var revealInvalidField by remember { mutableIntStateOf(0) }
     var choosingCategory by rememberSaveable { mutableStateOf(false) }
     var calendar by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val amount = rememberTextFieldState(vm.amount)
@@ -196,16 +197,13 @@ internal fun CreateFinanceScreen(
             }
             if (vm.editing) {
                 selected?.let { BubbleGroup { BubbleValueRow(stringResource(R.string.category), it.localizedName()) } }
-            } else if (selected != null) {
-                TextButton({ confirmDelete = true }, enabled = enabled) {
-                    Text(stringResource(R.string.delete_category), color = colors.danger)
-                }
             }
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
         }
     }
     if (choosingCategory) {
         FinanceCategoryPicker(
+            vm = vm,
             categories = categories,
             selectedId = id,
             onDismiss = { choosingCategory = false },
@@ -222,13 +220,6 @@ internal fun CreateFinanceScreen(
         )
     }
     if (calendar) FinanceDatePicker(day, onSelect = { vm.day.value = it; calendar = false }, onDismiss = { calendar = false })
-    if (confirmDelete && selected != null) {
-        ConfirmationBottomSheet(stringResource(R.string.delete_category),
-            stringResource(R.string.finance_delete_category_all, selected.localizedName()), vm::deleteSelected,
-            { confirmDelete = false }, confirmText = stringResource(R.string.delete), dismissText = stringResource(R.string.cancel),
-            enabled = !deleting, errorMessage = if (deleteFailed) stringResource(R.string.history_change_failed) else null)
-    }
-    LaunchedEffect(id) { if (id == 0) confirmDelete = false }
 }
 
 @Composable
@@ -278,6 +269,7 @@ private fun FinanceCategoryField(
 
 @Composable
 private fun FinanceCategoryPicker(
+    vm: CreateFinanceViewModel,
     categories: List<FinanceCategory>,
     selectedId: Int,
     onDismiss: () -> Unit,
@@ -285,7 +277,17 @@ private fun FinanceCategoryPicker(
     onAdd: () -> Unit,
 ) {
     val colors = bubbleColors()
-    BubbleBottomSheet(onDismiss) { enabled, close ->
+    val pendingId by vm.pendingCategoryDeletion.observeAsState()
+    val deleting by vm.deleting.observeAsState(false)
+    val deleteFailed by vm.deleteFailed.observeAsState(false)
+    val pendingCategory = categories.find { it.id == pendingId }
+    BubbleBottomSheet(
+        onDismiss = {
+            vm.cancelCategoryDeletion()
+            onDismiss()
+        },
+        dismissEnabled = pendingCategory == null,
+    ) { enabled, close ->
         BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled)
         BubbleOutlinedButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
             Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
@@ -294,18 +296,74 @@ private fun FinanceCategoryPicker(
         if (categories.isNotEmpty()) {
             BubbleGroup(Modifier.selectableGroup()) {
                 categories.forEachIndexed { index, category ->
-                    val selected = category.id == selectedId
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                    BubbleListRow(
-                        Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
-                            onSelect(category)
-                            close()
-                        }.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                        leading = { CategoryBadge(category, Modifier.size(32.dp)) },
-                        trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
-                    ) { Text(category.localizedName()) }
+                    key(category.id) {
+                        val selected = category.id == selectedId
+                        val name = category.localizedName()
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BubbleListRow(
+                                Modifier.weight(1f)
+                                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
+                                        onSelect(category)
+                                        close()
+                                    }
+                                    .heightIn(min = 52.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                leading = { CategoryBadge(category, Modifier.size(32.dp)) },
+                                trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
+                            ) { Text(name) }
+                            BubbleActionsMenu(
+                                description = stringResource(R.string.finance_category_actions, name),
+                                diameter = 36.dp,
+                                modifier = Modifier.padding(end = 4.dp),
+                                enabled = enabled,
+                            ) { dismiss ->
+                                BubbleActionItem(
+                                    label = stringResource(R.string.delete_category),
+                                    icon = Icons.Outlined.Delete,
+                                    onClick = {
+                                        dismiss()
+                                        vm.requestCategoryDeletion(category.id)
+                                    },
+                                    destructive = true,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+    if (pendingCategory != null) {
+        AlertDialog(
+            onDismissRequest = vm::cancelCategoryDeletion,
+            properties = DialogProperties(dismissOnBackPress = !deleting, dismissOnClickOutside = !deleting),
+            containerColor = colors.paper,
+            titleContentColor = colors.ink,
+            textContentColor = colors.ink,
+            title = { Text(stringResource(R.string.delete_category)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.finance_delete_category_all, pendingCategory.localizedName()))
+                    if (deleteFailed) {
+                        Text(
+                            stringResource(R.string.history_change_failed),
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = colors.danger,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(vm::confirmCategoryDeletion, enabled = !deleting) {
+                    Text(stringResource(R.string.delete), color = if (deleting) colors.muted else colors.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(vm::cancelCategoryDeletion, enabled = !deleting) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }

@@ -16,6 +16,7 @@
     <string name="finance_save_entry">Сохранить операцию</string>
     <string name="finance_save_category">Сохранить категорию</string>
     <string name="finance_edit_entry">Редактировать операцию</string>
+    <string name="finance_category_actions">Действия с категорией «%1$s»</string>
     <string name="finance_delete_category_all">Будут удалены все операции категории «%1$s» во всех валютах.</string>
     <string name="finance_color">Цвет %1$d</string>
     <string name="finance_all_time">За всё время · %1$s</string>

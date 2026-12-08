@@ -75,8 +75,12 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private var originalLoad: Job? = null
     val categories = MutableLiveData<List<FinanceCategory>>(emptyList())
     val loadFailed = MutableLiveData(false)
-    val deleting = MutableLiveData(false)
-    val deleteFailed = MutableLiveData(false)
+    private val pendingDeletion = saved.getLiveData<Int?>("pendingCategoryDeletion", null)
+    internal val pendingCategoryDeletion: LiveData<Int?> = pendingDeletion
+    private val deletionInProgress = MutableLiveData(false)
+    internal val deleting: LiveData<Boolean> = deletionInProgress
+    private val deletionFailed = MutableLiveData(false)
+    internal val deleteFailed: LiveData<Boolean> = deletionFailed
     private var load: Job? = null
 
     enum class SaveState { IDLE, SAVING, SAVED, ERROR }
@@ -123,7 +127,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     }
 
     fun changeDirection(value: FinanceCategoryState) {
-        if (editing || direction.value == value) return
+        if (editing || direction.value == value || deleting.value == true) return
         direction.value = value
         categoryId.value = 0
         categories.value = emptyList()
@@ -145,23 +149,36 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         }
     }
 
-    fun deleteSelected() {
-        val category = categories.value?.find { it.id == categoryId.value } ?: return
-        if (deleting.value == true || editing) return
-        deleting.value = true
-        deleteFailed.value = false
+    internal fun requestCategoryDeletion(id: Int) {
+        if (editing || deleting.value == true || status.value == SaveState.SAVING || status.value == SaveState.SAVED) return
+        if (categories.value.orEmpty().none { it.id == id }) return
+        deletionFailed.value = false
+        pendingDeletion.value = id
+    }
+
+    internal fun cancelCategoryDeletion() {
+        if (deleting.value != true) pendingDeletion.value = null
+    }
+
+    internal fun confirmCategoryDeletion() {
+        if (editing || deleting.value == true || status.value == SaveState.SAVING || status.value == SaveState.SAVED) return
+        val category = categories.value?.find { it.id == pendingDeletion.value } ?: return
+        deletionInProgress.value = true
+        deletionFailed.value = false
         viewModelScope.launch {
             try {
                 // Room cascades to this category's transactions in the same statement.
                 withContext(Dispatchers.IO) { deleteCategory.execute(category) }
-                categoryId.value = 0
+                if (categoryId.value == category.id) categoryId.value = 0
+                categories.value = categories.value.orEmpty().filterNot { it.id == category.id }
+                pendingDeletion.value = null
                 reload()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                deleteFailed.value = true
+                deletionFailed.value = true
             } finally {
-                deleting.value = false
+                deletionInProgress.value = false
             }
         }
     }
