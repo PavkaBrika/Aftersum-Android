@@ -11,8 +11,6 @@ import com.breckneck.debtbook.goal.main.GoalAdjustment
 import com.breckneck.debtbook.goal.main.GoalDeletion
 import com.breckneck.debtbook.goal.main.GoalSheetPhase
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
-import com.breckneck.debtbook.goal.main.mapper.toUi
-import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.usecase.Goal.DeleteGoal
@@ -31,7 +29,7 @@ import java.util.Date
 import javax.inject.Inject
 
 data class GoalDetailsState(
-    val goal: GoalUi? = null,
+    val goal: Goal? = null,
     val history: List<GoalMovement> = emptyList(),
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
@@ -83,7 +81,7 @@ class GoalDetailsViewModel @Inject constructor(
     fun dismissAdjustment() = intent {
         val phase = state.adjustment?.phase ?: return@intent
         if (phase == GoalSheetPhase.SAVING) return@intent
-        reduce { state.copy(goal = currentGoal.toUi(), adjustment = null) }
+        reduce { state.copy(goal = currentGoal, adjustment = null) }
         if (phase == GoalSheetPhase.SAVED) loadHistory()
     }
 
@@ -168,7 +166,7 @@ class GoalDetailsViewModel @Inject constructor(
             val (goal, rows) = records
             currentGoal = goal
             val history = formatHistory(goal, rows)
-            reduce { state.copy(goal = goal.toUi(), history = history, isLoading = false) }
+            reduce { state.copy(goal = goal, history = history, isLoading = false) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

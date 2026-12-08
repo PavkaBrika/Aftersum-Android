@@ -14,7 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -33,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
+import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
@@ -43,22 +50,29 @@ import com.breckneck.debtbook.core.ui.components.BubbleValueRow
 import com.breckneck.debtbook.core.ui.components.ShimmerListPlaceholder
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.goal.main.mapper.toUi
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.main.screen.GoalAdjustmentSheet
 import com.breckneck.debtbook.goal.main.screen.GoalBalanceCard
 import com.breckneck.debtbook.goal.ui.DeleteGoalSheet
 import com.breckneck.debtbook.goal.ui.GoalActionsMenu
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
+import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
 import org.orbitmvi.orbit.compose.collectAsState
 
 @Composable
 internal fun GoalDetailsScreen(vm: GoalDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit, onEdit: () -> Unit) {
     val state by vm.collectAsState()
-    val goal = state.goal
-    if (goal == null) {
+    val record = state.goal
+    if (record == null) {
         RouteLoadingScreen(hostInsets, R.string.goals, onBack, state.loadFailed) { vm.retryHistory() }
         return
     }
+    val goal = remember(record) { record.toUi() }
+    val today = LedgerDate.today()
+    val contribution = remember(record, today) { MonthlyGoalContribution.forGoal(record, today) }
+    var showContribution by rememberSaveable(goal.goalId) { mutableStateOf(false) }
     GoalDetailsContent(
         goal = goal,
         state = state,
@@ -69,7 +83,11 @@ internal fun GoalDetailsScreen(vm: GoalDetailsViewModel, hostInsets: PaddingValu
         onEdit = onEdit,
         onDelete = { vm.openDelete() },
         onRetry = { vm.retryHistory() },
+        onCalculateContribution = contribution?.let { { showContribution = true } },
     )
+    if (showContribution && contribution != null) {
+        MonthlyGoalContributionSheet(contribution, onDismiss = { showContribution = false })
+    }
     state.adjustment?.let {
         GoalAdjustmentSheet(
             goal = goal,
@@ -101,6 +119,7 @@ private fun GoalDetailsContent(
     onDelete: () -> Unit,
     onRetry: () -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
+    onCalculateContribution: (() -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     BubbleScaffold(
@@ -138,6 +157,16 @@ private fun GoalDetailsContent(
             item {
                 BubbleGroup(Modifier.padding(top = 12.dp)) {
                     BubbleValueRow(stringResource(R.string.goal_remaining), goal.remainingAmount)
+                    if (onCalculateContribution != null) {
+                        BubbleButton(
+                            onClick = onCalculateContribution,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.mint, contentColor = colors.onMint),
+                        ) {
+                            Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(18.dp))
+                            Text(stringResource(R.string.goal_calculate_contribution), Modifier.padding(start = 6.dp))
+                        }
+                    }
                     HorizontalDivider(color = colors.border)
                     BubbleValueRow(stringResource(R.string.goal_created), regionalDate(goal.creationDate))
                     if (goal.isReached && goal.deadline != null) {
@@ -253,6 +282,7 @@ private fun GoalDetailsPreview() {
             goal = goal,
             state = GoalDetailsState(history = listOf(GoalMovement(1, "+8,500 ₽", "2026-11-17", GoalMovementType.DEPOSIT))),
             onBack = {}, onAdd = {}, onSubtract = {}, onEdit = {}, onDelete = {}, onRetry = {},
+            onCalculateContribution = {},
         )
     }
 }
