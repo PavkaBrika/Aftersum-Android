@@ -98,7 +98,8 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             require(Character.isValidCodePoint(image)) { "Invalid category image" }
             FinanceCategory(row.id(), row.string("name"),
                 FinanceCategoryState.entries.firstOrNull { it.name == row.string("state") }
-                    ?: throw IllegalArgumentException("Invalid category state"), color, image)
+                    ?: throw IllegalArgumentException("Invalid category state"), color, image,
+                archived = row.has("archived") && row.boolean("archived"))
         }
         val finances = payload.rows("financeList").map { row ->
             Finance(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.optionalString("info"), row.integer("financeCategoryId"), if (legacy) legacyFinanceCurrency else row.string("currency"), row.optionalDay("calendarDay"))

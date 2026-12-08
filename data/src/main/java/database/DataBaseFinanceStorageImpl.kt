@@ -9,7 +9,7 @@ class DataBaseFinanceStorageImpl(context: Context): FinanceStorage {
     private val db = AppDataBase(context = context)
 
     override fun setFinance(finance: FinanceData) {
-        db.appDao().insertFinance(financeData = finance)
+        db.appDao().insertFinanceForActiveCategory(finance)
     }
 
     override fun getAllFinance(): List<FinanceData> {

@@ -9,12 +9,11 @@ import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Finance
-import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
 import com.breckneck.deptbook.domain.usecase.Finance.SetFinance
 import com.breckneck.deptbook.domain.usecase.Finance.UpdateFinance
-import com.breckneck.deptbook.domain.usecase.FinanceCategory.DeleteFinanceCategory
-import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetFinanceCategoriesByState
+import com.breckneck.deptbook.domain.usecase.FinanceCategory.ManageFinanceCategories
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -44,8 +43,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val setFinance: SetFinance,
     private val getFinances: GetFinanceByCategoryId,
     private val updateFinance: UpdateFinance,
-    private val deleteCategory: DeleteFinanceCategory,
-    private val getCategories: GetFinanceCategoriesByState,
+    private val manageCategories: ManageFinanceCategories,
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     @Assisted private val route: FinanceForm,
@@ -73,10 +71,14 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val originalStatus = MutableLiveData(if (editing) OriginalState.LOADING else OriginalState.READY)
     val originalState: LiveData<OriginalState> = originalStatus
     private var originalLoad: Job? = null
-    val categories = MutableLiveData<List<FinanceCategory>>(emptyList())
+    internal val categories = MutableLiveData<List<FinanceCategoryOption>>(emptyList())
     val loadFailed = MutableLiveData(false)
-    val deleting = MutableLiveData(false)
-    val deleteFailed = MutableLiveData(false)
+    private val pendingRemoval = saved.getLiveData<Int?>("pendingCategoryRemoval", null)
+    internal val pendingCategoryRemoval: LiveData<Int?> = pendingRemoval
+    private val changingCategory = MutableLiveData(false)
+    internal val categoryChanging: LiveData<Boolean> = changingCategory
+    private val categoryChangeError = MutableLiveData(false)
+    internal val categoryChangeFailed: LiveData<Boolean> = categoryChangeError
     private var load: Job? = null
 
     enum class SaveState { IDLE, SAVING, SAVED, ERROR }
@@ -123,7 +125,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     }
 
     fun changeDirection(value: FinanceCategoryState) {
-        if (editing || direction.value == value) return
+        if (editing || direction.value == value || changingCategory.value == true) return
         direction.value = value
         categoryId.value = 0
         categories.value = emptyList()
@@ -136,7 +138,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         loadFailed.value = false
         load = viewModelScope.launch {
             try {
-                categories.value = withContext(Dispatchers.IO) { getCategories.execute(selected) }
+                categories.value = withContext(Dispatchers.IO) { manageCategories.list(selected) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -145,23 +147,69 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         }
     }
 
-    fun deleteSelected() {
-        val category = categories.value?.find { it.id == categoryId.value } ?: return
-        if (deleting.value == true || editing) return
-        deleting.value = true
-        deleteFailed.value = false
+    internal fun requestCategoryRemoval(id: Int) {
+        if (!canChangeCategory()) return
+        if (categories.value.orEmpty().none { it.category.id == id && !it.category.archived }) return
+        categoryChangeError.value = false
+        pendingRemoval.value = id
+    }
+
+    internal fun cancelCategoryRemoval() {
+        if (changingCategory.value == true) return
+        pendingRemoval.value = null
+        categoryChangeError.value = false
+    }
+
+    internal fun confirmCategoryRemoval() {
+        val option = categories.value.orEmpty()
+            .find { it.category.id == pendingRemoval.value && !it.category.archived } ?: return
+        val change = if (option.hasTransactions) CategoryChange.ARCHIVE else CategoryChange.DELETE
+        changeCategory(option.category.id, change)
+    }
+
+    internal fun restoreCategory(id: Int) {
+        if (categories.value.orEmpty().none { it.category.id == id && it.category.archived }) return
+        changeCategory(id, CategoryChange.RESTORE)
+    }
+
+    private enum class CategoryChange { ARCHIVE, DELETE, RESTORE }
+
+    private fun canChangeCategory(): Boolean =
+        !editing && changingCategory.value != true && status.value != SaveState.SAVING && status.value != SaveState.SAVED
+
+    private fun changeCategory(id: Int, change: CategoryChange) {
+        if (!canChangeCategory()) return
+        changingCategory.value = true
+        categoryChangeError.value = false
         viewModelScope.launch {
             try {
-                // Room cascades to this category's transactions in the same statement.
-                withContext(Dispatchers.IO) { deleteCategory.execute(category) }
-                categoryId.value = 0
+                val changed = withContext(Dispatchers.IO) {
+                    when (change) {
+                        CategoryChange.ARCHIVE -> manageCategories.archive(id)
+                        CategoryChange.DELETE -> manageCategories.deleteEmpty(id)
+                        CategoryChange.RESTORE -> manageCategories.restore(id)
+                    }
+                }
+                pendingRemoval.value = null
+                if (changed) {
+                    if (change != CategoryChange.RESTORE && categoryId.value == id) categoryId.value = 0
+                    categories.value = categories.value.orEmpty().mapNotNull { option ->
+                        if (option.category.id != id) option else when (change) {
+                            CategoryChange.ARCHIVE -> option.copy(category = option.category.copy(archived = true))
+                            CategoryChange.DELETE -> null
+                            CategoryChange.RESTORE -> option.copy(category = option.category.copy(archived = false))
+                        }
+                    }
+                } else {
+                    categoryChangeError.value = true
+                }
                 reload()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                deleteFailed.value = true
+                categoryChangeError.value = true
             } finally {
-                deleting.value = false
+                changingCategory.value = false
             }
         }
     }
@@ -169,11 +217,11 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     fun parsedAmount() = DecimalInput.parse(amount, currency, original?.sum)?.takeIf { it.signum() > 0 }
 
     fun save() {
-        if (status.value == SaveState.SAVING || status.value == SaveState.SAVED || deleting.value == true) return
+        if (status.value == SaveState.SAVING || status.value == SaveState.SAVED || changingCategory.value == true) return
         if (originalStatus.value != OriginalState.READY) return
         val original = original
         val sum = parsedAmount() ?: return
-        val selected = categories.value?.find { it.id == categoryId.value }
+        val selected = categories.value?.find { it.category.id == categoryId.value && !it.category.archived }?.category
         val category = original?.financeCategoryId ?: selected?.id ?: return
         val day = requireNotNull(day.value)
         val result = selected?.takeUnless { editing }?.let { FinanceEntryResult(it.state, day, currency) }
@@ -201,6 +249,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
+                if (!editing) reload()
                 status.value = SaveState.ERROR
             }
         }
