@@ -1,11 +1,10 @@
 package database
 
 import android.content.Context
-import androidx.room.Room
 import com.breckneck.deptbook.data.storage.FinanceCategoryStorage
 import entity.FinanceCategoryData
 import entity.relations.FinanceCategoryDataWithFinanceData
-import util.DATA_BASE_NAME
+import entity.relations.FinanceCategoryDataWithUsage
 import util.FinanceCategoryStateData
 
 class DataBaseFinanceCategoryStorageImpl(context: Context) : FinanceCategoryStorage {
@@ -24,9 +23,14 @@ class DataBaseFinanceCategoryStorageImpl(context: Context) : FinanceCategoryStor
         return db.appDao().insertFinanceCategory(financeCategoryData = category)
     }
 
-    override fun deleteFinanceCategory(category: FinanceCategoryData) {
-        db.appDao().deleteFinanceCategory(financeCategoryData = category)
-    }
+    override fun listCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage> =
+        db.appDao().listFinanceCategoryOptions(state)
+
+    override fun setCategoryArchived(id: Int, archived: Boolean): Boolean =
+        db.appDao().setFinanceCategoryArchived(id, archived) == 1
+
+    override fun deleteEmptyCategory(id: Int): Boolean =
+        db.appDao().deleteEmptyFinanceCategory(id) == 1
 
     override fun getFinanceCategoriesByState(financeCategoryStateData: FinanceCategoryStateData): List<FinanceCategoryData> {
         return db.appDao().getFinanceCategoriesByState(financeCategoryStateData = financeCategoryStateData)

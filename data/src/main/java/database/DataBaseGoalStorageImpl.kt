@@ -14,9 +14,7 @@ class DataBaseGoalStorageImpl(context: Context): GoalStorage {
         return db.appDao().getAllGoals()
     }
 
-    override fun setGoal(goalData: GoalData) {
-        db.appDao().createGoal(goalData)
-    }
+    override fun setGoal(goalData: GoalData): Int = db.appDao().createGoal(goalData)
 
     override fun updateGoal(goalData: GoalData) {
         db.appDao().updateGoalDetails(goalData)

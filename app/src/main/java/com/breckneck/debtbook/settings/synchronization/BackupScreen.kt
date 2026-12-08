@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.settings.synchronization
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,9 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
@@ -59,7 +57,6 @@ internal fun BackupScreen(
     val hasPrevious by vm.hasPrevious.observeAsState(false)
     val copies by vm.driveBackups.observeAsState()
     val preview by vm.restorePreview.observeAsState()
-    val error by vm.operationError.observeAsState()
     val email by vm.emailAddress.observeAsState("")
     val lastSaved by vm.lastSyncDate.observeAsState("")
     val name by vm.userName.observeAsState("")
@@ -82,8 +79,6 @@ internal fun BackupScreen(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.backup_wait))
             }
-            if (error != null) Text(stringResource(R.string.backup_transfer_failed),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.danger)
             BubbleSectionTitle(stringResource(R.string.authorize_to_avoid_losing_your_data))
             if (authorized) {
                 BubbleGroup {
@@ -173,18 +168,31 @@ internal fun BackupScreen(
             }, modifier = Modifier.fillMaxWidth(), enabled = active && enabled) { Text(stringResource(if (save) R.string.synchronize else R.string.log_out)) }
         }
     }
+    BackupRestoreSheets(vm)
+}
+
+@Composable
+internal fun BackupRestoreSheets(
+    vm: SynchronizationViewModel,
+    sheet: @Composable (onDismiss: () -> Unit, scroll: ScrollState, content: @Composable (Boolean, () -> Unit) -> Unit) -> Unit =
+        { onDismiss, scroll, content -> BubbleBottomSheet(onDismiss = onDismiss, scrollState = scroll, content = content) },
+) {
+    val colors = bubbleColors()
+    val busy = vm.isRestoring.observeAsState(false).value == true
+    val copies by vm.driveBackups.observeAsState()
+    val preview by vm.restorePreview.observeAsState()
     if (copies != null || preview != null) {
         val listScroll = rememberScrollState()
         val current = preview
         key(current) {
-            BubbleBottomSheet(onDismiss = {
+            sheet({
                 // A dismiss animation can finish after another file has already been selected.
                 if (vm.restorePreview.value === current) vm.backFromRestore()
             },
-                scrollState = if (current == null) listScroll else rememberScrollState()) { active, close ->
+                if (current == null) listScroll else rememberScrollState()) { active, close ->
                 if (current == null) {
                     BubbleSheetHeader(stringResource(R.string.backup_drive_choose), close, enabled = active)
-                    if (restoring) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if (copies.isNullOrEmpty()) Text(stringResource(R.string.backup_drive_empty))
                     else {
                         Text(stringResource(R.string.backup_drive_versions_hint))
@@ -193,7 +201,7 @@ internal fun BackupScreen(
                                 if (index > 0) HorizontalDivider(color = colors.border)
                                 SettingsRow(stringResource(sourceTitle(copy.source)),
                                     copy.preview?.let { previewDetails(it) } ?: stringResource(R.string.backup_copy_unreadable),
-                                    active && !restoring && copy.preview != null) { vm.chooseDriveBackup(copy) }
+                                    active && !busy && copy.preview != null) { vm.chooseDriveBackup(copy) }
                             }
                         }
                     }

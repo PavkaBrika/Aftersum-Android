@@ -1,0 +1,6 @@
+package com.breckneck.deptbook.domain.model
+
+data class FinanceCategoryOption(
+    val category: FinanceCategory,
+    val hasTransactions: Boolean,
+)

@@ -342,7 +342,7 @@ class CardJournalJourneyTest {
                 fun field(tag: String) = compose.revealDebtFormAction(tag)
                 fun enterName() {
                     compose.awaitTag("addHumanButton")
-                        .assertContentDescriptionEquals(scenario.screenString(R.string.newdebt))
+                        .assertTextContains(scenario.screenString(R.string.first_entry_add_debt))
                         .performClick()
                     field("humanNameEditText").performTextReplacement(name)
                     closeSoftKeyboard()

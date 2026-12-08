@@ -15,7 +15,7 @@ class SetDebtUseCase(val debtRepository: DebtRepository) {
         date: String,
         dueDay: String? = null,
         reminderMinute: Int? = null
-    ) {
+    ): Int {
         val debt = DebtDomain(
             id = 0,
             sum = sum,
@@ -32,6 +32,6 @@ class SetDebtUseCase(val debtRepository: DebtRepository) {
         if (reminderMinute != null) {
             require(DebtReminderPolicy.canSchedule(requireNotNull(dueDay))) { "Reminder day has passed" }
         }
-        debtRepository.setDebt(debt)
+        return debtRepository.setDebt(debt)
     }
 }

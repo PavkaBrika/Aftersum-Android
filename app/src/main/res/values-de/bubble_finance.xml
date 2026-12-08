@@ -1,6 +1,6 @@
 <resources>
-    <string name="finance_add_expense">Ausgabe hinzufügen</string>
-    <string name="finance_add_income">Einnahme hinzufügen</string>
+    <string name="finance_add_expense">Ausgabe erfassen</string>
+    <string name="finance_add_income">Einnahme erfassen</string>
     <string name="finance_categories">Kategorien</string>
     <string name="finance_category_shares">Anteile</string>
     <string name="finance_open_category_shares">Anteile nach Kategorie anzeigen</string>
@@ -16,7 +16,17 @@
     <string name="finance_save_entry">Buchung speichern</string>
     <string name="finance_save_category">Kategorie speichern</string>
     <string name="finance_edit_entry">Buchung bearbeiten</string>
-    <string name="finance_delete_category_all">Alle Buchungen der Kategorie „%1$s“ werden in allen Währungen gelöscht.</string>
+    <string name="finance_category_actions">Aktionen für „%1$s“</string>
+    <string name="finance_remove_category">Kategorie entfernen</string>
+    <string name="finance_archived_categories">Archivierte Kategorien</string>
+    <string name="finance_archive_expanded">Ausgeklappt</string>
+    <string name="finance_archive_collapsed">Eingeklappt</string>
+    <string name="finance_archive">Archivieren</string>
+    <string name="finance_archive_category">Kategorie archivieren</string>
+    <string name="finance_archive_category_message">„%1$s“ wird archiviert. Bisherige Buchungen bleiben im Verlauf und in Berichten erhalten.</string>
+    <string name="finance_delete_empty_category_message">„%1$s“ enthält keine Buchungen und wird gelöscht.</string>
+    <string name="finance_restore_category">Wiederherstellen</string>
+    <string name="finance_restore_category_named">„%1$s“ wiederherstellen</string>
     <string name="finance_color">Farbe %1$d</string>
     <string name="finance_all_time">Gesamter Zeitraum · %1$s</string>
     <string name="finance_entries">Buchungen</string>

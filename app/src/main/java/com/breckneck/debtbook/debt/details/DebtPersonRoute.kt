@@ -58,10 +58,12 @@ import kotlinx.coroutines.withContext
 private enum class DebtSheet { ACTIONS, DUE, REMOVE }
 private enum class PersonSheet { DELETE, SHARE, STATEMENT }
 
+internal const val CREATED_DEBT_ID = "createdDebtId"
+
 @Composable
 internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainActivity) {
     val vm = hiltViewModel<DebtDetailsViewModel, DebtDetailsViewModel.Factory>(entry) {
-        it.create(entry.toRoute())
+        it.create(entry.toRoute(), entry.savedStateHandle.get<Int>(CREATED_DEBT_ID) ?: -1)
     }
     val view = LocalView.current
     val scope = rememberCoroutineScope()

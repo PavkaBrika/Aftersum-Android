@@ -5,8 +5,8 @@ import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
-import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetFinanceCategoriesByState
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -56,12 +57,13 @@ class CreateFinanceViewModelTest {
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         saved = SavedStateHandle()
-        val categories = mock<GetFinanceCategoriesByState>()
         vm = CreateFinanceViewModel(
-            saved, setFinance, mock(), updateFinance, mock(), categories, ratingPrompt, interstitialActions, newEntry,
+            saved, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions, newEntry,
         )
-        vm.categories.value = listOf(FinanceCategory(1, "Books",
-            FinanceCategoryState.EXPENSE, "#ffffff", 65))
+        vm.categories.value = listOf(FinanceCategoryOption(
+            FinanceCategory(1, "Books", FinanceCategoryState.EXPENSE, "#ffffff", 65),
+            hasTransactions = false,
+        ))
         vm.changeAmount("12,34")
     }
 
@@ -111,9 +113,12 @@ class CreateFinanceViewModelTest {
         vm.categoryId.value = 17
         val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
         vm = CreateFinanceViewModel(
-            snapshot, setFinance, mock(), updateFinance, mock(), mock(), ratingPrompt, interstitialActions, newEntry,
+            snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions, newEntry,
         )
-        vm.categories.value = listOf(FinanceCategory(17, "Books", FinanceCategoryState.EXPENSE, "#FFFFFF", 65))
+        vm.categories.value = listOf(FinanceCategoryOption(
+            FinanceCategory(17, "Books", FinanceCategoryState.EXPENSE, "#FFFFFF", 65),
+            hasTransactions = false,
+        ))
         awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
         verify(setFinance).execute(org.mockito.kotlin.check {
             assertEquals("255.75".toBigDecimal(), it.sum)
@@ -124,6 +129,24 @@ class CreateFinanceViewModelTest {
         })
     }
 
+    @Test fun `saved result restores the actual direction and date without creating a second transaction`() {
+        val income = FinanceCategory(8, "Salary", FinanceCategoryState.INCOME, "#ffffff", 65)
+        vm.direction.value = FinanceCategoryState.INCOME
+        vm.categories.value = listOf(FinanceCategoryOption(income, hasTransactions = false))
+        vm.categoryId.value = income.id
+        vm.day.value = "2024-02-29"
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
+        vm = CreateFinanceViewModel(
+            snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions, newEntry,
+        )
+        assertEquals(FinanceEntryResult(FinanceCategoryState.INCOME, "2024-02-29", "EUR"), vm.entryResult)
+        assertTrue(vm.takeSaveCompletion())
+        assertFalse(vm.takeSaveCompletion())
+        vm.save()
+        verify(setFinance, times(1)).execute(any())
+    }
+
     @Test fun `failed edit remains retryable and reports success only after retry succeeds`() {
         val loaded = CountDownLatch(1)
         val getFinances = mock<GetFinanceByCategoryId> {
@@ -131,7 +154,7 @@ class CreateFinanceViewModelTest {
         }
         val edit = newEntry.copy(day = LedgerDate.fromDate(finance.date), financeId = finance.id)
         vm = CreateFinanceViewModel(
-            saved, setFinance, getFinances, updateFinance, mock(), mock(), ratingPrompt, interstitialActions, edit,
+            saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions, edit,
         )
         val observer = Observer<CreateFinanceViewModel.OriginalState> {
             if (it == CreateFinanceViewModel.OriginalState.READY) loaded.countDown()
@@ -160,7 +183,7 @@ class CreateFinanceViewModelTest {
         }
         val edit = newEntry.copy(financeId = finance.id)
         vm = CreateFinanceViewModel(
-            saved, setFinance, getFinances, updateFinance, mock(), mock(), ratingPrompt, interstitialActions, edit,
+            saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions, edit,
         )
         val missing = CountDownLatch(1)
         val observer = Observer<CreateFinanceViewModel.OriginalState> {

@@ -36,7 +36,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -99,6 +101,9 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     onAdd: (Int, String, String) -> Unit, editPerson: () -> Unit, delete: () -> Unit, share: () -> Unit, onRecord: (Int) -> Unit,
     onDue: (Int) -> Unit, onRepaymentAction: (Int) -> Unit) {
     val today = localDay()
+    val compact = LocalConfiguration.current.screenHeightDp < 640
+    val listMargin = 16.dp
+    val layoutDirection = LocalLayoutDirection.current
     val name by vm.humanName.observeAsState("")
     val photo by vm.humanPhoto.observeAsState()
     val currency = vm.humanCurrency.orEmpty()
@@ -160,6 +165,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     BubbleScaffold(
         hostInsets = hostInsets,
         modifier = placement.semantics { testTagsAsResourceId = true },
+        contentPadding = PaddingValues(listMargin),
         topBar = {
             BubbleTopBar(name, onBack, hostInsets,
                 leadingTitle = {
@@ -209,11 +215,21 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             }
         },
     ) { padding ->
-        modeTransition.AnimatedContent(Modifier.fillMaxSize(), transitionSpec = { cardModeFade() }) { journalBody ->
+        val footerHeight = (padding.calculateBottomPadding() - listMargin).coerceAtLeast(0.dp)
+        val listPadding = PaddingValues(
+            start = padding.calculateStartPadding(layoutDirection),
+            top = padding.calculateTopPadding(),
+            end = padding.calculateEndPadding(layoutDirection),
+            bottom = listMargin,
+        )
+        modeTransition.AnimatedContent(
+            Modifier.fillMaxSize().padding(bottom = footerHeight),
+            transitionSpec = { cardModeFade() },
+        ) { journalBody ->
             val currentJournal = journal
             val ready = ready && journalBody == inJournal
             if (journalBody && currentJournal != null) {
-                CardJournalList(currentJournal, journalSort, currency, ready, padding, journalScroll,
+                CardJournalList(currentJournal, journalSort, currency, ready, listPadding, journalScroll,
                     refreshFailed = refreshFailed, onRetry = vm::retry,
                     sortButton = {
                         HistorySortButton("journalSortButton", ready && currentJournal.movements.isNotEmpty()) {
@@ -230,33 +246,10 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         }
                     }
                 }
-            } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = padding) {
+            } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = listPadding) {
                 sum?.let { balance ->
                     item(key = "personBalance") {
-                        val (label, container, ink) = when (balance.signum()) {
-                            1 -> Triple(R.string.show_positive, colors.mint, colors.onMint)
-                            -1 -> Triple(R.string.show_negative, colors.dangerContainer, colors.danger)
-                            else -> Triple(R.string.debt_person_balance, colors.fill, colors.ink)
-                        }
-                        Surface(
-                            modifier = Modifier.testTag("personBalanceCard"),
-                            shape = MaterialTheme.shapes.extraLarge,
-                            color = container,
-                            contentColor = ink,
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                                val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
-                                val amount = if (hasJournalEntries) balance else balance.abs()
-                                val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
-                                Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
-                                AnimatedAmount(amount, formatted, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
-                                if (visibleAdjustment.signum() != 0) {
-                                    val amount = MoneyDisplay.formatExact(visibleAdjustment, currency)
-                                    Text(stringResource(R.string.opening_adjustment, if (visibleAdjustment.signum() > 0) "+$amount" else amount, currency),
-                                        style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
+                        PersonDebtBalance(balance, currency, compact, hasJournalEntries, visibleAdjustment)
                     }
                     item(key = "upgradeEarlyEntriesHint") {
                         DebtUpgradeHint(
@@ -321,8 +314,13 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                             Modifier.animateItem()
                         }
                         if (loan != null) {
-                            LoanCard(row, loan.remaining, currency, today, ready, rowMotion,
-                                { onRecord(row.id) }, { onDue(row.id) }, { vm.openRepayment(row) })
+                            LoanCard(
+                                row, loan.remaining, currency, today, ready, rowMotion,
+                                repay = { vm.openRepayment(row) },
+                                actions = { onRecord(row.id) },
+                                due = { onDue(row.id) },
+                                compact = compact,
+                            )
                         } else {
                             HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
                                 if (row.repaymentOfId != null && !row.cancelled) onRepaymentAction(row.id) else onRecord(row.id)
@@ -449,7 +447,53 @@ private fun DebtHistoryControls(section: DebtSection, hasJournalEntries: Boolean
 }
 
 @Composable
-private fun HistoryEntry(row: DebtDomain, currency: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun PersonDebtBalance(
+    balance: BigDecimal,
+    currency: String,
+    compact: Boolean,
+    hasJournalEntries: Boolean = false,
+    adjustment: BigDecimal = BigDecimal.ZERO,
+    receivableLabel: Int = R.string.show_positive,
+) {
+    val colors = bubbleColors()
+    val (label, container, ink) = when (balance.signum()) {
+        1 -> Triple(receivableLabel, colors.mint, colors.onMint)
+        -1 -> Triple(R.string.show_negative, colors.dangerContainer, colors.danger)
+        else -> Triple(R.string.debt_person_balance, colors.fill, colors.ink)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("personBalanceCard"),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = container,
+        contentColor = ink,
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 18.dp)) {
+            val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
+            val amount = if (hasJournalEntries) balance else balance.abs()
+            val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
+            Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
+            val typography = MaterialTheme.typography
+            val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
+            AnimatedAmount(amount, formatted, style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
+            if (adjustment.signum() != 0) {
+                val value = MoneyDisplay.formatExact(adjustment, currency)
+                Text(
+                    stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$value" else value, currency),
+                    style = typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HistoryEntry(
+    row: DebtDomain,
+    currency: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val colors = bubbleColors()
     val early = row.repaymentOfId == null
     val sign = row.sum.signum()
@@ -459,14 +503,15 @@ private fun HistoryEntry(row: DebtDomain, currency: String, enabled: Boolean, mo
         else -> colors.ink
     }
     BubbleGroup(modifier.padding(start = if (early) 0.dp else 16.dp, top = 2.dp, bottom = 2.dp)) {
-        BubbleListRow(Modifier.clickable(enabled = enabled, onClick = onClick).testTag("record-${row.id}").padding(12.dp),
+        val click = if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier
+        BubbleListRow(click.testTag("record-${row.id}").padding(12.dp),
             leading = { Icon(if (sign < 0) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
                 null, Modifier.background(colors.fill, CircleShape).padding(8.dp).size(16.dp)) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(row.sum.signedMoney(currency), color = amountColor, fontWeight = FontWeight.SemiBold,
                         textDecoration = if (row.cancelled) TextDecoration.LineThrough else null)
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted)
+                    if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted)
                 }
             }) {
             if (!early) {
@@ -483,17 +528,33 @@ private fun HistoryEntry(row: DebtDomain, currency: String, enabled: Boolean, mo
 }
 
 @Composable
-private fun LoanCard(row: DebtDomain, rest: BigDecimal, currency: String, today: String, enabled: Boolean,
-    modifier: Modifier, actions: () -> Unit, due: () -> Unit, repay: () -> Unit) {
+internal fun LoanCard(
+    row: DebtDomain,
+    rest: BigDecimal,
+    currency: String,
+    today: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    repay: () -> Unit,
+    actions: (() -> Unit)? = null,
+    due: (() -> Unit)? = null,
+    compact: Boolean = false,
+    primaryRepayment: Boolean = false,
+) {
     val colors = bubbleColors()
     val principal = row.sum.abs()
     val lent = row.sum.signum() > 0
     val accent = if (lent) colors.onMint else colors.danger
     val accentContainer = if (lent) colors.mint else colors.dangerContainer
     val actionLabel = stringResource(R.string.debt_record_actions)
+    val click = if (actions != null) {
+        Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = actionLabel, onClick = actions)
+    } else Modifier
+    val verticalPadding = if (compact) 8.dp else 14.dp
     BubbleGroup(modifier.padding(vertical = 4.dp)) {
-        Column(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClickLabel = actionLabel, onClick = actions)
-            .testTag("record-${row.id}").padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().then(click)
+            .testTag("record-${row.id}").padding(horizontal = 14.dp, vertical = verticalPadding),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val badgeWidth = maxWidth * .48f
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -520,7 +581,7 @@ private fun LoanCard(row: DebtDomain, rest: BigDecimal, currency: String, today:
                                 Text(label, Modifier.padding(start = 4.dp), color = colors.onMint,
                                     style = MaterialTheme.typography.labelSmall)
                             }
-                        } else TextButton(due, enabled = enabled, modifier = Modifier.widthIn(max = badgeWidth).testTag("loanDue-${row.id}"),
+                        } else if (due != null) TextButton(due, enabled = enabled, modifier = Modifier.widthIn(max = badgeWidth).testTag("loanDue-${row.id}"),
                             contentPadding = PaddingValues(horizontal = 8.dp), colors = ButtonDefaults.textButtonColors(
                                 containerColor = if (overdue) colors.dangerContainer else colors.fill,
                                 contentColor = if (overdue) colors.danger else colors.onMint)) {
@@ -528,7 +589,9 @@ private fun LoanCard(row: DebtDomain, rest: BigDecimal, currency: String, today:
                             Text(label, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelSmall)
                         }
                     }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.muted)
+                    if (actions != null) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.muted)
+                    }
                 }
             }
             Column(Modifier.testTag("historyDebtDates")) {
@@ -544,11 +607,12 @@ private fun LoanCard(row: DebtDomain, rest: BigDecimal, currency: String, today:
                     color = accentContainer,
                     contentColor = accent,
                 ) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp)) {
                         Text(stringResource(if (lent) R.string.debt_remaining_to_receive else R.string.debt_remaining_to_repay),
                             style = MaterialTheme.typography.labelLarge)
-                        AnimatedAmount(rest, rest.financeMoney(currency),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold))
+                        val typography = MaterialTheme.typography
+                        val amountStyle = if (compact) typography.titleLarge else typography.headlineMedium
+                        AnimatedAmount(rest, rest.financeMoney(currency), style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
                     }
                 }
                 val paid = principal - rest
@@ -566,9 +630,10 @@ private fun LoanCard(row: DebtDomain, rest: BigDecimal, currency: String, today:
             } else Text(row.sum.signedMoney(currency))
         }
         if (rest.signum() > 0) {
-            BubbleButton(repay, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
+            BubbleButton(repay, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = verticalPadding)
                 .testTag("repay-${row.id}"), enabled = enabled, colors = ButtonDefaults.buttonColors(
-                    containerColor = accentContainer, contentColor = accent)) {
+                    containerColor = if (primaryRepayment) colors.action else accentContainer,
+                    contentColor = if (primaryRepayment) colors.onAction else accent)) {
                 Icon(if (lent) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast, null, Modifier.size(16.dp))
                 Text(stringResource(R.string.debt_repay), Modifier.padding(start = 6.dp))
             }

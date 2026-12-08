@@ -44,7 +44,8 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues, args: DebtForm, back: () -> Unit, feedback: () -> Unit,
+internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues, args: DebtForm,
+    back: () -> Unit, feedback: () -> Unit,
     onCurrencyClick: (String) -> Unit, saved: (SavedDebtOwner, Boolean) -> Unit) {
     val context = LocalContext.current
     val colors = bubbleColors()
@@ -121,7 +122,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 journalEntry -> R.string.journal_new_entry
                 else -> R.string.newdebt
             }
-            BubbleTopBar(stringResource(title), back, hostInsets, backEnabled = !busy) { diameter ->
+            BubbleTopBar(stringResource(title), back, hostInsets, backEnabled = !busy && savedOwner == null) { diameter ->
                 if (newPerson) {
                     BubbleActionsMenu(stringResource(R.string.debt_manage), diameter, enabled = !busy && savedOwner == null) { dismiss ->
                         val label = if (newJournal) R.string.card_switch_to_debts else R.string.card_switch_to_journal
@@ -210,9 +211,13 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 Column(Modifier.bringIntoViewRequester(amountRequester), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BubbleAmountField(
                         amount, currency, {}, Modifier.testTag("debtSumEditText"),
-                        acceptEdits = !busy, errorMessage = errorMessage, containerColor = amountContainer, contentColor = amountInk,
+                        acceptEdits = !busy, errorMessage = errorMessage,
+                        containerColor = amountContainer,
+                        contentColor = amountInk,
                     ) {
-                        if (!fromList || selectedPersonId != null) Text(currency, color = amountInk)
+                        if (!fromList || selectedPersonId != null) {
+                            Text(currency, color = amountInk)
+                        }
                         else BubbleOutlinedButton({
                             focus.clearFocus()
                             onCurrencyClick(currency)

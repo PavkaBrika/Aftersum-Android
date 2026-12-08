@@ -17,6 +17,7 @@ import entity.GoalDepositData
 import entity.Human
 import entity.JournalEntryData
 import entity.relations.FinanceCategoryDataWithFinanceData
+import entity.relations.FinanceCategoryDataWithUsage
 import util.FinanceCategoryStateData
 
 
@@ -29,6 +30,12 @@ interface AppDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM human)")
     fun hasDebtPeople(): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM FinanceData)")
+    fun hasFinanceEntries(): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM GoalData)")
+    fun hasGoalEntries(): Boolean
 
     @Query("DELETE FROM human")
     fun deleteAllHumans()
@@ -129,14 +136,14 @@ interface AppDao {
     }
 
     @Transaction
-    fun saveDebt(debt: Debt) {
+    fun saveDebt(debt: Debt): Int {
         DebtReminderPolicy.validate(debt.toDomain())
         val history = getAllDebts()
         val repaidLoan = debt.repaymentOfId?.let { originalId ->
             val previous = history.firstOrNull { it.operationId == debt.operationId }
             if (previous != null) {
                 require(previous.repaymentOfId == debt.repaymentOfId && previous.idHuman == debt.idHuman && previous.sum.compareTo(debt.sum) == 0) { "Repayment request reused" }
-                return // Includes cancelled requests: retry must never resurrect a repayment.
+                return previous.id // Includes cancelled requests: retry must never resurrect a repayment.
             }
             require(!debt.cancelled && debt.id == 0) { "Invalid new repayment" }
             val original = requireNotNull(history.firstOrNull { it.id == originalId }) { "Missing original debt" }
@@ -148,9 +155,10 @@ interface AppDao {
         // A synthetic unused ID allows validation before Room assigns the real primary key.
         val candidate = debt.toDomain().copy(id = if (debt.id == 0) Int.MIN_VALUE else debt.id)
         RepaymentPolicy.validate(history.map { it.toDomain() } + candidate)
-        insertDebt(debt)
+        val id = insertDebt(debt).toInt()
         repaidLoan?.let { (original, remaining) -> clearReminderIfSettled(original, remaining) }
         addSum(debt.idHuman, BigDecimal.ZERO)
+        return id
     }
 
     @Transaction
@@ -258,7 +266,7 @@ interface AppDao {
     fun getDebtQuantity(): Int
 
     @Insert
-    fun insertDebt(debt: Debt)
+    fun insertDebt(debt: Debt): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertAllDebts(debtList: List<Debt>)
@@ -288,6 +296,15 @@ interface AppDao {
     @Insert
     fun insertFinance(financeData: FinanceData)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM FinanceCategoryData WHERE id = :id AND archived = 0)")
+    fun isFinanceCategoryActive(id: Int): Boolean
+
+    @Transaction
+    fun insertFinanceForActiveCategory(financeData: FinanceData) {
+        check(isFinanceCategoryActive(financeData.financeCategoryId)) { "Finance category is no longer active" }
+        insertFinance(financeData)
+    }
+
     @Delete
     suspend fun deleteFinance(financeData: FinanceData)
 
@@ -300,6 +317,31 @@ interface AppDao {
 
     @Query("SELECT * FROM financecategorydata WHERE state = :financeCategoryStateData")
     fun getFinanceCategoriesByState(financeCategoryStateData: FinanceCategoryStateData): List<FinanceCategoryData>
+
+    @Query(
+        """
+        SELECT category.*, EXISTS(
+            SELECT 1 FROM FinanceData WHERE financeCategoryId = category.id
+        ) AS hasTransactions
+        FROM FinanceCategoryData AS category
+        WHERE state = :state
+        ORDER BY category.id
+        """,
+    )
+    fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
+
+    @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")
+    fun setFinanceCategoryArchived(id: Int, archived: Boolean): Int
+
+    @Query(
+        """
+        DELETE FROM FinanceCategoryData
+        WHERE id = :id AND archived = 0 AND NOT EXISTS(
+            SELECT 1 FROM FinanceData WHERE financeCategoryId = :id
+        )
+        """,
+    )
+    fun deleteEmptyFinanceCategory(id: Int): Int
 
     @Transaction
     @Query("SELECT * FROM financecategorydata WHERE state = :financeCategoryStateData")
@@ -327,14 +369,15 @@ interface AppDao {
     //GOAL
 
     @Transaction
-    fun createGoal(goal: GoalData) {
+    fun createGoal(goal: GoalData): Int {
         require(goal.savedSum.signum() >= 0) { "Initial savings cannot be negative" }
-        val goalId = insertGoal(goal.copy(openingAdjustment = BigDecimal.ZERO))
+        val goalId = insertGoal(goal.copy(openingAdjustment = BigDecimal.ZERO)).toInt()
         if (goal.savedSum.signum() > 0) {
             insertGoalDeposit(
-                GoalDepositData(id = 0, sum = goal.savedSum, date = goal.creationDate, goalId = goalId.toInt(), isInitial = true)
+                GoalDepositData(id = 0, sum = goal.savedSum, date = goal.creationDate, goalId = goalId, isInitial = true)
             )
         }
+        return goalId
     }
 
     @Transaction

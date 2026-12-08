@@ -4,7 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -148,7 +148,8 @@ internal fun FinanceSummaryChart(
             })
         }
     } else Modifier
-    Box(modifier.then(toggle).then(browse), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.then(toggle).then(browse), contentAlignment = Alignment.Center) {
+        val compact = maxWidth < 64.dp
         Canvas(Modifier.matchParentSize().then(sectorGesture).padding(ChartPadding)) {
             val stroke = size.minDimension * (.115f + (ExpandedStrokeFraction - .115f) * expansion)
             val bounds = Size(size.width - stroke, size.height - stroke)
@@ -175,7 +176,7 @@ internal fun FinanceSummaryChart(
                         onNext = selectNext,
                     )
                 }
-                SharesLabel(palette, expansion)
+                SharesLabel(palette, expansion, compact)
             }
         }
     }
@@ -219,11 +220,11 @@ private fun SectorDetails(
 }
 
 @Composable
-private fun SharesLabel(palette: BubbleBalancePalette, expansion: Float) {
+private fun SharesLabel(palette: BubbleBalancePalette, expansion: Float, compact: Boolean) {
     val angle = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -90f else 90f
     val labelStyle = MaterialTheme.typography.labelMedium
     Row(
-        Modifier.padding(horizontal = 12.dp),
+        Modifier.padding(horizontal = if (compact) 3.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -240,7 +241,7 @@ private fun SharesLabel(palette: BubbleBalancePalette, expansion: Float) {
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             null,
-            Modifier.size(14.dp).graphicsLayer { rotationZ = angle * expansion },
+            Modifier.size(if (compact) 10.dp else 14.dp).graphicsLayer { rotationZ = angle * expansion },
             tint = palette.content,
         )
     }

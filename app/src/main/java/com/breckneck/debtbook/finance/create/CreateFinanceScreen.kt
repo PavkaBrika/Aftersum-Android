@@ -5,12 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DateRange
@@ -30,7 +28,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
@@ -40,25 +40,33 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
 @Composable
-internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: PaddingValues, onBack: () -> Unit, onAddCategory: (FinanceCategoryState) -> Unit) {
+internal fun CreateFinanceScreen(
+    vm: CreateFinanceViewModel,
+    hostInsets: PaddingValues,
+    onBack: () -> Unit,
+    fromOnboarding: Boolean,
+    onCurrencyClick: (String) -> Unit,
+    onAddCategory: (FinanceCategoryState) -> Unit,
+) {
     val colors = bubbleColors()
     val haptic = LocalHapticFeedback.current
     val direction by vm.direction.observeAsState(FinanceCategoryState.EXPENSE)
     val day by vm.day.observeAsState(requireNotNull(vm.day.value))
+    val draftCurrency by vm.draftCurrency.observeAsState(vm.currency)
+    val currency = if (vm.editing) vm.currency else draftCurrency
     val id by vm.categoryId.observeAsState(0)
     val categories by vm.categories.observeAsState(emptyList())
-    val selected = categories.find { it.id == id }
+    val selected = categories.find { it.category.id == id }?.category
+        ?.takeIf { vm.editing || !it.archived }
     val saveState by vm.saveState.observeAsState()
-    val deleting by vm.deleting.observeAsState(false)
-    val enabled = saveState != CreateFinanceViewModel.SaveState.SAVING && saveState != CreateFinanceViewModel.SaveState.SAVED && !deleting
+    val changingCategory by vm.categoryChanging.observeAsState(false)
+    val enabled = saveState != CreateFinanceViewModel.SaveState.SAVING && saveState != CreateFinanceViewModel.SaveState.SAVED && !changingCategory
     com.breckneck.debtbook.core.navigation.RouteBackHandler(enabled = !enabled) {}
     val failed by vm.loadFailed.observeAsState(false)
-    val deleteFailed by vm.deleteFailed.observeAsState(false)
     var attempted by rememberSaveable { mutableStateOf(false) }
     var revealInvalidField by remember { mutableIntStateOf(0) }
     var choosingCategory by rememberSaveable { mutableStateOf(false) }
     var calendar by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val amount = rememberTextFieldState(vm.amount)
@@ -113,7 +121,8 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
                     colors = financeActionColors(direction),
                 ) {
                     Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.finance_save_entry), Modifier.padding(start = 8.dp))
+                    val label = if (fromOnboarding) financeRecordLabel(direction) else R.string.finance_save_entry
+                    Text(stringResource(label), Modifier.padding(start = 8.dp))
                 }
             }
         },
@@ -129,13 +138,33 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
             ) {
                 BubbleAmountField(
                     amount,
-                    vm.currency,
+                    currency,
                     vm::changeAmount,
                     acceptEdits = enabled,
                     errorMessage = amountError,
                     containerColor = accentContainer,
                     contentColor = accentContent,
-                )
+                ) {
+                    if (vm.canChangeCurrency) {
+                        BubbleOutlinedButton(
+                            onClick = {
+                                focus.clearFocus()
+                                keyboard?.hide()
+                                onCurrencyClick(currency)
+                            },
+                            enabled = enabled,
+                        ) {
+                            Text(currency)
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                stringResource(R.string.select_currency),
+                                Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        Text(currency, color = accentContent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
             }
 
@@ -163,17 +192,14 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
             }
             if (vm.editing) {
                 selected?.let { BubbleGroup { BubbleValueRow(stringResource(R.string.category), it.localizedName()) } }
-            } else if (selected != null) {
-                TextButton({ confirmDelete = true }, enabled = enabled) {
-                    Text(stringResource(R.string.delete_category), color = colors.danger)
-                }
             }
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
         }
     }
     if (choosingCategory) {
         FinanceCategoryPicker(
-            categories = categories,
+            vm = vm,
+            options = categories,
             selectedId = id,
             onDismiss = { choosingCategory = false },
             onSelect = { category ->
@@ -189,13 +215,6 @@ internal fun CreateFinanceScreen(vm: CreateFinanceViewModel, hostInsets: Padding
         )
     }
     if (calendar) FinanceDatePicker(day, onSelect = { vm.day.value = it; calendar = false }, onDismiss = { calendar = false })
-    if (confirmDelete && selected != null) {
-        ConfirmationBottomSheet(stringResource(R.string.delete_category),
-            stringResource(R.string.finance_delete_category_all, selected.localizedName()), vm::deleteSelected,
-            { confirmDelete = false }, confirmText = stringResource(R.string.delete), dismissText = stringResource(R.string.cancel),
-            enabled = !deleting, errorMessage = if (deleteFailed) stringResource(R.string.history_change_failed) else null)
-    }
-    LaunchedEffect(id) { if (id == 0) confirmDelete = false }
 }
 
 @Composable
@@ -239,40 +258,6 @@ private fun FinanceCategoryField(
                 color = colors.danger,
                 style = MaterialTheme.typography.bodySmall,
             )
-        }
-    }
-}
-
-@Composable
-private fun FinanceCategoryPicker(
-    categories: List<FinanceCategory>,
-    selectedId: Int,
-    onDismiss: () -> Unit,
-    onSelect: (FinanceCategory) -> Unit,
-    onAdd: () -> Unit,
-) {
-    val colors = bubbleColors()
-    BubbleBottomSheet(onDismiss) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled)
-        BubbleOutlinedButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
-            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-            Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
-        }
-        if (categories.isNotEmpty()) {
-            BubbleGroup(Modifier.selectableGroup()) {
-                categories.forEachIndexed { index, category ->
-                    val selected = category.id == selectedId
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                    BubbleListRow(
-                        Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
-                            onSelect(category)
-                            close()
-                        }.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                        leading = { CategoryBadge(category, Modifier.size(32.dp)) },
-                        trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
-                    ) { Text(category.localizedName()) }
-                }
-            }
         }
     }
 }

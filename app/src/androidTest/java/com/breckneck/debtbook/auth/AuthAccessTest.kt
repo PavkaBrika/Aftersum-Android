@@ -38,6 +38,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.auth.util.CryptoManager
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
@@ -67,6 +68,7 @@ class AuthAccessTest {
     private var originalPrefs: Map<String, *> = emptyMap<String, Any>()
 
     @Before fun setUp() {
+        markIntroComplete(context)
         originalPrefs = prefs.all.toMap()
         originalFile = pinFile.takeIf(File::exists)?.readBytes()
         AuthSession.lock()
@@ -246,7 +248,7 @@ class AuthAccessTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.awaitTag("bottomTab-goals").performClick()
             compose.awaitRoute("Goals")
-            compose.onNodeWithContentDescription(context.getString(R.string.goal_new)).performClick()
+            compose.awaitTag("addGoalButton").performClick()
             compose.awaitRoute("GoalForm")
             nameField.performTextReplacement(name)
             choose.performScrollTo().performClick()
@@ -264,6 +266,14 @@ class AuthAccessTest {
                 compose.onAllNodesWithText(replace).fetchSemanticsNodes(false).isNotEmpty()
             }
             compose.onNodeWithText(replace).assertIsDisplayed()
+            val preview = compose.onNodeWithContentDescription(context.getString(R.string.goal_s_photo))
+            preview.assertIsDisplayed()
+            nameField.assertTextContains(name)
+            assertGoalFormUnlocked()
+
+            compose.onNodeWithContentDescription(context.getString(R.string.goal_photo_remove)).performScrollTo().performClick()
+            choose.assertIsDisplayed()
+            preview.assertDoesNotExist()
             nameField.assertTextContains(name)
             assertGoalFormUnlocked()
         }

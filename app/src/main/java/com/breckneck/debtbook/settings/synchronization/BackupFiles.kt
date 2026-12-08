@@ -55,13 +55,15 @@ internal class BackupFiles(context: Context) : BackupTransfer.BackupPhotos {
     companion object { private const val MAX_PHOTO_BYTES = 6 * 1024 * 1024 }
 }
 
+internal class BackupSizeLimitExceededException : IllegalArgumentException("Backup too large")
+
 internal fun java.io.Reader.readTextBounded(limit: Int): String {
     val result = StringBuilder()
     val buffer = CharArray(8192)
     while (true) {
         val count = read(buffer)
         if (count < 0) break
-        require(result.length + count <= limit) { "Backup too large" }
+        if (result.length + count > limit) throw BackupSizeLimitExceededException()
         result.append(buffer, 0, count)
     }
     return result.toString()

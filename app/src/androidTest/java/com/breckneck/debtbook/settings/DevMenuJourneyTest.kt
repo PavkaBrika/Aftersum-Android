@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings
 
 import android.content.Context
+import android.content.Intent
 import androidx.core.content.edit
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,11 +28,18 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
+import com.breckneck.debtbook.testing.markIntroComplete
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -55,6 +64,119 @@ import util.FinanceCategoryStateData
 class DevMenuJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val app = ApplicationProvider.getApplicationContext<App>()
+
+    @Test fun replayShowsWelcomeOnceOnLauncherAndKeepsRecords() {
+        val database = AppDataBase(app)
+        val dao = database.appDao()
+        val personId = database.runInTransaction<Int> {
+            dao.insertHuman(Human(0, "Replay fixture", BigDecimal.ZERO, "USD"))
+            dao.getLastHumanId()
+        }
+        val preferences = app.getSharedPreferences("core.MainActivity", Context.MODE_PRIVATE)
+        val previousTab = preferences.getString(MainActivity.LAST_TAB, null)
+        preferences.edit().putString(MainActivity.LAST_TAB, "finances").commit()
+        markIntroComplete(app)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openDevMenu()
+                action(R.string.dev_replay_onboarding).performScrollTo().performClick()
+                await(hasText(app.getString(R.string.dev_replay_onboarding_scheduled))).assertIsDisplayed()
+                scenario.recreate()
+                compose.awaitRoute("DevMenu")
+            }
+
+            launchFromLauncher()
+            compose.awaitRoute("OnboardingWelcome")
+            assertEquals("Replay fixture", dao.getHuman(personId)?.name)
+            finishMainActivity()
+
+            launchFromLauncher()
+            compose.awaitRoute("Finances")
+            compose.onNodeWithTag("OnboardingWelcome").assertDoesNotExist()
+            assertEquals("Replay fixture", dao.getHuman(personId)?.name)
+        } finally {
+            finishMainActivity()
+            app.getSharedPreferences("dev_onboarding", Context.MODE_PRIVATE).edit().clear().commit()
+            preferences.edit().putString(MainActivity.LAST_TAB, previousTab).commit()
+            dao.deleteHumanById(personId)
+        }
+    }
+
+    @Test fun clearingRecordsResetsHintsAndKeepsCategoriesAfterConfirmation() {
+        val repository = AppDataRepositoryImpl(app)
+        val previous = repository.getAllAppData()
+        val previousSections = app.onboarding.history()
+        val settings = SharedPrefsSettingsStorageImpl(app)
+        val currency = settings.getDefaultCurrency()
+        val alternateCurrency = if (currency == "EUR") "RUB" else "EUR"
+        val financeKeys = listOf(LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION, "finance_currency")
+        val preferences = settings.sharedPreferences
+        val previousFinance = financeKeys.associateWith { preferences.getString(it, null) }
+        val usedSections = FirstEntryHistory(finances = true, debts = true, goals = true)
+        app.onboarding.mergeRestored(usedSections)
+        FirstEntrySection.entries.forEach { app.onboarding.claimAddTip(it) }
+        preferences.edit {
+            putString(LAST_FINANCE_ENTRY_DAY, "2025-11-01")
+            putString(LAST_FINANCE_ENTRY_DIRECTION, FinanceCategoryState.INCOME.name)
+            putString("finance_currency", alternateCurrency)
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.awaitRoute("Finances")
+                val currencyPicker = hasText(alternateCurrency) and hasClickAction()
+                if (previous.financeList.isEmpty()) {
+                    await(hasText(app.getString(R.string.first_entry_income_title))).assertIsDisplayed()
+                    compose.onNode(currencyPicker).assertDoesNotExist()
+                } else {
+                    await(currencyPicker).assertIsDisplayed()
+                }
+                openDevMenu()
+                action(R.string.dev_edge_data).performScrollTo().performClick()
+                val added = hasText(app.getString(R.string.dev_edge_data_added))
+                val alreadyAdded = hasText(app.getString(R.string.dev_edge_data_already_added))
+                await(added or alreadyAdded)
+                val seeded = repository.getAllAppData()
+                assertTrue(seeded.debtList.isNotEmpty() && seeded.journalEntryList.isNotEmpty())
+                assertTrue(seeded.financeList.isNotEmpty() && seeded.financeCategoryList.isNotEmpty())
+                assertTrue(seeded.goalList.isNotEmpty() && seeded.goalDepositList.isNotEmpty())
+                action(R.string.dev_clear_records).performScrollTo().performClick()
+                action(R.string.cancel).performClick()
+                assertEquals(seeded, repository.getAllAppData())
+                assertEquals(usedSections, app.onboarding.history())
+                assertEquals(alternateCurrency, settings.getFinanceCurrency())
+
+                action(R.string.dev_clear_records).performScrollTo().performClick()
+                action(R.string.delete).performClick()
+                await(hasText(app.getString(R.string.dev_clear_records_done))).assertIsDisplayed()
+                assertEquals(seeded.copy(
+                    humanList = emptyList(), debtList = emptyList(), journalEntryList = emptyList(),
+                    financeList = emptyList(), goalList = emptyList(), goalDepositList = emptyList(),
+                ), repository.getAllAppData())
+                assertEquals(FirstEntryHistory(), app.onboarding.history())
+                assertEquals(currency, settings.getDefaultCurrency())
+                assertEquals(currency, settings.getFinanceCurrency())
+
+                activityBack()
+                compose.awaitRoute("Settings")
+                for ((tab, route, hint) in listOf(
+                    Triple(R.string.finances, "Finances", R.string.first_entry_expense_title),
+                    Triple(R.string.debts, "Debts", R.string.first_entry_debt_title),
+                    Triple(R.string.goals, "Goals", R.string.first_entry_goal_title),
+                )) {
+                    action(tab).performClick()
+                    compose.awaitRoute(route)
+                    await(hasText(app.getString(hint))).assertIsDisplayed()
+                    await(hasText(app.getString(R.string.first_entry_add_tip))).assertIsDisplayed()
+                }
+            }
+        } finally {
+            repository.replaceAllAppData(previous)
+            app.onboarding.mergeRestored(previousSections)
+            preferences.edit {
+                previousFinance.forEach { (key, value) -> putString(key, value) }
+            }
+        }
+    }
 
     @Test fun edgeToEdgeDataAddsScrollableSectionsWithoutDuplicatingOrReplacingRecords() {
         val repository = AppDataRepositoryImpl(app)
@@ -452,6 +574,20 @@ class DevMenuJourneyTest {
     private fun closePaywall(destination: String = "DevMenu") {
         await(hasContentDescription(app.getString(R.string.remove_ads_promo_close))).performClick()
         compose.awaitRoute(destination)
+    }
+
+    private fun launchFromLauncher() {
+        val intent = checkNotNull(app.packageManager.getLaunchIntentForPackage(app.packageName))
+        app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    }
+
+    private fun finishMainActivity() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .filterIsInstance<MainActivity>().forEach { it.finish() }
+        }
+        instrumentation.waitForIdleSync()
     }
 
     private fun openDevMenu() {

@@ -25,7 +25,9 @@ import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.settings.edgeSwipe
@@ -57,6 +59,7 @@ class BubbleDebtJourneyTest {
     private fun onActivity(action: (MainActivity) -> Unit) = inst.runOnMainSync { action(main) }
 
     @Before fun launch() {
+        (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
         val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
         prefs.edit().putString("app_theme", if (dark) "DARK" else "LIGHT")
             .putBoolean("ads_disabled", true).putString("default_currency", "RUB")
@@ -712,8 +715,8 @@ class BubbleDebtJourneyTest {
         balance(MoneyDisplay.formatExact(opening + principal, "RUB"))
         remainingAmount(anna, MoneyDisplay.formatExact(principal, "RUB"))
         compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
-        compose.onNodeWithTag("repay-$anna").performClick()
-        compose.awaitTag("repaymentFullButton").performClick()
+        compose.onNodeWithTag("repay-$anna").assertIsDisplayed().performClick()
+        compose.awaitTag("repaymentFullButton").performScrollTo().performClick()
         compose.onNodeWithTag("repaymentAmountInput").assertTextContains(DecimalInput.format(principal, currency = "RUB"))
         compose.onNodeWithTag("repaymentSaveButton").performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).size == 2 }
@@ -781,7 +784,7 @@ class BubbleDebtJourneyTest {
         assertEquals(0, 500.toBigDecimal().compareTo(dao.getHumanSumDebt(anna)))
     }
 
-    @Test fun rootTabIndicatorSlidesAndActionsShareBounds() {
+    @Test fun rootTabIndicatorSlidesAndActionsKeepTheirBottomEndAnchor() {
         fun indicator(destination: String) = compose.onNode(
             hasTestTag("bottomTabIndicator") and hasAnyAncestor(hasTestTag("bubbleBottomBar-$destination")),
             useUnmergedTree = true,
@@ -820,7 +823,6 @@ class BubbleDebtJourneyTest {
         val financeTitle = title(R.string.finances).fetchSemanticsNode().boundsInWindow
         val financeBalance = compose.awaitTag("financeBalance").fetchSemanticsNode().boundsInWindow
         assertEquals(debtBalance.top, financeBalance.top, 2f)
-        assertEquals(debtBalance.bottom, financeBalance.bottom, 2f)
         capture("root-title-finance")
         compose.awaitTag("bottomTab-goals").performClick()
         compose.awaitRoute("Goals")
@@ -828,7 +830,6 @@ class BubbleDebtJourneyTest {
         val goalsTitle = title(R.string.goals).fetchSemanticsNode().boundsInWindow
         capture("root-title-goals")
         for (bounds in listOf(finance, goal)) {
-            assertEquals(debt.left, bounds.left, 2f)
             assertEquals(debt.right, bounds.right, 2f)
             assertEquals(debt.bottom, bounds.bottom, 2f)
         }

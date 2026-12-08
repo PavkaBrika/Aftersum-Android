@@ -36,7 +36,9 @@ class BackupRoomTest {
         val repo = repository; val original = repo.getAllAppData()
         var previous = ""
         val transfer = BackupTransfer(repo::getAllAppData, repo::replaceAllAppData, { previous = it })
-        val a = snapshot(900020); val b = snapshot(900021)
+        val a = snapshot(900020)
+        val restored = snapshot(900021)
+        val b = restored.copy(financeCategoryList = restored.financeCategoryList.map { it.copy(archived = true) })
         try {
             repo.replaceAllAppData(a)
             transfer.upload { assertEquals(a, codec.decode(it).data) }

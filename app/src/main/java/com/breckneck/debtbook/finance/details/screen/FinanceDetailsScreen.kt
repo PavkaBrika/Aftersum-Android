@@ -46,9 +46,11 @@ internal fun FinanceDetailsScreen(vm: FinanceDetailsViewModel, hostInsets: Paddi
             BubbleTopBar(title, onBack, hostInsets)
         },
         bottomAction = {
-            BubbleButton(add, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.finance_add_entry), Modifier.padding(start = 8.dp))
+            if (history.canAddEntry) {
+                BubbleButton(add, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.finance_add_entry), Modifier.padding(start = 8.dp))
+                }
             }
         },
     ) { padding ->

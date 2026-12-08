@@ -186,7 +186,6 @@
     <string name="backup_drive_unavailable">Google Drive ist auf diesem Gerät nicht verfügbar. Verwenden Sie eine Sicherungsdatei.</string>
     <string name="finance_currency_filter_hint">Es werden nur Buchungen in der ausgewählten Währung angezeigt.</string>
     <string name="goal_name_hint">Wofür sparen Sie?</string>
-    <string name="goal_currency">Währung</string>
     <string name="goal_choose_date">Datum wählen</string>
     <string name="goal_new">Neues Sparziel</string>
     <string name="goal_edit">Sparziel bearbeiten</string>
@@ -229,7 +228,7 @@
     <string name="goal_deposit">Einzahlung</string>
     <string name="goal_withdrawal">Entnahme</string>
     <string name="goal_empty_history">Einzahlungen und Entnahmen werden hier angezeigt.</string>
-    <string name="goal_empty_list">Noch keine Sparziele. Legen Sie Ihr erstes Sparziel an.</string>
+    <string name="goal_empty_list">Noch keine Sparziele.</string>
     <string name="goal_opening_adjustment">Anpassung des Anfangssaldos</string>
     <string name="goal_target_above_savings">Geben Sie einen Zielbetrag über dem bereits gesparten Betrag ein.</string>
     <string name="goal_invalid_saved_amount">Geben Sie einen Betrag unter dem Zielbetrag ein.</string>

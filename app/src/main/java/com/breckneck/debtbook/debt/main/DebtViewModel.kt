@@ -64,6 +64,8 @@ class DebtViewModel @Inject constructor(
         private set
     private val _balance = MutableLiveData<DebtListBalance>()
     internal val balance: LiveData<DebtListBalance> get() = _balance
+    private val _isBookEmpty = MutableLiveData<Boolean>()
+    internal val isBookEmpty: LiveData<Boolean> get() = _isBookEmpty
     private val _cardAmounts = MutableLiveData<Map<Int, BigDecimal>>()
     internal val cardAmounts: LiveData<Map<Int, BigDecimal>> get() = _cardAmounts
     private var people: List<HumanDomain>? = null
@@ -163,6 +165,7 @@ class DebtViewModel @Inject constructor(
                 selectedCurrency = selected ?: defaultCurrency
                 loadFailed.value = false
                 people = persons
+                _isBookEmpty.value = persons.isEmpty()
                 histories = loans
                 cardsWithJournalBalance = journalTotals.filterValues { it.signum() != 0 }.keys
                 _cardAmounts.value = persons.associate { person ->

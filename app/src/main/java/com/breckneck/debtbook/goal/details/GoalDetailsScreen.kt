@@ -42,6 +42,7 @@ import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
@@ -144,10 +145,9 @@ private fun GoalDetailsContent(
         ) {
             item { GoalBalanceCard(goal, onTopUp = onAdd) }
             item {
-                BubbleButton(
+                BubbleOutlinedButton(
                     onClick = onSubtract,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.dangerContainer, contentColor = colors.danger),
                     enabled = goal.hasSavings,
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.CallMade, null, Modifier.size(18.dp))
