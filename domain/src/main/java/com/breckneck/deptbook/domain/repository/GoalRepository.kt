@@ -6,7 +6,7 @@ interface GoalRepository {
 
     fun getAllGoals(): List<Goal>
 
-    fun setGoal(goal: Goal)
+    fun setGoal(goal: Goal): Int
 
     fun updateGoal(goal: Goal)
 

@@ -1,25 +1,28 @@
 package com.breckneck.debtbook.goal.create.screen
 
-import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
@@ -27,29 +30,18 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DisplayMode
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -62,11 +54,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.BubbleAmountField
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
+import com.breckneck.debtbook.core.ui.components.BubbleFormScroll
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
+import com.breckneck.debtbook.core.ui.components.BubblePhotoPickerRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
@@ -80,9 +75,12 @@ import com.breckneck.debtbook.goal.create.CreateGoalsViewModel
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SavedSumError
 import com.breckneck.debtbook.goal.create.model.SumError
+import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
+import com.breckneck.debtbook.goal.ui.GoalDatePickerDialog
+import com.breckneck.debtbook.goal.ui.goalListCardContentPadding
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
-import java.util.Date
+import java.util.concurrent.TimeUnit
 import org.orbitmvi.orbit.compose.collectAsState
 
 @Composable
@@ -148,17 +146,55 @@ internal fun CreateGoalsContent(
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.goal_save), Modifier.padding(start = 8.dp))
+                        Text(
+                            stringResource(if (state.isEditMode) R.string.goal_save else R.string.goal_create),
+                            Modifier.padding(start = 8.dp),
+                        )
                     }
                 }
             }
         },
     ) { padding ->
         if (!state.isInitialized) return@BubbleScaffold
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        BubbleFormScroll(padding, scroll = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val amountError = when (state.sumError) {
+                SumError.BELOW_SAVINGS -> stringResource(R.string.goal_target_above_savings)
+                null -> null
+                else -> stringResource(R.string.goal_amount_invalid)
+            }
+            val currencyDescription = stringResource(R.string.a11y_currency_picker, currencyLabel(goal.currency))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                BubbleAmountField(
+                    state = rememberTextFieldState(initialText = goal.sum),
+                    currency = goal.currency,
+                    onValueChange = { onAction(CreateGoalsAction.SumChanged(it)) },
+                    acceptEdits = enabled,
+                    errorMessage = amountError,
+                    label = stringResource(R.string.goal_target_amount),
+                    imeAction = ImeAction.Next,
+                ) {
+                    BubbleOutlinedButton(
+                        onClick = {
+                            focus.clearFocus()
+                            keyboard?.hide()
+                            onCurrencyClick(goal.currency)
+                        },
+                        modifier = Modifier.semantics { contentDescription = currencyDescription },
+                        enabled = enabled,
+                    ) {
+                        Text(goal.currency)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
+                    }
+                }
+                if (amountError != null) {
+                    Text(
+                        amountError,
+                        Modifier.padding(horizontal = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        color = colors.danger,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
             BubbleGroup {
                 BubbleTextFieldRow(
                     icon = Icons.Outlined.Flag,
@@ -169,22 +205,6 @@ internal fun CreateGoalsContent(
                     errorMessage = state.nameError?.let { stringResource(R.string.youmustentername) },
                     accepts = { it.length <= CreateGoalsFormValidation.MAX_NAME_LENGTH },
                     onChange = { onAction(CreateGoalsAction.NameChanged(it)) },
-                )
-                HorizontalDivider(color = colors.border)
-                BubbleTextFieldRow(
-                    icon = Icons.Outlined.Layers,
-                    label = stringResource(R.string.goal_target_amount),
-                    state = rememberTextFieldState(initialText = goal.sum),
-                    placeholder = "0",
-                    enabled = enabled,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                    errorMessage = when (state.sumError) {
-                        SumError.BELOW_SAVINGS -> stringResource(R.string.goal_target_above_savings)
-                        null -> null
-                        else -> stringResource(R.string.goal_amount_invalid)
-                    },
-                    accepts = { DecimalInput.isEditable(it, goal.currency) },
-                    onChange = { onAction(CreateGoalsAction.SumChanged(it)) },
                 )
                 if (!state.isEditMode) {
                     HorizontalDivider(color = colors.border)
@@ -205,18 +225,6 @@ internal fun CreateGoalsContent(
                     )
                 }
                 HorizontalDivider(color = colors.border)
-                val currencyDescription = stringResource(R.string.a11y_currency_picker, currencyLabel(goal.currency))
-                BubbleFieldRow(
-                    Icons.Outlined.PieChartOutline, stringResource(R.string.goal_currency),
-                    Modifier.clickable(enabled = enabled, role = Role.Button) {
-                        focus.clearFocus()
-                        keyboard?.hide()
-                        onCurrencyClick(goal.currency)
-                    }
-                        .semantics { contentDescription = currencyDescription },
-                    trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp)) },
-                ) { Text(goal.currency) }
-                HorizontalDivider(color = colors.border)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BubbleFieldRow(
                         Icons.Outlined.CalendarMonth, stringResource(R.string.goal_date_optional),
@@ -233,73 +241,55 @@ internal fun CreateGoalsContent(
                 }
                 if (state.dateInvalid) Text(stringResource(R.string.goal_date_future), Modifier.padding(12.dp), color = colors.danger)
             }
-            BubbleGroup {
-                Column(
-                    Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button) {
-                        openPicker(CreateGoalsAction.PhotoCardClick)
-                    }.padding(12.dp),
-                ) {
-                    if (goal.hasImage) {
-                        AsyncImage(
-                            model = goal.imagePath ?: goal.imageUri,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(15.dp)),
+            val photo = goal.imagePath ?: goal.imageUri
+            val photoTransition = updateTransition(photo, label = "Goal cover")
+            val photoRequester = remember { BringIntoViewRequester() }
+            val previewReady = photoTransition.currentState == photo && !photoTransition.isRunning
+            LaunchedEffect(goal.imageUri, previewReady) {
+                if (goal.imageUri != null && previewReady) photoRequester.bringIntoView()
+            }
+            BubbleGroup(Modifier.bringIntoViewRequester(photoRequester)) {
+                photoTransition.AnimatedContent(
+                    transitionSpec = {
+                        (fadeIn(tween(180)) togetherWith fadeOut(tween(150)))
+                            .using(SizeTransform { _, _ -> tween(220) })
+                    },
+                    contentAlignment = Alignment.TopCenter,
+                    contentKey = { it != null },
+                ) { cover ->
+                    if (cover == null) {
+                        // Keep the width fixed so SizeTransform only animates the height.
+                        Spacer(Modifier.fillMaxWidth())
+                    } else {
+                        GoalCoverPhoto(
+                            cover,
+                            Modifier.padding(
+                                start = goalListCardContentPadding,
+                                top = goalListCardContentPadding,
+                                end = goalListCardContentPadding,
+                            ),
                         )
                     }
-                    Box(Modifier.fillMaxWidth().heightIn(min = 36.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(if (goal.hasImage) R.string.goal_photo_replace else R.string.goal_photo_choose))
-                    }
                 }
-                if (goal.hasImage) {
-                    HorizontalDivider(color = colors.border)
-                    TextButton(onClick = { onAction(CreateGoalsAction.DeleteImage) }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.goal_photo_remove), color = colors.danger)
-                    }
-                }
+                BubblePhotoPickerRow(
+                    label = stringResource(if (photo == null) R.string.goal_photo_choose else R.string.goal_photo_replace),
+                    removeLabel = stringResource(R.string.goal_photo_remove),
+                    onPick = { openPicker(CreateGoalsAction.PhotoCardClick) },
+                    enabled = enabled,
+                    onRemove = photo?.let { { onAction(CreateGoalsAction.DeleteImage) } },
+                )
             }
         }
     }
     if (state.isDatePickerVisible) {
         GoalDatePickerDialog(
-            currentDate = goal.goalDate,
-            onDateSelected = { onAction(CreateGoalsAction.DateSelected(it)) },
+            selectedDay = goal.goalDate?.let(LedgerDate::fromDate),
+            firstSelectableMillis = LedgerDate.pickerMillis(LedgerDate.today()) + TimeUnit.DAYS.toMillis(1),
+            onSelect = { day ->
+                onAction(CreateGoalsAction.DateSelected(LedgerDate.fromPickerMillis(LedgerDate.pickerMillis(day))))
+            },
             onDismiss = { onAction(CreateGoalsAction.DismissDatePicker) },
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun GoalDatePickerDialog(
-    currentDate: Date?,
-    onDateSelected: (Date) -> Unit,
-    onDismiss: () -> Unit,
-) = WithRegionalCalendarLocale { dateFormatter ->
-    val today = LedgerDate.pickerMillis(LedgerDate.today())
-    val selectableDates = remember(today) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis > today
-        }
-    }
-    val smallWindow = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
-    val selected = currentDate?.let { LedgerDate.pickerMillis(LedgerDate.fromDate(it)) }?.takeIf { it > today }
-    val picker = rememberDatePickerState(
-        initialSelectedDateMillis = selected,
-        initialDisplayMode = if (smallWindow) DisplayMode.Input else DisplayMode.Picker,
-        selectableDates = selectableDates,
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = picker.selectedDateMillis?.let { it > today } == true,
-                onClick = { picker.selectedDateMillis?.let { onDateSelected(LedgerDate.fromPickerMillis(it)) } },
-            ) { Text(stringResource(android.R.string.ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    ) {
-        DatePicker(state = picker, dateFormatter = dateFormatter, showModeToggle = !smallWindow)
     }
 }
 

@@ -9,7 +9,7 @@ function motionAmount(key, cents, cur, signed=false) {
 }
 
 function progressTrack(key, percent) {
-  return `<div class="track"><i data-progress="${escapeHtml(key)}" style="width:${percent}%"></i></div>`;
+  return `<span class="track"><i data-progress="${escapeHtml(key)}" style="width:${percent}%"></i></span>`;
 }
 
 // Keep the exact result available to assistive technology throughout the count.
@@ -78,32 +78,32 @@ function updateLedgerMotion(frame, panel, committed) {
   routes.set(frame.route,next);
 }
 
-function enterRoute(panel, back) {
+function enterRoute(panel, back, timing={duration:back ? 160 : 180,easing:settleEase}) {
   if (reducedMotion.matches || !panel.getClientRects().length) return;
   const content = panel.querySelector('.screen-body');
   content.animate([
     {opacity:.65, transform:`translateX(${back ? -12 : 16}px)`},
     {opacity:1, transform:'none'}
-  ], {duration:back ? 160 : 180, easing:settleEase});
+  ], timing);
 }
 
-function enterSheet(panel) {
+function enterSheet(panel, timing) {
   if (reducedMotion.matches) return;
   const overlay = panel.querySelector('.overlay');
-  overlay.animate([{opacity:0},{opacity:1}],{duration:160});
+  overlay.animate([{opacity:0},{opacity:1}],timing ?? {duration:160});
   overlay.querySelector('.sheet').animate(
-    [{transform:'translateY(32px)'},{transform:'translateY(0)'}],{duration:220,easing:settleEase}
+    [{transform:'translateY(32px)'},{transform:'translateY(0)'}],timing ?? {duration:220,easing:settleEase}
   );
 }
 
-function leaveSheet(phone, overlay) {
+function leaveSheet(phone, overlay, timing={duration:140}) {
   if (reducedMotion.matches) return;
   // The action and focus change immediately. Only the outgoing image lingers.
   overlay.inert = true;
   overlay.setAttribute('aria-hidden','true');
   overlay.classList.add('leaving');
   phone.append(overlay);
-  overlay.querySelector('.sheet').animate([{transform:'none'},{transform:'translateY(24px)'}],{duration:140});
-  const fade = overlay.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'});
+  overlay.querySelector('.sheet').animate([{transform:'none'},{transform:'translateY(24px)'}],timing);
+  const fade = overlay.animate([{opacity:1},{opacity:0}],{...timing,fill:'forwards'});
   fade.finished.then(()=>overlay.remove(),()=>overlay.remove());
 }

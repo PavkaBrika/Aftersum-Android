@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings.synchronization
 
 import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.AppDataLists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -14,6 +15,8 @@ internal class BackupTransfer(
     private val retainPrevious: (String) -> Unit = {},
     private val photos: BackupPhotos? = null,
     private val legacyFinanceCurrency: () -> String = { "USD" },
+    private val firstEntries: () -> FirstEntryHistory = { FirstEntryHistory() },
+    private val mergeRestoredEntries: (FirstEntryHistory) -> Unit = {},
 ) {
     private val codec = BackupCodec()
     private val mutex = Mutex()
@@ -32,7 +35,7 @@ internal class BackupTransfer(
         }.toMap()
         // Local paths never leave this installation. Missing source files cannot be recovered.
         val portable = current.copy(goalList = current.goalList.map { it.copy(photoPath = null) })
-        return codec.encode(portable, images)
+        return codec.encode(portable, images, firstEntries = firstEntries().merge(FirstEntryHistory.fromData(portable)))
     }
 
     suspend fun preview(content: String): BackupCodec.Document = withContext(Dispatchers.IO) {
@@ -65,6 +68,7 @@ internal class BackupTransfer(
                 createdPhotos.forEach { photos?.discard(it) }
                 throw error
             }
+            mergeRestoredEntries(document.firstEntries.merge(FirstEntryHistory.fromData(document.data)))
         }
         document
     }

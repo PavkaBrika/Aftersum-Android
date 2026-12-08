@@ -62,8 +62,12 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     override val container = container<CreateGoalsState, CreateGoalsSideEffect>(
         initialState = CreateGoalsState.initial(),
         onCreate = {
-            val id = route.goalId
-            if (id > 0) initEditMode(id) else initCreateMode(getDefaultCurrency.execute())
+            val createdGoalId = if (route.goalId <= 0) savedStateHandle.get<Int>(CREATED_GOAL_ID) else null
+            when {
+                createdGoalId != null -> resumeCreatedGoal(createdGoalId)
+                route.goalId > 0 -> initEditMode(route.goalId)
+                else -> initCreateMode(getDefaultCurrency.execute())
+            }
         }
     )
 
@@ -117,6 +121,11 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
     fun retry() = initEditMode(route.goalId)
+
+    private fun resumeCreatedGoal(goalId: Int) = intent {
+        reduce { state.copy(isSaving = true) }
+        postSideEffect(CreateGoalsSideEffect.Created(goalId))
+    }
 
     private fun initCreateMode(defaultCurrency: String) = intent {
         reduce {
@@ -243,7 +252,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
     private fun onSaveClick() = intent {
-        if (state.isSaving) return@intent
+        if (!state.isInitialized || state.isSaving) return@intent
         val goal = state.goal
         val name = goal.name.trim()
         val sumText = goal.sum.trim()
@@ -282,30 +291,44 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
                 isSaving = true, saveFailed = false, photoFailed = false, dateInvalid = false)
         }
         try {
-            withContext(Dispatchers.IO) {
+            val createdGoalId = withContext(Dispatchers.IO) {
                 val newPhoto = goal.imageUri?.let(::savePhotoToInternalStorage)
-                try {
-                    val savingGoal = goal.toDomain(
+                val savingGoal: Goal
+                val insertedId = try {
+                    savingGoal = goal.toDomain(
                         sum = checkNotNull(target),
                         savedSum = saved ?: BigDecimal.ZERO,
                         photoPath = newPhoto?.absolutePath ?: goal.imagePath,
                         originalGoal = original,
                     )
-                    if (original != null) updateGoal.execute(savingGoal) else setGoal.execute(savingGoal)
-                    if (original == null || original.name != savingGoal.name ||
-                        original.sum.compareTo(savingGoal.sum) != 0 || original.currency != savingGoal.currency ||
-                        originalDeadline != deadline || original.photoPath != savingGoal.photoPath
-                    ) {
-                        interstitialActions.recordAction()
-                        ratingPrompt.recordSave()
+                    if (original == null) setGoal.execute(savingGoal) else {
+                        updateGoal.execute(savingGoal)
+                        null
                     }
                 } catch (failure: Exception) {
                     newPhoto?.delete()
                     throw failure
                 }
+                if (original == null || original.name != savingGoal.name ||
+                    original.sum.compareTo(savingGoal.sum) != 0 || original.currency != savingGoal.currency ||
+                    originalDeadline != deadline || original.photoPath != savingGoal.photoPath
+                ) {
+                    try {
+                        interstitialActions.recordAction()
+                        ratingPrompt.recordSave()
+                    } catch (failure: Exception) {
+                        Log.w(TAG, "Could not record goal save", failure)
+                    }
+                }
+                insertedId
             }
             // Keep the save guard until this screen is removed, including rapid repeated taps.
-            postSideEffect(CreateGoalsSideEffect.NavigateBack(saved = true))
+            if (createdGoalId != null) {
+                savedStateHandle[CREATED_GOAL_ID] = createdGoalId
+                postSideEffect(CreateGoalsSideEffect.Created(createdGoalId))
+            } else {
+                postSideEffect(CreateGoalsSideEffect.Updated)
+            }
         } catch (cancelled: CancellationException) {
             reduce { state.copy(isSaving = false) }
             throw cancelled
@@ -317,7 +340,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
     private fun onBackClick() = intent {
-        if (!state.isSaving) postSideEffect(CreateGoalsSideEffect.NavigateBack())
+        if (!state.isSaving) postSideEffect(CreateGoalsSideEffect.NavigateBack)
     }
 
     private fun savePhotoToInternalStorage(uri: Uri): File {
@@ -339,4 +362,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private class GoalPhotoException(cause: Exception) : IOException(cause)
 
+    private companion object {
+        const val CREATED_GOAL_ID = "createdGoalId"
+    }
 }

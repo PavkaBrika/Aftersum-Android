@@ -216,7 +216,6 @@
     <string name="backup_drive_unavailable">Google Drive is unavailable on this device. Use a backup file.</string>
     <string name="finance_currency_filter_hint">Only transactions in the selected currency are shown.</string>
     <string name="goal_name_hint">What are you saving for?</string>
-    <string name="goal_currency">Currency</string>
     <string name="goal_choose_date">Choose date</string>
     <string name="goal_new">New goal</string>
     <string name="goal_edit">Edit goal</string>
@@ -244,11 +243,22 @@
     <string name="goal_photo_remove">Remove photo</string>
     <string name="goal_photo_error">Could not read the photo. Choose another image or remove it.</string>
     <string name="goal_remaining">Left to save</string>
+    <string name="goal_calculate_contribution">Calculate contribution</string>
+    <string name="goal_monthly_contribution">Monthly contribution</string>
+    <string name="goal_contribution_remaining">%1$s left to save by %2$s</string>
+    <string name="goal_first_contribution_date">First contribution date</string>
+    <plurals name="goal_contribution_count">
+        <item quantity="one">%d contribution</item>
+        <item quantity="other">%d contributions · one per month</item>
+    </plurals>
+    <string name="goal_contribution_single_date">On %1$s</string>
+    <string name="goal_contribution_period">From %1$s to %2$s</string>
+    <string name="goal_contribution_record_hint">After making a contribution, record it with “Add money”.</string>
     <string name="goal_created">Created</string>
     <string name="goal_deposit">Deposit</string>
     <string name="goal_withdrawal">Withdrawal</string>
     <string name="goal_empty_history">Deposits and withdrawals will appear here.</string>
-    <string name="goal_empty_list">No goals yet. Create your first savings goal.</string>
+    <string name="goal_empty_list">No goals yet.</string>
     <string name="goal_opening_adjustment">Opening balance adjustment</string>
     <string name="goal_target_above_savings">Enter a target above the amount already saved.</string>
     <string name="goal_invalid_saved_amount">Enter an amount below the target amount.</string>

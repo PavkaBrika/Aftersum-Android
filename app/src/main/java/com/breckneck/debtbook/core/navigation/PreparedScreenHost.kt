@@ -6,7 +6,10 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,6 +38,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.createGraph
+import com.breckneck.debtbook.core.onboarding.FirstRunMotionDuration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
@@ -46,6 +51,7 @@ internal fun PreparedScreenHost(
     navController: NavHostController,
     startDestination: Any,
     animate: Boolean,
+    firstRunMotion: FirstRunNavigationMotion,
     tabBar: @Composable BoxScope.(NavBackStackEntry, MainTab) -> Unit,
     enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition,
     exitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition,
@@ -68,13 +74,16 @@ internal fun PreparedScreenHost(
     val stack by navigator.backStack.collectAsState()
     val visibleEntries by navController.visibleEntries.collectAsState()
     var preview by remember { mutableStateOf<BackPreview?>(null) }
+    val entry = stack.lastOrNull() ?: return
+    val state = remember { SeekableTransitionState(entry) }
     PredictiveBackHandler(enabled = stack.size > 1) { events ->
         val entries = navigator.backStack.value
         if (entries.size < 2) return@PredictiveBackHandler
         val gesture = BackPreview(entries.last(), entries[entries.lastIndex - 1])
         try {
             events.collect { event ->
-                if (animate && navController.currentBackStackEntry == gesture.from) {
+                val openingPanel = state.currentState != gesture.from && firstRunMotion.usesPanel(gesture.to, gesture.from)
+                if (animate && !openingPanel && navController.currentBackStackEntry == gesture.from) {
                     if (preview !== gesture) {
                         navigator.prepareForTransition(gesture.from)
                         navigator.prepareForTransition(gesture.to)
@@ -90,12 +99,20 @@ internal fun PreparedScreenHost(
     }
 
     val saveableState = rememberSaveableStateHolder()
-    val entry = stack.lastOrNull() ?: return
     val gesture = preview?.takeIf { it.from == entry }
     val frames = remember { mutableStateMapOf<String, CompletableDeferred<Unit>>() }
     val zIndices = remember { mutableMapOf<String, Float>() }
-    val state = remember { SeekableTransitionState(entry) }
     val transition = rememberTransition(state, label = "Screen navigation")
+    val panelProgress = transition.animateFloat(
+        transitionSpec = {
+            if (animate && firstRunMotion.usesPanel(initialState, targetState)) {
+                tween(FirstRunMotionDuration, easing = LinearEasing)
+            } else {
+                snap()
+            }
+        },
+        label = "First-run panel expansion",
+    ) { if (it.destination.isOnboardingRoot()) 0f else 1f }
     LaunchedEffect(entry, gesture, animate) {
         if (gesture != null && animate) {
             snapshotFlow { gesture.progress }.collect { state.seekTo(it, gesture.to) }
@@ -117,12 +134,14 @@ internal fun PreparedScreenHost(
         }
         if (navController.currentBackStackEntry == entry) {
             navigator.completeTransitions()
+            firstRunMotion.onScreenSettled(entry)
             zIndices.keys.retainAll(setOf(entry.id))
         }
     }
 
     val from = state.currentState
     val to = state.targetState
+    val movingPanel = animate && firstRunMotion.usesPanel(from, to)
     val sharedTabBar = from.destination.mainTab() != null && to.destination.mainTab() != null
     // Keep one indicator across tab switches. For a stacked screen the panel belongs to the root layer.
     val tabEntry = if (sharedTabBar) {
@@ -134,7 +153,8 @@ internal fun PreparedScreenHost(
     Box(Modifier.fillMaxSize()) {
         transition.AnimatedContent(
             transitionSpec = {
-                val pop = gesture != null || navigator.isPop
+                val panel = firstRunMotion.usesPanel(initialState, targetState)
+                val pop = if (panel) targetState.destination.isOnboardingRoot() else gesture != null || navigator.isPop
                 val fromZ = zIndices[initialState.id] ?: 0f
                 val toZ = when {
                     initialState.id == targetState.id -> fromZ
@@ -145,12 +165,13 @@ internal fun PreparedScreenHost(
                 val moving = animate && initialState in visibleEntries
                 ContentTransform(
                     targetContentEnter = when {
-                        !moving -> EnterTransition.None
+                        !moving || panel -> EnterTransition.None
                         pop -> popEnterTransition()
                         else -> enterTransition()
                     },
                     initialContentExit = when {
                         !moving -> ExitTransition.None
+                        panel -> ExitTransition.KeepUntilTransitionsFinished
                         pop -> popExitTransition()
                         else -> exitTransition()
                     },
@@ -170,8 +191,19 @@ internal fun PreparedScreenHost(
                     onDispose { frames.remove(screen.id) }
                 }
                 screen.LocalOwnersProvider(saveableState) {
-                    (screen.destination as ScreenNavigator.Screen).content(screen, reportPlacement) {
-                        if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
+                    val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
+                    val guide = screen.destination.isOnboardingRoot()
+                    val modifier = if (progress != null && !guide) {
+                        with(firstRunMotion) { Modifier.moveScreen(progress) }.blockDuringFirstRunReveal()
+                    } else {
+                        Modifier
+                    }
+                    CompositionLocalProvider(LocalFirstRunPanelProgress provides progress.takeIf { guide }) {
+                        Box(Modifier.fillMaxSize().then(modifier)) {
+                            (screen.destination as ScreenNavigator.Screen).content(screen, reportPlacement) {
+                                if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
+                            }
+                        }
                     }
                 }
             }

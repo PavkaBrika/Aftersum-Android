@@ -1,0 +1,3 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="repayment_partial_hint">You can repay part of the debt.</string>
+</resources>

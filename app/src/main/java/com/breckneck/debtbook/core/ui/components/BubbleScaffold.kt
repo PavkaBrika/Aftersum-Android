@@ -4,8 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -31,8 +36,12 @@ internal fun BubbleScaffold(
     val direction = LocalLayoutDirection.current
     val start = hostInsets.calculateStartPadding(direction)
     val end = hostInsets.calculateEndPadding(direction)
-    val fabClearance = if (floatingActionButton == null) 0.dp else bubbleAddFabSize + 16.dp
-    val insetContentForIme = !scrollBehindBarsWithIme && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val density = LocalDensity.current
+    var fabHeightPx by remember { mutableIntStateOf(0) }
+    val fabClearance = if (floatingActionButton == null) 0.dp else {
+        with(density) { fabHeightPx.toDp().coerceAtLeast(bubbleAddFabSize) } + 16.dp
+    }
+    val insetContentForIme = !scrollBehindBarsWithIme && WindowInsets.ime.getBottom(density) > 0
     Scaffold(
         modifier = modifier.fillMaxSize().imePadding(),
         containerColor = colors.background,
@@ -42,7 +51,9 @@ internal fun BubbleScaffold(
         snackbarHost = snackbarHost,
         floatingActionButton = {
             if (floatingActionButton != null) {
-                Box(Modifier.padding(end = end)) { floatingActionButton() }
+                Box(Modifier.padding(end = end).onSizeChanged { fabHeightPx = it.height }) {
+                    floatingActionButton()
+                }
             }
         },
         bottomBar = {

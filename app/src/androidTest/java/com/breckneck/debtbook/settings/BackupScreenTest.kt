@@ -19,11 +19,20 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.debt.openDebts
 import com.breckneck.debtbook.settings.synchronization.SynchronizationViewModel
+import com.breckneck.debtbook.testing.finishLauncherActivities
+import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
+import com.breckneck.debtbook.testing.onboardingAction
+import com.breckneck.debtbook.testing.openFirstRunRestore
+import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.google.android.gms.common.ConnectionResult
@@ -228,6 +237,146 @@ class BackupScreenTest {
                 }
             }
         } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun localRestoreDistinguishesInvalidAndUnreadableFilesAndAllowsAnotherCopy() {
+        prefs.edit().putBoolean("is_authorized", false).commit()
+        val repo = AppDataRepositoryImpl(context)
+        val original = repo.getAllAppData()
+        val current = snapshot(900027, "24")
+        val incoming = snapshot(900028, "12")
+        val file = File.createTempFile("local-restore-", ".json", context.cacheDir)
+        try {
+            repo.replaceAllAppData(current)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                action(R.string.settings).performClick()
+                action(R.string.synchronization).performScrollTo().performClick()
+                val restore = action(R.string.backup_import_file)
+                file.writeText("""{"export":""")
+                val invalid = Uri.fromFile(file)
+                val missing = Uri.fromFile(File(file.parentFile, "${file.name}.missing"))
+                for ((uri, message) in listOf(invalid to R.string.backup_file_invalid, missing to R.string.backup_file_read_failed)) {
+                    restore.assertIsEnabled()
+                    scenario.onActivity { it.backupFixtureModel().restoreFile(uri) }
+                    val dialogMessage = hasText(context.getString(message)) and hasAnyAncestor(isDialog())
+                    compose.waitUntil(5_000) { compose.onAllNodes(dialogMessage).fetchSemanticsNodes().isNotEmpty() }
+                    compose.onNode(dialogMessage).assertIsDisplayed()
+                    compose.onNodeWithText(context.getString(R.string.backup_confirm_restore_title)).assertDoesNotExist()
+                    if (uri == invalid) action(R.string.notice_got_it).performClick() else pressBack()
+                    compose.onNode(isDialog()).assertDoesNotExist()
+                    assertEquals(current, repo.getAllAppData())
+                }
+                file.writeText(BackupCodec().encode(incoming))
+                restore.assertIsEnabled()
+                scenario.onActivity { it.backupFixtureModel().restoreFile(invalid) }
+                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.backup_file_read_failed)).assertDoesNotExist()
+                closeSheet()
+                assertEquals(current, repo.getAllAppData())
+            }
+        } finally {
+            file.delete()
+            repo.replaceAllAppData(original)
+        }
+    }
+
+    @Test fun launcherSystemFilePickerCancellationReturnsToRestoreSources() {
+        val repository = AppDataRepositoryImpl(context)
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        withEmptyBookForFirstRunBackup(context, repository) { empty ->
+            compose.openFirstRunRestore(context)
+            if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) != ConnectionResult.SUCCESS) {
+                compose.onNodeWithText(context.getString(R.string.first_entry_drive)).assertDoesNotExist()
+            }
+            compose.onboardingAction(context, R.string.first_entry_file).performScrollTo().performClick()
+            compose.waitUntil(15_000) {
+                automation.rootInActiveWindow?.packageName?.contains("documentsui") == true
+            }
+            automation.executeShellCommand("input keyevent KEYCODE_BACK").close()
+            compose.awaitRoute("OnboardingWelcome")
+            compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
+            assertEquals(empty, repository.getAllAppData())
+        }
+    }
+
+    @Test fun launcherFilePreviewCancellationAndCorruptionPreserveTheBook() {
+        val repository = AppDataRepositoryImpl(context)
+        withEmptyBookForFirstRunBackup(context, repository) { empty ->
+            compose.openFirstRunRestore(context)
+            selectOnboardingFile("invalid test backup", R.string.backup_transfer_failed)
+            compose.onNodeWithText(context.getString(R.string.backup_transfer_failed))
+                .performScrollTo().assertIsDisplayed()
+            assertEquals(empty, repository.getAllAppData())
+            selectOnboardingFile(BackupCodec().encode(snapshot(900027, "19")), R.string.backup_confirm_restore)
+            action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+            assertEquals(empty, repository.getAllAppData())
+            closeSheet()
+            compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
+            assertEquals(empty, repository.getAllAppData())
+
+            finishLauncherActivities()
+            context.launchFromFirstRunLauncher()
+            compose.awaitRoute("OnboardingWelcome")
+            compose.onboardingAction(context, R.string.first_entry_start).assertIsDisplayed()
+        }
+    }
+
+    @Test fun launcherAcceptsAValidEmptyFileAndRemembersCompletion() {
+        val repository = AppDataRepositoryImpl(context)
+        withEmptyBookForFirstRunBackup(context, repository) { empty ->
+            compose.openFirstRunRestore(context)
+            selectOnboardingFile(BackupCodec().encode(empty), R.string.backup_confirm_restore)
+            action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+            compose.recreateLauncherActivity()
+            action(R.string.backup_confirm_restore).performScrollTo().performClick()
+            compose.awaitRoute("Finances")
+            compose.onNodeWithTag("OnboardingWelcome").assertDoesNotExist()
+            assertEquals(empty, repository.getAllAppData())
+            assertEquals(FirstEntryHistory(), (context.applicationContext as App).onboarding.history())
+
+            finishLauncherActivities()
+            context.launchFromFirstRunLauncher()
+            compose.awaitRoute("Finances")
+            compose.onNodeWithTag("OnboardingWelcome").assertDoesNotExist()
+        }
+    }
+
+    @Test fun launcherFileConfirmationRestoresRecordsAndRefreshesTheVisibleBook() {
+        val repository = AppDataRepositoryImpl(context)
+        val restored = snapshot(900028, "19")
+        withEmptyBookForFirstRunBackup(context, repository) { empty ->
+            compose.openFirstRunRestore(context)
+            selectOnboardingFile(BackupCodec().encode(restored), R.string.backup_confirm_restore)
+            assertEquals(empty, repository.getAllAppData())
+            action(R.string.backup_confirm_restore).performScrollTo().performClick()
+            compose.awaitRoute("Finances")
+            assertEquals(restored, repository.getAllAppData())
+            compose.openDebts()
+            compose.waitUntil(10_000) {
+                compose.onNodeWithText(restored.humanList.single().name).isDisplayed()
+            }
+        }
+    }
+
+    private fun selectOnboardingFile(contents: String, message: Int) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val file = File.createTempFile("first-run-backup-", ".json", context.cacheDir)
+        file.writeText(contents)
+        val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply { addDataType("*/*") }
+        val result = Intent().setData(Uri.fromFile(file))
+        val picker = instrumentation.addMonitor(filter, Instrumentation.ActivityResult(Activity.RESULT_OK, result), true)
+        try {
+            compose.onboardingAction(context, R.string.first_entry_file).performScrollTo().performClick()
+            compose.waitUntil(10_000) {
+                // Keep the file available until the production importer has read the contents.
+                compose.onAllNodesWithText(context.getString(message))
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            assertEquals(1, picker.hits)
+        } finally {
+            instrumentation.removeMonitor(picker)
             file.delete()
         }
     }

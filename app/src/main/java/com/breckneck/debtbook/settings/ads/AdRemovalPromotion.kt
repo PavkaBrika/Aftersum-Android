@@ -80,6 +80,8 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.BubbleSparkColor
+import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
@@ -254,7 +256,6 @@ private fun PaywallOfferPanel(
 }
 
 private val PaywallMotionEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
-private val PaywallSparkColor = Color(0xFFD9F3AD)
 
 private fun paywallShimmer(startOffsetMillis: Int = 0) = infiniteRepeatable(
     animation = tween<Float>(2900, easing = PaywallMotionEasing),
@@ -283,8 +284,8 @@ private fun PaywallIllustration() {
         Modifier.fillMaxSize()
             .drawWithCache {
                 val artScale = size.paywallArtScale
-                val largeStar = paywallStarPath(12f * artScale)
-                val smallStar = paywallStarPath(8f * artScale)
+                val largeStar = bubbleSparkPath(12f * artScale)
+                val smallStar = bubbleSparkPath(8f * artScale)
                 val glow = Brush.radialGradient(
                     listOf(colors.heroBorder, colors.hero),
                     radius = minOf(size.width * .65f, size.height / 2f).coerceAtLeast(1f),
@@ -311,7 +312,7 @@ private fun PaywallIllustration() {
                     drawPaywallStar(smallStar, center + Offset(-102f, 53f) * artScale, secondStar)
                     val dot = dotShimmer
                     drawCircle(
-                        color = PaywallSparkColor.copy(alpha = lerp(.45f, 1f, dot)),
+                        color = BubbleSparkColor.copy(alpha = lerp(.45f, 1f, dot)),
                         radius = artScale * lerp(1.5f, 1.8f, dot),
                         center = Offset(size.width * .81f, size.height * .78f),
                     )
@@ -357,21 +358,8 @@ private fun PaywallIllustration() {
 
 private val Size.paywallArtScale get() = minOf(width / 255f, height / 218f)
 
-private fun paywallStarPath(radius: Float): Path {
-    val inner = radius * .13f
-    val outer = radius * .34f
-    return Path().apply {
-        moveTo(0f, -radius)
-        cubicTo(inner, -outer, outer, -inner, radius, 0f)
-        cubicTo(outer, inner, inner, outer, 0f, radius)
-        cubicTo(-inner, outer, -outer, inner, -radius, 0f)
-        cubicTo(-outer, -inner, -inner, -outer, 0f, -radius)
-        close()
-    }
-}
-
 private fun DrawScope.drawPaywallStar(path: Path, center: Offset, shimmer: Float) {
-    val tint = PaywallSparkColor.copy(alpha = lerp(.45f, 1f, shimmer))
+    val tint = BubbleSparkColor.copy(alpha = lerp(.45f, 1f, shimmer))
     val starScale = lerp(.90f, 1.07f, shimmer)
     withTransform({
         translate(center.x, center.y)

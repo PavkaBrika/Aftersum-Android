@@ -76,12 +76,7 @@ class GoalsViewModel @Inject constructor(
     private fun loadGoals() = intent { readGoals() }
 
     private suspend fun Syntax<GoalsState, GoalsSideEffect>.readGoals() {
-        reduce {
-            state.copy(
-                loadFailed = false,
-                listState = if (state.goalList.isEmpty()) ListState.LOADING else state.listState,
-            )
-        }
+        reduce { state.copy(loadFailed = false) }
         try {
             val goals = withContext(Dispatchers.IO) { getAllGoals.execute() }
             domainGoals = goals

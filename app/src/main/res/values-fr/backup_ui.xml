@@ -8,6 +8,8 @@
     <string name="backup_drive_previous">Copie de secours</string>
     <string name="backup_before_restore">Données avant la dernière restauration</string>
     <string name="backup_drive_empty">Ce compte ne contient aucune sauvegarde. Enregistrez d’abord une sauvegarde dans Google Drive.</string>
+    <string name="backup_file_invalid">Cette sauvegarde est endommagée, incomplète ou non prise en charge. Choisissez un autre fichier de sauvegarde.</string>
+    <string name="backup_file_read_failed">Impossible de lire le fichier. Vérifiez que vous y avez accès, puis réessayez.</string>
     <string name="backup_copy_unreadable">Impossible de lire cette sauvegarde. Choisissez une autre sauvegarde à restaurer.</string>
     <string name="backup_drive_save_confirm">Compte : %1$s\n\nEnregistrer les données de ce téléphone dans Google Drive ? La nouvelle sauvegarde deviendra la dernière. S’il y a déjà une sauvegarde, elle deviendra la copie de secours et remplacera l’ancienne copie de secours.\n\nLes données de ce téléphone resteront inchangées.</string>
     <string name="backup_file_saved">Fichier de sauvegarde enregistré</string>

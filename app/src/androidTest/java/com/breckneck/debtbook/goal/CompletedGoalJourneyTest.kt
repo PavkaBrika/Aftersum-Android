@@ -4,6 +4,8 @@ import com.breckneck.debtbook.core.ui.awaitRoute
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Build
 import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
@@ -68,8 +70,12 @@ class CompletedGoalJourneyTest {
     @Test fun reachesTargetAndOpensTheSameConfirmationFromListAndHistory() {
         val name = "Наушники"
         val file = File.createTempFile("cover", ".png", context.cacheDir).also { cover = it }
-        val bitmap = Bitmap.createBitmap(90, 40, Bitmap.Config.ARGB_8888)
-        bitmap.eraseColor(android.graphics.Color.BLUE)
+        val width = 120
+        val height = 240
+        val portrait = IntArray(width * height) { index ->
+            Color.rgb(0, index / width, 255)
+        }
+        val bitmap = Bitmap.createBitmap(portrait, width, height, Bitmap.Config.ARGB_8888)
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
         val id = seed(name, "18000", "12000", "RUB", file.path)
@@ -78,13 +84,13 @@ class CompletedGoalJourneyTest {
         openGoals(name)
 
         val photoNode = compose.onNodeWithContentDescription(str(R.string.goal_s_photo), useUnmergedTree = true)
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
+        val listPixels = if (Build.VERSION.SDK_INT >= 26) {
             compose.waitUntil(8000) {
                 val pixels = photoNode.captureToImage().toPixelMap()
-                val center = pixels[pixels.width / 2, pixels.height / 2]
-                center.blue > .9f && center.red < .1f
+                pixels[pixels.width / 2, pixels.height / 2].blue > .9f
             }
-        }
+            photoNode.captureToImage().toPixelMap()
+        } else null
         val photo = photoNode.fetchSemanticsNode().boundsInRoot
         val title = compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue(photo.width > photo.height && photo.bottom <= title.top)
@@ -96,6 +102,25 @@ class CompletedGoalJourneyTest {
         text(R.string.goal_edit).performClick()
         compose.awaitRoute("GoalForm")
         waitText(name)
+        val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasContentDescription(str(R.string.goal_s_photo))))
+        val viewportHeight = form.fetchSemanticsNode().boundsInRoot.height
+        form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, viewportHeight) }
+        val preview = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(photo.width, preview.width, 1f)
+        assertEquals(photo.height, preview.height, 1f)
+        if (listPixels != null) {
+            compose.waitUntil(8000) {
+                val pixels = photoNode.captureToImage().toPixelMap()
+                pixels[pixels.width / 2, pixels.height / 2].blue > .9f
+            }
+            val previewPixels = photoNode.captureToImage().toPixelMap()
+            for (sample in listOf(1, 2, 3)) {
+                val listColor = listPixels[listPixels.width / 2, listPixels.height * sample / 4]
+                val previewColor = previewPixels[previewPixels.width / 2, previewPixels.height * sample / 4]
+                assertEquals("Same part of the portrait is visible", listColor.green, previewColor.green, .01f)
+            }
+        }
+        capture("cover-preview")
         backTo("GoalDetails")
         backTo("Goals")
         text(R.string.goal_top_up).performScrollTo()

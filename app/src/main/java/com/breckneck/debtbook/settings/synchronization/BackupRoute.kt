@@ -7,14 +7,24 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
@@ -49,6 +59,72 @@ internal fun BackupRoute(
     activity: MainActivity,
     onBack: () -> Unit,
 ) {
+    val colors = bubbleColors()
+    val failure by vm.operationError.observeAsState()
+    BackupActivityIntegration(vm, activity, reconnectOnEntry = true) { actions ->
+        Surface(color = colors.background, contentColor = colors.ink) {
+            BackupScreen(
+                vm, insets, actions.driveAvailable, actions.snackbar,
+                onBack = { if (!vm.blocksExit) onBack() },
+                onExport = actions.exportFile,
+                onImport = actions.importFile,
+                onSignIn = actions.signIn,
+                onReconnect = actions.reconnect,
+                onSignOut = {
+                    GoogleSignIn.getClient(activity, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                        .addOnSuccessListener { vm.setIsAuthorized(false) }
+                        .addOnFailureListener(vm::failDriveConnection)
+                },
+                onPrivacy = {
+                    activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, activity.getString(R.string.privacy_policy_url).toUri())) {
+                        actions.feedback.show(R.string.settings_no_handler)
+                    }
+                },
+            )
+        }
+
+        val error = failure
+        if (LocalRouteActive.current && error != null && error !is UserRecoverableAuthIOException) {
+            val message = (error as? LocalRestoreFailure)?.messageRes ?: R.string.backup_transfer_failed
+            AlertDialog(
+                onDismissRequest = vm::dismissOperationError,
+                containerColor = colors.paper,
+                titleContentColor = colors.ink,
+                textContentColor = colors.ink,
+                title = { Text(stringResource(R.string.error)) },
+                text = { Text(stringResource(message), Modifier.verticalScroll(rememberScrollState())) },
+                confirmButton = {
+                    TextButton(onClick = vm::dismissOperationError) {
+                        Text(stringResource(R.string.notice_got_it))
+                    }
+                },
+            )
+        }
+    }
+}
+
+internal class BackupActivityActions(
+    val driveAvailable: Boolean,
+    val snackbar: SnackbarHostState,
+    val feedback: BackupFeedback,
+    val pickingFile: Boolean,
+    val exportFile: () -> Unit,
+    val importFile: () -> Unit,
+    val signIn: () -> Unit,
+    val reconnect: () -> Unit,
+)
+
+@Composable
+internal fun BackupActivityIntegration(
+    vm: SynchronizationViewModel,
+    activity: MainActivity,
+    reconnectOnEntry: Boolean = false,
+    onRestored: (() -> Unit)? = null,
+    onSignInCancelled: () -> Unit = {},
+    canRequestDriveAuthorization: () -> Boolean = { true },
+    onDriveAuthorizationResult: (Boolean) -> Unit = {},
+    content: @Composable (BackupActivityActions) -> Unit,
+) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val feedback = remember { BackupFeedback(activity, snackbar, scope) }
@@ -58,13 +134,29 @@ internal fun BackupRoute(
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let(vm::exportFile)
     }
+    var pickingFile by rememberSaveable { mutableStateOf(false) }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pickingFile = false
         uri?.let(vm::restoreFile)
+    }
+    fun importFile() {
+        if (pickingFile) return
+        pickingFile = true
+        try {
+            import.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        } catch (_: ActivityNotFoundException) {
+            pickingFile = false
+            feedback.show(R.string.settings_no_handler)
+        }
     }
     val signIn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
-        if (data == null) vm.finishDriveSignIn()
-        else GoogleSignIn.getSignedInAccountFromIntent(data).addOnCompleteListener { task ->
+        if (data == null) {
+            vm.finishDriveSignIn()
+            onSignInCancelled()
+            return@rememberLauncherForActivityResult
+        }
+        GoogleSignIn.getSignedInAccountFromIntent(data).addOnCompleteListener { task ->
             try {
                 if (task.isSuccessful) {
                     vm.connectDrive(activity, task.result)
@@ -74,6 +166,7 @@ internal fun BackupRoute(
                     if (error != null && (error as? ApiException)?.statusCode != GoogleSignInStatusCodes.SIGN_IN_CANCELLED) {
                         vm.failDriveConnection(error)
                     }
+                    onSignInCancelled()
                 }
             } finally {
                 vm.finishDriveSignIn()
@@ -89,6 +182,7 @@ internal fun BackupRoute(
         } catch (error: ActivityNotFoundException) {
             vm.finishDriveSignIn()
             vm.failDriveConnection(error)
+            onSignInCancelled()
         }
     }
     fun reconnect() {
@@ -97,11 +191,15 @@ internal fun BackupRoute(
         if (account == null) requestSignIn() else vm.connectDrive(activity, account)
     }
     val authorize = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) reconnect()
+        val authorized = result.resultCode == Activity.RESULT_OK
+        if (authorized) reconnect()
+        onDriveAuthorizationResult(authorized)
     }
 
     LaunchedEffect(vm) {
-        if (vm.isAuthorized.value == true && vm.driveServiceHelper.value == null && vm.driveSignInPending.value != true) {
+        if (reconnectOnEntry && vm.isAuthorized.value == true &&
+            vm.driveServiceHelper.value == null && vm.driveSignInPending.value != true
+        ) {
             val account = GoogleSignIn.getLastSignedInAccount(activity)
             if (driveAvailable && account != null) vm.connectDrive(activity, account) else vm.setIsAuthorized(false)
         }
@@ -118,6 +216,11 @@ internal fun BackupRoute(
     val active = LocalRouteActive.current
     LaunchedEffect(operation, active) {
         if (!active) return@LaunchedEffect
+        if (operation == SynchronizationViewModel.CompletedOperation.RESTORED && onRestored != null) {
+            vm.operationSucceeded.value = null
+            onRestored()
+            return@LaunchedEffect
+        }
         val message = when (operation) {
             null -> return@LaunchedEffect
             SynchronizationViewModel.CompletedOperation.FILE_SAVED -> R.string.backup_file_saved
@@ -135,34 +238,26 @@ internal fun BackupRoute(
             val recoverable = error as? UserRecoverableAuthIOException
             if (recoverable != null) {
                 vm.dismissOperationError()
-                authorize.launch(recoverable.intent)
+                if (canRequestDriveAuthorization()) authorize.launch(recoverable.intent)
             }
         }
     }
 
-    Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
-        BackupScreen(
-            vm, insets, driveAvailable, snackbar,
-            onBack = { if (!vm.blocksExit) onBack() },
-            onExport = { export.launch("SimpleDebt-backup.json") },
-            onImport = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-            onSignIn = ::requestSignIn,
-            onReconnect = ::reconnect,
-            onSignOut = {
-                GoogleSignIn.getClient(activity, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
-                    .addOnSuccessListener { vm.setIsAuthorized(false) }
-                    .addOnFailureListener(vm::failDriveConnection)
-            },
-            onPrivacy = {
-                activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, activity.getString(R.string.privacy_policy_url).toUri())) {
-                    feedback.show(R.string.settings_no_handler)
-                }
-            },
-        )
-    }
+    content(
+        BackupActivityActions(
+            driveAvailable = driveAvailable,
+            snackbar = snackbar,
+            feedback = feedback,
+            exportFile = { export.launch("SimpleDebt-backup.json") },
+            pickingFile = pickingFile,
+            importFile = ::importFile,
+            signIn = ::requestSignIn,
+            reconnect = ::reconnect,
+        ),
+    )
 }
 
-private class BackupFeedback(
+internal class BackupFeedback(
     private val activity: Activity,
     private val snackbar: SnackbarHostState,
     private val scope: CoroutineScope,

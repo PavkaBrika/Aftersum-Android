@@ -13,7 +13,4 @@ data class CreateGoalUi(
     val goalDate: Date? = null,
     val imageUri: Uri? = null,
     val imagePath: String? = null,
-) {
-    val hasImage: Boolean
-        get() = imageUri != null || imagePath != null
-}
+)

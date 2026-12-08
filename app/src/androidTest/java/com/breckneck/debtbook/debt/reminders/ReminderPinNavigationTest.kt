@@ -22,6 +22,7 @@ import com.breckneck.debtbook.auth.AuthSession
 import com.breckneck.debtbook.auth.PinCodeStore
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.deptbook.domain.util.CRYPTO_FILE_NAME
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import database.AppDataBase
@@ -39,6 +40,7 @@ class ReminderPinNavigationTest {
     @get:Rule val compose = createEmptyComposeRule()
     @Test fun notificationPendingIntentKeepsPinAndOpensTheSpecificDebt() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        markIntroComplete(context)
         val dao = AppDataBase(context).appDao()
         val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
         val previous = prefs.all.toMap()

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,10 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.onboarding.FirstAddTip
+import com.breckneck.debtbook.core.onboarding.FirstEntryHint
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
 import com.breckneck.debtbook.core.ui.components.BubbleAddFab
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
@@ -38,6 +39,7 @@ import org.orbitmvi.orbit.compose.collectAsState
 internal fun GoalsScreen(
     vm: GoalsViewModel,
     hostInsets: PaddingValues,
+    claimAddTip: () -> Boolean,
     onAdd: () -> Unit,
     onOpen: (Int) -> Unit,
 ) {
@@ -45,11 +47,18 @@ internal fun GoalsScreen(
     val onAction = vm::onAction
     val colors = bubbleColors()
     val listScroll = rememberLazyListState()
+    val showEmptyState = !state.loadFailed && state.listState == ListState.EMPTY
+    val sectionReady = state.loadFailed || state.listState != ListState.LOADING
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 8.dp),
         floatingActionButton = {
-            BubbleAddFab(stringResource(R.string.goal_new), onAdd, Modifier.testTag("addGoalButton"))
+            FirstAddTip(claimAddTip, sectionReady) { tipVisible ->
+                BubbleAddFab(
+                    stringResource(R.string.goal_create), onAdd, Modifier.testTag("addGoalButton"),
+                    showLabel = true, pulse = showEmptyState || tipVisible,
+                )
+            }
         },
         tabs = { BubbleScreenTabs(MainTab.GOALS) },
     ) { padding ->
@@ -70,9 +79,11 @@ internal fun GoalsScreen(
             }
             when (state.listState) {
                 ListState.LOADING -> if (!state.loadFailed) item { ShimmerListPlaceholder(rowCount = 2, rowHeight = 156.dp) }
-                ListState.EMPTY -> if (!state.loadFailed) item(key = "empty-goals") {
-                    Text(stringResource(R.string.goal_empty_list), Modifier.fillMaxWidth().animateItem().padding(22.dp),
-                        color = colors.muted, textAlign = TextAlign.Center)
+                ListState.EMPTY -> if (showEmptyState) item(key = "empty-goals") {
+                    FirstEntryHint(
+                        FirstEntrySection.GOALS,
+                        Modifier.fillParentMaxWidth().fillParentMaxHeight(0.72f),
+                    )
                 }
                 ListState.RECEIVED -> items(state.goalList, key = { it.goalId }) { goal ->
                     GoalItem(

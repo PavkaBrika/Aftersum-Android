@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings.synchronization
 
 import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -79,6 +80,34 @@ class BackupTransferTest {
         assertEquals(listOf("/staged/image"), discarded)
         assertEquals(original, codec.decode(retained).data)
     }
+    @Test fun `used sections travel with a copy and merge only after replacement`() = runBlocking {
+        val empty = AppDataLists(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+        var current = empty
+        var history = FirstEntryHistory(goals = true)
+        var failReplace = false
+        var previous = ""
+        val transfer = BackupTransfer(
+            readCurrentData = { current },
+            replaceCurrentData = { if (failReplace) throw IOException("DB failed") else current = it },
+            retainPrevious = { previous = it },
+            firstEntries = { history },
+            mergeRestoredEntries = { history = history.merge(it) },
+        )
+        transfer.upload { assertEquals(FirstEntryHistory(goals = true), codec.decode(it).firstEntries) }
+        val incoming = codec.encode(snapshot(1, "10.01"), firstEntries = FirstEntryHistory(finances = true))
+        transfer.preview(incoming)
+        assertEquals(FirstEntryHistory(goals = true), history)
+        failReplace = true
+        try { transfer.restore { incoming }; fail() } catch (_: IOException) { }
+        assertEquals(FirstEntryHistory(goals = true), history)
+        failReplace = false
+        transfer.restore { incoming }
+        assertEquals(FirstEntryHistory(finances = true, debts = true, goals = true), history)
+        transfer.restore { previous }
+        assertEquals(empty, current)
+        assertEquals(FirstEntryHistory(finances = true, debts = true, goals = true), history)
+    }
+
     @Test fun `restore confirmation reads the content that was previewed`() = runBlocking {
         val original = snapshot(1, "10.01"); var current = original
         val transfer = BackupTransfer({ current }, { current = it })

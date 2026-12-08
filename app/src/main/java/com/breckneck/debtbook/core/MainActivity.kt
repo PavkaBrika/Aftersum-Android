@@ -42,12 +42,14 @@ import com.breckneck.debtbook.core.navigation.allowsInterstitial
 import com.breckneck.debtbook.core.navigation.isRecordScreen
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
+import com.breckneck.debtbook.core.onboarding.consumeDevOnboardingReplay
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.settings.ads.PaymentAvailability
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.rating.appReviewIntent
+import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.yandex.mobile.ads.common.AdError
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
@@ -67,6 +69,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -75,6 +78,8 @@ class MainActivity : AppCompatActivity() {
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
     @Inject internal lateinit var interstitialActions: InterstitialActionCounter
+    internal val onboarding get() = (application as App).onboarding
+    @Inject internal lateinit var getDefaultCurrency: GetDefaultCurrency
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
@@ -109,6 +114,9 @@ class MainActivity : AppCompatActivity() {
     private var openingReminder = false
     private var handledReminder: String? = null
     private var resumeChecksCompleted = CompletableDeferred<Unit>()
+    private val welcomeFrameCommitted = CompletableDeferred<Unit>()
+    private val launchSplashDismissed = CompletableDeferred<Unit>()
+    private var launchSplashExiting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,7 +125,16 @@ class MainActivity : AppCompatActivity() {
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splash ->
-                splash.animate().alpha(0f).setDuration(150).withEndAction { splash.remove() }.start()
+                launchSplashExiting = true
+                val dismiss = Runnable {
+                    splash.remove()
+                    launchSplashDismissed.complete(Unit)
+                }
+                if (screenAnimationsEnabled()) {
+                    splash.animate().alpha(0f).setDuration(150).withEndAction(dismiss).start()
+                } else {
+                    dismiss.run()
+                }
             }
         }
         vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -128,6 +145,8 @@ class MainActivity : AppCompatActivity() {
 
         val preferences = getPreferences(MODE_PRIVATE)
         val restoreNavigation = savedInstanceState?.getBoolean(TAB_ROOT_STATE) == true
+        // Read the legacy visit marker before onStart records this visit.
+        val hadPreviousVisit = promotions.schedule.lastVisitActivityAt != 0L
         val fromLauncher = intent.action == ACTION_OPEN_FROM_LAUNCHER ||
             (savedInstanceState != null && intent.action == null)
 
@@ -163,23 +182,54 @@ class MainActivity : AppCompatActivity() {
             }
         }
         lifecycleScope.launch {
-            val launchTab = if (!restoreNavigation && fromLauncher) {
-                val lastTab = preferences.getString(LAST_TAB, null)
+            val lastTab = preferences.getString(LAST_TAB, null)
+            val updated = wasUpdated()
+            val existingInstallation = lastTab != null || (updated && hadPreviousVisit)
+            val coldLauncherEntry = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER
+            val replayOnboarding = coldLauncherEntry && canAccessApp() && consumeDevOnboardingReplay()
+            val needsFirstRunCheck = coldLauncherEntry && !replayOnboarding &&
+                onboarding.couldShowChoice(existingInstallation)
+            val showOnboarding = if (needsFirstRunCheck) {
+                onboarding.load(existingInstallation) &&
+                    intent.action == ACTION_OPEN_FROM_LAUNCHER && canAccessApp()
+            } else {
+                launch { onboarding.load(existingInstallation) }
+                replayOnboarding
+            }
+            val launchTab = if (!showOnboarding && !restoreNavigation && fromLauncher) {
                 when {
                     lastTab != null -> MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
                         ?: MainTab.FINANCES
-                    wasUpdated() -> hasExistingDebtBook()?.let { hasPeople ->
+                    updated -> hasExistingDebtBook()?.let { hasPeople ->
                         if (hasPeople) MainTab.DEBTS else MainTab.FINANCES
                     }
                     else -> MainTab.FINANCES
                 }
             } else null
+            val decor = window.decorView
+            if (showOnboarding && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && decor.isHardwareAccelerated) {
+                decor.viewTreeObserver.registerFrameCommitCallback { welcomeFrameCommitted.complete(Unit) }
+            } else {
+                welcomeFrameCommitted.complete(Unit)
+            }
             setContent {
                 // Saved stacks from older versions contain a fixed root under the current tab.
                 key(TAB_ROOT_STATE) {
-                    DebtBookHost(this@MainActivity, vm, launchTab, preferences, emergencyNotice)
+                    DebtBookHost(
+                        this@MainActivity, vm, launchTab, preferences, emergencyNotice,
+                        startOnboarding = showOnboarding,
+                    )
                 }
             }
+        }
+    }
+
+    internal suspend fun awaitWelcomeSplash() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || launchSplashDismissed.isCompleted) return
+        welcomeFrameCommitted.await()
+        // Some entry paths have no system splash. Allow the first committed frame to dispatch an exit.
+        if (withTimeoutOrNull(300) { launchSplashDismissed.await() } == null && launchSplashExiting) {
+            launchSplashDismissed.await()
         }
     }
 

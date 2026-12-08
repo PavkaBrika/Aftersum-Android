@@ -15,20 +15,27 @@ const automaticCurrency=(()=>{
 function defaultPrefs(){return {defaultCur:null,theme:'Светлая',delay:delays[0],peopleOrder:'newest',historyOrder:'dateNewest'};}
 function defaultCurrency(){return prefs.defaultCur??automaticCurrency;}
 let prefs=defaultPrefs(), demoPin='',biometric=false,driveSigned=false,cloudCopies=[],previousCopy=null;
+function initializeDemoData() {
+  people = firstRun ? [] : freshData();
+  ledger = freshLedger();
+  if (firstRun) ledger.entries = [];
+  savings = firstRun ? [] : freshGoals();
+  started = {introSeen: !firstRun, finance: !firstRun, debts: !firstRun, goals: !firstRun};
+  serial = 100;
+}
 function resetDemo(){
-  people=freshData();ledger=freshLedger();savings=freshGoals();serial=100;prefs=defaultPrefs();dark=false;
+  initializeDemoData();prefs=defaultPrefs();dark=false;
   demoPin='';biometric=false;driveSigned=false;cloudCopies=[];previousCopy=null;notificationAccess='ask';
-  try{localStorage.removeItem('simpledebt-review-copies');}catch{}
+  try{localStorage.removeItem(copiesStorageKey);}catch{}
 }
 function applyDemoTheme(){dark=prefs.theme==='Тёмная'||(prefs.theme==='Системная'&&window.matchMedia('(prefers-color-scheme: dark)').matches);}
 function saveCopies(){
-  try{localStorage.setItem('simpledebt-review-copies',JSON.stringify({cloudCopies,previousCopy,driveSigned}));}catch{}
+  try{localStorage.setItem(copiesStorageKey,JSON.stringify({cloudCopies,previousCopy,driveSigned}));}catch{}
 }
 function loadDemo() {
-  serial=100;
   try {
     const raw=localStorage.getItem(demoStorageKey);if(raw){const snapshot=JSON.parse(raw);if(validSnapshot(snapshot))applySnapshot(snapshot);}
-    const stored=JSON.parse(localStorage.getItem('simpledebt-review-copies')||'{}');
+    const stored=JSON.parse(localStorage.getItem(copiesStorageKey)||'{}');
     previousCopy=validSnapshot(stored.previousCopy)?stored.previousCopy:null;
     cloudCopies=(Array.isArray(stored.cloudCopies)?stored.cloudCopies:[]).filter(c=>typeof c.label==='string'&&validSnapshot(c.data)).slice(0,5);
     driveSigned=stored.driveSigned===true;
@@ -68,7 +75,27 @@ function validSnapshot(s) {
     return groups.every(group=>group.every(item=>item.id<s.serial));
   }catch{return false;}
 }
-flowViews.settings=f=>layout(heading('Настройки')+titleRow('Приложение')+'<div class="group">'+rowAction('pref','Валюта по умолчанию','defaultCur',defaultCurrency())+rowAction('pref','Оформление','theme',prefs.theme)+'</div>'+titleRow('Данные и защита')+'<div class="group">'+rowAction('backup-open','Резервная копия','','Файл / Drive')+rowAction('security-open','Защита входа','',demoPin?'PIN включён':'Выключена')+'</div>'+titleRow('О приложении')+'<div class="group">'+['Оценить приложение','Написать разработчику','Поддержать проект','Политика конфиденциальности'].map(v=>rowAction('external-preview',v,v)).join('')+'<div class="setting"><span>Версия Android-приложения</span><span>4.6.4</span></div></div>',
+function settingsRow(symbol,label,action='',value='',detail='') {
+  const content=`<span class="settings-icon">${icon(symbol,18)}</span>
+    <strong>${escapeHtml(label)}</strong>${detail?`<span class="settings-value">${escapeHtml(detail)}</span>`:''}
+    ${action?icon('chevron',18):''}`;
+  return action?`<button class="settings-row" data-act="${action}" data-value="${escapeHtml(value)}">${content}</button>`
+    :`<div class="settings-row">${content}</div>`;
+}
+function settingsSection(title,...rows) {
+  return `<section class="settings-section"><h3>${title}</h3><div class="group">${rows.join('')}</div></section>`;
+}
+flowViews.settings=()=>layout(heading('Настройки')+
+  settingsSection('Приложение',
+    settingsRow('payments','Валюта по умолчанию','pref','defaultCur',defaultCurrency()),
+    settingsRow('moon','Оформление','pref','theme',prefs.theme))+
+  settingsSection('Данные и защита',
+    settingsRow('cloud','Резервная копия','backup-open','','Drive / Файл'),
+    settingsRow('lock','Защита входа','security-open','',demoPin?'PIN включён':'PIN выключен'))+
+  settingsSection('О приложении',
+    ...[['star','Оценить приложение'],['mail','Написать разработчикам'],['heart','Поддержите нас'],['shield','Политика конфиденциальности']]
+      .map(([symbol,label])=>settingsRow(symbol,label,'external-preview',label)),
+    settingsRow('info','Версия приложения','','','5.0.6')),
   {navigation:nav('settings')});
 flowActions.pref=(i,key,b)=>{
   const labels={defaultCur:'Валюта по умолчанию',theme:'Оформление',delay:'Блокировать после выхода'};
@@ -86,37 +113,85 @@ flowActions.pref=(i,key,b)=>{
 };
 flowActions['external-preview']=(i,v,b)=>{
   if(v==='Оценить приложение')return rateDialog(i,b);
-  const descriptions={'Оценить приложение':'Android открывает страницу приложения в магазине.','Написать разработчику':'Android открывает почтовое приложение с адресом разработчика и версией в теме письма.','Поддержать проект':'Android открывает страницу поддержки проекта в браузере.','Политика конфиденциальности':'Android открывает политику приложения.'};
-  showDialog(i,v,()=>'<p class="note">'+descriptions[v]+'</p>'+(v==='Политика конфиденциальности'?'<a class="chip" href="../../docs/privacy_policy.html" target="_blank" rel="noopener">Прочитать политику</a>':v==='Написать разработчику'?'<a class="chip" href="mailto:pavlikbrichkin@yandex.ru?subject=SimpleDebt%204.6.4">Открыть почту</a>':'<a class="chip" href="https://pay.cloudtips.ru/p/5c867537" target="_blank" rel="noopener">Открыть страницу поддержки</a>'),b);
+  const descriptions={'Оценить приложение':'Android открывает страницу приложения в магазине.','Написать разработчикам':'Android открывает почтовое приложение с адресом разработчика и версией в теме письма.','Поддержите нас':'Android открывает страницу поддержки проекта в браузере.','Политика конфиденциальности':'Android открывает политику приложения.'};
+  const links={
+    'Написать разработчикам':'<a class="chip" href="mailto:pavlikbrichkin@yandex.ru?subject=Aftersum%205.0.6">Открыть почту</a>',
+    'Поддержите нас':'<a class="chip" href="https://pay.cloudtips.ru/p/5c867537" target="_blank" rel="noopener">Открыть страницу поддержки</a>',
+    'Политика конфиденциальности':'<a class="chip" href="../../docs/privacy_policy.html" target="_blank" rel="noopener">Прочитать политику</a>',
+  };
+  showDialog(i,v,()=>'<p class="note">'+descriptions[v]+'</p>'+(links[v]||''),b);
 };
+const driveAvailable = new URLSearchParams(location.search).get('drive') !== 'unavailable';
+
+function backupFilePicker(label, inputLabel=label) {
+  return `<label class="setting file-label"><strong>${escapeHtml(label)}</strong>${icon('chevron',16)}
+    <input type="file" accept=".json,application/json" data-file="backup" data-act="backup-file" data-value="" aria-label="${escapeHtml(inputLabel)}">
+  </label>`;
+}
+
 flowActions['backup-open']=i=>go(i,'backup');
-flowViews.backup=()=>layout(titleRow('Копия в файл')+'<div class="group">'+rowAction('backup-save','Сохранить файл')+'<label class="setting file-label"><strong>Восстановить из файла</strong>'+icon('chevron',16)+'<input type="file" accept=".json,application/json" data-file="backup" aria-label="Открыть копию прототипа"></label>'+(previousCopy?rowAction('backup-previous','Вернуть данные до восстановления'):'')+'</div><p class="note">Файл содержит демонстрационные записи прототипа.</p>'+titleRow('Google Drive')+'<div class="group">'+(driveSigned?rowAction('drive-save','Сохранить копию')+rowAction('drive-list','Выбрать копию','',String(cloudCopies.length))+rowAction('drive-logout','Выйти из демоаккаунта'):rowAction('drive-login','Войти в демоаккаунт'))+'</div><p class="note">В прототипе копии Drive хранятся в этом браузере.</p>',
-  {topBar:backbar('Резервная копия')});
+flowActions['backup-restore-open']=i=>go(i,'backupRestore');
+flowViews.backup=()=>layout(
+  titleRow('Копия в файл')+'<div class="group">'+rowAction('backup-save','Сохранить файл')+
+    backupFilePicker('Восстановить из файла','Открыть копию прототипа')+
+    (previousCopy?rowAction('backup-previous','Вернуть данные до восстановления'):'')+'</div>'+
+  '<p class="note">Файл содержит демонстрационные записи прототипа.</p>'+
+  (driveAvailable?titleRow('Google Drive')+'<div class="group">'+
+    (driveSigned?rowAction('drive-save','Сохранить копию')+rowAction('drive-list','Выбрать копию','',String(cloudCopies.length))+
+      rowAction('drive-logout','Выйти из демоаккаунта'):rowAction('drive-login','Войти в демоаккаунт'))+
+    '</div><p class="note">В прототипе копии Drive хранятся в этом браузере.</p>':''),
+  {topBar:backbar('Резервная копия')}
+);
+flowViews.backupRestore=()=>guideScene(`
+  ${guidePanelHeading('Восстановить из копии')}
+  <div class="group guide-options">
+    ${driveAvailable?rowAction('backup-drive','Google Drive'):''}
+    ${backupFilePicker('Файл','Выбрать файл копии')}
+  </div>`);
+flowViews.backupRestoreDrive=()=>layout(driveBackupOptions(),{topBar:backbar('Копии в Drive')});
+
 flowActions['backup-save']=i=>{downloadFile('SimpleDebt-demo.json','application/json',JSON.stringify(demoSnapshot(),null,2));toast(i,'Файл копии подготовлен');};
 function snapshotCounts(s){return 'Людей: '+s.people.length+' · Долгов: '+s.people.reduce((n,p)=>n+p.loans.length,0)+' · Финансовых операций: '+s.finance.entries.length+' · Целей: '+s.goals.length;}
 function restorePreview(i,data,label,b) {
+  const fromOnboarding=frames[i].route!=='backup';
   confirmAction(i,b,'Восстановить копию?',label+'. '+snapshotCounts(data)+'. Текущие записи будут заменены. Их можно вернуть из предыдущей копии.',()=>{
     previousCopy=structuredClone(demoSnapshot());applySnapshot(structuredClone(data));applyDemoTheme();saveCopies();
-    frames=startScreens.map(frame);frames[i].route='backup';frames[i].trail=['settings'];changed(i,'Данные восстановлены');
+    frames=startScreens.map(frame);
+    if(fromOnboarding)return finishFirstRun(i,'finance','Данные восстановлены');
+    frames[i].route='backup';frames[i].trail=['settings'];changed(i,'Данные восстановлены');
   },'Восстановить');
 }
 async function readBackupFile(i,file) {
   const opener=sections[i].querySelector('[data-file=backup]');
+  opener.disabled=true;
   try{
     if(file.size>16*1024*1024)throw Error();
     const data=JSON.parse(await file.text());if(!validSnapshot(data))throw Error();
-    if(frames[i].route==='backup')restorePreview(i,data,file.name,opener);
-  }catch{toast(i,'Файл повреждён или имеет другой формат. Данные сохранены.');}
-  opener.value='';
+    if(opener.isConnected)restorePreview(i,data,file.name,opener);
+  }catch{if(opener.isConnected)toast(i,'Файл повреждён или имеет другой формат. Данные сохранены.');}
+  finally{opener.value='';opener.disabled=false;}
 }
 flowActions['backup-previous']=(i,v,b)=>{if(previousCopy)restorePreview(i,previousCopy,'Копия до восстановления',b);};
-flowActions['drive-login']=(i,v,b)=>confirmAction(i,b,'Демоаккаунт Drive','Вход покажет экраны сохранения и выбора версий на тестовом аккаунте.',()=>{driveSigned=true;saveCopies();changed(i,'Демоаккаунт подключён');},'Продолжить');
+function signInDemoDrive(i,b,onSignedIn) {
+  confirmAction(i,b,'Демоаккаунт Drive','Подключите демоаккаунт, чтобы увидеть копии Drive в этом браузере.',()=>{
+    driveSigned=true;saveCopies();onSignedIn();
+  },'Продолжить');
+}
+flowActions['drive-login']=(i,v,b)=>signInDemoDrive(i,b,()=>changed(i,'Демоаккаунт подключён'));
+flowActions['backup-drive']=(i,v,b)=>{
+  if(driveSigned)return go(i,'backupRestoreDrive');
+  signInDemoDrive(i,b,()=>go(i,'backupRestoreDrive'));
+};
 flowActions['drive-logout']=(i,v,b)=>confirmAction(i,b,'Выйти из аккаунта?','Записи на устройстве сохранятся.',()=>{driveSigned=false;saveCopies();changed(i,'Вы вышли из демоаккаунта');},'Выйти');
 flowActions['drive-save']=i=>{
   const entry={label:'20 ноября · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),data:structuredClone(demoSnapshot())};
   cloudCopies.unshift(entry);cloudCopies=cloudCopies.slice(0,5);saveCopies();changed(i,'Демокопия сохранена');
 };
-flowActions['drive-list']=(i,v,b)=>showDialog(i,'Копии в Drive',()=>cloudCopies.length?'<div class="group">'+cloudCopies.map((c,j)=>rowAction('drive-restore',c.label,j,j?'Предыдущая':'Последняя')).join('')+'</div>':empty('Ещё нет сохранённых копий.'),b);
+function driveBackupOptions() {
+  return cloudCopies.length?'<div class="group">'+cloudCopies.map((c,j)=>
+    rowAction('drive-restore',c.label,j,j?'Предыдущая':'Последняя')).join('')+'</div>':empty('Ещё нет сохранённых копий.');
+}
+flowActions['drive-list']=(i,v,b)=>showDialog(i,'Копии в Drive',driveBackupOptions,b);
 flowActions['drive-restore']=(i,v,b)=>{const copy=cloudCopies[Number(v)];if(copy)restorePreview(i,copy.data,copy.label,b);};
 flowActions['security-open']=i=>go(i,'security');
 flowViews.security=()=>layout('<div class="group">'+(demoPin?rowAction('pin-start','Проверить вход','unlock')+rowAction('pin-start','Изменить PIN','change')+rowAction('pin-start','Выключить PIN','disable')+rowAction('pref','Блокировать после выхода','delay',prefs.delay)+rowAction('bio-pref','Биометрия','',biometric?'Вкл.':'Выкл.'):rowAction('pin-start','Установить тестовый PIN','setup'))+'</div><p class="note">Демонстрационный PIN действует до перезагрузки вкладки. Используйте тестовые цифры.</p>',

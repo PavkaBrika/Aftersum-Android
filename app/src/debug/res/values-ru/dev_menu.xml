@@ -81,4 +81,11 @@
         <item quantity="many">Через %1$d подходящих визитов.</item>
         <item quantity="other">Через %1$d подходящего визита.</item>
     </plurals>
+    <string name="dev_replay_onboarding">Показать онбординг при следующем запуске</string>
+    <string name="dev_replay_onboarding_scheduled">Включено для следующего холодного запуска</string>
+    <string name="dev_clear_records">Удалить все записи</string>
+    <string name="dev_clear_records_message">Удалить с устройства доходы, расходы, людей, долги, записи журнала, цели и пополнения? Подсказки разделов появятся снова. Категории, настройки приложения и резервные копии сохранятся.</string>
+    <string name="dev_clear_records_clearing">Удаляем записи…</string>
+    <string name="dev_clear_records_done">Все записи удалены</string>
+    <string name="dev_clear_records_failed">Не удалось удалить записи</string>
 </resources>

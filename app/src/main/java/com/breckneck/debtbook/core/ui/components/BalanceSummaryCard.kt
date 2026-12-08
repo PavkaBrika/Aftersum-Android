@@ -44,6 +44,7 @@ internal fun BalanceSummaryCard(
     second: BalanceFlow,
     onCurrencyClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    showBreakdown: Boolean = true,
 ) {
     val palette = bubbleBalancePalette()
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 720.dp }
@@ -94,7 +95,7 @@ internal fun BalanceSummaryCard(
             ),
         ) {
             // Reserve space for the currency button alongside the three amount columns.
-            val inline = compact && maxWidth >= 344.dp && LocalDensity.current.fontScale <= 1.15f
+            val inline = showBreakdown && compact && maxWidth >= 344.dp && LocalDensity.current.fontScale <= 1.15f
             Column(verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
                 if (inline) {
                     Row(
@@ -104,7 +105,7 @@ internal fun BalanceSummaryCard(
                     ) {
                         heading(Modifier.weight(1.25f).align(Alignment.CenterVertically))
                         breakdown()
-                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
+                        if (onCurrencyClick != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
                     split()
                 } else {
@@ -114,14 +115,16 @@ internal fun BalanceSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         heading(Modifier.weight(1f))
-                        BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
+                        if (onCurrencyClick != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                     }
-                    split()
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        content = breakdown,
-                    )
+                    if (showBreakdown) {
+                        split()
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            content = breakdown,
+                        )
+                    }
                 }
             }
         }
