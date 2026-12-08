@@ -216,7 +216,6 @@
     <string name="backup_drive_unavailable">Google Drive is unavailable on this device. Use a backup file.</string>
     <string name="finance_currency_filter_hint">Only transactions in the selected currency are shown.</string>
     <string name="goal_name_hint">What are you saving for?</string>
-    <string name="goal_currency">Currency</string>
     <string name="goal_choose_date">Choose date</string>
     <string name="goal_new">New goal</string>
     <string name="goal_edit">Edit goal</string>

@@ -43,6 +43,8 @@ internal fun BubbleAmountField(
     containerColor: Color = bubbleColors().mint,
     contentColor: Color = bubbleColors().onMint,
     allowSign: Boolean = true,
+    label: String = stringResource(R.string.sum),
+    imeAction: ImeAction = ImeAction.Done,
     currencyContent: @Composable () -> Unit = {
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
@@ -58,11 +60,11 @@ internal fun BubbleAmountField(
         }, onValueChange),
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = amountStyle,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
         cursorBrush = SolidColor(contentColor),
         decorator = { editor ->
             Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                Text(stringResource(R.string.sum), color = contentColor, style = MaterialTheme.typography.labelLarge)
+                Text(label, color = contentColor, style = MaterialTheme.typography.labelLarge)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
