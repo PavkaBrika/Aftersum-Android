@@ -91,7 +91,10 @@ class FinanceCsvJourneyTest {
             waitFor(hasText(file.name))
             previewList.performScrollToIndex(0)
             capture("preview")
-            previewList.performScrollToNode(hasText("Coffee"))
+            previewList.performScrollToNode(hasText("Coffee")).performTouchInput { swipeUp() }
+            val previewCoffees = compose.onAllNodesWithText("Coffee")
+            compose.waitUntil(10_000) { previewCoffees.fetchSemanticsNodes().size == 2 }
+            previewCoffees[1].assertIsDisplayed()
             capture("preview-operations")
 
             click(R.string.csv_add)

@@ -19,6 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -264,6 +266,9 @@ private fun CsvFinanceDirectionSummary(
     val palette = BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border)
     var sharesOpen by rememberSaveable(direction) { mutableStateOf(false) }
     val progress by animateFloatAsState(if (sharesOpen) 1f else 0f, tween(460), label = "CSV category shares")
+    val density = LocalDensity.current
+    val windowHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val compact = windowHeight < 720.dp || density.fontScale >= 1.3f
     BubbleBalanceCard(
         title = stringResource(if (direction == FinanceCategoryState.EXPENSE) R.string.expenses else R.string.revenues),
         balance = amount.financeMoney(currency),
@@ -276,7 +281,7 @@ private fun CsvFinanceDirectionSummary(
             }
         },
         artworkExpansion = progress,
-        size = BubbleBalanceCardSize.Compact,
+        size = if (compact) BubbleBalanceCardSize.Compact else BubbleBalanceCardSize.Regular,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 6.dp),
