@@ -42,7 +42,9 @@ internal class FinanceCsvViewModel @Inject constructor(
 ) : ViewModel() {
     private val resolver = context.contentResolver
     private val current = MutableStateFlow<CsvImportState>(
-        savedState.get<ArrayList<CsvImportedPeriod>>("periods")?.let(CsvImportState::Saved) ?: CsvImportState.Loading
+        savedState.get<ArrayList<CsvImportedPeriod>>("periods")?.let(CsvImportState::Saved)
+            ?: savedState.get<CsvImportedPeriod>("period")?.let { CsvImportState.Saved(listOf(it)) }
+            ?: CsvImportState.Loading
     )
     val state = current.asStateFlow()
 

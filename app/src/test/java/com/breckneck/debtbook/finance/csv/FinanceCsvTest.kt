@@ -34,10 +34,15 @@ class FinanceCsvTest {
         )
         assertEquals(listOf("JPY", "EUR"), csv.operations.map { it.currency })
         assertEquals(
-            listOf(CsvProblem.DATE, CsvProblem.AMOUNT, CsvProblem.AMOUNT, CsvProblem.CURRENCY,
-                CsvProblem.CATEGORY, CsvProblem.CSV, CsvProblem.CSV).mapIndexed { index, problem ->
-                CsvError(listOf(3, 4, 5, 7, 8, 9, 10)[index], problem)
-            },
+            listOf(
+                CsvError(3, CsvProblem.DATE),
+                CsvError(4, CsvProblem.AMOUNT),
+                CsvError(5, CsvProblem.AMOUNT),
+                CsvError(7, CsvProblem.CURRENCY),
+                CsvError(8, CsvProblem.CATEGORY),
+                CsvError(9, CsvProblem.CSV),
+                CsvError(10, CsvProblem.CSV),
+            ),
             csv.errors,
         )
     }
