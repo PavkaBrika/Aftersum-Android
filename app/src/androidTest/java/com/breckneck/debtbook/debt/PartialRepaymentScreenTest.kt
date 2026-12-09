@@ -224,7 +224,10 @@ class PartialRepaymentScreenTest {
 
                 val undo = compose.onNodeWithText(context.getString(R.string.repayment_undo))
                 undo.assertIsDisplayed()
-                val click = checkNotNull(undo.fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+                val undoNode = undo.fetchSemanticsNode()
+                val footer = compose.awaitTag("addDebtButton").fetchSemanticsNode().boundsInWindow
+                assertTrue(undoNode.boundsInWindow.bottom <= footer.top)
+                val click = checkNotNull(undoNode.config[SemanticsActions.OnClick].action)
                 compose.runOnIdle { click(); click() }
                 await("restore not stored") { dao.getAllDebtsById(humanId).any { it.id == last.id && !it.cancelled } }
                 assertEquals(3, dao.getAllDebtsById(humanId).size)
