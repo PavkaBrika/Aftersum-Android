@@ -60,6 +60,7 @@ internal fun FinanceCategoryPicker(
     val failed by vm.categoryChangeFailed.observeAsState(false)
     val pending = options.find { it.category.id == pendingId && !it.category.archived }
     val (archived, active) = options.partition { it.category.archived }
+    val visibleArchive = if (vm.editing) emptyList() else archived
     val listScrollState = rememberScrollState()
     var archiveExpanded by rememberSaveable { mutableStateOf(false) }
 
@@ -73,7 +74,7 @@ internal fun FinanceCategoryPicker(
     ) { enabled, close ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled)
-            if (active.isNotEmpty() || archived.isNotEmpty() || (failed && pending == null)) {
+            if (active.isNotEmpty() || visibleArchive.isNotEmpty() || (failed && pending == null)) {
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
@@ -91,12 +92,12 @@ internal fun FinanceCategoryPicker(
                                 onSelect(it)
                                 close()
                             },
-                            onRemove = vm::requestCategoryRemoval,
+                            onRemove = if (vm.editing) null else vm::requestCategoryRemoval,
                         )
                     }
-                    if (archived.isNotEmpty()) {
+                    if (visibleArchive.isNotEmpty()) {
                         ArchivedCategoryList(
-                            categories = archived,
+                            categories = visibleArchive,
                             enabled = enabled,
                             expanded = archiveExpanded,
                             onExpandedChange = { archiveExpanded = it },
@@ -155,7 +156,7 @@ private fun ActiveCategoryList(
     selectedId: Int,
     enabled: Boolean,
     onSelect: (FinanceCategory) -> Unit,
-    onRemove: (Int) -> Unit,
+    onRemove: ((Int) -> Unit)?,
 ) {
     val colors = bubbleColors()
     BubbleGroup(Modifier.selectableGroup()) {
@@ -176,20 +177,22 @@ private fun ActiveCategoryList(
                         leading = { CategoryBadge(category, Modifier.size(32.dp)) },
                         trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
                     ) { Text(name) }
-                    BubbleActionsMenu(
-                        description = stringResource(R.string.finance_category_actions, name),
-                        diameter = 36.dp,
-                        modifier = Modifier.padding(end = 4.dp),
-                        enabled = enabled,
-                    ) { dismiss ->
-                        BubbleActionItem(
-                            label = stringResource(R.string.finance_remove_category),
-                            icon = Icons.Outlined.RemoveCircleOutline,
-                            onClick = {
-                                dismiss()
-                                onRemove(category.id)
-                            },
-                        )
+                    if (onRemove != null) {
+                        BubbleActionsMenu(
+                            description = stringResource(R.string.finance_category_actions, name),
+                            diameter = 36.dp,
+                            modifier = Modifier.padding(end = 4.dp),
+                            enabled = enabled,
+                        ) { dismiss ->
+                            BubbleActionItem(
+                                label = stringResource(R.string.finance_remove_category),
+                                icon = Icons.Outlined.RemoveCircleOutline,
+                                onClick = {
+                                    dismiss()
+                                    onRemove(category.id)
+                                },
+                            )
+                        }
                     }
                 }
             }
