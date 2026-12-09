@@ -498,6 +498,67 @@ class FinanceFlowTest {
         total("18.75", "EUR")
     }
 
+    @Test fun doubleTapSaveAboveKeyboardReturnsToCategoryHistory() {
+        currency("RUB", R.string.usd)
+        val category = "Gift expenses"
+        val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+            0, category, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val day = LedgerDate.today()
+        dao.insertFinance(FinanceData(
+            0, 29.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)), null, categoryId, "USD", day,
+        ))
+        act(R.string.debts)
+        act(R.string.finances)
+        act(category)
+        act(R.string.finance_add_entry)
+        categoryField(category)
+
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        amount.performTouchInput { click() }
+        compose.waitUntil(8000) {
+            activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+        }
+        instrumentation.sendStringSync("5.55")
+        awaitText("5.55")
+        val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction()).assertIsDisplayed()
+        val saveBounds = save.fetchSemanticsNode().boundsInWindow
+        val history = compose.onNodeWithTag("FinanceHistory")
+        val add = compose.onNodeWithText(str(R.string.finance_add_entry))
+        compose.mainClock.autoAdvance = false
+        try {
+            save.performTouchInput { click() }
+            compose.waitUntil(8000) {
+                dao.getAllFinances().count { it.financeCategoryId == categoryId } == 2
+            }
+            // The history is visible during the return transition, but its button must wait.
+            compose.mainClock.advanceTimeBy(160)
+            add.assertIsDisplayed().assertIsNotEnabled()
+            val historyOrigin = history.fetchSemanticsNode().positionInWindow
+            history.performTouchInput { click(saveBounds.center - historyOrigin) }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+
+        compose.awaitRoute("FinanceHistory")
+        total("34.55", "USD")
+        awaitText("5.55".toBigDecimal().financeMoney("USD"))
+        val entries = dao.getAllFinances().filter { it.financeCategoryId == categoryId }
+        assertEquals(2, entries.size)
+        assertEquals(1, entries.count { it.sum.compareTo("5.55".toBigDecimal()) == 0 })
+        compose.waitUntil(8000) {
+            activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            }
+        }
+        add.assertIsEnabled().performClick()
+        compose.awaitRoute("FinanceForm")
+    }
+
     @Test fun categoryPickerArchivesUsedCategoriesAndDeletesEmptyOnes() {
         direction(R.string.expenses)
         val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
