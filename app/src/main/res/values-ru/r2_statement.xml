@@ -1,4 +1,5 @@
 <resources>
+    <string name="statement_share_scope">Оба формата включают займы, которые вы дали и получили.</string>
     <string name="statement_preview">Предпросмотр выписки</string>
     <string name="statement_send">Отправить</string>
     <string name="statement_title">История расчётов</string>
@@ -6,16 +7,12 @@
     <string name="statement_i_owe">Мой долг — %1$s</string>
     <string name="statement_even">Баланс — %1$s</string>
     <string name="statement_all">Операции:</string>
-    <string name="statement_positive">Операции (деньги, которые я одолжил):</string>
-    <string name="statement_negative">Операции (деньги, которые я занял):</string>
     <string name="statement_entry">Запись · %1$s</string>
     <string name="statement_lent">Я одолжил вам %1$s</string>
     <string name="statement_borrowed">Вы одолжили мне %1$s</string>
     <string name="statement_cancelled">Отменённый возврат — %1$s</string>
     <string name="statement_repaid">Возвращено — %1$s</string>
     <string name="statement_remaining">Остаток — %1$s</string>
-    <string name="statement_positive_entries">Операции (деньги, которые я одолжил, и записи с суммой ≥ 0):</string>
-    <string name="statement_negative_entries">Операции (деньги, которые я занял, и записи с суммой ≤ 0):</string>
     <string name="statement_include_settled">Включить погашенные долги</string>
     <string name="statement_include_journal">Включить записи журнала</string>
     <string name="statement_empty">Нет операций</string>

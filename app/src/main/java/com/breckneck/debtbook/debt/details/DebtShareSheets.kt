@@ -41,10 +41,10 @@ import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.bubbleSwitchColors
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.debt.statement.formatPersonDebtStatement
 import com.breckneck.debtbook.debt.statement.formatCardJournalStatement
+import com.breckneck.debtbook.debt.statement.formatPersonDebtStatement
 import com.breckneck.deptbook.domain.model.CardMode
-import com.breckneck.deptbook.domain.util.Filter
+import com.breckneck.deptbook.domain.model.CardStatement
 
 @Composable
 internal fun DebtShareSheet(
@@ -59,11 +59,15 @@ internal fun DebtShareSheet(
 ) {
     val colors = bubbleColors()
     val mode by vm.cardMode.observeAsState()
-    val journal by vm.journal.observeAsState()
     BubbleBottomSheet(onDismiss, Modifier.testTag("debtShareSheet")) { enabled, close ->
         val title = if (mode == CardMode.JOURNAL) R.string.journal_share_history else R.string.share_debt_history
         BubbleSheetHeader(stringResource(title), close, enabled = enabled)
-        if (mode == CardMode.DEBTS && journal?.entries?.isNotEmpty() == true) {
+        Text(
+            stringResource(R.string.statement_share_scope),
+            color = colors.muted,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (mode == CardMode.DEBTS) {
             StatementOptions(vm, includeSettled, includeJournal, enabled, onIncludeSettled, onIncludeJournal)
         }
         BubbleGroup {
@@ -78,6 +82,7 @@ internal fun DebtShareSheet(
 @Composable
 internal fun DebtStatementSheet(
     vm: DebtDetailsViewModel,
+    statement: CardStatement?,
     includeSettled: Boolean,
     includeJournal: Boolean,
     onIncludeSettled: (Boolean) -> Unit,
@@ -87,33 +92,18 @@ internal fun DebtStatementSheet(
 ) {
     val colors = bubbleColors()
     val state by vm.screenState.observeAsState()
-    val history by vm.loans.observeAsState()
-    val filter by vm.debtFilter.observeAsState(Filter.ALL)
-    val order by vm.debtOrder.observeAsState()
-    val balance by vm.overallSum.observeAsState()
     val name by vm.humanName.observeAsState("")
-    val journal by vm.journal.observeAsState()
     val mode by vm.cardMode.observeAsState()
+    val journal by vm.journal.observeAsState()
     val inJournal = mode == CardMode.JOURNAL
-    val currentJournal = journal
     var closing by rememberSaveable { mutableStateOf(false) }
-    val currentHistory = history
-    val currentOrder = order
-    val currentBalance = balance
     val resources = LocalResources.current
     val dateLocale = regionalDateLocale()
     val currency = vm.humanCurrency.orEmpty()
-    val statement = when {
-        currentJournal != null && (inJournal || currentJournal.entries.isNotEmpty()) -> {
-            val direction = if (inJournal) Filter.ALL else filter
-            val rows = if (inJournal) currentJournal.movements else currentJournal.statementMovements(filter, includeSettled, includeJournal)
-            formatCardJournalStatement(resources, name, currency, currentJournal, rows, direction, dateLocale)
-        }
-        state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) &&
-            currentHistory != null && currentOrder != null && currentBalance != null ->
-            formatPersonDebtStatement(resources, name, currency, currentBalance, currentHistory, filter, currentOrder, dateLocale,
-                includeSettled = includeSettled, includeEarlyEntries = includeJournal)
-        else -> null
+    val text = statement?.let {
+        if (inJournal || journal?.entries?.isNotEmpty() == true) {
+            formatCardJournalStatement(resources, name, currency, it, dateLocale, fullJournal = inJournal)
+        } else formatPersonDebtStatement(resources, name, currency, it, dateLocale)
     }
 
     DebtBookBottomSheet(onDismiss, Modifier.testTag("debtStatementSheet"),
@@ -127,12 +117,12 @@ internal fun DebtStatementSheet(
             Column(Modifier.weight(1f, fill = false).testTag("statementScroll")
                 .animateContentSize(tween(240), alignment = Alignment.TopStart).verticalScroll(rememberScrollState())) {
                 BubbleGroup {
-                    Text(statement ?: stringResource(if (state == DebtDetailsState.ERROR) R.string.history_load_failed else R.string.loading),
+                    Text(text ?: stringResource(if (state == DebtDetailsState.ERROR) R.string.history_load_failed else R.string.loading),
                         Modifier.fillMaxWidth().testTag("statementText").padding(14.dp), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            BubbleButton({ statement?.let { onSend(name, it) } }, Modifier.fillMaxWidth().testTag("sendDebtStatement"),
-                enabled = statement != null && !closing) { Text(stringResource(R.string.statement_send)) }
+            BubbleButton({ text?.let { onSend(name, it) } }, Modifier.fillMaxWidth().testTag("sendDebtStatement"),
+                enabled = text != null && !closing) { Text(stringResource(R.string.statement_send)) }
         }
     }
 }
@@ -148,10 +138,8 @@ private fun StatementOptions(
 ) {
     val history by vm.loans.observeAsState()
     val journal by vm.journal.observeAsState()
-    val filter by vm.debtFilter.observeAsState(Filter.ALL)
-    val current = history ?: return
-    val hasSettled = current.settledLoans.any { current.includesEntry(it.original, filter) }
-    val hasJournalEntries = journal?.journalEntries(filter)?.isNotEmpty() == true
+    val hasSettled = history?.settledLoans?.isNotEmpty() == true
+    val hasJournalEntries = journal?.journalEntries?.isNotEmpty() == true
     if (hasSettled || hasJournalEntries) BubbleGroup {
         if (hasSettled) StatementOption(R.string.statement_include_settled, "includeSettled", includeSettled, enabled, onIncludeSettled)
         if (hasSettled && hasJournalEntries) HorizontalDivider(color = bubbleColors().border)

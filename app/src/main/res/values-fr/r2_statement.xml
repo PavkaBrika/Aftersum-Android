@@ -1,4 +1,5 @@
 <resources>
+    <string name="statement_share_scope">Les deux formats incluent les sommes prêtées et empruntées.</string>
     <string name="statement_preview">Aperçu du relevé</string>
     <string name="statement_send">Envoyer</string>
     <string name="statement_title">Relevé des dettes</string>
@@ -6,16 +7,12 @@
     <string name="statement_i_owe">Je vous dois — %1$s</string>
     <string name="statement_even">Solde — %1$s</string>
     <string name="statement_all">Opérations :</string>
-    <string name="statement_positive">Opérations (sommes que je vous ai prêtées) :</string>
-    <string name="statement_negative">Opérations (sommes que vous m’avez prêtées) :</string>
     <string name="statement_entry">Écriture · %1$s</string>
     <string name="statement_lent">Je vous ai prêté %1$s</string>
     <string name="statement_borrowed">Vous m’avez prêté %1$s</string>
     <string name="statement_cancelled">Remboursement annulé — %1$s</string>
     <string name="statement_repaid">Remboursé — %1$s</string>
     <string name="statement_remaining">Montant restant : %1$s</string>
-    <string name="statement_positive_entries">Opérations (sommes que je vous ai prêtées et écritures dont le montant est ≥ 0) :</string>
-    <string name="statement_negative_entries">Opérations (sommes que vous m’avez prêtées et écritures dont le montant est ≤ 0) :</string>
     <string name="statement_include_settled">Inclure les dettes soldées</string>
     <string name="statement_include_journal">Inclure les écritures du journal</string>
     <string name="statement_empty">Aucune opération</string>

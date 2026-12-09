@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,11 +41,13 @@ import com.breckneck.debtbook.core.navigation.EditDebtPerson
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.ui.components.ConfirmationBottomSheet
 import com.breckneck.debtbook.debt.reminders.DebtDateSheet
+import com.breckneck.debtbook.debt.statement.balanceLabel
+import com.breckneck.debtbook.debt.statement.openingAdjustmentLabel
 import com.breckneck.debtbook.debt.statement.statementDescription
 import com.breckneck.deptbook.domain.model.CardMode
+import com.breckneck.deptbook.domain.model.CardStatement
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.usecase.Debt.DebtWorkbookRow
-import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.usecase.Debt.ExportDebtDataInExcelUseCase
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -152,6 +155,15 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         ), activity)
     }
     val closePersonSheet = { personSheet = null }
+    val statement = if (personSheet == PersonSheet.SHARE || personSheet == PersonSheet.STATEMENT) {
+        val journal by vm.journal.observeAsState()
+        val mode by vm.cardMode.observeAsState()
+        val order by vm.debtOrder.observeAsState()
+        remember(journal, mode, order, includeSettled, includeJournal) {
+            if (mode == CardMode.JOURNAL) journal?.statement(includeSettled = true, includeJournal = true)
+            else journal?.statement(includeSettled, includeJournal, order)
+        }
+    } else null
     when (personSheet) {
         PersonSheet.DELETE -> {
             val name by vm.humanName.observeAsState()
@@ -170,11 +182,13 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
             vm, includeSettled, includeJournal, { includeSettled = it }, { includeJournal = it },
             closePersonSheet, { personSheet = PersonSheet.STATEMENT },
         ) {
-            closePersonSheet()
-            scope.shareExcel(activity, vm, includeSettled, includeJournal)
+            if (statement != null) {
+                closePersonSheet()
+                scope.shareExcel(activity, statement, vm.humanName.value.orEmpty(), vm.humanCurrency.orEmpty())
+            }
         }
         PersonSheet.STATEMENT -> DebtStatementSheet(
-            vm, includeSettled, includeJournal, { includeSettled = it }, { includeJournal = it }, closePersonSheet,
+            vm, statement, includeSettled, includeJournal, { includeSettled = it }, { includeJournal = it }, closePersonSheet,
         ) { name, text ->
             val send = Intent(ACTION_SEND).setType("text/plain")
                 .putExtra(EXTRA_SUBJECT, name)
@@ -273,31 +287,31 @@ private fun DebtSheets(
 
 private fun CoroutineScope.shareExcel(
     context: Context,
-    vm: DebtDetailsViewModel,
-    includeSettled: Boolean,
-    includeJournal: Boolean,
+    statement: CardStatement,
+    humanName: String,
+    currency: String,
 ) {
-    val humanName = vm.humanName.value.orEmpty()
-    val currency = vm.humanCurrency.orEmpty()
     val dateLocale = context.regionalDateLocale()
-    val journal = vm.journal.value
-    val inJournal = vm.cardMode.value == CardMode.JOURNAL
-    val rows = if (journal != null && (inJournal || journal.entries.isNotEmpty())) {
-        val movements = if (inJournal) journal.movements else
-            journal.statementMovements(vm.debtFilter.value ?: Filter.ALL, includeSettled, includeJournal)
-        movements.map { row ->
-            val description = row.statementDescription(context.resources, currency, dateLocale).joinToString("\n")
-            DebtWorkbookRow(row.day, row.amount, description)
+    val resources = context.resources
+    val rows = buildList {
+        val adjustment = statement.openingAdjustment
+        if (adjustment.signum() != 0) {
+            add(DebtWorkbookRow(null, adjustment, resources.openingAdjustmentLabel(adjustment, currency)))
         }
-    } else vm.resultedDebtList.value.orEmpty().map { debt ->
-        DebtWorkbookRow(debt.date, debt.sum, historyDescription(context, vm, debt))
+        for (row in statement.movements) {
+            val description = row.statementDescription(resources, currency, dateLocale).joinToString(" · ")
+            add(DebtWorkbookRow(row.day, row.effectiveAmount, description))
+        }
     }
+    val summary = statement.balanceLabel(resources, currency)
     val titles = listOf(context.getString(R.string.date), "${context.getString(R.string.sum)} ($currency)", context.getString(R.string.comment))
     launch(Dispatchers.Main.immediate) {
         try {
             val uri = withContext(Dispatchers.IO) {
                 context.writeDebtWorkbook(humanName) { output ->
-                    ExportDebtDataInExcelUseCase().write(rows, humanName, currency, titles, context.debtWorkbookDateFormat(), output)
+                    ExportDebtDataInExcelUseCase().write(
+                        rows, humanName, currency, titles, context.debtWorkbookDateFormat(), output, summary,
+                    )
                 }
             }
             if (Build.VERSION.SDK_INT >= 29) Toast.makeText(context, R.string.excel_folder_toast_hint, Toast.LENGTH_SHORT).show()
@@ -311,15 +325,4 @@ private fun CoroutineScope.shareExcel(
             Toast.makeText(context, R.string.error, Toast.LENGTH_LONG).show()
         }
     }
-}
-
-private fun historyDescription(context: Context, vm: DebtDetailsViewModel, debt: DebtDomain): String {
-    val details = if (debt.repaymentOfId != null) {
-        debt.repaymentOfId?.let(vm::originalDebt)?.let { context.originalDebtLabel(it, vm.humanCurrency.orEmpty()) }
-    } else {
-        val remaining = vm.loans.value?.loan(debt.id)?.remaining ?: debt.sum.abs()
-        context.getString(R.string.debt_remaining, MoneyDisplay.formatExact(remaining, vm.humanCurrency.orEmpty()), vm.humanCurrency)
-    }
-    val description = listOfNotNull(context.getString(debt.historyTitle()), details, debt.info?.takeIf { it.isNotBlank() })
-    return description.joinToString("; ")
 }

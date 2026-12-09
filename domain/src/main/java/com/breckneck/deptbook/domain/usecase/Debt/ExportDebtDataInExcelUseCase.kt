@@ -12,7 +12,7 @@ import java.math.BigDecimal
 import java.text.DateFormat
 import java.util.TimeZone
 
-data class DebtWorkbookRow(val date: String, val amount: BigDecimal, val description: String?)
+data class DebtWorkbookRow(val date: String?, val amount: BigDecimal, val description: String?)
 
 class ExportDebtDataInExcelUseCase {
     fun execute(
@@ -22,7 +22,7 @@ class ExportDebtDataInExcelUseCase {
 
     fun write(
         rows: List<DebtWorkbookRow>, sheetName: String, currency: String, titles: List<String>,
-        dateFormat: DateFormat, output: OutputStream,
+        dateFormat: DateFormat, output: OutputStream, summary: String? = null,
     ) {
         val calendarDayFormat = (dateFormat.clone() as DateFormat).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val amounts = rows.map { movement ->
@@ -48,7 +48,7 @@ class ExportDebtDataInExcelUseCase {
             var amountWidth = 30
             rows.forEachIndexed { index, movement ->
                 val row = sheet.createRow(index + 1)
-                row.createCell(0).setCellValue(LedgerDate.display(movement.date, calendarDayFormat))
+                movement.date?.let { row.createCell(0).setCellValue(LedgerDate.display(it, calendarDayFormat)) }
                 val (amount, numeric) = amounts[index]
                 val amountCell = row.createCell(1)
                 if (numeric != null) {
@@ -62,6 +62,7 @@ class ExportDebtDataInExcelUseCase {
                 }
                 row.createCell(2).setCellValue(movement.description.orEmpty())
             }
+            summary?.let { sheet.createRow(rows.size + 2).createCell(0).setCellValue(it) }
             sheet.setColumnWidth(1, amountWidth * 256)
             workbook.write(output)
         }
