@@ -40,6 +40,7 @@ import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
+import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -180,7 +181,10 @@ private fun FinanceContent(
                     activeColors = if (selected == FinanceCategoryState.EXPENSE) {
                         financeActionColors(selected)
                     } else {
-                        ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper)
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.selectedTab,
+                            contentColor = if (LocalDebtBookDarkTheme.current) colors.onAction else colors.onMint,
+                        )
                     },
                 ) { direction ->
                     tabAnimation?.cancel()
