@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -40,6 +41,7 @@ import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
+import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -180,7 +182,10 @@ private fun FinanceContent(
                     activeColors = if (selected == FinanceCategoryState.EXPENSE) {
                         financeActionColors(selected)
                     } else {
-                        ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper)
+                        ButtonDefaults.buttonColors(
+                            containerColor = if (LocalDebtBookDarkTheme.current) colors.action else Color(0xFF347449),
+                            contentColor = colors.onAction,
+                        )
                     },
                 ) { direction ->
                     tabAnimation?.cancel()
