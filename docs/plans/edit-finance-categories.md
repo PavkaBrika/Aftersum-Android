@@ -6,4 +6,4 @@
 - [x] Открыть [PR #106](https://github.com/PavkaBrika/Aftersum-Android/pull/106) в `develop_main`.
 - [ ] Отметить этап влитым после мерджа PR.
 
-Проверки: `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `:domain:test`; инструментальные тесты базы и пользовательских сценариев на Android 6 (API 23) и Android 16 (API 36) — по 3 теста успешно. CI в PR ожидается.
+Проверки: `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `:domain:test`, `:data:test`, `:app:testDebugUnitTest`, `:app:lintDebug` — успешно локально; инструментальные тесты базы и пользовательских сценариев на Android 6 (API 23) и Android 16 (API 36) — по 3 теста успешно. CI в PR ожидается.
