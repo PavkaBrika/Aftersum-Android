@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Base64
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
@@ -362,6 +363,87 @@ class AuthAccessTest {
     private fun assertGoalFormUnlocked() {
         compose.onNodeWithText(context.getString(R.string.enter_pin)).assertDoesNotExist()
         assertTrue(AuthSession.isUnlocked)
+    }
+
+    @Test fun backupDocumentPickerReturnsToUnlockedBackupAfterSelectionOrCancellation() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val automation = instrumentation.uiAutomation
+        val save = compose.onNodeWithText(context.getString(R.string.backup_export_file))
+        val restore = compose.onNodeWithText(context.getString(R.string.backup_import_file))
+        val pin = compose.onNodeWithText(context.getString(R.string.enter_pin))
+        val filename = "SimpleDebt-backup.json"
+
+        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand(command),
+        ).bufferedReader().use { it.readText() }
+
+        fun awaitPicker(): String {
+            var picker: String? = null
+            compose.waitUntil(12_000) {
+                picker = automation.rootInActiveWindow?.packageName?.toString()?.takeIf { it.endsWith("documentsui") }
+                picker != null
+            }
+            automation.waitForIdle(350, 5_000)
+            return requireNotNull(picker)
+        }
+
+        fun assertUnlockedBackup() {
+            compose.awaitRoute("Backup")
+            pin.assertDoesNotExist()
+            assertTrue(AuthSession.isUnlocked)
+        }
+
+        fun openDownloads(picker: String) {
+            tapSystemNode("Show roots", picker)
+            tapSystemNode("Downloads", picker)
+        }
+
+        shell("rm -f /sdcard/Download/$filename")
+        try {
+            ActivityScenario.launch(AuthorizationActivity::class.java).use {
+                "1234".forEach { digit -> compose.onNodeWithText(digit.toString()).performClick() }
+                compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+                compose.onNodeWithText(context.getString(R.string.synchronization)).performScrollTo().performClick()
+                compose.awaitRoute("Backup")
+
+                for (action in listOf(save, restore)) {
+                    action.performScrollTo().performClick()
+                    awaitPicker()
+                    shell("input keyevent KEYCODE_BACK")
+                    assertUnlockedBackup()
+                }
+                assertTrue(shell("test ! -e /sdcard/Download/$filename && echo missing").contains("missing"))
+
+                save.performClick()
+                val savePicker = awaitPicker()
+                openDownloads(savePicker)
+                SystemClock.sleep(8_100)
+                tapSystemNode("Save", savePicker)
+                assertUnlockedBackup()
+                val savedMessage = context.getString(R.string.backup_file_saved)
+                compose.waitUntil(5_000) { compose.onAllNodesWithText(savedMessage).fetchSemanticsNodes(false).isNotEmpty() }
+                compose.onNodeWithText(savedMessage).assertIsDisplayed()
+                if (InstrumentationRegistry.getArguments().getString("captureBackupPicker") == "true") {
+                    val screenshot = automation.takeScreenshot()
+                    File(context.getExternalFilesDir(null), "backup-picker-saved.png").outputStream().use {
+                        screenshot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                    screenshot.recycle()
+                }
+                assertTrue(shell("test -s /sdcard/Download/$filename && echo saved").contains("saved"))
+
+                restore.performClick()
+                val restorePicker = awaitPicker()
+                openDownloads(restorePicker)
+                tapSystemNode(filename, restorePicker)
+                assertUnlockedBackup()
+                val preview = context.getString(R.string.backup_confirm_restore_title)
+                compose.waitUntil(5_000) { compose.onAllNodesWithText(preview).fetchSemanticsNodes(false).isNotEmpty() }
+                compose.onNodeWithText(preview).assertIsDisplayed()
+            }
+        } finally {
+            shell("rm -f /sdcard/Download/$filename")
+        }
     }
 
     @Test fun choosingSystemPhotoReturnsToUnlockedDraftAndPerson() {
