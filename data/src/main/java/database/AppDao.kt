@@ -166,7 +166,7 @@ interface AppDao {
         val history = getAllDebts()
         val previous = history.firstOrNull { it.id == debt.id } ?: error("Missing debt")
         require(previous.repaymentOfId == null && debt.repaymentOfId == null && debt.operationId == null && !debt.cancelled) {
-            "Cancel a repayment instead of editing"
+            "Expected an original debt"
         }
         if (history.any { it.repaymentOfId == previous.id }) {
             require(previous.idHuman == debt.idHuman && previous.sum.compareTo(debt.sum) == 0 && previous.date == debt.date) {
@@ -205,6 +205,26 @@ interface AppDao {
 
     @Query("DELETE FROM debt WHERE repaymentOfId = :loanId AND idHuman = :humanId")
     fun deleteLoanRepayments(loanId: Int, humanId: Int)
+
+    @Transaction
+    fun updateRepaymentAmount(id: Int, humanId: Int, amount: BigDecimal): Boolean {
+        require(amount.signum() > 0) { "Invalid repayment amount" }
+        val history = getAllDebtsById(humanId)
+        val repayment = requireNotNull(history.firstOrNull { it.id == id && it.repaymentOfId != null && !it.cancelled })
+        if (repayment.sum.abs().compareTo(amount) == 0) return false
+        val original = requireNotNull(history.firstOrNull { it.id == repayment.repaymentOfId && it.repaymentOfId == null })
+        val available = RepaymentPolicy.remaining(original.toDomain(), history.map { it.toDomain() }) + repayment.sum.abs()
+        if (amount > available) throw RepaymentExceedsRemaining(available)
+        val currency = requireNotNull(getHuman(humanId)).currency
+        require(amount.compareTo(available) == 0 || MoneyPolicy.parse(amount.toPlainString(), currency) != null) {
+            "Invalid repayment precision"
+        }
+        updateDebt(repayment.copy(sum = if (repayment.sum.signum() < 0) amount.negate() else amount))
+        val remaining = available - amount
+        clearReminderIfSettled(original, remaining)
+        addSum(humanId, BigDecimal.ZERO)
+        return remaining.signum() == 0
+    }
 
     @Transaction
     fun restoreRepayment(id: Int, humanId: Int): Boolean {
@@ -315,6 +335,29 @@ interface AppDao {
     @Update
     fun updateFinance(financeData: FinanceData): Int
 
+    @Query(
+        """
+        SELECT category.* FROM FinanceCategoryData AS category
+        INNER JOIN FinanceData AS entry ON entry.financeCategoryId = category.id
+        WHERE entry.id = :entryId
+        """,
+    )
+    fun getFinanceEntryCategory(entryId: Int): FinanceCategoryData?
+
+    @Query("SELECT state FROM FinanceCategoryData WHERE id = :id AND archived = 0")
+    fun getActiveFinanceCategoryState(id: Int): FinanceCategoryStateData?
+
+    @Transaction
+    fun updateFinanceEntry(finance: FinanceData) {
+        val source = checkNotNull(getFinanceEntryCategory(finance.id)) { "Finance entry no longer exists" }
+        if (source.id != finance.financeCategoryId) {
+            check(getActiveFinanceCategoryState(finance.financeCategoryId) == source.state) {
+                "Destination must be an active category of the same type"
+            }
+        }
+        check(updateFinance(finance) == 1) { "Finance entry no longer exists" }
+    }
+
     //Finance category
     @Query("SELECT * FROM financecategorydata")
     fun getAllFinanceCategories(): List<FinanceCategoryData>
@@ -333,6 +376,9 @@ interface AppDao {
         """,
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
+
+    @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
+    fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
 
     @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")
     fun setFinanceCategoryArchived(id: Int, archived: Boolean): Int

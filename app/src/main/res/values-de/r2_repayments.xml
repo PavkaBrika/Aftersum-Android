@@ -1,8 +1,6 @@
 <resources>
     <string name="repayment_received">Rückzahlung erhalten</string>
     <string name="repayment_paid">Rückzahlung geleistet</string>
-    <string name="repayment_cancel">Rückzahlung stornieren</string>
-    <string name="repayment_cancelled">Rückzahlung storniert · nicht im Saldo berücksichtigt</string>
     <string name="debt_lent">Geld verliehen</string>
     <string name="debt_borrowed">Geld geliehen</string>
     <string name="debt_remaining_to_receive">Noch zu erhalten</string>
@@ -15,9 +13,12 @@
     <string name="repayment_over">Die Rückzahlung übersteigt den Restbetrag von %1$s %2$s. Geben Sie einen kleineren Betrag ein.</string>
     <string name="repayment_save_failed">Die Rückzahlung konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
     <string name="repayment_closed">Vollständig zurückgezahlt</string>
-    <string name="repayment_cancel_confirm">Rückzahlung von %1$s %2$s stornieren? Der Betrag wird wieder zum Restbetrag addiert. Die Rückzahlung bleibt im Verlauf.</string>
     <string name="repayment_amount">Rückzahlungsbetrag</string>
-    <string name="repayment_restore">Rückzahlung wiederherstellen</string>
-    <string name="repayment_restore_confirm">%1$s %2$s wieder auf die Schuld anrechnen?</string>
-    <string name="repayment_restore_over">Der Restbetrag beträgt %1$s %2$s. Die stornierte Rückzahlung übersteigt diesen Betrag.</string>
+    <string name="repayment_delete">Rückzahlung löschen</string>
+    <string name="repayment_deleted">Rückzahlung gelöscht</string>
+    <string name="repayment_undo">Wiederherstellen</string>
+    <string name="repayment_delete_confirm">Der Betrag wird wieder zum Restbetrag addiert.</string>
+    <string name="repayment_edit_amount">Betrag ändern</string>
+    <string name="repayment_edit_limit">Höchstbetrag</string>
+    <string name="repayment_edit_over">Gib höchstens %1$s %2$s ein.</string>
 </resources>

@@ -107,15 +107,17 @@ internal fun FinanceSummaryChart(
     val formatter = remember(configuration) { NumberFormat.getPercentInstance() }
     val textMeasurer = rememberTextMeasurer()
     val sectorStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    val labels = remember(sectors, textMeasurer, sectorStyle, formatter) {
-        sectors.map { sector ->
-            if (sector.sweep < 24f) null else {
-                val symbol = String(Character.toChars(sector.row.category.image))
-                val percent = formatter.format(sector.row.percent / 100.0)
-                textMeasurer.measure("$symbol $percent", sectorStyle, softWrap = false, maxLines = 1)
+    val labels = if (expansion > .65f) {
+        remember(sectors, textMeasurer, sectorStyle, formatter) {
+            sectors.map { sector ->
+                if (sector.sweep < 24f) null else {
+                    val symbol = String(Character.toChars(sector.row.category.image))
+                    val percent = formatter.format(sector.row.percent / 100.0)
+                    textMeasurer.measure("$symbol $percent", sectorStyle, softWrap = false, maxLines = 1)
+                }
             }
         }
-    }
+    } else null
 
     val toggle = if (onToggle == null) Modifier else Modifier
         .clip(CircleShape)
@@ -160,7 +162,7 @@ internal fun FinanceSummaryChart(
                 val gap = if (sectors.size == 1) 0f else minOf(2.5f, sector.sweep * .3f)
                 val emphasizedStroke = if (showDetails && sector == selected && sectors.size > 1) stroke + 4.dp.toPx() else stroke
                 drawArc(sector.color, sector.start - 90f + gap / 2f, sector.sweep - gap, false, origin, bounds, style = Stroke(emphasizedStroke))
-                val label = labels[index]
+                val label = labels?.get(index)
                 if (label != null && labelAlpha > 0f) {
                     drawSectorLabel(sector, label, bounds.minDimension / 2f, stroke, labelAlpha)
                 }

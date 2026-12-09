@@ -170,6 +170,77 @@ class FinanceFlowTest {
         total("0")
     }
 
+    @Test fun reclassifiesAnExpenseWithoutDuplicatingIt() {
+        reclassifyEntry(FinanceCategoryStateData.EXPENSE, R.string.expenses, R.string.finance_add_expense,
+            R.string.there_are_no_expenses_yet, "Taxi", "Groceries", screenshot = true)
+    }
+
+    @Test fun reclassifiesAnIncomeWithoutDuplicatingIt() {
+        reclassifyEntry(FinanceCategoryStateData.INCOME, R.string.revenues, R.string.finance_add_income,
+            R.string.there_are_no_incomes_yet, "Paycheck", "Bonus", screenshot = false)
+    }
+
+    private fun reclassifyEntry(
+        type: FinanceCategoryStateData,
+        tab: Int,
+        add: Int,
+        emptyHistory: Int,
+        source: String,
+        destination: String,
+        screenshot: Boolean,
+    ) {
+        dao.insertFinanceCategory(FinanceCategoryData(0, source, type, "#C5E1A5", 0x1F4DA))
+        val targetId = dao.insertFinanceCategory(
+            FinanceCategoryData(0, destination, type, "#FFCCBC", 0x1F4DA),
+        ).toInt()
+        dao.insertFinanceCategory(
+            FinanceCategoryData(0, "Archived target", type, "#FFCCBC", 0x1F4DA, archived = true),
+        )
+        val otherType = if (type == FinanceCategoryStateData.INCOME)
+            FinanceCategoryStateData.EXPENSE else FinanceCategoryStateData.INCOME
+        dao.insertFinanceCategory(FinanceCategoryData(0, "Other type", otherType, "#FFCCBC", 0x1F4DA))
+
+        direction(tab)
+        act(add)
+        input(R.string.sum, "128")
+        input(R.string.comment, note)
+        pickCategory(source)
+        act(R.string.finance_save_entry)
+        total("128")
+        val original = dao.getAllFinances().single { it.info == note }
+        act(source)
+        editEntry(note)
+        categoryField(source).assertExists()
+        openCategoryPicker()
+        node(hasText(source) and isSelected()).assertExists()
+        compose.onNodeWithContentDescription(categoryActionsDescription(source)).assertDoesNotExist()
+        compose.onNodeWithText("Archived target").assertDoesNotExist()
+        compose.onNodeWithText("Other type").assertDoesNotExist()
+        back()
+        categoryField(source).assertExists()
+
+        pickCategory(destination)
+        back()
+        compose.awaitRoute("FinanceHistory")
+        awaitText(note)
+        assertEquals(original, dao.getAllFinances().single { it.info == note })
+
+        editEntry(note)
+        pickCategory(destination)
+        val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
+        if (screenshot) capture("reclassify-expense")
+        save.performClick()
+        compose.awaitRoute("FinanceHistory")
+        awaitText(str(emptyHistory))
+        assertEquals(original.copy(financeCategoryId = targetId), dao.getAllFinances().single { it.info == note })
+        back()
+        compose.awaitRoute("Finances")
+        total("128")
+        compose.onNodeWithText(source).assertDoesNotExist()
+        act(destination)
+        awaitText(note)
+    }
+
     @Test fun overviewAndPagesFollowTheSelectedPeriod() {
         val today = LedgerDate.today()
         val previous = FinancePeriod(FinanceInterval.DAY, today).shifted(-8).day
@@ -498,6 +569,67 @@ class FinanceFlowTest {
         total("18.75", "EUR")
     }
 
+    @Test fun doubleTapSaveAboveKeyboardReturnsToCategoryHistory() {
+        currency("RUB", R.string.usd)
+        val category = "Gift expenses"
+        val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+            0, category, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val day = LedgerDate.today()
+        dao.insertFinance(FinanceData(
+            0, 29.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)), null, categoryId, "USD", day,
+        ))
+        act(R.string.debts)
+        act(R.string.finances)
+        act(category)
+        act(R.string.finance_add_entry)
+        categoryField(category)
+
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        amount.performTouchInput { click() }
+        compose.waitUntil(8000) {
+            activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+        }
+        instrumentation.sendStringSync("5.55")
+        awaitText("5.55")
+        val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction()).assertIsDisplayed()
+        val saveBounds = save.fetchSemanticsNode().boundsInWindow
+        val history = compose.onNodeWithTag("FinanceHistory")
+        val add = compose.onNodeWithText(str(R.string.finance_add_entry))
+        compose.mainClock.autoAdvance = false
+        try {
+            save.performTouchInput { click() }
+            compose.waitUntil(8000) {
+                dao.getAllFinances().count { it.financeCategoryId == categoryId } == 2
+            }
+            // The history is visible during the return transition, but its button must wait.
+            compose.mainClock.advanceTimeBy(160)
+            add.assertIsDisplayed().assertIsNotEnabled()
+            val historyOrigin = history.fetchSemanticsNode().positionInWindow
+            history.performTouchInput { click(saveBounds.center - historyOrigin) }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+
+        compose.awaitRoute("FinanceHistory")
+        total("34.55", "USD")
+        awaitText("5.55".toBigDecimal().financeMoney("USD"))
+        val entries = dao.getAllFinances().filter { it.financeCategoryId == categoryId }
+        assertEquals(2, entries.size)
+        assertEquals(1, entries.count { it.sum.compareTo("5.55".toBigDecimal()) == 0 })
+        compose.waitUntil(8000) {
+            activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            }
+        }
+        add.assertIsEnabled().performClick()
+        compose.awaitRoute("FinanceForm")
+    }
+
     @Test fun categoryPickerArchivesUsedCategoriesAndDeletesEmptyOnes() {
         direction(R.string.expenses)
         val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
@@ -638,6 +770,51 @@ class FinanceFlowTest {
         categoryField(category).assertIsDisplayed()
         awaitText("125")
         awaitText(note)
+    }
+
+    @Test fun editingCategoryKeepsTransactionsAndTheCurrentDraft() {
+        val oldName = "Editing category"
+        val newName = "Updated category"
+        val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+            0, oldName, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
+        )).toInt()
+        val day = "2025-01-01"
+        dao.insertFinance(FinanceData(0, 12.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+            "Existing transaction", categoryId, "RUB", day))
+        val original = dao.getAllFinances().single { it.financeCategoryId == categoryId }
+
+        act(R.string.finance_add_expense)
+        input(R.string.sum, "125")
+        input(R.string.comment, note)
+        pickCategory(oldName)
+        openCategoryPicker()
+        node(hasContentDescription(categoryActionsDescription(oldName)) and hasClickAction()).performScrollTo().performClick()
+        act(R.string.finance_edit_category)
+        compose.awaitRoute("FinanceCategoryForm")
+        input(R.string.name, "Discarded name")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("FinanceForm")
+        node(hasText(oldName) and isSelected()).assertIsDisplayed()
+        assertEquals(oldName, dao.getAllFinanceCategories().single { it.id == categoryId }.name)
+        node(hasContentDescription(categoryActionsDescription(oldName)) and hasClickAction()).performScrollTo().performClick()
+        act(R.string.finance_edit_category)
+        compose.awaitRoute("FinanceCategoryForm")
+        input(R.string.name, newName)
+        node(hasText("🎓") and hasClickAction()).performScrollTo().performClick()
+        node(hasContentDescription(context.getString(R.string.finance_color, 1)) and hasClickAction()).performScrollTo().performClick()
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        node(hasText(newName) and isSelected()).assertIsDisplayed()
+        back()
+        categoryField(newName).assertIsDisplayed()
+        awaitText("125")
+        awaitText(note)
+        val updated = dao.getAllFinanceCategories().single { it.id == categoryId }
+        assertEquals(newName, updated.name)
+        assertEquals(0x1F393, updated.image)
+        assertEquals("#EF9A9A", updated.color)
+        assertEquals(original, dao.getAllFinances().single { it.financeCategoryId == categoryId })
     }
 
     @Test fun categoryPickerScrollsToTheLastChoice() {

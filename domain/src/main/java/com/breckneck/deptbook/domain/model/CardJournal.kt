@@ -15,6 +15,7 @@ sealed interface JournalMovement {
     val amount: BigDecimal
     val comment: String?
     val kind: JournalKind
+    val effectiveAmount: BigDecimal get() = amount
     val key: String get() = if (kind == JournalKind.ENTRY) "entry-$id" else "debt-$id"
 
     data class Debt(
@@ -25,6 +26,7 @@ sealed interface JournalMovement {
         override val id get() = row.id
         override val day get() = row.date
         override val amount get() = row.sum
+        override val effectiveAmount get() = row.effectiveSum
         override val comment get() = row.info
     }
 
@@ -37,6 +39,13 @@ sealed interface JournalMovement {
     }
 }
 
+class CardStatement(
+    val movements: List<JournalMovement>,
+    val openingAdjustment: BigDecimal,
+) {
+    val balance: BigDecimal = openingAdjustment + movements.sumOf { it.effectiveAmount }
+}
+
 class CardJournal(
     person: HumanDomain,
     debts: List<DebtDomain>,
@@ -45,10 +54,13 @@ class CardJournal(
 ) {
     val debtBalance: BigDecimal = person.sumDebt
     val balance: BigDecimal = debtBalance + entries.sumOf { it.amount }
-    val displayBalance: BigDecimal = balance - history.openingRoundoff(person.openingAdjustment, person.currency)
+    private val openingRoundoff = history.openingRoundoff(person.openingAdjustment, person.currency)
+    private val openingAdjustment = person.openingAdjustment - openingRoundoff
+    val displayBalance: BigDecimal = balance - openingRoundoff
 
     val movements: List<JournalMovement> = buildList {
         for (row in debts) {
+            if (row.cancelled) continue
             val loan = history.loan(row.repaymentOfId ?: row.id)
             val kind = when {
                 row.repaymentOfId != null -> JournalKind.REPAYMENT
@@ -78,14 +90,21 @@ class CardJournal(
     fun sortedJournalEntries(filter: Filter, order: Pair<DebtOrderAttribute, Boolean>): List<JournalMovement> =
         sortDebtHistory(journalEntries(filter), order, JournalMovement::id, JournalMovement::day, JournalMovement::amount)
 
-    fun statementMovements(filter: Filter, includeSettled: Boolean, includeJournal: Boolean): List<JournalMovement> {
+    fun statement(
+        includeSettled: Boolean,
+        includeJournal: Boolean,
+        order: Pair<DebtOrderAttribute, Boolean>? = null,
+    ): CardStatement {
         val selected = history.statementOriginals(includeSettled, includeJournal).mapTo(hashSetOf()) { it.id }
-        return movements.filter { movement ->
+        val rows = movements.filter { movement ->
             when (movement) {
                 is JournalMovement.Debt -> (movement.row.repaymentOfId ?: movement.id) in selected
                 is JournalMovement.Entry -> includeJournal
-            } && includes(movement, filter)
+            }
         }
+        val sorted = if (order == null) rows else
+            sortDebtHistory(rows, order, JournalMovement::id, JournalMovement::day, JournalMovement::amount)
+        return CardStatement(sorted, openingAdjustment)
     }
 
     private fun includes(movement: JournalMovement, filter: Filter): Boolean = when (movement) {

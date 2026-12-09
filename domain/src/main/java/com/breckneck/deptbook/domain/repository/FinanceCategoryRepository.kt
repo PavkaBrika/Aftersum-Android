@@ -15,6 +15,8 @@ interface FinanceCategoryRepository {
 
     fun deleteFinanceCategory(category: FinanceCategory)
 
+    fun updateActiveCategory(id: Int, name: String, color: String, image: Int): Boolean
+
     fun listCategoryOptions(state: FinanceCategoryState): List<FinanceCategoryOption>
 
     fun setCategoryArchived(id: Int, archived: Boolean): Boolean

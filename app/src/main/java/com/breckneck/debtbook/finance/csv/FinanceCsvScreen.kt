@@ -33,7 +33,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
 import com.breckneck.debtbook.finance.FinanceDirection
 import com.breckneck.debtbook.finance.details.screen.FinanceHistoryRow
-import com.breckneck.debtbook.finance.financeActionColors
+import com.breckneck.debtbook.finance.financeOverviewTabColors
 import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.main.CategoryTotal
 import com.breckneck.debtbook.finance.main.FinanceCategoryRow
@@ -183,12 +183,10 @@ private fun LazyListScope.csvReviewItems(
     }
 
     item {
-        val colors = bubbleColors()
         Box(Modifier.padding(top = 12.dp)) {
             FinanceDirection(
                 direction, enabled = !review.saving,
-                activeColors = if (direction == FinanceCategoryState.EXPENSE) financeActionColors(direction)
-                    else ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper),
+                activeColors = financeOverviewTabColors(direction),
                 select = selectDirection,
             )
         }

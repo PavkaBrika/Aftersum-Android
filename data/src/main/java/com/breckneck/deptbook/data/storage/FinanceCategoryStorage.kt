@@ -13,6 +13,8 @@ interface FinanceCategoryStorage {
 
     fun setFinanceCategory(category: FinanceCategoryData): Long
 
+    fun updateActiveCategory(id: Int, name: String, color: String, image: Int): Boolean
+
     fun listCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
 
     fun setCategoryArchived(id: Int, archived: Boolean): Boolean

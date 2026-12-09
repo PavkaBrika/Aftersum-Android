@@ -6,6 +6,7 @@ import com.breckneck.deptbook.data.storage.DebtStorage
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import entity.Debt
 import util.DATA_BASE_NAME
+import java.math.BigDecimal
 
 class DataBaseDebtStorageImpl(context: Context): DebtStorage {
 
@@ -29,6 +30,9 @@ class DataBaseDebtStorageImpl(context: Context): DebtStorage {
     override fun deleteDebt(debt: Debt) {
         db.appDao().removeDebt(debt)
     }
+
+    override fun updateRepaymentAmount(id: Int, humanId: Int, amount: BigDecimal): Boolean =
+        db.appDao().updateRepaymentAmount(id, humanId, amount)
 
     override fun restoreRepayment(id: Int, humanId: Int): Boolean = db.appDao().restoreRepayment(id, humanId)
 

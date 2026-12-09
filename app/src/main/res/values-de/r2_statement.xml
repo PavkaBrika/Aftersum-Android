@@ -1,4 +1,5 @@
 <resources>
+    <string name="statement_share_scope">Beide Formate enthalten geliehenes und verliehenes Geld.</string>
     <string name="statement_preview">Abrechnungsvorschau</string>
     <string name="statement_send">Senden</string>
     <string name="statement_title">Abrechnung</string>
@@ -6,16 +7,11 @@
     <string name="statement_i_owe">Ich schulde Ihnen — %1$s</string>
     <string name="statement_even">Saldo — %1$s</string>
     <string name="statement_all">Buchungen:</string>
-    <string name="statement_positive">Buchungen (von mir verliehenes Geld):</string>
-    <string name="statement_negative">Buchungen (von Ihnen verliehenes Geld):</string>
     <string name="statement_entry">Buchung · %1$s</string>
     <string name="statement_lent">Ich habe Ihnen %1$s geliehen</string>
     <string name="statement_borrowed">Sie haben mir %1$s geliehen</string>
-    <string name="statement_cancelled">Stornierte Rückzahlung — %1$s</string>
     <string name="statement_repaid">Zurückgezahlt — %1$s</string>
     <string name="statement_remaining">Restbetrag — %1$s</string>
-    <string name="statement_positive_entries">Buchungen (von mir verliehenes Geld und Einträge mit Betrag ≥ 0):</string>
-    <string name="statement_negative_entries">Buchungen (von Ihnen verliehenes Geld und Einträge mit Betrag ≤ 0):</string>
     <string name="statement_include_settled">Beglichene Schulden einbeziehen</string>
     <string name="statement_include_journal">Journaleinträge einbeziehen</string>
     <string name="statement_empty">Keine passenden Buchungen</string>

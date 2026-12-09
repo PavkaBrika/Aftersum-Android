@@ -3,6 +3,7 @@ package com.breckneck.debtbook.debt.details
 import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
@@ -10,6 +11,7 @@ import com.breckneck.deptbook.domain.repository.DataTransaction
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.asFlow
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -274,10 +276,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         get() = _debtDeleted
 
     val debtActionId = savedStateHandle.getLiveData<Int?>("debtActionId", null)
-    internal val restoreRemaining = MutableLiveData<BigDecimal?>(null)
 
     fun selectDebtAction(id: Int?) {
-        restoreRemaining.value = null
         debtActionId.value = id
     }
 
@@ -296,6 +296,9 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     private val _operationFailed = MutableLiveData(false)
     val operationFailed: LiveData<Boolean> = _operationFailed
 
+    private val _repaymentToRestore = MutableLiveData<Int?>(null)
+    internal val repaymentToRestore: LiveData<Int?> = _repaymentToRestore
+
     val repaymentDebtId = savedStateHandle.getLiveData<Int?>("repaymentDebtId", null)
     val repaymentAmount = savedStateHandle.getLiveData("repaymentAmount", "")
     val repaymentError = MutableLiveData<RepaymentError?>(null)
@@ -308,7 +311,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val repaymentRemaining = MutableLiveData<BigDecimal>()
 
     fun originalDebt(id: Int): DebtDomain? = _loans.value?.loan(id)?.original
-    fun hasRepayments(id: Int): Boolean = !_loans.value?.loan(id)?.repayments.isNullOrEmpty()
+    fun hasRepayments(id: Int): Boolean = _loans.value?.loan(id)?.hasRepaymentHistory == true
     fun remaining(debt: DebtDomain): BigDecimal = _loans.value?.loan(debt.id)?.remaining ?: BigDecimal.ZERO
 
     fun selectDebtSection(section: DebtSection) {
@@ -346,6 +349,20 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         repaymentDebtId.value = debt.id
     }
 
+    internal fun editRepayment(debt: DebtDomain) {
+        if (_isDeleting.value == true || debt.repaymentOfId == null || debt.cancelled) return
+        val available = repaymentLimit(debt) ?: return
+        repaymentAmount.value = DecimalInput.format(debt.sum.abs())
+        repaymentError.value = null
+        repaymentRemaining.value = available
+        repaymentDebtId.value = debt.id
+    }
+
+    private fun repaymentLimit(debt: DebtDomain): BigDecimal? {
+        val loan = _loans.value?.loan(debt.repaymentOfId ?: debt.id) ?: return null
+        return if (debt.repaymentOfId != null) loan.remaining + debt.sum.abs() else loan.remaining
+    }
+
     fun changeRepaymentAmount(text: String) {
         repaymentAmount.value = text
         repaymentError.value = null
@@ -361,10 +378,13 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
 
     fun saveRepayment() {
         if (_isDeleting.value == true || _repaymentSaved.value == true || _screenState.value == DebtDetailsState.LOADING) return
-        val debt = repaymentDebtId.value?.let(::originalDebt) ?: return
-        val rest = remaining(debt)
+        val debt = _initialDebtList.value?.firstOrNull { it.id == repaymentDebtId.value } ?: return
+        val rest = repaymentLimit(debt) ?: return
+        val editing = debt.repaymentOfId != null
         repaymentRemaining.value = rest
-        val amount = DecimalInput.parse(repaymentAmount.value.orEmpty(), humanCurrency, previous = rest)
+        val text = repaymentAmount.value.orEmpty()
+        val amount = DecimalInput.parse(text, humanCurrency, previous = rest)
+            ?: debt.sum.abs().takeIf { editing }?.let { DecimalInput.parse(text, humanCurrency, previous = it) }
         val error = repaymentValidationError(amount, rest)
         if (error != null) {
             if (error == RepaymentError.EXCEEDS_REMAINING) feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
@@ -372,23 +392,28 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
             return
         }
         checkNotNull(amount)
-        val request = savedStateHandle.get<String>("repaymentRequestId") ?: return
-        val day = savedStateHandle.get<String>("repaymentDay") ?: return
         _isDeleting.value = true
         repaymentError.value = null
         viewModelScope.launch {
             try {
-                val repayment = withContext(Dispatchers.IO) {
-                    val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
-                    if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) {
-                        interstitialActions.recordAction()
-                        ratingPrompt.recordSave()
-                        debtUsageAnalytics.existingDebtActionSaved()
+                if (editing) {
+                    val settled = withContext(Dispatchers.IO) { recordRepayment.updateAmount(debt.id, debt.idHuman, amount) }
+                    if (settled) feedback.tryEmit(RepaymentFeedback.SETTLED)
+                } else {
+                    val request = savedStateHandle.get<String>("repaymentRequestId") ?: return@launch
+                    val day = savedStateHandle.get<String>("repaymentDay") ?: return@launch
+                    val repayment = withContext(Dispatchers.IO) {
+                        val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
+                        if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) {
+                            interstitialActions.recordAction()
+                            ratingPrompt.recordSave()
+                            debtUsageAnalytics.existingDebtActionSaved()
+                        }
+                        result
                     }
-                    result
+                    if (repayment == RecordRepaymentUseCase.Result.SETTLED) feedback.tryEmit(RepaymentFeedback.SETTLED)
+                    if (repayment != RecordRepaymentUseCase.Result.ALREADY_RECORDED) usefulAction.tryEmit(Unit)
                 }
-                if (repayment == RecordRepaymentUseCase.Result.SETTLED) feedback.tryEmit(RepaymentFeedback.SETTLED)
-                if (repayment != RecordRepaymentUseCase.Result.ALREADY_RECORDED) usefulAction.tryEmit(Unit)
                 _repaymentSaved.value = true
                 _debtDeleted.value = Unit
             } catch (cancelled: CancellationException) {
@@ -439,12 +464,13 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 _humanId = id
                 savedStateHandle["idHuman"] = id
                 savedStateHandle["newHuman"] = false
-                val (debts, person, entries) = withContext(Dispatchers.IO) {
+                val (allDebts, person, entries) = withContext(Dispatchers.IO) {
                     transaction.run {
                         Triple(getAllDebtsByIdUseCase.execute(id), requireNotNull(people.getHuman(id)), people.getJournalEntries(id))
                     }
                 }
                 val order = requireNotNull(_debtOrder.value)
+                val debts = allDebts.filterNot { it.cancelled }
                 val (personLoans, sortedDebts, cardJournal) = withContext(Dispatchers.Default) {
                     // If a legacy row fails to sort, keep the snapshot and try the active filter below.
                     val sorted = try {
@@ -452,7 +478,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     } catch (_: Exception) {
                         null
                     }
-                    val history = PersonDebtHistory.from(debts)
+                    val history = PersonDebtHistory.from(allDebts)
                     Triple(history, sorted, CardJournal(person, debts, entries, history))
                 }
                 _humanCurrency = person.currency
@@ -484,12 +510,13 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 _humanName.value = person.name
                 _humanPhoto.value = person.photo
                 val request = savedStateHandle.get<String>("repaymentRequestId")
-                if (_repaymentSaved.value != true && request != null && debts.any { it.operationId == request }) {
+                if (_repaymentSaved.value != true && request != null && allDebts.any { it.operationId == request }) {
                     closeRepayment()
                 }
                 repaymentDebtId.value?.let { selected ->
-                    val original = originalDebt(selected)
-                    if (original == null) closeRepayment() else repaymentRemaining.value = remaining(original)
+                    val selectedDebt = _initialDebtList.value?.firstOrNull { it.id == selected }
+                    val available = selectedDebt?.let(::repaymentLimit)
+                    if (available == null) closeRepayment() else repaymentRemaining.value = available
                 }
                 if (route.openDebtId > 0 && savedStateHandle.get<Boolean>("reminderOpened") != true) {
                     savedStateHandle["reminderOpened"] = true
@@ -605,14 +632,15 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         _operationFailed.value = false
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { transaction.run {
-                    // Use the persisted amount, and make repeated deletion a no-op.
-                    val current = getAllDebtsByIdUseCase.execute(id).firstOrNull { it.id == debtDomain.id }
+                val removed = withContext(Dispatchers.IO) { transaction.run {
+                    val current = getAllDebtsByIdUseCase.execute(id).firstOrNull { it.id == debtDomain.id && !it.cancelled }
                     if (current != null) {
                         deleteDebtUseCase.execute(current)
                         addSumUseCase.execute(humanId = id, sum = -current.sum)
                     }
+                    current
                 } }
+                if (removed?.repaymentOfId != null) _repaymentToRestore.value = removed.id
                 _debtDeleted.value = Unit
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -629,29 +657,23 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         _operationFailed.value = false
     }
 
-    internal fun restoreRepayment(debtId: Int) {
+    internal fun finishRepaymentUndo(debtId: Int, restore: Boolean) {
+        if (_repaymentToRestore.value != debtId) return
+        _repaymentToRestore.value = null
+        if (!restore) return
         val owner = humanId ?: return
-        if (_isDeleting.value == true) return
-        _isDeleting.value = true
-        restoreRemaining.value = null
         viewModelScope.launch {
+            _isDeleting.asFlow().first { it == false && _isDeleting.value == false }
+            _isDeleting.value = true
+            _operationFailed.value = false
             try {
-                val settled = withContext(Dispatchers.IO) {
-                    val (restored, settled) = transaction.run {
-                        val cancelled = getAllDebtsByIdUseCase.execute(owner).any { it.id == debtId && it.cancelled }
-                        cancelled to recordRepayment.restore(debtId, owner)
-                    }
-                    if (restored) ratingPrompt.recordSave()
-                    settled
-                }
+                val settled = withContext(Dispatchers.IO) { recordRepayment.restore(debtId, owner) }
                 if (settled) feedback.tryEmit(RepaymentFeedback.SETTLED)
-                selectDebtAction(null)
+                _debtDeleted.value = Unit
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (exceeded: RepaymentExceedsRemaining) {
-                restoreRemaining.value = exceeded.remaining
-                feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                if (failure is RepaymentExceedsRemaining) feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
                 _operationFailed.value = true
             } finally {
                 _isDeleting.value = false

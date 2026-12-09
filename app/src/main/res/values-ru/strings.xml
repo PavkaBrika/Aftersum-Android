@@ -50,7 +50,7 @@
     <string name="main_recycler_view_hint">Нажмите, чтобы посмотреть подробности</string>
     <string name="details_recycler_view_hint">Нажмите, чтобы открыть другие действия</string>
     <string name="excel_folder_toast_hint">Файл сохранён в Storage/Documents/DebtBookFiles</string>
-    <string name="share_debt_history">Поделиться историей расчётов</string>
+    <string name="share_debt_history">Поделиться выпиской</string>
     <string name="text_format">Текст</string>
     <string name="excel_format">Файл Excel</string>
     <string name="error">Что-то пошло не так…</string>

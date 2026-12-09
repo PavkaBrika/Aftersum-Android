@@ -74,7 +74,7 @@
     <string name="main_recycler_view_hint">Tap for more information</string>
     <string name="details_recycler_view_hint">Tap for more actions</string>
     <string name="excel_folder_toast_hint">File saved in Storage/Documents/DebtBookFiles</string>
-    <string name="share_debt_history">Share debt history</string>
+    <string name="share_debt_history">Share a statement</string>
     <string name="text_format">Text</string>
     <string name="excel_format">Excel file</string>
     <string name="error">Something went wrong…</string>

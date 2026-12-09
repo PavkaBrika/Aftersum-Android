@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -68,8 +70,10 @@ internal fun <T> BubbleDirectionTabs(
             val width = maxWidth / directions.size
             val offset by animateDpAsState(width * directions.indexOf(selected), tween(200), label = "Direction")
             Box(Modifier.matchParentSize()) {
-                Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(width)
-                    .fillMaxHeight().background(indicator, CircleShape))
+                Box(
+                    Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(width).fillMaxHeight()
+                        .drawBehind { drawRoundRect(indicator, cornerRadius = CornerRadius(size.minDimension / 2)) },
+                )
             }
             Row(Modifier.fillMaxWidth().selectableGroup()) {
                 directions.forEach { tab(it, Modifier.weight(1f).clip(CircleShape)) }
