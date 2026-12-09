@@ -11,7 +11,6 @@
     <string name="statement_entry">Entry · %1$s</string>
     <string name="statement_lent">I lent you %1$s</string>
     <string name="statement_borrowed">You lent me %1$s</string>
-    <string name="statement_cancelled">Canceled repayment — %1$s</string>
     <string name="statement_repaid">Repaid — %1$s</string>
     <string name="statement_remaining">Remaining — %1$s</string>
     <string name="statement_positive_entries">Transactions (loans from me and entries with amounts ≥ 0):</string>

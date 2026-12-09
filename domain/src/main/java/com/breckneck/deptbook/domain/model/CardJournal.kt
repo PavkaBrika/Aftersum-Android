@@ -49,6 +49,7 @@ class CardJournal(
 
     val movements: List<JournalMovement> = buildList {
         for (row in debts) {
+            if (row.cancelled) continue
             val loan = history.loan(row.repaymentOfId ?: row.id)
             val kind = when {
                 row.repaymentOfId != null -> JournalKind.REPAYMENT

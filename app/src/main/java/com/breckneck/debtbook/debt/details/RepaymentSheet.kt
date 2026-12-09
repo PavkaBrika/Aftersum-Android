@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.BubbleValueRow
@@ -52,7 +53,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 @Composable
-internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
+internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain, original: DebtDomain) {
     val screen by vm.screenState.observeAsState()
     val amount by vm.repaymentAmount.observeAsState("")
     val remaining by vm.repaymentRemaining.observeAsState(BigDecimal.ZERO)
@@ -64,7 +65,8 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain) {
         currency = currency,
         amount = amount,
         remaining = remaining,
-        originalDebtLabel = LocalContext.current.originalDebtLabel(debt, currency),
+        originalDebtLabel = LocalContext.current.originalDebtLabel(original, currency),
+        paymentDay = debt.date.takeIf { debt.repaymentOfId != null },
         error = error,
         busy = busy,
         saved = saved,
@@ -89,7 +91,11 @@ internal fun RepaymentEntrySheet(
     onDismiss: () -> Unit,
     busy: Boolean = false,
     canSubmit: Boolean = true,
+    paymentDay: String? = null,
 ) {
+    val editing = paymentDay != null
+    val title = stringResource(if (editing) R.string.repayment_edit_amount else R.string.debt_repay)
+    val submit = if (editing) stringResource(R.string.save) else title
     val interactive = !busy && !saved
     val ready = interactive && canSubmit
     val scope = rememberCoroutineScope()
@@ -99,7 +105,9 @@ internal fun RepaymentEntrySheet(
     val colors = bubbleColors()
     val errorText = when (error) {
         RepaymentError.INVALID_AMOUNT -> stringResource(R.string.repayment_invalid)
-        RepaymentError.EXCEEDS_REMAINING -> stringResource(R.string.repayment_over, rest, currency)
+        RepaymentError.EXCEEDS_REMAINING -> stringResource(
+            if (editing) R.string.repayment_edit_over else R.string.repayment_over, rest, currency,
+        )
         RepaymentError.SAVE_FAILED -> stringResource(R.string.repayment_save_failed)
         null -> null
     }
@@ -129,13 +137,17 @@ internal fun RepaymentEntrySheet(
             Modifier.fillMaxWidth().padding(spacing.space24).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(spacing.space12)
         ) {
-            BubbleSheetHeader(stringResource(R.string.debt_repay), onDismiss, enabled = interactive)
+            BubbleSheetHeader(title, onDismiss, enabled = interactive)
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.space8)
             ) {
                 Text(originalDebtLabel, style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                BubbleValueRow(stringResource(R.string.debt_record_remaining), remaining.financeMoney(currency))
+                paymentDay?.let { Text(regionalDate(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+                BubbleValueRow(
+                    stringResource(if (editing) R.string.repayment_edit_limit else R.string.debt_record_remaining),
+                    remaining.financeMoney(currency),
+                )
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { if (interactive) onAmountChange(it) },
@@ -147,7 +159,7 @@ internal fun RepaymentEntrySheet(
                     trailingIcon = { Text(currency, Modifier.padding(horizontal = 12.dp)) },
                     supportingText = {
                         Column {
-                            Text(stringResource(R.string.repayment_partial_hint), color = colors.muted)
+                            if (!editing) Text(stringResource(R.string.repayment_partial_hint), color = colors.muted)
                             if (inputError != null) Text(inputError, color = MaterialTheme.colorScheme.error)
                         }
                     },
@@ -161,7 +173,7 @@ internal fun RepaymentEntrySheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (ready) onSave() })
                 )
-                if (remaining.signum() > 0) {
+                if (!editing && remaining.signum() > 0) {
                     TextButton(
                         onClick = { onAmountChange(DecimalInput.format(remaining, currency = currency)) },
                         enabled = ready,
@@ -178,7 +190,7 @@ internal fun RepaymentEntrySheet(
             }
             BubbleButton(onClick = onSave, enabled = ready,
                 modifier = Modifier.fillMaxWidth().testTag("repaymentSaveButton")) {
-                Text(stringResource(R.string.debt_repay))
+                Text(submit)
             }
         }
     }

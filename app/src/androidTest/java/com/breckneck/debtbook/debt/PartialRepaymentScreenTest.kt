@@ -24,7 +24,6 @@ import com.breckneck.debtbook.debt.details.*
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import database.AppDataBase
 import entity.Debt
 import entity.Human
@@ -119,7 +118,7 @@ class PartialRepaymentScreenTest {
         bitmap.recycle()
     }
 
-    @Test fun receiveAndRepayMultiplePaymentsCloseAndCancelFromHistory() {
+    @Test fun editDeleteAndRestoreRepaymentsInBothDirections() {
         for (sign in listOf(1, -1)) {
             seed(sign)
             val due = "2099-12-31"
@@ -144,9 +143,27 @@ class PartialRepaymentScreenTest {
                 assertAmount(80 * sign)
                 assertEquals(0, (100 * sign).toBigDecimal().compareTo(dao.getAllDebtsById(humanId).first { it.id == originalId }.sum))
                 screenshot("partial-$sign")
+                val first = dao.getAllDebtsById(humanId).single { it.repaymentOfId == originalId }
+                compose.record(first.id).performClick()
+                compose.awaitTag("editRepaymentButton").performClick()
+                compose.awaitTag("repaymentAmountInput").assertTextContains("20")
+                compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("25")
+                saveTwice()
+                await("edited payment not stored") {
+                    dao.getAllDebtsById(humanId).any { it == first.copy(sum = (-25 * sign).toBigDecimal()) }
+                }
+                assertEquals(2, dao.getAllDebtsById(humanId).size)
+                assertAmount(75 * sign)
+                compose.record(first.id).performClick()
+                compose.awaitTag("deleteButton").performClick()
+                compose.onNode(hasText(context.getString(R.string.repayment_delete)) and hasClickAction()).performClick()
+                await("partial deletion not stored") { dao.getHumanSumDebt(humanId).compareTo((100 * sign).toBigDecimal()) == 0 }
+                compose.onNodeWithTag("record-${first.id}").assertDoesNotExist()
+                compose.onNodeWithText(context.getString(R.string.repayment_undo)).performClick()
+                await("partial repayment not restored") { dao.getHumanSumDebt(humanId).compareTo((75 * sign).toBigDecimal()) == 0 }
                 openPayment()
                 compose.onNodeWithTag("repaymentFullButton").performClick()
-                compose.onNodeWithTag("repaymentAmountInput").assertTextContains("80")
+                compose.onNodeWithTag("repaymentAmountInput").assertTextContains("75")
                 saveTwice()
                 await("full payment not stored") { dao.getAllDebtsById(humanId).size == 3 }
                 ready()
@@ -170,22 +187,47 @@ class PartialRepaymentScreenTest {
                 compose.record(originalId).assertTextContains("Settled note")
                 compose.record(last.id).performClick()
                 compose.onNodeWithTag("dueSettingsButton").assertDoesNotExist()
-                compose.onNode(hasText(context.getString(R.string.repayment_cancel)) and hasClickAction()).performClick()
-                await("cancellation not stored") { dao.getAllDebtsById(humanId).any { it.id == last.id && it.cancelled } }
-                ready()
-                assertAmount(80 * sign)
-                assertEquals(3, dao.getAllDebtsById(humanId).size)
-                compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("openDebtsTab"))
-                compose.onNodeWithTag("openDebtsTab").performClick()
-                compose.record(originalId).performClick()
-                compose.onNodeWithTag("dueSettingsButton").assertIsEnabled()
-                compose.onNodeWithTag("debtActionsCancel").performClick()
-                screenshot("cancelled-$sign")
+                compose.awaitTag("editRepaymentButton").performClick()
+                val amountInput = compose.awaitTag("repaymentAmountInput").assertTextContains("75")
+                amountInput.performTextReplacement("0")
+                compose.onNodeWithTag("repaymentSaveButton").performClick()
+                compose.onNodeWithText(context.getString(R.string.repayment_invalid)).assertIsDisplayed()
+                amountInput.performTextReplacement("76")
+                compose.onNodeWithTag("repaymentSaveButton").performClick()
+                compose.onNodeWithText(context.getString(R.string.repayment_edit_over, "75", "EUR")).assertIsDisplayed()
+                assertEquals(last, dao.getAllDebtsById(humanId).single { it.id == last.id })
+                assertAmount(0)
+                amountInput.performTextReplacement("70")
+                saveTwice()
+                await("edited full repayment not stored") {
+                    dao.getAllDebtsById(humanId).any { it == last.copy(sum = (-70 * sign).toBigDecimal()) }
+                }
+                assertAmount(5 * sign)
+                compose.awaitTag("openDebtsTab").performClick()
+                compose.record(last.id).performClick()
+                compose.awaitTag("editRepaymentButton").performClick()
+                compose.awaitTag("repaymentAmountInput").performTextReplacement("75")
+                saveTwice()
+                await("edited amount did not settle the loan") { dao.getHumanSumDebt(humanId).signum() == 0 }
+                compose.awaitTag("settledDebtsTab").performClick()
 
                 compose.record(last.id).performClick()
-                compose.awaitTag("restoreRepaymentButton").performClick()
-                compose.awaitTag("restoreRepaymentConfirm").performClick()
+                compose.awaitTag("deleteButton").performClick()
+                compose.onNode(hasText(context.getString(R.string.repayment_delete)) and hasClickAction()).performClick()
+                await("deletion not stored") { dao.getAllDebtsById(humanId).any { it.id == last.id && it.cancelled } }
+                ready()
+                assertAmount(75 * sign)
+                compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("openDebtsTab"))
+                compose.onNodeWithTag("openDebtsTab").performClick()
+                compose.record(originalId).assertIsDisplayed()
+                compose.onNodeWithTag("record-${last.id}").assertDoesNotExist()
+
+                val undo = compose.onNodeWithText(context.getString(R.string.repayment_undo))
+                undo.assertIsDisplayed()
+                val click = checkNotNull(undo.fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+                compose.runOnIdle { click(); click() }
                 await("restore not stored") { dao.getAllDebtsById(humanId).any { it.id == last.id && !it.cancelled } }
+                assertEquals(3, dao.getAllDebtsById(humanId).size)
                 ready()
                 assertAmount(0)
                 assertEquals(last, dao.getAllDebtsById(humanId).single { it.id == last.id })
@@ -194,7 +236,7 @@ class PartialRepaymentScreenTest {
         }
     }
 
-    @Test fun cancellationIdentifiesTheLinkedLoanAndOnlyChangesThatLoan() {
+    @Test fun deletionIdentifiesTheLinkedLoanAndOnlyChangesThatLoan() {
         prefs.edit().putString("default_currency", "USD").commit()
         dao.insertHuman(Human(humanId, "R2 test", BigDecimal.ZERO, "USD"))
         val textbookNote = "На учебники"
@@ -212,32 +254,35 @@ class PartialRepaymentScreenTest {
         val groceriesPayment = loanWithPayment(groceriesNote)
         val noNotePayment = loanWithPayment("   ")
         val before = dao.getAllDebtsById(humanId)
-        val cancelAction = context.getString(R.string.repayment_cancel)
+        val deleteAction = context.getString(R.string.repayment_delete)
         val dismiss = context.getString(R.string.cancel)
-        val confirmation = context.getString(R.string.repayment_cancel_confirm, MoneyDisplay.formatExact(BigDecimal("5"), "USD"), "USD")
+        val confirmation = context.getString(R.string.repayment_delete_confirm)
         val confirming = hasText(confirmation, substring = true)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             open()
             compose.record(textbookPayment.id).performClick()
+            compose.awaitTag("deleteButton").performClick()
             compose.onNode(confirming and hasText(textbookNote, substring = true)).assertIsDisplayed()
             screenshot("cancel-linked-textbooks")
             compose.onNode(hasText(dismiss) and hasClickAction()).performScrollTo().performClick()
-            compose.waitUntil(6000) { compose.onAllNodes(hasText(cancelAction) and hasClickAction()).fetchSemanticsNodes().isEmpty() }
+            compose.awaitTag("debtActionsCancel").performClick()
             assertEquals(before, dao.getAllDebtsById(humanId))
 
             compose.record(noNotePayment.id).performClick()
+            compose.awaitTag("deleteButton").performClick()
             val original = before.single { it.id == noNotePayment.repaymentOfId }
             val blankContext = context.originalDebtLabel(original.toDomain(), "USD")
             val compactMessage = compose.onNode(confirming and hasText(blankContext, substring = true))
                 .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
             assertEquals(3, compactMessage.lines().size)
             compose.onNode(hasText(dismiss) and hasClickAction()).performScrollTo().performClick()
-            compose.waitUntil(6000) { compose.onAllNodes(hasText(cancelAction) and hasClickAction()).fetchSemanticsNodes().isEmpty() }
+            compose.awaitTag("debtActionsCancel").performClick()
 
             compose.record(groceriesPayment.id).performClick()
+            compose.awaitTag("deleteButton").performClick()
             compose.onNode(confirming and hasText(groceriesNote, substring = true)).assertIsDisplayed()
             screenshot("cancel-linked-groceries")
-            compose.onNode(hasText(cancelAction) and hasClickAction()).performScrollTo().performClick()
+            compose.onNode(hasText(deleteAction) and hasClickAction()).performScrollTo().performClick()
             await("the selected repayment was not cancelled") {
                 dao.getAllDebtsById(humanId).single { it.id == groceriesPayment.id }.cancelled
             }
@@ -248,26 +293,7 @@ class PartialRepaymentScreenTest {
             assertEquals(0, BigDecimal("45.25").compareTo(requireNotNull(history.loan(groceriesPayment.repaymentOfId!!)).remaining))
             scenario.recreate()
             ready()
-            compose.record(groceriesPayment.id).assertTextContains(context.getString(R.string.repayment_cancelled))
-        }
-    }
-
-    @Test fun restoreShowsWhyACancelledPaymentNoLongerFits() {
-        seed(1)
-        dao.saveDebt(Debt(0, (-60).toBigDecimal(), humanId, null, "2026-11-16", repaymentOfId = originalId,
-            operationId = "restore-test-request-1"))
-        val first = dao.getAllDebtsById(humanId).single { it.repaymentOfId != null }
-        dao.removeDebt(first)
-        dao.saveDebt(Debt(0, (-50).toBigDecimal(), humanId, null, "2026-11-16", repaymentOfId = originalId,
-            operationId = "restore-test-request-2"))
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            open()
-            compose.record(first.id).performClick()
-            compose.awaitTag("restoreRepaymentButton").performClick()
-            compose.awaitTag("restoreRepaymentConfirm").performClick()
-            compose.awaitTag("restoreRepaymentError").assertIsDisplayed()
-            assertAmount(50)
-            assertTrue(dao.getAllDebtsById(humanId).single { it.id == first.id }.cancelled)
+            compose.onNodeWithTag("record-${groceriesPayment.id}").assertDoesNotExist()
         }
     }
 

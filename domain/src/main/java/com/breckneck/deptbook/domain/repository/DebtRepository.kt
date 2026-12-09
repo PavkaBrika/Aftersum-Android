@@ -2,6 +2,7 @@ package com.breckneck.deptbook.domain.repository
 
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.DebtDueChange
+import java.math.BigDecimal
 
 interface DebtRepository {
 
@@ -14,6 +15,8 @@ interface DebtRepository {
     fun setDebt(debtDomain: DebtDomain): Int
 
     fun deleteDebt(debtDomain: DebtDomain)
+
+    fun updateRepaymentAmount(id: Int, humanId: Int, amount: BigDecimal): Boolean
 
     fun restoreRepayment(id: Int, humanId: Int): Boolean
 

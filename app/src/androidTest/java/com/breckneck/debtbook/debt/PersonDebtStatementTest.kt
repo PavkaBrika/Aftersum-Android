@@ -78,7 +78,9 @@ class PersonDebtStatementTest {
         val rows = listOf(loan, payment, payment.copy(id = 3, cancelled = true))
         // Includes a +1 opening adjustment.
         val text = statement(rows, "en", "-6.505")
-        listOf("I owe you 6.505 RUB", "You lent me 10.005 RUB", "Repayment — 2.50 RUB", "Canceled repayment — 2.50 RUB",
+        listOf("I owe you 6.505 RUB", "You lent me 10.005 RUB", "Repayment — 2.50 RUB",
             "Repaid — 2.50 RUB", "Remaining — 7.505 RUB").forEach { assertTrue(text, text.contains(it)) }
+        assertEquals(1, text.lines().count { it.endsWith("Repayment — 2.50 RUB") })
+        assertFalse(text.contains("Canceled repayment"))
     }
 }

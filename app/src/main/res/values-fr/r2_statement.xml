@@ -11,7 +11,6 @@
     <string name="statement_entry">Écriture · %1$s</string>
     <string name="statement_lent">Je vous ai prêté %1$s</string>
     <string name="statement_borrowed">Vous m’avez prêté %1$s</string>
-    <string name="statement_cancelled">Remboursement annulé — %1$s</string>
     <string name="statement_repaid">Remboursé — %1$s</string>
     <string name="statement_remaining">Montant restant : %1$s</string>
     <string name="statement_positive_entries">Opérations (sommes que je vous ai prêtées et écritures dont le montant est ≥ 0) :</string>

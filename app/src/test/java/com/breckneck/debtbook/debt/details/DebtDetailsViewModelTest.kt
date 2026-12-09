@@ -382,7 +382,8 @@ class DebtDetailsViewModelTest {
         recreated.screenState.await { it == DebtDetailsState.EMPTY }
         assertTrue(recreated.visibleDebtRows.value!!.isEmpty())
         recreated.selectDebtSection(DebtSection.OPEN)
-        assertEquals(listOf(record, first, undone, other), recreated.visibleDebtRows.value)
+        assertEquals(listOf(record, first, other), recreated.visibleDebtRows.value)
+        assertEquals(setOf(record, first, other), recreated.resultedDebtList.value!!.toSet())
         assertEquals(0, recreated.remaining(record).compareTo("10".toBigDecimal()))
     }
 

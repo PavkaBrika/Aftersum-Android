@@ -1,8 +1,6 @@
 <resources>
     <string name="repayment_received">Remboursement reçu</string>
     <string name="repayment_paid">Remboursement effectué</string>
-    <string name="repayment_cancel">Annuler le remboursement</string>
-    <string name="repayment_cancelled">Remboursement annulé · sans effet sur le solde</string>
     <string name="debt_lent">Prêt accordé</string>
     <string name="debt_borrowed">Emprunt reçu</string>
     <string name="debt_remaining_to_receive">Reste à recevoir</string>
@@ -15,9 +13,12 @@
     <string name="repayment_over">Le remboursement dépasse le montant restant de %1$s %2$s. Saisissez un montant inférieur.</string>
     <string name="repayment_save_failed">Impossible d’enregistrer le remboursement. Veuillez réessayer.</string>
     <string name="repayment_closed">Entièrement remboursé</string>
-    <string name="repayment_cancel_confirm">Annuler le remboursement de %1$s %2$s ? Le montant sera ajouté au solde de la dette. Le remboursement restera dans l’historique.</string>
     <string name="repayment_amount">Montant du remboursement</string>
-    <string name="repayment_restore">Rétablir le remboursement</string>
-    <string name="repayment_restore_confirm">Déduire à nouveau %1$s %2$s de la dette ?</string>
-    <string name="repayment_restore_over">Le montant restant est de %1$s %2$s. Le remboursement annulé dépasse ce montant.</string>
+    <string name="repayment_delete">Supprimer le remboursement</string>
+    <string name="repayment_deleted">Remboursement supprimé</string>
+    <string name="repayment_undo">Rétablir</string>
+    <string name="repayment_delete_confirm">Le montant du remboursement sera ajouté au solde restant.</string>
+    <string name="repayment_edit_amount">Modifier le montant</string>
+    <string name="repayment_edit_limit">Montant maximal</string>
+    <string name="repayment_edit_over">Saisissez un montant inférieur ou égal à %1$s %2$s.</string>
 </resources>

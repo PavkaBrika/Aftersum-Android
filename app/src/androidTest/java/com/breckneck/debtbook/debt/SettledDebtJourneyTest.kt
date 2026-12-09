@@ -169,13 +169,13 @@ class SettledDebtJourneyTest {
         checkClosedHistory()
         val (first, last) = repayments()
         compose.record(last.id).performClick()
-        compose.onNode(hasText(screen.screenString(R.string.repayment_cancel)) and hasClickAction()).performClick()
+        compose.awaitTag("deleteButton").performClick()
+        compose.onNode(hasText(screen.screenString(R.string.repayment_delete)) and hasClickAction()).performClick()
         await { records().single { it.id == last.id }.cancelled }
         awaitRows()
         tap("openDebtsTab")
-        awaitRows(lent, owed, first.id, last.id)
+        awaitRows(lent, owed, first.id)
         assertRemaining(lent, 600)
-        checkRow(records().single { it.id == last.id }, R.string.repayment_cancelled)
         assertNull(issued().reminderMinute)
         assertNull(issued().reminderToken)
         reopenFromPeople(positive = true, negative = true, balance = -400)
@@ -187,7 +187,7 @@ class SettledDebtJourneyTest {
         reopenFromPeople(positive = false, negative = false, balance = 0)
         awaitRows()
         tap("settledDebtsTab")
-        awaitRows(*records().map { it.id }.toIntArray())
+        awaitRows(*records().filterNot { it.cancelled }.map { it.id }.toIntArray())
         checkRow(borrowed(), R.string.debt_borrowed)
         checkRow(records().single { it.repaymentOfId == owed }, R.string.repayment_paid)
     }
@@ -262,12 +262,7 @@ class SettledDebtJourneyTest {
         compose.record(debt.id).assertTextContains(displayed)
             .assertTextContains(screen.screenString(title)).performClick()
         val line = "${MoneyDisplay.format(debt.sum.abs(), "RUB")} RUB · ${LedgerDate.display(debt.date)}"
-        if (debt.repaymentOfId != null && !debt.cancelled) {
-            compose.onNodeWithText(line, substring = true).assertIsDisplayed()
-            compose.onNode(hasClickAction() and hasText(screen.screenString(R.string.cancel))).performClick()
-        } else {
-            compose.onNodeWithText(line).assertIsDisplayed()
-            compose.onNodeWithTag("debtActionsCancel").performClick()
-        }
+        compose.onNodeWithText(line).assertIsDisplayed()
+        compose.onNodeWithTag("debtActionsCancel").performClick()
     }
 }
