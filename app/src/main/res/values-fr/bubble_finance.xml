@@ -17,6 +17,7 @@
     <string name="finance_save_category">Enregistrer la catégorie</string>
     <string name="finance_edit_entry">Modifier l’opération</string>
     <string name="finance_category_actions">Actions pour « %1$s »</string>
+    <string name="finance_edit_category">Modifier la catégorie</string>
     <string name="finance_remove_category">Retirer la catégorie</string>
     <string name="finance_archived_categories">Catégories archivées</string>
     <string name="finance_archive_expanded">Développé</string>

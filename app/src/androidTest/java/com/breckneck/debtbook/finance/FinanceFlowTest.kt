@@ -213,6 +213,7 @@ class FinanceFlowTest {
         categoryField(source).assertExists()
         openCategoryPicker()
         node(hasText(source) and isSelected()).assertExists()
+        compose.onNodeWithContentDescription(categoryActionsDescription(source)).assertDoesNotExist()
         compose.onNodeWithText("Archived target").assertDoesNotExist()
         compose.onNodeWithText("Other type").assertDoesNotExist()
         back()
@@ -769,6 +770,51 @@ class FinanceFlowTest {
         categoryField(category).assertIsDisplayed()
         awaitText("125")
         awaitText(note)
+    }
+
+    @Test fun editingCategoryKeepsTransactionsAndTheCurrentDraft() {
+        val oldName = "Editing category"
+        val newName = "Updated category"
+        val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+            0, oldName, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
+        )).toInt()
+        val day = "2025-01-01"
+        dao.insertFinance(FinanceData(0, 12.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+            "Existing transaction", categoryId, "RUB", day))
+        val original = dao.getAllFinances().single { it.financeCategoryId == categoryId }
+
+        act(R.string.finance_add_expense)
+        input(R.string.sum, "125")
+        input(R.string.comment, note)
+        pickCategory(oldName)
+        openCategoryPicker()
+        node(hasContentDescription(categoryActionsDescription(oldName)) and hasClickAction()).performScrollTo().performClick()
+        act(R.string.finance_edit_category)
+        compose.awaitRoute("FinanceCategoryForm")
+        input(R.string.name, "Discarded name")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("FinanceForm")
+        node(hasText(oldName) and isSelected()).assertIsDisplayed()
+        assertEquals(oldName, dao.getAllFinanceCategories().single { it.id == categoryId }.name)
+        node(hasContentDescription(categoryActionsDescription(oldName)) and hasClickAction()).performScrollTo().performClick()
+        act(R.string.finance_edit_category)
+        compose.awaitRoute("FinanceCategoryForm")
+        input(R.string.name, newName)
+        node(hasText("🎓") and hasClickAction()).performScrollTo().performClick()
+        node(hasContentDescription(context.getString(R.string.finance_color, 1)) and hasClickAction()).performScrollTo().performClick()
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        node(hasText(newName) and isSelected()).assertIsDisplayed()
+        back()
+        categoryField(newName).assertIsDisplayed()
+        awaitText("125")
+        awaitText(note)
+        val updated = dao.getAllFinanceCategories().single { it.id == categoryId }
+        assertEquals(newName, updated.name)
+        assertEquals(0x1F393, updated.image)
+        assertEquals("#EF9A9A", updated.color)
+        assertEquals(original, dao.getAllFinances().single { it.financeCategoryId == categoryId })
     }
 
     @Test fun categoryPickerScrollsToTheLastChoice() {

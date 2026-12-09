@@ -23,6 +23,9 @@ class DataBaseFinanceCategoryStorageImpl(context: Context) : FinanceCategoryStor
         return db.appDao().insertFinanceCategory(financeCategoryData = category)
     }
 
+    override fun updateActiveCategory(id: Int, name: String, color: String, image: Int): Boolean =
+        db.appDao().updateActiveFinanceCategory(id, name, color, image) == 1
+
     override fun listCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage> =
         db.appDao().listFinanceCategoryOptions(state)
 

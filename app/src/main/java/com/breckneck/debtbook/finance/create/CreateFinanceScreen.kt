@@ -50,6 +50,7 @@ internal fun CreateFinanceScreen(
     fromOnboarding: Boolean,
     onCurrencyClick: (String) -> Unit,
     onAddCategory: (FinanceCategoryState) -> Unit,
+    onEditCategory: (FinanceCategory) -> Unit,
     categoryPickerVisible: Boolean,
     onCategoryPickerChange: (Boolean) -> Unit,
 ) {
@@ -211,6 +212,7 @@ internal fun CreateFinanceScreen(
                     }
                 },
                 onAdd = { onAddCategory(direction) },
+                onEdit = onEditCategory,
             )
         }
     }

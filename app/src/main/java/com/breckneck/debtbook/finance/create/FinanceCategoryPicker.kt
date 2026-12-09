@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,6 +54,7 @@ internal fun FinanceCategoryPicker(
     onDismiss: () -> Unit,
     onSelect: (FinanceCategory) -> Unit,
     onAdd: () -> Unit,
+    onEdit: (FinanceCategory) -> Unit,
 ) {
     val colors = bubbleColors()
     val pendingId by vm.pendingCategoryRemoval.observeAsState()
@@ -92,7 +94,9 @@ internal fun FinanceCategoryPicker(
                                 onSelect(it)
                                 close()
                             },
-                            onRemove = if (vm.editing) null else vm::requestCategoryRemoval,
+                            showCategoryActions = !vm.editing,
+                            onRemove = vm::requestCategoryRemoval,
+                            onEdit = onEdit,
                         )
                     }
                     if (visibleArchive.isNotEmpty()) {
@@ -156,7 +160,9 @@ private fun ActiveCategoryList(
     selectedId: Int,
     enabled: Boolean,
     onSelect: (FinanceCategory) -> Unit,
-    onRemove: ((Int) -> Unit)?,
+    showCategoryActions: Boolean,
+    onRemove: (Int) -> Unit,
+    onEdit: (FinanceCategory) -> Unit,
 ) {
     val colors = bubbleColors()
     BubbleGroup(Modifier.selectableGroup()) {
@@ -177,13 +183,18 @@ private fun ActiveCategoryList(
                         leading = { CategoryBadge(category, Modifier.size(32.dp)) },
                         trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
                     ) { Text(name) }
-                    if (onRemove != null) {
+                    if (showCategoryActions) {
                         BubbleActionsMenu(
                             description = stringResource(R.string.finance_category_actions, name),
                             diameter = 36.dp,
                             modifier = Modifier.padding(end = 4.dp),
                             enabled = enabled,
                         ) { dismiss ->
+                            BubbleActionItem(
+                                label = stringResource(R.string.finance_edit_category),
+                                icon = Icons.Outlined.Edit,
+                                onClick = { dismiss(); onEdit(category) },
+                            )
                             BubbleActionItem(
                                 label = stringResource(R.string.finance_remove_category),
                                 icon = Icons.Outlined.RemoveCircleOutline,

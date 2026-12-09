@@ -32,6 +32,7 @@ import com.breckneck.debtbook.finance.main.FinanceViewModel
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.flow.first
 
+private const val CATEGORY_EDIT_RESULT = "categoryEditResult"
 private const val FINANCE_ENTRY_RESULT = "financeEntryResult"
 
 internal fun NavGraphBuilder.financeDestinations(
@@ -107,6 +108,7 @@ internal fun NavGraphBuilder.financeDestinations(
             vm.categoryId.value = it
             vm.reload()
         }
+        Result<Int>(CATEGORY_EDIT_RESULT) { vm.reload() }
         Result<String>(CURRENCY_RESULT, vm::changeCurrency)
         LaunchedEffect(vm) { vm.reload() }
         LaunchedEffect(saved, original, active, resumed) {
@@ -136,6 +138,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     fromOnboarding = fromOnboarding,
                     onCurrencyClick = { openFromUser(Currencies(it), activity) },
                     onAddCategory = { direction -> openFromUser(FinanceCategoryForm(direction.name), activity) },
+                    onEditCategory = { category -> openFromUser(FinanceCategoryForm(category.state.name, category.id), activity) },
                     categoryPickerVisible = categoryPickerVisible,
                     onCategoryPickerChange = { choosingCategory = it },
                 )
@@ -152,7 +155,9 @@ internal fun NavGraphBuilder.financeDestinations(
         WhileResumed {
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
-                    is CreateFinanceCategorySideEffect.CategorySaved -> returnResult(CATEGORY_RESULT, effect.id)
+                    is CreateFinanceCategorySideEffect.CategorySaved -> returnResult(
+                        if (vm.editing) CATEGORY_EDIT_RESULT else CATEGORY_RESULT, effect.id
+                    )
                 }
             }
         }

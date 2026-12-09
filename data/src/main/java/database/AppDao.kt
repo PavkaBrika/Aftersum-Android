@@ -353,6 +353,9 @@ interface AppDao {
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
 
+    @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
+    fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
+
     @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")
     fun setFinanceCategoryArchived(id: Int, archived: Boolean): Int
 

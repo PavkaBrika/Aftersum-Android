@@ -45,7 +45,17 @@ class FinanceCategoryRoomTest {
                 assertEquals(1, dao.setFinanceCategoryArchived(72, false))
                 assertEquals(1, dao.deleteEmptyFinanceCategory(72))
 
+                assertEquals(1, dao.updateActiveFinanceCategory(71, "Renamed", "#ABCDEF", 456))
+                val renamed = dao.getAllFinanceCategoriesWithFinances().single { it.financeCategoryData.id == 71 }
+                assertEquals("Renamed", renamed.financeCategoryData.name)
+                assertEquals("#ABCDEF", renamed.financeCategoryData.color)
+                assertEquals(456, renamed.financeCategoryData.image)
+                assertEquals(FinanceCategoryStateData.EXPENSE, renamed.financeCategoryData.state)
+                assertEquals(original, renamed.financeDataList.sortedBy { it.id })
+                assertEquals(0, dao.updateActiveFinanceCategory(9999, "Missing", "#ABCDEF", 456))
+
                 assertEquals(1, dao.setFinanceCategoryArchived(71, true))
+                assertEquals(0, dao.updateActiveFinanceCategory(71, "Archived", "#ABCDEF", 456))
                 assertFalse(dao.isFinanceCategoryActive(71))
                 val archived = dao.getAllFinanceCategoriesWithFinances().single()
                 assertTrue(archived.financeCategoryData.archived)
