@@ -68,7 +68,7 @@ internal fun NavGraphBuilder.financeDestinations(
             onCategory = { name, id, direction, currency, day ->
                 openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
-            onCurrencyClick = { openFromUser(Currencies(it), activity) },
+            onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )

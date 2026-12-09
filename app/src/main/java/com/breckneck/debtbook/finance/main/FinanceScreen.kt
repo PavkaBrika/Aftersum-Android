@@ -57,7 +57,7 @@ internal fun FinanceScreen(
     hostInsets: PaddingValues,
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onCategory: (String, Int, FinanceCategoryState, String, String) -> Unit,
-    onCurrencyClick: (String) -> Unit,
+    onCurrencyClick: (String, List<String>) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
 ) {
@@ -67,7 +67,9 @@ internal fun FinanceScreen(
         state = state,
         setPeriod = vm::setPeriod,
         stepPeriod = vm::stepPeriod,
-        onCurrencyClick = { onCurrencyClick(state.currency) },
+        onCurrencyClick = if (state.currency in state.availableCurrencies) {
+            { onCurrencyClick(state.currency, state.availableCurrencies) }
+        } else null,
         onImportCsv = onImportCsv,
         saveDirection = vm::setDirection,
         onCategory = { onCategory(it.name, it.id, it.state, state.currency, entryDay) },
@@ -90,7 +92,7 @@ private fun FinanceContent(
     state: FinanceSummary,
     setPeriod: (FinancePeriod) -> Unit,
     stepPeriod: (Int) -> Unit,
-    onCurrencyClick: () -> Unit,
+    onCurrencyClick: (() -> Unit)?,
     saveDirection: (FinanceCategoryState, Int) -> Unit,
     onCategory: (FinanceCategory) -> Unit,
     onAdd: (FinanceCategoryState) -> Unit,
