@@ -62,22 +62,22 @@ class FinanceFlowTest {
 
     @Before fun openFinance() {
         (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
-        if (!dao.hasFinanceEntries()) {
-            val category = dao.getAllFinanceCategories().firstOrNull()?.id ?: dao.insertFinanceCategory(
-                FinanceCategoryData(0, "Fixture category", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA),
-            ).toInt()
-            val day = "2000-01-01"
-            dao.insertFinance(FinanceData(0, 1.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)), null, category, "CHF", day))
-        }
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, "Past expenses fixture", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA, archived = true,
+        )).toInt()
+        val day = "2000-01-01"
+        dao.insertFinance(FinanceData(
+            0, 1.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)), null, category, "RUB", day,
+        ))
         baselineEntries = dao.getAllFinances().map { it.id }
         val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
-            .putString("app_theme", theme).putString("finance_currency", "USD")
+            .putString("app_theme", theme).putString("finance_currency", "RUB")
             .remove(LAST_FINANCE_ENTRY_DAY).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
         act(R.string.finances)
-        currency("USD", R.string.rub)
+        compose.awaitRoute("Finances")
         awaitText("0".toBigDecimal().financeMoney("RUB"))
     }
 
@@ -498,7 +498,40 @@ class FinanceFlowTest {
         node(hasText(periodLabel(period.atToday(LedgerDate.today()))) and hasClickAction()).assertIsDisplayed()
     }
 
+    @Test fun currencyPickerFollowsAddedAndDeletedRecords() {
+        assertCurrencyUnavailable("RUB", "JPY")
+        act(R.string.finance_add_expense)
+        currency("RUB", R.string.jpy, returnRoute = "FinanceForm")
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "125")
+        input(R.string.comment, note)
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("125", "JPY")
+
+        currency("JPY", R.string.rub)
+        currency("RUB", R.string.jpy)
+        act(R.string.food)
+        compose.awaitRoute("FinanceHistory")
+        act(note)
+        act(R.string.delete)
+        act(R.string.delete)
+        awaitText(str(R.string.there_are_no_expenses_yet))
+        back()
+        compose.awaitRoute("Finances")
+        assertCurrencyUnavailable("RUB", "JPY")
+    }
+
     @Test fun cancellingCurrencySelectionKeepsTheFinanceFilters() {
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, "Past expenses", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val day = "2000-01-01"
+        dao.insertFinance(FinanceData(
+            0, 1.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)), null, category, "EUR", day,
+        ))
+        act(R.string.debts)
+        act(R.string.finances)
         val yesterday = FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day
         desc(R.string.finance_previous)
         direction(R.string.revenues)
@@ -552,9 +585,9 @@ class FinanceFlowTest {
         compose.hideKeyboardBeforeBack(activity { it.window })
         back()
         total("4.25")
-        currency("RUB", R.string.eur)
         direction(R.string.revenues)
         act(R.string.finance_add_income)
+        currency("RUB", R.string.eur, returnRoute = "FinanceForm")
         pickCategory(str(R.string.salary))
         input(R.string.sum, "17,50")
         act(R.string.finance_save_entry)
@@ -570,7 +603,6 @@ class FinanceFlowTest {
     }
 
     @Test fun doubleTapSaveAboveKeyboardReturnsToCategoryHistory() {
-        currency("RUB", R.string.usd)
         val category = "Gift expenses"
         val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
             0, category, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
@@ -581,6 +613,7 @@ class FinanceFlowTest {
         ))
         act(R.string.debts)
         act(R.string.finances)
+        currency("RUB", R.string.usd)
         act(category)
         act(R.string.finance_add_entry)
         categoryField(category)
@@ -936,9 +969,9 @@ class FinanceFlowTest {
                 0, "Income category ${index + 1}", FinanceCategoryStateData.INCOME, "#DBEDCD", 0x1F4DA,
             ))
         }
-        currency("RUB", R.string.usd)
         direction(R.string.revenues)
         act(R.string.finance_add_income)
+        currency("RUB", R.string.usd, returnRoute = "FinanceForm")
         val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
         amount.performTouchInput { click() }
         compose.waitUntil(8000) {
@@ -1009,8 +1042,8 @@ class FinanceFlowTest {
 
     @Test fun fractionalYenCannotBeSaved() {
         direction(R.string.expenses)
-        currency("RUB", R.string.jpy)
         act(R.string.finance_add_expense)
+        currency("RUB", R.string.jpy, returnRoute = "FinanceForm")
         pickCategory(str(R.string.food))
         input(R.string.sum, "9,25")
         act(R.string.finance_save_entry)
@@ -1149,14 +1182,26 @@ class FinanceFlowTest {
         act(label)
         act(R.string.finance_edit_entry)
     }
-    private fun currency(from: String, to: Int) {
+    private fun currency(from: String, to: Int, returnRoute: String = "Finances") {
+        val code = str(to).substringAfterLast(' ')
+        searchCurrency(from, code)
+        act(to)
+        compose.awaitRoute(returnRoute)
+        awaitText(code)
+    }
+
+    private fun assertCurrencyUnavailable(from: String, code: String) {
+        searchCurrency(from, code)
+        awaitText(str(R.string.no_matching_currencies))
+        desc(R.string.back)
+        compose.awaitRoute("Finances")
+    }
+
+    private fun searchCurrency(from: String, code: String) {
         act(from)
         compose.awaitRoute("Currencies")
         desc(R.string.search_currency)
-        node(hasSetTextAction()).performTextReplacement(str(to).substringAfterLast(' '))
-        act(to)
-        compose.awaitRoute("Finances")
-        awaitText(str(to).substringAfterLast(' '))
+        node(hasSetTextAction()).performTextReplacement(code)
     }
     private fun summaryList() = node(verticalList)
     private fun total(amount: String, currency: String = "RUB") {

@@ -46,12 +46,22 @@ internal data class FinanceSummary(
     val period: FinancePeriod,
     private val totals: Map<FinanceCategoryState, FinanceTotals> = emptyMap(),
     val failed: Boolean = false,
-    val hasEntries: Boolean = false,
+    val availableCurrencies: List<String> = emptyList(),
     val resultVersion: Int = 0,
 ) {
     fun totalsFor(direction: FinanceCategoryState): FinanceTotals = totals[direction] ?: FinanceTotals()
+    val hasEntries: Boolean get() = availableCurrencies.isNotEmpty()
     val hasTotals: Boolean get() = totals.isNotEmpty()
     val loading: Boolean get() = !hasTotals && !failed
+}
+
+private class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
+    val currencies = categories.asSequence()
+        .flatMap { it.financeList.asSequence() }
+        .map { it.currency }
+        .distinct()
+        .sorted()
+        .toList()
 }
 
 internal fun summarizeFinances(
@@ -111,7 +121,7 @@ class FinanceViewModel @Inject constructor(
     internal val summary = current.asStateFlow()
     private var requestedPeriod = current.value.period
     private var requestedCurrency = current.value.currency
-    private var entries: List<FinanceCategoryWithFinances>? = null
+    private var entries: FinanceEntries? = null
     private var load: Job? = null
     private var calculation: Job? = null
 
@@ -193,12 +203,8 @@ class FinanceViewModel @Inject constructor(
         load?.cancel()
         load = viewModelScope.launch {
             try {
-                val data = withContext(Dispatchers.IO) { getEntries.execute() }
-                entries = data
-                current.value = current.value.copy(
-                    failed = false,
-                    hasEntries = data.any { it.financeList.isNotEmpty() },
-                )
+                entries = withContext(Dispatchers.IO) { FinanceEntries(getEntries.execute()) }
+                current.value = current.value.copy(failed = false)
                 updateSummaries()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -211,15 +217,20 @@ class FinanceViewModel @Inject constructor(
     private fun updateSummaries() {
         calculation?.cancel()
         val period = requestedPeriod
-        val currency = requestedCurrency
         val data = entries
         if (data == null) {
-            current.value = current.value.copy(period = period, currency = currency)
+            current.value = current.value.copy(period = period, currency = requestedCurrency)
             return
         }
+        val currency = if (requestedCurrency in data.currencies) requestedCurrency else {
+            val default = defaultCurrency()
+            if (default in data.currencies) default else data.currencies.firstOrNull() ?: default
+        }
         calculation = viewModelScope.launch {
-            val totals = withContext(Dispatchers.Default) { summarizeFinances(data, currency, period) }
-            current.value = current.value.copy(period = period, currency = currency, totals = totals)
+            val totals = withContext(Dispatchers.Default) { summarizeFinances(data.categories, currency, period) }
+            current.value = current.value.copy(
+                period = period, currency = currency, totals = totals, availableCurrencies = data.currencies,
+            )
         }
     }
 }
