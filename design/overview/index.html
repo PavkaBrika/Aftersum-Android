@@ -8,279 +8,247 @@
 <style>
   :root {
     color-scheme: light;
-    --bg: #f2f4eb;
-    --paper: #fdfef8;
-    --ink: #192e22;
-    --muted: #526459;
-    --line: #d6ded0;
-    --soft: #e6ecdf;
-    --accent: #204d39;
-    --mint: #dcebcf;
-    --goal: #c3dfa6;
-    --danger: #903e2b;
-    --danger-bg: #f7e7de;
-    --hero: #164333;
-    --hero-ink: #fcffeb;
-    --hero-sub: #c0d4be;
-    --hero-line: #527564;
-    --hero-accent: #d4f2a6;
-    --hero-select: #2d5745;
-    --focus: #286846;
-    --ease: cubic-bezier(.2,.75,.2,1);
-    font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+    --paper: #fafaf7;
+    --ink: #20241f;
+    --muted: #5b645b;
+    --rule: #d0d4ca;
+    --quiet: #e7e9e2;
+    --accent: #294a9e;
+    --plot-wash: #294a9e0c;
+    --red: #9b3828;
+    --alert: #f2eee6;
+    --alert-overdue: #f7ece5;
+    --dialog: #fffffd;
+    --ease: cubic-bezier(.22,.76,.28,1);
+    font-family: system-ui, sans-serif;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #18241d;
-    --paper: #233229;
-    --ink: #eef5e5;
-    --muted: #bbcbba;
-    --line: #415347;
-    --soft: #2e4033;
-    --accent: #c6e8aa;
-    --mint: #354f39;
-    --goal: #b8db98;
-    --danger: #ffc0a9;
-    --danger-bg: #4a352e;
-    --hero: #123d30;
-    --hero-select: #285142;
-    --focus: #c6e8aa;
+    --paper: #1d231f;
+    --ink: #f0f2e9;
+    --muted: #bcc5b9;
+    --rule: #4a554b;
+    --quiet: #333f35;
+    --accent: #abc5ff;
+    --plot-wash: #abc5ff12;
+    --red: #ffc0a8;
+    --alert: #28342d;
+    --alert-overdue: #3b2d27;
+    --dialog: #242c25;
   }
+
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.45; }
-  button, select, input { font: inherit; color: inherit; }
-  button, .brand { -webkit-tap-highlight-color: transparent; }
-  button { cursor: pointer; }
-  button:disabled { cursor: default; opacity: .58; }
-  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid var(--focus); outline-offset: 3px;
-  }
-  ::selection { background: var(--mint); color: var(--ink); }
-  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.45; }
+  button, select, input { color: inherit; font: inherit; }
+  button { padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; opacity: .55; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  ::selection { background: var(--accent); color: var(--paper); }
   h1, h2, h3, p { margin: 0; }
-  button { border: 0; background: transparent; }
-  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .icon { width: 20px; height: 20px; flex: none; vertical-align: middle; }
+  [hidden] { display: none !important; }
+
+  .num { font-variant-numeric: tabular-nums; }
+  .icon { width: 17px; height: 17px; vertical-align: middle; flex: none; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .shell { max-width: 1192px; padding-inline: 32px; margin-inline: auto; }
-  .topbar { border-bottom: 1px solid var(--line); }
-  .topbar-inner { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 750; letter-spacing: -.035em; color: inherit; text-decoration: none; }
-  .brand-mark { width: 27px; height: 26px; display: block; color: var(--accent); }
-  .app-nav { display: flex; align-items: center; gap: 4px; }
-  .app-nav button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 24px; color: var(--muted); font-size: 14px; font-weight: 600; }
-  .app-nav .icon { width: 18px; height: 18px; }
-  .app-nav button:hover, .icon-button:hover, .demo-button:hover { background: var(--soft); }
-  .app-nav [aria-current] { background: var(--mint); color: var(--ink); }
-  .demo-button { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 12px; color: var(--muted); font-size: 13px; font-weight: 650; }
-  .demo-button .icon { width: 17px; height: 17px; }
-  main.shell { padding-block: 28px 32px; }
-  .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
-  h1 { font-size: 55px; font-weight: 730; line-height: 1.03; letter-spacing: -.04em; }
-  .page-date { display: block; color: var(--muted); font-size: 15px; margin-top: 9px; }
-  .currency-scope { display: flex; align-items: center; flex-wrap: wrap; justify-content: end; gap: 4px 10px; padding-bottom: 3px; color: var(--muted); font-size: 13px; }
-  .currency-scope strong { color: var(--ink); font-weight: 650; }
-  .currency-scope span { max-width: 42vw; font-variant-numeric: tabular-nums; text-align: right; }
-  .overview-grid { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 22px; }
-  .month { grid-column: 1; grid-row: 1; min-width: 0; background: var(--hero); color: var(--hero-ink); border-radius: 26px; overflow: hidden; --focus: var(--hero-accent); }
-  .month-inner { padding: 22px 24px 0; }
-  .month-heading, .panel-heading, .attention-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .month h2 { font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }
-  .month-heading time { color: var(--hero-sub); font-size: 13px; display: inline-block; margin-top: 4px; }
-  .icon-button { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--muted); }
-  .month .icon-button { background: #ffffff10; color: var(--hero-ink); }
-  .month .icon-button:hover { background: var(--hero-select); }
-  .chart-caption { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-top: 17px; }
-  .chart-label { display: flex; align-items: center; gap: 8px; color: var(--hero-sub); font-size: 13px; }
-  .chart-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--hero-accent); }
-  .chart-amount { display: block; margin-top: 4px; font-size: 40px; line-height: 1.07; font-weight: 700; letter-spacing: -.038em; }
-  .chart-currency { font-size: 13px; font-weight: 650; letter-spacing: .03em; color: var(--hero-sub); border: 1px solid var(--hero-line); padding: 3px 8px; border-radius: 6px; margin-bottom: 3px; }
-  .plot { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40px; grid-template-rows: 100px 23px; gap: 3px 9px; margin: 13px 0 0; }
-  .plot-drawing { position: relative; touch-action: pan-y; min-width: 0; cursor: crosshair; }
+  .shell { max-width: 1152px; padding-inline: 36px; margin-inline: auto; }
+  .topbar { border-bottom: 1px solid var(--rule); }
+  .topbar-inner { min-height: 57px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+  .brand { display: inline-flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; font-size: 17px; font-weight: 715; letter-spacing: -.035em; }
+  .brand-mark { width: 20px; height: 19px; }
+  .brand-mark path + path { opacity: .55; }
+  .app-nav { display: flex; gap: 21px; align-self: stretch; }
+  .app-nav button { position: relative; min-height: 44px; color: var(--muted); font-size: 13px; }
+  .app-nav button:hover, .demo-button:hover, .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .app-nav [aria-current] { color: var(--ink); font-weight: 660; }
+  .app-nav [aria-current]::after { content: ''; position: absolute; inset: auto 0 -1px; border-bottom: 2px solid var(--ink); }
+  .demo-button { min-height: 44px; color: var(--muted); font-size: 12px; }
+  .demo-button .icon { width: 12px; height: 12px; margin-left: 2px; }
+
+  main.shell { padding-block: 26px 48px; }
+  .page-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; padding-bottom: 15px; border-bottom: 2px solid var(--ink); }
+  h1 { font-size: 52px; font-weight: 720; line-height: 1.06; letter-spacing: -.04em; }
+  .page-date { color: var(--muted); font-size: 13px; display: block; margin-top: 5px; }
+  .currency-scope { color: var(--muted); font-size: 12px; text-align: right; }
+  .currency-scope strong { display: block; font-size: 13px; font-weight: 630; color: var(--ink); }
+  .currency-scope span { display: block; max-width: 38vw; margin-top: 3px; }
+  .overview-grid { display: flex; flex-direction: column; }
+  .section-heading, .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .section-heading h2 { font-size: 24px; letter-spacing: -.035em; line-height: 1.15; font-weight: 710; }
+  .panel-heading h2 { font-size: 20px; letter-spacing: -.028em; line-height: 1.2; font-weight: 690; }
+  .text-button { min-height: 44px; display: inline-flex; align-items: center; justify-content: end; gap: 4px; color: var(--accent); font-size: 13px; font-weight: 610; text-align: right; }
+  .text-button .icon { width: 14px; height: 14px; }
+
+  .attention { padding-block: 10px 16px; border-bottom: 1px solid var(--rule); }
+  .attention-heading h2 { font-size: 16px; font-weight: 670; }
+  .deadline-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+  .attention[data-urgent="false"] .deadline-layout { grid-template-columns: 1fr; }
+  .alert { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; padding: 10px 14px 11px; background: var(--alert); border-radius: 7px; text-align: left; }
+  .alert[data-overdue="true"] { background: var(--alert-overdue); }
+  .alert-status { grid-column: 1 / -1; color: var(--muted); font-size: 12px; font-weight: 580; }
+  .alert[data-overdue="true"] .alert-status { color: var(--red); }
+  .alert-name { grid-column: 1; font-size: 17px; font-weight: 680; letter-spacing: -.02em; }
+  .alert-note { grid-column: 1; color: var(--muted); font-size: 12px; }
+  .alert > .num { grid-column: 2; grid-row: 2 / 4; white-space: nowrap; font-size: 19px; font-weight: 680; letter-spacing: -.025em; }
+  .alert:hover .alert-name, .event:hover .event-main strong, .limit:hover .limit-title, .goal-row:hover .goal-name { text-decoration: underline; text-underline-offset: 3px; }
+  .timeline { margin: 0; padding: 0; list-style: none; }
+  .timeline li + li { border-top: 1px solid var(--rule); }
+  .event { display: grid; grid-template-columns: 55px minmax(0, 1fr) auto; align-items: center; gap: 11px; width: 100%; min-height: 43px; text-align: left; }
+  .event-date { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .event-main { min-width: 0; font-size: 13px; }
+  .event-main strong { font-weight: 640; }
+  .event-main small { display: block; color: var(--red); font-size: 11px; }
+  .event > .num { white-space: nowrap; font-size: 13px; font-weight: 640; }
+
+  .month { padding-block: 15px 19px; border-bottom: 1px solid var(--rule); }
+  .month-heading { min-height: 44px; }
+  .month-heading time { color: var(--muted); font-size: 13px; display: inline-block; margin-top: 4px; }
+  .finance-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; margin-top: 13px; }
+  .chart-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 13px; margin-bottom: 11px; }
+  .chart-label { color: var(--muted); font-size: 13px; }
+  .chart-label strong { color: var(--accent); font-weight: 640; }
+  .chart-amount { font-size: 31px; font-weight: 690; line-height: 1.14; letter-spacing: -.035em; text-align: right; }
+  .plot { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 42px; grid-template-rows: 123px 18px; gap: 6px 8px; }
+  .plot-drawing { position: relative; min-width: 0; touch-action: pan-y; cursor: crosshair; }
   .plot svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  .plot-grid { stroke: var(--hero-line); stroke-opacity: .63; stroke-dasharray: 2 3; }
-  .series-line { fill: none; stroke: var(--hero-accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
-  .plot .trace { animation: draw-chart 550ms var(--ease) both; }
-  @keyframes draw-chart { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px -8px -8px -8px); } }
-  .y-axis { display: flex; flex-direction: column; justify-content: space-between; align-items: end; transform: translateY(-7px); height: calc(100% + 14px); grid-column: 2; grid-row: 1; }
+  .plot-grid { stroke: var(--rule); }
+  .series-band { fill: var(--plot-wash); }
+  .series-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: miter; }
+  .trace { animation: draw-chart 450ms var(--ease) both; }
+  @keyframes draw-chart { from { clip-path: inset(-5px 100% -5px -5px); } to { clip-path: inset(-5px -5px -5px -5px); } }
+  .y-axis { display: flex; flex-direction: column; justify-content: space-between; grid-column: 2; grid-row: 1; height: calc(100% + 14px); transform: translateY(-7px); }
   .x-axis { position: relative; grid-row: 2; }
   .x-axis span { position: absolute; left: var(--at); transform: translateX(-50%); white-space: nowrap; }
   .x-axis span:first-child { transform: none; }
   .x-axis span:last-child { transform: translateX(-100%); }
-  .y-axis, .x-axis { color: var(--hero-sub); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .plot-cursor { position: absolute; top: 0; height: 100%; width: 0; border-left: 1px dashed var(--hero-sub); pointer-events: none; }
-  .plot-point { position: absolute; background: var(--hero-accent); border: 2px solid var(--hero); width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-  .plot-tip { position: absolute; bottom: 100%; left: min(var(--cursor, 0%), calc(100% - 125px)); translate: 0 -6px; min-width: 112px; padding: 6px 9px; border-radius: 7px; background: var(--hero-ink); color: var(--hero); font-size: 11px; font-weight: 650; pointer-events: none; }
-  .currency-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(95px, 100%), 1fr)); gap: 4px; padding: 7px 10px 10px; border-top: 1px solid var(--hero-line); margin-top: 3px; }
-  .currency-stat { padding: 8px 12px; border-radius: 14px; text-align: left; min-width: 0; color: var(--hero-ink); transition: background 180ms var(--ease); }
-  .currency-stat:hover, .currency-stat[aria-pressed="true"] { background: var(--hero-select); }
-  .currency-ticker { display: flex; justify-content: space-between; align-items: center; color: var(--hero-sub); font-size: 12px; font-weight: 650; letter-spacing: .035em; margin-bottom: 5px; }
-  .currency-ticker .icon { width: 13px; height: 13px; }
-  .currency-stat[aria-pressed="true"] .currency-ticker { color: var(--hero-accent); }
-  .currency-values { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 12px; }
-  .currency-values strong { font-size: 16px; font-weight: 680; }
-  .currency-values small { font-size: 11px; color: var(--hero-sub); }
-  .attention { grid-column: 2; grid-row: 1; align-self: stretch; display: flex; flex-direction: column; border-radius: 26px; background: var(--paper); border: 1px solid var(--line); padding: 19px; min-width: 0; }
-  .attention-heading { min-height: 31px; margin-bottom: 13px; }
-  .attention-heading h2, .panel-heading h2 { font-size: 21px; font-weight: 710; letter-spacing: -.025em; line-height: 1.2; }
-  .attention-count { font-size: 12px; color: var(--muted); }
-  .alert { display: grid; grid-template-columns: 32px 1fr auto; column-gap: 9px; row-gap: 2px; align-items: center; width: 100%; background: var(--danger-bg); border-radius: 15px; padding: 12px; color: var(--ink); text-align: left; }
-  .alert:hover { box-shadow: inset 0 0 0 1px var(--danger); }
-  .alert .alert-icon { grid-row: 1 / 3; align-self: start; width: 32px; height: 32px; display: grid; place-items: center; color: var(--danger); background: var(--paper); border-radius: 11px; }
-  .alert .alert-icon .icon { width: 17px; height: 17px; }
-  .alert-status { grid-column: 2 / -1; font-size: 12px; font-weight: 690; color: var(--danger); }
-  .alert-name { grid-column: 2; font-size: 15px; font-weight: 710; line-height: 1.25; }
-  .alert .num { grid-column: 3; grid-row: 2 / 4; font-size: 17px; font-weight: 710; }
-  .alert .num .icon { width: 14px; height: 14px; margin-left: 4px; color: var(--muted); }
-  .alert-note { grid-column: 2; color: var(--muted); font-size: 12px; }
-  .timeline { margin: 8px 0 0; padding: 0; list-style: none; }
-  .event { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto 14px; align-items: center; gap: 9px; width: 100%; min-height: 54px; padding: 7px 0; text-align: left; }
-  .event:hover .event-main strong, .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .timeline li + li { border-top: 1px solid var(--line); }
-  .event-date { border-radius: 10px; padding: 3px 0; background: var(--soft); text-align: center; font-size: 11px; line-height: 1.1; color: var(--muted); }
-  .event-date strong { display: block; font-size: 16px; color: var(--ink); }
-  .event-main { font-size: 13px; line-height: 1.2; }
-  .event-main strong, .event-main small { display: block; }
-  .event-main small { color: var(--muted); margin-top: 4px; font-size: 11px; }
-  .event > .num { font-size: 13px; font-weight: 680; }
-  .event > .icon { width: 14px; height: 14px; color: var(--muted); }
-  .text-button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; color: var(--accent); font-size: 13px; font-weight: 680; text-align: left; }
-  .text-button .icon { width: 15px; height: 15px; }
-  .attention > .text-button { margin-top: auto; align-self: start; }
-  .mobile-deadlines { display: none; }
-  .lower-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 23px; align-items: start; }
-  .lower-grid:has(> [hidden]) { grid-template-columns: repeat(auto-fit, minmax(min(288px, 100%), 1fr)); }
-  .lower-grid > section { min-width: 0; scroll-margin-top: 16px; }
-  .panel-heading { min-height: 44px; margin-bottom: 5px; }
-  .panel-heading > p { color: var(--muted); font-size: 13px; }
-  .panel-heading > .text-button { white-space: nowrap; }
-  .debt-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: right; font-size: 14px; }
-  .debt-table th, .debt-table td { border-bottom: 1px solid var(--line); padding: 0; }
-  .debt-table th:first-child { text-align: left; width: 51px; }
-  .debt-table thead th { height: 33px; color: var(--muted); font-size: 12px; font-weight: 600; }
-  .debt-table tbody th { color: var(--muted); font-size: 12px; letter-spacing: .02em; }
-  .debt-table .icon { width: 14px; height: 14px; margin-right: 4px; }
-  .debt-number { min-height: 44px; width: 100%; padding: 0 0 0 5px; text-align: right; font-weight: 675; border-radius: 8px; }
-  .debt-number:hover { background: var(--soft); }
-  .debt-empty { color: var(--muted); }
-  .section-note { color: var(--muted); font-size: 12px; margin-top: 10px; }
-  .limit-list { display: grid; gap: 6px; }
-  .limit { width: 100%; padding: 7px 0; text-align: left; border-radius: 7px; }
-  .limit:hover .limit-title, .secondary-goal:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-  .limit-top, .limit-bottom { display: flex; align-items: baseline; justify-content: space-between; gap: 7px; }
-  .limit-title { font-size: 14px; font-weight: 700; }
-  .limit-state { color: var(--accent); font-size: 12px; font-weight: 650; text-align: right; }
-  .limit[data-over="true"] .limit-state { color: var(--danger); }
-  .limit-meter { position: relative; display: block; height: 7px; background: var(--soft); border-radius: 6px; margin-block: 6px; }
-  .limit-meter span { display: block; height: 100%; border-radius: 6px; background: #789b58; }
-  .limit[data-over="true"] .limit-meter span { background: #b96249; }
-  .limit-tick { position: absolute; top: -2px; height: 11px; border-inline-start: 2px solid var(--paper); }
-  .limit-bottom { color: var(--muted); font-size: 12px; }
-  .goal-feature { display: grid; grid-template-columns: 56px minmax(0, 1fr) 15px; gap: 12px; align-items: center; background: var(--mint); border-radius: 17px; padding: 12px; width: 100%; text-align: left; min-height: 104px; }
-  .goal-feature:hover { box-shadow: inset 0 0 0 1px var(--accent); }
-  .goal-feature > .icon { width: 15px; height: 15px; }
-  .goal-ring { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--ink); font-size: 13px; font-weight: 720; }
-  .goal-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 4; }
-  .goal-ring .track { stroke: var(--ink); opacity: .15; }
-  .goal-ring .fill { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
-  .goal-info strong { display: block; font-size: 16px; line-height: 1.25; }
-  .goal-info small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
-  .goal-info .goal-left { font-size: 13px; margin-top: 5px; display: block; font-weight: 675; }
-  .goal-info .goal-saved { font-size: 11px; color: var(--muted); margin-top: 2px; display: block; }
-  .secondary-goal { display: grid; grid-template-columns: minmax(0, 1fr) auto 15px; width: 100%; align-items: center; gap: 8px; padding: 8px 0; min-height: 50px; text-align: left; border-bottom: 1px solid var(--line); }
-  .secondary-goal strong { font-size: 13px; }
-  .secondary-goal .num { font-size: 12px; color: var(--muted); }
-  .secondary-goal .icon { width: 15px; height: 15px; color: var(--muted); }
-  .goal-progress { height: 4px; display: block; background: var(--soft); border-radius: 4px; width: min(100%, 120px); margin-top: 4px; }
-  .goal-progress span { display: block; height: 100%; border-radius: 4px; background: #789b58; }
-  .empty { border-top: 1px solid var(--line); padding: 22px 0; max-width: 580px; }
-  .empty h2 { font-size: 25px; letter-spacing: -.02em; }
+  .x-axis, .y-axis { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 14px; }
+  .plot-cursor { position: absolute; top: 0; height: 100%; border-left: 1px dashed var(--accent); pointer-events: none; }
+  .plot-point { position: absolute; width: 6px; height: 6px; background: var(--accent); transform: translate(-50%, -50%); pointer-events: none; }
+  .plot-tip { position: absolute; bottom: 100%; left: min(var(--cursor, 0%), calc(100% - 134px)); translate: 0 -4px; padding: 4px 8px; background: var(--ink); color: var(--paper); white-space: nowrap; font-size: 11px; font-weight: 620; pointer-events: none; }
+
+  .currency-list { align-self: start; min-width: 0; }
+  .currency-head, .currency-stat { display: grid; grid-template-columns: minmax(44px,.68fr) minmax(0,1fr) minmax(0,1fr); align-items: baseline; gap: 9px; text-align: right; }
+  .currency-head { padding: 4px 0 8px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--rule); }
+  .currency-head span:first-child, .currency-ticker { text-align: left; }
+  .currency-stat { align-items: center; min-height: 41px; width: 100%; border-bottom: 1px solid var(--quiet); font-size: 14px; font-weight: 600; }
+  .currency-ticker { position: relative; color: var(--muted); font-size: 12px; font-weight: 620; }
+  .currency-stat[aria-pressed="true"] :is(.currency-ticker,.currency-expense) { color: var(--accent); font-weight: 720; }
+  .currency-stat:hover .currency-ticker, .currency-stat[aria-pressed="true"] .currency-ticker { text-decoration: underline; text-underline-offset: 4px; }
+  .currency-stat .num { overflow-wrap: anywhere; }
+
+  .lower-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 14px; }
+  .lower-grid:has(> [hidden]) { grid-template-columns: repeat(auto-fit, minmax(min(270px,100%),1fr)); }
+  .lower-grid > section { min-width: 0; }
+  .panel-heading { min-height: 44px; }
+  .panel-heading > p { color: var(--muted); font-size: 12px; }
+  .debt-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: right; }
+  .debt-table th, .debt-table td { border-bottom: 1px solid var(--rule); padding: 0; }
+  .debt-table th:first-child { width: 53px; text-align: left; }
+  .debt-table thead th { height: 30px; color: var(--muted); font-size: 12px; font-weight: 540; }
+  .debt-table tbody th { color: var(--muted); font-size: 12px; font-weight: 620; }
+  .debt-number { min-height: 44px; width: 100%; padding-left: 5px; text-align: right; font-size: 14px; font-weight: 630; }
+  .debt-number:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .debt-empty { color: var(--muted); font-weight: 480; }
+
+  .limit-list { display: grid; }
+  .limit, .goal-row { width: 100%; text-align: left; border-bottom: 1px solid var(--rule); padding: 8px 0 9px; }
+  .limit-top, .limit-bottom, .goal-top, .goal-bottom { display: flex; align-items: baseline; justify-content: space-between; gap: 5px 12px; }
+  .limit-title, .goal-name { font-size: 14px; font-weight: 680; }
+  .limit-state, .goal-need { color: var(--muted); font-size: 12px; font-weight: 570; text-align: right; }
+  .limit[data-over="true"] .limit-state { color: var(--red); }
+  .limit-meter, .goal-progress { position: relative; display: block; height: 3px; margin-block: 7px; background: var(--quiet); }
+  .limit-meter > span, .goal-fill { display: block; height: 100%; background: var(--ink); }
+  .limit[data-over="true"] .limit-meter { background: var(--red); }
+  .limit-tick { position: absolute; top: -2px; height: 7px; border-left: 1px solid var(--paper); }
+  .limit-bottom, .goal-bottom { color: var(--muted); font-size: 12px; }
+  .goal-row { display: block; }
+  .goal-row[data-near="true"] { border: 1px solid var(--rule); border-radius: 7px; padding: 10px 11px; margin-top: 3px; }
+  .goal-row[data-near="true"] .goal-name { font-size: 15px; }
+  .goal-row[data-near="true"] .goal-need { color: var(--ink); font-size: 13px; font-weight: 660; }
+  .goal-row[data-near="true"] .goal-progress { margin-block: 9px; }
+  .goal-bottom > :last-child { text-align: right; }
+
+  .empty { padding: 25px 0; max-width: 580px; }
+  .empty h2 { font-size: 23px; letter-spacing: -.025em; }
   .empty > p { margin-top: 6px; color: var(--muted); }
   .empty-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
-  .primary, .secondary { min-height: 44px; padding: 9px 15px; border-radius: 13px; font-weight: 670; }
-  .primary { background: var(--accent); color: var(--paper); }
-  .secondary { background: var(--soft); color: var(--ink); }
-  .primary:hover, .secondary:hover { filter: brightness(.94); }
-  dialog { width: min(calc(100% - 32px), 470px); max-height: calc(100dvh - 36px); overflow: auto; padding: 21px; border: 1px solid var(--line); border-radius: 23px; color: var(--ink); background: var(--paper); box-shadow: 0 16px 54px #13271b26; }
-  dialog::backdrop { background: #13271b6b; }
-  dialog[open] { animation: open-sheet 210ms var(--ease) both; }
-  @keyframes open-sheet { from { opacity: .55; transform: translateY(8px); } }
+  .primary, .secondary { min-height: 44px; padding: 9px 15px; border-radius: 5px; font-size: 14px; font-weight: 650; }
+  .primary { background: var(--ink); color: var(--paper); }
+  .secondary { background: var(--quiet); color: var(--ink); }
+  .primary:hover, .secondary:hover { text-decoration: underline; text-underline-offset: 3px; }
+  dialog { width: min(calc(100% - 32px), 470px); max-height: calc(100dvh - 36px); overflow: auto; padding: 20px; border: 1px solid var(--rule); border-radius: 8px; color: var(--ink); background: var(--dialog); box-shadow: 0 16px 48px #101b1229; }
+  dialog::backdrop { background: #121a1560; }
+  dialog[open] { animation: open-dialog 190ms var(--ease) both; }
+  @keyframes open-dialog { from { opacity: .5; transform: translateY(6px); } }
+  .icon-button { width: 44px; height: 44px; display: inline-grid; place-items: center; flex: none; color: var(--muted); }
+  .icon-button:hover { color: var(--accent); }
   .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .dialog-heading h2 { font-size: 24px; font-weight: 730; letter-spacing: -.03em; line-height: 1.15; }
-  .dialog-content { margin-top: 9px; }
-  .dialog-copy, .detail-list small, .dialog-form small { color: var(--muted); font-size: 13px; }
-  .detail-total { display: block; font-size: 31px; font-weight: 720; letter-spacing: -.035em; margin: 6px 0 12px; }
+  .dialog-heading h2 { font-size: 23px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+  .dialog-content { margin-top: 8px; }
+  .dialog-copy, .detail-list small { color: var(--muted); font-size: 13px; }
+  .detail-total { display: block; font-size: 30px; font-weight: 700; letter-spacing: -.035em; margin: 6px 0 12px; }
   .detail-list { margin: 10px 0 16px; padding: 0; list-style: none; }
-  .detail-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .detail-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
   .detail-list small { display: block; }
   .detail-list button { width: 100%; padding: 4px 0; text-align: left; display: flex; justify-content: space-between; gap: 10px; }
   .detail-list button:hover { color: var(--accent); }
   .dialog-form { display: grid; gap: 12px; margin-block: 12px 0; }
-  .dialog-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 650; }
-  .dialog-form :is(input, select) { width: 100%; min-height: 44px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 16px; }
+  .dialog-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 630; }
+  .dialog-form :is(input, select) { width: 100%; min-height: 44px; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px; font-size: 16px; }
   .form-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: end; }
-  .notice { position: fixed; z-index: 4; inset: auto 20px 20px auto; max-width: calc(100% - 40px); background: var(--hero); color: var(--hero-ink); border-radius: 12px; padding: 10px 15px; font-size: 14px; }
-  @media (min-width: 801px) {
-    .overview-grid:has(.attention[hidden]) { grid-template-columns: 1fr; }
-    .overview-grid:has(.month[hidden]) { grid-template-columns: 1fr; }
-    .overview-grid:has(.month[hidden]) .attention { grid-column: 1; }
+  .notice { position: fixed; z-index: 4; inset: auto 20px 20px auto; max-width: calc(100% - 40px); background: var(--ink); color: var(--paper); border-radius: 4px; padding: 10px 15px; font-size: 14px; }
+
+  @media (max-width: 900px) {
+    .shell { padding-inline: 26px; }
+    .lower-grid { gap: 19px; }
+    .limit-bottom, .goal-bottom { flex-wrap: wrap; }
   }
-  @media (max-width: 1000px) {
-    .shell { padding-inline: 24px; }
-    .overview-grid, .lower-grid { gap: 16px; }
-    .attention { padding: 15px; }
+
+  @media (max-width: 730px) {
+    .shell { max-width: 540px; padding-inline: 17px; }
+    .topbar-inner { min-height: 47px; }
+    .app-nav { z-index: 2; position: fixed; inset: auto 0 0; background: var(--paper); border-top: 1px solid var(--rule); padding: 0 max(4px, calc((100% - 510px) / 2)) env(safe-area-inset-bottom); gap: 0; }
+    .app-nav button { flex: 1; min-width: 0; min-height: 52px; padding-inline: 2px; font-size: 11px; }
+    .app-nav [aria-current]::after { inset: -1px 12px auto; }
+    main.shell { padding-block: 15px 74px; }
+    .page-heading { padding-bottom: 12px; }
+    h1 { font-size: 39px; }
+    .page-date { font-size: 12px; }
+    .currency-scope { font-size: 11px; }
+    .currency-scope strong { font-size: 12px; }
+    .attention { padding-block: 0 13px; }
+    .attention-heading h2 { font-size: 14px; }
+    .deadline-layout, .finance-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
+    .attention[data-urgent="true"] .timeline { display: none; }
+    .attention[data-urgent="false"] .event { min-height: 44px; }
+    .alert { padding: 8px 10px; }
+    .alert-name { font-size: 16px; }
+    .alert > .num { font-size: 17px; }
+    .month { padding-block: 11px 13px; }
+    .section-heading h2 { font-size: 21px; }
+    .month-heading time { margin-top: 2px; font-size: 12px; }
+    .finance-layout { margin-top: 12px; }
+    .chart-amount { font-size: 26px; }
+    .plot { grid-template-columns: minmax(0,1fr) 36px; grid-template-rows: 90px 17px; }
+    .currency-stat { min-height: 44px; }
+    .currency-head { padding-block: 3px 5px; }
+    .lower-grid, .lower-grid:has(> [hidden]) { grid-template-columns: minmax(0,1fr); gap: 15px; margin-top: 8px; }
+    .lower-grid > section + section { border-top: 1px solid var(--rule); padding-top: 4px; }
+    .debt-table tbody tr:last-child > * { border-bottom: 0; }
+    .limit:last-child, .goal-row:last-child { border-bottom: 0; }
+    .notice { bottom: calc(63px + env(safe-area-inset-bottom)); }
+    dialog { margin: auto auto 0; width: min(100%, 540px); max-height: calc(100dvh - 16px); padding-bottom: max(20px, env(safe-area-inset-bottom)); border-radius: 8px 8px 0 0; }
   }
-  @media (max-width: 800px) {
-    .shell { max-width: 530px; padding-inline: 16px; }
-    .topbar-inner { min-height: 54px; }
-    .brand { font-size: 18px; gap: 8px; }
-    .brand-mark { width: 23px; height: 22px; }
-    .app-nav { z-index: 2; position: fixed; inset: auto 0 0; background: var(--paper); border-top: 1px solid var(--line); padding: 5px max(4px, calc((100% - 510px) / 2)) max(6px, env(safe-area-inset-bottom)); gap: 1px; }
-    .app-nav button { flex: 1; flex-direction: column; gap: 3px; min-width: 0; min-height: 52px; padding: 3px 2px; font-size: 11px; border-radius: 15px; }
-    .app-nav .icon { width: 19px; height: 19px; }
-    main.shell { padding-block: 15px 88px; }
-    .page-heading { margin-bottom: 16px; }
-    h1 { font-size: 42px; }
-    .page-date { font-size: 13px; margin-top: 5px; }
-    .currency-scope { flex-direction: column; align-items: end; font-size: 12px; gap: 3px; }
-    .overview-grid { display: flex; flex-direction: column; gap: 14px; }
-    .attention { order: -1; padding: 0; border: 0; border-radius: 0; background: transparent; }
-    .attention-heading { min-height: 28px; margin-bottom: 3px; }
-    .attention-heading h2 { font-size: 16px; }
-    .attention-count, .attention > .timeline, .attention > .text-button { display: none; }
-    .mobile-deadlines { display: inline-flex; min-height: 44px; margin-block: -8px; }
-    .attention[data-urgent="false"] { order: 0; }
-    .attention[data-urgent="false"] > .timeline { display: block; margin-top: 2px; }
-    .alert { padding: 9px 10px; }
-    .month { border-radius: 22px; }
-    .month-inner { padding: 16px 15px 0; }
-    .month h2 { font-size: 20px; }
-    .month-heading time { font-size: 12px; margin-top: 2px; }
-    .chart-caption { margin-top: 12px; }
-    .chart-amount { font-size: 36px; }
-    .plot { margin-top: 11px; grid-template-rows: 87px 20px; grid-template-columns: minmax(0, 1fr) 35px; }
-    .currency-list { padding: 5px 6px 6px; margin-top: 4px; gap: 2px; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
-    .currency-stat { padding: 7px 8px; border-radius: 11px; }
-    .currency-ticker { margin-bottom: 4px; }
-    .currency-values { display: grid; gap: 2px; }
-    .currency-values strong { font-size: 14px; }
-    .currency-values small { font-size: 10px; }
-    .lower-grid, .lower-grid:has(> [hidden]) { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
-    .panel-heading h2 { font-size: 20px; }
-    .panel-heading { margin-bottom: 3px; }
-    .notice { bottom: calc(72px + env(safe-area-inset-bottom)); }
-    dialog { margin: auto auto 0; width: min(100%, 530px); max-height: calc(100dvh - 20px); padding-bottom: max(21px, env(safe-area-inset-bottom)); border-radius: 23px 23px 0 0; }
-  }
+
   @media (max-width: 355px) {
-    .shell { padding-inline: 12px; }
-    .alert-name, .alert .num { font-size: 14px; }
-    .currency-stat { padding-inline: 6px; }
-    .currency-list { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
-    .goal-info .num { white-space: normal; }
+    .shell { padding-inline: 13px; }
+    .alert-name { font-size: 15px; }
+    .alert > .num { font-size: 16px; }
+    .currency-stat { font-size: 13px; }
+    .chart-amount { font-size: 24px; }
   }
+
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   }
 </style>
 </head>
@@ -290,7 +258,7 @@
     <a class="brand" href="#overview" aria-label="Aftersum · к обзору">
       <svg class="brand-mark" viewBox="0 0 30 28" aria-hidden="true">
         <path fill="currentColor" d="M2 5c5-.8 10.5 1.9 11.7 6.5L16.3 25c-7.8.8-12-2.9-12.8-7.4Z"/>
-        <path fill="#82a662" d="M15.5 10.7c-.8-4 2.5-7.5 10.2-9.2l3 13.1c.7 4.3-3.5 7.9-9.5 9.3Z"/>
+        <path fill="currentColor" d="M15.5 10.7c-.8-4 2.5-7.5 10.2-9.2l3 13.1c.7 4.3-3.5 7.9-9.5 9.3Z"/>
       </svg>
       Aftersum
     </a>
@@ -304,8 +272,8 @@
     <div class="currency-scope" id="currency-scope"></div>
   </div>
   <div class="overview-grid" id="overview-grid">
-    <section class="month" id="finance" aria-labelledby="finance-heading"></section>
     <section class="attention" id="attention" aria-labelledby="attention-heading"></section>
+    <section class="month" id="finance" aria-labelledby="finance-heading"></section>
   </div>
   <div class="lower-grid" id="lower-grid">
     <section id="debts" aria-labelledby="debts-heading"></section>
@@ -342,18 +310,9 @@ const monthShort = new Intl.DateTimeFormat('ru-RU', { month: 'short', timeZone: 
 const colors = matchMedia('(prefers-color-scheme: dark)');
 
 const paths = {
-  overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-  debts: '<path d="M3 8h16m-4-4 4 4-4 4m6 4H5m4-4-4 4 4 4"/>',
-  finance: '<path d="M3 3v18h18M7 15l4-4 4 2 5-6"/>',
-  goals: '<path d="M5 21V4m0 1c4-5 9 4 14 0v11c-5 4-10-5-14 0"/>',
-  settings: '<path d="M4 6h4m4 0h8M4 12h9m4 0h3M4 18h3m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
-  demo: '<path d="M10 3h4m-3 0v7L5 19a1 1 0 0 0 1 2h12a1 1 0 0 0 1-2l-6-9V3M8 15h8"/>',
-  time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   up: '<path d="M6 18 18 6M9 6h9v9"/>',
-  down: '<path d="M18 6 6 18m0-9v9h9"/>',
   chevron: '<path d="m9 6 6 6-6 6"/>',
-  close: '<path d="m6 6 12 12M6 18 18 6"/>',
-  check: '<path d="m5 12 4 4L19 6"/>'
+  close: '<path d="m6 6 12 12M6 18 18 6"/>'
 };
 
 function icon(name) {
@@ -479,9 +438,9 @@ const navItems = [
 ];
 
 $('#app-nav').innerHTML = navItems.map(([id, name]) =>
-  '<button data-action="' + id + '"' + (id === 'overview' ? ' aria-current="page"' : '') + '>' + icon(id) + name + '</button>'
+  '<button data-action="' + id + '"' + (id === 'overview' ? ' aria-current="page"' : '') + '>' + name + '</button>'
 ).join('');
-$('#demo-button').innerHTML = icon('demo') + 'Демо-данные';
+$('#demo-button').innerHTML = 'Демо-данные ' + icon('chevron');
 $('[data-action="close"]').innerHTML = icon('close');
 
 function drawChart(currency) {
@@ -500,13 +459,12 @@ function drawChart(currency) {
   chartData = { currency, points };
   const graph = max ? `
     <g class="trace">
-      <path d="${trace} V100 H0 Z" fill="url(#expense-fill)"/>
+      <path class="series-band" d="${trace} V100 H0 Z"/>
       <path class="series-line" d="${trace}" vector-effect="non-scaling-stroke"/>
     </g>` : `<path class="series-line" d="M0 100 H600" vector-effect="non-scaling-stroke"/>`;
   $('#chart').innerHTML = `
     <div class="plot-drawing" id="plot-drawing" tabindex="0" role="slider" aria-label="Накопленные расходы по дням, ${currency}" aria-valuemin="1" aria-valuemax="${lastDay}" aria-valuenow="${lastDay}" aria-valuetext="${dateLabel(today)} · ${money(max, currency)}">
       <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="expense-fill" x2="0" y2="1"><stop stop-color="#c6ed9f" stop-opacity=".25"/><stop offset="1" stop-color="#c6ed9f" stop-opacity="0"/></linearGradient></defs>
         <path class="plot-grid" d="M0 .5H600 M0 33.33H600 M0 66.67H600 M0 99.5H600" fill="none" vector-effect="non-scaling-stroke"/>
         ${graph}
       </svg>
@@ -563,22 +521,30 @@ function renderFinance() {
   if (!currencies.length) return;
   if (!currencies.includes(chartCurrency)) chartCurrency = currencies[0];
   $('#finance').innerHTML = `
-    <div class="month-inner">
-      <div class="month-heading">
-        <div><h2 id="finance-heading">Финансы за ноябрь</h2><time datetime="${today}">Записи за 1–20 ноября</time></div>
-        <button class="icon-button" data-action="finance" aria-label="Открыть журнал финансов">${icon('up')}</button>
-      </div>
-      <div class="chart-caption">
-        <div><span class="chart-label">Расходы с начала месяца</span><strong class="chart-amount num" id="chart-total"></strong></div>
-        <span class="chart-currency" id="chart-currency"></span>
-      </div>
-      <div class="plot" id="chart"></div>
+    <div class="section-heading month-heading">
+      <div><h2 id="finance-heading">Финансы</h2><time datetime="${today}">1–20 ноября</time></div>
+      <button class="text-button" data-action="finance" aria-label="Открыть журнал финансов">Журнал ${icon('up')}</button>
     </div>
-    <div class="currency-list" aria-label="Доходы и расходы по валютам">${currencies.map(code => `
-      <button class="currency-stat" data-action="currency" data-id="${code}" aria-label="График расходов в ${code}. Расходы ${money(sum(entries(code, 'expense')), code)}. Доходы ${money(sum(entries(code, 'income')), code)}">
-        <span class="currency-ticker">${code}${icon('finance')}</span>
-        <span class="currency-values"><strong class="num">${money(sum(entries(code, 'expense')), code)}</strong><small class="num">+${money(sum(entries(code, 'income')), code)} доходы</small></span>
-      </button>`).join('')}
+    <div class="finance-layout">
+      <div>
+        <div class="chart-caption">
+          <span class="chart-label">Расходы с 1 ноября · <strong id="chart-currency"></strong></span>
+          <strong class="chart-amount num" id="chart-total"></strong>
+        </div>
+        <div class="plot" id="chart"></div>
+      </div>
+      <div class="currency-list" role="group" aria-label="Доходы и расходы по валютам">
+        <div class="currency-head" aria-hidden="true"><span>Валюта</span><span>Расходы</span><span>Доходы</span></div>
+        ${currencies.map(code => {
+          const expense = money(sum(entries(code, 'expense')), code);
+          const income = money(sum(entries(code, 'income')), code);
+          return `<button class="currency-stat" data-action="currency" data-id="${code}" aria-label="График расходов в ${code}. Расходы ${expense}. Доходы ${income}">
+            <span class="currency-ticker">${code}</span>
+            <span class="currency-expense num">${expense}</span>
+            <span class="num">${income}</span>
+          </button>`;
+        }).join('')}
+      </div>
     </div>`;
   setChartCurrency(chartCurrency);
 }
@@ -619,27 +585,29 @@ function renderAttention() {
   const urgent = daysUntil(first.date) <= 7;
   $('#attention').dataset.urgent = String(urgent);
   const rest = urgent ? deadlines.slice(1, 4) : deadlines.slice(0, 3);
-  const title = overdue ? 'Требует внимания' : 'Ближайшие сроки';
-  $('#attention').innerHTML = `
-    <div class="attention-heading">
-      <h2 id="attention-heading">${title}</h2>
-      <span class="attention-count">По займам</span>
-      <button class="text-button mobile-deadlines" data-action="deadlines">Все сроки ${icon('chevron')}</button>
+  const attention = $('#attention');
+  if (urgent) $('#overview-grid').prepend(attention);
+  else $('#overview-grid').append(attention);
+  attention.innerHTML = `
+    <div class="section-heading attention-heading">
+      <h2 id="attention-heading">Сроки по займам</h2>
+      <button class="text-button" data-action="deadlines">Все сроки ${icon('chevron')}</button>
     </div>
-    ${urgent ? `<button class="alert" style="${overdue ? '' : 'background:var(--soft);--danger:var(--accent)'}" data-action="loan" data-id="${first.id}">
-      <span class="alert-icon">${icon('time')}</span>
-      <span class="alert-status">Заём · ${deadlineStatus(first).toLowerCase()}</span>
-      <span class="alert-name">${escapeText(eventVerb(first))}</span>
-      <span class="alert-note">${escapeText(first.title)}${overdue ? ' · до ' + dateLabel(first.date) : ''}</span>
-      <span class="num">${money(remaining(first), first.currency)}${icon('chevron')}</span>
-    </button>` : ''}
-    <ol class="timeline">${rest.map(loan => `
-      <li><button class="event" data-action="loan" data-id="${loan.id}">
-        <span class="event-date"><strong>${Number(loan.date.slice(-2))}</strong>${monthShort.format(new Date(loan.date)).replace('.', '')}</span>
-        <span class="event-main"><strong>${escapeText(eventVerb(loan))}</strong><small>${loan.date < today ? 'Просрочен · ' : ''}${escapeText(loan.title)}</small></span>
-        <span class="num">${money(remaining(loan), loan.currency)}</span>${icon('chevron')}
-      </button></li>`).join('')}</ol>
-    <button class="text-button" data-action="deadlines">Все сроки по займам ${icon('chevron')}</button>`;
+    <div class="deadline-layout">
+      ${urgent ? `<button class="alert" data-overdue="${overdue}" data-action="loan" data-id="${first.id}">
+        <span class="alert-status">${deadlineStatus(first)}</span>
+        <span class="alert-name">${escapeText(eventVerb(first))}</span>
+        <span class="alert-note">${escapeText(first.title)}${overdue ? ' · срок ' + dateLabel(first.date) : ''}</span>
+        <span class="num">${money(remaining(first), first.currency)} ${icon('chevron')}</span>
+      </button>` : ''}
+      ${rest.length ? `<ol class="timeline">${rest.map(loan => `
+        <li><button class="event" data-action="loan" data-id="${loan.id}">
+          <time class="event-date" datetime="${loan.date}">${Number(loan.date.slice(-2))} ${monthShort.format(new Date(loan.date)).replace('.', '')}</time>
+          <span class="event-main"><strong>${escapeText(eventVerb(loan))}</strong>${loan.date < today ? '<small>Просрочен</small>' : ''}</span>
+          <span class="num">${money(remaining(loan), loan.currency)}</span>
+        </button></li>`).join('')}</ol>` : ''}
+    </div>`;
+
 }
 
 function renderDebts() {
@@ -650,7 +618,7 @@ function renderDebts() {
   $('#debts').innerHTML = `
     <div class="panel-heading"><h2 id="debts-heading">Долги</h2><button class="text-button" data-action="debts">Все долги ${icon('chevron')}</button></div>
     <table class="debt-table">
-      <thead><tr><th scope="col">Валюта</th><th scope="col">${icon('up')}Я должен</th><th scope="col">${icon('down')}Мне должны</th></tr></thead>
+      <thead><tr><th scope="col">Валюта</th><th scope="col">Я должен</th><th scope="col">Мне должны</th></tr></thead>
       <tbody>${currencies.map(code => `<tr><th scope="row">${code}</th>
         ${['out', 'in'].map(direction => `<td><button class="debt-number num ${balances[code][direction] ? '' : 'debt-empty'}" data-action="debts" data-id="${code}:${direction}" aria-label="${direction === 'out' ? 'Я должен' : 'Мне должны'}, ${money(balances[code][direction], code)}">${money(balances[code][direction], code)}</button></td>`).join('')}
       </tr>`).join('')}</tbody>
@@ -675,7 +643,7 @@ function renderLimits() {
       <button class="limit" data-action="limit" data-id="${limit.id}" data-over="${limit.left < 0}">
         <span class="limit-top"><strong class="limit-title">${escapeText(limit.name)}</strong><span class="limit-state">${limit.left < 0 ? 'Перерасход' : 'Осталось'} <span class="num">${money(Math.abs(limit.left), limit.currency)}</span></span></span>
         <span class="limit-meter" aria-hidden="true">
-          <span style="width:${100 * limit.spent / Math.max(limit.cap, limit.spent)}%"></span>
+          <span style="width:${100 * Math.min(limit.spent, limit.cap) / Math.max(limit.cap, limit.spent)}%"></span>
           ${limit.left < 0 ? `<i class="limit-tick" style="left:${100 * limit.cap / limit.spent}%"></i>` : ''}
         </span>
         <span class="limit-bottom"><span>Потрачено <span class="num">${money(limit.spent, limit.currency)}</span></span><span>Лимит <span class="num">${money(limit.cap, limit.currency)}</span></span></span>
@@ -686,26 +654,23 @@ function renderGoals() {
   $('#goals').hidden = !data.goals.length;
   if (!data.goals.length) return;
   const rank = goal => goalRemaining(goal) === 0 ? 3 : !goal.date ? 2 : goal.date < today ? 1 : 0;
-  const [goal, ...others] = [...data.goals].sort((left, right) =>
+  const goals = [...data.goals].sort((left, right) =>
     rank(left) - rank(right) || left.date.localeCompare(right.date) || left.id.localeCompare(right.id)
   );
-  const percent = goalPercent(goal);
   $('#goals').innerHTML = `
     <div class="panel-heading"><h2 id="goals-heading">Цели</h2><button class="text-button" data-action="goals">Все цели ${icon('chevron')}</button></div>
-    <button class="goal-feature" data-action="goal" data-id="${goal.id}">
-      <span class="goal-ring"><svg viewBox="0 0 56 56" aria-hidden="true">
-        <circle class="track" cx="28" cy="28" r="25"/>
-        <circle class="fill" cx="28" cy="28" r="25" pathLength="100" stroke-dasharray="${percent} 100"/>
-      </svg><span class="num">${percent}%</span></span>
-      <span class="goal-info"><strong>${escapeText(goal.name)}</strong><small>${!goalRemaining(goal) ? 'Цель достигнута' : goal.date ? (goal.date < today ? 'Срок прошёл · ' : 'К ') + dateLabel(goal.date) : 'Без срока'}</small>
-      ${goalRemaining(goal) ? `<span class="goal-left num">Ещё ${money(goalRemaining(goal), goal.currency)}</span>` : ''}
-      <span class="goal-saved num">${money(goal.saved, goal.currency)} из ${money(goal.target, goal.currency)}</span></span>${icon('chevron')}
-    </button>
-    ${others.slice(0, 2).map(item => `
-      <button class="secondary-goal" data-action="goal" data-id="${item.id}">
-        <span><strong>${escapeText(item.name)}</strong><span class="goal-progress" aria-label="Накоплено ${goalPercent(item)} %"><span style="width:${goalPercent(item)}%"></span></span></span>
-        <span class="num">${money(item.saved, item.currency)} из ${money(item.target, item.currency)}</span>${icon('chevron')}
-      </button>`).join('')}`;
+    ${goals.slice(0, 3).map((goal, index) => {
+      const percent = goalPercent(goal);
+      const left = goalRemaining(goal);
+      const near = index === 0 && left > 0 && goal.date && daysUntil(goal.date) >= 0 && daysUntil(goal.date) <= 7;
+      const date = goal.date ? (goal.date < today ? 'Срок прошёл · ' : 'К ') + dateLabel(goal.date) : 'Без срока';
+      return `<button class="goal-row" data-near="${Boolean(near)}" data-action="goal" data-id="${goal.id}">
+        <span class="goal-top"><strong class="goal-name">${escapeText(goal.name)}</strong><span class="goal-need num">${left ? 'Ещё ' + money(left, goal.currency) : 'Цель достигнута'}</span></span>
+        <span class="goal-progress" aria-hidden="true"><span class="goal-fill" style="width:${percent}%"></span></span>
+        <span class="goal-bottom"><span class="num">${money(goal.saved, goal.currency)} из ${money(goal.target, goal.currency)}</span><span>${left ? date : '100%'}</span></span>
+      </button>`;
+    }).join('')}`;
+
 }
 
 function render() {
@@ -855,10 +820,10 @@ function changeAmount(key) {
       const previousPercent = goalPercent(item);
       item.saved = Math.round((item.saved + amount) * 100) / 100;
       renderGoals();
-      const ring = $('.goal-feature[data-id="' + item.id + '"] .fill');
-      if (ring && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        ring.animate(
-          { strokeDasharray: [previousPercent + ' 100', goalPercent(item) + ' 100'] },
+      const fill = $('.goal-row[data-id="' + item.id + '"] .goal-fill');
+      if (fill && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        fill.animate(
+          { width: [previousPercent + '%', goalPercent(item) + '%'] },
           { duration: 420, easing: 'cubic-bezier(.2,.75,.2,1)' }
         );
       }
