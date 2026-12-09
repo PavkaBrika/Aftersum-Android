@@ -170,6 +170,77 @@ class FinanceFlowTest {
         total("0")
     }
 
+    @Test fun reclassifiesAnExpenseWithoutDuplicatingIt() {
+        reclassifyEntry(FinanceCategoryStateData.EXPENSE, R.string.expenses, R.string.finance_add_expense,
+            R.string.there_are_no_expenses_yet, "Taxi", "Groceries", screenshot = true)
+    }
+
+    @Test fun reclassifiesAnIncomeWithoutDuplicatingIt() {
+        reclassifyEntry(FinanceCategoryStateData.INCOME, R.string.revenues, R.string.finance_add_income,
+            R.string.there_are_no_incomes_yet, "Paycheck", "Bonus", screenshot = false)
+    }
+
+    private fun reclassifyEntry(
+        type: FinanceCategoryStateData,
+        tab: Int,
+        add: Int,
+        emptyHistory: Int,
+        source: String,
+        destination: String,
+        screenshot: Boolean,
+    ) {
+        dao.insertFinanceCategory(FinanceCategoryData(0, source, type, "#C5E1A5", 0x1F4DA))
+        val targetId = dao.insertFinanceCategory(
+            FinanceCategoryData(0, destination, type, "#FFCCBC", 0x1F4DA),
+        ).toInt()
+        dao.insertFinanceCategory(
+            FinanceCategoryData(0, "Archived target", type, "#FFCCBC", 0x1F4DA, archived = true),
+        )
+        val otherType = if (type == FinanceCategoryStateData.INCOME)
+            FinanceCategoryStateData.EXPENSE else FinanceCategoryStateData.INCOME
+        dao.insertFinanceCategory(FinanceCategoryData(0, "Other type", otherType, "#FFCCBC", 0x1F4DA))
+
+        direction(tab)
+        act(add)
+        input(R.string.sum, "128")
+        input(R.string.comment, note)
+        pickCategory(source)
+        act(R.string.finance_save_entry)
+        total("128")
+        val original = dao.getAllFinances().single { it.info == note }
+        act(source)
+        editEntry(note)
+        categoryField(source).assertExists()
+        openCategoryPicker()
+        node(hasText(source) and isSelected()).assertExists()
+        compose.onNodeWithContentDescription(categoryActionsDescription(source)).assertDoesNotExist()
+        compose.onNodeWithText("Archived target").assertDoesNotExist()
+        compose.onNodeWithText("Other type").assertDoesNotExist()
+        back()
+        categoryField(source).assertExists()
+
+        pickCategory(destination)
+        back()
+        compose.awaitRoute("FinanceHistory")
+        awaitText(note)
+        assertEquals(original, dao.getAllFinances().single { it.info == note })
+
+        editEntry(note)
+        pickCategory(destination)
+        val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
+        if (screenshot) capture("reclassify-expense")
+        save.performClick()
+        compose.awaitRoute("FinanceHistory")
+        awaitText(str(emptyHistory))
+        assertEquals(original.copy(financeCategoryId = targetId), dao.getAllFinances().single { it.info == note })
+        back()
+        compose.awaitRoute("Finances")
+        total("128")
+        compose.onNodeWithText(source).assertDoesNotExist()
+        act(destination)
+        awaitText(note)
+    }
+
     @Test fun overviewAndPagesFollowTheSelectedPeriod() {
         val today = LedgerDate.today()
         val previous = FinancePeriod(FinanceInterval.DAY, today).shifted(-8).day
