@@ -107,7 +107,6 @@
 
   .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; }
   .section-heading h2 { font-size: 21px; letter-spacing: -.025em; font-weight: 700; line-height: 1.18; }
-  .section-actions { display: flex; align-items: center; gap: 13px; }
   .section-heading > p { color: var(--muted); font-size: 13px; }
   .text-button { display: inline-flex; align-items: center; justify-content: end; gap: 2px; min-height: 48px; color: var(--action); font-size: 13px; font-weight: 620; text-align: right; white-space: nowrap; }
   .text-button .icon { width: 14px; height: 14px; }
@@ -122,6 +121,25 @@
   .alert > .num { grid-column: 2; grid-row: 1; text-align: right; font-size: 17px; font-weight: 690; letter-spacing: -.02em; }
   .alert > .icon { grid-column: 3; grid-row: 1; width: 13px; height: 13px; color: var(--muted); }
   .alert:hover .alert-name, .limit:hover .limit-title, .goal-row:hover .goal-name { text-decoration: underline; text-underline-offset: 3px; }
+
+  .section-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(128px,100%),1fr)); gap: 8px; margin: 11px 0 9px; }
+  .section-card { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 112px; padding: 11px 12px; border-radius: 21px; text-align: left; }
+  .section-card:hover .section-card-heading strong { text-decoration: underline; text-underline-offset: 3px; }
+  .finance-card { background: var(--mint); color: var(--ink); }
+  .debt-card { border: 1px solid var(--border); background: var(--paper); }
+  .section-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 15px; }
+  .section-card-heading .icon { width: 13px; height: 13px; color: var(--muted); }
+  .section-card-caption { color: var(--muted); font-size: 12px; }
+  .finance-card .section-card-caption { color: var(--mint-ink); }
+  .section-card-total { font-size: 23px; line-height: 1.1; font-weight: 680; letter-spacing: -.025em; overflow-wrap: anywhere; }
+  .section-card-footer { margin-top: auto; font-size: 12px; color: var(--mint-ink); }
+  .section-card-footer strong { color: var(--ink); }
+  .debt-card-values { display: grid; gap: 3px; margin-top: 2px; }
+  .debt-card-values > span { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 4px; color: var(--muted); font-size: 12px; }
+  .debt-card-values strong { color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
+  .debt-card-track { display: flex; height: 4px; margin-top: auto; border-radius: 4px; overflow: hidden; background: var(--fill); }
+  .debt-card-track > span:first-child { background: var(--danger); }
+  .debt-card-track > span:last-child { background: var(--action); }
 
   .chart-surface { padding: 13px 16px 10px; border-radius: 24px; background: var(--hero); color: var(--hero-ink); }
   .chart-caption { display: flex; justify-content: space-between; align-items: center; gap: 7px; margin-bottom: 11px; }
@@ -151,20 +169,15 @@
   .plot-point { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--chart); transform: translate(-50%, -50%); pointer-events: none; }
   .plot-tip { position: absolute; bottom: 100%; left: min(var(--cursor, 0%), calc(100% - 126px)); translate: 0 -4px; padding: 4px 8px; border-radius: 7px; background: var(--hero-ink); color: var(--hero); white-space: nowrap; font-size: 11px; font-weight: 620; pointer-events: none; }
 
-  .currency-preview { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 7px; margin-top: 8px; }
-  .currency-stat { display: grid; gap: 3px; padding: 7px 10px 8px; min-height: 70px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); text-align: left; }
-  .currency-ticker { color: var(--ink); font-size: 13px; font-weight: 690; }
-  .currency-stat[aria-pressed="true"] .currency-ticker { color: var(--action); }
-  .currency-stat[aria-pressed="true"] .currency-ticker::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 2px 5px; border-radius: 50%; background: var(--action); }
-  .currency-stat:hover .currency-ticker { text-decoration: underline; text-underline-offset: 3px; }
-  .currency-value { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; color: var(--muted); font-size: 12px; }
-  .currency-value strong { color: var(--ink); font-size: 13px; font-weight: 640; text-align: right; overflow-wrap: anywhere; }
+  .currency-preview { margin-top: 6px; }
+  .currency-preview td { padding-block: 3px; color: var(--ink); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .currency-preview .currency-stat { min-height: 41px; justify-content: start; }
+  .currency-preview .currency-stat[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
   .currency-sheet .num { overflow-wrap: anywhere; }
   .currency-sheet button[aria-pressed="true"] { color: var(--action); font-weight: 650; }
   .sheet-journal { justify-content: start; }
 
   .lower-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; margin-top: 8px; }
-  .debt-group { border: 1px solid var(--border); border-radius: 21px; padding-inline: 12px; background: var(--paper); }
   .debt-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: right; }
   .debt-table th, .debt-table td { padding: 0; }
   .debt-table tbody tr { border-top: 1px solid var(--border); }
@@ -175,6 +188,7 @@
   .debt-number:hover { text-decoration: underline; text-underline-offset: 3px; }
   .debt-number { overflow-wrap: anywhere; }
   .debt-empty { color: var(--muted); font-weight: 480; }
+  .debt-sheet-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 7px; }
 
   .limit-list { display: grid; }
   .limit { width: 100%; text-align: left; border-bottom: 1px solid var(--border); padding: 8px 0 10px; }
@@ -236,8 +250,7 @@
     .app-nav button { font-size: 10px; }
     .chart-surface { padding-inline: 12px; }
     .chart-amount { font-size: 29px; }
-    .currency-stat { padding-inline: 8px; }
-    .section-actions { gap: 10px; }
+    .section-card { padding-inline: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -253,10 +266,13 @@
   </header>
   <div class="overview-grid" id="overview-grid">
     <section class="attention" id="attention" aria-labelledby="attention-heading"></section>
+    <div class="section-cards" id="section-cards" role="group" aria-label="Сводки разделов">
+      <button class="section-card finance-card" id="finance-card" data-action="chart-options" hidden></button>
+      <button class="section-card debt-card" id="debts" data-action="debt-currencies" hidden></button>
+    </div>
     <section class="month" id="finance" aria-labelledby="finance-heading"></section>
   </div>
   <div class="lower-grid" id="lower-grid">
-    <section id="debts" aria-labelledby="debts-heading"></section>
     <section id="limits" aria-labelledby="limits-heading"></section>
     <section id="goals" aria-labelledby="goals-heading"></section>
   </div>
@@ -519,17 +535,27 @@ function inspectDay(day, show = true) {
 
 function renderFinance() {
   const currencies = currenciesOf(data.entries);
-  $('#finance').hidden = !currencies.length;
+  const card = $('#finance-card');
+  const chart = $('#finance');
+  card.hidden = chart.hidden = !currencies.length;
   if (!currencies.length) return;
-  if (!currencies.includes(chartCurrency)) chartCurrency = currencies[0];
-  $('#finance').innerHTML = `
-    <div class="section-heading">
-      <h2 id="finance-heading">Финансы</h2>
-      <div class="section-actions">
-        <button class="text-button" data-action="finance" aria-label="Открыть журнал финансов">Журнал</button>
-        ${currencies.length > overviewCurrencyCount ? `<button class="text-button" data-action="chart-options" aria-label="Все валюты финансов, ${currencies.length}">Валюты · ${currencies.length} ${icon('chevron')}</button>` : ''}
-      </div>
-    </div>
+
+  const [primaryCurrency] = currencies;
+  const { income, expense } = currencyTotals(primaryCurrency);
+  const hasIncome = entries(primaryCurrency, 'income').length > 0;
+  const label = (hasIncome ? 'Доходы' : 'Расходы') + ' за 1–20 ноября';
+  const value = hasIncome ? income : expense;
+  const count = currencies.length;
+  card.innerHTML = `
+    <span class="section-card-heading"><strong>Финансы</strong>${icon('chevron')}</span>
+    <span class="section-card-caption">${label}</span>
+    <span class="section-card-total num">${value}</span>
+    <span class="section-card-footer">${primaryCurrency}${count > 1 ? ' · ' + count + ' ' + pluralCurrencies(count) : ''}</span>`;
+  card.setAttribute('aria-label', 'Финансы. ' + label + ' — ' + value + '. Открыть сводку по валютам');
+
+  if (!currencies.includes(chartCurrency)) chartCurrency = primaryCurrency;
+  chart.innerHTML = `
+    <h2 id="finance-heading" class="visually-hidden">График и итоги расходов</h2>
     <div class="chart-surface">
       <div class="chart-caption">
         <div><span class="chart-label">Расходы за 1–20 ноября</span><strong class="chart-amount num" id="chart-total"></strong></div>
@@ -537,17 +563,23 @@ function renderFinance() {
       </div>
       <div class="plot" id="chart"></div>
     </div>
-    <div class="currency-preview" role="group" aria-label="Итоги по валютам">
-      ${currencies.slice(0, overviewCurrencyCount).map(code => {
+    <table class="debt-table currency-preview" aria-label="Доходы и расходы по валютам">
+      <thead><tr><th scope="col">Валюта</th><th scope="col">Расходы</th><th scope="col">Доходы</th></tr></thead>
+      <tbody>${currencies.slice(0, overviewCurrencyCount).map(code => {
         const { expense, income } = currencyTotals(code);
-        return `<button class="currency-stat" data-action="currency" data-id="${code}" aria-label="График расходов в ${code}. Расходы ${expense}. Доходы ${income}">
-          <span class="currency-ticker">${code}</span>
-          <span class="currency-value">Расходы <strong class="num">${expense}</strong></span>
-          <span class="currency-value">Доходы <strong class="num">${income}</strong></span>
-        </button>`;
-      }).join('')}
-    </div>`;
+        return `<tr>
+          <th scope="row"><button class="text-button currency-stat" data-action="currency" data-id="${code}" aria-label="График расходов в ${code}. Расходы ${expense}. Доходы ${income}">${code}</button></th>
+          <td class="num">${expense}</td><td class="num">${income}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
   setChartCurrency(chartCurrency);
+}
+
+function pluralCurrencies(count) {
+  if (count % 100 >= 11 && count % 100 <= 14) return 'валют';
+  if (count % 10 === 1) return 'валюта';
+  return count % 10 >= 2 && count % 10 <= 4 ? 'валюты' : 'валют';
 }
 
 function currencyTotals(code) {
@@ -609,19 +641,24 @@ function renderAttention() {
 
 function renderDebts() {
   const currencies = currenciesOf(data.loans);
-  $('#debts').hidden = !currencies.length;
+  const card = $('#debts');
+  card.hidden = !currencies.length;
   if (!currencies.length) return;
-  $('#debts').innerHTML = `
-    <div class="section-heading">
-      <h2 id="debts-heading">Долги</h2>
-      <div class="section-actions">
-        ${allDeadlines().length ? `<button class="text-button" data-action="deadlines" aria-label="Сроки по займам">Сроки</button>` : ''}
-        ${currencies.length > overviewCurrencyCount
-          ? `<button class="text-button" data-action="debt-currencies" aria-label="Все валюты долгов, ${currencies.length}">Валюты · ${currencies.length} ${icon('chevron')}</button>`
-          : `<button class="text-button" data-action="debts">Все долги ${icon('chevron')}</button>`}
-      </div>
-    </div>
-    <div class="debt-group">${debtTable(currencies.slice(0, overviewCurrencyCount))}</div>`;
+
+  const [code] = currencies;
+  const balances = debtBalances()[code];
+  const combined = balances.out + balances.in;
+  const outgoing = combined ? 100 * balances.out / combined : 0;
+  const incoming = combined ? 100 - outgoing : 0;
+  card.innerHTML = `
+    <span class="section-card-heading"><strong>Долги</strong>${icon('chevron')}</span>
+    <span class="debt-card-values">
+      <span>Я должен <strong class="num">${money(balances.out, code)}</strong></span>
+      <span>Мне должны <strong class="num">${money(balances.in, code)}</strong></span>
+    </span>
+    <span class="debt-card-track" aria-hidden="true"><span style="width:${outgoing}%"></span><span style="width:${incoming}%"></span></span>
+    <span class="section-card-caption">${code}${currencies.length > 1 ? ' · ' + currencies.length + ' ' + pluralCurrencies(currencies.length) : ''}</span>`;
+  card.setAttribute('aria-label', 'Долги. Я должен ' + money(balances.out, code) + ', мне должны ' + money(balances.in, code) + '. Открыть сводку по валютам');
 }
 
 function debtTable(currencies) {
@@ -635,7 +672,11 @@ function debtTable(currencies) {
 }
 
 function openDebtCurrencies() {
-  show('Долги по валютам', debtTable(currenciesOf(data.loans)) + sectionButton('debts', '', 'Все займы'));
+  show('Долги по валютам', debtTable(currenciesOf(data.loans)) + `
+    <div class="debt-sheet-actions">
+      ${allDeadlines().length ? `<button class="text-button" data-action="deadlines">Сроки по займам ${icon('chevron')}</button>` : ''}
+      <button class="text-button" data-action="debts">Все займы ${icon('chevron')}</button>
+    </div>`);
 }
 
 function limitInfo(limit) {
@@ -704,8 +745,9 @@ function render() {
   renderLimits();
   renderGoals();
   $('#empty').hidden = hasData;
-  $('#overview-grid').hidden = $('#finance').hidden && $('#attention').hidden;
-  $('#lower-grid').hidden = $('#debts').hidden && $('#limits').hidden && $('#goals').hidden;
+  $('#section-cards').hidden = $('#finance-card').hidden && $('#debts').hidden;
+  $('#overview-grid').hidden = $('#section-cards').hidden && $('#attention').hidden;
+  $('#lower-grid').hidden = $('#limits').hidden && $('#goals').hidden;
 }
 
 const detail = $('#detail');
@@ -945,7 +987,7 @@ function openSettings() {
     if (event.target.name === 'scenario') render();
     if (event.target.name === 'limits') {
       renderLimits();
-      $('#lower-grid').hidden = $('#debts').hidden && $('#limits').hidden && $('#goals').hidden;
+      $('#lower-grid').hidden = $('#limits').hidden && $('#goals').hidden;
     }
   });
 }
