@@ -17,6 +17,7 @@
     <string name="finance_save_category">Save category</string>
     <string name="finance_edit_entry">Edit transaction</string>
     <string name="finance_category_actions">Actions for “%1$s”</string>
+    <string name="finance_edit_category">Edit category</string>
     <string name="finance_remove_category">Remove category</string>
     <string name="finance_archived_categories">Archived categories</string>
     <string name="finance_archive_expanded">Expanded</string>

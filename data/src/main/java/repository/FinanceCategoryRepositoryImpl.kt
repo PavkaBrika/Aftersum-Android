@@ -41,6 +41,9 @@ class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceC
         deleteEmptyCategory(category.id)
     }
 
+    override fun updateActiveCategory(id: Int, name: String, color: String, image: Int): Boolean =
+        financeCategoryStorage.updateActiveCategory(id, name, color, image)
+
     override fun listCategoryOptions(state: FinanceCategoryState): List<FinanceCategoryOption> =
         financeCategoryStorage.listCategoryOptions(state.toEntity()).map {
             FinanceCategoryOption(it.category.toDomain(), it.hasTransactions)

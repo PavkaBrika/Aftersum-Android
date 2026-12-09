@@ -1,3 +1,4 @@
 <resources>
     <string name="finance_open_category_shares">View shares by category</string>
+    <string name="finance_edit_category">Edit category</string>
 </resources>

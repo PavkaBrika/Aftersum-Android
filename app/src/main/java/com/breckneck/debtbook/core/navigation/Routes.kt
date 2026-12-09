@@ -54,7 +54,7 @@ internal data class FinanceForm(
     val financeId: Int = -1,
 )
 
-@Serializable internal data class FinanceCategoryForm(val categoryState: String)
+@Serializable internal data class FinanceCategoryForm(val categoryState: String, val categoryId: Int = -1)
 
 @Serializable
 internal data class FinanceHistory(
