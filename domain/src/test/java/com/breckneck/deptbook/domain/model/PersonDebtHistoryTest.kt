@@ -51,9 +51,12 @@ class PersonDebtHistoryTest {
         assertEquals(listOf("entry-14", "debt-11", "debt-10", "debt-12"), journal.journalEntries.map { it.key })
         assertEquals(listOf("debt-11", "entry-14"),
             journal.sortedJournalEntries(Filter.NEGATIVE, DebtOrderAttribute.Sum to true).map { it.key })
-        assertEquals(listOf("debt-14", "debt-13"), journal.statementMovements(Filter.POSITIVE, false, false).map { it.key })
-        assertTrue(journal.statementMovements(Filter.NEGATIVE, false, false).isEmpty())
-        assertEquals(listOf("entry-14", "debt-11"), journal.statementMovements(Filter.NEGATIVE, false, true).map { it.key })
+        val loansOnly = journal.statement(includeSettled = false, includeJournal = false)
+        assertEquals(listOf("debt-14", "debt-13"), loansOnly.movements.map { it.key })
+        assertAmount("2000", loansOnly.balance)
+        val withJournal = journal.statement(includeSettled = false, includeJournal = true)
+        assertEquals(journal.movements, withJournal.movements)
+        assertAmount("21750", withJournal.balance)
 
         val cancelled = CardJournal(
             person.copy(sumDebt = BigDecimal("23200")),
@@ -64,6 +67,8 @@ class PersonDebtHistoryTest {
         assertTrue(cancelledPayment.row.cancelled)
         assertAmount("-1000", cancelledPayment.amount)
         assertAmount("3000", cancelledPayment.loan!!.remaining)
+        assertAmount("0", cancelledPayment.effectiveAmount)
+        assertAmount("3000", cancelled.statement(includeSettled = false, includeJournal = false).balance)
     }
 
     @Test fun `only reproducible legacy roundoff is omitted from the balance labels`() {

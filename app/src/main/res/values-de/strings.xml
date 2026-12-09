@@ -50,7 +50,7 @@
     <string name="main_recycler_view_hint">Für weitere Informationen antippen</string>
     <string name="details_recycler_view_hint">Für weitere Aktionen antippen</string>
     <string name="excel_folder_toast_hint">Datei gespeichert in Storage/Documents/DebtBookFiles</string>
-    <string name="share_debt_history">Schuldenverlauf teilen</string>
+    <string name="share_debt_history">Abrechnung teilen</string>
     <string name="text_format">Text</string>
     <string name="excel_format">Excel-Datei</string>
     <string name="error">Etwas ist schiefgelaufen …</string>
