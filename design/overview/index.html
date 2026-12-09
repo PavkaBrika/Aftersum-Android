@@ -107,19 +107,20 @@
 
   .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; }
   .section-heading h2 { font-size: 21px; letter-spacing: -.025em; font-weight: 700; line-height: 1.18; }
+  .section-actions { display: flex; align-items: center; gap: 13px; }
   .section-heading > p { color: var(--muted); font-size: 13px; }
   .text-button { display: inline-flex; align-items: center; justify-content: end; gap: 2px; min-height: 48px; color: var(--action); font-size: 13px; font-weight: 620; text-align: right; white-space: nowrap; }
   .text-button .icon { width: 14px; height: 14px; }
 
   .attention { margin-bottom: 3px; }
-  .alert { display: grid; grid-template-columns: minmax(0,1fr) auto 13px; column-gap: 6px; width: 100%; padding: 10px 13px; align-items: center; background: var(--mint); border-radius: 17px; text-align: left; }
+  .alert { display: grid; grid-template-columns: minmax(0,1fr) auto 13px; gap: 3px 6px; width: 100%; padding: 10px 13px; align-items: center; background: var(--mint); border-radius: 17px; text-align: left; }
   .alert[data-overdue="true"] { background: var(--danger-bg); }
-  .alert-status { grid-column: 1 / -1; color: var(--mint-ink); font-size: 12px; font-weight: 620; }
-  .alert[data-overdue="true"] .alert-status { color: var(--danger); }
-  .alert-name { grid-column: 1; margin-top: 2px; font-size: 16px; font-weight: 680; }
-  .alert-note { grid-column: 1; color: var(--muted); font-size: 12px; }
-  .alert > .num { grid-column: 2; grid-row: 2 / 4; white-space: nowrap; font-size: 17px; font-weight: 690; letter-spacing: -.02em; }
-  .alert > .icon { grid-column: 3; grid-row: 2 / 4; width: 13px; height: 13px; color: var(--muted); }
+  .alert-name { grid-column: 1; font-size: 16px; font-weight: 680; overflow-wrap: anywhere; }
+  .alert-status { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1px 8px; color: var(--muted); font-size: 12px; }
+  .alert-status strong { color: var(--mint-ink); font-weight: 650; }
+  .alert[data-overdue="true"] .alert-status strong { color: var(--danger); }
+  .alert > .num { grid-column: 2; grid-row: 1; text-align: right; font-size: 17px; font-weight: 690; letter-spacing: -.02em; }
+  .alert > .icon { grid-column: 3; grid-row: 1; width: 13px; height: 13px; color: var(--muted); }
   .alert:hover .alert-name, .limit:hover .limit-title, .goal-row:hover .goal-name { text-decoration: underline; text-underline-offset: 3px; }
 
   .chart-surface { padding: 13px 16px 10px; border-radius: 24px; background: var(--hero); color: var(--hero-ink); }
@@ -145,21 +146,22 @@
   .x-axis span { position: absolute; left: var(--at); transform: translateX(-50%); white-space: nowrap; }
   .x-axis span:first-child { transform: none; }
   .x-axis span:last-child { transform: translateX(-100%); }
-  .x-axis, .y-axis { color: var(--hero-muted); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 14px; }
+  .x-axis, .y-axis { color: var(--hero-muted); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 14px; white-space: nowrap; }
   .plot-cursor { position: absolute; top: 0; height: 100%; border-left: 1px dashed var(--hero-muted); pointer-events: none; }
   .plot-point { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--chart); transform: translate(-50%, -50%); pointer-events: none; }
   .plot-tip { position: absolute; bottom: 100%; left: min(var(--cursor, 0%), calc(100% - 126px)); translate: 0 -4px; padding: 4px 8px; border-radius: 7px; background: var(--hero-ink); color: var(--hero); white-space: nowrap; font-size: 11px; font-weight: 620; pointer-events: none; }
 
-  .currency-list { margin-top: 4px; }
-  .currency-head, .currency-stat { display: grid; grid-template-columns: 49px minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 5px 9px; padding-inline: 8px; text-align: right; }
-  .currency-head { min-height: 27px; color: var(--muted); font-size: 12px; }
-  .currency-head span:first-child, .currency-ticker { text-align: left; }
-  .currency-stat { width: 100%; min-height: 44px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
-  .currency-stat:last-child { border-bottom: 0; }
-  .currency-ticker { color: var(--muted); font-size: 12px; font-weight: 620; }
-  .currency-stat[aria-pressed="true"] .currency-ticker { color: var(--action); font-weight: 720; text-decoration: underline; text-underline-offset: 3px; }
+  .currency-preview { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 7px; margin-top: 8px; }
+  .currency-stat { display: grid; gap: 3px; padding: 7px 10px 8px; min-height: 70px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); text-align: left; }
+  .currency-ticker { color: var(--ink); font-size: 13px; font-weight: 690; }
+  .currency-stat[aria-pressed="true"] .currency-ticker { color: var(--action); }
+  .currency-stat[aria-pressed="true"] .currency-ticker::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 2px 5px; border-radius: 50%; background: var(--action); }
   .currency-stat:hover .currency-ticker { text-decoration: underline; text-underline-offset: 3px; }
-  .currency-stat .num { overflow-wrap: anywhere; }
+  .currency-value { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; color: var(--muted); font-size: 12px; }
+  .currency-value strong { color: var(--ink); font-size: 13px; font-weight: 640; text-align: right; overflow-wrap: anywhere; }
+  .currency-sheet .num { overflow-wrap: anywhere; }
+  .currency-sheet button[aria-pressed="true"] { color: var(--action); font-weight: 650; }
+  .sheet-journal { justify-content: start; }
 
   .lower-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; margin-top: 8px; }
   .debt-group { border: 1px solid var(--border); border-radius: 21px; padding-inline: 12px; background: var(--paper); }
@@ -171,6 +173,7 @@
   .debt-table tbody th { color: var(--muted); font-size: 12px; font-weight: 620; }
   .debt-number { min-height: 46px; width: 100%; padding-left: 5px; text-align: right; font-size: 15px; font-weight: 650; }
   .debt-number:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .debt-number { overflow-wrap: anywhere; }
   .debt-empty { color: var(--muted); font-weight: 480; }
 
   .limit-list { display: grid; }
@@ -233,7 +236,8 @@
     .app-nav button { font-size: 10px; }
     .chart-surface { padding-inline: 12px; }
     .chart-amount { font-size: 29px; }
-    .currency-head, .currency-stat { padding-inline: 4px; }
+    .currency-stat { padding-inline: 8px; }
+    .section-actions { gap: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -277,6 +281,7 @@
 const $ = selector => document.querySelector(selector);
 const today = '2026-11-20';
 const lastDay = Number(today.slice(-2));
+const overviewCurrencyCount = 2;
 const sampleCurrencies = ['RUB', 'USD', 'EUR'];
 const supportedCurrencies = Intl.supportedValuesOf?.('currency') || ['GBP', 'VND'];
 const currencyOptions = [...new Set([...sampleCurrencies, ...supportedCurrencies])];
@@ -357,6 +362,23 @@ function example(scenario) {
     { id: 'food', name: 'Продукты', currency: 'RUB', cap: 5000 },
     { id: 'cafe', name: 'Кафе', currency: 'RUB', cap: scenario === 'calm' ? 1800 : 800 }
   ];
+  if (scenario === 'currencies') {
+    const additionalCurrencies = [
+      ['GBP', 68, 220, 30], ['VND', 1380000, 4200000, 305000], ['THB', 1200, 5400, 800],
+      ['KZT', 16750, 41000, 8050], ['AED', 130, 460, 35], ['CNY', 190, 650, 120], ['CHF', 74, 230, 55]
+    ];
+    for (const [currency, spent, earned, loan] of additionalCurrencies) {
+      data.entries.push(
+        { day: 3, name: 'Транспорт', amount: spent * .2, currency, kind: 'expense' },
+        { day: 8, name: 'Подработка', amount: earned, currency, kind: 'income' },
+        { day: 12, name: 'Продукты', amount: spent * .8, currency, kind: 'expense' }
+      );
+      data.loans.push({
+        id: 'loan-' + currency, person: 'Алексей Волков', short: 'от Алексея', title: 'Поездка',
+        direction: 'in', currency, amount: loan, payments: [], date: ''
+      });
+    }
+  }
   return data;
 }
 
@@ -503,7 +525,10 @@ function renderFinance() {
   $('#finance').innerHTML = `
     <div class="section-heading">
       <h2 id="finance-heading">Финансы</h2>
-      <button class="text-button" data-action="finance" aria-label="Открыть журнал финансов">Журнал ${icon('chevron')}</button>
+      <div class="section-actions">
+        <button class="text-button" data-action="finance" aria-label="Открыть журнал финансов">Журнал</button>
+        ${currencies.length > overviewCurrencyCount ? `<button class="text-button" data-action="chart-options" aria-label="Все валюты финансов, ${currencies.length}">Валюты · ${currencies.length} ${icon('chevron')}</button>` : ''}
+      </div>
     </div>
     <div class="chart-surface">
       <div class="chart-caption">
@@ -512,19 +537,24 @@ function renderFinance() {
       </div>
       <div class="plot" id="chart"></div>
     </div>
-    <div class="currency-list" role="group" aria-label="Доходы и расходы по валютам">
-        <div class="currency-head" aria-hidden="true"><span>Валюта</span><span>Расходы</span><span>Доходы</span></div>
-        ${currencies.map(code => {
-          const expense = money(sum(entries(code, 'expense')), code);
-          const income = money(sum(entries(code, 'income')), code);
-          return `<button class="currency-stat" data-action="currency" data-id="${code}" aria-label="График расходов в ${code}. Расходы ${expense}. Доходы ${income}">
-            <span class="currency-ticker">${code}</span>
-            <span class="currency-expense num">${expense}</span>
-            <span class="num">${income}</span>
-          </button>`;
-        }).join('')}
+    <div class="currency-preview" role="group" aria-label="Итоги по валютам">
+      ${currencies.slice(0, overviewCurrencyCount).map(code => {
+        const { expense, income } = currencyTotals(code);
+        return `<button class="currency-stat" data-action="currency" data-id="${code}" aria-label="График расходов в ${code}. Расходы ${expense}. Доходы ${income}">
+          <span class="currency-ticker">${code}</span>
+          <span class="currency-value">Расходы <strong class="num">${expense}</strong></span>
+          <span class="currency-value">Доходы <strong class="num">${income}</strong></span>
+        </button>`;
+      }).join('')}
     </div>`;
   setChartCurrency(chartCurrency);
+}
+
+function currencyTotals(code) {
+  return {
+    expense: money(sum(entries(code, 'expense')), code),
+    income: money(sum(entries(code, 'income')), code)
+  };
 }
 
 function setChartCurrency(code) {
@@ -568,10 +598,12 @@ function renderAttention() {
   attention.innerHTML = `
     <h2 id="attention-heading" class="visually-hidden">Сроки по займам</h2>
     <button class="alert" data-overdue="${overdue}" data-action="loan" data-id="${first.id}">
-      <span class="alert-status">Заём · ${deadlineStatus(first).toLowerCase()}</span>
       <span class="alert-name">${escapeText(eventVerb(first))}</span>
-      <span class="alert-note">${escapeText(first.title)}${overdue ? ' · ' + dateLabel(first.date) : ''}</span>
       <span class="num">${money(remaining(first), first.currency)}</span>${icon('chevron')}
+      <span class="alert-status">
+        <strong>${deadlineStatus(first)}</strong>
+        <span>Заём «${escapeText(first.title)}»${overdue ? ' · ' + dateLabel(first.date) : ''}</span>
+      </span>
     </button>`;
 }
 
@@ -579,18 +611,31 @@ function renderDebts() {
   const currencies = currenciesOf(data.loans);
   $('#debts').hidden = !currencies.length;
   if (!currencies.length) return;
-  const balances = debtBalances();
   $('#debts').innerHTML = `
     <div class="section-heading">
       <h2 id="debts-heading">Долги</h2>
-      ${allDeadlines().length ? `<button class="text-button" data-action="deadlines">Сроки по займам ${icon('chevron')}</button>` : `<button class="text-button" data-action="debts">Все долги ${icon('chevron')}</button>`}
+      <div class="section-actions">
+        ${allDeadlines().length ? `<button class="text-button" data-action="deadlines" aria-label="Сроки по займам">Сроки</button>` : ''}
+        ${currencies.length > overviewCurrencyCount
+          ? `<button class="text-button" data-action="debt-currencies" aria-label="Все валюты долгов, ${currencies.length}">Валюты · ${currencies.length} ${icon('chevron')}</button>`
+          : `<button class="text-button" data-action="debts">Все долги ${icon('chevron')}</button>`}
+      </div>
     </div>
-    <div class="debt-group"><table class="debt-table">
-      <thead><tr><th scope="col">Валюта</th><th scope="col">Я должен</th><th scope="col">Мне должны</th></tr></thead>
-      <tbody>${currencies.map(code => `<tr><th scope="row">${code}</th>
-        ${['out', 'in'].map(direction => `<td><button class="debt-number num ${balances[code][direction] ? '' : 'debt-empty'}" data-action="debts" data-id="${code}:${direction}" aria-label="${direction === 'out' ? 'Я должен' : 'Мне должны'}, ${money(balances[code][direction], code)}">${money(balances[code][direction], code)}</button></td>`).join('')}
-      </tr>`).join('')}</tbody>
-    </table></div>`;
+    <div class="debt-group">${debtTable(currencies.slice(0, overviewCurrencyCount))}</div>`;
+}
+
+function debtTable(currencies) {
+  const balances = debtBalances();
+  return `<table class="debt-table">
+    <thead><tr><th scope="col">Валюта</th><th scope="col">Я должен</th><th scope="col">Мне должны</th></tr></thead>
+    <tbody>${currencies.map(code => `<tr><th scope="row">${code}</th>
+      ${['out', 'in'].map(direction => `<td><button class="debt-number num ${balances[code][direction] ? '' : 'debt-empty'}" data-action="debts" data-id="${code}:${direction}" aria-label="${direction === 'out' ? 'Я должен' : 'Мне должны'}, ${money(balances[code][direction], code)}">${money(balances[code][direction], code)}</button></td>`).join('')}
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function openDebtCurrencies() {
+  show('Долги по валютам', debtTable(currenciesOf(data.loans)) + sectionButton('debts', '', 'Все займы'));
 }
 
 function limitInfo(limit) {
@@ -598,47 +643,57 @@ function limitInfo(limit) {
   return { spent, left: Math.round((limit.cap - spent) * 100) / 100 };
 }
 
-function renderLimits() {
+function activeLimits() {
   const limits = limitMode === 'several' ? data.limits : limitMode === 'one' ? data.limits.slice(0, 1) : [];
-  $('#limits').hidden = !limits.length;
-  if (!limits.length) return;
-  const stats = limits.map(limit => ({ ...limit, ...limitInfo(limit) })).sort((left, right) =>
+  return limits.map(limit => ({ ...limit, ...limitInfo(limit) })).sort((left, right) =>
     Number(right.left < 0) - Number(left.left < 0) || left.left / left.cap - right.left / right.cap
   );
+}
+
+function limitRow(limit) {
+  return `<button class="limit" data-action="limit" data-id="${limit.id}" data-over="${limit.left < 0}">
+    <span class="limit-top"><strong class="limit-title">${escapeText(limit.name)}</strong><span class="limit-state">${limit.left < 0 ? 'Перерасход' : 'Осталось'} <span class="num">${money(Math.abs(limit.left), limit.currency)}</span></span></span>
+    <span class="limit-meter" aria-hidden="true">
+      <span style="width:${100 * Math.min(limit.spent, limit.cap) / Math.max(limit.cap, limit.spent)}%"></span>
+      ${limit.left < 0 ? `<i class="limit-tick" style="left:${100 * limit.cap / limit.spent}%"></i>` : ''}
+    </span>
+    <span class="limit-bottom"><span>Потрачено <span class="num">${money(limit.spent, limit.currency)}</span></span><span>Лимит на месяц <span class="num">${money(limit.cap, limit.currency)}</span></span></span>
+  </button>`;
+}
+
+function renderLimits() {
+  const limits = activeLimits();
+  $('#limits').hidden = !limits.length;
+  if (!limits.length) return;
   $('#limits').innerHTML = `
-    <div class="section-heading"><h2 id="limits-heading">Лимиты расходов</h2><p>Ноябрь</p></div>
-    <div class="limit-list">${stats.map(limit => `
-      <button class="limit" data-action="limit" data-id="${limit.id}" data-over="${limit.left < 0}">
-        <span class="limit-top"><strong class="limit-title">${escapeText(limit.name)}</strong><span class="limit-state">${limit.left < 0 ? 'Перерасход' : 'Осталось'} <span class="num">${money(Math.abs(limit.left), limit.currency)}</span></span></span>
-        <span class="limit-meter" aria-hidden="true">
-          <span style="width:${100 * Math.min(limit.spent, limit.cap) / Math.max(limit.cap, limit.spent)}%"></span>
-          ${limit.left < 0 ? `<i class="limit-tick" style="left:${100 * limit.cap / limit.spent}%"></i>` : ''}
-        </span>
-        <span class="limit-bottom"><span>Потрачено <span class="num">${money(limit.spent, limit.currency)}</span></span><span>Лимит <span class="num">${money(limit.cap, limit.currency)}</span></span></span>
-      </button>`).join('')}</div>`;
+    <div class="section-heading">
+      <h2 id="limits-heading">Лимиты расходов</h2>
+      ${limits.length > 1 ? `<button class="text-button" data-action="limits">Все лимиты ${icon('chevron')}</button>` : '<p>Ноябрь</p>'}
+    </div>
+    ${limitRow(limits[0])}`;
+}
+
+function openLimits() {
+  show('Лимиты расходов', '<p class="dialog-copy">Ноябрь</p>' + activeLimits().map(limitRow).join(''));
 }
 
 function renderGoals() {
   $('#goals').hidden = !data.goals.length;
   if (!data.goals.length) return;
   const rank = goal => goalRemaining(goal) === 0 ? 3 : !goal.date ? 2 : goal.date < today ? 1 : 0;
-  const goals = [...data.goals].sort((left, right) =>
+  const [goal] = [...data.goals].sort((left, right) =>
     rank(left) - rank(right) || left.date.localeCompare(right.date) || left.id.localeCompare(right.id)
   );
+  const left = goalRemaining(goal);
+  const near = left > 0 && goal.date && daysUntil(goal.date) >= 0 && daysUntil(goal.date) <= 7;
+  const date = goal.date ? (goal.date < today ? 'Срок прошёл · ' : 'К ') + dateLabel(goal.date) : 'Без срока';
   $('#goals').innerHTML = `
     <div class="section-heading"><h2 id="goals-heading">Цели</h2><button class="text-button" data-action="goals">Все цели ${icon('chevron')}</button></div>
-    ${goals.slice(0, 3).map((goal, index) => {
-      const percent = goalPercent(goal);
-      const left = goalRemaining(goal);
-      const near = index === 0 && left > 0 && goal.date && daysUntil(goal.date) >= 0 && daysUntil(goal.date) <= 7;
-      const date = goal.date ? (goal.date < today ? 'Срок прошёл · ' : 'К ') + dateLabel(goal.date) : 'Без срока';
-      return `<button class="goal-row" data-near="${Boolean(near)}" data-action="goal" data-id="${goal.id}">
-        <span class="goal-top"><strong class="goal-name">${escapeText(goal.name)}</strong><span class="goal-need num">${left ? 'Ещё ' + money(left, goal.currency) : 'Цель достигнута'}</span></span>
-        <span class="goal-progress" aria-hidden="true"><span class="goal-fill" style="width:${percent}%"></span></span>
-        <span class="goal-bottom"><span class="num">${money(goal.saved, goal.currency)} из ${money(goal.target, goal.currency)}</span><span>${left ? date : '100%'}</span></span>
-      </button>`;
-    }).join('')}`;
-
+    <button class="goal-row" data-near="${Boolean(near)}" data-action="goal" data-id="${goal.id}">
+      <span class="goal-top"><strong class="goal-name">${escapeText(goal.name)}</strong><span class="goal-need num">${left ? 'Ещё ' + money(left, goal.currency) : 'Цель достигнута'}</span></span>
+      <span class="goal-progress" aria-hidden="true"><span class="goal-fill" style="width:${goalPercent(goal)}%"></span></span>
+      <span class="goal-bottom"><span class="num">${money(goal.saved, goal.currency)} из ${money(goal.target, goal.currency)}</span><span>${left ? date : '100%'}</span></span>
+    </button>`;
 }
 
 function render() {
@@ -665,13 +720,17 @@ function show(title, content) {
 
 function openChartCurrencies() {
   const currencies = currenciesOf(data.entries);
-  const names = new Intl.DisplayNames('ru', { type: 'currency' });
-  show('Валюта графика', `
-    <ul class="detail-list">${currencies.map(code => `<li>
-      <button data-action="chart-select" data-id="${code}" aria-pressed="${code === chartCurrency}">
-        <span>${escapeText(names.of(code))}</span><strong>${code}</strong>
-      </button></li>`).join('')}
-    </ul>`);
+  show('Финансы по валютам', `
+    <p class="dialog-copy">Записи за 1–20 ноября. Нажмите на валюту, чтобы открыть её график.</p>
+    <table class="debt-table currency-sheet">
+      <thead><tr><th scope="col">Валюта</th><th scope="col">Расходы</th><th scope="col">Доходы</th></tr></thead>
+      <tbody>${currencies.map(code => {
+        const { expense, income } = currencyTotals(code);
+        return `<tr><th scope="row"><button class="text-button" data-action="chart-select" data-id="${code}" aria-pressed="${code === chartCurrency}" aria-label="График расходов в ${code}">${code}</button></th>
+          <td class="num">${expense}</td><td class="num">${income}</td></tr>`;
+      }).join('')}</tbody>
+    </table>
+    <button class="text-button sheet-journal" data-action="finance">Журнал операций ${icon('chevron')}</button>`);
 }
 
 function chooseChartCurrency(code) {
@@ -869,7 +928,7 @@ function openSettings() {
   ).join('');
   show('Демо-данные', `<p class="dialog-copy">Пример на 20 ноября 2026 года. Смена примера сбрасывает внесённые записи.</p>
     <form class="dialog-form" id="demo-form">
-      <label>Сценарий<select name="scenario">${options([['busy', 'Есть просрочка'], ['calm', 'Спокойный день'], ['goals', 'Только цели'], ['empty', 'Первый запуск']], scenario)}</select></label>
+      <label>Сценарий<select name="scenario">${options([['busy', 'Есть просрочка'], ['currencies', '10 валют'], ['calm', 'Спокойный день'], ['goals', 'Только цели'], ['empty', 'Первый запуск']], scenario)}</select></label>
       <label>Лимиты<select name="limits">${options([['several', 'Несколько лимитов'], ['one', 'Один лимит'], ['none', 'Без лимитов']], limitMode)}</select></label>
       <label>Тема<select name="theme">${options([['system', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']], theme)}</select></label>
     </form>`);
@@ -907,8 +966,10 @@ const actions = {
   deadlines: openDeadlines,
   loan: openLoan,
   debts: openDebts,
+  'debt-currencies': openDebtCurrencies,
   finance: openFinance,
   limit: openLimit,
+  limits: openLimits,
   goal: openGoal,
   goals: openGoals,
   movement: changeAmount,
