@@ -33,7 +33,7 @@ class GoalsViewModelTest {
     @Test fun loadFailureCanBeRetried() = runBlocking {
         val read = mock<GetAllGoals>()
         whenever(read.execute()).thenThrow(IllegalStateException("Read failed")).thenReturn(emptyList())
-        val vm = GoalsViewModel(read, mock<DeleteGoal>(), mock(), mock(), mock<SetGoalDeposit>())
+        val vm = GoalsViewModel(read, mock<DeleteGoal>(), mock(), mock(), mock<SetGoalDeposit>(), mock())
         val states = vm.container.stateFlow
         assertEquals(ListState.LOADING, states.value.listState)
         withTimeout(5000) { states.first { it.loadFailed } }
@@ -61,7 +61,7 @@ class GoalsViewModelTest {
             check(finishRefresh.await(5, TimeUnit.SECONDS))
             listOf(newGoal)
         }
-        val vm = GoalsViewModel(read, mock<DeleteGoal>(), mock(), mock(), mock<SetGoalDeposit>())
+        val vm = GoalsViewModel(read, mock<DeleteGoal>(), mock(), mock(), mock<SetGoalDeposit>(), mock())
         val states = vm.container.stateFlow
         withTimeout(5000) { states.first { it.listState == ListState.EMPTY } }
 
