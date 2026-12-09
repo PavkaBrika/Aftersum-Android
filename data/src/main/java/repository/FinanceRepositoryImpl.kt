@@ -12,15 +12,11 @@ import kotlinx.coroutines.withContext
 class FinanceRepositoryImpl(private val financeStorage: FinanceStorage) : FinanceRepository {
 
     override fun setFinance(finance: Finance) {
-        financeStorage.setFinance(
-            finance = FinanceData(
-                id = finance.id,
-                sum = finance.sum,
-                info = finance.info,
-                financeCategoryId = finance.financeCategoryId,
-                date = finance.date, currency = normalizeCurrencyCode(finance.currency), calendarDay = finance.calendarDay
-            )
-        )
+        financeStorage.setFinance(finance.toEntity())
+    }
+
+    override fun appendHistoricalFinances(finances: List<Finance>) {
+        financeStorage.appendHistoricalFinances(finances.map { it.toEntity() })
     }
 
     override fun getAllFinance(): List<Finance> {
@@ -79,15 +75,17 @@ class FinanceRepositoryImpl(private val financeStorage: FinanceStorage) : Financ
 
     override fun replaceAllFinances(financeList: List<Finance>) {
         financeStorage.replaceAllFinances(
-            financeDataList = financeList.map { finance ->
-                FinanceData(
-                    id = finance.id,
-                    sum = finance.sum,
-                    date = finance.date, currency = normalizeCurrencyCode(finance.currency), calendarDay = finance.calendarDay,
-                    info = finance.info,
-                    financeCategoryId = finance.financeCategoryId
-                )
-            }
+            financeDataList = financeList.map { it.toEntity() }
         )
     }
+
+    private fun Finance.toEntity() = FinanceData(
+        id = id,
+        sum = sum,
+        date = date,
+        info = info,
+        financeCategoryId = financeCategoryId,
+        currency = normalizeCurrencyCode(currency),
+        calendarDay = calendarDay,
+    )
 }

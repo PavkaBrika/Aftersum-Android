@@ -45,6 +45,16 @@ internal fun financeActionColors(direction: FinanceCategoryState): ButtonColors 
 }
 
 @Composable
+internal fun financeOverviewTabColors(direction: FinanceCategoryState): ButtonColors {
+    if (direction == FinanceCategoryState.EXPENSE) return financeActionColors(direction)
+    val colors = bubbleColors()
+    return ButtonDefaults.buttonColors(
+        containerColor = colors.selectedTab,
+        contentColor = if (LocalDebtBookDarkTheme.current) colors.onAction else colors.onMint,
+    )
+}
+
+@Composable
 internal fun FinanceDirection(
     selected: FinanceCategoryState,
     enabled: Boolean = true,

@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.finance.create.FinanceEntryResult
+import com.breckneck.debtbook.finance.csv.CsvImportedPeriod
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
@@ -66,14 +67,18 @@ internal fun summarizeFinances(
         entries.takeIf { it.isNotEmpty() }?.let { CategoryTotal(group.financeCategory, it.sumOf { entry -> entry.sum }) }
     }.groupBy { it.category.state }
     return FinanceCategoryState.entries.associateWith { direction ->
-        val rows = byDirection[direction].orEmpty().sortedByDescending { it.amount }
-        val total = rows.sumOf { it.amount }
-        FinanceTotals(rows.map { row ->
-            val percent = if (total.signum() == 0) 0 else row.amount.movePointRight(2)
-                .divide(total, 0, RoundingMode.HALF_UP).toInt()
-            row.copy(percent = percent)
-        }, total)
+        summarizeCategoryAmounts(byDirection[direction].orEmpty())
     }
+}
+
+internal fun summarizeCategoryAmounts(amounts: List<CategoryTotal>): FinanceTotals {
+    val rows = amounts.sortedByDescending { it.amount }
+    val total = rows.sumOf { it.amount }
+    return FinanceTotals(rows.map { row ->
+        val percent = if (total.signum() == 0) 0 else row.amount.movePointRight(2)
+            .divide(total, 0, RoundingMode.HALF_UP).toInt()
+        row.copy(percent = percent)
+    }, total)
 }
 
 @HiltViewModel
@@ -157,6 +162,21 @@ class FinanceViewModel @Inject constructor(
             resultVersion = version,
             totals = emptyMap(),
             failed = false,
+        )
+    }
+
+    internal fun applyImportedPeriod(result: CsvImportedPeriod) {
+        val period = FinancePeriod(FinanceInterval.DATE_RANGE, result.start, result.end)
+        val version = current.value.resultVersion + 1
+        saveCurrency.execute(result.currency)
+        requestedCurrency = result.currency
+        rememberPeriod(period)
+        saved["direction"] = result.direction
+        saved[FINANCE_RESULT_VERSION] = version
+        calculation?.cancel()
+        current.value = current.value.copy(
+            currency = result.currency, direction = result.direction, period = period,
+            resultVersion = version, totals = emptyMap(), failed = false,
         )
     }
 

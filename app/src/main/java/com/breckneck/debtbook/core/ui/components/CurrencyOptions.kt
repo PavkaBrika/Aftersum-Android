@@ -51,6 +51,9 @@ internal fun currencyOptions(common: List<String>, selected: String): List<Strin
 
 internal fun currencyCode(label: String): String = label.substringAfterLast(' ')
 
+internal fun isKnownCurrencyCode(code: String): Boolean =
+    code in currencyRegions || runCatching { Currency.getInstance(code).defaultFractionDigits >= 0 }.getOrDefault(false)
+
 internal fun currencyLabel(code: String): String {
     if (code.isBlank()) return code
     val flag = currencyRegion(code)?.map { Character.toChars(it - 'A' + 0x1F1E6).concatToString() }?.joinToString("")
