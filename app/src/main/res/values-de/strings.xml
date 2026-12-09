@@ -255,7 +255,9 @@
     <string name="card_balance">Kartensaldo</string>
     <string name="csv_finance_menu">Finanzmenü</string>
     <string name="csv_title">Buchungen aus CSV importieren</string>
-    <string name="csv_intro">Verwenden Sie eine UTF-8-CSV-Datei mit einer Währung. Übernehmen Sie die Spalten der Vorlage und das Datumsformat JJJJ-MM-TT. Beträge sind für Einnahmen positiv und für Ausgaben negativ. Ersetzen Sie die Beispielzeilen durch Ihre eigenen.</string>
+    <string name="csv_intro">Ersetzen Sie die Beispielzeilen durch Ihre eigenen. Verwenden Sie eine Währung, das Datumsformat JJJJ-MM-TT und positive Beträge für Einnahmen oder negative für Ausgaben.</string>
+    <string name="csv_preview_title">CSV-Vorschau</string>
+    <string name="csv_review_hint">Prüfen Sie die Daten vor dem Hinzufügen der Buchungen.</string>
     <string name="csv_choose">CSV-Datei auswählen</string>
     <string name="csv_choose_another">Andere Datei auswählen</string>
     <string name="csv_template">CSV-Beispiel speichern</string>
@@ -269,7 +271,6 @@
     <string name="csv_save_failed">Die Buchungen konnten nicht hinzugefügt werden. Ihre Daten sind unverändert. Versuchen Sie es erneut.</string>
     <string name="csv_changed">Ihre Finanzdaten wurden geändert. Prüfen Sie die aktualisierte Vorschau.</string>
     <string name="csv_boundary">In dieser Währung sind nur Buchungen vor dem %1$s möglich.</string>
-    <string name="csv_categories">Kategorien prüfen</string>
     <string name="csv_new_category">Eine neue Kategorie wird erstellt</string>
     <string name="csv_pick_category">Wählen Sie eine Kategorie für alle passenden Zeilen.</string>
     <string name="csv_category_option">%1$s (Nr. %2$d)</string>

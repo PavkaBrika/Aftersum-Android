@@ -285,7 +285,9 @@
     <string name="card_balance">Card balance</string>
     <string name="csv_finance_menu">Finance menu</string>
     <string name="csv_title">Import transactions from CSV</string>
-    <string name="csv_intro">Use a UTF-8 CSV file with one currency. Follow the template, use YYYY-MM-DD for dates, and enter a positive amount for income or a negative one for expenses. Replace the sample rows with your own.</string>
+    <string name="csv_intro">Replace the sample rows with your own. Use one currency, dates in YYYY-MM-DD format, positive amounts for income and negative amounts for expenses.</string>
+    <string name="csv_preview_title">CSV preview</string>
+    <string name="csv_review_hint">Review the data before adding transactions.</string>
     <string name="csv_choose">Choose CSV file</string>
     <string name="csv_choose_another">Choose another file</string>
     <string name="csv_template">Save sample CSV</string>
@@ -300,7 +302,6 @@
     <string name="csv_changed">Your finance data changed. Review the updated preview.</string>
     <string name="csv_file_period" translatable="false">%1$s · %2$s</string>
     <string name="csv_boundary">Only dates before %1$s can be added in this currency.</string>
-    <string name="csv_categories">Categories to review</string>
     <string name="csv_new_category">A new category will be created</string>
     <string name="csv_pick_category">Choose a category for all matching rows.</string>
     <string name="csv_category_option">%1$s (#%2$d)</string>

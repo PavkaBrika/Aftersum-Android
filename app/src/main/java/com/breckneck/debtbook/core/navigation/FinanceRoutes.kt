@@ -28,6 +28,7 @@ import com.breckneck.debtbook.finance.create_category.CreateFinanceCategorySideE
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategoryViewModel
 import com.breckneck.debtbook.finance.csv.CsvImportState
 import com.breckneck.debtbook.finance.csv.CsvImportedPeriod
+import com.breckneck.debtbook.finance.csv.FinanceCsvImportSheet
 import com.breckneck.debtbook.finance.csv.FinanceCsvScreen
 import com.breckneck.debtbook.finance.csv.FinanceCsvViewModel
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
@@ -47,6 +48,7 @@ internal fun NavGraphBuilder.financeDestinations(
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
+        var choosingCsv by rememberSaveable { mutableStateOf(false) }
         val applyEntryResult = {
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
@@ -66,12 +68,21 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
-            onImportCsv = { openFromUser(FinanceCsvImport, activity) },
+            onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
+        if (choosingCsv && LocalRouteActive.current) {
+            FinanceCsvImportSheet(
+                onDismiss = { choosingCsv = false },
+                onFileSelected = { uri ->
+                    choosingCsv = false
+                    openFromUser(FinanceCsvPreview(uri.toString()), activity)
+                },
+            )
+        }
     }
 
-    destination<FinanceCsvImport>(nav) {
+    destination<FinanceCsvPreview>(nav) {
         val vm = hiltViewModel<FinanceCsvViewModel>(entry)
         val state by vm.state.collectAsState()
         LaunchedEffect(state is CsvImportState.Saved) {

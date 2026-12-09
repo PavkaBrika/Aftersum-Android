@@ -40,7 +40,7 @@ class FinanceCsvJourneyTest {
         val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
         val original = prefs.all
         val ids = dao.getAllFinanceCategories().map { it.id }.toSet()
-        val file = File(context.cacheDir, "october.csv").apply { writeText(CSV_TEMPLATE) }
+        val file = File(context.cacheDir, "october.csv")
         try {
             assertTrue("Use a disposable book with no RUB operations", dao.getAllFinances().none { it.currency == "RUB" })
             val groceries = dao.insertFinanceCategory(
@@ -60,8 +60,12 @@ class FinanceCsvJourneyTest {
             compose.awaitRoute("Finances")
 
             openImport()
+            cancelFilePicker()
+            saveTemplate(file)
             capture("entry")
             pickFile(file, R.string.csv_choose)
+            waitFor(hasText(context.getString(R.string.csv_review_hint))).assertIsDisplayed()
+            waitFor(hasText(context.getString(R.string.categories))).assertIsDisplayed()
             waitFor(hasText(file.name)).assertIsDisplayed()
             val expenseTotal = "3580".toBigDecimal().financeMoney("RUB")
             val incomeTotal = "15000".toBigDecimal().financeMoney("RUB")
@@ -132,7 +136,37 @@ class FinanceCsvJourneyTest {
     private fun openImport() {
         waitFor(hasContentDescription(context.getString(R.string.csv_finance_menu))).performClick()
         click(R.string.csv_title)
-        compose.awaitRoute("FinanceCsvImport")
+        waitFor(hasText(context.getString(R.string.csv_choose)) and hasClickAction()).assertIsDisplayed()
+        compose.onNodeWithTag("FinanceCsvPreview").assertDoesNotExist()
+    }
+
+    private fun cancelFilePicker() {
+        val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply { addDataType("*/*") }
+        val result = Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+        val picker = instrumentation.addMonitor(filter, result, true)
+        try {
+            click(R.string.csv_choose)
+            waitFor(hasText(context.getString(R.string.csv_template)) and hasClickAction()).assertIsDisplayed()
+            assertEquals(1, picker.hits)
+            compose.onNodeWithTag("FinanceCsvPreview").assertDoesNotExist()
+        } finally {
+            instrumentation.removeMonitor(picker)
+        }
+    }
+
+    private fun saveTemplate(file: File) {
+        val filter = IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply { addDataType("text/csv") }
+        val result = Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+        val picker = instrumentation.addMonitor(filter, result, true)
+        try {
+            click(R.string.csv_template)
+            val expected = ("\uFEFF" + CSV_TEMPLATE).toByteArray(Charsets.UTF_8)
+            compose.waitUntil(10_000) { file.exists() && file.length() == expected.size.toLong() }
+            assertArrayEquals(expected, file.readBytes())
+            assertEquals(1, picker.hits)
+        } finally {
+            instrumentation.removeMonitor(picker)
+        }
     }
 
     private fun pickFile(file: File, label: Int) {
@@ -141,7 +175,9 @@ class FinanceCsvJourneyTest {
         val picker = instrumentation.addMonitor(filter, result, true)
         try {
             click(label)
+            compose.awaitRoute("FinanceCsvPreview")
             waitFor(hasText(file.name))
+            compose.onNodeWithText(context.getString(R.string.csv_template)).assertDoesNotExist()
             assertEquals(1, picker.hits)
         } finally {
             instrumentation.removeMonitor(picker)

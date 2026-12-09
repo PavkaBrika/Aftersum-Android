@@ -25,8 +25,6 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun FinanceCsvScreen(
@@ -42,28 +40,13 @@ internal fun FinanceCsvScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(vm::open)
     }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val exportError = stringResource(R.string.csv_template_failed)
-    val template = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) scope.launch {
-            try {
-                vm.writeTemplate(uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                snackbar.showSnackbar(exportError)
-            }
-        }
-    }
     val open = { picker.launch(arrayOf("*/*")) }
     RouteBackHandler(saving) {}
     BubbleScaffold(
         hostInsets = hostInsets,
         topBar = {
-            BubbleTopBar(stringResource(R.string.csv_title), onBack, hostInsets, backEnabled = !saving)
+            BubbleTopBar(stringResource(R.string.csv_preview_title), onBack, hostInsets, backEnabled = !saving)
         },
-        snackbarHost = { SnackbarHost(snackbar) },
         bottomAction = if (completion != null || review?.preview?.errors?.isEmpty() == true) {
             {
                 BubbleButton(
@@ -87,14 +70,10 @@ internal fun FinanceCsvScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (val current = state) {
-                    CsvImportState.Start, CsvImportState.ReadFailed -> item {
+                    CsvImportState.ReadFailed -> item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(stringResource(R.string.csv_intro))
-                            if (current == CsvImportState.ReadFailed) CsvNotice(stringResource(R.string.csv_read_failed))
-                            BubbleButton(open, Modifier.fillMaxWidth()) { Text(stringResource(R.string.csv_choose)) }
-                            OutlinedButton({ template.launch("aftersum-history.csv") }, Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.csv_template))
-                            }
+                            CsvNotice(stringResource(R.string.csv_read_failed))
+                            BubbleButton(open, Modifier.fillMaxWidth()) { Text(stringResource(R.string.csv_choose_another)) }
                         }
                     }
                     CsvImportState.Loading -> item {
@@ -111,9 +90,16 @@ internal fun FinanceCsvScreen(
                     }
                     is CsvImportState.Review -> {
                         val preview = current.preview
-                        item {
-                            CsvSummary(preview)
+                        if (preview.errors.isEmpty() && !current.reviewChanged) {
+                            item {
+                                Text(
+                                    stringResource(R.string.csv_review_hint),
+                                    color = bubbleColors().muted,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
                         }
+                        item { CsvSummary(preview) }
                         if (current.saveFailed) item { CsvNotice(stringResource(R.string.csv_save_failed)) }
                         if (current.reviewChanged) item { Text(stringResource(R.string.csv_changed)) }
                         item {
@@ -130,7 +116,7 @@ internal fun FinanceCsvScreen(
                         } else {
                             val categoryChanges = preview.categories.filter { (_, matches) -> matches.size != 1 }
                             if (categoryChanges.isNotEmpty()) {
-                                item { BubbleSectionTitle(stringResource(R.string.csv_categories)) }
+                                item { BubbleSectionTitle(stringResource(R.string.categories)) }
                                 items(categoryChanges.entries.toList()) { (key, matches) ->
                                     CsvCategoryReview(key, matches, current.choices[key], !saving, vm::choose)
                                 }

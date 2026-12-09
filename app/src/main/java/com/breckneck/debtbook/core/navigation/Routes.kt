@@ -11,7 +11,7 @@ internal enum class MainTab(val key: String, val route: Any, val persisted: Bool
 
 @Serializable internal data object Debts
 @Serializable internal data object Finances
-@Serializable internal data object FinanceCsvImport
+@Serializable internal data class FinanceCsvPreview(val uri: String)
 @Serializable internal data object Goals
 @Serializable internal data object Settings
 @Serializable internal data object OnboardingWelcome

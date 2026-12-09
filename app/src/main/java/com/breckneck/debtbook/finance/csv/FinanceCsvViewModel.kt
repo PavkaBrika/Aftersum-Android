@@ -7,6 +7,8 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.breckneck.debtbook.core.navigation.FinanceCsvPreview
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -20,7 +22,6 @@ import java.nio.ByteBuffer
 import javax.inject.Inject
 
 internal sealed interface CsvImportState {
-    data object Start : CsvImportState
     data object Loading : CsvImportState
     data object ReadFailed : CsvImportState
     data class Review(
@@ -41,13 +42,25 @@ internal class FinanceCsvViewModel @Inject constructor(
 ) : ViewModel() {
     private val resolver = context.contentResolver
     private val current = MutableStateFlow<CsvImportState>(
-        savedState.get<CsvImportedPeriod>("period")?.let(CsvImportState::Saved) ?: CsvImportState.Start
+        savedState.get<CsvImportedPeriod>("period")?.let(CsvImportState::Saved) ?: CsvImportState.Loading
     )
     val state = current.asStateFlow()
 
+    init {
+        if (current.value == CsvImportState.Loading) {
+            val uri = savedState.get<String>("selectedFileUri") ?: savedState.toRoute<FinanceCsvPreview>().uri
+            load(Uri.parse(uri))
+        }
+    }
+
     fun open(uri: Uri) {
         if (current.value == CsvImportState.Loading || (current.value as? CsvImportState.Review)?.saving == true) return
+        savedState["selectedFileUri"] = uri.toString()
         current.value = CsvImportState.Loading
+        load(uri)
+    }
+
+    private fun load(uri: Uri) {
         viewModelScope.launch {
             try {
                 val preview = withContext(Dispatchers.IO) {
@@ -114,9 +127,5 @@ internal class FinanceCsvViewModel @Inject constructor(
                 current.value = review.copy(saveFailed = true)
             }
         }
-    }
-
-    suspend fun writeTemplate(uri: Uri) = withContext(Dispatchers.IO) {
-        requireNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(CSV_TEMPLATE.toByteArray(Charsets.UTF_8)) }
     }
 }
