@@ -31,7 +31,13 @@ class App: Application() {
 
         YandexAds.setUserConsent(false)
         YandexAds.setAppAdAnalyticsReporting(false)
-        if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) activateAppMetrica()
+        if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) {
+            try {
+                activateAppMetrica()
+            } catch (_: Exception) {
+                Log.w("AppMetrica", "Unable to initialize analytics")
+            }
+        }
     }
 
     internal fun setTestAdsEnabled(enabled: Boolean) {
