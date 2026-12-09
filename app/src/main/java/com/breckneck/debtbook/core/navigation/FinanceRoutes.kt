@@ -73,13 +73,14 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceDetailsScreen(
             vm, insets(), ::back,
-            { finance ->
+            addEnabled = isResumed(),
+            edit = { finance ->
                 openFromUser(FinanceForm(
                     vm.direction.name, finance.currency, finance.calendarDay ?: LedgerDate.fromDate(finance.date),
                     finance.financeCategoryId, finance.id,
                 ), activity)
             },
-            {
+            add = {
                 if (vm.history.value.canAddEntry) {
                     openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
                 }
