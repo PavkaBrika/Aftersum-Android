@@ -101,42 +101,38 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         }
     }
 
-    fun onNameChange(value: String) = intent {
-        if (value.length <= 60) {
-            saved["name"] = value
+    fun onNameChange(value: String) {
+        if (value.length > 60) return
+        saved["name"] = value
+        intent {
             reduce {
                 state.copy(
                     categoryName = value,
-                    isNameErrorVisible = if (value.trim().isNotEmpty()) false else state.isNameErrorVisible
+                    isNameErrorVisible = if (value.trim().isNotEmpty()) false else state.isNameErrorVisible,
                 )
             }
         }
     }
 
-    fun onImageSelected(image: Int) = intent {
+    fun onImageSelected(image: Int) {
         saved["image"] = image
-        reduce {
-            state.copy(
-                selectedImage = image,
-                isImageErrorVisible = false
-            )
-        }
+        intent { reduce { state.copy(selectedImage = image, isImageErrorVisible = false) } }
     }
 
-    fun onColorSelected(color: String) = intent {
+    fun onColorSelected(color: String) {
         saved["color"] = color
-        reduce {
-            state.copy(
-                selectedColor = color,
-                isColorErrorVisible = false
-            )
-        }
+        intent { reduce { state.copy(selectedColor = color, isColorErrorVisible = false) } }
     }
 
     fun onSaveClick() = intent {
-        val nameInvalid = state.categoryName.trim().isEmpty()
-        val imageInvalid = state.selectedImage == null
-        val colorInvalid = state.selectedColor == null
+        val draft = state.copy(
+            categoryName = saved["name"] ?: state.categoryName,
+            selectedImage = saved["image"] ?: state.selectedImage,
+            selectedColor = saved["color"] ?: state.selectedColor,
+        )
+        val nameInvalid = draft.categoryName.trim().isEmpty()
+        val imageInvalid = draft.selectedImage == null
+        val colorInvalid = draft.selectedColor == null
 
         if (nameInvalid || imageInvalid || colorInvalid) {
             reduce {
@@ -150,7 +146,6 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         }
 
         if (!submitting.compareAndSet(false, true)) return@intent
-        val draft = state
         reduce { state.copy(saving = true, saveFailed = false) }
         try {
             val id = withContext(Dispatchers.IO) {

@@ -721,6 +721,7 @@ class FinanceFlowTest {
         act(R.string.finance_edit_category)
         compose.awaitRoute("FinanceCategoryForm")
         input(R.string.name, "Discarded name")
+        compose.hideKeyboardBeforeBack(activity { it.window })
         back()
         compose.awaitRoute("FinanceForm")
         node(hasText(oldName) and isSelected()).assertIsDisplayed()
