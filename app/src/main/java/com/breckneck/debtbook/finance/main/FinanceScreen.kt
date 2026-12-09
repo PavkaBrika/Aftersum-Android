@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -183,8 +182,8 @@ private fun FinanceContent(
                         financeActionColors(selected)
                     } else {
                         ButtonDefaults.buttonColors(
-                            containerColor = if (LocalDebtBookDarkTheme.current) colors.action else Color(0xFF347449),
-                            contentColor = colors.onAction,
+                            containerColor = colors.selectedTab,
+                            contentColor = if (LocalDebtBookDarkTheme.current) colors.onAction else colors.onMint,
                         )
                     },
                 ) { direction ->
