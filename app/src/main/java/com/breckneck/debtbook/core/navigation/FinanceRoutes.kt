@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,11 @@ import com.breckneck.debtbook.finance.create.FinanceEntryResult
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategoryScreen
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategorySideEffect
 import com.breckneck.debtbook.finance.create_category.CreateFinanceCategoryViewModel
+import com.breckneck.debtbook.finance.csv.CsvImportState
+import com.breckneck.debtbook.finance.csv.CsvImportedPeriod
+import com.breckneck.debtbook.finance.csv.FinanceCsvImportSheet
+import com.breckneck.debtbook.finance.csv.FinanceCsvScreen
+import com.breckneck.debtbook.finance.csv.FinanceCsvViewModel
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
 import com.breckneck.debtbook.finance.main.FinanceScreen
@@ -32,7 +38,9 @@ import com.breckneck.debtbook.finance.main.FinanceViewModel
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.flow.first
 
+private const val CATEGORY_EDIT_RESULT = "categoryEditResult"
 private const val FINANCE_ENTRY_RESULT = "financeEntryResult"
+private const val CSV_IMPORT_RESULT = "csvImportResult"
 
 internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
@@ -41,7 +49,9 @@ internal fun NavGraphBuilder.financeDestinations(
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
+        var choosingCsv by rememberSaveable { mutableStateOf(false) }
         val applyEntryResult = {
+            entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
             vm.refresh()
         }
@@ -59,8 +69,28 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
+            onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
+        if (choosingCsv && LocalRouteActive.current) {
+            FinanceCsvImportSheet(
+                defaultCurrency = vm.defaultCurrency(),
+                onDismiss = { choosingCsv = false },
+                onFileSelected = { uri ->
+                    choosingCsv = false
+                    openFromUser(FinanceCsvPreview(uri.toString()), activity)
+                },
+            )
+        }
+    }
+
+    destination<FinanceCsvPreview>(nav) {
+        val vm = hiltViewModel<FinanceCsvViewModel>(entry)
+        val state by vm.state.collectAsState()
+        LaunchedEffect(state is CsvImportState.Saved) {
+            if (state is CsvImportState.Saved) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
+        }
+        FinanceCsvScreen(vm, insets(), ::back) { returnResult(CSV_IMPORT_RESULT, it) }
     }
 
     destination<FinanceHistory>(nav) {
@@ -73,13 +103,14 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceDetailsScreen(
             vm, insets(), ::back,
-            { finance ->
+            addEnabled = isResumed(),
+            edit = { finance ->
                 openFromUser(FinanceForm(
                     vm.direction.name, finance.currency, finance.calendarDay ?: LedgerDate.fromDate(finance.date),
                     finance.financeCategoryId, finance.id,
                 ), activity)
             },
-            {
+            add = {
                 if (vm.history.value.canAddEntry) {
                     openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
                 }
@@ -89,7 +120,7 @@ internal fun NavGraphBuilder.financeDestinations(
 
     destination<FinanceForm>(nav) {
         val vm = hiltViewModel<CreateFinanceViewModel, CreateFinanceViewModel.Factory>(entry) {
-            it.create(entry.toRoute())
+            it.create(entry.toRoute(), entrySource)
         }
         val original by vm.originalState.observeAsState()
         val saved by vm.saveState.observeAsState()
@@ -106,6 +137,7 @@ internal fun NavGraphBuilder.financeDestinations(
             vm.categoryId.value = it
             vm.reload()
         }
+        Result<Int>(CATEGORY_EDIT_RESULT) { vm.reload() }
         Result<String>(CURRENCY_RESULT, vm::changeCurrency)
         LaunchedEffect(vm) { vm.reload() }
         LaunchedEffect(saved, original, active, resumed) {
@@ -135,6 +167,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     fromOnboarding = fromOnboarding,
                     onCurrencyClick = { openFromUser(Currencies(it), activity) },
                     onAddCategory = { direction -> openFromUser(FinanceCategoryForm(direction.name), activity) },
+                    onEditCategory = { category -> openFromUser(FinanceCategoryForm(category.state.name, category.id), activity) },
                     categoryPickerVisible = categoryPickerVisible,
                     onCategoryPickerChange = { choosingCategory = it },
                 )
@@ -151,7 +184,9 @@ internal fun NavGraphBuilder.financeDestinations(
         WhileResumed {
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
-                    is CreateFinanceCategorySideEffect.CategorySaved -> returnResult(CATEGORY_RESULT, effect.id)
+                    is CreateFinanceCategorySideEffect.CategorySaved -> returnResult(
+                        if (vm.editing) CATEGORY_EDIT_RESULT else CATEGORY_RESULT, effect.id
+                    )
                 }
             }
         }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,6 +58,7 @@ internal fun FinanceScreen(
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onCategory: (String, Int, FinanceCategoryState, String, String) -> Unit,
     onCurrencyClick: (String) -> Unit,
+    onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
 ) {
     val state by vm.summary.collectAsState()
@@ -66,6 +68,7 @@ internal fun FinanceScreen(
         setPeriod = vm::setPeriod,
         stepPeriod = vm::stepPeriod,
         onCurrencyClick = { onCurrencyClick(state.currency) },
+        onImportCsv = onImportCsv,
         saveDirection = vm::setDirection,
         onCategory = { onCategory(it.name, it.id, it.state, state.currency, entryDay) },
         onAdd = { direction ->
@@ -92,6 +95,7 @@ private fun FinanceContent(
     onCategory: (FinanceCategory) -> Unit,
     onAdd: (FinanceCategoryState) -> Unit,
     retry: () -> Unit,
+    onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
     hostInsets: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -100,7 +104,6 @@ private fun FinanceContent(
     val pager = key(state.resultVersion) {
         rememberPagerState(directions.indexOf(state.direction)) { directions.size }
     }
-    val selected = directions[pager.targetPage]
     val listStates = key(state.resultVersion) { listOf(rememberLazyListState(), rememberLazyListState()) }
     val scope = rememberCoroutineScope()
     var tabAnimation by remember { mutableStateOf<Job?>(null) }
@@ -150,45 +153,44 @@ private fun FinanceContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(bubbleRootBalanceSpacing),
             ) {
-                if (headerInRow || !overviewInHeader) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (overviewInHeader) {
-                            BubbleRootTitle(stringResource(R.string.finances))
-                            Box(Modifier.weight(1f)) {
-                                FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
-                            }
-                        } else {
-                            Box(Modifier.weight(1f)) { BubbleRootTitle(stringResource(R.string.finances)) }
-                            if (!bookEmptyOrLoading) {
-                                BubbleBalanceCurrencyButton(
-                                    state.currency, onCurrencyClick,
-                                    BubbleBalancePalette(colors.background, colors.ink, colors.muted, colors.border),
-                                )
-                            }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (overviewInHeader && headerInRow) {
+                        BubbleRootTitle(stringResource(R.string.finances))
+                        Box(Modifier.weight(1f)) {
+                            FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
+                        }
+                    } else {
+                        Box(Modifier.weight(1f)) { BubbleRootTitle(stringResource(R.string.finances)) }
+                        if (!overviewInHeader && !bookEmptyOrLoading) {
+                            BubbleBalanceCurrencyButton(
+                                state.currency, onCurrencyClick,
+                                BubbleBalancePalette(colors.background, colors.ink, colors.muted, colors.border),
+                            )
                         }
                     }
-                } else {
-                    BubbleRootTitle(stringResource(R.string.finances))
+                    BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
+                        BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
+                            dismiss()
+                            onImportCsv()
+                        })
+                    }
+                }
+                if (overviewInHeader && !headerInRow) {
                     FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
                 }
-                FinanceDirection(
-                    selected,
-                    activeColors = if (selected == FinanceCategoryState.EXPENSE) {
-                        financeActionColors(selected)
-                    } else {
-                        ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper)
-                    },
-                ) { direction ->
+                val selected = directions[pager.targetPage]
+                FinanceDirection(selected, activeColors = financeOverviewTabColors(selected)) { direction ->
                     tabAnimation?.cancel()
                     tabAnimation = scope.launch { pager.animateScrollToPage(directions.indexOf(direction)) }
                 }
             }
         },
         floatingActionButton = {
+            val selected = directions[pager.targetPage]
             FirstAddTip(
                 claimAddTip,
                 sectionReady = !state.loading,
@@ -366,32 +368,49 @@ private fun FinancePage(
                     color = colors.muted,
                 )
             }
-            else -> itemsIndexed(totals.categories, key = { _, row -> row.category.id }) { index, row ->
-                val progress = expansion.value
-                val placement = if (progress == 0f || progress == 1f) {
-                    Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-                } else Modifier
-                BubbleGroupedRow(index, totals.categories.size, placement) {
-                    BubbleListRow(
-                        Modifier.clickable { onCategory(row.category) }
-                            .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
-                        leading = { CategoryBadge(row.category) },
-                        trailing = {
-                            key(state.currency) {
-                                AnimatedAmount(row.amount, row.amount.financeMoney(state.currency), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
-                            }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
-                        },
-                    ) {
-                        Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
-                        Text(stringResource(R.string.finance_share_of_total, row.percent), color = colors.muted, style = MaterialTheme.typography.bodySmall)
-                    }
+            else -> itemsIndexed(
+                totals.categories,
+                key = { _, row -> row.category.id },
+                contentType = { _, _ -> "category" },
+            ) { index, row ->
+                BubbleGroupedRow(index, totals.categories.size) {
+                    FinanceCategoryRow(row, state.currency, compact, onClick = { onCategory(row.category) })
                 }
             }
         }
         if (overview != null) item(key = "overview") {
             Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { overview() }
         }
+    }
+}
+
+@Composable
+internal fun FinanceCategoryRow(
+    row: CategoryTotal,
+    currency: String,
+    compact: Boolean,
+    status: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val colors = bubbleColors()
+    val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
+    BubbleListRow(
+        click.padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
+        leading = { CategoryBadge(row.category) },
+        trailing = {
+            Text(
+                row.amount.financeMoney(currency),
+                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+            )
+            if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
+        },
+    ) {
+        Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
+        val share = stringResource(R.string.finance_share_of_total, row.percent)
+        Text(
+            if (status == null) share else "$share · $status",
+            color = colors.muted, style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

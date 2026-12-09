@@ -50,6 +50,7 @@ internal fun CreateFinanceScreen(
     fromOnboarding: Boolean,
     onCurrencyClick: (String) -> Unit,
     onAddCategory: (FinanceCategoryState) -> Unit,
+    onEditCategory: (FinanceCategory) -> Unit,
     categoryPickerVisible: Boolean,
     onCategoryPickerChange: (Boolean) -> Unit,
 ) {
@@ -62,7 +63,7 @@ internal fun CreateFinanceScreen(
     val id by vm.categoryId.observeAsState(0)
     val categories by vm.categories.observeAsState(emptyList())
     val selected = categories.find { it.category.id == id }?.category
-        ?.takeIf { vm.editing || !it.archived }
+        ?.takeIf { !it.archived || id == vm.originalCategoryId }
     val saveState by vm.saveState.observeAsState()
     val changingCategory by vm.categoryChanging.observeAsState(false)
     val enabled = saveState != CreateFinanceViewModel.SaveState.SAVING && saveState != CreateFinanceViewModel.SaveState.SAVED && !changingCategory
@@ -82,7 +83,7 @@ internal fun CreateFinanceScreen(
     val title = if (vm.editing) R.string.finance_edit_entry else if (expense)
         R.string.finance_new_expense else R.string.finance_new_income
     val invalidAmount = amount.text.isEmpty() || vm.parsedAmount() == null
-    val missingCategory = !vm.editing && selected == null
+    val missingCategory = selected == null && id != vm.originalCategoryId
     val amountError = if (attempted && invalidAmount) stringResource(R.string.repayment_invalid) else null
     val categoryError = attempted && missingCategory
     val amountRequester = remember { BringIntoViewRequester() }
@@ -173,18 +174,16 @@ internal fun CreateFinanceScreen(
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
             }
 
-            if (!vm.editing) {
-                FinanceCategoryField(
-                    selected,
-                    enabled,
-                    categoryError,
-                    Modifier.bringIntoViewRequester(categoryRequester),
-                ) {
-                    focus.clearFocus()
-                    keyboard?.hide()
-                    categoryPickerState.removeState(CategoryPickerStateKey)
-                    onCategoryPickerChange(true)
-                }
+            FinanceCategoryField(
+                selected,
+                enabled,
+                categoryError,
+                Modifier.bringIntoViewRequester(categoryRequester),
+            ) {
+                focus.clearFocus()
+                keyboard?.hide()
+                categoryPickerState.removeState(CategoryPickerStateKey)
+                onCategoryPickerChange(true)
             }
 
             BubbleGroup {
@@ -195,9 +194,6 @@ internal fun CreateFinanceScreen(
                 HorizontalDivider()
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
                     stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment)
-            }
-            if (vm.editing) {
-                selected?.let { BubbleGroup { BubbleValueRow(stringResource(R.string.category), it.localizedName()) } }
             }
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
         }
@@ -216,6 +212,7 @@ internal fun CreateFinanceScreen(
                     }
                 },
                 onAdd = { onAddCategory(direction) },
+                onEdit = onEditCategory,
             )
         }
     }

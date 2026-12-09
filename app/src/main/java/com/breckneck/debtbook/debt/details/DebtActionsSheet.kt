@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NorthEast
-import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
-import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
@@ -74,12 +72,9 @@ internal fun DebtActionsSheet(
         }
         BubbleGroup {
             if (isRepayment) {
-                DebtSheetAction(
-                    if (debt.cancelled) Icons.Outlined.Restore else Icons.Outlined.DeleteOutline,
-                    if (debt.cancelled) R.string.repayment_restore else R.string.repayment_cancel,
-                    if (debt.cancelled) "restoreRepaymentButton" else "deleteButton", enabled, onRemove,
-                    destructive = !debt.cancelled,
-                )
+                DebtSheetAction(Icons.Outlined.Edit, R.string.repayment_edit_amount, "editRepaymentButton", enabled, onEdit)
+                HorizontalDivider(color = colors.border)
+                DebtSheetAction(Icons.Outlined.DeleteOutline, R.string.repayment_delete, "deleteButton", enabled, onRemove, destructive = true)
             } else {
                 if (remaining.signum() > 0) {
                     DebtSheetAction(if (debt.sum.signum() > 0) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast,
@@ -109,29 +104,4 @@ internal fun DebtSheetAction(icon: ImageVector, label: Int, tag: String, enabled
         leading = { Icon(icon, null, Modifier.size(20.dp), tint = ink) },
         trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted) },
     ) { Text(stringResource(label), color = ink, style = MaterialTheme.typography.bodyMedium) }
-}
-
-@Composable
-internal fun RestoreRepaymentSheet(
-    debt: DebtDomain,
-    original: DebtDomain?,
-    currency: String,
-    busy: Boolean,
-    rejectedRemaining: BigDecimal?,
-    onRestore: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    val colors = bubbleColors()
-    val title = stringResource(R.string.repayment_restore)
-    BubbleBottomSheet(onDismiss, dismissEnabled = !busy) { enabled, close ->
-        BubbleSheetHeader(title, close, enabled = enabled)
-        original?.let { Text(context.originalDebtLabel(it, currency), color = colors.muted) }
-        Text(stringResource(R.string.repayment_restore_confirm, MoneyDisplay.formatExact(debt.sum.abs(), currency), currency))
-        rejectedRemaining?.let {
-            Text(stringResource(R.string.repayment_restore_over, MoneyDisplay.formatExact(it, currency), currency),
-                color = colors.danger, modifier = Modifier.testTag("restoreRepaymentError"))
-        }
-        BubbleButton(onRestore, Modifier.fillMaxWidth().testTag("restoreRepaymentConfirm"), enabled = enabled) { Text(title) }
-    }
 }

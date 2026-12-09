@@ -1,8 +1,6 @@
 <resources>
     <string name="repayment_received">Получен возврат</string>
     <string name="repayment_paid">Я вернул</string>
-    <string name="repayment_cancel">Отменить возврат</string>
-    <string name="repayment_cancelled">Возврат отменён · не влияет на баланс</string>
     <string name="debt_lent">Дал в долг</string>
     <string name="debt_borrowed">Взял в долг</string>
     <string name="debt_remaining_to_receive">Осталось получить</string>
@@ -15,9 +13,12 @@
     <string name="repayment_over">Возврат превышает остаток %1$s %2$s. Укажите меньшую сумму.</string>
     <string name="repayment_save_failed">Не удалось сохранить возврат. Повторите попытку.</string>
     <string name="repayment_closed">Погашено</string>
-    <string name="repayment_cancel_confirm">Отменить возврат %1$s %2$s? Сумма снова войдёт в остаток долга, а возврат останется в истории.</string>
     <string name="repayment_amount">Сумма возврата</string>
-    <string name="repayment_restore">Восстановить возврат</string>
-    <string name="repayment_restore_confirm">Снова учесть %1$s %2$s в погашении долга?</string>
-    <string name="repayment_restore_over">Остаток долга — %1$s %2$s. Сумма отменённого возврата больше остатка.</string>
+    <string name="repayment_delete">Удалить запись о возврате</string>
+    <string name="repayment_deleted">Запись о возврате удалена</string>
+    <string name="repayment_undo">Восстановить</string>
+    <string name="repayment_delete_confirm">Сумма возврата снова войдёт в остаток займа.</string>
+    <string name="repayment_edit_amount">Изменить сумму</string>
+    <string name="repayment_edit_limit">Максимальная сумма</string>
+    <string name="repayment_edit_over">Введите сумму не больше %1$s %2$s.</string>
 </resources>

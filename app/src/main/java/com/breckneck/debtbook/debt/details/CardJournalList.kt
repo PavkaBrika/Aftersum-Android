@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
@@ -145,7 +144,6 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
     modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = bubbleColors()
     val debt = row as? JournalMovement.Debt
-    val cancelled = debt?.row?.cancelled == true
     val type = when (row.kind) {
         JournalKind.ENTRY, JournalKind.EARLY -> stringResource(R.string.journal_entry)
         else -> stringResource(requireNotNull(debt).row.historyTitle())
@@ -168,7 +166,6 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
         else -> Icons.AutoMirrored.Outlined.Notes
     }
     val amount = row.amount.signedMoney(currency)
-    val decoration = TextDecoration.LineThrough.takeIf { cancelled }
     BoxWithConstraints(
         modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(12.dp),
@@ -182,12 +179,12 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
             trailing = {
                 Text(amount, Modifier.widthIn(max = amountWidth), textAlign = TextAlign.End,
                     color = if (row.amount.signum() < 0) colors.danger else colors.onMint,
-                    fontWeight = FontWeight.SemiBold, textDecoration = decoration)
+                    fontWeight = FontWeight.SemiBold)
             },
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, textDecoration = decoration)
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Text(listOfNotNull(regionalDate(row.day), detail?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                color = colors.muted, style = MaterialTheme.typography.bodySmall, textDecoration = decoration)
+                color = colors.muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

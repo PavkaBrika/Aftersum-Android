@@ -17,6 +17,7 @@
     <string name="finance_save_category">Сохранить категорию</string>
     <string name="finance_edit_entry">Редактировать операцию</string>
     <string name="finance_category_actions">Действия с категорией «%1$s»</string>
+    <string name="finance_edit_category">Редактировать категорию</string>
     <string name="finance_remove_category">Убрать категорию</string>
     <string name="finance_archived_categories">Архивные категории</string>
     <string name="finance_archive_expanded">Развёрнуто</string>

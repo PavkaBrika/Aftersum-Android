@@ -5,6 +5,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
+import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
@@ -46,15 +49,18 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val manageCategories: ManageFinanceCategories,
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
+    private val entryAnalytics: EntryAnalytics,
     @Assisted private val route: FinanceForm,
+    @Assisted private val entrySource: EntrySource,
 ) : ViewModel() {
     @AssistedFactory
     internal interface Factory {
-        fun create(route: FinanceForm): CreateFinanceViewModel
+        fun create(route: FinanceForm, entrySource: EntrySource): CreateFinanceViewModel
     }
 
     private var original: Finance? = null
     val editing = route.financeId > 0
+    internal val originalCategoryId get() = original?.financeCategoryId
     internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
     internal val canChangeCurrency = !editing && route.categoryId <= 0
     private val selectedCurrency = saved.getLiveData("draftCurrency", route.currency)
@@ -221,13 +227,16 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         if (originalStatus.value != OriginalState.READY) return
         val original = original
         val sum = parsedAmount() ?: return
-        val selected = categories.value?.find { it.category.id == categoryId.value && !it.category.archived }?.category
-        val category = original?.financeCategoryId ?: selected?.id ?: return
+        val selectedId = requireNotNull(categoryId.value)
+        val selected = categories.value.orEmpty().find {
+            it.category.id == selectedId && !it.category.archived && it.category.state == direction.value
+        }?.category
+        if (selectedId != originalCategoryId && selected == null) return
         val day = requireNotNull(day.value)
         val result = selected?.takeUnless { editing }?.let { FinanceEntryResult(it.state, day, currency) }
         val sameDay = original != null && day == (original.calendarDay ?: LedgerDate.fromDate(original.date))
         val finance = Finance(
-            id = original?.id ?: 0, sum = sum, info = comment, financeCategoryId = category, currency = currency,
+            id = original?.id ?: 0, sum = sum, info = comment, financeCategoryId = selectedId, currency = currency,
             date = if (sameDay) requireNotNull(original).date else requireNotNull(LedgerDate.localDate(day)),
             calendarDay = if (sameDay) original?.calendarDay else day,
         )
@@ -236,7 +245,15 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             try {
                 withContext(Dispatchers.IO) {
                     if (editing) updateFinance.execute(finance) else setFinance.execute(finance)
-                    if (original == null || !sameDay || original.sum.compareTo(sum) != 0 ||
+                    if (result != null) {
+                        val type = when (result.direction) {
+                            FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
+                            FinanceCategoryState.INCOME -> EntryType.INCOME
+                        }
+                        entryAnalytics.entrySaved(type, entrySource)
+                    }
+                    if (original == null || selectedId != original.financeCategoryId || !sameDay ||
+                        original.sum.compareTo(sum) != 0 ||
                         original.info.orEmpty() != finance.info.orEmpty()
                     ) {
                         interstitialActions.recordAction()
@@ -249,7 +266,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                if (!editing) reload()
+                if (selectedId != originalCategoryId) reload()
                 status.value = SaveState.ERROR
             }
         }

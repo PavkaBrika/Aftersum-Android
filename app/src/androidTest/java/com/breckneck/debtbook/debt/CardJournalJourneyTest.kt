@@ -242,14 +242,14 @@ class CardJournalJourneyTest {
             compose.awaitTag("dueSettingsButton").assertIsDisplayed()
             compose.awaitTag("debtActionsCancel").performClick()
             row("debt-$payment").performClick()
-            val cancel = scenario.screenString(R.string.repayment_cancel)
+            compose.awaitTag("deleteButton").performClick()
+            val cancel = scenario.screenString(R.string.repayment_delete)
             compose.onNode(hasText(cancel) and hasClickAction()).performClick()
             compose.waitUntil(8_000) { dao.getAllDebtsById(store).single { it.id == payment }.cancelled }
             compose.awaitTag("cardJournal").performScrollToIndex(0)
             balance(22750)
-            row("debt-$payment").assertTextContains(scenario.screenString(R.string.repayment_cancelled)).performClick()
-            compose.awaitTag("restoreRepaymentButton").performClick()
-            compose.awaitTag("restoreRepaymentConfirm").performClick()
+            compose.onNodeWithTag("journal-debt-$payment").assertDoesNotExist()
+            compose.onNodeWithText(scenario.screenString(R.string.repayment_undo)).performClick()
             compose.waitUntil(8_000) { !dao.getAllDebtsById(store).single { it.id == payment }.cancelled }
 
             compose.awaitTag("cardJournal").performScrollToIndex(0)

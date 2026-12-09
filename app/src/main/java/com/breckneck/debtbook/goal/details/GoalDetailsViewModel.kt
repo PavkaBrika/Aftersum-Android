@@ -3,6 +3,8 @@ package com.breckneck.debtbook.goal.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
+import com.breckneck.debtbook.app.GoalMovementKind
+import com.breckneck.debtbook.app.SavedOperationAnalytics
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
@@ -58,6 +60,7 @@ class GoalDetailsViewModel @Inject constructor(
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     private val deleteGoal: DeleteGoal,
+    private val savedOperationAnalytics: SavedOperationAnalytics,
 ) : ViewModel(), ContainerHost<GoalDetailsState, GoalDetailsEffect> {
 
     private val goalId = savedState.toRoute<GoalDetails>().goalId
@@ -107,11 +110,14 @@ class GoalDetailsViewModel @Inject constructor(
             return@intent
         }
 
-        val amountChange = checkNotNull(amount).let { if (state.withdraw) -it else it }
+        val withdrawing = state.withdraw
+        val amountChange = checkNotNull(amount).let { if (withdrawing) -it else it }
+        val kind = if (withdrawing) GoalMovementKind.WITHDRAWAL else GoalMovementKind.DEPOSIT
         reduce { state.copy(adjustment = adjustment.copy(phase = GoalSheetPhase.SAVING, error = null)) }
         try {
             withContext(Dispatchers.IO) {
                 setGoalDeposit.execute(GoalDeposit(sum = amountChange, date = Date(), goalId = goal.id))
+                savedOperationAnalytics.goalMovementSaved(kind)
                 interstitialActions.recordAction()
                 ratingPrompt.recordSave()
             }

@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -99,11 +97,9 @@ private val journalOrders = listOf(
 internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit,
     reportPlacement: () -> Unit,
     onAdd: (Int, String, String) -> Unit, editPerson: () -> Unit, delete: () -> Unit, share: () -> Unit, onRecord: (Int) -> Unit,
-    onDue: (Int) -> Unit, onRepaymentAction: (Int) -> Unit) {
+    onDue: (Int) -> Unit, snackbar: SnackbarHostState) {
     val today = localDay()
     val compact = LocalConfiguration.current.screenHeightDp < 640
-    val listMargin = 16.dp
-    val layoutDirection = LocalLayoutDirection.current
     val name by vm.humanName.observeAsState("")
     val photo by vm.humanPhoto.observeAsState()
     val currency = vm.humanCurrency.orEmpty()
@@ -165,7 +161,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     BubbleScaffold(
         hostInsets = hostInsets,
         modifier = placement.semantics { testTagsAsResourceId = true },
-        contentPadding = PaddingValues(listMargin),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             BubbleTopBar(name, onBack, hostInsets,
                 leadingTitle = {
@@ -215,21 +211,14 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             }
         },
     ) { padding ->
-        val footerHeight = (padding.calculateBottomPadding() - listMargin).coerceAtLeast(0.dp)
-        val listPadding = PaddingValues(
-            start = padding.calculateStartPadding(layoutDirection),
-            top = padding.calculateTopPadding(),
-            end = padding.calculateEndPadding(layoutDirection),
-            bottom = listMargin,
-        )
         modeTransition.AnimatedContent(
-            Modifier.fillMaxSize().padding(bottom = footerHeight),
+            Modifier.fillMaxSize(),
             transitionSpec = { cardModeFade() },
         ) { journalBody ->
             val currentJournal = journal
             val ready = ready && journalBody == inJournal
             if (journalBody && currentJournal != null) {
-                CardJournalList(currentJournal, journalSort, currency, ready, listPadding, journalScroll,
+                CardJournalList(currentJournal, journalSort, currency, ready, padding, journalScroll,
                     refreshFailed = refreshFailed, onRetry = vm::retry,
                     sortButton = {
                         HistorySortButton("journalSortButton", ready && currentJournal.movements.isNotEmpty()) {
@@ -239,14 +228,10 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                 ) { movement ->
                     when (movement.kind) {
                         JournalKind.EARLY, JournalKind.ENTRY -> vm.openJournalDraft(movement)
-                        JournalKind.LOAN -> onRecord(movement.id)
-                        JournalKind.REPAYMENT -> {
-                            if ((movement as JournalMovement.Debt).row.cancelled) onRecord(movement.id)
-                            else onRepaymentAction(movement.id)
-                        }
+                        JournalKind.LOAN, JournalKind.REPAYMENT -> onRecord(movement.id)
                     }
                 }
-            } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = listPadding) {
+            } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = padding) {
                 sum?.let { balance ->
                     item(key = "personBalance") {
                         PersonDebtBalance(balance, currency, compact, hasJournalEntries, visibleAdjustment)
@@ -323,7 +308,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                             )
                         } else {
                             HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
-                                if (row.repaymentOfId != null && !row.cancelled) onRepaymentAction(row.id) else onRecord(row.id)
+                                onRecord(row.id)
                             }
                         }
                     }
@@ -509,8 +494,7 @@ internal fun HistoryEntry(
                 null, Modifier.background(colors.fill, CircleShape).padding(8.dp).size(16.dp)) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(row.sum.signedMoney(currency), color = amountColor, fontWeight = FontWeight.SemiBold,
-                        textDecoration = if (row.cancelled) TextDecoration.LineThrough else null)
+                    Text(row.sum.signedMoney(currency), color = amountColor, fontWeight = FontWeight.SemiBold)
                     if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted)
                 }
             }) {

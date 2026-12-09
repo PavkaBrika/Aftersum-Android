@@ -7,6 +7,7 @@ import entity.Debt
 import entity.toEntity
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.repository.DebtRepository
+import java.math.BigDecimal
 
 class DebtRepositoryImpl(val debtStorage: DebtStorage): DebtRepository {
 
@@ -39,6 +40,9 @@ class DebtRepositoryImpl(val debtStorage: DebtStorage): DebtRepository {
         val debt = debtDomain.toEntity()
         debtStorage.deleteDebt(debt)
     }
+
+    override fun updateRepaymentAmount(id: Int, humanId: Int, amount: BigDecimal): Boolean =
+        debtStorage.updateRepaymentAmount(id, humanId, amount)
 
     override fun restoreRepayment(id: Int, humanId: Int): Boolean = debtStorage.restoreRepayment(id, humanId)
 

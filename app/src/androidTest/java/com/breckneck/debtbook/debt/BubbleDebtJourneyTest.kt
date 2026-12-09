@@ -345,6 +345,26 @@ class BubbleDebtJourneyTest {
         assertEquals(2, dao.getAllDebtsById(anna).size)
     }
 
+    @Test fun personHistoryScrollsBehindFooterAndRepaymentRemainsReachable() {
+        repeat(8) { index ->
+            dao.saveDebt(Debt(anna + 200 + index, 100.toBigDecimal(), anna, "Loan $index", today, recordedAsLoan = true))
+        }
+        person()
+        val history = compose.awaitTag("personHistory")
+        val add = compose.awaitTag("addDebtButton")
+        assertTrue(history.fetchSemanticsNode().boundsInWindow.bottom > add.fetchSemanticsNode().boundsInWindow.bottom)
+
+        history.performTouchInput { swipeUp() }
+        capture("person-history-behind-footer")
+        val repay = compose.onNodeWithTag("repay-$anna")
+        history.performScrollToNode(hasTestTag("repay-$anna"))
+        val overlap = repay.fetchSemanticsNode().boundsInWindow.bottom - add.fetchSemanticsNode().boundsInWindow.top
+        if (overlap > 0f) history.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, overlap + 16f) }
+        assertTrue(repay.fetchSemanticsNode().boundsInWindow.bottom <= add.fetchSemanticsNode().boundsInWindow.top)
+        repay.performClick()
+        compose.awaitTag("repaymentAmountInput").assertIsDisplayed()
+    }
+
     @Test fun personActionsAndHistoryFiltersStayAvailableAcrossNewDebt() {
         val borrowed = anna + 100
         val settled = anna + 101
@@ -597,10 +617,11 @@ class BubbleDebtJourneyTest {
         person()
         val payment = dao.getAllDebtsById(anna).single { it.repaymentOfId == anna }
         compose.record(payment.id).performClick()
-        compose.onNode(hasText(context.getString(R.string.repayment_cancel)) and hasClickAction()).performClick()
+        compose.awaitTag("deleteButton").performClick()
+        compose.onNode(hasText(context.getString(R.string.repayment_delete)) and hasClickAction()).performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).any { it.cancelled } }
         remainingAmount(anna, "12 400")
-        compose.record(payment.id).assertTextContains(context.getString(R.string.repayment_cancelled))
+        compose.onNodeWithTag("record-${payment.id}").assertDoesNotExist()
         capture("undone")
         pressBack()
         compose.awaitRoute("Debts")

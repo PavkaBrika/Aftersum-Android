@@ -1,6 +1,8 @@
 package com.breckneck.debtbook.finance.create
 
 import androidx.lifecycle.SavedStateHandle
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
@@ -49,6 +51,8 @@ class CreateFinanceViewModelTest {
     private val updateFinance = mock<UpdateFinance>()
     private val ratingPrompt = mock<AppRatingPrompt>()
     private val interstitialActions = mock<InterstitialActionCounter>()
+    private val events = mutableListOf<Pair<String, Map<String, String>>>()
+    private val entryAnalytics = EntryAnalytics(enabled = true) { name, parameters -> events.add(name to parameters) }
     private val finance = Finance(id = 8, currency = "EUR", sum = "12.34".toBigDecimal().stripTrailingZeros(), info = "", financeCategoryId = 1, date = Date())
     private val newEntry = FinanceForm("EXPENSE", "EUR", LedgerDate.today(), categoryId = 1)
     private lateinit var saved: SavedStateHandle
@@ -56,9 +60,14 @@ class CreateFinanceViewModelTest {
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        prepareExpense(EntrySource.ONBOARDING)
+    }
+
+    private fun prepareExpense(source: EntrySource) {
         saved = SavedStateHandle()
         vm = CreateFinanceViewModel(
-            saved, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions, newEntry,
+            saved, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
+            entryAnalytics, newEntry, source,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
             FinanceCategory(1, "Books", FinanceCategoryState.EXPENSE, "#ffffff", 65),
@@ -96,14 +105,27 @@ class CreateFinanceViewModelTest {
             vm.save()
             verify(ratingPrompt, never()).recordSave()
             verify(interstitialActions, never()).recordAction()
+            assertTrue(events.isEmpty())
             awaitState(CreateFinanceViewModel.SaveState.SAVED) { release.countDown() }
             vm.save()
             verify(setFinance, times(1)).execute(org.mockito.kotlin.check { assertEquals("12.34".toBigDecimal(), it.sum) })
             verify(ratingPrompt).recordSave()
             verify(interstitialActions).recordAction()
+            assertEquals(listOf("entry_saved" to mapOf("type" to "expense", "source" to "onboarding")), events)
         } finally {
             release.countDown()
         }
+    }
+
+    @Test fun `each successful expense reports the source of its own form`() {
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        prepareExpense(EntrySource.MAIN)
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        verify(setFinance, times(2)).execute(any())
+        assertEquals(listOf(
+            "entry_saved" to mapOf("type" to "expense", "source" to "onboarding"),
+            "entry_saved" to mapOf("type" to "expense", "source" to "main"),
+        ), events)
     }
 
     @Test fun `restored draft saves the selected ID amount day comment and currency`() {
@@ -113,7 +135,8 @@ class CreateFinanceViewModelTest {
         vm.categoryId.value = 17
         val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
         vm = CreateFinanceViewModel(
-            snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions, newEntry,
+            snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
+            entryAnalytics, newEntry, EntrySource.ONBOARDING,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
             FinanceCategory(17, "Books", FinanceCategoryState.EXPENSE, "#FFFFFF", 65),
@@ -138,13 +161,15 @@ class CreateFinanceViewModelTest {
         awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
         val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
         vm = CreateFinanceViewModel(
-            snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions, newEntry,
+            snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
+            entryAnalytics, newEntry, EntrySource.ONBOARDING,
         )
         assertEquals(FinanceEntryResult(FinanceCategoryState.INCOME, "2024-02-29", "EUR"), vm.entryResult)
         assertTrue(vm.takeSaveCompletion())
         assertFalse(vm.takeSaveCompletion())
         vm.save()
         verify(setFinance, times(1)).execute(any())
+        assertEquals(listOf("entry_saved" to mapOf("type" to "income", "source" to "onboarding")), events)
     }
 
     @Test fun `failed edit remains retryable and reports success only after retry succeeds`() {
@@ -154,7 +179,8 @@ class CreateFinanceViewModelTest {
         }
         val edit = newEntry.copy(day = LedgerDate.fromDate(finance.date), financeId = finance.id)
         vm = CreateFinanceViewModel(
-            saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions, edit,
+            saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions,
+            entryAnalytics, edit, EntrySource.MAIN,
         )
         val observer = Observer<CreateFinanceViewModel.OriginalState> {
             if (it == CreateFinanceViewModel.OriginalState.READY) loaded.countDown()
@@ -175,6 +201,7 @@ class CreateFinanceViewModelTest {
         verify(updateFinance, times(2)).execute(finance.copy(sum = "15".toBigDecimal()))
         verify(ratingPrompt).recordSave()
         verify(interstitialActions).recordAction()
+        assertTrue(events.isEmpty())
     }
 
     @Test fun `missing edit never creates a new entry`() {
@@ -183,7 +210,8 @@ class CreateFinanceViewModelTest {
         }
         val edit = newEntry.copy(financeId = finance.id)
         vm = CreateFinanceViewModel(
-            saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions, edit,
+            saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions,
+            entryAnalytics, edit, EntrySource.MAIN,
         )
         val missing = CountDownLatch(1)
         val observer = Observer<CreateFinanceViewModel.OriginalState> {

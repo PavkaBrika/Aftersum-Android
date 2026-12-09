@@ -1,8 +1,6 @@
 <resources>
     <string name="repayment_received">Repayment received</string>
     <string name="repayment_paid">Repayment made</string>
-    <string name="repayment_cancel">Cancel repayment</string>
-    <string name="repayment_cancelled">Repayment canceled · excluded from balance</string>
     <string name="debt_lent">I lent</string>
     <string name="debt_borrowed">I borrowed</string>
     <string name="debt_remaining_to_receive">Still to receive</string>
@@ -15,9 +13,12 @@
     <string name="repayment_over">The repayment is more than the outstanding amount of %1$s %2$s. Enter a smaller amount.</string>
     <string name="repayment_save_failed">Could not save the repayment. Please retry.</string>
     <string name="repayment_closed">Fully repaid</string>
-    <string name="repayment_cancel_confirm">Cancel the repayment of %1$s %2$s? The amount will be added back to the outstanding debt. The repayment will stay in the history.</string>
     <string name="repayment_amount">Repayment amount</string>
-    <string name="repayment_restore">Restore repayment</string>
-    <string name="repayment_restore_confirm">Count %1$s %2$s toward the debt again?</string>
-    <string name="repayment_restore_over">The outstanding amount is %1$s %2$s. The canceled repayment is greater than that amount.</string>
+    <string name="repayment_delete">Delete repayment record</string>
+    <string name="repayment_deleted">Repayment record deleted</string>
+    <string name="repayment_undo">Restore</string>
+    <string name="repayment_delete_confirm">The payment amount will be added back to the outstanding balance.</string>
+    <string name="repayment_edit_amount">Edit amount</string>
+    <string name="repayment_edit_limit">Maximum amount</string>
+    <string name="repayment_edit_over">Enter an amount of %1$s %2$s or less.</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
+import com.breckneck.debtbook.app.SavedOperationAnalytics
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
@@ -42,6 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.*
 import java.math.BigDecimal
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -62,6 +64,10 @@ class DebtDetailsViewModelTest {
     private val upgradeGuidance: DebtUpgradeGuidance = mock()
     private val ratingPrompt: AppRatingPrompt = mock()
     private val analytics: DebtUsageAnalytics = mock()
+    private val operationEvents = CopyOnWriteArrayList<Pair<String, Map<String, String>?>>()
+    private val operationAnalytics = SavedOperationAnalytics(enabled = true) { name, parameters ->
+        operationEvents.add(name to parameters)
+    }
     private val record = DebtDomain(9, "12.34".toBigDecimal().stripTrailingZeros(), 7, null, "1 Jan 2026", recordedAsLoan = true)
 
     private val person = com.breckneck.deptbook.domain.model.HumanDomain(7, "Person", record.sum, "EUR", BigDecimal.ZERO)
@@ -80,7 +86,7 @@ class DebtDetailsViewModelTest {
         DebtDetailsViewModel(debts, latestId, people, deleteHuman, deleteHumanDebts, deleteDebt,
             addSum, getOrder, setOrder, object : DataTransaction {
                 override fun <T> run(block: () -> T): T = block()
-            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, ratingPrompt, mock(), DebtPerson(
+            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, ratingPrompt, mock(), operationAnalytics, DebtPerson(
                 idHuman = state["idHuman"] ?: 0,
                 currency = state["currency"],
                 newHuman = state["newHuman"] ?: false,
@@ -179,6 +185,7 @@ class DebtDetailsViewModelTest {
         model.saveRepayment()
         assertEquals(RepaymentError.EXCEEDS_REMAINING, model.repaymentError.value)
         verifyNoInteractions(recordRepayment)
+        assertTrue(operationEvents.isEmpty())
     }
 
     @Test fun `failed repayment retains request and amount across saved state reconstruction`() {
@@ -201,6 +208,7 @@ class DebtDetailsViewModelTest {
         recreated.repaymentError.await { it == RepaymentError.SAVE_FAILED }
         verify(recordRepayment, times(2)).execute(eq(9), eq(7), eq("2.34".toBigDecimal()), any(), eq(request))
         verifyNoInteractions(analytics)
+        assertTrue(operationEvents.isEmpty())
     }
 
     @Test fun `committed request recovered from saved state closes form without another payment`() {
@@ -228,6 +236,7 @@ class DebtDetailsViewModelTest {
         model.changeRepaymentAmount("2.34")
         model.saveRepayment()
         assertTrue(started.await(5, TimeUnit.SECONDS))
+        assertTrue(operationEvents.isEmpty())
         model.saveRepayment()
         release.countDown()
         model.repaymentSaved.await { it == true }
@@ -238,6 +247,7 @@ class DebtDetailsViewModelTest {
         assertNull(model.repaymentDebtId.value)
         verify(recordRepayment, times(1)).execute(any(), any(), any(), any(), any())
         verify(analytics).existingDebtActionSaved()
+        assertEquals(listOf("debt_repayment_saved" to null), operationEvents)
     }
 
     @Test fun `retry of a committed repayment does not count as an action`() {
@@ -249,6 +259,34 @@ class DebtDetailsViewModelTest {
         model.saveRepayment()
         model.repaymentSaved.await { it == true }
         verifyNoInteractions(analytics)
+        assertTrue(operationEvents.isEmpty())
+    }
+
+    @Test fun `settled repayment reports one event without parameters`() {
+        whenever(recordRepayment.execute(any(), any(), any(), any(), any())).thenReturn(Result.SETTLED)
+        val model = vm()
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        model.openRepayment(record)
+        model.changeRepaymentAmount("12.34")
+        model.saveRepayment()
+        model.repaymentSaved.await { it == true }
+        verify(analytics).existingDebtActionSaved()
+        assertEquals(listOf("debt_repayment_saved" to null), operationEvents)
+    }
+
+    @Test fun `settling a debt by editing a repayment does not report a new repayment`() {
+        val payment = record.copy(id = 10, sum = "-2.34".toBigDecimal(), repaymentOfId = record.id)
+        whenever(debts.execute(7)).thenReturn(listOf(record, payment))
+        whenever(recordRepayment.updateAmount(10, 7, record.sum)).thenReturn(true)
+        val model = vm()
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        model.editRepayment(payment)
+        model.changeRepaymentAmount("12.34")
+        model.saveRepayment()
+        model.repaymentSaved.await { it == true }
+        verify(recordRepayment).updateAmount(10, 7, record.sum)
+        verifyNoInteractions(analytics)
+        assertTrue(operationEvents.isEmpty())
     }
 
     @Test fun `restored ID loads history without querying latest person`() {
@@ -382,7 +420,8 @@ class DebtDetailsViewModelTest {
         recreated.screenState.await { it == DebtDetailsState.EMPTY }
         assertTrue(recreated.visibleDebtRows.value!!.isEmpty())
         recreated.selectDebtSection(DebtSection.OPEN)
-        assertEquals(listOf(record, first, undone, other), recreated.visibleDebtRows.value)
+        assertEquals(listOf(record, first, other), recreated.visibleDebtRows.value)
+        assertEquals(setOf(record, first, other), recreated.resultedDebtList.value!!.toSet())
         assertEquals(0, recreated.remaining(record).compareTo("10".toBigDecimal()))
     }
 

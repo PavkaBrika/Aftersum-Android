@@ -6,6 +6,8 @@ interface FinanceStorage {
 
     fun setFinance(finance: FinanceData)
 
+    fun appendHistoricalFinances(finances: List<FinanceData>)
+
     fun getAllFinance(): List<FinanceData>
 
     suspend fun getFinanceByCategoryId(categoryId: Int): List<FinanceData>

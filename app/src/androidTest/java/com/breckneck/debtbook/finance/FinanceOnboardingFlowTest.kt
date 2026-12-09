@@ -148,7 +148,7 @@ class FinanceOnboardingFlowTest {
         }
     }
 
-    @Test fun aDatedExpenseShowsTheSelectedCafeAndSurvivesRecreatingTheForm() {
+    @Test fun firstDatedExpenseSurvivesRecreationAndCanBeFollowedByAnotherExpense() {
         val cafe = "Кафе"
         cafeId = dao.insertFinanceCategory(FinanceCategoryData(
             0, cafe, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x2615,
@@ -175,10 +175,19 @@ class FinanceOnboardingFlowTest {
             compose.awaitRoute("Finances")
             assertFinanceRow(cafe, "250", currency = "EUR")
             node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+
+            tap(R.string.finance_add_expense)
+            compose.awaitRoute("FinanceForm")
+            pickCategory(cafe)
+            inputAmount("50")
+            tap(R.string.finance_save_entry)
+            compose.awaitRoute("Finances")
+            assertFinanceRow(cafe, "300", currency = "EUR")
         }
-        val saved = dao.getAllFinances().single()
-        assertEquals(yesterday, saved.calendarDay)
-        assertEquals("EUR", saved.currency)
+        val saved = dao.getAllFinances()
+        assertEquals(listOf("250", "50"), saved.map { it.sum.toPlainString() }.sorted())
+        assertEquals(setOf(yesterday), saved.map { it.calendarDay }.toSet())
+        assertEquals(setOf("EUR"), saved.map { it.currency }.toSet())
     }
 
     @Test fun firstIncomeCurrencyAndSaveUseRegularNavigationTiming() {

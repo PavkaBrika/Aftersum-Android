@@ -12,6 +12,10 @@ class DataBaseFinanceStorageImpl(context: Context): FinanceStorage {
         db.appDao().insertFinanceForActiveCategory(finance)
     }
 
+    override fun appendHistoricalFinances(finances: List<FinanceData>) {
+        db.appDao().appendHistoricalFinances(finances)
+    }
+
     override fun getAllFinance(): List<FinanceData> {
         return db.appDao().getAllFinances()
     }
@@ -27,7 +31,7 @@ class DataBaseFinanceStorageImpl(context: Context): FinanceStorage {
     }
 
     override fun updateFinance(financeData: FinanceData) {
-        check(db.appDao().updateFinance(financeData = financeData) == 1) { "Finance entry no longer exists" }
+        db.appDao().updateFinanceEntry(financeData)
     }
 
     override fun deleteAllFinancesByCategoryId(financeCategoryId: Int) {

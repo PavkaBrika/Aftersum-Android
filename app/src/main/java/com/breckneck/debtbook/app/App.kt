@@ -15,6 +15,7 @@ import javax.inject.Inject
 @HiltAndroidApp
 class App: Application() {
     @Inject lateinit var debtUsageAnalytics: DebtUsageAnalytics
+    @Inject internal lateinit var entryAnalytics: EntryAnalytics
     @Inject internal lateinit var onboarding: FirstRunState
 
     private val debugAds by lazy { DebugAdsSettings(this) }
@@ -30,7 +31,13 @@ class App: Application() {
 
         YandexAds.setUserConsent(false)
         YandexAds.setAppAdAnalyticsReporting(false)
-        if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) activateAppMetrica()
+        if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) {
+            try {
+                activateAppMetrica()
+            } catch (_: Exception) {
+                Log.w("AppMetrica", "Unable to initialize analytics")
+            }
+        }
     }
 
     internal fun setTestAdsEnabled(enabled: Boolean) {

@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +32,14 @@ import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.*
 
 @Composable
-internal fun FinanceDetailsScreen(vm: FinanceDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit, edit: (Finance) -> Unit, add: () -> Unit) {
+internal fun FinanceDetailsScreen(
+    vm: FinanceDetailsViewModel,
+    hostInsets: PaddingValues,
+    onBack: () -> Unit,
+    addEnabled: Boolean,
+    edit: (Finance) -> Unit,
+    add: () -> Unit,
+) {
     val history by vm.history.collectAsState()
     val colors = bubbleColors()
     val title = GetFinanceCategoryNameInLocalLanguage().execute(vm.name, vm.direction, LocalContext.current)
@@ -39,6 +47,8 @@ internal fun FinanceDetailsScreen(vm: FinanceDetailsViewModel, hostInsets: Paddi
     val total = remember(history.entries) { history.entries.sumOf { it.sum } }
     var actionId by rememberSaveable { mutableStateOf<Int?>(null) }
     val selected = history.entries.find { it.id == actionId }
+    // The history action shares the save button's position while the keyboard is closing.
+    val canAdd = addEnabled && WindowInsets.ime.getBottom(LocalDensity.current) == 0
 
     BubbleScaffold(
         hostInsets = hostInsets,
@@ -47,7 +57,7 @@ internal fun FinanceDetailsScreen(vm: FinanceDetailsViewModel, hostInsets: Paddi
         },
         bottomAction = {
             if (history.canAddEntry) {
-                BubbleButton(add, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                BubbleButton(add, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), enabled = canAdd) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                     Text(stringResource(R.string.finance_add_entry), Modifier.padding(start = 8.dp))
                 }
@@ -100,18 +110,35 @@ internal fun FinanceDetailsScreen(vm: FinanceDetailsViewModel, hostInsets: Paddi
 
 @Composable
 internal fun FinanceHistoryRow(entry: Finance, categoryName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FinanceHistoryRow(
+        label = entry.info?.takeIf { it.isNotBlank() } ?: categoryName,
+        detail = entry.displayDate(),
+        amount = entry.sum.financeMoney(entry.currency),
+        modifier = modifier,
+        onClick = onClick,
+    )
+}
+
+@Composable
+internal fun FinanceHistoryRow(
+    label: String,
+    detail: String,
+    amount: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val colors = bubbleColors()
-    val label = entry.info?.takeIf { it.isNotBlank() } ?: categoryName
+    val click = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
     BubbleListRow(
-        modifier.clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        modifier.then(click).padding(12.dp),
         leading = { Icon(Icons.AutoMirrored.Outlined.Notes, null, Modifier.background(colors.fill, CircleShape).padding(6.dp).size(16.dp)) },
         trailing = {
-            Text(entry.sum.financeMoney(entry.currency), fontWeight = FontWeight.SemiBold)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
+            Text(amount, fontWeight = FontWeight.SemiBold)
+            if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
         },
     ) {
         Text(label, fontWeight = FontWeight.Bold)
-        Text(entry.displayDate(), color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        Text(detail, color = colors.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

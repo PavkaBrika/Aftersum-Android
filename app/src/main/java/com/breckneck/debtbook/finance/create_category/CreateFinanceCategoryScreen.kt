@@ -103,6 +103,7 @@ fun CreateFinanceCategoryScreen(
         onImageSelected = vm::onImageSelected,
         onColorSelected = vm::onColorSelected,
         onSaveClick = vm::onSaveClick,
+        onRetry = vm::loadCategory,
     )
 }
 
@@ -116,19 +117,29 @@ fun CreateFinanceCategoryContent(
     onColorSelected: (color: String) -> Unit,
     onSaveClick: () -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
+    onRetry: () -> Unit = {},
 ) {
+    if (state.loading || state.loadFailed) {
+        com.breckneck.debtbook.core.navigation.RouteLoadingScreen(
+            hostInsets, R.string.finance_edit_category, onBackClick,
+            failed = state.loadFailed, onRetry = onRetry,
+        )
+        return
+    }
     val spacing = MaterialTheme.spacing
     val nameError = if (state.isNameErrorVisible) stringResource(R.string.youmustentername) else null
     val imageError = if (state.isImageErrorVisible) stringResource(R.string.you_must_select_image) else null
     val colorError = if (state.isColorErrorVisible) stringResource(R.string.you_must_select_color) else null
 
-    var group by rememberSaveable { mutableIntStateOf(0) }
+    var group by rememberSaveable {
+        mutableIntStateOf(emojiGroups.indexOfFirst { state.selectedImage in it.emojis }.coerceAtLeast(0))
+    }
     var choosingGroup by rememberSaveable { mutableStateOf(false) }
 
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(0.dp),
-        topBar = { BubbleTopBar(stringResource(R.string.create_new_category), onBackClick, hostInsets, backEnabled = !state.saving) },
+        topBar = { BubbleTopBar(stringResource(if (state.editing) R.string.finance_edit_category else R.string.create_new_category), onBackClick, hostInsets, backEnabled = !state.saving) },
         bottomAction = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 if (state.saveFailed) Text(stringResource(R.string.save_failed_retry), color = bubbleColors().danger)

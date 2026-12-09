@@ -25,6 +25,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.core.MainActivity
 import kotlinx.coroutines.launch
 
@@ -69,6 +70,7 @@ internal class Destination(
 ) {
     val isCurrent get() = nav.currentBackStackEntry == entry
     val isFromOnboarding get() = nav.onboardingRoot() != null
+    val entrySource get() = if (isFromOnboarding) EntrySource.ONBOARDING else EntrySource.MAIN
 
     fun back() {
         entry.lifecycleScope.launch {

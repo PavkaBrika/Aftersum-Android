@@ -9,6 +9,9 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
+import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SumError
@@ -47,11 +50,13 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private val getGoals: GetAllGoals,
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
+    private val entryAnalytics: EntryAnalytics,
     @Assisted private val route: GoalForm,
+    @Assisted private val entrySource: EntrySource,
 ) : ViewModel(), ContainerHost<CreateGoalsState, CreateGoalsSideEffect> {
     @AssistedFactory
     internal interface Factory {
-        fun create(route: GoalForm): CreateGoalsViewModel
+        fun create(route: GoalForm, entrySource: EntrySource): CreateGoalsViewModel
     }
 
 
@@ -309,6 +314,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
                     newPhoto?.delete()
                     throw failure
                 }
+                if (insertedId != null) entryAnalytics.entrySaved(EntryType.GOAL, entrySource)
                 if (original == null || original.name != savingGoal.name ||
                     original.sum.compareTo(savingGoal.sum) != 0 || original.currency != savingGoal.currency ||
                     originalDeadline != deadline || original.photoPath != savingGoal.photoPath
