@@ -36,7 +36,7 @@ class FinanceCsvJourneyTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val dao get() = AppDataBase(context).appDao()
 
-    @Test fun importsOctoberIntoExistingFinancesAndRejectsTheSameFileAgain() {
+    @Test fun importsOverlappingDatesAndWarnsBeforeReimport() {
         val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
         val original = prefs.all
         val ids = dao.getAllFinanceCategories().map { it.id }.toSet()
@@ -46,10 +46,14 @@ class FinanceCsvJourneyTest {
             val groceries = dao.insertFinanceCategory(
                 FinanceCategoryData(0, "Groceries", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F96C),
             ).toInt()
+            val october = "2026-10-31"
             val november = "2026-11-01"
-            // An existing row without a calendarDay still defines the boundary.
             dao.insertFinance(FinanceData(
-                0, 250.toBigDecimal(), requireNotNull(LedgerDate.localDate(november)), "Аптека в ноябре", groceries, "RUB",
+                0, 250.toBigDecimal(), requireNotNull(LedgerDate.localDate(october)), "Аптека в октябре", groceries, "RUB",
+            ))
+            val existingOctober = dao.getAllFinances().single { it.info == "Аптека в октябре" }
+            dao.insertFinance(FinanceData(
+                0, 100.toBigDecimal(), requireNotNull(LedgerDate.localDate(november)), "Аптека в ноябре", groceries, "RUB",
             ))
             markIntroComplete(context)
             (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
@@ -65,6 +69,9 @@ class FinanceCsvJourneyTest {
             capture("entry")
             pickFile(file, R.string.csv_choose)
             waitFor(hasText(context.getString(R.string.csv_review_hint))).assertIsDisplayed()
+            val duplicateNotice = hasText(context.getString(R.string.csv_duplicates_notice))
+            waitFor(duplicateNotice).assertIsDisplayed()
+            waitFor(hasText(context.getString(R.string.csv_balance_title))).assertIsDisplayed()
             waitFor(hasText(file.name)).assertIsDisplayed()
             val previewBalance = hasText("+" + "11420".toBigDecimal().financeMoney("RUB")) and
                 hasAnyAncestor(hasTestTag("financeBalance"))
@@ -85,7 +92,7 @@ class FinanceCsvJourneyTest {
             previewList.performScrollToNode(hasText("Freelance"))
             previewList.performScrollToNode(hasText(context.getString(R.string.expenses)) and hasClickAction())
             waitFor(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
-            assertEquals(1, dao.getAllFinances().count { it.currency == "RUB" })
+            assertEquals(2, dao.getAllFinances().count { it.currency == "RUB" })
             assertFalse(dao.getAllFinanceCategories().any { it.name == "Cafe" })
             compose.recreateLauncherActivity()
             waitFor(hasText(file.name))
@@ -101,8 +108,9 @@ class FinanceCsvJourneyTest {
             waitFor(hasText(context.getString(R.string.csv_saved)))
             click(R.string.csv_view_period)
             compose.awaitRoute("Finances")
-            val balance = hasText("+" + "11420".toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(hasTestTag("financeBalance"))
+            val balance = hasText("+" + "11170".toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(hasTestTag("financeBalance"))
             waitFor(balance).assertIsDisplayed()
+            assertEquals(existingOctober, dao.getAllFinances().single { it.id == existingOctober.id })
             capture("balance")
             val exp = compose.onNodeWithTag("financeCategories-EXPENSE")
             exp.performScrollToNode(hasText("Cafe") and hasClickAction()).performTouchInput { swipeUp() }
@@ -128,12 +136,18 @@ class FinanceCsvJourneyTest {
             compose.awaitRoute("Finances")
             openImport()
             pickFile(file, R.string.csv_choose)
-            val firstError = hasText(context.getString(R.string.csv_error_line, 2, context.getString(R.string.csv_error_overlap)))
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(firstError)
-            waitFor(firstError).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.csv_add)).assertDoesNotExist()
-            assertEquals(5, dao.getAllFinances().count { it.currency == "RUB" })
-            capture("overlap")
+            waitFor(duplicateNotice).assertIsDisplayed()
+            waitFor(hasText(context.getString(R.string.csv_add)) and hasClickAction()).assertIsEnabled()
+            assertEquals(6, dao.getAllFinances().count { it.currency == "RUB" })
+            capture("reimport")
+            click(R.string.csv_add)
+            waitFor(hasText(context.getString(R.string.csv_saved)))
+            click(R.string.csv_view_period)
+            compose.awaitRoute("Finances")
+            val finalBalance = hasText("+" + "22590".toBigDecimal().financeMoney("RUB")) and
+                hasAnyAncestor(hasTestTag("financeBalance"))
+            waitFor(finalBalance).assertIsDisplayed()
+            assertEquals(10, dao.getAllFinances().count { it.currency == "RUB" })
         } finally {
             finishLauncherActivities()
             dao.getAllFinanceCategories().filter { it.id !in ids }.forEach(dao::deleteFinanceCategory)

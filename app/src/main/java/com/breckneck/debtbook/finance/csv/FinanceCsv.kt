@@ -16,7 +16,7 @@ internal const val CSV_TEMPLATE = """date,amount,currency,category,comment
 internal const val CSV_MAX_BYTES = 8 * 1024 * 1024
 internal const val CSV_MAX_ROWS = 50_000
 
-internal enum class CsvProblem { HEADER, CSV, EMPTY, DATE, AMOUNT, CURRENCY, MIXED_CURRENCY, CATEGORY, COMMENT, OVERLAP, TOO_LARGE }
+internal enum class CsvProblem { HEADER, CSV, EMPTY, DATE, AMOUNT, CURRENCY, MIXED_CURRENCY, CATEGORY, COMMENT, TOO_LARGE }
 internal data class CsvError(val line: Int?, val problem: CsvProblem)
 
 internal data class CsvCategory(val name: String, val direction: FinanceCategoryState)

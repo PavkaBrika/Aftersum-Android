@@ -300,7 +300,8 @@
     <string name="csv_view_period">View period</string>
     <string name="csv_save_failed">Could not add transactions. Your data is unchanged. Try again.</string>
     <string name="csv_changed">Your finance data changed. Review the updated preview.</string>
-    <string name="csv_boundary">Only dates before %1$s can be added in this currency.</string>
+    <string name="csv_balance_title">Balance in the CSV</string>
+    <string name="csv_duplicates_notice">Check whether these transactions are already in Finances. Importing them again creates duplicates.</string>
     <string name="csv_new_category">New category</string>
     <string name="csv_pick_category">Choose a category for all matching rows.</string>
     <string name="csv_category_option">%1$s (#%2$d)</string>
@@ -317,7 +318,6 @@
     <string name="csv_error_mixed">Use the same currency on every row.</string>
     <string name="csv_error_category">Enter a category name up to 60 characters long.</string>
     <string name="csv_error_comment">Enter a comment up to 10,000 characters long.</string>
-    <string name="csv_error_overlap">The date is on or after the first saved transaction.</string>
     <string name="csv_error_size">Choose a file up to 8 MB with at most 50,000 transactions.</string>
     <plurals name="csv_income_count">
         <item quantity="one">%1$d income</item>

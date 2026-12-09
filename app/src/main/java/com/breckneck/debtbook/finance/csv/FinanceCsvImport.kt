@@ -10,7 +10,6 @@ import com.breckneck.deptbook.domain.repository.FinanceRepository
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.categoryColorList
-import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.Serializable
 import java.math.BigDecimal
@@ -24,13 +23,9 @@ internal data class CsvCategoryMatch(
 internal class CsvPreview(
     val filename: String,
     val csv: FinanceCsv,
-    val boundary: String?,
     val categories: Map<CsvCategory, List<CsvCategoryMatch>>,
     val newCategories: Map<CsvCategory, FinanceCategory>,
 ) {
-    val errors = csv.errors + boundary?.let { day ->
-        csv.operations.filter { it.day >= day }.map { CsvError(it.line, CsvProblem.OVERLAP) }
-    }.orEmpty()
     val startDay = csv.operations.minOfOrNull { it.day }
     val endDay = csv.operations.maxOfOrNull { it.day }
 
@@ -51,7 +46,7 @@ internal class CsvPreview(
         }
 
     fun canAdd(choices: Map<CsvCategory, Int>): Boolean =
-        errors.isEmpty() && csv.operations.isNotEmpty() && categories.all { (key, matches) ->
+        csv.errors.isEmpty() && csv.operations.isNotEmpty() && categories.all { (key, matches) ->
             matches.size <= 1 || matches.any { it.category.id == choices[key] }
         }
 }
@@ -87,11 +82,6 @@ internal class FinanceCsvImport(
         preview(filename, csv, categories.getAllFinanceCategories())
 
     private fun preview(filename: String, csv: FinanceCsv, existing: List<FinanceCategory>): CsvPreview {
-        val boundary = csv.currency?.let { currency ->
-            finances.getAllFinance().asSequence()
-                .filter { normalizeCurrencyCode(it.currency) == currency }
-                .minOfOrNull { it.calendarDay ?: LedgerDate.fromDate(it.date) }
-        }
         val matches = existing.sortedBy { it.id }.map { CsvCategoryMatch(it, categoryLabel(it)) }
         val byName = matches.flatMap { match ->
             val category = match.category
@@ -116,7 +106,7 @@ internal class FinanceCsvImport(
                 image = if (key.direction == FinanceCategoryState.INCOME) 0x1F4B0 else 0x1F4DD,
             )
         }
-        return CsvPreview(filename, csv, boundary, mapping, newCategories)
+        return CsvPreview(filename, csv, mapping, newCategories)
     }
 
     fun add(preview: CsvPreview, choices: Map<CsvCategory, Int>): CsvCommit = transaction.run {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,7 +69,7 @@ internal fun FinanceCsvScreen(
         hostInsets = hostInsets,
         topBar = {
             BubbleTopBar(stringResource(R.string.csv_preview_title), onBack, hostInsets, backEnabled = !saving) { diameter ->
-                if (review != null && review.preview.errors.isEmpty()) {
+                if (review != null && review.preview.csv.errors.isEmpty()) {
                     BubbleIconButton(open, enabled = !saving, diameter = diameter, containerColor = bubbleColors().headerBubble) {
                         Icon(Icons.Outlined.FileUpload, stringResource(R.string.csv_choose_another))
                     }
@@ -77,7 +78,7 @@ internal fun FinanceCsvScreen(
                 }
             }
         },
-        bottomAction = if (completion != null || review?.preview?.errors?.isEmpty() == true) {
+        bottomAction = if (completion != null || review?.preview?.csv?.errors?.isEmpty() == true) {
             {
                 BubbleButton(
                     onClick = { if (completion != null) onPeriod(completion.period) else vm.add() },
@@ -159,10 +160,10 @@ private fun LazyListScope.csvReviewItems(
     item {
         CsvReviewHeading(preview, review.reviewChanged)
     }
-    if (preview.errors.isNotEmpty()) {
+    if (preview.csv.errors.isNotEmpty()) {
         item { BubbleSectionTitle(stringResource(R.string.csv_errors), Modifier.padding(top = 16.dp, bottom = 8.dp)) }
         item { CsvChooseAnother(open) }
-        items(preview.errors) { error ->
+        items(preview.csv.errors) { error ->
             val reason = stringResource(error.problem.label())
             CsvNotice(error.line?.let { stringResource(R.string.csv_error_line, it, reason) } ?: reason)
         }
@@ -172,7 +173,10 @@ private fun LazyListScope.csvReviewItems(
 
     item {
         Box(Modifier.padding(top = 16.dp)) {
-            FinanceOverview(currency, preview.incomeTotal, preview.expenseTotal, onCurrencyClick = null, showBreakdown = true)
+            FinanceOverview(
+                currency, preview.incomeTotal, preview.expenseTotal, onCurrencyClick = null,
+                showBreakdown = true, title = stringResource(R.string.csv_balance_title),
+            )
         }
     }
     if (review.saveFailed) item { CsvNotice(stringResource(R.string.csv_save_failed)) }
@@ -237,7 +241,7 @@ private fun LazyListScope.csvReviewItems(
 private fun CsvReviewHeading(preview: CsvPreview, changed: Boolean) {
     val colors = bubbleColors()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (preview.errors.isEmpty()) {
+        if (preview.csv.errors.isEmpty()) {
             BubbleSectionTitle(stringResource(if (changed) R.string.csv_changed else R.string.csv_review_hint))
         }
         Text(preview.filename, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -247,8 +251,17 @@ private fun CsvReviewHeading(preview: CsvPreview, changed: Boolean) {
             val expense = pluralStringResource(R.plurals.csv_expense_count, preview.expenseCount, preview.expenseCount)
             Text("$currency · $income · $expense", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
         }
-        preview.boundary?.let {
-            Text(stringResource(R.string.csv_boundary, regionalDate(it)), color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        if (preview.csv.errors.isEmpty()) {
+            BubbleGroup(Modifier.padding(top = 6.dp)) {
+                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Outlined.Info, null, Modifier.size(20.dp))
+                    Text(
+                        stringResource(R.string.csv_duplicates_notice),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
 }
@@ -357,6 +370,5 @@ private fun CsvProblem.label(): Int = when (this) {
     CsvProblem.MIXED_CURRENCY -> R.string.csv_error_mixed
     CsvProblem.CATEGORY -> R.string.csv_error_category
     CsvProblem.COMMENT -> R.string.csv_error_comment
-    CsvProblem.OVERLAP -> R.string.csv_error_overlap
     CsvProblem.TOO_LARGE -> R.string.csv_error_size
 }

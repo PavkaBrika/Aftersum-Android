@@ -26,12 +26,13 @@ internal fun FinanceOverview(
     expenses: BigDecimal?,
     onCurrencyClick: (() -> Unit)?,
     showBreakdown: Boolean,
+    title: String = stringResource(R.string.finance_period_total),
 ) {
     val net = if (income != null && expenses != null) income - expenses else null
     val formatted = net?.let { (if (it.signum() > 0) "+" else "") + it.financeMoney(currency) } ?: "…"
 
     BalanceSummaryCard(
-        title = stringResource(R.string.finance_period_total),
+        title = title,
         balance = net,
         formattedBalance = formatted,
         currency = currency,

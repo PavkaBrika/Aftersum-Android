@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.finance.csv.CSV_TEMPLATE
 import com.breckneck.debtbook.finance.csv.CsvCommit
-import com.breckneck.debtbook.finance.csv.CsvProblem
 import com.breckneck.debtbook.finance.csv.FinanceCsvImport
 import com.breckneck.debtbook.finance.csv.parseFinanceCsv
 import com.breckneck.deptbook.domain.model.Finance
@@ -68,7 +67,7 @@ class FinanceCsvTransactionTest {
         }
     }
 
-    @Test fun requiresOneCategoryChoiceForBothRowsAndRechecksDateBeforeSaving() {
+    @Test fun requiresOneCategoryChoiceForRowsOnAnExistingDate() {
         val originals = dao.getAllFinanceCategories().map { it.id }.toSet()
         val importer = FinanceCsvImport(finances, categories, transaction, context)
         try {
@@ -88,16 +87,18 @@ class FinanceCsvTransactionTest {
             val choices = mapOf(key to archived)
             assertTrue(preview.canAdd(choices))
 
-            val boundary = "2026-04-01"
-            dao.insertFinance(FinanceData(0, 1.toBigDecimal(), requireNotNull(LedgerDate.localDate(boundary)), null, id, "NOK"))
-            val updated = (importer.add(preview, choices) as CsvCommit.Changed).preview
-            assertEquals(boundary, updated.boundary)
-            assertEquals(listOf(2, 3), updated.errors.filter { it.problem == CsvProblem.OVERLAP }.map { it.line })
-            assertTrue(dao.getAllFinances().none { it.financeCategoryId == archived })
-            dao.deleteAllFinancesByCategoryId(id)
+            val sameDay = "2026-04-01"
+            dao.insertFinance(FinanceData(
+                0, 1.toBigDecimal(), requireNotNull(LedgerDate.localDate(sameDay)), null, id, "NOK",
+            ))
+            val existing = dao.getAllFinances().single { it.financeCategoryId == id }
 
             assertTrue(importer.add(preview, choices) is CsvCommit.Saved)
-            assertEquals(2, dao.getAllFinances().count { it.financeCategoryId == archived })
+            assertEquals(listOf(existing), dao.getAllFinances().filter { it.financeCategoryId == id })
+            assertEquals(
+                listOf(sameDay, sameDay),
+                dao.getAllFinances().filter { it.financeCategoryId == archived }.map { it.calendarDay },
+            )
             assertFalse(dao.isFinanceCategoryActive(archived))
         } finally {
             dao.getAllFinanceCategories().filter { it.id !in originals }.forEach(dao::deleteFinanceCategory)
