@@ -8,11 +8,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.gson.JsonParser
 import database.AppDataBase
 import database.DatabaseMigrations
+import entity.FinanceCategoryData
+import entity.FinanceData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Date
 import util.FinanceCategoryStateData
 
 class FinanceCategoryRoomTest {
@@ -42,7 +45,17 @@ class FinanceCategoryRoomTest {
                 assertEquals(1, dao.setFinanceCategoryArchived(72, false))
                 assertEquals(1, dao.deleteEmptyFinanceCategory(72))
 
+                assertEquals(1, dao.updateActiveFinanceCategory(71, "Renamed", "#ABCDEF", 456))
+                val renamed = dao.getAllFinanceCategoriesWithFinances().single { it.financeCategoryData.id == 71 }
+                assertEquals("Renamed", renamed.financeCategoryData.name)
+                assertEquals("#ABCDEF", renamed.financeCategoryData.color)
+                assertEquals(456, renamed.financeCategoryData.image)
+                assertEquals(FinanceCategoryStateData.EXPENSE, renamed.financeCategoryData.state)
+                assertEquals(original, renamed.financeDataList.sortedBy { it.id })
+                assertEquals(0, dao.updateActiveFinanceCategory(9999, "Missing", "#ABCDEF", 456))
+
                 assertEquals(1, dao.setFinanceCategoryArchived(71, true))
+                assertEquals(0, dao.updateActiveFinanceCategory(71, "Archived", "#ABCDEF", 456))
                 assertFalse(dao.isFinanceCategoryActive(71))
                 val archived = dao.getAllFinanceCategoriesWithFinances().single()
                 assertTrue(archived.financeCategoryData.archived)
@@ -52,7 +65,7 @@ class FinanceCategoryRoomTest {
                 }
 
                 val edited = original.first().copy(info = "Edited")
-                assertEquals(1, dao.updateFinance(edited))
+                dao.updateFinanceEntry(edited)
                 assertEquals(edited, dao.getAllFinances().single { it.id == edited.id })
 
                 assertEquals(1, dao.setFinanceCategoryArchived(71, false))
@@ -64,6 +77,35 @@ class FinanceCategoryRoomTest {
             }
         } finally {
             context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun movingAnEntryRequiresAnActiveCategoryOfTheSameType() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
+            val dao = db.appDao()
+            val source = FinanceCategoryData(0, "Source", FinanceCategoryStateData.EXPENSE, "#123456", 123)
+            val sourceId = dao.insertFinanceCategory(source).toInt()
+            val targetId = dao.insertFinanceCategory(source.copy(name = "Target", archived = true)).toInt()
+            val wrongTypeId = dao.insertFinanceCategory(
+                source.copy(name = "Income", state = FinanceCategoryStateData.INCOME),
+            ).toInt()
+            dao.insertFinance(FinanceData(0, 128.toBigDecimal(), Date(), "Fixture", sourceId, "RUB"))
+            val original = dao.getAllFinances().single()
+            val moved = original.copy(financeCategoryId = targetId)
+
+            assertThrows(IllegalStateException::class.java) { dao.updateFinanceEntry(moved) }
+            assertThrows(IllegalStateException::class.java) {
+                dao.updateFinanceEntry(original.copy(financeCategoryId = wrongTypeId))
+            }
+            assertEquals(original, dao.getAllFinances().single())
+
+            dao.setFinanceCategoryArchived(targetId, false)
+            dao.updateFinanceEntry(moved)
+            assertEquals(moved, dao.getAllFinances().single())
+        } finally {
+            db.close()
         }
     }
 

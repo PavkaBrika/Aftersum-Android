@@ -23,6 +23,7 @@ import database.AppDataBase
 import entity.Debt
 import entity.Human
 import entity.JournalEntryData
+import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -58,6 +59,27 @@ class DebtStatementJourneyTest {
         compose.awaitTag(returnTag).assertIsDisplayed()
     }
 
+    private fun assertWorkbook(
+        chooser: Intent,
+        amounts: List<Int>,
+        summary: String,
+        descriptions: List<String>,
+    ) {
+        val excel = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+        assertEquals("application/vnd.ms-excel", excel.type)
+        val uri = requireNotNull(excel.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+        requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+            HSSFWorkbook(input).use { workbook ->
+                val sheet = workbook.getSheetAt(0)
+                val rows = (1 until sheet.lastRowNum).mapNotNull(sheet::getRow)
+                assertEquals(amounts.sorted().map(Int::toDouble), rows.map { it.getCell(1).numericCellValue }.sorted())
+                val comments = rows.joinToString("\n") { it.getCell(2).stringCellValue }
+                for (description in descriptions) assertTrue(comments, description in comments)
+                assertEquals(summary, sheet.getRow(sheet.lastRowNum).getCell(0).stringCellValue)
+            }
+        }
+    }
+
     @Test fun shareExcelWritesAnInspectableWorkbookAndOpensTheChooser() {
         dao.insertHuman(Human(0, name, BigDecimal.ZERO, "USD"))
         val person = dao.getAllHuman().single { it.name == name }
@@ -65,6 +87,9 @@ class DebtStatementJourneyTest {
         val callback = IntentCallback { if (it.action == Intent.ACTION_CHOOSER) sent.add(it) }
         val monitor = IntentMonitorRegistry.getInstance()
         monitor.addIntentCallback(callback)
+        val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+        val previousCurrency = prefs.getString("default_currency", null)
+        prefs.edit().putString("default_currency", "USD").commit()
         try {
             listOf("57.21", "-12.34", "999999999999999999.99", "0", "0.00125")
                 .forEachIndexed { index, amount ->
@@ -76,6 +101,7 @@ class DebtStatementJourneyTest {
                 compose.onNode(hasText(name) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
                 tapTab("settledDebtsTab")
                 compose.awaitTag("shareHumanButton").performClick()
+                compose.awaitTag("includeJournalEntries").assertIsOff().performClick()
                 compose.awaitTag("shareDebtExcel").performClick()
                 compose.waitUntil(10_000) { sent.isNotEmpty() }
                 val chooser = sent.single()
@@ -92,6 +118,7 @@ class DebtStatementJourneyTest {
                 dismissChooser(chooser)
             }
         } finally {
+            prefs.edit().putString("default_currency", previousCurrency).commit()
             monitor.removeIntentCallback(callback)
             dao.deleteDebtsByHumanId(person.id)
             dao.deleteHumanById(person.id)
@@ -130,7 +157,7 @@ class DebtStatementJourneyTest {
                 preview()
                 val text = displayedText()
                 assertTrue(text, text.contains("$displayDate · "))
-                assertTrue(text.contains(screen.screenString(R.string.card_balance)))
+                assertTrue(text.contains(screen.screenString(R.string.statement_i_owe).substringBefore("%1")))
                 val journalLabel = screen.screenString(R.string.journal_entry)
                 assertFalse(text.contains(journalLabel))
                 assertEquals(1, text.lines().count { it == entry.comment })
@@ -169,6 +196,94 @@ class DebtStatementJourneyTest {
                 assertFalse(workbookText.contains(journalLabel.toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1)))
                 File(context.getExternalFilesDir(null), "card-journal-export.xls").writeBytes(bytes)
                 dismissChooser(excelChooser, "cardJournal")
+            }
+        } finally {
+            prefs.edit().putString("default_currency", previousCurrency).commit()
+            monitor.removeIntentCallback(callback)
+            dao.deleteDebtsByHumanId(person.id)
+            dao.deleteHumanById(person.id)
+        }
+    }
+
+    @Test fun bothFormatsShareLenasMutualLoansFromEveryHistoryFilter() {
+        val lena = "Лена"
+        dao.insertHuman(Human(0, lena, BigDecimal.ZERO, "RUB"))
+        val person = dao.getAllHuman().single { it.name == lena }
+        val lent = dao.saveDebt(Debt(0, 1000.toBigDecimal(), person.id, "Lent to Lena", "2026-10-01", recordedAsLoan = true))
+        val borrowed = dao.saveDebt(Debt(0, (-400).toBigDecimal(), person.id, "Borrowed from Lena", "2026-10-02", recordedAsLoan = true))
+        val sent = java.util.concurrent.CopyOnWriteArrayList<Intent>()
+        val monitor = IntentMonitorRegistry.getInstance()
+        val callback = IntentCallback { if (it.action == Intent.ACTION_CHOOSER) sent.add(it) }
+        monitor.addIntentCallback(callback)
+        val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+        val previousCurrency = prefs.getString("default_currency", null)
+        prefs.edit().putString("default_currency", "RUB").commit()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { screen ->
+                compose.openDebts()
+                compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-${person.id}"))
+                compose.onNodeWithTag("person-${person.id}").performClick()
+                compose.awaitTag("openDebtsTab").assertIsSelected()
+
+                fun checkFormats(repaid: Boolean) {
+                    val total = if (repaid) "700 RUB" else "600 RUB"
+                    val remaining = if (repaid) "300" else "400"
+                    val summary = screen.screenString(R.string.statement_you_owe).format(total)
+                    var allText: String? = null
+                    for (direction in listOf("ALL", "POSITIVE", "NEGATIVE")) {
+                        val tag = "historyFilter-$direction"
+                        tapTab(tag)
+                        compose.awaitTag(tag).assertIsSelected()
+                        if (direction != "ALL") {
+                            val shown = if (direction == "POSITIVE") lent else borrowed
+                            val hidden = if (direction == "POSITIVE") borrowed else lent
+                            compose.record(shown).assertExists()
+                            compose.onNodeWithTag("record-$hidden").assertDoesNotExist()
+                        }
+                        compose.awaitTag("shareHumanButton").performClick()
+                        compose.onNodeWithText(screen.screenString(R.string.statement_share_scope)).assertIsDisplayed()
+                        compose.awaitTag("shareDebtText").performClick()
+                        val text = displayedText()
+                        assertTrue(text, summary in text)
+                        assertTrue(text, screen.screenString(R.string.statement_lent).format("1 000 RUB") in text)
+                        assertTrue(text, screen.screenString(R.string.statement_borrowed).format("400 RUB") in text)
+                        assertTrue(text, screen.screenString(R.string.statement_remaining).format("$remaining RUB") in text)
+                        if (repaid) assertTrue(text, screen.screenString(R.string.statement_payment).format("100 RUB") in text)
+                        if (allText == null) allText = text else assertEquals(allText, text)
+                        val previousCount = sent.size
+                        compose.awaitTag("sendDebtStatement").performClick()
+                        compose.waitUntil(10_000) { sent.size == previousCount + 1 }
+                        val textChooser = sent.last()
+                        val send = requireNotNull(textChooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+                        assertEquals("text/plain", send.type)
+                        assertEquals(text, send.getStringExtra(Intent.EXTRA_TEXT))
+                        dismissChooser(textChooser, tag)
+                        compose.awaitTag(tag).assertIsSelected()
+
+                        compose.awaitTag("shareHumanButton").performClick()
+                        compose.awaitTag("shareDebtExcel").performClick()
+                        compose.waitUntil(10_000) { sent.size == previousCount + 2 }
+                        val excelChooser = sent.last()
+                        val amounts = if (repaid) listOf(1000, -400, 100) else listOf(1000, -400)
+                        val descriptions = buildList {
+                            add("Lent to Lena")
+                            add("Borrowed from Lena")
+                            add(screen.screenString(R.string.debt_remaining).format(remaining, "RUB"))
+                            if (repaid) add(screen.screenString(R.string.repayment_paid))
+                        }
+                        assertWorkbook(excelChooser, amounts, summary, descriptions)
+                        dismissChooser(excelChooser, tag)
+                        compose.awaitTag(tag).assertIsSelected()
+                    }
+                }
+
+                checkFormats(repaid = false)
+                compose.record(borrowed).performClick()
+                compose.awaitTag("repaymentButton").performClick()
+                compose.awaitTag("repaymentAmountInput").performTextReplacement("100")
+                compose.awaitTag("repaymentSaveButton").performClick()
+                compose.waitUntil(10_000) { dao.getAllDebtsById(person.id).any { it.repaymentOfId == borrowed } }
+                checkFormats(repaid = true)
             }
         } finally {
             prefs.edit().putString("default_currency", previousCurrency).commit()
@@ -237,9 +352,10 @@ class DebtStatementJourneyTest {
                 val includeEarly = compose.onNodeWithTag("includeJournalEntries").assertIsOff()
                 val open = displayedText()
                 assertFalse(open.contains(earlyNote))
-                assertTrue(open.contains(line(R.string.statement_you_owe, "10 250 RUB")))
+                assertTrue(open.contains(line(R.string.statement_you_owe, "10 000 RUB")))
                 includeEarly.performClick()
                 val withEarly = displayedText()
+                assertTrue(withEarly.contains(line(R.string.statement_you_owe, "10 250 RUB")))
                 assertTrue(withEarly.contains(line(R.string.statement_entry, "+250 RUB")))
                 assertEquals(1, withEarly.lines().count { it == earlyNote })
                 assertFalse(withEarly.contains(line(R.string.statement_borrowed, "500 RUB")))
@@ -291,34 +407,19 @@ class DebtStatementJourneyTest {
                 compose.awaitTag("settledDebtsTab").assertIsSelected()
                 assertTrue(sent.isEmpty())
 
-                val negative = hasTestTag("historyFilter-NEGATIVE")
-                compose.awaitTag("personHistory").performScrollToNode(negative)
-                compose.onNode(negative).performClick()
+                tapTab("historyFilter-NEGATIVE")
+                compose.awaitTag("historyFilter-NEGATIVE").assertIsSelected()
                 preview()
                 includeSettled.assertIsOff()
-                includeEarly.assertDoesNotExist()
-                assertTrue(displayedText().contains(screen.screenString(R.string.statement_empty)))
-                val compactHeight = scroll.fetchSemanticsNode().size.height
-                compose.mainClock.autoAdvance = false
-                try {
-                    includeSettled.performSemanticsAction(SemanticsActions.OnClick)
-                    compose.mainClock.advanceTimeBy(96)
-                    val growing = scroll.fetchSemanticsNode().size.height
-                    compose.mainClock.advanceTimeBy(320)
-                    val expanded = scroll.fetchSemanticsNode().size.height
-                    assertTrue("Statement height $compactHeight → $growing → $expanded", compactHeight < growing && growing < expanded)
-                } finally {
-                    compose.mainClock.autoAdvance = true
-                }
-                val selected = displayedText()
-                assertTrue(selected.contains(screen.screenString(R.string.statement_negative)))
-                assertTrue(selected.contains(line(R.string.statement_you_owe, "10 250 RUB")))
-                assertTrue(selected.contains(line(R.string.statement_borrowed, "500 RUB")))
-                assertFalse(selected.contains(line(R.string.statement_lent, "16 000 RUB")))
+                includeEarly.assertIsOff()
+                assertEquals(open, displayedText())
+                includeSettled.performClick()
+                includeEarly.performClick()
+                assertEquals(all, displayedText())
                 screen.recreate()
                 compose.awaitTag("includeSettled").assertIsOn()
                 val shown = displayedText()
-                assertEquals(selected, shown)
+                assertEquals(all, shown)
                 compose.awaitTag("sendDebtStatement").assertIsDisplayed().assertIsEnabled().performClick()
                 compose.waitUntil(8000) { sent.size == 1 }
                 val intent = sent.single().getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
@@ -326,16 +427,25 @@ class DebtStatementJourneyTest {
                 assertEquals("text/plain", intent.type)
                 assertEquals(shown, intent.getStringExtra(Intent.EXTRA_TEXT))
                 dismissChooser(sent.single())
+                compose.awaitTag("historyFilter-NEGATIVE").assertIsSelected()
                 assertEquals(1, sent.size)
                 compose.awaitTag("shareHumanButton").performClick()
+                compose.awaitTag("includeSettled").assertIsOff()
+                compose.awaitTag("includeJournalEntries").assertIsOff()
                 compose.awaitTag("shareDebtExcel").performClick()
                 compose.waitUntil(10000) { sent.size == 2 }
-                val excel = requireNotNull(sent.last().getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
-                assertEquals("application/vnd.ms-excel", excel.type)
-                val uri = requireNotNull(excel.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM))
-                context.contentResolver.openInputStream(uri)!!.use {
-                    assertArrayEquals(byteArrayOf(0xd0.toByte(), 0xcf.toByte(), 0x11, 0xe0.toByte()), ByteArray(4).also { header -> java.io.DataInputStream(it).readFully(header) })
-                }
+                assertWorkbook(sent.last(), listOf(16000, -3600, -2400),
+                    line(R.string.statement_you_owe, "10 000 RUB"),
+                    listOf("Original loan", "First payment"))
+                dismissChooser(sent.last())
+
+                compose.awaitTag("shareHumanButton").performClick()
+                compose.awaitTag("includeSettled").performClick()
+                compose.awaitTag("includeJournalEntries").performClick()
+                compose.awaitTag("shareDebtExcel").performClick()
+                compose.waitUntil(10000) { sent.size == 3 }
+                assertWorkbook(sent.last(), listOf(16000, -3600, -2400, 250, -500, 500) + List(10) { listOf(50, -50) }.flatten(),
+                    line(R.string.statement_you_owe, "10 250 RUB"), listOf(earlyNote, "Settled loan", "Repaid in full"))
                 dismissChooser(sent.last())
             }
         } finally {

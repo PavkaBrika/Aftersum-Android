@@ -1,4 +1,5 @@
 <resources>
+    <string name="statement_share_scope">Both formats include money you lent and borrowed.</string>
     <string name="statement_preview">Statement preview</string>
     <string name="statement_send">Send</string>
     <string name="statement_title">Debt statement</string>
@@ -6,15 +7,11 @@
     <string name="statement_i_owe">I owe you %1$s</string>
     <string name="statement_even">Balance — %1$s</string>
     <string name="statement_all">Transactions:</string>
-    <string name="statement_positive">Transactions (loans from me):</string>
-    <string name="statement_negative">Transactions (loans from you):</string>
     <string name="statement_entry">Entry · %1$s</string>
     <string name="statement_lent">I lent you %1$s</string>
     <string name="statement_borrowed">You lent me %1$s</string>
     <string name="statement_repaid">Repaid — %1$s</string>
     <string name="statement_remaining">Remaining — %1$s</string>
-    <string name="statement_positive_entries">Transactions (loans from me and entries with amounts ≥ 0):</string>
-    <string name="statement_negative_entries">Transactions (loans from you and entries with amounts ≤ 0):</string>
     <string name="statement_include_settled">Include settled debts</string>
     <string name="statement_include_journal">Include journal entries</string>
     <string name="statement_empty">No matching transactions</string>

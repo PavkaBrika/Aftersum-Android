@@ -331,6 +331,29 @@ interface AppDao {
     @Update
     fun updateFinance(financeData: FinanceData): Int
 
+    @Query(
+        """
+        SELECT category.* FROM FinanceCategoryData AS category
+        INNER JOIN FinanceData AS entry ON entry.financeCategoryId = category.id
+        WHERE entry.id = :entryId
+        """,
+    )
+    fun getFinanceEntryCategory(entryId: Int): FinanceCategoryData?
+
+    @Query("SELECT state FROM FinanceCategoryData WHERE id = :id AND archived = 0")
+    fun getActiveFinanceCategoryState(id: Int): FinanceCategoryStateData?
+
+    @Transaction
+    fun updateFinanceEntry(finance: FinanceData) {
+        val source = checkNotNull(getFinanceEntryCategory(finance.id)) { "Finance entry no longer exists" }
+        if (source.id != finance.financeCategoryId) {
+            check(getActiveFinanceCategoryState(finance.financeCategoryId) == source.state) {
+                "Destination must be an active category of the same type"
+            }
+        }
+        check(updateFinance(finance) == 1) { "Finance entry no longer exists" }
+    }
+
     //Finance category
     @Query("SELECT * FROM financecategorydata")
     fun getAllFinanceCategories(): List<FinanceCategoryData>
@@ -349,6 +372,9 @@ interface AppDao {
         """,
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
+
+    @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
+    fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
 
     @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")
     fun setFinanceCategoryArchived(id: Int, archived: Boolean): Int

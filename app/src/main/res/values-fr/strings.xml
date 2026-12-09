@@ -50,7 +50,7 @@
     <string name="main_recycler_view_hint">Appuyez pour afficher les détails</string>
     <string name="details_recycler_view_hint">Appuyez pour afficher d’autres actions</string>
     <string name="excel_folder_toast_hint">Fichier enregistré dans Storage/Documents/DebtBookFiles</string>
-    <string name="share_debt_history">Partager l’historique des dettes</string>
+    <string name="share_debt_history">Partager un relevé</string>
     <string name="text_format">Texte</string>
     <string name="excel_format">Fichier Excel</string>
     <string name="error">Une erreur s’est produite…</string>

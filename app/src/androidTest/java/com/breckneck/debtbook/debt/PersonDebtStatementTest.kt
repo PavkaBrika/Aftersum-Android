@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.debt.statement.formatPersonDebtStatement
+import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.DebtDomain
-import com.breckneck.deptbook.domain.model.PersonDebtHistory
+import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
-import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
 import org.junit.Assert.*
 import org.junit.Test
@@ -19,13 +19,16 @@ class PersonDebtStatementTest {
     private fun statement(
         rows: List<DebtDomain>,
         language: String,
-        balance: String = "0",
+        openingAdjustment: String = "0",
         includeEarlyEntries: Boolean = false
     ): String {
         val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
-        return formatPersonDebtStatement(context.createConfigurationContext(config).resources, "Anna", "RUB",
-            balance.toBigDecimal(), PersonDebtHistory.from(rows), Filter.ALL, DebtOrderAttribute.CreationDate to false, Locale.forLanguageTag(language),
-            includeEarlyEntries = includeEarlyEntries)
+        val adjustment = openingAdjustment.toBigDecimal()
+        val person = HumanDomain(1, "Anna", adjustment + rows.sumOf { it.effectiveSum }, "RUB", adjustment)
+        val statement = CardJournal(person, rows, emptyList())
+            .statement(false, includeEarlyEntries, DebtOrderAttribute.CreationDate to false)
+        return formatPersonDebtStatement(context.createConfigurationContext(config).resources,
+            person.name, person.currency, statement, Locale.forLanguageTag(language))
     }
 
     @Test fun oppositeLoansAndUnclassifiedMovementsInRussianAndEnglish() {
@@ -43,12 +46,14 @@ class PersonDebtStatementTest {
         }
     }
 
-    @Test fun earlyOnlyStatementKeepsBalanceAndCanIncludeEarlierMovements() {
+    @Test fun earlyOnlyStatementShowsHowIncludedMovementsChangeBalance() {
         val mixed = old.copy(sum = (-200).toBigDecimal(), info = "Early mixed note")
         // The stored balance includes an opening adjustment of +10 RUB.
-        val omitted = statement(listOf(mixed), "en", "-190")
-        val included = statement(listOf(mixed), "en", "-190", includeEarlyEntries = true)
-        for (text in listOf(omitted, included)) assertTrue(text.contains("I owe you 190 RUB"))
+        val omitted = statement(listOf(mixed), "en", "10")
+        val included = statement(listOf(mixed), "en", "10", includeEarlyEntries = true)
+        assertTrue(omitted.contains("You owe me 10 RUB"))
+        assertTrue(included.contains("I owe you 190 RUB"))
+        for (text in listOf(omitted, included)) assertTrue(text.contains("Opening balance adjustment · +10 RUB"))
         assertFalse(omitted.contains("Early mixed note"))
         assertTrue(included.contains("Entry · -200 RUB\nEarly mixed note"))
     }
@@ -69,7 +74,7 @@ class PersonDebtStatementTest {
             ${LedgerDate.display(second.date, Locale.forLanguageTag("ru"))} · Возврат — 2 400 RUB
             Возвращено — 6 000 RUB
             Остаток — 10 000 RUB
-        """.trimIndent(), statement(rows, "ru", "10000"))
+        """.trimIndent(), statement(rows, "ru"))
     }
 
     @Test fun oldFractionsSurviveCancellationAndOpeningAdjustment() {
@@ -77,8 +82,9 @@ class PersonDebtStatementTest {
         val payment = old.copy(id = 2, sum = "2.50".toBigDecimal(), repaymentOfId = loan.id)
         val rows = listOf(loan, payment, payment.copy(id = 3, cancelled = true))
         // Includes a +1 opening adjustment.
-        val text = statement(rows, "en", "-6.505")
-        listOf("I owe you 6.505 RUB", "You lent me 10.005 RUB", "Repayment — 2.50 RUB",
+        val text = statement(rows, "en", "1")
+        listOf("I owe you 6.505 RUB", "Opening balance adjustment · +1 RUB", "You lent me 10.005 RUB",
+            "Repayment — 2.50 RUB",
             "Repaid — 2.50 RUB", "Remaining — 7.505 RUB").forEach { assertTrue(text, text.contains(it)) }
         assertEquals(1, text.lines().count { it.endsWith("Repayment — 2.50 RUB") })
         assertFalse(text.contains("Canceled repayment"))
