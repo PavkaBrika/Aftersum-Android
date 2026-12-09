@@ -8,10 +8,10 @@ import java.math.BigDecimal
 import java.util.Locale
 
 internal const val CSV_TEMPLATE = """date,amount,currency,category,comment
-2026-10-01,15000,RUB,Подработка,
-2026-10-10,-2900,RUB,Продукты,
-2026-10-31,-340,RUB,Кафе,Кофе
-2026-10-31,-340,RUB,Кафе,Кофе
+2026-10-01,15000,RUB,Freelance,
+2026-10-10,-2900,RUB,Groceries,
+2026-10-31,-340,RUB,Cafe,Coffee
+2026-10-31,-340,RUB,Cafe,Coffee
 """
 internal const val CSV_MAX_BYTES = 8 * 1024 * 1024
 internal const val CSV_MAX_ROWS = 50_000

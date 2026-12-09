@@ -261,7 +261,7 @@
     <string name="csv_title">Перенести операции из CSV</string>
     <string name="csv_intro">Замените строки образца своими. Используйте одну валюту, даты в формате ГГГГ-ММ-ДД, положительные суммы для доходов и отрицательные для расходов.</string>
     <string name="csv_preview_title">Предпросмотр CSV</string>
-    <string name="csv_review_hint">Проверьте данные перед добавлением операций.</string>
+    <string name="csv_review_hint">Проверьте данные перед добавлением операций</string>
     <string name="csv_choose">Выбрать CSV-файл</string>
     <string name="csv_choose_another">Выбрать другой файл</string>
     <string name="csv_template">Сохранить образец CSV</string>
@@ -275,7 +275,7 @@
     <string name="csv_save_failed">Не удалось добавить операции. Данные остались прежними. Попробуйте ещё раз.</string>
     <string name="csv_changed">Данные финансов изменились. Проверьте обновлённый предпросмотр.</string>
     <string name="csv_boundary">В этой валюте можно добавить только операции до %1$s</string>
-    <string name="csv_new_category">Будет создана новая категория</string>
+    <string name="csv_new_category">Новая категория</string>
     <string name="csv_pick_category">Выберите категорию для всех таких строк.</string>
     <string name="csv_category_option">%1$s (№ %2$d)</string>
     <string name="csv_archived_category">В архиве</string>
@@ -294,15 +294,15 @@
     <string name="csv_error_overlap">Дата должна быть раньше первой сохранённой операции.</string>
     <string name="csv_error_size">Выберите файл размером до 8 МБ с максимум 50 000 операций.</string>
     <plurals name="csv_income_count">
-        <item quantity="one">%1$d доход · %2$s</item>
-        <item quantity="few">%1$d дохода · %2$s</item>
-        <item quantity="many">%1$d доходов · %2$s</item>
-        <item quantity="other">%1$d дохода · %2$s</item>
+        <item quantity="one">%1$d доход</item>
+        <item quantity="few">%1$d дохода</item>
+        <item quantity="many">%1$d доходов</item>
+        <item quantity="other">%1$d дохода</item>
     </plurals>
     <plurals name="csv_expense_count">
-        <item quantity="one">%1$d расход · %2$s</item>
-        <item quantity="few">%1$d расхода · %2$s</item>
-        <item quantity="many">%1$d расходов · %2$s</item>
-        <item quantity="other">%1$d расхода · %2$s</item>
+        <item quantity="one">%1$d расход</item>
+        <item quantity="few">%1$d расхода</item>
+        <item quantity="many">%1$d расходов</item>
+        <item quantity="other">%1$d расхода</item>
     </plurals>
 </resources>

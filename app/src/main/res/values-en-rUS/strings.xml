@@ -236,7 +236,7 @@
     <string name="csv_title">Import transactions from CSV</string>
     <string name="csv_intro">Replace the sample rows with your own. Use one currency, dates in YYYY-MM-DD format, positive amounts for income and negative amounts for expenses.</string>
     <string name="csv_preview_title">CSV preview</string>
-    <string name="csv_review_hint">Review the data before adding transactions.</string>
+    <string name="csv_review_hint">Review the data before adding transactions</string>
     <string name="csv_choose">Choose CSV file</string>
     <string name="csv_choose_another">Choose another file</string>
     <string name="csv_template">Save sample CSV</string>
@@ -250,7 +250,7 @@
     <string name="csv_save_failed">Could not add transactions. Your data is unchanged. Try again.</string>
     <string name="csv_changed">Your finance data changed. Review the updated preview.</string>
     <string name="csv_boundary">Only dates before %1$s can be added in this currency.</string>
-    <string name="csv_new_category">A new category will be created</string>
+    <string name="csv_new_category">New category</string>
     <string name="csv_pick_category">Choose a category for all matching rows.</string>
     <string name="csv_category_option">%1$s (#%2$d)</string>
     <string name="csv_archived_category">Archived</string>
@@ -269,11 +269,11 @@
     <string name="csv_error_overlap">The date is on or after the first saved transaction.</string>
     <string name="csv_error_size">Choose a file up to 8 MB with at most 50,000 transactions.</string>
     <plurals name="csv_income_count">
-        <item quantity="one">%1$d income · %2$s</item>
-        <item quantity="other">%1$d incomes · %2$s</item>
+        <item quantity="one">%1$d income</item>
+        <item quantity="other">%1$d incomes</item>
     </plurals>
     <plurals name="csv_expense_count">
-        <item quantity="one">%1$d expense · %2$s</item>
-        <item quantity="other">%1$d expenses · %2$s</item>
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
     </plurals>
 </resources>

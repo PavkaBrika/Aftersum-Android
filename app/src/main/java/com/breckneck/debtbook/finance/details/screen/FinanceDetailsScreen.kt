@@ -100,18 +100,35 @@ internal fun FinanceDetailsScreen(vm: FinanceDetailsViewModel, hostInsets: Paddi
 
 @Composable
 internal fun FinanceHistoryRow(entry: Finance, categoryName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FinanceHistoryRow(
+        label = entry.info?.takeIf { it.isNotBlank() } ?: categoryName,
+        detail = entry.displayDate(),
+        amount = entry.sum.financeMoney(entry.currency),
+        modifier = modifier,
+        onClick = onClick,
+    )
+}
+
+@Composable
+internal fun FinanceHistoryRow(
+    label: String,
+    detail: String,
+    amount: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val colors = bubbleColors()
-    val label = entry.info?.takeIf { it.isNotBlank() } ?: categoryName
+    val click = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
     BubbleListRow(
-        modifier.clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        modifier.then(click).padding(12.dp),
         leading = { Icon(Icons.AutoMirrored.Outlined.Notes, null, Modifier.background(colors.fill, CircleShape).padding(6.dp).size(16.dp)) },
         trailing = {
-            Text(entry.sum.financeMoney(entry.currency), fontWeight = FontWeight.SemiBold)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
+            Text(amount, fontWeight = FontWeight.SemiBold)
+            if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
         },
     ) {
         Text(label, fontWeight = FontWeight.Bold)
-        Text(entry.displayDate(), color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        Text(detail, color = colors.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

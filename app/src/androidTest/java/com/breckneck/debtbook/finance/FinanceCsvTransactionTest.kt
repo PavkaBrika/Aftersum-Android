@@ -46,6 +46,28 @@ class FinanceCsvTransactionTest {
         assertEquals(originalRows, dao.getAllFinances())
     }
 
+    @Test fun savesNewCategoriesWithThePreviewColorsAndIcons() {
+        val originals = dao.getAllFinanceCategories().map { it.id }.toSet()
+        val importer = FinanceCsvImport(finances, categories, transaction, context)
+        try {
+            val csv = parseFinanceCsv(
+                """date,amount,currency,category
+                    |2026-05-01,-5,CHF,Preview Bikes
+                    |2026-05-02,-6,CHF,Preview Trains
+                """.trimMargin(),
+            )
+            val preview = importer.preview("travel.csv", csv)
+            val expected = preview.newCategories.values.associate { it.name to (it.color to it.image) }
+            assertEquals(2, expected.values.toSet().size)
+            assertTrue(importer.add(preview, emptyMap()) is CsvCommit.Saved)
+            val saved = dao.getAllFinanceCategories().filter { it.id !in originals }
+                .associate { it.name to (it.color to it.image) }
+            assertEquals(expected, saved)
+        } finally {
+            dao.getAllFinanceCategories().filter { it.id !in originals }.forEach(dao::deleteFinanceCategory)
+        }
+    }
+
     @Test fun requiresOneCategoryChoiceForBothRowsAndRechecksDateBeforeSaving() {
         val originals = dao.getAllFinanceCategories().map { it.id }.toSet()
         val importer = FinanceCsvImport(finances, categories, transaction, context)

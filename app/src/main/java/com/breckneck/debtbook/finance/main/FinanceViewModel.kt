@@ -67,14 +67,18 @@ internal fun summarizeFinances(
         entries.takeIf { it.isNotEmpty() }?.let { CategoryTotal(group.financeCategory, it.sumOf { entry -> entry.sum }) }
     }.groupBy { it.category.state }
     return FinanceCategoryState.entries.associateWith { direction ->
-        val rows = byDirection[direction].orEmpty().sortedByDescending { it.amount }
-        val total = rows.sumOf { it.amount }
-        FinanceTotals(rows.map { row ->
-            val percent = if (total.signum() == 0) 0 else row.amount.movePointRight(2)
-                .divide(total, 0, RoundingMode.HALF_UP).toInt()
-            row.copy(percent = percent)
-        }, total)
+        summarizeCategoryAmounts(byDirection[direction].orEmpty())
     }
+}
+
+internal fun summarizeCategoryAmounts(amounts: List<CategoryTotal>): FinanceTotals {
+    val rows = amounts.sortedByDescending { it.amount }
+    val total = rows.sumOf { it.amount }
+    return FinanceTotals(rows.map { row ->
+        val percent = if (total.signum() == 0) 0 else row.amount.movePointRight(2)
+            .divide(total, 0, RoundingMode.HALF_UP).toInt()
+        row.copy(percent = percent)
+    }, total)
 }
 
 @HiltViewModel

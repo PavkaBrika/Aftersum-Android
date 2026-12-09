@@ -39,8 +39,8 @@ internal fun FinanceCsvImportSheet(onDismiss: () -> Unit, onFileSelected: (Uri) 
             try {
                 withContext(Dispatchers.IO) {
                     requireNotNull(resolver.openOutputStream(uri, "wt")).use { output ->
-                        // A UTF-8 BOM lets spreadsheet editors detect the encoding of Cyrillic text.
-                        output.write(("\uFEFF" + CSV_TEMPLATE).toByteArray(Charsets.UTF_8))
+                        // The sample stays readable in editors that guess a legacy encoding.
+                        output.write(CSV_TEMPLATE.toByteArray(Charsets.US_ASCII))
                     }
                 }
             } catch (cancelled: CancellationException) {

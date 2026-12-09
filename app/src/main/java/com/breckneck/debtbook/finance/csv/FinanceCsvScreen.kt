@@ -2,19 +2,27 @@ package com.breckneck.debtbook.finance.csv
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
@@ -23,8 +31,20 @@ import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
+import com.breckneck.debtbook.finance.FinanceDirection
+import com.breckneck.debtbook.finance.details.screen.FinanceHistoryRow
+import com.breckneck.debtbook.finance.financeActionColors
+import com.breckneck.debtbook.finance.localizedName
+import com.breckneck.debtbook.finance.main.CategoryTotal
+import com.breckneck.debtbook.finance.main.FinanceCategoryRow
+import com.breckneck.debtbook.finance.main.FinanceOverview
+import com.breckneck.debtbook.finance.main.FinanceSummaryChart
+import com.breckneck.debtbook.finance.main.FinanceTotals
+import com.breckneck.debtbook.finance.main.summarizeCategoryAmounts
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import java.math.BigDecimal
 
 @Composable
 internal fun FinanceCsvScreen(
@@ -45,7 +65,15 @@ internal fun FinanceCsvScreen(
     BubbleScaffold(
         hostInsets = hostInsets,
         topBar = {
-            BubbleTopBar(stringResource(R.string.csv_preview_title), onBack, hostInsets, backEnabled = !saving)
+            BubbleTopBar(stringResource(R.string.csv_preview_title), onBack, hostInsets, backEnabled = !saving) { diameter ->
+                if (review != null && review.preview.errors.isEmpty()) {
+                    BubbleIconButton(open, enabled = !saving, diameter = diameter, containerColor = bubbleColors().headerBubble) {
+                        Icon(Icons.Outlined.FileUpload, stringResource(R.string.csv_choose_another))
+                    }
+                } else {
+                    Spacer(Modifier.size(diameter))
+                }
+            }
         },
         bottomAction = if (completion != null || review?.preview?.errors?.isEmpty() == true) {
             {
@@ -64,10 +92,25 @@ internal fun FinanceCsvScreen(
         } else null,
     ) { padding ->
         key(review?.preview, completion) {
+            var direction by rememberSaveable {
+                mutableStateOf(if (review?.preview?.expenseCount == 0) FinanceCategoryState.INCOME else FinanceCategoryState.EXPENSE)
+            }
+            val resolved = remember(review?.preview, review?.choices) {
+                review?.preview?.resolvedCategories(review.choices).orEmpty()
+            }
+            val totals = remember(review?.preview, resolved, direction) {
+                val amounts = mutableMapOf<FinanceCategory, BigDecimal>()
+                review?.preview?.categoryAmounts?.forEach { (key, amount) ->
+                    val category = resolved[key]
+                    if (category != null && category.state == direction) {
+                        amounts[category] = (amounts[category] ?: BigDecimal.ZERO) + amount
+                    }
+                }
+                summarizeCategoryAmounts(amounts.map { (category, amount) -> CategoryTotal(category, amount) })
+            }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = padding,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (val current = state) {
                     CsvImportState.ReadFailed -> item {
@@ -88,76 +131,170 @@ internal fun FinanceCsvScreen(
                             }
                         }
                     }
-                    is CsvImportState.Review -> {
-                        val preview = current.preview
-                        if (preview.errors.isEmpty() && !current.reviewChanged) {
-                            item {
-                                Text(
-                                    stringResource(R.string.csv_review_hint),
-                                    color = bubbleColors().muted,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                        item { CsvSummary(preview) }
-                        if (current.saveFailed) item { CsvNotice(stringResource(R.string.csv_save_failed)) }
-                        if (current.reviewChanged) item { Text(stringResource(R.string.csv_changed)) }
-                        item {
-                            OutlinedButton(open, Modifier.fillMaxWidth(), enabled = !current.saving) {
-                                Text(stringResource(R.string.csv_choose_another))
-                            }
-                        }
-                        if (preview.errors.isNotEmpty()) {
-                            item { BubbleSectionTitle(stringResource(R.string.csv_errors)) }
-                            items(preview.errors) { error ->
-                                val reason = stringResource(error.problem.label())
-                                CsvNotice(error.line?.let { stringResource(R.string.csv_error_line, it, reason) } ?: reason)
-                            }
-                        } else {
-                            val categoryChanges = preview.categories.filter { (_, matches) -> matches.size != 1 }
-                            if (categoryChanges.isNotEmpty()) {
-                                item { BubbleSectionTitle(stringResource(R.string.categories)) }
-                                items(categoryChanges.entries.toList()) { (key, matches) ->
-                                    CsvCategoryReview(key, matches, current.choices[key], !saving, vm::choose)
-                                }
-                            }
-                        }
-                        val currency = preview.csv.currency
-                        if (currency != null && preview.csv.operations.isNotEmpty()) {
-                            item { BubbleSectionTitle(stringResource(R.string.csv_operations)) }
-                            items(preview.csv.operations, key = { it.line }) { row ->
-                                val matches = preview.categories[row.category].orEmpty()
-                                val match = matches.singleOrNull()
-                                    ?: matches.firstOrNull { it.category.id == current.choices[row.category] }
-                                CsvOperationRow(row, currency, match?.label ?: row.category.name)
-                            }
-                        }
-                    }
+                    is CsvImportState.Review -> csvReviewItems(
+                        current, direction, { direction = it }, resolved, totals, open, vm::choose,
+                    )
                 }
             }
         }
     }
 }
 
-@Composable
-private fun CsvSummary(preview: CsvPreview) {
+private fun LazyListScope.csvReviewItems(
+    review: CsvImportState.Review,
+    direction: FinanceCategoryState,
+    selectDirection: (FinanceCategoryState) -> Unit,
+    resolved: Map<CsvCategory, FinanceCategory?>,
+    totals: FinanceTotals,
+    open: () -> Unit,
+    choose: (CsvCategory, Int) -> Unit,
+) {
+    val preview = review.preview
     val currency = preview.csv.currency
-    BubbleGroup {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(preview.filename, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (currency != null && preview.startDay != null && preview.endDay != null) {
-                Text(stringResource(R.string.csv_file_period, currency, csvPeriod(preview.startDay, preview.endDay)))
-                Text(pluralStringResource(
-                    R.plurals.csv_income_count, preview.incomeCount, preview.incomeCount, preview.incomeTotal.financeMoney(currency)
-                ))
-                Text(pluralStringResource(
-                    R.plurals.csv_expense_count, preview.expenseCount, preview.expenseCount, preview.expenseTotal.financeMoney(currency)
-                ))
-            }
-            preview.boundary?.let {
-                Text(stringResource(R.string.csv_boundary, regionalDate(it)), color = bubbleColors().muted)
+    val start = preview.startDay
+    val end = preview.endDay
+
+    item {
+        CsvReviewHeading(preview, review.reviewChanged)
+    }
+    if (preview.errors.isNotEmpty()) {
+        item { BubbleSectionTitle(stringResource(R.string.csv_errors), Modifier.padding(top = 16.dp, bottom = 8.dp)) }
+        item { CsvChooseAnother(open) }
+        items(preview.errors) { error ->
+            val reason = stringResource(error.problem.label())
+            CsvNotice(error.line?.let { stringResource(R.string.csv_error_line, it, reason) } ?: reason)
+        }
+        return
+    }
+    if (currency == null || start == null || end == null) return
+
+    item {
+        Box(Modifier.padding(top = 16.dp)) {
+            FinanceOverview(currency, preview.incomeTotal, preview.expenseTotal, onCurrencyClick = null, showBreakdown = true)
+        }
+    }
+    if (review.saveFailed) item { CsvNotice(stringResource(R.string.csv_save_failed)) }
+
+    val ambiguous = preview.categories.filterValues { it.size > 1 }.entries.toList()
+    if (ambiguous.isNotEmpty()) {
+        items(ambiguous) { (key, matches) ->
+            CsvCategoryReview(key, matches, review.choices[key], !review.saving, choose)
+        }
+    }
+
+    item {
+        val colors = bubbleColors()
+        Box(Modifier.padding(top = 12.dp)) {
+            FinanceDirection(
+                direction, enabled = !review.saving,
+                activeColors = if (direction == FinanceCategoryState.EXPENSE) financeActionColors(direction)
+                    else ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.paper),
+                select = selectDirection,
+            )
+        }
+    }
+    val operations = preview.operationsByDirection[direction].orEmpty()
+    val categoriesResolved = resolved.none { (key, match) -> key.direction == direction && match == null }
+    val amount = if (direction == FinanceCategoryState.EXPENSE) preview.expenseTotal else preview.incomeTotal
+    item {
+        CsvFinanceDirectionSummary(direction, currency, start, end, amount, totals.takeIf { categoriesResolved })
+    }
+
+    if (categoriesResolved && totals.categories.isNotEmpty()) {
+        item { BubbleSectionTitle(stringResource(R.string.categories), Modifier.padding(top = 16.dp, bottom = 6.dp)) }
+        itemsIndexed(totals.categories, key = { _, row -> "category-${row.category.id}" }) { index, row ->
+            BubbleGroupedRow(index, totals.categories.size) {
+                FinanceCategoryRow(
+                    row, currency, compact = true,
+                    status = if (row.category.id in preview.newCategoryIds) stringResource(R.string.csv_new_category) else null,
+                )
             }
         }
+    }
+
+    item {
+        BubbleSectionTitle(stringResource(R.string.csv_operations), Modifier.padding(top = 16.dp, bottom = 6.dp)) {
+            Text(operations.size.toString(), color = bubbleColors().muted)
+        }
+    }
+    if (operations.isEmpty()) {
+        item { Text(stringResource(R.string.finance_empty_period), color = bubbleColors().muted) }
+    }
+    itemsIndexed(operations, key = { _, row -> "operation-${row.line}" }) { index, row ->
+        val category = resolved[row.category]?.localizedName() ?: row.category.name
+        val day = regionalDate(row.day)
+        BubbleGroupedRow(index, operations.size) {
+            FinanceHistoryRow(
+                label = row.comment ?: category,
+                detail = if (row.comment == null) day else "$day · $category",
+                amount = row.amount.abs().financeMoney(currency),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CsvReviewHeading(preview: CsvPreview, changed: Boolean) {
+    val colors = bubbleColors()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (preview.errors.isEmpty()) {
+            BubbleSectionTitle(stringResource(if (changed) R.string.csv_changed else R.string.csv_review_hint))
+        }
+        Text(preview.filename, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val currency = preview.csv.currency
+        if (currency != null) {
+            val income = pluralStringResource(R.plurals.csv_income_count, preview.incomeCount, preview.incomeCount)
+            val expense = pluralStringResource(R.plurals.csv_expense_count, preview.expenseCount, preview.expenseCount)
+            Text("$currency · $income · $expense", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
+        }
+        preview.boundary?.let {
+            Text(stringResource(R.string.csv_boundary, regionalDate(it)), color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun CsvFinanceDirectionSummary(
+    direction: FinanceCategoryState,
+    currency: String,
+    start: String,
+    end: String,
+    amount: BigDecimal,
+    totals: FinanceTotals?,
+) {
+    val colors = bubbleColors()
+    val palette = BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border)
+    var sharesOpen by rememberSaveable(direction) { mutableStateOf(false) }
+    val progress by animateFloatAsState(if (sharesOpen) 1f else 0f, tween(460), label = "CSV category shares")
+    BubbleBalanceCard(
+        title = stringResource(if (direction == FinanceCategoryState.EXPENSE) R.string.expenses else R.string.revenues),
+        balance = amount.financeMoney(currency),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("csvDirectionSummary"),
+        balanceValue = amount,
+        palette = palette,
+        artwork = totals?.takeIf { it.categories.isNotEmpty() }?.let { summary ->
+            { modifier ->
+                FinanceSummaryChart(summary, palette, sharesOpen, progress, { sharesOpen = !sharesOpen }, modifier)
+            }
+        },
+        artworkExpansion = progress,
+        size = BubbleBalanceCardSize.Compact,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.DateRange, null, Modifier.size(16.dp), tint = colors.muted)
+            Text(csvPeriod(start, end), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
+    }
+}
+
+@Composable
+private fun CsvChooseAnother(open: () -> Unit) {
+    BubbleOutlinedButton(open, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Text(stringResource(R.string.csv_choose_another))
     }
 }
 
@@ -172,29 +309,25 @@ private fun CsvCategoryReview(
     val direction = stringResource(
         if (key.direction == FinanceCategoryState.INCOME) R.string.revenues else R.string.expenses,
     )
-    BubbleGroup {
+    BubbleGroup(Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(14.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${key.name} · $direction", style = MaterialTheme.typography.titleSmall)
-            if (matches.isEmpty()) {
-                Text(stringResource(R.string.csv_new_category), color = bubbleColors().muted)
-            } else {
-                Text(stringResource(R.string.csv_pick_category), color = bubbleColors().muted)
-                matches.forEach { match ->
-                    val active = selected == match.category.id
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
-                            selected = active, enabled = enabled, role = Role.RadioButton,
-                            onClick = { onSelect(key, match.category.id) },
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = active, onClick = null, enabled = enabled)
-                        CategoryBadge(match.category)
-                        Column {
-                            Text(stringResource(R.string.csv_category_option, match.label, match.category.id))
-                            if (match.category.archived) Text(stringResource(R.string.csv_archived_category), color = bubbleColors().muted)
-                        }
+            Text(stringResource(R.string.csv_pick_category), color = bubbleColors().muted)
+            matches.forEach { match ->
+                val active = selected == match.category.id
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                        selected = active, enabled = enabled, role = Role.RadioButton,
+                        onClick = { onSelect(key, match.category.id) },
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = active, onClick = null, enabled = enabled)
+                    CategoryBadge(match.category)
+                    Column {
+                        Text(stringResource(R.string.csv_category_option, match.label, match.category.id))
+                        if (match.category.archived) Text(stringResource(R.string.csv_archived_category), color = bubbleColors().muted)
                     }
                 }
             }
@@ -203,22 +336,8 @@ private fun CsvCategoryReview(
 }
 
 @Composable
-private fun CsvOperationRow(row: CsvOperation, currency: String, category: String) {
-    BubbleGroup {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                (if (row.amount.signum() > 0) "+" else "") + row.amount.financeMoney(currency),
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text("${regionalDate(row.day)} · $category", color = bubbleColors().muted)
-            row.comment?.let { Text(it) }
-        }
-    }
-}
-
-@Composable
 private fun CsvNotice(message: String) {
-    Text(message, color = bubbleColors().danger, style = MaterialTheme.typography.bodyMedium)
+    Text(message, Modifier.padding(vertical = 4.dp), color = bubbleColors().danger, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable

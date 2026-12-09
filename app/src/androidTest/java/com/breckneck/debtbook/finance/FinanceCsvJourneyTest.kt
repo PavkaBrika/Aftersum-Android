@@ -44,7 +44,7 @@ class FinanceCsvJourneyTest {
         try {
             assertTrue("Use a disposable book with no RUB operations", dao.getAllFinances().none { it.currency == "RUB" })
             val groceries = dao.insertFinanceCategory(
-                FinanceCategoryData(0, "Продукты", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F96C),
+                FinanceCategoryData(0, "Groceries", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F96C),
             ).toInt()
             val november = "2026-11-01"
             // An existing row without a calendarDay still defines the boundary.
@@ -65,17 +65,34 @@ class FinanceCsvJourneyTest {
             capture("entry")
             pickFile(file, R.string.csv_choose)
             waitFor(hasText(context.getString(R.string.csv_review_hint))).assertIsDisplayed()
-            waitFor(hasText(context.getString(R.string.categories))).assertIsDisplayed()
             waitFor(hasText(file.name)).assertIsDisplayed()
-            val expenseTotal = "3580".toBigDecimal().financeMoney("RUB")
-            val incomeTotal = "15000".toBigDecimal().financeMoney("RUB")
-            waitFor(hasText(context.resources.getQuantityString(R.plurals.csv_expense_count, 3, 3, expenseTotal)))
-            waitFor(hasText(context.resources.getQuantityString(R.plurals.csv_income_count, 1, 1, incomeTotal)))
+            val previewBalance = hasText("+" + "11420".toBigDecimal().financeMoney("RUB")) and
+                hasAnyAncestor(hasTestTag("financeBalance"))
+            waitFor(previewBalance).assertIsDisplayed()
+            val expenseCount = context.resources.getQuantityString(R.plurals.csv_expense_count, 3, 3)
+            val incomeCount = context.resources.getQuantityString(R.plurals.csv_income_count, 1, 1)
+            waitFor(hasText("RUB · $incomeCount · $expenseCount")).assertIsDisplayed()
+            val selectedIncome = hasText(context.getString(R.string.revenues)) and isSelected()
+            val incomeTab = hasText(context.getString(R.string.revenues)) and hasClickAction()
+            val previewList = compose.onNode(hasScrollToIndexAction())
+            previewList.performScrollToNode(incomeTab)
+            waitFor(incomeTab).performClick()
+            waitFor(selectedIncome)
+            val incomeSummary = hasText("15000".toBigDecimal().financeMoney("RUB")) and
+                hasAnyAncestor(hasTestTag("csvDirectionSummary"))
+            previewList.performScrollToNode(incomeSummary)
+            waitFor(incomeSummary).assertIsDisplayed()
+            previewList.performScrollToNode(hasText("Freelance"))
+            previewList.performScrollToNode(hasText(context.getString(R.string.expenses)) and hasClickAction())
+            waitFor(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
             assertEquals(1, dao.getAllFinances().count { it.currency == "RUB" })
-            assertFalse(dao.getAllFinanceCategories().any { it.name == "Кафе" })
+            assertFalse(dao.getAllFinanceCategories().any { it.name == "Cafe" })
             compose.recreateLauncherActivity()
             waitFor(hasText(file.name))
+            previewList.performScrollToIndex(0)
             capture("preview")
+            previewList.performScrollToNode(hasText("Coffee"))
+            capture("preview-operations")
 
             click(R.string.csv_add)
             waitFor(hasText(context.getString(R.string.csv_saved)))
@@ -85,13 +102,13 @@ class FinanceCsvJourneyTest {
             waitFor(balance).assertIsDisplayed()
             capture("balance")
             val exp = compose.onNodeWithTag("financeCategories-EXPENSE")
-            exp.performScrollToNode(hasText("Кафе") and hasClickAction()).performTouchInput { swipeUp() }
-            waitFor(hasText("Кафе") and hasClickAction()).performClick()
+            exp.performScrollToNode(hasText("Cafe") and hasClickAction()).performTouchInput { swipeUp() }
+            waitFor(hasText("Cafe") and hasClickAction()).performClick()
             compose.awaitRoute("FinanceHistory")
-            val coffees = hasText("Кофе") and hasClickAction()
+            val coffees = hasText("Coffee") and hasClickAction()
             compose.waitUntil(15_000) { compose.onAllNodes(coffees).fetchSemanticsNodes().size == 2 }
             capture("coffee")
-            assertEquals(2, dao.getAllFinances().count { it.info == "Кофе" && it.sum.compareTo(340.toBigDecimal()) == 0 })
+            assertEquals(2, dao.getAllFinances().count { it.info == "Coffee" && it.sum.compareTo(340.toBigDecimal()) == 0 })
             assertEquals(groceries, dao.getAllFinances().single { it.calendarDay == "2026-10-10" }.financeCategoryId)
             waitFor(hasContentDescription(context.getString(R.string.back))).performClick()
             compose.awaitRoute("Finances")
@@ -99,8 +116,8 @@ class FinanceCsvJourneyTest {
             val next = hasContentDescription(context.getString(R.string.finance_next))
             exp.performScrollToNode(next)
             waitFor(next).performClick()
-            exp.performScrollToNode(hasText("Продукты") and hasClickAction()).performTouchInput { swipeUp() }
-            waitFor(hasText("Продукты") and hasClickAction()).performClick()
+            exp.performScrollToNode(hasText("Groceries") and hasClickAction()).performTouchInput { swipeUp() }
+            waitFor(hasText("Groceries") and hasClickAction()).performClick()
             compose.awaitRoute("FinanceHistory")
             waitFor(hasText("Аптека в ноябре"))
 
@@ -160,9 +177,11 @@ class FinanceCsvJourneyTest {
         val picker = instrumentation.addMonitor(filter, result, true)
         try {
             click(R.string.csv_template)
-            val expected = ("\uFEFF" + CSV_TEMPLATE).toByteArray(Charsets.UTF_8)
-            compose.waitUntil(10_000) { file.exists() && file.length() == expected.size.toLong() }
-            assertArrayEquals(expected, file.readBytes())
+            compose.waitUntil(10_000) { file.exists() && file.length() == CSV_TEMPLATE.length.toLong() }
+            val bytes = file.readBytes()
+            assertTrue(bytes.all { it.toInt() in 0..127 })
+            assertArrayEquals(CSV_TEMPLATE.toByteArray(Charsets.UTF_8), bytes)
+            assertTrue(bytes.toString(Charsets.US_ASCII).startsWith("date,amount,currency,category,comment"))
             assertEquals(1, picker.hits)
         } finally {
             instrumentation.removeMonitor(picker)

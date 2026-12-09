@@ -380,26 +380,42 @@ private fun FinancePage(
                     Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                 } else Modifier
                 BubbleGroupedRow(index, totals.categories.size, placement) {
-                    BubbleListRow(
-                        Modifier.clickable { onCategory(row.category) }
-                            .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
-                        leading = { CategoryBadge(row.category) },
-                        trailing = {
-                            key(state.currency) {
-                                AnimatedAmount(row.amount, row.amount.financeMoney(state.currency), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
-                            }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
-                        },
-                    ) {
-                        Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
-                        Text(stringResource(R.string.finance_share_of_total, row.percent), color = colors.muted, style = MaterialTheme.typography.bodySmall)
-                    }
+                    FinanceCategoryRow(row, state.currency, compact, onClick = { onCategory(row.category) })
                 }
             }
         }
         if (overview != null) item(key = "overview") {
             Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { overview() }
         }
+    }
+}
+
+@Composable
+internal fun FinanceCategoryRow(
+    row: CategoryTotal,
+    currency: String,
+    compact: Boolean,
+    status: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val colors = bubbleColors()
+    val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
+    BubbleListRow(
+        click.padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
+        leading = { CategoryBadge(row.category) },
+        trailing = {
+            key(currency) {
+                AnimatedAmount(row.amount, row.amount.financeMoney(currency), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+            }
+            if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
+        },
+    ) {
+        Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
+        val share = stringResource(R.string.finance_share_of_total, row.percent)
+        Text(
+            if (status == null) share else "$share · $status",
+            color = colors.muted, style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

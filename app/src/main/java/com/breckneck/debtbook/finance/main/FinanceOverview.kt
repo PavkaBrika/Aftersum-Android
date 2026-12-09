@@ -10,24 +10,36 @@ import com.breckneck.debtbook.core.ui.components.BalanceFlow
 import com.breckneck.debtbook.core.ui.components.BalanceSummaryCard
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import java.math.BigDecimal
 
 @Composable
 internal fun FinanceOverview(state: FinanceSummary, onCurrencyClick: (() -> Unit)?, showBreakdown: Boolean) {
     val income = state.totalsFor(FinanceCategoryState.INCOME).total.takeIf { state.hasTotals }
     val expenses = state.totalsFor(FinanceCategoryState.EXPENSE).total.takeIf { state.hasTotals }
+    FinanceOverview(state.currency, income, expenses, onCurrencyClick, showBreakdown)
+}
+
+@Composable
+internal fun FinanceOverview(
+    currency: String,
+    income: BigDecimal?,
+    expenses: BigDecimal?,
+    onCurrencyClick: (() -> Unit)?,
+    showBreakdown: Boolean,
+) {
     val net = if (income != null && expenses != null) income - expenses else null
-    val formatted = net?.let { (if (it.signum() > 0) "+" else "") + it.financeMoney(state.currency) } ?: "…"
+    val formatted = net?.let { (if (it.signum() > 0) "+" else "") + it.financeMoney(currency) } ?: "…"
 
     BalanceSummaryCard(
         title = stringResource(R.string.finance_period_total),
         balance = net,
         formattedBalance = formatted,
-        currency = state.currency,
+        currency = currency,
         first = BalanceFlow(
-            stringResource(R.string.revenues), income, income?.financeMoney(state.currency) ?: "…", BalanceDirection.Incoming,
+            stringResource(R.string.revenues), income, income?.financeMoney(currency) ?: "…", BalanceDirection.Incoming,
         ),
         second = BalanceFlow(
-            stringResource(R.string.expenses), expenses, expenses?.financeMoney(state.currency) ?: "…", BalanceDirection.Outgoing,
+            stringResource(R.string.expenses), expenses, expenses?.financeMoney(currency) ?: "…", BalanceDirection.Outgoing,
         ),
         onCurrencyClick = onCurrencyClick,
         modifier = Modifier.testTag("financeBalance"),

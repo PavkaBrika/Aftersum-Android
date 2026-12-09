@@ -259,7 +259,7 @@
     <string name="csv_title">Importer des opérations CSV</string>
     <string name="csv_intro">Remplacez les lignes du modèle par les vôtres. Utilisez une seule devise, le format AAAA-MM-JJ et des montants positifs pour les revenus ou négatifs pour les dépenses.</string>
     <string name="csv_preview_title">Aperçu du CSV</string>
-    <string name="csv_review_hint">Vérifiez les données avant d’ajouter les opérations.</string>
+    <string name="csv_review_hint">Vérifiez les données avant de les ajouter</string>
     <string name="csv_choose">Choisir un fichier CSV</string>
     <string name="csv_choose_another">Choisir un autre fichier</string>
     <string name="csv_template">Enregistrer le modèle CSV</string>
@@ -273,7 +273,7 @@
     <string name="csv_save_failed">Impossible d’ajouter les opérations. Vos données sont inchangées. Réessayez.</string>
     <string name="csv_changed">Vos données financières ont changé. Vérifiez le nouvel aperçu.</string>
     <string name="csv_boundary">Dans cette devise, seules les opérations antérieures au %1$s peuvent être ajoutées.</string>
-    <string name="csv_new_category">Une catégorie sera créée</string>
+    <string name="csv_new_category">Nouvelle catégorie</string>
     <string name="csv_pick_category">Choisissez une catégorie pour toutes les lignes correspondantes.</string>
     <string name="csv_category_option">%1$s (n° %2$d)</string>
     <string name="csv_archived_category">Archivée</string>
@@ -292,11 +292,11 @@
     <string name="csv_error_overlap">La date est égale ou postérieure à la première opération enregistrée.</string>
     <string name="csv_error_size">Choisissez un fichier de 8 Mo et de 50 000 opérations au maximum.</string>
     <plurals name="csv_income_count">
-        <item quantity="one">%1$d revenu · %2$s</item>
-        <item quantity="other">%1$d revenus · %2$s</item>
+        <item quantity="one">%1$d revenu</item>
+        <item quantity="other">%1$d revenus</item>
     </plurals>
     <plurals name="csv_expense_count">
-        <item quantity="one">%1$d dépense · %2$s</item>
-        <item quantity="other">%1$d dépenses · %2$s</item>
+        <item quantity="one">%1$d dépense</item>
+        <item quantity="other">%1$d dépenses</item>
     </plurals>
 </resources>

@@ -26,6 +26,7 @@ internal class CsvPreview(
     val csv: FinanceCsv,
     val boundary: String?,
     val categories: Map<CsvCategory, List<CsvCategoryMatch>>,
+    val newCategories: Map<CsvCategory, FinanceCategory>,
 ) {
     val errors = csv.errors + boundary?.let { day ->
         csv.operations.filter { it.day >= day }.map { CsvError(it.line, CsvProblem.OVERLAP) }
@@ -33,10 +34,21 @@ internal class CsvPreview(
     val startDay = csv.operations.minOfOrNull { it.day }
     val endDay = csv.operations.maxOfOrNull { it.day }
 
-    val incomeCount = csv.operations.count { it.amount.signum() > 0 }
-    val expenseCount = csv.operations.size - incomeCount
-    val incomeTotal = csv.operations.fold(BigDecimal.ZERO) { total, row -> total + row.amount.max(BigDecimal.ZERO) }
-    val expenseTotal = csv.operations.fold(BigDecimal.ZERO) { total, row -> total - row.amount.min(BigDecimal.ZERO) }
+    val newCategoryIds = newCategories.values.mapTo(mutableSetOf()) { it.id }
+    val operationsByDirection = csv.operations.groupBy { it.category.direction }
+        .mapValues { (_, rows) -> rows.sortedWith(compareByDescending<CsvOperation> { it.day }.thenByDescending { it.line }) }
+    val categoryAmounts = csv.operations.groupingBy { it.category }
+        .fold(BigDecimal.ZERO) { amount, row -> amount + row.amount.abs() }
+    val incomeCount = operationsByDirection[FinanceCategoryState.INCOME].orEmpty().size
+    val expenseCount = operationsByDirection[FinanceCategoryState.EXPENSE].orEmpty().size
+    val incomeTotal = categoryAmounts.entries.filter { it.key.direction == FinanceCategoryState.INCOME }.sumOf { it.value }
+    val expenseTotal = categoryAmounts.entries.filter { it.key.direction == FinanceCategoryState.EXPENSE }.sumOf { it.value }
+
+    fun resolvedCategories(choices: Map<CsvCategory, Int>): Map<CsvCategory, FinanceCategory?> =
+        categories.mapValues { (key, matches) ->
+            newCategories[key] ?: matches.singleOrNull()?.category
+                ?: matches.firstOrNull { it.category.id == choices[key] }?.category
+        }
 
     fun canAdd(choices: Map<CsvCategory, Int>): Boolean =
         errors.isEmpty() && csv.operations.isNotEmpty() && categories.all { (key, matches) ->
@@ -90,32 +102,35 @@ internal class FinanceCsvImport(
         val mapping = csv.operations.map { it.category }.distinct().associateWith { key ->
             byName[key].orEmpty()
         }
-        return CsvPreview(filename, csv, boundary, mapping)
+        val colorUse = existing.groupingBy { it.state to it.color.uppercase() }.eachCount().toMutableMap()
+        val existingIds = existing.mapTo(mutableSetOf()) { it.id }
+        var previewId = -1
+        val newCategories = mapping.filterValues { it.isEmpty() }.keys.associateWith { key ->
+            while (previewId in existingIds) previewId--
+            val color = categoryColorList.minBy { colorUse[key.direction to it] ?: 0 }
+            val colorKey = key.direction to color
+            colorUse[colorKey] = (colorUse[colorKey] ?: 0) + 1
+            FinanceCategory(
+                id = previewId--,
+                name = key.name, state = key.direction, color = color,
+                image = if (key.direction == FinanceCategoryState.INCOME) 0x1F4B0 else 0x1F4DD,
+            )
+        }
+        return CsvPreview(filename, csv, boundary, mapping, newCategories)
     }
 
     fun add(preview: CsvPreview, choices: Map<CsvCategory, Int>): CsvCommit = transaction.run {
         val existing = categories.getAllFinanceCategories()
         val checked = preview(preview.filename, preview.csv, existing)
-        if (!checked.canAdd(choices) || checked.categories != preview.categories) {
+        if (!checked.canAdd(choices) || checked.categories != preview.categories ||
+            checked.newCategories != preview.newCategories
+        ) {
             return@run CsvCommit.Changed(checked)
         }
-        val colorUse = existing.groupingBy { it.state to it.color.uppercase() }.eachCount().toMutableMap()
-        val categoryIds = checked.categories.mapValues { (key, matches) ->
-            when (matches.size) {
-                0 -> {
-                    val color = categoryColorList.minBy { colorUse[key.direction to it] ?: 0 }
-                    val colorKey = key.direction to color
-                    colorUse[colorKey] = (colorUse[colorKey] ?: 0) + 1
-                    categories.setFinanceCategory(
-                        FinanceCategory(
-                            name = key.name, state = key.direction, color = color,
-                            image = if (key.direction == FinanceCategoryState.INCOME) 0x1F4B0 else 0x1F4DD,
-                        ),
-                    ).toInt()
-                }
-                1 -> matches.single().category.id
-                else -> choices.getValue(key)
-            }
+        val categoryIds = checked.resolvedCategories(choices).mapValues { (key, category) ->
+            val resolved = requireNotNull(category)
+            if (key in checked.newCategories) categories.setFinanceCategory(resolved.copy(id = 0)).toInt()
+            else resolved.id
         }
         val currency = requireNotNull(checked.csv.currency)
         finances.appendHistoricalFinances(checked.csv.operations.map { row ->

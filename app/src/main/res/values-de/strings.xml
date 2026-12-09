@@ -257,7 +257,7 @@
     <string name="csv_title">Buchungen aus CSV importieren</string>
     <string name="csv_intro">Ersetzen Sie die Beispielzeilen durch Ihre eigenen. Verwenden Sie eine Währung, das Datumsformat JJJJ-MM-TT und positive Beträge für Einnahmen oder negative für Ausgaben.</string>
     <string name="csv_preview_title">CSV-Vorschau</string>
-    <string name="csv_review_hint">Prüfen Sie die Daten vor dem Hinzufügen der Buchungen.</string>
+    <string name="csv_review_hint">Prüfen Sie die Daten vor dem Hinzufügen</string>
     <string name="csv_choose">CSV-Datei auswählen</string>
     <string name="csv_choose_another">Andere Datei auswählen</string>
     <string name="csv_template">CSV-Beispiel speichern</string>
@@ -271,7 +271,7 @@
     <string name="csv_save_failed">Die Buchungen konnten nicht hinzugefügt werden. Ihre Daten sind unverändert. Versuchen Sie es erneut.</string>
     <string name="csv_changed">Ihre Finanzdaten wurden geändert. Prüfen Sie die aktualisierte Vorschau.</string>
     <string name="csv_boundary">In dieser Währung sind nur Buchungen vor dem %1$s möglich.</string>
-    <string name="csv_new_category">Eine neue Kategorie wird erstellt</string>
+    <string name="csv_new_category">Neue Kategorie</string>
     <string name="csv_pick_category">Wählen Sie eine Kategorie für alle passenden Zeilen.</string>
     <string name="csv_category_option">%1$s (Nr. %2$d)</string>
     <string name="csv_archived_category">Archiviert</string>
@@ -290,11 +290,11 @@
     <string name="csv_error_overlap">Das Datum liegt am oder nach dem Datum der ersten gespeicherten Buchung.</string>
     <string name="csv_error_size">Wählen Sie eine Datei bis 8 MB mit höchstens 50.000 Buchungen.</string>
     <plurals name="csv_income_count">
-        <item quantity="one">%1$d Einnahme · %2$s</item>
-        <item quantity="other">%1$d Einnahmen · %2$s</item>
+        <item quantity="one">%1$d Einnahme</item>
+        <item quantity="other">%1$d Einnahmen</item>
     </plurals>
     <plurals name="csv_expense_count">
-        <item quantity="one">%1$d Ausgabe · %2$s</item>
-        <item quantity="other">%1$d Ausgaben · %2$s</item>
+        <item quantity="one">%1$d Ausgabe</item>
+        <item quantity="other">%1$d Ausgaben</item>
     </plurals>
 </resources>
