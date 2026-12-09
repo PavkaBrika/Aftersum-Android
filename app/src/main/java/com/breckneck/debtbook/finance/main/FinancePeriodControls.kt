@@ -32,6 +32,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -118,24 +119,28 @@ internal fun FinancePeriodControls(
 @Composable
 private fun PeriodLabel(period: FinancePeriod) {
     val locale = regionalDateLocale()
-    val label = period.label(locale)
+    val label = remember(period, locale) {
+        val days = period.days()
+        PeriodLabelContent(period.label(locale), days.start, days.endInclusive)
+    }
     val slideDistance = with(LocalDensity.current) { 12.dp.roundToPx() }
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) slideDistance else -slideDistance
     AnimatedContent(
-        targetState = period,
-        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(label) },
+        targetState = label,
+        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(label.text) },
         contentAlignment = Alignment.Center,
-        contentKey = { it.label(locale) },
+        contentKey = { it.text },
         transitionSpec = {
-            val from = initialState.days()
-            val to = targetState.days()
-            val earlier = to.start < from.start || (to.start == from.start && to.endInclusive < from.endInclusive)
+            val earlier = targetState.start < initialState.start ||
+                (targetState.start == initialState.start && targetState.end < initialState.end)
             val offset = if (earlier) -forward else forward
             (slideInHorizontally(tween(180)) { offset } + fadeIn(tween(180))) togetherWith
                 (slideOutHorizontally(tween(180)) { -offset } + fadeOut(tween(180)))
         },
         label = "Period",
     ) { shown ->
-        Text(shown.label(locale), textAlign = TextAlign.Center)
+        Text(shown.text, textAlign = TextAlign.Center)
     }
 }
+
+private data class PeriodLabelContent(val text: String, val start: String, val end: String)

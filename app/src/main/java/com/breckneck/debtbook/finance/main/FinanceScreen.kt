@@ -100,7 +100,6 @@ private fun FinanceContent(
     val pager = key(state.resultVersion) {
         rememberPagerState(directions.indexOf(state.direction)) { directions.size }
     }
-    val selected = directions[pager.targetPage]
     val listStates = key(state.resultVersion) { listOf(rememberLazyListState(), rememberLazyListState()) }
     val scope = rememberCoroutineScope()
     var tabAnimation by remember { mutableStateOf<Job?>(null) }
@@ -175,6 +174,7 @@ private fun FinanceContent(
                     BubbleRootTitle(stringResource(R.string.finances))
                     FinanceOverview(state, onCurrencyClick, showBreakdown = showBreakdown)
                 }
+                val selected = directions[pager.targetPage]
                 FinanceDirection(
                     selected,
                     activeColors = if (selected == FinanceCategoryState.EXPENSE) {
@@ -189,6 +189,7 @@ private fun FinanceContent(
             }
         },
         floatingActionButton = {
+            val selected = directions[pager.targetPage]
             FirstAddTip(
                 claimAddTip,
                 sectionReady = !state.loading,
@@ -366,20 +367,21 @@ private fun FinancePage(
                     color = colors.muted,
                 )
             }
-            else -> itemsIndexed(totals.categories, key = { _, row -> row.category.id }) { index, row ->
-                val progress = expansion.value
-                val placement = if (progress == 0f || progress == 1f) {
-                    Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-                } else Modifier
-                BubbleGroupedRow(index, totals.categories.size, placement) {
+            else -> itemsIndexed(
+                totals.categories,
+                key = { _, row -> row.category.id },
+                contentType = { _, _ -> "category" },
+            ) { index, row ->
+                BubbleGroupedRow(index, totals.categories.size) {
                     BubbleListRow(
                         Modifier.clickable { onCategory(row.category) }
                             .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
                         leading = { CategoryBadge(row.category) },
                         trailing = {
-                            key(state.currency) {
-                                AnimatedAmount(row.amount, row.amount.financeMoney(state.currency), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
-                            }
+                            Text(
+                                row.amount.financeMoney(state.currency),
+                                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                            )
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
                         },
                     ) {
