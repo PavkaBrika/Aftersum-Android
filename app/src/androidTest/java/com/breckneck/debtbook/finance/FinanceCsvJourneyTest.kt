@@ -57,8 +57,9 @@ class FinanceCsvJourneyTest {
             ))
             markIntroComplete(context)
             (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
+            val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
             prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
-                .putString("finance_currency", "EUR").putString("app_theme", "LIGHT").commit()
+                .putString("finance_currency", "EUR").putString("app_theme", theme).commit()
             context.launchFromFirstRunLauncher()
             if (!compose.onNodeWithTag("Finances").isDisplayed()) click(R.string.finances)
             compose.awaitRoute("Finances")
