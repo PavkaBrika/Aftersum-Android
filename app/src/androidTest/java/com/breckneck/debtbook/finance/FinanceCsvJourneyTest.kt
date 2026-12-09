@@ -36,13 +36,15 @@ class FinanceCsvJourneyTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val dao get() = AppDataBase(context).appDao()
 
-    @Test fun importsOverlappingDatesAndWarnsBeforeReimport() {
+    @Test fun importsBothCurrenciesAndWarnsBeforeReimport() {
         val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
         val original = prefs.all
         val ids = dao.getAllFinanceCategories().map { it.id }.toSet()
         val file = File(context.cacheDir, "october.csv")
         try {
-            assertTrue("Use a disposable book with no RUB operations", dao.getAllFinances().none { it.currency == "RUB" })
+            assertTrue("Use a disposable book without RUB or USD operations", dao.getAllFinances().none {
+                it.currency in setOf("RUB", "USD")
+            })
             val groceries = dao.insertFinanceCategory(
                 FinanceCategoryData(0, "Groceries", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F96C),
             ).toInt()
@@ -80,9 +82,20 @@ class FinanceCsvJourneyTest {
             val expenseCount = context.resources.getQuantityString(R.plurals.csv_expense_count, 3, 3)
             val incomeCount = context.resources.getQuantityString(R.plurals.csv_income_count, 1, 1)
             waitFor(hasText("RUB · $incomeCount · $expenseCount")).assertIsDisplayed()
+            val usdChip = hasText("USD") and hasClickAction()
+            val rubChip = hasText("RUB") and hasClickAction()
+            waitFor(usdChip).performClick()
+            val usdPreviewBalance = hasText("+" + "80.25".toBigDecimal().financeMoney("USD")) and
+                hasAnyAncestor(hasTestTag("financeBalance"))
+            waitFor(usdPreviewBalance).assertIsDisplayed()
+            capture("preview-usd")
+            compose.recreateLauncherActivity()
+            waitFor(usdChip and isSelected()).assertIsDisplayed()
+            waitFor(usdPreviewBalance).assertIsDisplayed()
+            waitFor(rubChip).performClick()
             val selectedIncome = hasText(context.getString(R.string.revenues)) and isSelected()
             val incomeTab = hasText(context.getString(R.string.revenues)) and hasClickAction()
-            val previewList = compose.onNode(hasScrollToIndexAction())
+            val previewList = compose.onNodeWithTag("csvPreviewList")
             previewList.performScrollToNode(incomeTab)
             waitFor(incomeTab).performClick()
             waitFor(selectedIncome)
@@ -95,8 +108,7 @@ class FinanceCsvJourneyTest {
             waitFor(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
             assertEquals(2, dao.getAllFinances().count { it.currency == "RUB" })
             assertFalse(dao.getAllFinanceCategories().any { it.name == "Cafe" })
-            compose.recreateLauncherActivity()
-            waitFor(hasText(file.name))
+            assertTrue(dao.getAllFinances().none { it.currency == "USD" })
             previewList.performScrollToIndex(0)
             capture("preview")
             previewList.performScrollToNode(hasText("Coffee")).performTouchInput { swipeUp() }
@@ -105,12 +117,15 @@ class FinanceCsvJourneyTest {
             previewCoffees[1].assertIsDisplayed()
             capture("preview-operations")
 
-            click(R.string.csv_add)
+            click(R.string.csv_add_all)
             waitFor(hasText(context.getString(R.string.csv_saved)))
             click(R.string.csv_view_period)
             compose.awaitRoute("Finances")
             val balance = hasText("+" + "11170".toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(hasTestTag("financeBalance"))
             waitFor(balance).assertIsDisplayed()
+            assertEquals(listOf("100.5", "20.25"), dao.getAllFinances().filter { it.currency == "USD" }
+                .sortedBy { it.calendarDay }.map { it.sum.toPlainString() })
+            assertEquals(groceries, dao.getAllFinances().single { it.info == "Market" }.financeCategoryId)
             assertEquals(existingOctober, dao.getAllFinances().single { it.id == existingOctober.id })
             capture("balance")
             val exp = compose.onNodeWithTag("financeCategories-EXPENSE")
@@ -138,12 +153,24 @@ class FinanceCsvJourneyTest {
             openImport()
             pickFile(file, R.string.csv_choose)
             waitFor(duplicateNotice).assertIsDisplayed()
-            waitFor(hasText(context.getString(R.string.csv_add)) and hasClickAction()).assertIsEnabled()
+            waitFor(hasText(context.getString(R.string.csv_add_all)) and hasClickAction()).assertIsEnabled()
             assertEquals(6, dao.getAllFinances().count { it.currency == "RUB" })
             capture("reimport")
-            click(R.string.csv_add)
+            click(R.string.csv_add_all)
             waitFor(hasText(context.getString(R.string.csv_saved)))
+            waitFor(usdChip).performClick()
+            capture("saved-currencies")
             click(R.string.csv_view_period)
+            compose.awaitRoute("Finances")
+            val finalUsdBalance = hasText("+" + "160.50".toBigDecimal().financeMoney("USD")) and
+                hasAnyAncestor(hasTestTag("financeBalance"))
+            waitFor(finalUsdBalance).assertIsDisplayed()
+            assertEquals(4, dao.getAllFinances().count { it.currency == "USD" })
+            waitFor(usdChip).performClick()
+            compose.awaitRoute("Currencies")
+            waitFor(hasContentDescription(context.getString(R.string.search_currency))).performClick()
+            waitFor(hasSetTextAction()).performTextReplacement("RUB")
+            click(R.string.rub)
             compose.awaitRoute("Finances")
             val finalBalance = hasText("+" + "22590".toBigDecimal().financeMoney("RUB")) and
                 hasAnyAncestor(hasTestTag("financeBalance"))

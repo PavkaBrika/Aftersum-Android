@@ -31,7 +31,7 @@ internal sealed interface CsvImportState {
         val saveFailed: Boolean = false,
         val reviewChanged: Boolean = false,
     ) : CsvImportState
-    data class Saved(val period: CsvImportedPeriod) : CsvImportState
+    data class Saved(val periods: List<CsvImportedPeriod>) : CsvImportState
 }
 
 @HiltViewModel
@@ -42,7 +42,7 @@ internal class FinanceCsvViewModel @Inject constructor(
 ) : ViewModel() {
     private val resolver = context.contentResolver
     private val current = MutableStateFlow<CsvImportState>(
-        savedState.get<CsvImportedPeriod>("period")?.let(CsvImportState::Saved) ?: CsvImportState.Loading
+        savedState.get<ArrayList<CsvImportedPeriod>>("periods")?.let(CsvImportState::Saved) ?: CsvImportState.Loading
     )
     val state = current.asStateFlow()
 
@@ -72,7 +72,7 @@ internal class FinanceCsvViewModel @Inject constructor(
                             val count = stream.read(buffer)
                             if (count == -1) break
                             if (bytes.size() + count > CSV_MAX_BYTES) {
-                                return@use FinanceCsv(null, emptyList(), listOf(CsvError(null, CsvProblem.TOO_LARGE)))
+                                return@use FinanceCsv(emptyList(), listOf(CsvError(null, CsvProblem.TOO_LARGE)))
                             }
                             bytes.write(buffer, 0, count)
                         }
@@ -110,8 +110,8 @@ internal class FinanceCsvViewModel @Inject constructor(
             try {
                 current.value = when (val result = withContext(Dispatchers.IO) { importer.add(review.preview, review.choices) }) {
                     is CsvCommit.Saved -> {
-                        savedState["period"] = result.period
-                        CsvImportState.Saved(result.period)
+                        savedState["periods"] = ArrayList(result.periods)
+                        CsvImportState.Saved(result.periods)
                     }
                     is CsvCommit.Changed -> CsvImportState.Review(
                         result.preview,

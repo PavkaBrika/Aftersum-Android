@@ -26,18 +26,8 @@ internal class CsvPreview(
     val categories: Map<CsvCategory, List<CsvCategoryMatch>>,
     val newCategories: Map<CsvCategory, FinanceCategory>,
 ) {
-    val startDay = csv.operations.minOfOrNull { it.day }
-    val endDay = csv.operations.maxOfOrNull { it.day }
-
+    val byCurrency = csv.operations.groupBy { it.currency }.mapValues { (_, rows) -> CsvCurrencyPreview(rows) }
     val newCategoryIds = newCategories.values.mapTo(mutableSetOf()) { it.id }
-    val operationsByDirection = csv.operations.groupBy { it.category.direction }
-        .mapValues { (_, rows) -> rows.sortedWith(compareByDescending<CsvOperation> { it.day }.thenByDescending { it.line }) }
-    val categoryAmounts = csv.operations.groupingBy { it.category }
-        .fold(BigDecimal.ZERO) { amount, row -> amount + row.amount.abs() }
-    val incomeCount = operationsByDirection[FinanceCategoryState.INCOME].orEmpty().size
-    val expenseCount = operationsByDirection[FinanceCategoryState.EXPENSE].orEmpty().size
-    val incomeTotal = categoryAmounts.entries.filter { it.key.direction == FinanceCategoryState.INCOME }.sumOf { it.value }
-    val expenseTotal = categoryAmounts.entries.filter { it.key.direction == FinanceCategoryState.EXPENSE }.sumOf { it.value }
 
     fun resolvedCategories(choices: Map<CsvCategory, Int>): Map<CsvCategory, FinanceCategory?> =
         categories.mapValues { (key, matches) ->
@@ -51,6 +41,19 @@ internal class CsvPreview(
         }
 }
 
+internal class CsvCurrencyPreview(operations: List<CsvOperation>) {
+    val startDay = operations.minOf { it.day }
+    val endDay = operations.maxOf { it.day }
+    val operationsByDirection = operations.groupBy { it.category.direction }
+        .mapValues { (_, rows) -> rows.sortedWith(compareByDescending<CsvOperation> { it.day }.thenByDescending { it.line }) }
+    val categoryAmounts = operations.groupingBy { it.category }
+        .fold(BigDecimal.ZERO) { amount, row -> amount + row.amount.abs() }
+    val incomeCount = operationsByDirection[FinanceCategoryState.INCOME].orEmpty().size
+    val expenseCount = operationsByDirection[FinanceCategoryState.EXPENSE].orEmpty().size
+    val incomeTotal = categoryAmounts.entries.filter { it.key.direction == FinanceCategoryState.INCOME }.sumOf { it.value }
+    val expenseTotal = categoryAmounts.entries.filter { it.key.direction == FinanceCategoryState.EXPENSE }.sumOf { it.value }
+}
+
 internal data class CsvImportedPeriod(
     val currency: String,
     val start: String,
@@ -59,7 +62,7 @@ internal data class CsvImportedPeriod(
 ) : Serializable
 
 internal sealed interface CsvCommit {
-    data class Saved(val period: CsvImportedPeriod) : CsvCommit
+    data class Saved(val periods: List<CsvImportedPeriod>) : CsvCommit
     data class Changed(val preview: CsvPreview) : CsvCommit
 }
 
@@ -122,15 +125,19 @@ internal class FinanceCsvImport(
             if (key in checked.newCategories) categories.setFinanceCategory(resolved.copy(id = 0)).toInt()
             else resolved.id
         }
-        val currency = requireNotNull(checked.csv.currency)
         finances.appendHistoricalFinances(checked.csv.operations.map { row ->
             Finance(
                 sum = row.amount.abs(), date = requireNotNull(LedgerDate.localDate(row.day)),
-                calendarDay = row.day, info = row.comment, currency = currency,
+                calendarDay = row.day, info = row.comment, currency = row.currency,
                 financeCategoryId = categoryIds.getValue(row.category),
             )
         })
-        val direction = if (checked.expenseCount > 0) FinanceCategoryState.EXPENSE else FinanceCategoryState.INCOME
-        CsvCommit.Saved(CsvImportedPeriod(currency, requireNotNull(checked.startDay), requireNotNull(checked.endDay), direction))
+        // The finance screen keeps this range when switching to another imported currency.
+        val start = checked.byCurrency.values.minOf { it.startDay }
+        val end = checked.byCurrency.values.maxOf { it.endDay }
+        CsvCommit.Saved(checked.byCurrency.map { (currency, summary) ->
+            val direction = if (summary.expenseCount > 0) FinanceCategoryState.EXPENSE else FinanceCategoryState.INCOME
+            CsvImportedPeriod(currency, start, end, direction)
+        })
     }
 }

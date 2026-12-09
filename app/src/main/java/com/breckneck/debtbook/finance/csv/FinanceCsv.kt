@@ -10,25 +10,27 @@ import java.util.Locale
 internal const val CSV_TEMPLATE = """date,amount,currency,category,comment
 2026-10-01,15000,RUB,Freelance,
 2026-10-10,-2900,RUB,Groceries,
+2026-10-15,100.50,USD,Freelance,Project
+2026-10-22,-20.25,USD,Groceries,Market
 2026-10-31,-340,RUB,Cafe,Coffee
 2026-10-31,-340,RUB,Cafe,Coffee
 """
 internal const val CSV_MAX_BYTES = 8 * 1024 * 1024
 internal const val CSV_MAX_ROWS = 50_000
 
-internal enum class CsvProblem { HEADER, CSV, EMPTY, DATE, AMOUNT, CURRENCY, MIXED_CURRENCY, CATEGORY, COMMENT, TOO_LARGE }
+internal enum class CsvProblem { HEADER, CSV, EMPTY, DATE, AMOUNT, CURRENCY, CATEGORY, COMMENT, TOO_LARGE }
 internal data class CsvError(val line: Int?, val problem: CsvProblem)
 
 internal data class CsvCategory(val name: String, val direction: FinanceCategoryState)
 internal data class CsvOperation(
     val line: Int,
     val day: String,
+    val currency: String,
     val amount: BigDecimal,
     val category: CsvCategory,
     val comment: String?,
 )
 internal data class FinanceCsv(
-    val currency: String?,
     val operations: List<CsvOperation>,
     val errors: List<CsvError>,
 )
@@ -39,20 +41,19 @@ private val currencyPattern = Regex("[A-Z]{3}")
 
 internal fun parseFinanceCsv(text: String): FinanceCsv {
     val records = csvRecords(text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')).iterator()
-    if (!records.hasNext()) return FinanceCsv(null, emptyList(), listOf(CsvError(null, CsvProblem.EMPTY)))
+    if (!records.hasNext()) return FinanceCsv(emptyList(), listOf(CsvError(null, CsvProblem.EMPTY)))
     val first = records.next()
     val columns = first.fields?.map { it.trim().lowercase(Locale.ROOT) }
     if (columns != header && columns != header + "comment") {
-        return FinanceCsv(null, emptyList(), listOf(CsvError(first.line, CsvProblem.HEADER)))
+        return FinanceCsv(emptyList(), listOf(CsvError(first.line, CsvProblem.HEADER)))
     }
     val columnCount = requireNotNull(columns).size
     val rows = mutableListOf<CsvOperation>()
     val errors = mutableListOf<CsvError>()
-    var currency: String? = null
     var count = 0
     while (records.hasNext()) {
         val (line, fields) = records.next()
-        if (++count > CSV_MAX_ROWS) return FinanceCsv(null, emptyList(), listOf(CsvError(line, CsvProblem.TOO_LARGE)))
+        if (++count > CSV_MAX_ROWS) return FinanceCsv(emptyList(), listOf(CsvError(line, CsvProblem.TOO_LARGE)))
         if (fields == null || fields.size !in 4..columnCount) {
             errors += CsvError(line, CsvProblem.CSV)
             continue
@@ -65,7 +66,6 @@ internal fun parseFinanceCsv(text: String): FinanceCsv {
         val problem = when {
             !datePattern.matches(day) || LedgerDate.localDate(day) == null -> CsvProblem.DATE
             !validCurrency -> CsvProblem.CURRENCY
-            currency != null && currency != currencyCode -> CsvProblem.MIXED_CURRENCY
             amount == null || amount.signum() == 0 -> CsvProblem.AMOUNT
             name.isBlank() || name.length > 60 || name.any(Char::isISOControl) -> CsvProblem.CATEGORY
             comment != null && comment.length > 10_000 -> CsvProblem.COMMENT
@@ -76,12 +76,11 @@ internal fun parseFinanceCsv(text: String): FinanceCsv {
             continue
         }
         val signedAmount = requireNotNull(amount)
-        currency = currencyCode
         val direction = if (signedAmount.signum() < 0) FinanceCategoryState.EXPENSE else FinanceCategoryState.INCOME
-        rows += CsvOperation(line, day, signedAmount, CsvCategory(name, direction), comment)
+        rows += CsvOperation(line, day, currencyCode, signedAmount, CsvCategory(name, direction), comment)
     }
     if (rows.isEmpty() && errors.isEmpty()) errors += CsvError(null, CsvProblem.EMPTY)
-    return FinanceCsv(currency, rows, errors)
+    return FinanceCsv(rows, errors)
 }
 
 private data class CsvRecord(val line: Int, val fields: List<String>?)

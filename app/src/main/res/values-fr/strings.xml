@@ -257,7 +257,7 @@
     <string name="card_balance">Solde de la fiche</string>
     <string name="csv_finance_menu">Menu des finances</string>
     <string name="csv_title">Importer des opérations CSV</string>
-    <string name="csv_intro">Remplacez les lignes du modèle par les vôtres. Utilisez une seule devise, le format AAAA-MM-JJ et des montants positifs pour les revenus ou négatifs pour les dépenses.</string>
+    <string name="csv_intro">Remplacez les lignes du modèle par les vôtres. Pour chaque ligne, indiquez un code devise, une date au format AAAA-MM-JJ et un montant positif pour les revenus ou négatif pour les dépenses.</string>
     <string name="csv_preview_title">Aperçu du CSV</string>
     <string name="csv_review_hint">Vérifiez les données avant de les ajouter</string>
     <string name="csv_choose">Choisir un fichier CSV</string>
@@ -268,6 +268,7 @@
     <string name="csv_loading">Lecture du CSV…</string>
     <string name="csv_saving">Ajout des opérations…</string>
     <string name="csv_add">Ajouter les opérations</string>
+    <string name="csv_add_all">Ajouter toutes les opérations</string>
     <string name="csv_saved">Opérations ajoutées</string>
     <string name="csv_view_period">Afficher la période</string>
     <string name="csv_save_failed">Impossible d’ajouter les opérations. Vos données sont inchangées. Réessayez.</string>
@@ -287,7 +288,6 @@
     <string name="csv_error_date">Saisissez une date valide au format AAAA-MM-JJ.</string>
     <string name="csv_error_amount">Saisissez un montant non nul avec la précision de la devise.</string>
     <string name="csv_error_currency">Saisissez un code de devise, par exemple RUB ou EUR.</string>
-    <string name="csv_error_mixed">Utilisez la même devise sur toutes les lignes.</string>
     <string name="csv_error_category">Saisissez un nom de catégorie de 60 caractères maximum.</string>
     <string name="csv_error_comment">Saisissez un commentaire de 10 000 caractères maximum.</string>
     <string name="csv_error_size">Choisissez un fichier de 8 Mo et de 50 000 opérations au maximum.</string>

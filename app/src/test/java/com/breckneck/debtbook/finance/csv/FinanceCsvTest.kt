@@ -32,14 +32,27 @@ class FinanceCsvTest {
                 |2026-10-08,-2,JPY,"open
             """.trimMargin()
         )
-        assertEquals("JPY", csv.currency)
+        assertEquals(listOf("JPY", "EUR"), csv.operations.map { it.currency })
         assertEquals(
-            listOf(CsvProblem.DATE, CsvProblem.AMOUNT, CsvProblem.AMOUNT, CsvProblem.MIXED_CURRENCY, CsvProblem.CURRENCY,
+            listOf(CsvProblem.DATE, CsvProblem.AMOUNT, CsvProblem.AMOUNT, CsvProblem.CURRENCY,
                 CsvProblem.CATEGORY, CsvProblem.CSV, CsvProblem.CSV).mapIndexed { index, problem ->
-                CsvError(index + 3, problem)
+                CsvError(listOf(3, 4, 5, 7, 8, 9, 10)[index], problem)
             },
             csv.errors,
         )
+    }
+
+    @Test fun keepsCurrencyAndPrecisionForEachRow() {
+        val csv = parseFinanceCsv(
+            """date,amount,currency,category
+                |2026-10-01,-4,jpy,Food
+                |2026-10-02,-2.75,EUR,Food
+                |2026-10-03,-0.125,KWD,Food
+            """.trimMargin()
+        )
+        assertTrue(csv.errors.isEmpty())
+        assertEquals(listOf("JPY", "EUR", "KWD"), csv.operations.map { it.currency })
+        assertEquals(listOf("-4", "-2.75", "-0.125"), csv.operations.map { it.amount.toPlainString() })
     }
 
     @Test fun detectsEmptyAndUnsupportedFiles() {

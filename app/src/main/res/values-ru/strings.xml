@@ -259,7 +259,7 @@
     <string name="card_balance">Баланс карточки</string>
     <string name="csv_finance_menu">Меню финансов</string>
     <string name="csv_title">Перенести операции из CSV</string>
-    <string name="csv_intro">Замените строки образца своими. Используйте одну валюту, даты в формате ГГГГ-ММ-ДД, положительные суммы для доходов и отрицательные для расходов.</string>
+    <string name="csv_intro">Замените строки образца своими. В каждой строке укажите код валюты, дату в формате ГГГГ-ММ-ДД и сумму. Доходы указывайте с плюсом, расходы с минусом.</string>
     <string name="csv_preview_title">Предпросмотр CSV</string>
     <string name="csv_review_hint">Проверьте данные перед добавлением операций</string>
     <string name="csv_choose">Выбрать CSV-файл</string>
@@ -270,6 +270,7 @@
     <string name="csv_loading">Читаем CSV…</string>
     <string name="csv_saving">Добавляем операции…</string>
     <string name="csv_add">Добавить операции</string>
+    <string name="csv_add_all">Добавить все операции</string>
     <string name="csv_saved">Операции добавлены</string>
     <string name="csv_view_period">Посмотреть период</string>
     <string name="csv_save_failed">Не удалось добавить операции. Данные остались прежними. Попробуйте ещё раз.</string>
@@ -289,7 +290,6 @@
     <string name="csv_error_date">Укажите действительную дату в формате ГГГГ-ММ-ДД.</string>
     <string name="csv_error_amount">Укажите ненулевую сумму с допустимым для валюты числом знаков.</string>
     <string name="csv_error_currency">Укажите код валюты, например RUB или EUR.</string>
-    <string name="csv_error_mixed">Используйте одну валюту во всех строках.</string>
     <string name="csv_error_category">Укажите название категории длиной до 60 символов.</string>
     <string name="csv_error_comment">Укажите комментарий длиной до 10 000 символов.</string>
     <string name="csv_error_size">Выберите файл размером до 8 МБ с максимум 50 000 операций.</string>

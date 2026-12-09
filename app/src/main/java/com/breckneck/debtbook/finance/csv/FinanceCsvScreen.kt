@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
@@ -60,6 +61,13 @@ internal fun FinanceCsvScreen(
     val state by vm.state.collectAsState()
     val review = state as? CsvImportState.Review
     val completion = state as? CsvImportState.Saved
+    val currencies = remember(review?.preview, completion) {
+        review?.preview?.byCurrency?.keys?.toList() ?: completion?.periods.orEmpty().map { it.currency }
+    }
+    var chosenCurrency by rememberSaveable { mutableStateOf<String?>(null) }
+    val currency = chosenCurrency?.takeIf { it in currencies } ?: currencies.firstOrNull()
+    val summary = currency?.let { review?.preview?.byCurrency?.get(it) }
+    val period = completion?.periods?.firstOrNull { it.currency == currency }
     val saving = review?.saving == true
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(vm::open)
@@ -79,16 +87,17 @@ internal fun FinanceCsvScreen(
                 }
             }
         },
-        bottomAction = if (completion != null || review?.preview?.csv?.errors?.isEmpty() == true) {
+        bottomAction = if (period != null || review?.preview?.csv?.errors?.isEmpty() == true) {
             {
                 BubbleButton(
-                    onClick = { if (completion != null) onPeriod(completion.period) else vm.add() },
+                    onClick = { if (period != null) onPeriod(period) else vm.add() },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                    enabled = completion != null || (review != null && !saving && review.preview.canAdd(review.choices)),
+                    enabled = period != null || (review != null && !saving && review.preview.canAdd(review.choices)),
                 ) {
                     Text(stringResource(when {
-                        completion != null -> R.string.csv_view_period
+                        period != null -> R.string.csv_view_period
                         saving -> R.string.csv_saving
+                        currencies.size > 1 -> R.string.csv_add_all
                         else -> R.string.csv_add
                     }))
                 }
@@ -96,15 +105,15 @@ internal fun FinanceCsvScreen(
         } else null,
     ) { padding ->
         key(review?.preview, completion) {
-            var direction by rememberSaveable {
-                mutableStateOf(if (review?.preview?.expenseCount == 0) FinanceCategoryState.INCOME else FinanceCategoryState.EXPENSE)
+            var direction by rememberSaveable(currency) {
+                mutableStateOf(if (summary?.expenseCount == 0) FinanceCategoryState.INCOME else FinanceCategoryState.EXPENSE)
             }
             val resolved = remember(review?.preview, review?.choices) {
                 review?.preview?.resolvedCategories(review.choices).orEmpty()
             }
-            val totals = remember(review?.preview, resolved, direction) {
+            val totals = remember(summary, resolved, direction) {
                 val amounts = mutableMapOf<FinanceCategory, BigDecimal>()
-                review?.preview?.categoryAmounts?.forEach { (key, amount) ->
+                summary?.categoryAmounts?.forEach { (key, amount) ->
                     val category = resolved[key]
                     if (category != null && category.state == direction) {
                         amounts[category] = (amounts[category] ?: BigDecimal.ZERO) + amount
@@ -113,7 +122,7 @@ internal fun FinanceCsvScreen(
                 summarizeCategoryAmounts(amounts.map { (category, amount) -> CategoryTotal(category, amount) })
             }
             LazyColumn(
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().testTag("csvPreviewList"),
                 contentPadding = padding,
             ) {
                 when (val current = state) {
@@ -131,13 +140,22 @@ internal fun FinanceCsvScreen(
                         BubbleGroup {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 BubbleSectionTitle(stringResource(R.string.csv_saved))
-                                Text(csvPeriod(current.period.start, current.period.end))
+                                period?.let {
+                                    Text(csvPeriod(it.start, it.end))
+                                    if (currencies.size > 1) {
+                                        CsvCurrencySelector(currencies, it.currency) { chosenCurrency = it }
+                                    }
+                                }
                             }
                         }
                     }
                     is CsvImportState.Review -> csvReviewItems(
-                        current, direction, { direction = it }, resolved, totals, open, vm::choose,
-                    )
+                        current, currency, summary, direction, { direction = it }, resolved, totals, open, vm::choose,
+                    ) {
+                        if (currency != null && currencies.size > 1) {
+                            CsvCurrencySelector(currencies, currency, enabled = !saving) { chosenCurrency = it }
+                        }
+                    }
                 }
             }
         }
@@ -146,20 +164,19 @@ internal fun FinanceCsvScreen(
 
 private fun LazyListScope.csvReviewItems(
     review: CsvImportState.Review,
+    currency: String?,
+    summary: CsvCurrencyPreview?,
     direction: FinanceCategoryState,
     selectDirection: (FinanceCategoryState) -> Unit,
     resolved: Map<CsvCategory, FinanceCategory?>,
     totals: FinanceTotals,
     open: () -> Unit,
     choose: (CsvCategory, Int) -> Unit,
+    currencySelector: @Composable () -> Unit,
 ) {
     val preview = review.preview
-    val currency = preview.csv.currency
-    val start = preview.startDay
-    val end = preview.endDay
-
     item {
-        CsvReviewHeading(preview, review.reviewChanged)
+        CsvReviewHeading(preview, review.reviewChanged, currency, summary, currencySelector)
     }
     if (preview.csv.errors.isNotEmpty()) {
         item { BubbleSectionTitle(stringResource(R.string.csv_errors), Modifier.padding(top = 16.dp, bottom = 8.dp)) }
@@ -170,12 +187,12 @@ private fun LazyListScope.csvReviewItems(
         }
         return
     }
-    if (currency == null || start == null || end == null) return
+    if (currency == null || summary == null) return
 
     item {
         Box(Modifier.padding(top = 16.dp)) {
             FinanceOverview(
-                currency, preview.incomeTotal, preview.expenseTotal, onCurrencyClick = null,
+                currency, summary.incomeTotal, summary.expenseTotal, onCurrencyClick = null,
                 showBreakdown = true, title = stringResource(R.string.csv_balance_title),
             )
         }
@@ -198,11 +215,11 @@ private fun LazyListScope.csvReviewItems(
             )
         }
     }
-    val operations = preview.operationsByDirection[direction].orEmpty()
-    val categoriesResolved = resolved.none { (key, match) -> key.direction == direction && match == null }
-    val amount = if (direction == FinanceCategoryState.EXPENSE) preview.expenseTotal else preview.incomeTotal
-    item {
-        CsvFinanceDirectionSummary(direction, currency, start, end, amount, totals.takeIf { categoriesResolved })
+    val operations = summary.operationsByDirection[direction].orEmpty()
+    val categoriesResolved = summary.categoryAmounts.keys.none { it.direction == direction && resolved[it] == null }
+    val amount = if (direction == FinanceCategoryState.EXPENSE) summary.expenseTotal else summary.incomeTotal
+    item(key = "direction-$currency") {
+        CsvFinanceDirectionSummary(direction, currency, summary.startDay, summary.endDay, amount, totals.takeIf { categoriesResolved })
     }
 
     if (categoriesResolved && totals.categories.isNotEmpty()) {
@@ -239,17 +256,23 @@ private fun LazyListScope.csvReviewItems(
 }
 
 @Composable
-private fun CsvReviewHeading(preview: CsvPreview, changed: Boolean) {
+private fun CsvReviewHeading(
+    preview: CsvPreview,
+    changed: Boolean,
+    currency: String?,
+    summary: CsvCurrencyPreview?,
+    currencySelector: @Composable () -> Unit,
+) {
     val colors = bubbleColors()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (preview.csv.errors.isEmpty()) {
             BubbleSectionTitle(stringResource(if (changed) R.string.csv_changed else R.string.csv_review_hint))
         }
         Text(preview.filename, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val currency = preview.csv.currency
-        if (currency != null) {
-            val income = pluralStringResource(R.plurals.csv_income_count, preview.incomeCount, preview.incomeCount)
-            val expense = pluralStringResource(R.plurals.csv_expense_count, preview.expenseCount, preview.expenseCount)
+        currencySelector()
+        if (currency != null && summary != null) {
+            val income = pluralStringResource(R.plurals.csv_income_count, summary.incomeCount, summary.incomeCount)
+            val expense = pluralStringResource(R.plurals.csv_expense_count, summary.expenseCount, summary.expenseCount)
             Text("$currency · $income · $expense", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
         }
         if (preview.csv.errors.isEmpty()) {
@@ -268,6 +291,28 @@ private fun CsvReviewHeading(preview: CsvPreview, changed: Boolean) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CsvCurrencySelector(
+    currencies: List<String>,
+    selected: String,
+    enabled: Boolean = true,
+    onSelect: (String) -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(currencies, key = { it }) { currency ->
+            FilterChip(
+                selected = currency == selected,
+                onClick = { onSelect(currency) },
+                label = { Text(currency) },
+                enabled = enabled,
+            )
         }
     }
 }
@@ -373,7 +418,6 @@ private fun CsvProblem.label(): Int = when (this) {
     CsvProblem.DATE -> R.string.csv_error_date
     CsvProblem.AMOUNT -> R.string.csv_error_amount
     CsvProblem.CURRENCY -> R.string.csv_error_currency
-    CsvProblem.MIXED_CURRENCY -> R.string.csv_error_mixed
     CsvProblem.CATEGORY -> R.string.csv_error_category
     CsvProblem.COMMENT -> R.string.csv_error_comment
     CsvProblem.TOO_LARGE -> R.string.csv_error_size

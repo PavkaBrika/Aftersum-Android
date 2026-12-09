@@ -28,12 +28,13 @@ class FinanceCsvTransactionTest {
     private val categories = FinanceCategoryRepositoryImpl(DataBaseFinanceCategoryStorageImpl(context))
     private val transaction = RoomDataTransaction(context)
 
-    @Test fun failedAppendRollsBackCategoriesAndTransactions() {
+    @Test fun failedAppendRollsBackCategoriesAndTransactionsAcrossCurrencies() {
         val originalCategories = dao.getAllFinanceCategories()
         val originalRows = dao.getAllFinances()
         val failingFinances = object : FinanceRepository by finances {
             override fun appendHistoricalFinances(finances: List<Finance>) {
-                this@FinanceCsvTransactionTest.finances.appendHistoricalFinances(finances.take(1))
+                this@FinanceCsvTransactionTest.finances.appendHistoricalFinances(finances.distinctBy { it.currency })
+                assertEquals(setOf("UGX", "USD"), finances.map { it.currency }.toSet())
                 error("Simulated interrupted import")
             }
         }
