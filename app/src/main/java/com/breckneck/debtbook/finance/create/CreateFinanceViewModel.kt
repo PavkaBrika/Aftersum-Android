@@ -5,6 +5,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
+import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
@@ -46,11 +49,13 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val manageCategories: ManageFinanceCategories,
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
+    private val entryAnalytics: EntryAnalytics,
     @Assisted private val route: FinanceForm,
+    @Assisted private val entrySource: EntrySource,
 ) : ViewModel() {
     @AssistedFactory
     internal interface Factory {
-        fun create(route: FinanceForm): CreateFinanceViewModel
+        fun create(route: FinanceForm, entrySource: EntrySource): CreateFinanceViewModel
     }
 
     private var original: Finance? = null
@@ -240,6 +245,13 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             try {
                 withContext(Dispatchers.IO) {
                     if (editing) updateFinance.execute(finance) else setFinance.execute(finance)
+                    if (result != null) {
+                        val type = when (result.direction) {
+                            FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
+                            FinanceCategoryState.INCOME -> EntryType.INCOME
+                        }
+                        entryAnalytics.entrySaved(type, entrySource)
+                    }
                     if (original == null || selectedId != original.financeCategoryId || !sameDay ||
                         original.sum.compareTo(sum) != 0 ||
                         original.info.orEmpty() != finance.info.orEmpty()

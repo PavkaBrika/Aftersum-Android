@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
     @Inject internal lateinit var interstitialActions: InterstitialActionCounter
     internal val onboarding get() = (application as App).onboarding
+    internal val entryAnalytics get() = (application as App).entryAnalytics
     @Inject internal lateinit var getDefaultCurrency: GetDefaultCurrency
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)

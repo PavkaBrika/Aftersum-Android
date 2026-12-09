@@ -12,8 +12,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
+import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.core.MainActivity
-import com.breckneck.debtbook.core.onboarding.FirstEntryChoice
 import com.breckneck.debtbook.core.onboarding.OnboardingPage
 import com.breckneck.debtbook.core.onboarding.OnboardingScreen
 import com.breckneck.debtbook.settings.synchronization.OnboardingBackup
@@ -52,7 +52,10 @@ private fun Destination.FirstRunScene(
     val panelProgress = LocalFirstRunPanelProgress.current
     fun complete(skipped: Boolean = false) {
         if (isCurrent) {
-            if (skipped) navigationMotion.skipFrom(entry.id)
+            if (skipped) {
+                activity.entryAnalytics.onboardingSkipped()
+                navigationMotion.skipFrom(entry.id)
+            }
             activity.onboarding.skip()
             nav.finishOnboarding(MainTab.FINANCES)
         }
@@ -74,6 +77,7 @@ private fun Destination.FirstRunScene(
             panelProgress = panelProgress,
             navigationMotion = navigationMotion,
             backup = backup,
+            onWelcomeShown = activity.entryAnalytics::onboardingShown,
             onPage = { next ->
                 if (isCurrent && next != page) {
                     if (page == OnboardingPage.WELCOME && next == OnboardingPage.CHOICE) {
@@ -84,6 +88,7 @@ private fun Destination.FirstRunScene(
             },
             onChoose = { choice ->
                 if (isCurrent) {
+                    activity.entryAnalytics.onboardingActionSelected(choice)
                     activity.startTickVibration()
                     open(choice.form(activity))
                 }
@@ -93,9 +98,9 @@ private fun Destination.FirstRunScene(
     }
 }
 
-private fun FirstEntryChoice.form(activity: MainActivity): Any = when (this) {
-    FirstEntryChoice.EXPENSE, FirstEntryChoice.INCOME -> FinanceForm(
-        categoryState = if (this == FirstEntryChoice.EXPENSE) {
+private fun EntryType.form(activity: MainActivity): Any = when (this) {
+    EntryType.EXPENSE, EntryType.INCOME -> FinanceForm(
+        categoryState = if (this == EntryType.EXPENSE) {
             FinanceCategoryState.EXPENSE.name
         } else {
             FinanceCategoryState.INCOME.name
@@ -103,8 +108,8 @@ private fun FirstEntryChoice.form(activity: MainActivity): Any = when (this) {
         currency = activity.getDefaultCurrency.execute(),
         day = LedgerDate.today(),
     )
-    FirstEntryChoice.DEBT -> DebtForm()
-    FirstEntryChoice.GOAL -> GoalForm()
+    EntryType.DEBT -> DebtForm()
+    EntryType.GOAL -> GoalForm()
 }
 
 internal fun NavDestination?.isOnboardingRoot() =

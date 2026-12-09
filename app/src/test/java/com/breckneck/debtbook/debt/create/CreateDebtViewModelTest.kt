@@ -9,6 +9,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
@@ -46,6 +48,8 @@ class CreateDebtViewModelTest {
     private val people: HumanRepository = mock()
     private val ratingPrompt: AppRatingPrompt = mock()
     private val analytics: DebtUsageAnalytics = mock()
+    private val events = mutableListOf<Pair<String, Map<String, String>>>()
+    private val entryAnalytics = EntryAnalytics(enabled = true) { name, parameters -> events.add(name to parameters) }
     private val existing = HumanDomain(7, "Person", BigDecimal.ZERO, "EUR")
     private val createdDebtId = 42
     private val transaction = object : DataTransaction { override fun <T> run(block: () -> T): T = block() }
@@ -69,9 +73,11 @@ class CreateDebtViewModelTest {
         route: DebtForm = DebtForm(),
         saveTransaction: DataTransaction = transaction,
         savedState: SavedStateHandle = SavedStateHandle(),
+        source: EntrySource = EntrySource.MAIN,
     ) =
         CreateDebtViewModel(defaults, date, setHuman, latest, setDebt, editDebt, getDebts, addSum,
-            saveTransaction, savedState, people, analytics, ratingPrompt, mock(), route).also { models += it }
+            saveTransaction, savedState, people, analytics, ratingPrompt, mock(), entryAnalytics, route, source)
+            .also { models += it }
 
     @Test fun `duplicate save is ignored and navigation waits for persistence`() {
         val started = CountDownLatch(1)
@@ -83,19 +89,21 @@ class CreateDebtViewModelTest {
         }
             .whenever(setDebt).execute(any(), any(), anyOrNull(), any(), anyOrNull(), anyOrNull())
         val state = SavedStateHandle()
-        val model = vm(savedState = state)
+        val model = vm(savedState = state, source = EntrySource.ONBOARDING)
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
         assertTrue(started.await(5, TimeUnit.SECONDS))
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
         assertNull(model.savedOwner.value)
+        assertTrue(events.isEmpty())
         release.countDown()
         model.savedOwner.await { it?.createdDebtId == createdDebtId }
-        val restored = vm(savedState = state)
+        val restored = vm(savedState = state, source = EntrySource.ONBOARDING)
         assertEquals(model.savedOwner.value, restored.savedOwner.value)
         restored.saveDebt(7, -1, "Person", BigDecimal("12.34"), "14 Nov 2026", "")
         verify(setDebt, times(1)).execute("12.34".toBigDecimal().stripTrailingZeros(), 7, null, "14 Nov 2026", null, null)
         verify(addSum, times(1)).execute(7, "12.34".toBigDecimal().stripTrailingZeros())
         verify(analytics).debtCreated()
+        assertEquals(listOf("entry_saved" to mapOf("type" to "debt", "source" to "onboarding")), events)
     }
 
     @Test fun `failed write permits retry without reporting success`() {
@@ -108,9 +116,11 @@ class CreateDebtViewModelTest {
         assertNull(model.savedOwner.value)
         verifyNoInteractions(addSum)
         verifyNoInteractions(analytics)
+        assertTrue(events.isEmpty())
         model.saveDebt(7, -1, "Person", "12.34".toBigDecimal().stripTrailingZeros(), "14 Nov 2026", "")
         model.savedOwner.await { it?.id == 7 }
         verify(addSum, times(1)).execute(7, "12.34".toBigDecimal().stripTrailingZeros())
+        assertEquals(listOf("entry_saved" to mapOf("type" to "debt", "source" to "main")), events)
     }
 
     @Test fun `editing uses persisted sum and respects direction`() {
@@ -122,6 +132,7 @@ class CreateDebtViewModelTest {
         verify(addSum).execute(7, -"20.55".toBigDecimal().stripTrailingZeros() - "12.34".toBigDecimal().stripTrailingZeros())
         verifyNoInteractions(setDebt, setHuman)
         verifyNoInteractions(analytics)
+        assertTrue(events.isEmpty())
     }
 
     @Test fun `analytics waits for the debt transaction to commit`() {
@@ -135,6 +146,7 @@ class CreateDebtViewModelTest {
         model.saveDebt(7, -1, "Person", BigDecimal.TEN, "2026-11-14", "")
         model.saveError.await { it == true }
         verifyNoInteractions(analytics)
+        assertTrue(events.isEmpty())
     }
 
     @Test fun `editing counts only a newly scheduled or changed reminder`() {
@@ -149,6 +161,7 @@ class CreateDebtViewModelTest {
         }
         verify(analytics).existingDebtActionSaved()
         verifyNoMoreInteractions(analytics)
+        assertTrue(events.isEmpty())
     }
 
     @Test fun `a unique exact match in the draft currency is reused`() {
@@ -186,6 +199,7 @@ class CreateDebtViewModelTest {
         assertEquals("2026-11-14", entry.firstValue.day)
         assertEquals("Supplies", entry.firstValue.comment)
         verifyNoInteractions(setDebt, addSum, analytics)
+        assertTrue(events.isEmpty())
     }
 
     @Test fun `retrying a journal write after draft restoration reuses its request id`() {
