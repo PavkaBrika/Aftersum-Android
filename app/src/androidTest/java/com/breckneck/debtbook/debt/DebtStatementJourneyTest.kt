@@ -87,6 +87,9 @@ class DebtStatementJourneyTest {
         val callback = IntentCallback { if (it.action == Intent.ACTION_CHOOSER) sent.add(it) }
         val monitor = IntentMonitorRegistry.getInstance()
         monitor.addIntentCallback(callback)
+        val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+        val previousCurrency = prefs.getString("default_currency", null)
+        prefs.edit().putString("default_currency", "USD").commit()
         try {
             listOf("57.21", "-12.34", "999999999999999999.99", "0", "0.00125")
                 .forEachIndexed { index, amount ->
@@ -115,6 +118,7 @@ class DebtStatementJourneyTest {
                 dismissChooser(chooser)
             }
         } finally {
+            prefs.edit().putString("default_currency", previousCurrency).commit()
             monitor.removeIntentCallback(callback)
             dao.deleteDebtsByHumanId(person.id)
             dao.deleteHumanById(person.id)
