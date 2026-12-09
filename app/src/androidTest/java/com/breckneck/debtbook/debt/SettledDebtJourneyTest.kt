@@ -212,6 +212,9 @@ class SettledDebtJourneyTest {
         input.assertTextContains(value.toString())
         compose.onNodeWithTag("repaymentSaveButton").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         await { records().size == oldCount + 1 }
+        compose.waitUntil(8_000) {
+            compose.onAllNodesWithTag("repaymentAmountInput").fetchSemanticsNodes().isEmpty()
+        }
     }
 
     private fun reopenFromPeople(positive: Boolean, negative: Boolean, balance: Int) {
