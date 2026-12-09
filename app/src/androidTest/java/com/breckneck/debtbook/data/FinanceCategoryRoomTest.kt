@@ -72,7 +72,8 @@ class FinanceCategoryRoomTest {
 
     @Test
     fun movingAnEntryRequiresAnActiveCategoryOfTheSameType() {
-        Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build().use { db ->
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
             val dao = db.appDao()
             val source = FinanceCategoryData(0, "Source", FinanceCategoryStateData.EXPENSE, "#123456", 123)
             val sourceId = dao.insertFinanceCategory(source).toInt()
@@ -93,6 +94,8 @@ class FinanceCategoryRoomTest {
             dao.setFinanceCategoryArchived(targetId, false)
             dao.updateFinanceEntry(moved)
             assertEquals(moved, dao.getAllFinances().single())
+        } finally {
+            db.close()
         }
     }
 
