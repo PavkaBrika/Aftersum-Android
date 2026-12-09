@@ -47,7 +47,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,7 +97,7 @@ private val journalOrders = listOf(
 internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit,
     reportPlacement: () -> Unit,
     onAdd: (Int, String, String) -> Unit, editPerson: () -> Unit, delete: () -> Unit, share: () -> Unit, onRecord: (Int) -> Unit,
-    onDue: (Int) -> Unit, onRepaymentAction: (Int) -> Unit) {
+    onDue: (Int) -> Unit, snackbar: SnackbarHostState) {
     val today = localDay()
     val compact = LocalConfiguration.current.screenHeightDp < 640
     val name by vm.humanName.observeAsState("")
@@ -162,6 +161,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     BubbleScaffold(
         hostInsets = hostInsets,
         modifier = placement.semantics { testTagsAsResourceId = true },
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             BubbleTopBar(name, onBack, hostInsets,
                 leadingTitle = {
@@ -228,11 +228,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                 ) { movement ->
                     when (movement.kind) {
                         JournalKind.EARLY, JournalKind.ENTRY -> vm.openJournalDraft(movement)
-                        JournalKind.LOAN -> onRecord(movement.id)
-                        JournalKind.REPAYMENT -> {
-                            if ((movement as JournalMovement.Debt).row.cancelled) onRecord(movement.id)
-                            else onRepaymentAction(movement.id)
-                        }
+                        JournalKind.LOAN, JournalKind.REPAYMENT -> onRecord(movement.id)
                     }
                 }
             } else LazyColumn(Modifier.fillMaxSize().testTag("personHistory"), state = debtScroll, contentPadding = padding) {
@@ -312,7 +308,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                             )
                         } else {
                             HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
-                                if (row.repaymentOfId != null && !row.cancelled) onRepaymentAction(row.id) else onRecord(row.id)
+                                onRecord(row.id)
                             }
                         }
                     }
@@ -498,8 +494,7 @@ internal fun HistoryEntry(
                 null, Modifier.background(colors.fill, CircleShape).padding(8.dp).size(16.dp)) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(row.sum.signedMoney(currency), color = amountColor, fontWeight = FontWeight.SemiBold,
-                        textDecoration = if (row.cancelled) TextDecoration.LineThrough else null)
+                    Text(row.sum.signedMoney(currency), color = amountColor, fontWeight = FontWeight.SemiBold)
                     if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted)
                 }
             }) {

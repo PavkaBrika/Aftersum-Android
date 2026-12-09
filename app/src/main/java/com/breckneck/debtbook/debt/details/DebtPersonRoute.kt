@@ -9,6 +9,9 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,7 +77,17 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     val failed by vm.operationFailed.observeAsState(false)
     val journalDraft by vm.journalDraft.observeAsState()
     val repaymentDebtId by vm.repaymentDebtId.observeAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val toRestore by vm.repaymentToRestore.observeAsState()
+    val removedMessage = stringResource(R.string.repayment_deleted)
+    val restoreLabel = stringResource(R.string.repayment_undo)
     val active = LocalRouteActive.current
+    LaunchedEffect(active, toRestore) {
+        val debtId = toRestore ?: return@LaunchedEffect
+        if (!active) return@LaunchedEffect
+        val result = snackbar.showSnackbar(removedMessage, restoreLabel, duration = SnackbarDuration.Short)
+        vm.finishRepaymentUndo(debtId, restore = result == SnackbarResult.ActionPerformed)
+    }
     LaunchedEffect(active, deleted) {
         if (active && deleted) {
             activity.startClickVibration()
@@ -141,7 +154,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         },
         onRecord = { id -> initialSheet = DebtSheet.ACTIONS; vm.selectDebtAction(id) },
         onDue = { id -> initialSheet = DebtSheet.DUE; vm.selectDebtAction(id) },
-        onRepaymentAction = { id -> initialSheet = DebtSheet.REMOVE; vm.selectDebtAction(id) },
+        snackbar = snackbar,
     )
     JournalEntrySheet(vm)
     DebtSheets(vm, initialSheet, resetSheet = { initialSheet = DebtSheet.ACTIONS }) { debt, currency, name, hasRepayments, canRemind ->
@@ -211,12 +224,11 @@ private fun DebtSheets(
     val repaymentId by vm.repaymentDebtId.observeAsState()
     val debtId by vm.debtActionId.observeAsState()
     val history by vm.history.observeAsState()
-    val busy by vm.isDeleting.observeAsState(false)
-    val restoreRemaining by vm.restoreRemaining.observeAsState()
     val selected = repaymentId ?: debtId
     val debt = history?.firstOrNull { it.id == selected }
     if (debt != null && repaymentId != null) {
-        RepaymentSheet(vm, debt)
+        val original = debt.repaymentOfId?.let(vm::originalDebt) ?: debt
+        RepaymentSheet(vm, debt, original)
     } else if (debt != null) key(debt.id) {
         var sheet by rememberSaveable { mutableStateOf(initialSheet) }
         val rest = vm.remaining(debt)
@@ -234,10 +246,8 @@ private fun DebtSheets(
                 onDue = { sheet = DebtSheet.DUE },
                 onEdit = {
                     close()
-                    onEdit(
-                        debt, currency, vm.humanName.value.orEmpty(), hasRepayments,
-                        dueEditable
-                    )
+                    if (debt.repaymentOfId != null) vm.editRepayment(debt)
+                    else onEdit(debt, currency, vm.humanName.value.orEmpty(), hasRepayments, dueEditable)
                 },
                 onRemove = { sheet = DebtSheet.REMOVE }
             )
@@ -254,31 +264,25 @@ private fun DebtSheets(
             }
             DebtSheet.REMOVE -> {
                 val repayment = debt.repaymentOfId != null
-                if (repayment && debt.cancelled) {
-                    RestoreRepaymentSheet(debt, original, currency, busy, restoreRemaining,
-                        onRestore = { vm.restoreRepayment(debt.id) },
-                        onDismiss = { if (initialSheet == DebtSheet.REMOVE) close() else sheet = DebtSheet.ACTIONS })
-                } else {
-                    val action = stringResource(if (repayment) R.string.repayment_cancel else R.string.delete)
-                    ConfirmationBottomSheet(
-                        title = action,
-                        message = if (repayment) listOfNotNull(
-                            "${MoneyDisplay.formatExact(debt.sum.abs(), currency)} $currency · ${regionalDate(debt.date)}",
-                            original?.let { context.originalDebtLabel(it, currency) },
-                            original?.info?.trim()?.takeIf(String::isNotEmpty),
-                            stringResource(R.string.repayment_cancel_confirm, MoneyDisplay.formatExact(debt.sum.abs(), currency), currency)
-                        ).joinToString("\n")
-                        else stringResource(when {
-                            earlyEntry -> R.string.journal_entry_delete_question
-                            hasRepayments -> R.string.debt_delete_with_repayments_question
-                            else -> R.string.debt_delete_question
-                        }),
-                        confirmText = action,
-                        dismissText = stringResource(R.string.cancel),
-                        onConfirm = { close(); vm.deleteDebt(debt) },
-                        onDismiss = { if (initialSheet == DebtSheet.REMOVE) close() else sheet = DebtSheet.ACTIONS }
-                    )
-                }
+                val action = stringResource(if (repayment) R.string.repayment_delete else R.string.delete)
+                ConfirmationBottomSheet(
+                    title = action,
+                    message = if (repayment) listOfNotNull(
+                        "${MoneyDisplay.formatExact(debt.sum.abs(), currency)} $currency · ${regionalDate(debt.date)}",
+                        original?.let { context.originalDebtLabel(it, currency) },
+                        original?.info?.trim()?.takeIf(String::isNotEmpty),
+                        stringResource(R.string.repayment_delete_confirm),
+                    ).joinToString("\n")
+                    else stringResource(when {
+                        earlyEntry -> R.string.journal_entry_delete_question
+                        hasRepayments -> R.string.debt_delete_with_repayments_question
+                        else -> R.string.debt_delete_question
+                    }),
+                    confirmText = action,
+                    dismissText = stringResource(R.string.cancel),
+                    onConfirm = { close(); vm.deleteDebt(debt) },
+                    onDismiss = { sheet = DebtSheet.ACTIONS }
+                )
             }
         }
     }

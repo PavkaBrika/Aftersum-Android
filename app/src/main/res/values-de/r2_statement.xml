@@ -10,7 +10,6 @@
     <string name="statement_entry">Buchung · %1$s</string>
     <string name="statement_lent">Ich habe Ihnen %1$s geliehen</string>
     <string name="statement_borrowed">Sie haben mir %1$s geliehen</string>
-    <string name="statement_cancelled">Stornierte Rückzahlung — %1$s</string>
     <string name="statement_repaid">Zurückgezahlt — %1$s</string>
     <string name="statement_remaining">Restbetrag — %1$s</string>
     <string name="statement_include_settled">Beglichene Schulden einbeziehen</string>

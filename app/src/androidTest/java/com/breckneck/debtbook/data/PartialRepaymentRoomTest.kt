@@ -78,7 +78,14 @@ class PartialRepaymentRoomTest {
             val original = dao.getAllDebts().single { it.repaymentOfId == null }
             try { dao.removeDebt(original); fail("delete should fail") } catch (_: android.database.sqlite.SQLiteException) { }
             assertEquals(setOf(original.id, payment.id), dao.getAllDebts().map { it.id }.toSet())
+            try { dao.updateRepaymentAmount(payment.id, 1, value("50")); fail("edit should fail") } catch (_: android.database.sqlite.SQLiteException) { }
+            assertEquals(payment, dao.getAllDebts().single { it.id == payment.id })
+            assertAmount("40", dao.getHumanSumDebt(1))
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_balance")
+            assertFalse(dao.updateRepaymentAmount(payment.id, 1, value("50")))
+            assertEquals(payment.copy(sum = value("-50")), dao.getAllDebts().single { it.id == payment.id })
+            assertAmount("50", dao.getHumanSumDebt(1))
+            dao.updateRepaymentAmount(payment.id, 1, value("60"))
             dao.saveDebt(request)
             assertAmount("20", dao.getHumanSumDebt(1))
             dao.removeDebt(original)

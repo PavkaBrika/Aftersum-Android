@@ -617,10 +617,11 @@ class BubbleDebtJourneyTest {
         person()
         val payment = dao.getAllDebtsById(anna).single { it.repaymentOfId == anna }
         compose.record(payment.id).performClick()
-        compose.onNode(hasText(context.getString(R.string.repayment_cancel)) and hasClickAction()).performClick()
+        compose.awaitTag("deleteButton").performClick()
+        compose.onNode(hasText(context.getString(R.string.repayment_delete)) and hasClickAction()).performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).any { it.cancelled } }
         remainingAmount(anna, "12 400")
-        compose.record(payment.id).assertTextContains(context.getString(R.string.repayment_cancelled))
+        compose.onNodeWithTag("record-${payment.id}").assertDoesNotExist()
         capture("undone")
         pressBack()
         compose.awaitRoute("Debts")

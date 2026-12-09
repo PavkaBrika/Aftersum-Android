@@ -11,6 +11,9 @@ class RepaymentExceedsRemaining(val remaining: BigDecimal) : IllegalArgumentExce
 class RecordRepaymentUseCase(private val repository: DebtRepository, private val transaction: DataTransaction) {
     enum class Result { ALREADY_RECORDED, RECORDED, SETTLED }
 
+    /** Returns true if changing the amount settles the loan. */
+    fun updateAmount(id: Int, humanId: Int, amount: BigDecimal): Boolean = repository.updateRepaymentAmount(id, humanId, amount)
+
     /** Returns true if restoring this payment settles its original loan. */
     fun restore(id: Int, humanId: Int): Boolean = repository.restoreRepayment(id, humanId)
 

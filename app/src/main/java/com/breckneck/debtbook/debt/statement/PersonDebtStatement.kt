@@ -42,9 +42,8 @@ internal fun formatPersonDebtStatement(
         val principal = if (row.amount.signum() > 0) R.string.statement_lent else R.string.statement_borrowed
         appendEntry(row.day, resources.getString(principal, row.amount.abs().statementMoney(currency, locale)))
         for (payment in loan.repayments) {
-            val label = if (payment.cancelled) R.string.statement_cancelled else R.string.statement_payment
             append('\n')
-            appendEntry(payment.date, resources.getString(label, payment.sum.abs().statementMoney(currency, locale)))
+            appendEntry(payment.date, resources.getString(R.string.statement_payment, payment.sum.abs().statementMoney(currency, locale)))
         }
         val repaid = row.amount.abs() - loan.remaining
         append('\n').append(resources.getString(R.string.statement_repaid, repaid.statementMoney(currency, locale)))

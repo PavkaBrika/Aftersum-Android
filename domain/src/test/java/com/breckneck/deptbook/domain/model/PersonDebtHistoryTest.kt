@@ -63,12 +63,13 @@ class PersonDebtHistoryTest {
             debts.map { if (it == payment) it.copy(cancelled = true) else it }, listOf(outlay),
         )
         assertAmount("22750", cancelled.displayBalance)
-        val cancelledPayment = cancelled.movements.first() as JournalMovement.Debt
-        assertTrue(cancelledPayment.row.cancelled)
-        assertAmount("-1000", cancelledPayment.amount)
-        assertAmount("3000", cancelledPayment.loan!!.remaining)
-        assertAmount("0", cancelledPayment.effectiveAmount)
-        assertAmount("3000", cancelled.statement(includeSettled = false, includeJournal = false).balance)
+        assertFalse(cancelled.movements.any { it.key == "debt-${payment.id}" })
+        val reopened = cancelled.movements.filterIsInstance<JournalMovement.Debt>().single { it.kind == JournalKind.LOAN }
+        assertAmount("3000", reopened.loan!!.remaining)
+        assertTrue(reopened.loan.repayments.isEmpty())
+        val statement = cancelled.statement(includeSettled = false, includeJournal = false)
+        assertEquals(listOf(reopened), statement.movements)
+        assertAmount("3000", statement.balance)
     }
 
     @Test fun `only reproducible legacy roundoff is omitted from the balance labels`() {
@@ -127,9 +128,8 @@ class PersonDebtHistoryTest {
         })
         val loan = reopened.openLoans.single { it.original.id == lent.id }
         assertAmount("600", loan.remaining)
-        assertEquals(listOf(first.id, last.id), loan.repayments.map { it.id })
-        assertFalse(loan.repayments.first().cancelled)
-        assertTrue(loan.repayments.last().cancelled)
+        assertEquals(listOf(first.id), loan.repayments.map { it.id })
+        assertTrue(loan.hasRepaymentHistory)
         assertTrue(reopened.settledLoans.isEmpty())
         assertVisibleIn(reopened, first.sum, Filter.ALL, Filter.POSITIVE, Filter.NEGATIVE)
     }

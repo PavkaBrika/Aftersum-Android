@@ -364,10 +364,12 @@ class DebtStatementJourneyTest {
                 assertFalse(open.contains("Original loan"))
                 assertFalse(open.contains("First payment"))
                 val payments = listOf(
-                    line(R.string.statement_payment, "3 600 RUB"), line(R.string.statement_cancelled, "300 RUB"),
-                    line(R.string.statement_payment, "2 400 RUB"), line(R.string.statement_cancelled, "800 RUB"),
+                    line(R.string.statement_payment, "3 600 RUB"),
+                    line(R.string.statement_payment, "2 400 RUB"),
                 )
                 assertTrue(payments.all { it in open })
+                assertFalse(open.contains("300 RUB"))
+                assertFalse(open.contains("800 RUB"))
                 assertTrue(payments.zipWithNext().all { (first, second) -> open.indexOf(first) < open.indexOf(second) })
                 val scroll = compose.onNodeWithTag("statementScroll")
                 includeSettled.performClick()
@@ -380,7 +382,7 @@ class DebtStatementJourneyTest {
                 for (expected in listOf(
                     line(R.string.statement_you_owe, "10 250 RUB"), line(R.string.statement_lent, "16 000 RUB"),
                     line(R.string.statement_repaid, "6 000 RUB"), line(R.string.statement_remaining, "10 000 RUB"),
-                    line(R.string.statement_cancelled, "800 RUB"), line(R.string.statement_borrowed, "500 RUB"),
+                    line(R.string.statement_borrowed, "500 RUB"),
                     line(R.string.statement_payment, "500 RUB"), line(R.string.statement_remaining, "0 RUB")
                 )) assertTrue(expected, all.contains(expected))
                 assertTrue(all.contains(earlyNote))
@@ -432,9 +434,9 @@ class DebtStatementJourneyTest {
                 compose.awaitTag("includeJournalEntries").assertIsOff()
                 compose.awaitTag("shareDebtExcel").performClick()
                 compose.waitUntil(10000) { sent.size == 2 }
-                assertWorkbook(sent.last(), listOf(16000, -3600, -2400, 0, 0),
+                assertWorkbook(sent.last(), listOf(16000, -3600, -2400),
                     line(R.string.statement_you_owe, "10 000 RUB"),
-                    listOf("Original loan", "First payment", line(R.string.statement_cancelled, "800 RUB")))
+                    listOf("Original loan", "First payment"))
                 dismissChooser(sent.last())
 
                 compose.awaitTag("shareHumanButton").performClick()
@@ -442,7 +444,7 @@ class DebtStatementJourneyTest {
                 compose.awaitTag("includeJournalEntries").performClick()
                 compose.awaitTag("shareDebtExcel").performClick()
                 compose.waitUntil(10000) { sent.size == 3 }
-                assertWorkbook(sent.last(), listOf(16000, -3600, -2400, 0, 0, 250, -500, 500) + List(10) { listOf(50, -50) }.flatten(),
+                assertWorkbook(sent.last(), listOf(16000, -3600, -2400, 250, -500, 500) + List(10) { listOf(50, -50) }.flatten(),
                     line(R.string.statement_you_owe, "10 250 RUB"), listOf(earlyNote, "Settled loan", "Repaid in full"))
                 dismissChooser(sent.last())
             }

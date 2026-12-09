@@ -2,6 +2,7 @@ package com.breckneck.deptbook.data.storage
 
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import entity.Debt
+import java.math.BigDecimal
 
 interface DebtStorage {
 
@@ -14,6 +15,8 @@ interface DebtStorage {
     fun setDebt(debt: Debt): Int
 
     fun deleteDebt(debt: Debt)
+
+    fun updateRepaymentAmount(id: Int, humanId: Int, amount: BigDecimal): Boolean
 
     fun restoreRepayment(id: Int, humanId: Int): Boolean
 

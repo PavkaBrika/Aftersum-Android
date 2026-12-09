@@ -10,7 +10,6 @@
     <string name="statement_entry">Запись · %1$s</string>
     <string name="statement_lent">Я одолжил вам %1$s</string>
     <string name="statement_borrowed">Вы одолжили мне %1$s</string>
-    <string name="statement_cancelled">Отменённый возврат — %1$s</string>
     <string name="statement_repaid">Возвращено — %1$s</string>
     <string name="statement_remaining">Остаток — %1$s</string>
     <string name="statement_include_settled">Включить погашенные долги</string>

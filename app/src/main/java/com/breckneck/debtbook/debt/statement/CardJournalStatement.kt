@@ -41,9 +41,7 @@ internal fun JournalMovement.statementDescription(resources: Resources, currency
     val movement = this@statementDescription
     if (movement is JournalMovement.Debt && kind != JournalKind.EARLY) {
         val locale = resources.statementLocale()
-        add(if (movement.row.cancelled) {
-            resources.getString(R.string.statement_cancelled, amount.abs().statementMoney(currency, locale))
-        } else resources.getString(movement.row.historyTitle()))
+        add(resources.getString(movement.row.historyTitle()))
         if (kind == JournalKind.LOAN) {
             movement.loan?.let {
                 add(resources.getString(R.string.debt_remaining, MoneyDisplay.formatExact(it.remaining, currency, locale), currency))
