@@ -4,6 +4,8 @@ import android.content.ContentResolver
 import android.content.Context
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.NameError
@@ -26,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito.mock
@@ -45,6 +48,9 @@ class CreateGoalsViewModelTest {
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private val events = mutableListOf<Pair<String, Map<String, String>>>()
+    private val entryAnalytics = EntryAnalytics(enabled = true) { name, parameters -> events.add(name to parameters) }
 
     private fun mockContext(): Context {
         val context = mock(Context::class.java)
@@ -68,6 +74,7 @@ class CreateGoalsViewModelTest {
         updateGoal: UpdateGoal = mock(UpdateGoal::class.java),
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         goal: Goal? = null,
+        source: EntrySource = EntrySource.MAIN,
     ): CreateGoalsViewModel {
         val getDefaultCurrency = mock(GetDefaultCurrency::class.java)
         `when`(getDefaultCurrency.execute()).thenReturn("$")
@@ -82,7 +89,9 @@ class CreateGoalsViewModelTest {
             getGoals,
             mock(AppRatingPrompt::class.java),
             mock(InterstitialActionCounter::class.java),
+            entryAnalytics,
             GoalForm(goalId = goal?.id ?: 0),
+            source,
         )
     }
 
@@ -112,6 +121,7 @@ class CreateGoalsViewModelTest {
             assertEquals("Renamed trip", update.firstValue.name)
             assertEquals(existing.savedSum, update.firstValue.savedSum)
             assertEquals(existing.openingAdjustment, update.firstValue.openingAdjustment)
+            assertTrue(events.isEmpty())
         } finally {
             Dispatchers.resetMain()
         }
@@ -147,7 +157,7 @@ class CreateGoalsViewModelTest {
         val scope = this
         val setGoal = mock(SetGoal::class.java)
         `when`(setGoal.execute(any())).thenReturn(37)
-        val vm = viewModel(setGoal = setGoal)
+        val vm = viewModel(setGoal = setGoal, source = EntrySource.ONBOARDING)
         vm.test(
             scope,
             initialState = baseReadyState(),
@@ -162,6 +172,7 @@ class CreateGoalsViewModelTest {
             vm.onAction(CreateGoalsAction.SaveClick)
             scope.advanceUntilIdle()
             verify(setGoal, times(1)).execute(any())
+            assertEquals(listOf("entry_saved" to mapOf("type" to "goal", "source" to "onboarding")), events)
         }
     }
 
@@ -182,12 +193,14 @@ class CreateGoalsViewModelTest {
             scope.advanceUntilIdle()
             expectState { copy(isSaving = true) }
             expectState { copy(isSaving = false, saveFailed = true) }
+            assertTrue(events.isEmpty())
             doReturn(61).`when`(setGoal).execute(any())
             vm.onAction(CreateGoalsAction.SaveClick)
             scope.advanceUntilIdle()
             expectState { copy(isSaving = true, saveFailed = false) }
             expectSideEffect(CreateGoalsSideEffect.Created(61))
             verify(setGoal, times(2)).execute(any())
+            assertEquals(listOf("entry_saved" to mapOf("type" to "goal", "source" to "main")), events)
         }
     }
 
@@ -201,6 +214,7 @@ class CreateGoalsViewModelTest {
             assertEquals(CreateGoalsSideEffect.Created(37), result)
             vm.onAction(CreateGoalsAction.SaveClick).join()
             verify(setGoal, times(0)).execute(any())
+            assertTrue(events.isEmpty())
         } finally {
             Dispatchers.resetMain()
         }

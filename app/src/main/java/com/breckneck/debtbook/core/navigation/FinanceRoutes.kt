@@ -91,7 +91,7 @@ internal fun NavGraphBuilder.financeDestinations(
 
     destination<FinanceForm>(nav) {
         val vm = hiltViewModel<CreateFinanceViewModel, CreateFinanceViewModel.Factory>(entry) {
-            it.create(entry.toRoute())
+            it.create(entry.toRoute(), entrySource)
         }
         val original by vm.originalState.observeAsState()
         val saved by vm.saveState.observeAsState()

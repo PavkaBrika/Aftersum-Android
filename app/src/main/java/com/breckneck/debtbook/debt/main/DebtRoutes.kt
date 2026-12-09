@@ -62,7 +62,9 @@ internal fun NavGraphBuilder.debtDestinations(
     destination<DebtForm>(nav) {
         val route = entry.toRoute<DebtForm>()
         val fromOnboarding = remember(entry) { isFromOnboarding }
-        val vm = hiltViewModel<CreateDebtViewModel, CreateDebtViewModel.Factory>(entry) { it.create(route) }
+        val vm = hiltViewModel<CreateDebtViewModel, CreateDebtViewModel.Factory>(entry) {
+            it.create(route, entrySource)
+        }
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         CreateDebtScreen(
             vm, insets(), route, ::back, activity::startTickVibration,

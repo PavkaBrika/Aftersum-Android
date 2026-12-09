@@ -34,6 +34,8 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.navigation.OnboardingChoice
 import com.breckneck.debtbook.core.navigation.OnboardingWelcome
@@ -63,9 +65,14 @@ class OnboardingChoiceTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = AppDataRepositoryImpl(context)
+    private val app = context as App
+    private val events = mutableListOf<Pair<String, Map<String, String>>>()
     private lateinit var previousBook: AppDataLists
+    private lateinit var previousAnalytics: EntryAnalytics
 
     @Before fun prepareFreshLedger() {
+        previousAnalytics = app.entryAnalytics
+        app.entryAnalytics = EntryAnalytics(enabled = true) { name, parameters -> events.add(name to parameters) }
         previousBook = repository.getAllAppData()
         repository.replaceAllAppData(previousBook.copy(
             humanList = emptyList(), debtList = emptyList(), financeList = emptyList(),
@@ -76,6 +83,7 @@ class OnboardingChoiceTest {
 
     @After fun restoreLedger() {
         finishLauncherActivities()
+        app.entryAnalytics = previousAnalytics
         repository.replaceAllAppData(previousBook)
     }
 
@@ -96,11 +104,28 @@ class OnboardingChoiceTest {
             compose.awaitFirstEntryChoice(context)
             compose.onboardingAction(context, label).assertIsNotFocused()
         }
+        compose.runOnIdle {
+            assertEquals(
+                listOf("onboarding_shown" to emptyMap<String, String>()) + listOf("expense", "income", "debt", "goal").map {
+                    "onboarding_action_selected" to mapOf("action" to it)
+                },
+                events,
+            )
+        }
         finishLauncherActivities()
         context.launchFromFirstRunLauncher()
         compose.awaitRoute("OnboardingWelcome")
         compose.onboardingAction(context, R.string.first_entry_start).assertIsDisplayed()
         compose.onNodeWithTag("OnboardingChoicePanel").assertDoesNotExist()
+        compose.startFirstEntry(context)
+        compose.onboardingAction(context, R.string.first_entry_skip).performScrollTo().performClick()
+        compose.awaitRoute("Finances")
+        compose.runOnIdle {
+            assertEquals(listOf(
+                "onboarding_shown" to emptyMap(),
+                "onboarding_action_selected" to mapOf("action" to "skip"),
+            ), events.takeLast(2))
+        }
     }
 
     @Test
@@ -190,6 +215,12 @@ class OnboardingChoiceTest {
         compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
         compose.awaitFirstEntryChoice(context)
         compose.onboardingAction(context, R.string.first_entry_add_debt).assertIsNotFocused()
+        compose.runOnIdle {
+            assertEquals(listOf(
+                "onboarding_shown" to emptyMap(),
+                "onboarding_action_selected" to mapOf("action" to "debt"),
+            ), events)
+        }
     }
 
     @Test fun touchReturnsToWelcomeWithoutFocusAfterRecreation() {
