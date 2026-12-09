@@ -2,7 +2,7 @@ package com.breckneck.debtbook.finance
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.breckneck.debtbook.finance.csv.CSV_TEMPLATE
+import com.breckneck.debtbook.finance.csv.financeCsvTemplate
 import com.breckneck.debtbook.finance.csv.CsvCommit
 import com.breckneck.debtbook.finance.csv.FinanceCsvImport
 import com.breckneck.debtbook.finance.csv.parseFinanceCsv
@@ -39,7 +39,7 @@ class FinanceCsvTransactionTest {
             }
         }
         val importer = FinanceCsvImport(failingFinances, categories, transaction, context)
-        val preview = importer.preview("october.csv", parseFinanceCsv(CSV_TEMPLATE.replace("RUB", "UGX")))
+        val preview = importer.preview("october.csv", parseFinanceCsv(financeCsvTemplate("UGX")))
         assertTrue(preview.canAdd(emptyMap()))
         assertThrows(IllegalStateException::class.java) { importer.add(preview, emptyMap()) }
         assertEquals(originalCategories, dao.getAllFinanceCategories())

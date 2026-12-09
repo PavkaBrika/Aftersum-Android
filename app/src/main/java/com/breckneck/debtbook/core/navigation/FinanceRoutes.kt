@@ -74,6 +74,7 @@ internal fun NavGraphBuilder.financeDestinations(
         )
         if (choosingCsv && LocalRouteActive.current) {
             FinanceCsvImportSheet(
+                defaultCurrency = vm.defaultCurrency(),
                 onDismiss = { choosingCsv = false },
                 onFileSelected = { uri ->
                     choosingCsv = false

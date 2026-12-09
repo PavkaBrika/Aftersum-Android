@@ -5,6 +5,19 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class FinanceCsvTest {
+    @Test fun templateIncludesTheDefaultCurrencyAndASecondCurrency() {
+        for ((currency, expected) in mapOf(
+            "VND" to listOf("VND", "USD"),
+            "JPY" to listOf("JPY", "USD"),
+            "USD" to listOf("USD", "EUR"),
+            "QZZ" to listOf("USD", "EUR"),
+        )) {
+            val csv = parseFinanceCsv(financeCsvTemplate(currency))
+            assertTrue(csv.errors.isEmpty(), "Template for $currency must be importable")
+            assertEquals(expected, csv.operations.map { it.currency }.distinct())
+        }
+    }
+
     @Test fun preservesDuplicateRowsAndQuotedComments() {
         val csv = parseFinanceCsv(
             "\uFEFFdate,amount,currency,category,comment\r\n" +

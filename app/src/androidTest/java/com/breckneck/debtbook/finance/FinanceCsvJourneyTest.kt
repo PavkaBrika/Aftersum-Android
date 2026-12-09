@@ -15,7 +15,6 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.finance.csv.CSV_TEMPLATE
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
 import com.breckneck.debtbook.testing.markIntroComplete
@@ -28,6 +27,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import util.DeviceCurrency
 import util.FinanceCategoryStateData
 
 class FinanceCsvJourneyTest {
@@ -41,6 +41,7 @@ class FinanceCsvJourneyTest {
         val original = prefs.all
         val ids = dao.getAllFinanceCategories().map { it.id }.toSet()
         val file = File(context.cacheDir, "october.csv")
+        val regionalFile = File(context.cacheDir, "regional.csv")
         try {
             assertTrue("Use a disposable book without RUB or USD operations", dao.getAllFinances().none {
                 it.currency in setOf("RUB", "USD")
@@ -61,14 +62,23 @@ class FinanceCsvJourneyTest {
             (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
             val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
             prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
-                .putString("finance_currency", "EUR").putString("app_theme", theme).commit()
+                .remove("default_currency").putString("finance_currency", "GBP").putString("app_theme", theme).commit()
             context.launchFromFirstRunLauncher()
             if (!compose.onNodeWithTag("Finances").isDisplayed()) click(R.string.finances)
             compose.awaitRoute("Finances")
 
             openImport()
             cancelFilePicker()
-            saveTemplate(file)
+            val regionalCurrency = DeviceCurrency.get(context)
+            val secondary = if (regionalCurrency == "USD") "EUR" else "USD"
+            saveTemplate(regionalFile, regionalCurrency, secondary)
+            waitFor(hasContentDescription(context.getString(R.string.cancel))).performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText(context.getString(R.string.csv_template)).fetchSemanticsNodes().isEmpty()
+            }
+            prefs.edit().putString("default_currency", "RUB").commit()
+            openImport()
+            saveTemplate(file, "RUB", "USD")
             capture("entry")
             pickFile(file, R.string.csv_choose)
             waitFor(hasText(context.getString(R.string.csv_review_hint))).assertIsDisplayed()
@@ -192,6 +202,7 @@ class FinanceCsvJourneyTest {
             }
             editor.commit()
             file.delete()
+            regionalFile.delete()
         }
     }
 
@@ -216,17 +227,21 @@ class FinanceCsvJourneyTest {
         }
     }
 
-    private fun saveTemplate(file: File) {
+    private fun saveTemplate(file: File, primary: String, secondary: String) {
         val filter = IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply { addDataType("text/csv") }
         val result = Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
         val picker = instrumentation.addMonitor(filter, result, true)
         try {
             click(R.string.csv_template)
-            compose.waitUntil(10_000) { file.exists() && file.length() == CSV_TEMPLATE.length.toLong() }
+            compose.waitUntil(10_000) { file.exists() && file.readText().count { it == '\n' } == 7 }
             val bytes = file.readBytes()
             assertTrue(bytes.all { it.toInt() in 0..127 })
-            assertArrayEquals(CSV_TEMPLATE.toByteArray(Charsets.UTF_8), bytes)
-            assertTrue(bytes.toString(Charsets.US_ASCII).startsWith("date,amount,currency,category,comment"))
+            val lines = bytes.toString(Charsets.US_ASCII).lines()
+            assertEquals("date,amount,currency,category,comment", lines.first())
+            assertEquals(
+                listOf(primary, primary, secondary, secondary, primary, primary),
+                lines.drop(1).filter(String::isNotEmpty).map { it.split(',')[2] },
+            )
             assertEquals(1, picker.hits)
         } finally {
             instrumentation.removeMonitor(picker)

@@ -7,14 +7,19 @@ import com.breckneck.deptbook.domain.util.MoneyPolicy
 import java.math.BigDecimal
 import java.util.Locale
 
-internal const val CSV_TEMPLATE = """date,amount,currency,category,comment
-2026-10-01,15000,RUB,Freelance,
-2026-10-10,-2900,RUB,Groceries,
-2026-10-15,100.50,USD,Freelance,Project
-2026-10-22,-20.25,USD,Groceries,Market
-2026-10-31,-340,RUB,Cafe,Coffee
-2026-10-31,-340,RUB,Cafe,Coffee
+internal fun financeCsvTemplate(defaultCurrency: String): String {
+    val primary = defaultCurrency.uppercase(Locale.ROOT).takeIf(::isCsvCurrency) ?: "USD"
+    val secondary = if (primary == "USD") "EUR" else "USD"
+    return """date,amount,currency,category,comment
+2026-10-01,15000,$primary,Freelance,
+2026-10-10,-2900,$primary,Groceries,
+2026-10-15,100.50,$secondary,Freelance,Project
+2026-10-22,-20.25,$secondary,Groceries,Market
+2026-10-31,-340,$primary,Cafe,Coffee
+2026-10-31,-340,$primary,Cafe,Coffee
 """
+}
+
 internal const val CSV_MAX_BYTES = 8 * 1024 * 1024
 internal const val CSV_MAX_ROWS = 50_000
 
@@ -39,6 +44,9 @@ private val header = listOf("date", "amount", "currency", "category")
 private val datePattern = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
 private val currencyPattern = Regex("[A-Z]{3}")
 
+private fun isCsvCurrency(code: String): Boolean =
+    currencyPattern.matches(code) && isKnownCurrencyCode(code)
+
 internal fun parseFinanceCsv(text: String): FinanceCsv {
     val records = csvRecords(text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')).iterator()
     if (!records.hasNext()) return FinanceCsv(emptyList(), listOf(CsvError(null, CsvProblem.EMPTY)))
@@ -61,7 +69,7 @@ internal fun parseFinanceCsv(text: String): FinanceCsv {
         val (day, rawAmount, code, name) = fields.map(String::trim)
         val comment = fields.getOrNull(4)?.takeUnless(String::isBlank)
         val currencyCode = code.uppercase(Locale.ROOT)
-        val validCurrency = currencyPattern.matches(currencyCode) && isKnownCurrencyCode(currencyCode)
+        val validCurrency = isCsvCurrency(currencyCode)
         val amount = if (validCurrency) MoneyPolicy.parse(rawAmount, currencyCode) else null
         val problem = when {
             !datePattern.matches(day) || LedgerDate.localDate(day) == null -> CsvProblem.DATE

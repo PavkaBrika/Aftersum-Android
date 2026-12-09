@@ -26,7 +26,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun FinanceCsvImportSheet(onDismiss: () -> Unit, onFileSelected: (Uri) -> Unit) {
+internal fun FinanceCsvImportSheet(
+    defaultCurrency: String,
+    onDismiss: () -> Unit,
+    onFileSelected: (Uri) -> Unit,
+) {
     var selectedFile by rememberSaveable { mutableStateOf<Uri?>(null) }
     var templateFailed by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -40,7 +44,7 @@ internal fun FinanceCsvImportSheet(onDismiss: () -> Unit, onFileSelected: (Uri) 
                 withContext(Dispatchers.IO) {
                     requireNotNull(resolver.openOutputStream(uri, "wt")).use { output ->
                         // The sample stays readable in editors that guess a legacy encoding.
-                        output.write(CSV_TEMPLATE.toByteArray(Charsets.US_ASCII))
+                        output.write(financeCsvTemplate(defaultCurrency).toByteArray(Charsets.US_ASCII))
                     }
                 }
             } catch (cancelled: CancellationException) {
