@@ -94,7 +94,9 @@ internal fun NavGraphBuilder.goalDestinations(
 
     destination<GoalForm>(nav) {
         val route = entry.toRoute<GoalForm>()
-        val vm = hiltViewModel<CreateGoalsViewModel, CreateGoalsViewModel.Factory>(entry) { it.create(route) }
+        val vm = hiltViewModel<CreateGoalsViewModel, CreateGoalsViewModel.Factory>(entry) {
+            it.create(route, entrySource)
+        }
         val state by vm.collectAsState()
         val context = LocalContext.current
         val contract = remember { ActivityResultContracts.OpenDocument() }

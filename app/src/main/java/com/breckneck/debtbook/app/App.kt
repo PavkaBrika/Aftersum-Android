@@ -15,6 +15,7 @@ import javax.inject.Inject
 @HiltAndroidApp
 class App: Application() {
     @Inject lateinit var debtUsageAnalytics: DebtUsageAnalytics
+    @Inject internal lateinit var entryAnalytics: EntryAnalytics
     @Inject internal lateinit var onboarding: FirstRunState
 
     private val debugAds by lazy { DebugAdsSettings(this) }

@@ -101,28 +101,27 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.settings.synchronization.OnboardingBackupActions
 
 internal const val FirstRunMotionDuration = 1100
 internal val FirstRunMotionEasing = CubicBezierEasing(.36f, .15f, .24f, 1f)
 internal val FirstRunSheetRadius = 26.dp
 
-internal enum class FirstEntryChoice { EXPENSE, INCOME, DEBT, GOAL }
-
 internal enum class OnboardingPage { WELCOME, CHOICE, RESTORE }
 
 private data class EntryOption(
-    val choice: FirstEntryChoice,
+    val choice: EntryType,
     @StringRes val title: Int,
     @StringRes val description: Int,
     val icon: ImageVector,
 )
 
 private val entryOptions = listOf(
-    EntryOption(FirstEntryChoice.EXPENSE, R.string.finance_add_expense, R.string.first_entry_expense_description, Icons.Outlined.CallMade),
-    EntryOption(FirstEntryChoice.INCOME, R.string.finance_add_income, R.string.first_entry_income_description, Icons.Outlined.CallReceived),
-    EntryOption(FirstEntryChoice.DEBT, R.string.first_entry_add_debt, R.string.first_entry_debt_description, Icons.Outlined.MenuBook),
-    EntryOption(FirstEntryChoice.GOAL, R.string.goal_create, R.string.first_entry_goal_description, Icons.Outlined.Flag),
+    EntryOption(EntryType.EXPENSE, R.string.finance_add_expense, R.string.first_entry_expense_description, Icons.Outlined.CallMade),
+    EntryOption(EntryType.INCOME, R.string.finance_add_income, R.string.first_entry_income_description, Icons.Outlined.CallReceived),
+    EntryOption(EntryType.DEBT, R.string.first_entry_add_debt, R.string.first_entry_debt_description, Icons.Outlined.MenuBook),
+    EntryOption(EntryType.GOAL, R.string.goal_create, R.string.first_entry_goal_description, Icons.Outlined.Flag),
 )
 
 @Composable
@@ -136,8 +135,9 @@ internal fun OnboardingScreen(
     panelProgress: State<Float>?,
     navigationMotion: FirstRunNavigationMotion,
     backup: OnboardingBackupActions,
+    onWelcomeShown: () -> Unit,
     onPage: (OnboardingPage) -> Unit,
-    onChoose: (FirstEntryChoice) -> Unit,
+    onChoose: (EntryType) -> Unit,
     onSkip: () -> Unit,
 ) {
     val colors = bubbleColors()
@@ -167,6 +167,13 @@ internal fun OnboardingScreen(
     val launchFinished by remember(arrival) { derivedStateOf { arrival.panel == 1f } }
     val interactive = active && resumed && launchFinished && panelProgress == null &&
         !scene.isRunning && scene.currentState == page
+    var welcomeReported by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(interactive, page) {
+        if (interactive && page == OnboardingPage.WELCOME && !welcomeReported) {
+            welcomeReported = true
+            onWelcomeShown()
+        }
+    }
     var returnFocus by rememberSaveable { mutableIntStateOf(0) }
     var welcomeFocus by rememberSaveable { mutableIntStateOf(0) }
     var focusedAction by remember { mutableIntStateOf(0) }
