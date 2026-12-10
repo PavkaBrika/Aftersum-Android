@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +50,7 @@ import kotlin.math.cos
 @Composable
 internal fun SettingsAdOffer(onClick: () -> Unit) {
     val colors = bubbleColors()
+    val artShare = if (LocalDensity.current.fontScale > 1.3f) .30f else .43f
     Row(
         Modifier.fillMaxWidth().heightIn(min = 144.dp)
             .shadow(12.dp, RoundedCornerShape(20.dp))
@@ -64,7 +66,7 @@ internal fun SettingsAdOffer(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            Modifier.weight(.57f).padding(start = 18.dp, top = 14.dp, bottom = 14.dp),
+            Modifier.weight(1f - artShare).padding(start = 18.dp, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -79,7 +81,7 @@ internal fun SettingsAdOffer(onClick: () -> Unit) {
                 color = colors.heroMuted,
             )
         }
-        Box(Modifier.weight(.43f), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.weight(artShare), contentAlignment = Alignment.CenterEnd) {
             AdOfferIllustration(Modifier.widthIn(max = 168.dp).fillMaxWidth().aspectRatio(168f / 136f))
         }
     }

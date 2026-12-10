@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -214,9 +215,10 @@ private fun SettingsTile(onClick: () -> Unit, modifier: Modifier = Modifier, con
 
 @Composable
 private fun CompactTileContent(title: String, value: String, art: Int) {
+    val sidePadding = if (LocalDensity.current.fontScale > 1.3f) 8.dp else 13.dp
     // Keep separate vertical space for the art so wrapped labels can grow the whole row.
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        TileText(title, value, Modifier.padding(horizontal = 13.dp))
+        TileText(title, value, Modifier.padding(horizontal = sidePadding))
         Spacer(Modifier.weight(1f))
         Image(painterResource(art), null, Modifier.align(Alignment.End).size(96.dp, 80.dp))
     }
@@ -224,10 +226,11 @@ private fun CompactTileContent(title: String, value: String, art: Int) {
 
 @Composable
 private fun WideSettingsTile(title: String, value: String, art: Int, onClick: () -> Unit) {
+    val artWidth = if (LocalDensity.current.fontScale > 1.3f) 78.dp else 108.dp
     SettingsTile(onClick, Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 92.dp), verticalAlignment = Alignment.CenterVertically) {
             TileText(title, value, Modifier.weight(1f).padding(start = 15.dp, top = 14.dp, bottom = 14.dp))
-            Image(painterResource(art), null, Modifier.align(Alignment.Bottom).size(108.dp, 90.dp))
+            Image(painterResource(art), null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))
         }
     }
 }
