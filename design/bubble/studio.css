@@ -708,7 +708,6 @@ svg { display:block; flex-shrink:0 }
 /* Settings objects sit below short labels or beside full-width labels. */
 .ad-banner,.pref-tile { width:100%; text-align:left; border-radius:20px }
 .ad-banner { position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) 43%; align-items:center; min-height:144px; padding:14px 0 14px 18px; color:#fcffeb; background:radial-gradient(ellipse at 78% 48%,#326749,#164837 74%) }
-.ad-banner::before { content:""; position:absolute; z-index:-1; inset:5px; background:center / 100% 100% no-repeat url("art/settings/ad-orbits.svg"); pointer-events:none }
 .ad-banner img { display:block; width:100%; height:auto }
 .ad-banner strong,.pref-tile strong { display:block; font-size:17px; line-height:1.18 }
 .ad-banner strong { font-size:22px; line-height:1.1 }
