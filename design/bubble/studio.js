@@ -236,7 +236,7 @@ function personBalance(p) {
 }
 function person(f) {
   const p=people.find(p=>p.id===f.personId);
-  const topBar=backbar(p.name,{action:'<div class="person-header-actions">'+
+  const topBar=backbar(p.name,{pillTitle:true,action:'<div class="person-header-actions">'+
     iconButton('person-share','Поделиться','share')+personMenu(p)+'</div>',avatar:personAvatar(p)});
   if(p.journal)return journalCard(p,topBar);
   const choices=[['open','Открытые долги'],['settled','Погашенные долги']];

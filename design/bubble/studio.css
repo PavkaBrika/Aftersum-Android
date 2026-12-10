@@ -724,14 +724,12 @@ svg { display:block; flex-shrink:0 }
 .panel:is([data-route=home],[data-route=finance]) :is(.people,.finance-period),
 .panel[data-route=goals] .goal-item,
 .pref-group,
-.apphead > h2,
-.detailhead .detail-title,
+.detailhead-pill .detail-title,
+.person-header-actions,
 .icon-button:is([data-act=search],[data-act=back]),
 .tabs .chip,
 .segment,
 .nav { border:0; box-shadow:var(--bubble-shadow) }
-.apphead > h2 { padding:2px 14px; border-radius:99px; background:var(--paper) }
-.detailhead .detail-title { justify-self:center; max-width:100%; padding:6px 14px; border-radius:99px; background:var(--paper) }
 .pref-group h3 { margin:0 0 12px; font-size:16px; color:var(--ink) }
 .pref-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
 .pref-tile { position:relative; overflow:hidden; min-height:139px; padding:15px 13px 75px; background:var(--fill); border:1px solid transparent; color:var(--ink); align-content:start }
