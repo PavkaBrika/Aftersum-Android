@@ -43,7 +43,7 @@ function journalMovements(p, earlyOnly = false) {
 }
 
 function journalRows(rows, currency) {
-  return '<div class="group journal-rows">' + rows.map(row => {
+  return rows.map(row => {
     const subtitle = dateText(row.date) + (row.detail ? ' · ' + row.detail : '');
     const tone = row.cancelled ? 'cancelled' : row.cents < 0 ? 'minus' : 'plus';
     return `<button class="timeline-row journal-row ${tone}" data-act="${row.action}" data-value="${row.id}">
@@ -51,7 +51,7 @@ function journalRows(rows, currency) {
       <span class="event-text"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(subtitle)}</small></span>
       <span class="money">${amount(row.cents, currency, true)}</span>
     </button>`;
-  }).join('') + '</div>';
+  }).join('');
 }
 
 function earlyHistory(p) {
@@ -59,7 +59,7 @@ function earlyHistory(p) {
     <span class="journal-invite-icon">${icon('book', 23)}</span>
     <span><strong>Продолжить вести как журнал</strong><small>Старые и новые записи в одном списке</small></span>
     ${icon('chevron', 16)}
-  </button>` + journalRows(journalMovements(p, true), p.cur);
+  </button>` + '<div class="group journal-rows">'+journalRows(journalMovements(p, true), p.cur)+'</div>';
 }
 
 function journalCard(p, topBar) {
@@ -70,7 +70,7 @@ function journalCard(p, topBar) {
     <span aria-hidden="true" class="journal-rules"></span>
   </section>`;
   const body = rows.length ? journalRows(rows, p.cur) : empty('Здесь появится первая запись.');
-  return layout(summary + titleRow('Все записи') + body, {
+  return layout(summary + listCard(titleRow('Все записи'),body), {
     topBar, action: primary('journal-entry', 'Добавить запись', 'plus'),
   });
 }

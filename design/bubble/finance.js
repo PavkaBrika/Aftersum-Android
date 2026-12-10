@@ -90,7 +90,7 @@ flowViews.finance=f=>{
       ${cats.length?categoryShares(f,cats,totals,total):''}
     </div>${period}
   </section>`;
-  const body = card + titleRow('Категории',f.period)+(cats.length?'<div class="people">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',16)}</button>`).join('')+'</div>':'<p class="empty">За этот период записей нет.</p>');
+  const body = card + listCard(titleRow('Категории',f.period),cats.length?'<div class="list-rows">'+cats.map(c=>`<button class="person-row" data-motion-row="category-${c.id}" data-act="category-view" data-value="${c.id}">${badge(c)}<span class="person-text"><strong>${escapeHtml(c.name)}</strong><small>${Math.round(totals.get(c.id)/total*100)}% от суммы</small></span><span class="money">${motionAmount('category-'+c.id,totals.get(c.id),f.financeCur)}</span>${icon('chevron',16)}</button>`).join('')+'</div>':'<p class="empty">За этот период записей нет.</p>');
   return layout(body,{topBar,fab,navigation:nav('finance')});
 };
 flowActions['finance-shares']=i=>{
@@ -128,7 +128,7 @@ flowViews.categoryHistory=f=>{
       <span class="money">${amount(e.cents,e.cur)}</span></button>
       <button class="row-edit" data-act="record-edit" data-value="${e.id}" aria-label="Редактировать операцию: ${label}" title="Редактировать операцию">${icon('edit',17)}</button></div>`;
   }).join('');
-  return layout('<div class="balance"><span class="eyebrow">За всё время · '+c.dir.toLowerCase()+'</span><div class="big-money">'+motionAmount('total',list.reduce((s,e)=>s+e.cents,0),f.financeCur)+'</div></div>'+titleRow('Операции',String(list.length))+(rows?'<div class="people">'+rows+'</div>':empty('Операций пока нет.')),
+  return layout('<div class="balance"><span class="eyebrow">За всё время · '+c.dir.toLowerCase()+'</span><div class="big-money">'+motionAmount('total',list.reduce((s,e)=>s+e.cents,0),f.financeCur)+'</div></div>'+listCard(titleRow('Операции',String(list.length)),rows||empty('Операций пока нет.')),
     {action:primary('record-new','Добавить операцию','plus'),topBar:backbar(c.name)});
 };
 function newFinanceRecord(i,dir=frames[i].financeDir) {

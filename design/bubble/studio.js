@@ -136,6 +136,7 @@ function backbar(title, {action='', avatar='', pillTitle=false}={}) {
   </header>`;
 }
 function titleRow(title,hint='') { return '<div class="section-title"><h3>'+title+'</h3><small>'+escapeHtml(hint)+'</small></div>'; }
+function listCard(header,body) { return '<section class="list-card">'+header+body+'</section>'; }
 function peopleList(f) {
   const pool=people.filter(p=>p.cur===f.cur && (f.filter==='all'||(f.filter==='positive'?debtBalance(p)>0:debtBalance(p)<0)) && p.name.toLocaleLowerCase('ru').includes(f.query.trim().toLocaleLowerCase('ru')));
   sortPeople(pool,f.peopleOrder);
@@ -161,8 +162,8 @@ function home(f) {
   const summary=f.search?'':balanceSummary('Общий баланс',f.cur,
     '<select data-bind="cur" aria-label="Валюта обзора">'+options([...new Set([defaultCurrency(),...people.map(p=>p.cur)])],f.cur)+'</select>',
     plus,minus,'Мне должны','Я должен');
-  const html=headingRow+summary+'<div class="section-title"><h3>Люди</h3>'+button('people-sort','Сортировка','','chip','settings')+'</div>'+debtChips(debtDirections,f.filter,'filter','Направление долга')+
-    '<div class="people">'+peopleList(f)+'</div>';
+  const html=headingRow+summary+listCard('<div class="section-title"><h3>Люди</h3>'+button('people-sort','Сортировка','','chip','settings')+'</div>',debtChips(debtDirections,f.filter,'filter','Направление долга')+
+    '<div class="list-rows">'+peopleList(f)+'</div>');
   return layout(html,{topBar,fab,navigation:f.search?'':nav('home')});
 }
 function setPeopleSearch(i,open) {
@@ -180,7 +181,7 @@ function setPeopleSearch(i,open) {
 function updatePeopleSearch(i,value) {
   const f=frames[i],panel=sections[i];
   f.query=value;
-  panel.querySelector('.people').innerHTML=peopleList(f);
+  panel.querySelector('.list-rows').innerHTML=peopleList(f);
   const button=panel.querySelector('[data-act=search-clear-or-close]');
   button.title=value?'Очистить поиск':'Закрыть поиск';
   button.setAttribute('aria-label',button.title);
@@ -459,7 +460,7 @@ function render(i,keepScroll=false,committed=false) {
     const range=target.querySelector('.period-line')?.dataset.range;
     if(!reducedMotion.matches && lastRange && range && lastRange!==range) {
       const x=range>lastRange?12:-12;
-      for(const el of target.querySelectorAll('.period-current,.finance-period-summary,.people,.scroll .empty')) {
+      for(const el of target.querySelectorAll('.period-current,.finance-period-summary,.list-rows,.scroll .empty')) {
         el.animate([{opacity:.45,transform:`translateX(${x}px)`},{opacity:1,transform:'none'}],{duration:200,easing:settleEase});
       }
     }

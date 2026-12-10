@@ -74,7 +74,7 @@ flowViews.goalDetail=f=>{
     button('goal-sub','Снять',g.id,firstRun?'btn outlined':'btn withdrawal','give')
   );
   const menu=done?goalDeleteButton(g):goalMenu(g);
-  return goalScreenLayout(g.name,goalBalance(g)+controls+'<div class="group spaced"><div class="setting"><span>Осталось накопить</span><strong>'+motionAmount('remaining',Math.max(0,g.target-sum),g.cur)+'</strong></div><div class="setting"><span>Создана</span><span>'+dateText(g.created)+' '+g.created.slice(0,4)+'</span></div></div>'+titleRow('История')+(history?'<div class="activity">'+history+'</div>':empty('Пополнения и снятия появятся здесь.')),{menu});
+  return goalScreenLayout(g.name,goalBalance(g)+controls+'<div class="group spaced"><div class="setting"><span>Осталось накопить</span><strong>'+motionAmount('remaining',Math.max(0,g.target-sum),g.cur)+'</strong></div><div class="setting"><span>Создана</span><span>'+dateText(g.created)+' '+g.created.slice(0,4)+'</span></div></div>'+listCard(titleRow('История'),history||empty('Пополнения и снятия появятся здесь.')),{menu});
 };
 function goalAdjustment(i,v,b,sign) {
   const g=goalById(Number(v));if(!g||saved(g)>=g.target)return;
