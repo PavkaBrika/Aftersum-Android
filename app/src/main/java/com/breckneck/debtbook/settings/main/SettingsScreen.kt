@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
@@ -117,6 +118,7 @@ internal fun SettingsScreen(
                             SettingsRow(
                                 title = stringResource(R.string.remove_ads_manage),
                                 detail = stringResource(R.string.remove_ads_owned),
+                                leadingContent = { SettingsIcon(Icons.Outlined.Block) },
                                 horizontalPadding = 0.dp,
                                 onClick = onRemoveAds,
                             )
@@ -194,21 +196,24 @@ private fun AboutDivider() {
 
 @Composable
 private fun AboutRow(label: Int, icon: ImageVector, value: String? = null, onClick: (() -> Unit)? = null) {
-    val colors = bubbleColors()
     SettingsRow(
         title = stringResource(label),
         value = value,
-        leadingContent = {
-            Box(
-                Modifier.size(32.dp).background(colors.mint, RoundedCornerShape(11.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, Modifier.size(18.dp), tint = colors.onMint)
-            }
-        },
+        leadingContent = { SettingsIcon(icon) },
         horizontalPadding = 0.dp,
         onClick = onClick,
     )
+}
+
+@Composable
+private fun SettingsIcon(icon: ImageVector) {
+    val colors = bubbleColors()
+    Box(
+        Modifier.size(32.dp).background(colors.mint, RoundedCornerShape(11.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, Modifier.size(18.dp), tint = colors.onMint)
+    }
 }
 
 @Composable
