@@ -103,10 +103,10 @@ internal fun CreateGoalsContent(
     val scroll = rememberScrollState()
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    fun openPicker(action: CreateGoalsAction) {
+    fun openDatePicker() {
         focus.clearFocus()
         keyboard?.hide()
-        onAction(action)
+        onAction(CreateGoalsAction.DateClick)
     }
     val hasInputError = state.nameError != null || state.sumError != null || state.savedSumError != null
     LaunchedEffect(hasInputError) {
@@ -228,7 +228,7 @@ internal fun CreateGoalsContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BubbleFieldRow(
                         Icons.Outlined.CalendarMonth, stringResource(R.string.goal_date_optional),
-                        Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button) { openPicker(CreateGoalsAction.DateClick) },
+                        Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button) { openDatePicker() },
                     ) {
                         Text(goal.goalDate?.let { regionalDate(it) } ?: stringResource(R.string.goal_choose_date),
                             color = if (goal.goalDate == null) colors.muted else colors.ink)
@@ -274,7 +274,10 @@ internal fun CreateGoalsContent(
                 BubblePhotoPickerRow(
                     label = stringResource(if (photo == null) R.string.goal_photo_choose else R.string.goal_photo_replace),
                     removeLabel = stringResource(R.string.goal_photo_remove),
-                    onPick = { openPicker(CreateGoalsAction.PhotoCardClick) },
+                    onPick = {
+                        keyboard?.hide()
+                        onAction(CreateGoalsAction.PhotoCardClick)
+                    },
                     enabled = enabled,
                     onRemove = photo?.let { { onAction(CreateGoalsAction.DeleteImage) } },
                 )

@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -35,6 +36,7 @@ import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
+import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -105,6 +107,8 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         val state by vm.collectAsState()
         val context = LocalContext.current
+        val view = LocalView.current
+        val focus = LocalFocusManager.current
         val ime = WindowInsets.ime
         val density = LocalDensity.current
         val contract = remember { ActivityResultContracts.OpenDocument() }
@@ -138,12 +142,20 @@ internal fun NavGraphBuilder.goalDestinations(
                         back()
                     }
                     CreateGoalsSideEffect.LaunchImagePicker -> {
-                        // Older Android can keep the old IME inset if the picker takes focus
-                        // before the keyboard has finished closing.
+                        // Keep the field focused until the keyboard closes and both the window
+                        // and Compose have stopped reserving space for it.
+                        val imeType = WindowInsetsCompat.Type.ime()
                         withTimeoutOrNull(1_000) {
-                            snapshotFlow { ime.getBottom(density) }.first { it == 0 }
+                            while (ime.getBottom(density) > 0 ||
+                                ViewCompat.getRootWindowInsets(view)?.isVisible(imeType) == true
+                            ) {
+                                awaitFrame()
+                            }
                         }
-                        if (isCurrent) pickPhoto(arrayOf("image/*"))
+                        if (isCurrent) {
+                            focus.clearFocus()
+                            pickPhoto(arrayOf("image/*"))
+                        }
                     }
                 }
             }

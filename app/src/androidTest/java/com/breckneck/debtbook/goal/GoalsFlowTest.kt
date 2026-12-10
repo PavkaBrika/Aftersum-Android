@@ -411,7 +411,7 @@ class GoalsFlowTest {
 
         val editedGoal = names[1]
         val addButton = addGoalButton()
-        awaitGoal(editedGoal)
+        awaitGoalContent(editedGoal)
         val initialAddButtonBounds = addButton.fetchSemanticsNode().boundsInRoot
         val initialGoals = dao.getAllGoals().filter { it.name in names }.sortedBy { it.id }
 
@@ -892,12 +892,14 @@ class GoalsFlowTest {
             scrollToGoalContent(amount.toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         }
     }
-    private fun awaitGoalContent(id: Int) {
+    private fun awaitGoalContent(id: Int) = awaitGoalContent(context.getString(id))
+
+    private fun awaitGoalContent(text: String) {
         // A narrow viewport may only compose the heading. Scroll to the actual
         // movement while waiting for the asynchronous history refresh.
         compose.waitUntil(8000) {
             try {
-                scrollToGoalContent(id).assertIsDisplayed()
+                scrollToGoalContent(text).assertIsDisplayed()
                 true
             } catch (_: AssertionError) {
                 false
