@@ -13,7 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
-internal enum class SystemPicker { CONTACT, PERSON_PHOTO, GOAL_PHOTO }
+internal enum class SystemPicker { CONTACT, PERSON_PHOTO, GOAL_PHOTO, BACKUP_EXPORT, BACKUP_IMPORT }
 
 /** Keeps the current navigation/form state behind the lock, including after process death. */
 class ActivityAuthGate(

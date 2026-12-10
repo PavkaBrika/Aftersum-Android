@@ -11,6 +11,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Base64
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
@@ -364,6 +366,99 @@ class AuthAccessTest {
         assertTrue(AuthSession.isUnlocked)
     }
 
+    @Test fun backupDocumentPickerReturnsToUnlockedBackupAfterSelectionOrCancellation() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val automation = instrumentation.uiAutomation
+        val save = compose.onNodeWithText(context.getString(R.string.backup_export_file))
+        val restore = compose.onNodeWithText(context.getString(R.string.backup_import_file))
+        val pin = compose.onNodeWithText(context.getString(R.string.enter_pin))
+        val filename = "Aftersum-pin-${SystemClock.elapsedRealtime()}.json"
+
+        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand(command),
+        ).bufferedReader().use { it.readText() }
+
+        fun awaitPicker(): String {
+            var picker: String? = null
+            compose.waitUntil(12_000) {
+                picker = automation.rootInActiveWindow?.packageName?.toString()?.takeIf { it.endsWith("documentsui") }
+                picker != null
+            }
+            automation.waitForIdle(350, 5_000)
+            return requireNotNull(picker)
+        }
+
+        fun assertUnlockedBackup() {
+            compose.awaitRoute("Backup")
+            pin.assertDoesNotExist()
+            assertTrue(AuthSession.isUnlocked)
+        }
+
+        fun openDownloads(picker: String) {
+            tapSystemNode("Show roots", picker)
+            automation.waitForIdle(500, 5_000)
+            tapSystemNode("Downloads", picker)
+            automation.waitForIdle(500, 5_000)
+        }
+
+        try {
+            ActivityScenario.launch(AuthorizationActivity::class.java).use {
+                "1234".forEach { digit -> compose.onNodeWithText(digit.toString()).performClick() }
+                compose.onNodeWithText(context.getString(R.string.settings)).performClick()
+                compose.onNodeWithText(context.getString(R.string.synchronization)).performScrollTo().performClick()
+                compose.awaitRoute("Backup")
+
+                for (action in listOf(save, restore)) {
+                    action.performScrollTo().performClick()
+                    val picker = awaitPicker()
+                    shell("input keyevent KEYCODE_BACK")
+                    automation.waitForIdle(500, 5_000)
+                    // The save dialog can consume the first Back to close its keyboard.
+                    if (automation.rootInActiveWindow?.packageName?.toString() == picker) {
+                        shell("input keyevent KEYCODE_BACK")
+                    }
+                    assertUnlockedBackup()
+                }
+                save.performClick()
+                val savePicker = awaitPicker()
+                openDownloads(savePicker)
+                val fileNameField = awaitSystemNode(savePicker) { it.isEditable }
+                val fileNameArgs = Bundle().apply {
+                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, filename)
+                }
+                assertTrue(fileNameField.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, fileNameArgs))
+                SystemClock.sleep(8_100)
+                val saveButton = awaitSystemNode(savePicker) {
+                    it.isClickable && it.text?.toString().equals("Save", ignoreCase = true)
+                }
+                assertTrue(saveButton.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                assertUnlockedBackup()
+                val savedMessage = context.getString(R.string.backup_file_saved)
+                compose.waitUntil(5_000) { compose.onAllNodesWithText(savedMessage).fetchSemanticsNodes(false).isNotEmpty() }
+                compose.onNodeWithText(savedMessage).assertIsDisplayed()
+                if (InstrumentationRegistry.getArguments().getString("captureBackupPicker") == "true") {
+                    val screenshot = automation.takeScreenshot()
+                    File(context.getExternalFilesDir(null), "backup-picker-saved.png").outputStream().use {
+                        screenshot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                    screenshot.recycle()
+                }
+                assertTrue(shell("cat /sdcard/Download/$filename").isNotBlank())
+
+                restore.performClick()
+                val restorePicker = awaitPicker()
+                tapSystemNode(filename, restorePicker)
+                val preview = context.getString(R.string.backup_confirm_restore_title)
+                compose.waitUntil(5_000) { compose.onAllNodesWithText(preview).fetchSemanticsNodes(false).isNotEmpty() }
+                compose.onNodeWithText(preview).assertIsDisplayed()
+                pin.assertDoesNotExist()
+                assertTrue(AuthSession.isUnlocked)
+            }
+        } finally {
+            shell("rm -f /sdcard/Download/$filename")
+        }
+    }
+
     @Test fun choosingSystemPhotoReturnsToUnlockedDraftAndPerson() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         assumeTrue("Seed a photo on a disposable emulator", InstrumentationRegistry.getArguments().getString("debtPhotoFixture") == "true")
@@ -556,6 +651,21 @@ class AuthAccessTest {
     }
 
     private fun tapSystemNode(label: String, packageName: String? = null): String {
+        val node = awaitSystemNode(packageName) {
+            it.text?.toString().equals(label, ignoreCase = true) || it.contentDescription?.toString().equals(label, ignoreCase = true)
+        }
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val bounds = Rect().also(node::getBoundsInScreen)
+        ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("input tap ${bounds.centerX()} ${bounds.centerY()}"),
+        ).use { it.readBytes() }
+        return node.packageName.toString()
+    }
+
+    private fun awaitSystemNode(
+        packageName: String?,
+        matches: (AccessibilityNodeInfo) -> Boolean,
+    ): AccessibilityNodeInfo {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
             flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
@@ -570,17 +680,10 @@ class AuthAccessTest {
             match = roots.asSequence()
                 .filter { it.packageName != context.packageName && (packageName == null || it.packageName == packageName) }
                 .flatMap(::nodes)
-                .firstOrNull {
-                    it.text?.toString().equals(label, ignoreCase = true) || it.contentDescription?.toString().equals(label, ignoreCase = true)
-                }
+                .firstOrNull(matches)
             match != null
         }
-        val node = requireNotNull(match)
-        val bounds = Rect().also(node::getBoundsInScreen)
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(
-            automation.executeShellCommand("input tap ${bounds.centerX()} ${bounds.centerY()}"),
-        ).use { it.readBytes() }
-        return node.packageName.toString()
+        return requireNotNull(match)
     }
 
     private fun selectFixturePhoto() {

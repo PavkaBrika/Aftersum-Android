@@ -2,8 +2,13 @@ package com.breckneck.debtbook.settings.synchronization
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ContentResolver
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Process
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
@@ -131,23 +137,27 @@ internal fun BackupActivityIntegration(
     val driveAvailable = remember(activity) {
         GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity) == ConnectionResult.SUCCESS
     }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let(vm::exportFile)
-    }
+    val export = rememberBackupDocumentPicker(
+        activity, SystemPicker.BACKUP_EXPORT, ActivityResultContracts.CreateDocument("application/json"),
+        Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        onFailure = { feedback.show(R.string.settings_no_handler) },
+    ) { uri -> uri?.let(vm::exportFile) }
     var pickingFile by rememberSaveable { mutableStateOf(false) }
-    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val import = rememberBackupDocumentPicker(
+        activity, SystemPicker.BACKUP_IMPORT, ActivityResultContracts.OpenDocument(),
+        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        onFailure = {
+            pickingFile = false
+            feedback.show(R.string.settings_no_handler)
+        },
+    ) { uri ->
         pickingFile = false
         uri?.let(vm::restoreFile)
     }
     fun importFile() {
         if (pickingFile) return
         pickingFile = true
-        try {
-            import.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-        } catch (_: ActivityNotFoundException) {
-            pickingFile = false
-            feedback.show(R.string.settings_no_handler)
-        }
+        import(arrayOf("application/json", "text/plain", "application/octet-stream"))
     }
     val signIn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
@@ -248,13 +258,44 @@ internal fun BackupActivityIntegration(
             driveAvailable = driveAvailable,
             snackbar = snackbar,
             feedback = feedback,
-            exportFile = { export.launch("SimpleDebt-backup.json") },
+            exportFile = { export("SimpleDebt-backup.json") },
             pickingFile = pickingFile,
             importFile = ::importFile,
             signIn = ::requestSignIn,
             reconnect = ::reconnect,
         ),
     )
+}
+
+@Composable
+private fun <Input> rememberBackupDocumentPicker(
+    activity: MainActivity,
+    picker: SystemPicker,
+    contract: ActivityResultContract<Input, Uri?>,
+    requiredGrant: Int,
+    onFailure: () -> Unit,
+    onResult: (Uri?) -> Unit,
+): (Input) -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = contract.parseResult(result.resultCode, result.data)
+        val hasDocumentGrant = uri?.scheme == ContentResolver.SCHEME_CONTENT &&
+            activity.checkUriPermission(uri, Process.myPid(), Process.myUid(), requiredGrant) ==
+            PackageManager.PERMISSION_GRANTED
+        activity.completeSystemPicker(picker, resumeSession = result.resultCode == Activity.RESULT_CANCELED || hasDocumentGrant)
+        onResult(uri)
+    }
+    return { input ->
+        try {
+            val intent = contract.createIntent(activity, input)
+            launcher.launch(activity.prepareSystemPickerIntent(picker, intent))
+        } catch (_: ActivityNotFoundException) {
+            activity.completeSystemPicker(picker, false)
+            onFailure()
+        } catch (_: SecurityException) {
+            activity.completeSystemPicker(picker, false)
+            onFailure()
+        }
+    }
 }
 
 internal class BackupFeedback(
