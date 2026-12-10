@@ -88,7 +88,7 @@ function settingsSection(title,...rows) {
 function settingsTile(art,label,detail,action,value='',wide=false) {
   return `<button class="pref-tile${wide?' wide':''}" data-act="${action}" data-value="${value}">
     <strong>${label}</strong><small>${escapeHtml(detail)}</small>
-    <img src="art/settings/${art}.svg" alt="" width="116" height="96"></button>`;
+    <img src="art/settings/${art}.png" alt="" width="384" height="320"></button>`;
 }
 flowViews.settings=()=>layout(heading('Настройки')+
   `<button class="ad-banner" data-act="ads-preview"><span><strong>Отключить рекламу</strong><small>Aftersum без объявлений</small></span>${icon('chevron',20)}</button>`+

@@ -4,3 +4,5 @@
 - [x] Проверки: синтаксис JS, git diff --check, загрузка четырёх SVG и нажатия в Chrome при ширине 390 px.
 - [ ] Влить после ревью и CI.
 - PR: https://github.com/PavkaBrika/Aftersum-Android/pull/125
+
+- [x] Вместо SVG — четыре прозрачных рендера Blender (384 × 320); проверены в Chrome на экране настроек шириной 390 px.
