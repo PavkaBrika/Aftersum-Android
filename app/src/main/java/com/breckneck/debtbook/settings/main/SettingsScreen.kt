@@ -32,8 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -61,9 +58,11 @@ import com.breckneck.debtbook.settings.SettingsRow
 
 @Composable
 internal fun SettingsScreen(
-    vm: SettingsViewModel,
     hostInsets: PaddingValues,
-    main: MainViewModel,
+    defaultCurrency: String,
+    theme: AppTheme,
+    pinEnabled: Boolean,
+    adRemovalPurchased: Boolean,
     onBackup: () -> Unit,
     onRate: () -> Unit,
     onAppSecurity: () -> Unit,
@@ -73,10 +72,6 @@ internal fun SettingsScreen(
     devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
 ) {
-    val defaultCurrency by vm.defaultCurrency.observeAsState("")
-    val theme by main.appTheme.observeAsState()
-    val locked by main.isPINCodeEnabled.observeAsState(false)
-
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 16.dp),
@@ -85,7 +80,7 @@ internal fun SettingsScreen(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             BubbleRootTitle(stringResource(R.string.settings))
             Spacer(Modifier.height(12.dp))
-            if (onRemoveAds != null) {
+            if (onRemoveAds != null && !adRemovalPurchased) {
                 SettingsAdOffer(onRemoveAds)
                 Spacer(Modifier.height(20.dp))
             }
@@ -101,7 +96,7 @@ internal fun SettingsScreen(
                         ) {
                             CompactTileContent(
                                 stringResource(R.string.settings_theme),
-                                stringResource(AppTheme.fromPreference(theme).label),
+                                stringResource(theme.label),
                                 R.drawable.settings_theme,
                             )
                         }
@@ -113,6 +108,17 @@ internal fun SettingsScreen(
                                 stringResource(R.string.settings_currency),
                                 currencyLabel(defaultCurrency),
                                 R.drawable.settings_currency,
+                            )
+                        }
+                    }
+                    if (onRemoveAds != null && adRemovalPurchased) {
+                        Column {
+                            HorizontalDivider(color = bubbleColors().border)
+                            SettingsRow(
+                                title = stringResource(R.string.remove_ads_manage),
+                                detail = stringResource(R.string.remove_ads_owned),
+                                horizontalPadding = 0.dp,
+                                onClick = onRemoveAds,
                             )
                         }
                     }
@@ -128,7 +134,7 @@ internal fun SettingsScreen(
                         )
                         WideSettingsTile(
                             stringResource(R.string.pin_code_lock),
-                            stringResource(if (locked) R.string.pin_on else R.string.pin_off),
+                            stringResource(if (pinEnabled) R.string.pin_on else R.string.pin_off),
                             R.drawable.settings_lock,
                             onAppSecurity,
                         )

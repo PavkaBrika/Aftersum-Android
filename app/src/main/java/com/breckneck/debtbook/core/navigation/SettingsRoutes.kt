@@ -59,9 +59,17 @@ internal fun NavGraphBuilder.settingsDestinations(
             vm.refreshDefaultCurrency()
             main.getIsPINCodeEnabled()
         }
+        val defaultCurrency by vm.defaultCurrency.observeAsState("")
+        val theme by main.appTheme.observeAsState()
+        val pinEnabled by main.isPINCodeEnabled.observeAsState(false)
+        val adRemovalPurchased by activity.removeAdsPurchase.owned.collectAsStateWithLifecycle()
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
-                vm, insets(), main,
+                hostInsets = insets(),
+                defaultCurrency = defaultCurrency,
+                theme = AppTheme.fromPreference(theme),
+                pinEnabled = pinEnabled,
+                adRemovalPurchased = adRemovalPurchased,
                 onBackup = { openFromUser(Backup, activity) },
                 onRate = { if (isCurrent) main.showAppRating(fromSettings = true) },
                 onAppSecurity = { openFromUser(AppSecurity, activity) },

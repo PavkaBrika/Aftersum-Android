@@ -10,6 +10,7 @@
     <string name="remove_ads_check">Check status</string>
     <string name="remove_ads_pending">Waiting for payment confirmation.</string>
     <string name="remove_ads_refunded">Purchase refunded.</string>
+    <string name="remove_ads_manage">Ad removal</string>
     <string name="remove_ads_owned">Ads are turned off</string>
     <string name="remove_ads_recovery_title">Recovery code</string>
     <string name="remove_ads_recovery_hint">Save this code somewhere safe to restore your purchase after reinstalling or on a new device.</string>

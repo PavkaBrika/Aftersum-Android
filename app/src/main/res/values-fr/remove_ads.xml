@@ -10,6 +10,7 @@
     <string name="remove_ads_check">Vérifier le statut</string>
     <string name="remove_ads_pending">Confirmation du paiement en attente.</string>
     <string name="remove_ads_refunded">L’achat a été remboursé.</string>
+    <string name="remove_ads_manage">Suppression des publicités</string>
     <string name="remove_ads_owned">Les publicités sont désactivées</string>
     <string name="remove_ads_recovery_title">Code de restauration</string>
     <string name="remove_ads_recovery_hint">Conservez ce code pour restaurer votre achat après une réinstallation ou sur un nouvel appareil.</string>
