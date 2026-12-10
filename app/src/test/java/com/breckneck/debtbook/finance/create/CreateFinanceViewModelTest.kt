@@ -49,6 +49,7 @@ class CreateFinanceViewModelTest {
     @get:Rule val instantTaskExecutorRule = InstantTaskExecutorRule()
     private val setFinance = mock<SetFinance>()
     private val updateFinance = mock<UpdateFinance>()
+    private val duplicates = mock<FinanceCategoryDuplicates> { on { describe(any()) } doAnswer { it.getArgument(0) } }
     private val ratingPrompt = mock<AppRatingPrompt>()
     private val interstitialActions = mock<InterstitialActionCounter>()
     private val events = mutableListOf<Pair<String, Map<String, String>>>()
@@ -67,7 +68,7 @@ class CreateFinanceViewModelTest {
         saved = SavedStateHandle()
         vm = CreateFinanceViewModel(
             saved, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, newEntry, source,
+            entryAnalytics, duplicates, newEntry, source,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
             FinanceCategory(1, "Books", FinanceCategoryState.EXPENSE, "#ffffff", 65),
@@ -136,7 +137,7 @@ class CreateFinanceViewModelTest {
         val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
         vm = CreateFinanceViewModel(
             snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, newEntry, EntrySource.ONBOARDING,
+            entryAnalytics, duplicates, newEntry, EntrySource.ONBOARDING,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
             FinanceCategory(17, "Books", FinanceCategoryState.EXPENSE, "#FFFFFF", 65),
@@ -162,7 +163,7 @@ class CreateFinanceViewModelTest {
         val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
         vm = CreateFinanceViewModel(
             snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, newEntry, EntrySource.ONBOARDING,
+            entryAnalytics, duplicates, newEntry, EntrySource.ONBOARDING,
         )
         assertEquals(FinanceEntryResult(FinanceCategoryState.INCOME, "2024-02-29", "EUR"), vm.entryResult)
         assertTrue(vm.takeSaveCompletion())
@@ -180,7 +181,7 @@ class CreateFinanceViewModelTest {
         val edit = newEntry.copy(day = LedgerDate.fromDate(finance.date), financeId = finance.id)
         vm = CreateFinanceViewModel(
             saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, edit, EntrySource.MAIN,
+            entryAnalytics, duplicates, edit, EntrySource.MAIN,
         )
         val observer = Observer<CreateFinanceViewModel.OriginalState> {
             if (it == CreateFinanceViewModel.OriginalState.READY) loaded.countDown()
@@ -211,7 +212,7 @@ class CreateFinanceViewModelTest {
         val edit = newEntry.copy(financeId = finance.id)
         vm = CreateFinanceViewModel(
             saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, edit, EntrySource.MAIN,
+            entryAnalytics, duplicates, edit, EntrySource.MAIN,
         )
         val missing = CountDownLatch(1)
         val observer = Observer<CreateFinanceViewModel.OriginalState> {

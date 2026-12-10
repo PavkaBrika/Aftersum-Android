@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Dernière dépense : %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Dernier revenu : %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Aucune opération</string>
+    <string name="finance_duplicate_category_actions">Actions : %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Voir les opérations</string>
+    <string name="finance_duplicate_history_title">Opérations dans %1$s</string>
+    <string name="finance_duplicate_close">Fermer</string>
+    <string name="finance_duplicate_merge_action">Fusionner avec une autre catégorie</string>
+    <string name="finance_duplicate_merge_title">Fusionner les catégories</string>
+    <string name="finance_duplicate_choose_target">Choisissez la catégorie à conserver.</string>
+    <string name="finance_duplicate_keep">Catégorie conservée</string>
+    <string name="finance_duplicate_target_archived">Restera archivée</string>
+    <string name="finance_duplicate_merge_retry">Les catégories ou les opérations ont changé. Vérifiez-les et réessayez.</string>
+    <string name="finance_duplicate_merge_confirm">Fusionner</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">%d opération sera transférée dans cette catégorie. L’autre catégorie sera supprimée.</item>
+        <item quantity="other">%d opérations seront transférées dans cette catégorie. L’autre catégorie sera supprimée.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Letzte Ausgabe: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Letzte Einnahme: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Keine Buchungen</string>
+    <string name="finance_duplicate_category_actions">Aktionen: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Buchungen ansehen</string>
+    <string name="finance_duplicate_history_title">Buchungen in %1$s</string>
+    <string name="finance_duplicate_close">Schließen</string>
+    <string name="finance_duplicate_merge_action">Mit anderer Kategorie zusammenführen</string>
+    <string name="finance_duplicate_merge_title">Kategorien zusammenführen</string>
+    <string name="finance_duplicate_choose_target">Wähle die Kategorie, die bleiben soll.</string>
+    <string name="finance_duplicate_keep">Diese Kategorie bleibt</string>
+    <string name="finance_duplicate_target_archived">Bleibt archiviert</string>
+    <string name="finance_duplicate_merge_retry">Die Kategorien oder Buchungen haben sich geändert. Prüfe sie und versuche es erneut.</string>
+    <string name="finance_duplicate_merge_confirm">Zusammenführen</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">%d Buchung wird in diese Kategorie verschoben. Die andere Kategorie wird entfernt.</item>
+        <item quantity="other">%d Buchungen werden in diese Kategorie verschoben. Die andere Kategorie wird entfernt.</item>
+    </plurals>
+</resources>

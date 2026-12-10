@@ -923,6 +923,71 @@ class FinanceFlowTest {
         assertEquals(original, dao.getAllFinances().single { it.financeCategoryId == categoryId })
     }
 
+    @Test fun duplicateCategoryHistoriesCanBeInspectedAndMergedWithoutLosingEntries() {
+        val name = "Transit history QA"
+        val category = FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F68C)
+        val source = dao.insertFinanceCategory(category).toInt()
+        val target = dao.insertFinanceCategory(category).toInt()
+        val date = LedgerDate.today()
+        val localDate = requireNotNull(LedgerDate.localDate(date))
+        dao.insertFinance(FinanceData(0, "18.65".toBigDecimal(), localDate, "First ride", source, "USD", date))
+        dao.insertFinance(FinanceData(0, "12.34".toBigDecimal(), localDate, "Second ride", target, "USD", date))
+        val original = dao.getAllFinances().filter { it.financeCategoryId in listOf(source, target) }.sortedBy { it.id }
+        val firstContext = context.getString(R.string.finance_duplicate_last_expense, "18.65".toBigDecimal().financeMoney("USD"), LedgerDate.display(date))
+        val secondContext = context.getString(R.string.finance_duplicate_last_expense, "12.34".toBigDecimal().financeMoney("USD"), LedgerDate.display(date))
+        val actionsLabel = context.getString(R.string.finance_duplicate_category_actions, name, firstContext)
+        fun sourceActions() = node(hasContentDescription(actionsLabel) and hasClickAction()).performScrollTo().performClick()
+
+        act(R.string.debts)
+        act(R.string.finances)
+        currency("RUB", R.string.usd)
+        total("30.99", "USD")
+        assertEquals(2, compose.onAllNodesWithText(name).fetchSemanticsNodes().size)
+        act(R.string.finance_add_expense)
+        input(R.string.sum, "5")
+        input(R.string.comment, note)
+        openCategoryPicker()
+        node(hasText(firstContext) and hasClickAction()).performScrollTo().performClick()
+        openCategoryPicker()
+        node(hasText(secondContext) and hasClickAction()).performScrollTo().assertIsDisplayed()
+        capture("duplicate-picker")
+        sourceActions()
+        act(R.string.finance_duplicate_view_entries)
+        awaitText("First ride")
+        compose.onNodeWithText("Second ride").assertDoesNotExist()
+        act(R.string.finance_duplicate_close)
+
+        repeat(2) { attempt ->
+            sourceActions()
+            act(R.string.finance_duplicate_merge_action)
+            node(hasText(secondContext) and hasClickAction() and isEnabled() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+            awaitText(context.resources.getQuantityString(R.plurals.finance_duplicate_merge_count, 1, 1))
+            if (attempt == 0) {
+                capture("duplicate-confirm")
+                node(hasText(str(R.string.cancel)) and hasClickAction() and isEnabled()).performClick()
+                assertEquals(original, dao.getAllFinances().filter { it.financeCategoryId in listOf(source, target) }.sortedBy { it.id })
+            } else act(R.string.finance_duplicate_merge_confirm)
+        }
+        compose.waitUntil(8000) {
+            dao.getAllFinanceCategories().none { it.id == source } &&
+                compose.onAllNodes(hasText(firstContext) or hasText(secondContext)).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText(secondContext).assertDoesNotExist()
+        desc(R.string.cancel)
+        categoryField(name).assertIsDisplayed()
+        awaitText("5")
+        awaitText(note)
+        desc(R.string.back)
+        compose.awaitRoute("Finances")
+        total("30.99", "USD")
+        compose.onNodeWithText(name).assertIsDisplayed()
+        assertEquals(original.map { it.copy(financeCategoryId = target) },
+            dao.getAllFinances().filter { it.financeCategoryId == target }.sortedBy { it.id })
+        act(name)
+        awaitText("First ride")
+        awaitText("Second ride")
+    }
+
     @Test fun categoryPickerScrollsToTheLastChoice() {
         repeat(24) { index ->
             dao.insertFinanceCategory(FinanceCategoryData(

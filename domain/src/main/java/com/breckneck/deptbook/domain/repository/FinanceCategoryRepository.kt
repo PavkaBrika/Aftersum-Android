@@ -1,6 +1,7 @@
 package com.breckneck.deptbook.domain.repository
 
 import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.model.FinanceCategoryHistory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -18,6 +19,10 @@ interface FinanceCategoryRepository {
     fun updateActiveCategory(id: Int, name: String, color: String, image: Int): Boolean
 
     fun listCategoryOptions(state: FinanceCategoryState): List<FinanceCategoryOption>
+
+    fun categoryHistory(id: Int): FinanceCategoryHistory
+
+    fun mergeCategoryHistory(sourceId: Int, targetId: Int, expectedCount: Int): Boolean
 
     fun setCategoryArchived(id: Int, archived: Boolean): Boolean
 

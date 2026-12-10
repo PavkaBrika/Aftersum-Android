@@ -2,10 +2,12 @@ package database
 
 import android.content.Context
 import com.breckneck.deptbook.data.storage.FinanceCategoryStorage
+import entity.FinanceData
 import entity.FinanceCategoryData
 import entity.relations.FinanceCategoryDataWithFinanceData
 import entity.relations.FinanceCategoryDataWithUsage
 import util.FinanceCategoryStateData
+import java.util.concurrent.Callable
 
 class DataBaseFinanceCategoryStorageImpl(context: Context) : FinanceCategoryStorage {
 
@@ -28,6 +30,13 @@ class DataBaseFinanceCategoryStorageImpl(context: Context) : FinanceCategoryStor
 
     override fun listCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage> =
         db.appDao().listFinanceCategoryOptions(state)
+
+    override fun categoryHistory(id: Int): Pair<Int, FinanceData?> = db.runInTransaction(Callable {
+        db.appDao().let { it.countFinanceCategoryEntries(id) to it.latestFinanceCategoryEntry(id) }
+    })
+
+    override fun mergeCategoryHistory(sourceId: Int, targetId: Int, expectedCount: Int): Boolean =
+        db.appDao().mergeFinanceCategoryHistory(sourceId, targetId, expectedCount)
 
     override fun setCategoryArchived(id: Int, archived: Boolean): Boolean =
         db.appDao().setFinanceCategoryArchived(id, archived) == 1

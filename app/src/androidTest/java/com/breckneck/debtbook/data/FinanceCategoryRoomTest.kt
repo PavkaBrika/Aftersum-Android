@@ -109,6 +109,39 @@ class FinanceCategoryRoomTest {
         }
     }
 
+    @Test fun restoreKeepsDuplicateHistoriesUntilAnExplicitMerge() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
+            val dao = db.appDao()
+            val source = FinanceCategoryData(71, "Transit", FinanceCategoryStateData.EXPENSE, "#123456", 123)
+            val target = source.copy(id = 72, archived = true)
+            val income = source.copy(id = 73, state = FinanceCategoryStateData.INCOME)
+            val original = listOf(
+                FinanceData(81, "18.65".toBigDecimal(), Date(1735689600000), "Original", source.id, "USD", "2025-01-01"),
+                FinanceData(82, "12.34".toBigDecimal(), Date(1767225600000), null, target.id, "EUR", "2026-01-01"),
+                FinanceData(83, "4.25".toBigDecimal(), Date(1735689600001), "Other currency", source.id, "CHF", "2025-01-01"),
+            )
+            dao.replaceAllAppData(emptyList(), emptyList(), listOf(source, target, income), original, emptyList(), emptyList())
+            assertEquals(listOf(source, target, income), dao.getAllFinanceCategories().sortedBy { it.id })
+            assertEquals(original, dao.getAllFinances().sortedBy { it.id })
+            assertEquals(original.last(), dao.latestFinanceCategoryEntry(source.id))
+
+            assertFalse(dao.mergeFinanceCategoryHistory(source.id, source.id, 2))
+            assertFalse(dao.mergeFinanceCategoryHistory(source.id, income.id, 2))
+            assertFalse(dao.mergeFinanceCategoryHistory(source.id, target.id, 1))
+            assertFalse(dao.mergeFinanceCategoryHistory(source.id, 9898, 2))
+            assertEquals(original, dao.getAllFinances().sortedBy { it.id })
+            assertEquals(listOf(source, target, income), dao.getAllFinanceCategories().sortedBy { it.id })
+
+            assertTrue(dao.mergeFinanceCategoryHistory(source.id, target.id, 2))
+            assertEquals(listOf(target, income), dao.getAllFinanceCategories().sortedBy { it.id })
+            assertEquals(original.map { it.copy(financeCategoryId = target.id) }, dao.getAllFinances().sortedBy { it.id })
+            assertFalse(dao.mergeFinanceCategoryHistory(source.id, target.id, 2))
+        } finally {
+            db.close()
+        }
+    }
+
     private fun createVersion23Database(name: String) {
         val schema = InstrumentationRegistry.getInstrumentation().context.assets
             .open("database.AppDataBase/23.json").bufferedReader().use { JsonParser.parseReader(it) }
