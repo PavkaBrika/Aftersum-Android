@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -34,6 +35,7 @@ internal fun SettingsRow(
     value: String? = null,
     supportingContent: (@Composable () -> Unit)? = null,
     leadingContent: (@Composable () -> Unit)? = null,
+    horizontalPadding: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
 ) {
     val action = when {
@@ -46,7 +48,7 @@ internal fun SettingsRow(
         Column(action.fillMaxWidth()) {
             BubbleListRow(
                 modifier = Modifier.alpha(if (enabled) 1f else .55f)
-                    .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                    .heightIn(min = 52.dp).padding(horizontal = horizontalPadding, vertical = 10.dp),
                 leading = leadingContent,
                 trailing = {
                     if (value != null) Text(value, Modifier.widthIn(max = valueWidth), color = bubbleColors().muted,
@@ -59,7 +61,7 @@ internal fun SettingsRow(
                 if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
             }
             if (supportingContent != null) {
-                Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
+                Box(Modifier.padding(start = horizontalPadding, end = horizontalPadding, bottom = 10.dp)) {
                     supportingContent()
                 }
             }
