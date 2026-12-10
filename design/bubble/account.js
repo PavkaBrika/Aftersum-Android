@@ -83,7 +83,7 @@ function settingsRow(symbol,label,action='',value='',detail='') {
     :`<div class="settings-row">${content}</div>`;
 }
 function settingsSection(title,...rows) {
-  return `<section class="settings-section"><h3>${title}</h3><div class="group">${rows.join('')}</div></section>`;
+  return `<section class="pref-group"><h3>${title}</h3><div class="about-rows">${rows.join('')}</div></section>`;
 }
 function settingsTileGroup(title,...tiles) {
   return `<section class="pref-group"><h3>${title}</h3><div class="pref-grid">${tiles.join('')}</div></section>`;

@@ -381,8 +381,6 @@ svg { display:block; flex-shrink:0 }
 .photo-picker .goal-photo {height:150px;margin:0}
 .photo-picker input {height:100%}
 .photo-picker .text-action {width:100%;margin:0;border-top:1px solid var(--edge);border-radius:0}.photo-picker input,.file-label input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
-.settings-section { margin-top:20px }
-.settings-section h3 { margin:0 0 8px 4px; font-size:16px; line-height:24px; font-weight:600 }
 .settings-row { position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 14px; text-align:left; font-size:14px }
 .settings-row + .settings-row::before { position:absolute; inset:0 0 auto 58px; height:1px; background:var(--edge); content:"" }
 .settings-icon { display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:11px; background:var(--mint); color:var(--mint-ink) }
@@ -714,7 +712,11 @@ svg { display:block; flex-shrink:0 }
 .ad-banner small,.pref-tile small { display:block; font-size:13px; margin-top:5px }
 .ad-banner small { margin-top:8px; line-height:1.4; color:#deedcf }
 .pref-group { margin:14px 0; padding:14px; border-radius:24px; background:var(--paper) }
-.ad-banner,.pref-group { box-shadow:0 2px 4px rgb(12 30 19 / 8%),0 6px 18px rgb(12 30 19 / 8%) }
+.ad-banner { box-shadow:0 2px 4px rgb(8 38 25 / 28%),0 7px 13px -2px rgb(8 38 25 / 34%) }
+:root[data-dark="true"] .ad-banner { box-shadow:0 2px 4px #0007,0 7px 13px -2px #0009,inset 0 1px 0 #ffffff24 }
+.ad-banner + .pref-group { margin-top:20px }
+.about-rows { overflow:hidden; border-radius:16px; background:var(--fill) }
+.pref-group { box-shadow:0 2px 4px rgb(12 30 19 / 8%),0 6px 18px rgb(12 30 19 / 8%) }
 .pref-group h3 { margin:0 0 12px; font-size:16px; color:var(--ink) }
 .pref-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
 .pref-tile { position:relative; overflow:hidden; min-height:139px; padding:15px 13px 75px; background:var(--fill); border:1px solid transparent; color:var(--ink); align-content:start }
