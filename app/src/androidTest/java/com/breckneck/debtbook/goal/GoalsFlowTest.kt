@@ -402,6 +402,44 @@ class GoalsFlowTest {
         addGoalButton().assertIsDisplayed()
     }
 
+    @Test fun cancelingPhotoPickerWithKeyboardOpenRestoresGoalList() {
+        val names = scrollGoals.take(3)
+        dao.insertAllGoals(names.map { name ->
+            GoalData(0, name, "20000".toBigDecimal(), "1000".toBigDecimal(), "RUB", null, Date(), null)
+        })
+        launchGoalsFromLauncher()
+
+        val editedGoal = names[1]
+        val addButton = addGoalButton()
+        awaitGoal(editedGoal)
+        val initialAddButtonBounds = addButton.fetchSemanticsNode().boundsInRoot
+        val initialGoals = dao.getAllGoals().filter { it.name in names }.sortedBy { it.id }
+
+        openGoal(editedGoal)
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        textField(R.string.goal_target_amount).performClick()
+        compose.waitUntil(10_000) { keyboardVisible() }
+        val choosePhoto = node(R.string.goal_photo_choose).performScrollTo()
+        assertTrue("The keyboard should still be open when choosing a photo", keyboardVisible())
+        val automation = instrumentation.uiAutomation
+        choosePhoto.performTouchInput { click(center) }
+        compose.waitUntil(12_000) {
+            automation.rootInActiveWindow?.packageName?.endsWith("documentsui") == true
+        }
+
+        ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("input keyevent KEYCODE_BACK"),
+        ).use { it.readBytes() }
+        compose.waitUntil(10_000) { onMain { it.hasWindowFocus() } == true }
+        compose.awaitRoute("GoalForm")
+        ordinaryBack("GoalDetails")
+        ordinaryBack("Goals")
+
+        assertEquals(initialAddButtonBounds, addButton.fetchSemanticsNode().boundsInRoot)
+        assertEquals(initialGoals, dao.getAllGoals().filter { it.name in names }.sortedBy { it.id })
+    }
+
     @Test fun goalListScrollsUnderTheBarsAndClearsTheLastAction() {
         addGoalButton().performClick()
         compose.awaitRoute("GoalForm")

@@ -3,10 +3,14 @@ package com.breckneck.debtbook.core.navigation
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
@@ -31,7 +35,9 @@ import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.orbitmvi.orbit.compose.collectAsState
 
 internal fun NavGraphBuilder.goalDestinations(
@@ -99,13 +105,15 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         val state by vm.collectAsState()
         val context = LocalContext.current
+        val ime = WindowInsets.ime
+        val density = LocalDensity.current
         val contract = remember { ActivityResultContracts.OpenDocument() }
         val pickPhoto = rememberSystemPhotoPicker(SystemPicker.GOAL_PHOTO, contract,
             onFailure = { Toast.makeText(context, R.string.goal_photo_error, Toast.LENGTH_SHORT).show() },
         ) { uri -> vm.onAction(CreateGoalsAction.ImagePicked(uri)) }
         Result<String>(CURRENCY_RESULT) { vm.onAction(CreateGoalsAction.CurrencySelected(it)) }
         WhileResumed {
-            vm.container.sideEffectFlow.collect { effect ->
+            vm.container.sideEffectFlow.collectLatest { effect ->
                 when (effect) {
                     CreateGoalsSideEffect.NavigateBack -> back()
                     CreateGoalsSideEffect.Updated -> {
@@ -129,7 +137,14 @@ internal fun NavGraphBuilder.goalDestinations(
                         Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                         back()
                     }
-                    CreateGoalsSideEffect.LaunchImagePicker -> pickPhoto(arrayOf("image/*"))
+                    CreateGoalsSideEffect.LaunchImagePicker -> {
+                        // Older Android can keep the old IME inset if the picker takes focus
+                        // before the keyboard has finished closing.
+                        withTimeoutOrNull(1_000) {
+                            snapshotFlow { ime.getBottom(density) }.first { it == 0 }
+                        }
+                        if (isCurrent) pickPhoto(arrayOf("image/*"))
+                    }
                 }
             }
         }
