@@ -21,6 +21,8 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.MergeType
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -43,6 +45,7 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
 import com.breckneck.debtbook.finance.localizedName
+import com.breckneck.debtbook.finance.util.matchingNames
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 
@@ -66,12 +69,26 @@ internal fun FinanceCategoryPicker(
     val listScrollState = rememberScrollState()
     var archiveExpanded by rememberSaveable { mutableStateOf(false) }
 
+    var historyId by rememberSaveable { mutableIntStateOf(0) }
+    var mergeSourceId by rememberSaveable { mutableIntStateOf(0) }
+    val history = options.firstOrNull { it.category.id == historyId }
+    val mergeSource = options.firstOrNull { it.category.id == mergeSourceId && it.duplicateHistory != null }
+    val targets = mergeSource?.let { source ->
+        val ids = options.map { it.category }.matchingNames(source.category, vm::categoryLabel).mapTo(mutableSetOf()) { it.id }
+        options.filter { it.category.id in ids && it.duplicateHistory != null }
+    }.orEmpty()
+    val onHistory: (FinanceCategoryOption) -> Unit = { historyId = it.category.id }
+    val onMerge: (FinanceCategoryOption) -> Unit = {
+        vm.clearCategoryChangeError()
+        mergeSourceId = it.category.id
+    }
+
     BubbleBottomSheet(
         onDismiss = {
             vm.cancelCategoryRemoval()
             onDismiss()
         },
-        dismissEnabled = !changing && pending == null,
+        dismissEnabled = !changing && pending == null && history == null && mergeSource == null,
         scrollState = null,
     ) { enabled, close ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,7 +101,7 @@ internal fun FinanceCategoryPicker(
                         .verticalScroll(listScrollState),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (failed && pending == null) CategoryChangeError()
+                    if (failed && pending == null && mergeSource == null) CategoryChangeError()
                     if (active.isNotEmpty()) {
                         ActiveCategoryList(
                             categories = active,
@@ -97,6 +114,8 @@ internal fun FinanceCategoryPicker(
                             showCategoryActions = !vm.editing,
                             onRemove = vm::requestCategoryRemoval,
                             onEdit = onEdit,
+                            onHistory = onHistory,
+                            onMerge = onMerge,
                         )
                     }
                     if (visibleArchive.isNotEmpty()) {
@@ -106,6 +125,8 @@ internal fun FinanceCategoryPicker(
                             expanded = archiveExpanded,
                             onExpandedChange = { archiveExpanded = it },
                             onRestore = vm::restoreCategory,
+                            onHistory = onHistory,
+                            onMerge = onMerge,
                         )
                     }
                 }
@@ -114,6 +135,21 @@ internal fun FinanceCategoryPicker(
                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                 Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
             }
+        }
+    }
+    if (history != null) {
+        DuplicateCategoryHistoryDialog(history, load = vm::categoryHistory, onDismiss = { historyId = 0 })
+    }
+    if (mergeSource != null && targets.isNotEmpty()) {
+        key(mergeSource.category.id) {
+            MergeFinanceCategoriesDialog(
+                source = mergeSource,
+                targets = targets,
+                busy = changing,
+                failed = failed,
+                onDismiss = { mergeSourceId = 0; vm.clearCategoryChangeError() },
+                onConfirm = { vm.mergeCategories(mergeSource, it) },
+            )
         }
     }
     if (pending != null) {
@@ -163,6 +199,8 @@ private fun ActiveCategoryList(
     showCategoryActions: Boolean,
     onRemove: (Int) -> Unit,
     onEdit: (FinanceCategory) -> Unit,
+    onHistory: (FinanceCategoryOption) -> Unit,
+    onMerge: (FinanceCategoryOption) -> Unit,
 ) {
     val colors = bubbleColors()
     BubbleGroup(Modifier.selectableGroup()) {
@@ -182,10 +220,10 @@ private fun ActiveCategoryList(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         leading = { CategoryBadge(category, Modifier.size(32.dp)) },
                         trailing = { if (selected) Icon(Icons.Outlined.Check, null, tint = colors.ink) },
-                    ) { Text(name) }
+                    ) { CategoryPickerLabel(option, name) }
                     if (showCategoryActions) {
                         BubbleActionsMenu(
-                            description = stringResource(R.string.finance_category_actions, name),
+                            description = categoryActionsLabel(option, name),
                             diameter = 36.dp,
                             modifier = Modifier.padding(end = 4.dp),
                             enabled = enabled,
@@ -195,6 +233,7 @@ private fun ActiveCategoryList(
                                 icon = Icons.Outlined.Edit,
                                 onClick = { dismiss(); onEdit(category) },
                             )
+                            DuplicateCategoryMenuItems(option, onHistory, onMerge, dismiss)
                             BubbleActionItem(
                                 label = stringResource(R.string.finance_remove_category),
                                 icon = Icons.Outlined.RemoveCircleOutline,
@@ -218,6 +257,8 @@ private fun ArchivedCategoryList(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onRestore: (Int) -> Unit,
+    onHistory: (FinanceCategoryOption) -> Unit,
+    onMerge: (FinanceCategoryOption) -> Unit,
 ) {
     var revealOnExpand by remember { mutableStateOf(false) }
     val archiveVisibility = remember { MutableTransitionState(expanded) }
@@ -264,27 +305,59 @@ private fun ArchivedCategoryList(
                         if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
                         val name = category.localizedName()
                         val restoreLabel = stringResource(R.string.finance_restore_category_named, name)
-                        BubbleListRow(
-                            modifier = Modifier
-                                .then(if (index == 0) Modifier.bringIntoViewRequester(firstArchivedRow) else Modifier)
-                                .heightIn(min = 52.dp)
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                            leading = { CategoryBadge(category, Modifier.size(32.dp)) },
-                            trailing = {
-                                TextButton(
-                                    onClick = { onRestore(category.id) },
+                        Row(
+                            modifier = if (index == 0) Modifier.bringIntoViewRequester(firstArchivedRow) else Modifier,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BubbleListRow(
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                leading = { CategoryBadge(category, Modifier.size(32.dp)) },
+                                trailing = {
+                                    TextButton(
+                                        onClick = { onRestore(category.id) },
+                                        enabled = enabled && expanded,
+                                        modifier = Modifier.semantics { contentDescription = restoreLabel },
+                                    ) { Text(stringResource(R.string.finance_restore_category)) }
+                                },
+                            ) { CategoryPickerLabel(option, name) }
+                            if (option.duplicateHistory != null) {
+                                BubbleActionsMenu(
+                                    description = categoryActionsLabel(option, name),
+                                    diameter = 36.dp,
+                                    modifier = Modifier.padding(end = 4.dp),
                                     enabled = enabled && expanded,
-                                    modifier = Modifier.semantics { contentDescription = restoreLabel },
-                                ) {
-                                    Text(stringResource(R.string.finance_restore_category))
-                                }
-                            },
-                        ) { Text(name) }
+                                ) { dismiss -> DuplicateCategoryMenuItems(option, onHistory, onMerge, dismiss) }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun categoryActionsLabel(option: FinanceCategoryOption, name: String): String =
+    if (option.duplicateHistory != null) stringResource(
+        R.string.finance_duplicate_category_actions,
+        name, duplicateCategoryContext(option).orEmpty(),
+    ) else stringResource(R.string.finance_category_actions, name)
+
+@Composable
+private fun DuplicateCategoryMenuItems(
+    option: FinanceCategoryOption,
+    onHistory: (FinanceCategoryOption) -> Unit,
+    onMerge: (FinanceCategoryOption) -> Unit,
+    dismiss: () -> Unit,
+) {
+    if (option.duplicateHistory == null) return
+    BubbleActionItem(stringResource(R.string.finance_duplicate_view_entries), Icons.Outlined.ReceiptLong, {
+        dismiss(); onHistory(option)
+    })
+    BubbleActionItem(stringResource(R.string.finance_duplicate_merge_action), Icons.Outlined.MergeType, {
+        dismiss(); onMerge(option)
+    })
 }
 
 private const val ArchiveMotionMillis = 240

@@ -377,6 +377,39 @@ interface AppDao {
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
 
+    @Query("SELECT COUNT(*) FROM FinanceData WHERE financeCategoryId = :id")
+    fun countFinanceCategoryEntries(id: Int): Int
+
+    @Query("""
+        SELECT * FROM FinanceData WHERE financeCategoryId = :id
+        ORDER BY COALESCE(calendarDay, strftime('%Y-%m-%d', date / 1000, 'unixepoch', 'localtime')) DESC, id DESC
+        LIMIT 1
+    """)
+    fun latestFinanceCategoryEntry(id: Int): FinanceData?
+
+    @Query("SELECT state FROM FinanceCategoryData WHERE id = :id")
+    fun getFinanceCategoryState(id: Int): FinanceCategoryStateData?
+
+    @Query("UPDATE FinanceData SET financeCategoryId = :targetId WHERE financeCategoryId = :sourceId")
+    fun moveFinanceCategoryEntries(sourceId: Int, targetId: Int): Int
+
+    @Query("""
+        DELETE FROM FinanceCategoryData WHERE id = :id
+        AND NOT EXISTS(SELECT 1 FROM FinanceData WHERE financeCategoryId = :id)
+    """)
+    fun deleteMergedFinanceCategory(id: Int): Int
+
+    @Transaction
+    fun mergeFinanceCategoryHistory(sourceId: Int, targetId: Int, expectedCount: Int): Boolean {
+        if (sourceId == targetId) return false
+        val sourceState = getFinanceCategoryState(sourceId) ?: return false
+        if (sourceState != getFinanceCategoryState(targetId)) return false
+        if (countFinanceCategoryEntries(sourceId) != expectedCount) return false
+        check(moveFinanceCategoryEntries(sourceId, targetId) == expectedCount)
+        check(deleteMergedFinanceCategory(sourceId) == 1)
+        return true
+    }
+
     @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
     fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
 

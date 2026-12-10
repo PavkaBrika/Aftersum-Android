@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Last expense: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Last income: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">No transactions</string>
+    <string name="finance_duplicate_category_actions">Actions: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">View transactions</string>
+    <string name="finance_duplicate_history_title">Transactions in %1$s</string>
+    <string name="finance_duplicate_close">Close</string>
+    <string name="finance_duplicate_merge_action">Merge with another category</string>
+    <string name="finance_duplicate_merge_title">Merge categories</string>
+    <string name="finance_duplicate_choose_target">Choose the category to keep.</string>
+    <string name="finance_duplicate_keep">Category to keep</string>
+    <string name="finance_duplicate_target_archived">Stays archived</string>
+    <string name="finance_duplicate_merge_retry">The categories or transactions changed. Review them and try again.</string>
+    <string name="finance_duplicate_merge_confirm">Merge</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">%d transaction will move to this category. The other category will be removed.</item>
+        <item quantity="other">%d transactions will move to this category. The other category will be removed.</item>
+    </plurals>
+</resources>
