@@ -68,6 +68,27 @@ class FinanceCsvTransactionTest {
         }
     }
 
+    @Test fun doesNotCreateANewHistoryForCaseAndSpaceVariants() {
+        val originals = dao.getAllFinanceCategories().map { it.id }.toSet()
+        val importer = FinanceCsvImport(finances, categories, transaction, context)
+        try {
+            val csv = parseFinanceCsv(
+                """date,amount,currency,category
+                    |2026-05-01,-5,CHF,Transit CSV QA
+                    |2026-05-02,-6,CHF,transit  csv qa
+                """.trimMargin(),
+            )
+            val preview = importer.preview("transit.csv", csv)
+            assertEquals(1, preview.newCategoryIds.size)
+            assertTrue(importer.add(preview, emptyMap()) is CsvCommit.Saved)
+            val saved = dao.getAllFinanceCategories().single { it.id !in originals }
+            assertEquals("Transit CSV QA", saved.name)
+            assertEquals(2, dao.getAllFinances().count { it.financeCategoryId == saved.id })
+        } finally {
+            dao.getAllFinanceCategories().filter { it.id !in originals }.forEach(dao::deleteFinanceCategory)
+        }
+    }
+
     @Test fun requiresOneCategoryChoiceForRowsOnAnExistingDate() {
         val originals = dao.getAllFinanceCategories().map { it.id }.toSet()
         val importer = FinanceCsvImport(finances, categories, transaction, context)

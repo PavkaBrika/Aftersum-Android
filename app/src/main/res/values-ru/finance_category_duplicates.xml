@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Такая категория расходов уже есть</string>
+    <string name="finance_income_name_taken">Такая категория доходов уже есть</string>
+    <string name="finance_name_match_archived">«%1$s» в архиве</string>
+    <string name="finance_name_matches_archived">Одноимённые категории в архиве</string>
+    <string name="finance_use_matching_category">Выбрать %1$s</string>
+    <string name="finance_restore_and_use_category">Восстановить и выбрать</string>
+    <string name="finance_restore_matching_category_named">Восстановить и выбрать «%1$s»</string>
+</resources>

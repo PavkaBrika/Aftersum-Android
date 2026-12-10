@@ -805,6 +805,79 @@ class FinanceFlowTest {
         awaitText(note)
     }
 
+    @Test fun matchingActiveExpenseCategoryKeepsTheEntireDraft() {
+        val name = "Transit QA"
+        val id = dao.insertFinanceCategory(FinanceCategoryData(
+            0, name, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
+        )).toInt()
+        act(R.string.finance_add_expense)
+        currency("RUB", R.string.usd, returnRoute = "FinanceForm")
+        val today = LedgerDate.today()
+        val day = "2025-01-31"
+        act(LedgerDate.display(today))
+        chooseCalendarDay(day)
+        input(R.string.sum, "12.34")
+        input(R.string.comment, note)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        compose.awaitRoute("FinanceCategoryForm")
+        input(R.string.name, "  tRaNsIt   QA ")
+        awaitText(str(R.string.finance_expense_name_taken))
+        compose.onNodeWithText(str(R.string.finance_save_category)).assertDoesNotExist()
+        node(hasText(context.getString(R.string.finance_use_matching_category, name)) and hasClickAction())
+            .performScrollTo().assertIsDisplayed().performClick()
+        compose.awaitRoute("FinanceForm")
+        categoryField(name).assertIsDisplayed()
+        awaitText("12.34")
+        awaitText(LedgerDate.display(day))
+        awaitText("USD")
+        awaitText(note)
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        val entry = dao.getAllFinances().single { it.id !in baselineEntries }
+        assertEquals(id, entry.financeCategoryId)
+        assertEquals(0, entry.sum.compareTo("12.34".toBigDecimal()))
+        assertEquals(day, entry.calendarDay)
+        assertEquals("USD", entry.currency)
+        assertEquals(note, entry.info)
+        assertEquals(listOf(id), dao.getAllFinanceCategories().filter { it.id !in existingCategories && !it.archived }.map { it.id })
+    }
+
+    @Test fun archiveMatchRestoresAndSelectsOnlyAfterExplicitAction() {
+        val name = "Historic transit"
+        val id = dao.insertFinanceCategory(FinanceCategoryData(
+            0, name, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA, archived = true,
+        )).toInt()
+        val day = LedgerDate.today()
+        dao.insertFinance(FinanceData(0, "18.65".toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+            "First ride", id, "USD", day))
+        val first = dao.getAllFinances().single { it.financeCategoryId == id }
+        act(R.string.finance_add_expense)
+        input(R.string.sum, "12,34")
+        input(R.string.comment, note)
+        openCategoryPicker()
+        repeat(2) { attempt ->
+            act(R.string.create_new_category)
+            compose.awaitRoute("FinanceCategoryForm")
+            input(R.string.name, name.uppercase())
+            awaitText(context.getString(R.string.finance_name_match_archived, name))
+            assertTrue(dao.getAllFinanceCategories().single { it.id == id }.archived)
+            if (attempt == 0) {
+                desc(R.string.back)
+                compose.awaitRoute("FinanceForm")
+                assertTrue(dao.getAllFinanceCategories().single { it.id == id }.archived)
+            } else {
+                act(R.string.finance_restore_and_use_category)
+                compose.awaitRoute("FinanceForm")
+            }
+        }
+        categoryField(name).assertIsDisplayed()
+        awaitText("12,34")
+        awaitText(note)
+        assertFalse(dao.getAllFinanceCategories().single { it.id == id }.archived)
+        assertEquals(first, dao.getAllFinances().single { it.financeCategoryId == id })
+    }
+
     @Test fun editingCategoryKeepsTransactionsAndTheCurrentDraft() {
         val oldName = "Editing category"
         val newName = "Updated category"
@@ -1122,7 +1195,7 @@ class FinanceFlowTest {
     }
 
     private fun chooseCalendarDay(day: String) {
-        val field = hasSetTextAction()
+        val field = hasSetTextAction() and hasAnyAncestor(isDialog())
         val switchToInput = hasContentDescription(str(androidx.compose.material3.R.string.m3c_date_picker_switch_to_input_mode))
         node(field or switchToInput)
         if (compose.onAllNodes(field).fetchSemanticsNodes().isEmpty()) {
