@@ -85,6 +85,9 @@ function settingsRow(symbol,label,action='',value='',detail='') {
 function settingsSection(title,...rows) {
   return `<section class="settings-section"><h3>${title}</h3><div class="group">${rows.join('')}</div></section>`;
 }
+function settingsTileGroup(title,...tiles) {
+  return `<section class="pref-group"><h3>${title}</h3><div class="pref-grid">${tiles.join('')}</div></section>`;
+}
 function settingsTile(art,label,detail,action,value='',wide=false) {
   return `<button class="pref-tile${wide?' wide':''}" data-act="${action}" data-value="${value}">
     <strong>${label}</strong><small>${escapeHtml(detail)}</small>
@@ -92,11 +95,12 @@ function settingsTile(art,label,detail,action,value='',wide=false) {
 }
 flowViews.settings=()=>layout(heading('Настройки')+
   `<button class="ad-banner" data-act="ads-preview"><span><strong>Отключить рекламу</strong><small>Aftersum без объявлений</small></span>${icon('chevron',20)}</button>`+
-  '<div class="pref-grid">'+
-    settingsTile('theme','Тема',prefs.theme,'pref','theme')+
-    settingsTile('currency','Валюта',defaultCurrency(),'pref','defaultCur')+
-    settingsTile('backup','Резервная копия','Drive / Файл','backup-open','',true)+
-    settingsTile('lock','Защита входа',demoPin?'PIN включён':'PIN выключен','security-open','',true)+'</div>'+
+  settingsTileGroup('Приложение',
+    settingsTile('theme','Тема',prefs.theme,'pref','theme'),
+    settingsTile('currency','Валюта',defaultCurrency(),'pref','defaultCur'))+
+  settingsTileGroup('Данные и защита',
+    settingsTile('backup','Резервная копия','Drive / Файл','backup-open','',true),
+    settingsTile('lock','Защита входа',demoPin?'PIN включён':'PIN выключен','security-open','',true))+
   settingsSection('О приложении',
     ...[['star','Оценить приложение'],['mail','Написать разработчикам'],['heart','Поддержите нас'],['shield','Политика конфиденциальности']]
       .map(([symbol,label])=>settingsRow(symbol,label,'external-preview',label)),
