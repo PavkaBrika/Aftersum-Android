@@ -85,18 +85,24 @@ function settingsRow(symbol,label,action='',value='',detail='') {
 function settingsSection(title,...rows) {
   return `<section class="settings-section"><h3>${title}</h3><div class="group">${rows.join('')}</div></section>`;
 }
+function settingsTile(art,label,detail,action,value='',wide=false) {
+  return `<button class="pref-tile${wide?' wide':''}" data-act="${action}" data-value="${value}">
+    <strong>${label}</strong><small>${escapeHtml(detail)}</small>
+    <img src="art/settings/${art}.svg" alt="" width="116" height="96"></button>`;
+}
 flowViews.settings=()=>layout(heading('Настройки')+
-  settingsSection('Приложение',
-    settingsRow('payments','Валюта по умолчанию','pref','defaultCur',defaultCurrency()),
-    settingsRow('moon','Оформление','pref','theme',prefs.theme))+
-  settingsSection('Данные и защита',
-    settingsRow('cloud','Резервная копия','backup-open','','Drive / Файл'),
-    settingsRow('lock','Защита входа','security-open','',demoPin?'PIN включён':'PIN выключен'))+
+  `<button class="ad-banner" data-act="ads-preview"><span><strong>Отключить рекламу</strong><small>Aftersum без объявлений</small></span>${icon('chevron',20)}</button>`+
+  '<div class="pref-grid">'+
+    settingsTile('theme','Тема',prefs.theme,'pref','theme')+
+    settingsTile('currency','Валюта',defaultCurrency(),'pref','defaultCur')+
+    settingsTile('backup','Резервная копия','Drive / Файл','backup-open','',true)+
+    settingsTile('lock','Защита входа',demoPin?'PIN включён':'PIN выключен','security-open','',true)+'</div>'+
   settingsSection('О приложении',
     ...[['star','Оценить приложение'],['mail','Написать разработчикам'],['heart','Поддержите нас'],['shield','Политика конфиденциальности']]
       .map(([symbol,label])=>settingsRow(symbol,label,'external-preview',label)),
     settingsRow('info','Версия приложения','','','5.0.6')),
   {navigation:nav('settings')});
+flowActions['ads-preview']=(i,v,b)=>showDialog(i,'Отключить рекламу',()=>'<p class="note">В приложении здесь можно отключить рекламу. Покупки в прототипе недоступны.</p>',b);
 flowActions.pref=(i,key,b)=>{
   const labels={defaultCur:'Валюта по умолчанию',theme:'Оформление',delay:'Блокировать после выхода'};
   const values=key==='theme'?themeChoices:key==='delay'?delays:currencyCodes;
