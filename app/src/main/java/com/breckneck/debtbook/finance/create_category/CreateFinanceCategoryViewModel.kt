@@ -2,96 +2,90 @@ package com.breckneck.debtbook.finance.create_category
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.FinanceCategoryForm
-import kotlinx.coroutines.CancellationException
-import java.util.concurrent.atomic.AtomicBoolean
-import androidx.lifecycle.ViewModel
-import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
-import com.breckneck.deptbook.domain.usecase.FinanceCategory.ManageFinanceCategories
-import dagger.hilt.android.qualifiers.ApplicationContext
+import com.breckneck.debtbook.finance.util.matchingNames
+import com.breckneck.debtbook.finance.util.nameKeys
+import com.breckneck.debtbook.finance.util.preferActive
+import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.FinanceCategory
-import com.breckneck.deptbook.domain.usecase.FinanceCategory.SetFinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.orbitmvi.orbit.ContainerHost
+import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.viewmodel.container
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 data class CreateFinanceCategoryState(
-    val categoryName: String,
-    val selectedImage: Int?,
-    val selectedColor: String?,
-    val financeCategoryState: FinanceCategoryState,
-    val isNameErrorVisible: Boolean,
-    val isImageErrorVisible: Boolean,
-    val isColorErrorVisible: Boolean,
+    val categoryName: String = "",
+    val selectedImage: Int? = null,
+    val selectedColor: String? = null,
+    val financeCategoryState: FinanceCategoryState = FinanceCategoryState.EXPENSE,
+    val isNameErrorVisible: Boolean = false,
+    val isImageErrorVisible: Boolean = false,
+    val isColorErrorVisible: Boolean = false,
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
     val editing: Boolean = false,
     val loading: Boolean = false,
     val loadFailed: Boolean = false,
+    val matches: List<FinanceCategory> = emptyList(),
 ) {
     companion object {
-        fun initial() = CreateFinanceCategoryState(
-            categoryName = "",
-            selectedImage = null,
-            selectedColor = null,
-            financeCategoryState = FinanceCategoryState.EXPENSE,
-            isNameErrorVisible = false,
-            isImageErrorVisible = false,
-            isColorErrorVisible = false,
-        )
+        fun initial() = CreateFinanceCategoryState()
     }
 }
 
 sealed class CreateFinanceCategorySideEffect {
-    data class CategorySaved(val id: Int) : CreateFinanceCategorySideEffect()
+    data class Completed(val id: Int) : CreateFinanceCategorySideEffect()
 }
 
 @HiltViewModel
 class CreateFinanceCategoryViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     private val ratingPrompt: AppRatingPrompt,
-    private val setFinanceCategory: SetFinanceCategory,
-    private val manageCategories: ManageFinanceCategories,
+    private val store: FinanceCategoryFormStore,
     @ApplicationContext private val context: Context,
 ) : ViewModel(), ContainerHost<CreateFinanceCategoryState, CreateFinanceCategorySideEffect> {
 
     private val submitting = AtomicBoolean(false)
     private val route = saved.toRoute<FinanceCategoryForm>()
+    private val type = FinanceCategoryState.valueOf(route.categoryState)
     val editing = route.categoryId > 0
+    private val localizer = GetFinanceCategoryNameInLocalLanguage()
+    private var categories = emptyList<FinanceCategory>()
 
     override val container = container<CreateFinanceCategoryState, CreateFinanceCategorySideEffect>(
-        CreateFinanceCategoryState.initial().copy(
+        CreateFinanceCategoryState(
             categoryName = saved["name"] ?: "", selectedImage = saved["image"], selectedColor = saved["color"],
-            financeCategoryState = FinanceCategoryState.valueOf(route.categoryState),
-            editing = editing, loading = editing,
+            financeCategoryState = type, editing = editing, loading = true,
         )
     )
 
-
-    init { if (editing) loadCategory() }
+    init { loadCategory() }
 
     fun loadCategory() = intent {
         reduce { state.copy(loading = true, loadFailed = false) }
         try {
-            val category = withContext(Dispatchers.IO) {
-                manageCategories.list(state.financeCategoryState)
-                    .firstOrNull { it.category.id == route.categoryId && !it.category.archived }?.category
-            } ?: error("Category is unavailable")
-            val displayedName = GetFinanceCategoryNameInLocalLanguage().execute(category.name, category.state, context)
-            if (!saved.contains("originalName")) saved["originalName"] = category.name
-            if (!saved.contains("name")) saved["displayedName"] = displayedName
+            categories = withContext(Dispatchers.IO) { store.list(type) }
+            val original = if (editing) {
+                checkNotNull(categories.firstOrNull { it.id == route.categoryId && !it.archived })
+            } else null
             reduce {
+                val name = saved["name"] ?: original?.let(::label).orEmpty()
                 state.copy(
-                    categoryName = saved["name"] ?: displayedName,
-                    selectedImage = saved["image"] ?: category.image,
-                    selectedColor = saved["color"] ?: category.color,
+                    categoryName = name,
+                    selectedImage = saved["image"] ?: original?.image,
+                    selectedColor = saved["color"] ?: original?.color,
                     loading = false,
+                    matches = findMatches(name),
                 )
             }
         } catch (cancelled: CancellationException) {
@@ -101,71 +95,96 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         }
     }
 
+    private fun label(category: FinanceCategory): String = localizer.execute(category.name, category.state, context)
+
+    private fun draft(name: String, color: String = "", image: Int = 0): FinanceCategory {
+        val original = categories.firstOrNull { it.id == route.categoryId }
+        val trimmed = name.trim()
+        return FinanceCategory(
+            id = if (editing) route.categoryId else 0, state = type, color = color, image = image,
+            name = if (original != null && trimmed == label(original)) original.name else trimmed,
+        )
+    }
+
+    private fun findMatches(name: String): List<FinanceCategory> {
+        val draft = draft(name)
+        val original = categories.firstOrNull { it.id == draft.id }
+        return if (original?.nameKeys(::label) == draft.nameKeys(::label)) emptyList()
+        else categories.matchingNames(draft, ::label).preferActive()
+    }
+
     fun onNameChange(value: String) {
-        if (value.length > 60) return
+        if (value.length > 60 || submitting.get()) return
         saved["name"] = value
         intent {
             reduce {
                 state.copy(
                     categoryName = value,
-                    isNameErrorVisible = if (value.trim().isNotEmpty()) false else state.isNameErrorVisible,
+                    isNameErrorVisible = value.isBlank() && state.isNameErrorVisible,
+                    matches = findMatches(value),
+                    saveFailed = false,
                 )
             }
         }
     }
 
     fun onImageSelected(image: Int) {
+        if (submitting.get()) return
         saved["image"] = image
         intent { reduce { state.copy(selectedImage = image, isImageErrorVisible = false) } }
     }
 
     fun onColorSelected(color: String) {
+        if (submitting.get()) return
         saved["color"] = color
         intent { reduce { state.copy(selectedColor = color, isColorErrorVisible = false) } }
     }
 
     fun onSaveClick() = intent {
-        val draft = state.copy(
-            categoryName = saved["name"] ?: state.categoryName,
-            selectedImage = saved["image"] ?: state.selectedImage,
-            selectedColor = saved["color"] ?: state.selectedColor,
-        )
-        val nameInvalid = draft.categoryName.trim().isEmpty()
-        val imageInvalid = draft.selectedImage == null
-        val colorInvalid = draft.selectedColor == null
-
-        if (nameInvalid || imageInvalid || colorInvalid) {
+        if (state.loading || state.loadFailed || submitting.get()) return@intent
+        val name = saved["name"] ?: state.categoryName
+        val image = saved["image"] ?: state.selectedImage
+        val color = saved["color"] ?: state.selectedColor
+        if (findMatches(name).isNotEmpty()) return@intent
+        if (name.isBlank() || image == null || color == null) {
             reduce {
-                state.copy(
-                    isNameErrorVisible = nameInvalid,
-                    isImageErrorVisible = imageInvalid,
-                    isColorErrorVisible = colorInvalid
-                )
+                state.copy(isNameErrorVisible = name.isBlank(), isImageErrorVisible = image == null, isColorErrorVisible = color == null)
             }
             return@intent
         }
+        val draft = draft(name, color, image)
+        submit(recordCreation = !editing) { store.save(draft, ::label) }
+    }
 
-        if (!submitting.compareAndSet(false, true)) return@intent
+    fun onSelectMatch(category: FinanceCategory) = intent {
+        if (editing || state.loading || state.loadFailed) return@intent
+        val name = saved["name"] ?: state.categoryName
+        if (category !in findMatches(name)) return@intent
+        val draft = draft(name)
+        submit { store.select(draft, category, ::label) }
+    }
+
+    private suspend fun Syntax<CreateFinanceCategoryState, CreateFinanceCategorySideEffect>.submit(
+        recordCreation: Boolean = false,
+        write: () -> FinanceCategoryFormStore.Result,
+    ) {
+        if (!submitting.compareAndSet(false, true)) return
         reduce { state.copy(saving = true, saveFailed = false) }
         try {
-            val id = withContext(Dispatchers.IO) {
-                if (editing) {
-                    val name = draft.categoryName.trim().let {
-                        if (it == saved.get<String>("displayedName")) saved.get<String>("originalName") ?: it else it
+            when (val result = withContext(Dispatchers.IO) { write() }) {
+                is FinanceCategoryFormStore.Result.Done -> {
+                    if (recordCreation) ratingPrompt.recordSave()
+                    postSideEffect(CreateFinanceCategorySideEffect.Completed(result.id))
+                }
+                is FinanceCategoryFormStore.Result.Changed -> {
+                    categories = result.categories
+                    submitting.set(false)
+                    reduce {
+                        val matches = findMatches(state.categoryName)
+                        state.copy(saving = false, matches = matches, saveFailed = matches.isEmpty())
                     }
-                    check(manageCategories.update(route.categoryId, name, draft.selectedColor!!, draft.selectedImage!!))
-                    route.categoryId.toLong()
-                } else setFinanceCategory.execute(
-                    financeCategory = FinanceCategory(
-                        name = draft.categoryName.trim(),
-                        color = draft.selectedColor!!,
-                        state = draft.financeCategoryState,
-                        image = draft.selectedImage!!
-                    )
-                )
+                }
             }
-            if (!editing) ratingPrompt.recordSave()
-            postSideEffect(CreateFinanceCategorySideEffect.CategorySaved(id.toInt()))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

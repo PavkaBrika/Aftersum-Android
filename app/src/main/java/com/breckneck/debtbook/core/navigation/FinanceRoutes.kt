@@ -184,7 +184,7 @@ internal fun NavGraphBuilder.financeDestinations(
         WhileResumed {
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
-                    is CreateFinanceCategorySideEffect.CategorySaved -> returnResult(
+                    is CreateFinanceCategorySideEffect.Completed -> returnResult(
                         if (vm.editing) CATEGORY_EDIT_RESULT else CATEGORY_RESULT, effect.id
                     )
                 }

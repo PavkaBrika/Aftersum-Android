@@ -2,6 +2,7 @@ package com.breckneck.debtbook.finance.csv
 
 import android.content.Context
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
+import com.breckneck.debtbook.finance.util.nameKeys
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.repository.DataTransaction
@@ -87,27 +88,32 @@ internal class FinanceCsvImport(
     private fun preview(filename: String, csv: FinanceCsv, existing: List<FinanceCategory>): CsvPreview {
         val matches = existing.sortedBy { it.id }.map { CsvCategoryMatch(it, categoryLabel(it)) }
         val byName = matches.flatMap { match ->
-            val category = match.category
-            listOf(category.name, match.label).map { it.trim() }.distinct().map {
-                CsvCategory(it, category.state) to match
-            }
+            match.category.nameKeys { match.label }.map { key -> (match.category.state to key) to match }
         }.groupBy({ it.first }, { it.second })
-        val mapping = csv.operations.map { it.category }.distinct().associateWith { key ->
-            byName[key].orEmpty()
-        }
         val colorUse = existing.groupingBy { it.state to it.color.uppercase() }.eachCount().toMutableMap()
         val existingIds = existing.mapTo(mutableSetOf()) { it.id }
         var previewId = -1
-        val newCategories = mapping.filterValues { it.isEmpty() }.keys.associateWith { key ->
-            while (previewId in existingIds) previewId--
-            val color = categoryColorList.minBy { colorUse[key.direction to it] ?: 0 }
-            val colorKey = key.direction to color
-            colorUse[colorKey] = (colorUse[colorKey] ?: 0) + 1
-            FinanceCategory(
-                id = previewId--,
-                name = key.name, state = key.direction, color = color,
+        val mapping = mutableMapOf<CsvCategory, List<CsvCategoryMatch>>()
+        val newCategories = mutableMapOf<CsvCategory, FinanceCategory>()
+        val staged = mutableMapOf<Pair<FinanceCategoryState, String>, FinanceCategory>()
+        csv.operations.map { it.category }.distinct().forEach { key ->
+            val draft = FinanceCategory(
+                name = key.name, state = key.direction, color = "",
                 image = if (key.direction == FinanceCategoryState.INCOME) 0x1F4B0 else 0x1F4DD,
             )
+            val keys = draft.nameKeys(categoryLabel).map { key.direction to it }
+            val found = keys.flatMap { byName[it].orEmpty() }.distinctBy { it.category.id }.sortedBy { it.category.id }
+            mapping[key] = found
+            if (found.isNotEmpty()) return@forEach
+            val category = keys.firstNotNullOfOrNull(staged::get) ?: run {
+                while (previewId in existingIds) previewId--
+                val color = categoryColorList.minBy { colorUse[key.direction to it] ?: 0 }
+                val colorKey = key.direction to color
+                colorUse[colorKey] = (colorUse[colorKey] ?: 0) + 1
+                draft.copy(id = previewId--, color = color)
+            }
+            newCategories[key] = category
+            keys.forEach { staged[it] = category }
         }
         return CsvPreview(filename, csv, mapping, newCategories)
     }
@@ -120,10 +126,12 @@ internal class FinanceCsvImport(
         ) {
             return@run CsvCommit.Changed(checked)
         }
+        val inserted = mutableMapOf<Int, Int>()
         val categoryIds = checked.resolvedCategories(choices).mapValues { (key, category) ->
             val resolved = requireNotNull(category)
-            if (key in checked.newCategories) categories.setFinanceCategory(resolved.copy(id = 0)).toInt()
-            else resolved.id
+            if (key in checked.newCategories) {
+                inserted.getOrPut(resolved.id) { categories.setFinanceCategory(resolved.copy(id = 0)).toInt() }
+            } else resolved.id
         }
         finances.appendHistoricalFinances(checked.csv.operations.map { row ->
             Finance(
