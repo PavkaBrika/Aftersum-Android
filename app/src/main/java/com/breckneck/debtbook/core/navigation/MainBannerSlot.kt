@@ -61,7 +61,9 @@ internal fun MainBannerSlot(activity: MainActivity, inAdRemoval: Boolean, onSize
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
         ) {
-            AdRemovalBanner(onClick = { activity.openAdRemovalPaywall(preview = preview) })
+            AdRemovalBanner(
+                onClick = { activity.openAdRemovalPromotion(preview = preview, fromBanner = true) },
+            )
         }
     }
 }

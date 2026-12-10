@@ -88,8 +88,8 @@ class MainActivity : AppCompatActivity() {
         AdRemovalPromotionStore(getSharedPreferences("ad_removal_promotions", MODE_PRIVATE))
     }
     private var canPromoteAdRemoval: Boolean? = null
-    internal val canOfferAdRemoval get() = canPromoteAdRemoval == true &&
-        !removeAdsPurchase.owned.value && !removeAdsPurchase.hasPendingOrder
+    private val canPurchaseAdRemoval get() = canPromoteAdRemoval == true && !removeAdsPurchase.owned.value
+    internal val canOfferAdRemoval get() = canPurchaseAdRemoval && !removeAdsPurchase.isAwaitingPaymentConfirmation
     private var adInitializationJob: Job? = null
     private var interstitialAd: InterstitialAd? = null
     private var interstitialAdLoader: InterstitialAdLoader? = null
@@ -490,7 +490,7 @@ class MainActivity : AppCompatActivity() {
         val showPaywall = paywallPreview ||
             (canOfferAdRemoval && !previewBanner && bannerPlacement.value != BannerPlacement.Promotion &&
                 promotions.schedule.automaticPaywall(now) == AutomaticPaywallGate.Ready)
-        if (showPaywall && openAdRemovalPaywall(preview = paywallPreview)) {
+        if (showPaywall && openAdRemovalPromotion(preview = paywallPreview)) {
             val paywall = navController?.currentBackStackEntry
             lifecycleScope.launch {
                 try {
@@ -525,22 +525,28 @@ class MainActivity : AppCompatActivity() {
             canPromoteAdRemoval == false || !removeAdsPurchase.available -> AdPromotionAvailability.CheckoutUnavailable
             else -> AdPromotionAvailability.CheckingCheckout
         },
-        checkoutPending = removeAdsPurchase.hasPendingOrder,
+        checkoutPending = removeAdsPurchase.isAwaitingPaymentConfirmation,
         interstitialLoaded = interstitialAd != null,
         interstitialGate = adPolicy.gate(interstitialActions.actionCount),
         now = System.currentTimeMillis(),
     )
 
-    internal fun openAdRemovalPaywall(preview: Boolean = false): Boolean {
+    internal fun openAdRemovalPromotion(preview: Boolean, fromBanner: Boolean = false): Boolean {
         val nav = navController ?: return false
         val debugPreview = BuildConfig.DEBUG && preview
-        if (!debugPreview && (!canOfferAdRemoval || !adsEnabled())) return false
+        if (!debugPreview && (!canPurchaseAdRemoval || !adsEnabled())) return false
         if (!canAccessApp() ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             nav.currentDestination == null || nav.currentDestination?.hasRoute<RemoveAdsPaywall>() == true ||
             nav.currentDestination?.hasRoute<RemoveAds>() == true
         ) return false
-        nav.navigate(RemoveAdsPaywall)
+        val awaitingConfirmation = removeAdsPurchase.isAwaitingPaymentConfirmation
+        val route = when {
+            fromBanner && awaitingConfirmation -> RemoveAds()
+            debugPreview || !awaitingConfirmation -> RemoveAdsPaywall
+            else -> return false
+        }
+        nav.navigate(route)
         return true
     }
 

@@ -156,7 +156,10 @@ private fun PurchaseContent(
             }
             if (status?.state == PurchaseState.Pending) {
                 Column {
-                    PurchaseStatusMessage(R.string.remove_ads_pending)
+                    PurchaseStatusMessage(
+                        if (state.awaitingPaymentConfirmation) R.string.remove_ads_pending
+                        else R.string.remove_ads_payment_unconfirmed,
+                    )
                     PurchaseSupportLink(R.string.remove_ads_payment_problem) {
                         supportSheet = PurchaseSupportTopic.Payment
                     }

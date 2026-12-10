@@ -9,6 +9,7 @@
     <string name="remove_ads_continue">Continue payment · %1$s ₽</string>
     <string name="remove_ads_check">Check status</string>
     <string name="remove_ads_pending">Waiting for payment confirmation.</string>
+    <string name="remove_ads_payment_unconfirmed">Payment hasn’t been confirmed yet.</string>
     <string name="remove_ads_refunded">Purchase refunded.</string>
     <string name="remove_ads_owned">Ads are turned off</string>
     <string name="remove_ads_recovery_title">Recovery code</string>
