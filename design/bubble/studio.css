@@ -707,10 +707,12 @@ svg { display:block; flex-shrink:0 }
 
 /* Settings objects sit below short labels or beside full-width labels. */
 .ad-banner,.pref-tile { width:100%; text-align:left; border-radius:20px }
-.ad-banner { display:flex; align-items:center; justify-content:space-between; padding:18px; color:#f6ffe9; background:radial-gradient(ellipse at 95% 130%,#73ab79,transparent 50%),linear-gradient(115deg,#143e33,#296449) }
+.ad-banner { display:grid; grid-template-columns:minmax(0,1fr) 43%; align-items:center; min-height:136px; overflow:hidden; padding:0 0 0 18px; color:#fcffeb; background:radial-gradient(ellipse at 78% 48%,#326749,#164837 74%) }
+.ad-banner img { display:block; width:100%; height:auto }
 .ad-banner strong,.pref-tile strong { display:block; font-size:17px; line-height:1.18 }
+.ad-banner strong { font-size:22px; line-height:1.1 }
 .ad-banner small,.pref-tile small { display:block; font-size:13px; margin-top:5px }
-.ad-banner small { color:#d3e6ce }
+.ad-banner small { margin-top:8px; color:#deedcf }
 .pref-group { margin:14px 0; padding:14px; border-radius:24px; background:var(--paper); box-shadow:0 2px 4px rgb(12 30 19 / 8%),0 6px 18px rgb(12 30 19 / 8%) }
 .pref-group h3 { margin:0 0 12px; font-size:16px; color:var(--ink) }
 .pref-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
