@@ -1195,7 +1195,7 @@ class FinanceFlowTest {
     }
 
     private fun chooseCalendarDay(day: String) {
-        val field = hasSetTextAction()
+        val field = hasSetTextAction() and hasAnyAncestor(isDialog())
         val switchToInput = hasContentDescription(str(androidx.compose.material3.R.string.m3c_date_picker_switch_to_input_mode))
         node(field or switchToInput)
         if (compose.onAllNodes(field).fetchSemanticsNodes().isEmpty()) {
