@@ -94,7 +94,7 @@ function settingsTile(art,label,detail,action,value='',wide=false) {
     <img src="art/settings/${art}.png" alt="" width="384" height="320"></button>`;
 }
 flowViews.settings=()=>layout(heading('Настройки')+
-  `<button class="ad-banner" data-act="ads-preview"><span><strong>Отключить рекламу</strong><small>Aftersum без объявлений</small></span><img src="art/settings/ad-offer.svg" alt="" width="168" height="136"></button>`+
+  `<button class="ad-banner" data-act="ads-preview"><span><strong>Отключить рекламу</strong><small>Ведите долги, расходы и цели без баннеров и рекламных пауз.</small></span><img src="art/settings/ad-offer.svg" alt="" width="168" height="136"></button>`+
   settingsTileGroup('Приложение',
     settingsTile('theme','Тема',prefs.theme,'pref','theme'),
     settingsTile('currency','Валюта',defaultCurrency(),'pref','defaultCur'))+
