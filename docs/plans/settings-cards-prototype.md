@@ -35,3 +35,9 @@
 | --- | --- | --- |
 | 390 dp / 100%, светлая тема | [Промокарточка и плитки](settings-cards-screenshots/android-top.png) | [О приложении](settings-cards-screenshots/android-bottom.png) |
 | 320 dp / 200%, тёмная тема | [Промокарточка и плитки](settings-cards-screenshots/android-dark-large-top.png) | [Последние строки и вкладки](settings-cards-screenshots/android-dark-large-bottom.png) |
+
+### Настройки после покупки
+
+- [x] Скрыть промокарточку по подтверждённому статусу покупки. В секции «Приложение» вместо неё появляется строка «Отключение рекламы» с подписью «Реклама отключена», которая открывает существующий экран управления. При подтверждённом возврате средств снова показывается баннер.
+- [x] На Android 35 с локальным платёжным сервисом проверены вход через `aftersum://payment-return`, исчезновение баннера без перезапуска, переход по строке и повторное появление баннера после возврата. [Снимок после покупки](settings-cards-screenshots/android-ads-owned.png).
+- [x] Прошли `SettingsAdRemovalTest` и `SettingsPagesTest` (всего 6 тестов), debug-сборка и тестовый APK, unit-тесты модулей `app`, `data`, `domain`, lint и `git diff --check`. Реальная оплата и возврат не проводились.
