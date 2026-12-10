@@ -960,11 +960,11 @@ class FinanceFlowTest {
         repeat(2) { attempt ->
             sourceActions()
             act(R.string.finance_duplicate_merge_action)
-            node(hasText(secondContext) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+            node(hasText(secondContext) and hasClickAction() and isEnabled() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
             awaitText(context.resources.getQuantityString(R.plurals.finance_duplicate_merge_count, 1, 1))
             if (attempt == 0) {
                 capture("duplicate-confirm")
-                act(R.string.cancel)
+                node(hasText(str(R.string.cancel)) and hasClickAction() and isEnabled()).performClick()
                 assertEquals(original, dao.getAllFinances().filter { it.financeCategoryId in listOf(source, target) }.sortedBy { it.id })
             } else act(R.string.finance_duplicate_merge_confirm)
         }
