@@ -7,7 +7,9 @@ import com.breckneck.debtbook.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -18,6 +20,7 @@ internal data class RemoveAdsUiState(
     val purchase: RemoveAdsStatus? = null,
     val canPay: Boolean = false,
     val busy: Boolean = false,
+    val awaitingPaymentConfirmation: Boolean = false,
     @field:StringRes val message: Int? = null,
     @field:StringRes val restoreMessage: Int? = null,
 )
@@ -33,6 +36,7 @@ internal class RemoveAdsViewModel @Inject constructor(
     private val _checkout = Channel<String>(Channel.BUFFERED)
     val checkout = _checkout.receiveAsFlow()
     private var dismissedRecoveryCode: String? = null
+    private var paymentConfirmationTimeout: Job? = null
 
     fun refresh() = runPurchaseAction {
         val cached = purchase.cachedStatus()
@@ -90,10 +94,23 @@ internal class RemoveAdsViewModel @Inject constructor(
     }
 
     private fun showStatus(status: RemoveAdsStatus) {
+        paymentConfirmationTimeout?.cancel()
+        val remainingWait = remainingPaymentConfirmationMillis(status.checkoutStartedAtMillis)
         _state.update {
-            it.copy(purchase = status.copy(
-                showRecoverySheet = status.showRecoverySheet && status.recoveryCode != dismissedRecoveryCode,
-            ))
+            it.copy(
+                purchase = status.copy(
+                    showRecoverySheet = status.showRecoverySheet && status.recoveryCode != dismissedRecoveryCode,
+                ),
+                awaitingPaymentConfirmation = remainingWait > 0,
+            )
+        }
+        paymentConfirmationTimeout = if (remainingWait > 0) {
+            viewModelScope.launch {
+                delay(remainingWait)
+                _state.update { it.copy(awaitingPaymentConfirmation = false) }
+            }
+        } else {
+            null
         }
     }
 

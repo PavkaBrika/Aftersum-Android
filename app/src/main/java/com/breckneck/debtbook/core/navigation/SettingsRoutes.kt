@@ -36,6 +36,7 @@ import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
+import com.breckneck.debtbook.settings.ads.PurchaseState
 import com.breckneck.debtbook.settings.ads.RemoveAdsScreen
 import com.breckneck.debtbook.settings.ads.RemoveAdsViewModel
 import com.breckneck.debtbook.settings.main.AppTheme
@@ -46,6 +47,7 @@ import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.security.AppSecurityScreen
 import com.breckneck.debtbook.settings.synchronization.BackupRoute
 import com.breckneck.deptbook.domain.util.PINCodeAction
+import kotlinx.coroutines.flow.first
 
 internal fun NavGraphBuilder.settingsDestinations(
     nav: NavHostController,
@@ -111,6 +113,12 @@ internal fun NavGraphBuilder.settingsDestinations(
                 }
             }
         }
+        WhileResumed {
+            if (entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) == true) return@WhileResumed
+            vm.refresh()
+            vm.state.first { it.purchase?.state == PurchaseState.Owned }
+            replacePaywall(RemoveAds())
+        }
         if (isResumed() && LocalRouteActive.current) {
             DisposableEffect(activity) {
                 val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
@@ -123,11 +131,8 @@ internal fun NavGraphBuilder.settingsDestinations(
             vm,
             openingBrowser = openingBrowser,
             close = ::back,
-            restore = {
-                if (isCurrent) {
-                    replacePaywall(RemoveAds(openRestore = true))
-                }
-            },
+            restore = { replacePaywall(RemoveAds(openRestore = true)) },
+            checkStatus = { replacePaywall(RemoveAds()) },
         )
     }
 
