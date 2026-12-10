@@ -733,7 +733,7 @@ svg { display:block; flex-shrink:0 }
 .detailhead-pill .detail-title,
 .person-header-actions,
 .icon-button:is([data-act=search],[data-act=back]),
-.tabs .chip,
+.tabs .chip:not(:where(.list-card *)),
 .segment,
 .nav { border:0; box-shadow:var(--bubble-shadow) }
 .pref-group h3 { margin:0 0 12px; font-size:16px; color:var(--ink) }

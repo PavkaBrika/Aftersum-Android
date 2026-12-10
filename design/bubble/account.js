@@ -142,14 +142,14 @@ function backupFilePicker(label, inputLabel=label) {
 flowActions['backup-open']=i=>go(i,'backup');
 flowActions['backup-restore-open']=i=>go(i,'backupRestore');
 flowViews.backup=()=>layout(
-  listCard(titleRow('Копия в файл'),rowAction('backup-save','Сохранить файл')+
+  titleRow('Копия в файл')+'<div class="group">'+rowAction('backup-save','Сохранить файл')+
     backupFilePicker('Восстановить из файла','Открыть копию прототипа')+
-    (previousCopy?rowAction('backup-previous','Вернуть данные до восстановления'):''))+
+    (previousCopy?rowAction('backup-previous','Вернуть данные до восстановления'):'')+'</div>'+
   '<p class="note">Файл содержит демонстрационные записи прототипа.</p>'+
-  (driveAvailable?listCard(titleRow('Google Drive'),
+  (driveAvailable?titleRow('Google Drive')+'<div class="group">'+
     (driveSigned?rowAction('drive-save','Сохранить копию')+rowAction('drive-list','Выбрать копию','',String(cloudCopies.length))+
-      rowAction('drive-logout','Выйти из демоаккаунта'):rowAction('drive-login','Войти в демоаккаунт')))+
-    '<p class="note">В прототипе копии Drive хранятся в этом браузере.</p>':''),
+      rowAction('drive-logout','Выйти из демоаккаунта'):rowAction('drive-login','Войти в демоаккаунт'))+
+    '</div><p class="note">В прототипе копии Drive хранятся в этом браузере.</p>':''),
   {topBar:backbar('Резервная копия')}
 );
 flowViews.backupRestore=()=>guideScene(`
