@@ -50,7 +50,7 @@ import kotlin.math.cos
 @Composable
 internal fun SettingsAdOffer(onClick: () -> Unit) {
     val colors = bubbleColors()
-    val artShare = if (LocalDensity.current.fontScale > 1.3f) .30f else .43f
+    val artShare = if (LocalDensity.current.fontScale > 1.3f) .26f else .43f
     Row(
         Modifier.fillMaxWidth().heightIn(min = 144.dp)
             .shadow(12.dp, RoundedCornerShape(20.dp))
