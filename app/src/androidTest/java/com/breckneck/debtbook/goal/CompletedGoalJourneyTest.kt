@@ -6,7 +6,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
-import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -247,7 +246,9 @@ class CompletedGoalJourneyTest {
         text(R.string.goal_reached).assertDoesNotExist()
         text(R.string.goal_top_up).assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText(100.toBigDecimal().formatGoalMoney("EUR")).assertIsDisplayed()
-        compose.onNodeWithText(25.toBigDecimal().formatGoalMoney("EUR")).assertIsDisplayed()
+        val remaining = hasText(25.toBigDecimal().formatGoalMoney("EUR"))
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(remaining)
+        compose.onNode(remaining).assertIsDisplayed()
         capture("raised-target")
         backTo("Goals")
         waitText(newTarget)
@@ -475,8 +476,7 @@ class CompletedGoalJourneyTest {
         compose.onAllNodesWithText(value).fetchSemanticsNodes().isNotEmpty()
     }
     private fun backTo(id: String) {
-        compose.waitForIdle()
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithContentDescription(str(R.string.back)).performClick()
         compose.awaitRoute(id)
     }
 }

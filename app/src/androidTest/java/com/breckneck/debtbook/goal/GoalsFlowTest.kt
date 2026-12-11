@@ -170,8 +170,9 @@ class GoalsFlowTest {
         scrollToGoalContent("1000".toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         ordinaryBack("Goals")
 
+        compose.waitUntil(8000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         compose.onNode(topUp).performTouchInput { click(center) }
-        node(R.string.goal_add_money).assertIsDisplayed()
+        compose.waitUntil(8000) { node(R.string.goal_add_money).isDisplayed() }
         capture("deposit-sheet")
         textField(R.string.sum).performTextReplacement("99")
         compose.onNodeWithContentDescription(context.getString(R.string.cancel))
