@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -31,10 +32,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -48,6 +52,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 
 @Composable
 internal fun FinancePeriodControls(
@@ -69,13 +74,19 @@ internal fun FinancePeriodControls(
                 containerColor = palette.container,
                 contentColor = palette.content,
             )
-            IconButton(onPrevious, colors = arrowColors) {
+            val arrowModifier = Modifier.minimumInteractiveComponentSize()
+                .size(40.dp)
+                .dropShadow(CircleShape, BubbleElevation.PillShadow)
+            val periodShape = RoundedCornerShape(8.dp)
+            IconButton(onPrevious, modifier = arrowModifier, colors = arrowColors) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous))
             }
             OutlinedButton(
                 onClick = onSelectPeriod,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.weight(1f)
+                    .heightIn(min = 48.dp)
+                    .shadow(BubbleElevation.Card, periodShape, clip = false),
+                shape = periodShape,
                 border = BorderStroke(1.dp, palette.border),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = palette.container,
@@ -91,11 +102,11 @@ internal fun FinancePeriodControls(
                     PeriodLabel(period)
                 }
             }
-            IconButton(onNext, colors = arrowColors) {
+            IconButton(onNext, modifier = arrowModifier, colors = arrowColors) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next))
             }
             if (compact && onCurrentPeriod != null) {
-                IconButton(onCurrentPeriod, colors = arrowColors) {
+                IconButton(onCurrentPeriod, modifier = arrowModifier, colors = arrowColors) {
                     Icon(Icons.Outlined.Today, stringResource(R.string.finance_current_period))
                 }
             }

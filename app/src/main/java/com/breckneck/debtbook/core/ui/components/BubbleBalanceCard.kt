@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.spacing
 import kotlin.math.roundToInt
@@ -87,6 +88,7 @@ internal fun BubbleBalanceCard(
         shape = MaterialTheme.shapes.extraLarge,
         color = palette.container,
         contentColor = palette.content,
+        shadowElevation = BubbleElevation.Card,
         border = if (artwork == null) null else BorderStroke(1.dp, palette.border),
     ) {
         BoxWithConstraints(

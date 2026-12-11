@@ -52,6 +52,7 @@ import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
@@ -89,6 +90,7 @@ internal fun GoalItem(
         color = lerp(colors.paper, colors.mint, fold),
         contentColor = colors.ink,
         border = BorderStroke(1.dp, colors.border.copy(alpha = 0.62f)),
+        shadowElevation = BubbleElevation.Card,
     ) {
         completion.AnimatedContent(
             contentAlignment = Alignment.TopStart,
@@ -139,7 +141,13 @@ private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Un
 @Composable
 internal fun GoalBalanceCard(goal: GoalUi, onTopUp: () -> Unit, modifier: Modifier = Modifier) {
     val colors = bubbleColors()
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = colors.mint, contentColor = colors.onMint) {
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.mint,
+        contentColor = colors.onMint,
+        shadowElevation = BubbleElevation.Card,
+    ) {
         GoalBalanceContent(
             goal,
             rememberAnimatedProgress(goal.progress),
@@ -177,6 +185,7 @@ private fun GoalBalanceContent(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.mint, contentColor = colors.onMint),
                     contentPadding = PaddingValues(horizontal = 12.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = BubbleElevation.Card),
                     enabled = !goal.isReached,
                 ) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))

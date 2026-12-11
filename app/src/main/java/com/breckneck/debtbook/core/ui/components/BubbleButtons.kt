@@ -21,22 +21,28 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -44,6 +50,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.screenAnimationsEnabled
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 internal val bubbleAddFabSize = 56.dp
@@ -58,11 +65,13 @@ internal fun BubbleAddFab(
 ) {
     val colors = bubbleColors()
     val shape = RoundedCornerShape(16.dp)
+    val elevation = FloatingActionButtonDefaults.elevation(defaultElevation = BubbleElevation.Floating)
     val outline = if (pulse) firstEntryFabOutline(colors.action) else Modifier
     if (showLabel) {
         ExtendedFloatingActionButton(
             onClick = onClick,
             modifier = modifier.then(outline),
+            elevation = elevation,
             shape = shape,
             containerColor = colors.action,
             contentColor = colors.onAction,
@@ -75,6 +84,7 @@ internal fun BubbleAddFab(
         FloatingActionButton(
             onClick = onClick,
             modifier = modifier.size(bubbleAddFabSize).then(outline),
+            elevation = elevation,
             shape = shape,
             containerColor = colors.action,
             contentColor = colors.onAction,
@@ -127,6 +137,10 @@ internal fun BubbleButton(
         enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = colors,
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = BubbleElevation.Control,
+            pressedElevation = BubbleElevation.Card,
+        ),
         content = content,
     )
 }
@@ -139,10 +153,14 @@ internal fun BubbleOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = bubbleColors()
+    val shape = ButtonDefaults.outlinedShape
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 48.dp).then(
+            if (enabled) Modifier.shadow(BubbleElevation.Card, shape, clip = false) else Modifier,
+        ),
         enabled = enabled,
+        shape = shape,
         border = BorderStroke(1.dp, colors.border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.paper, contentColor = colors.muted),
         content = content,
@@ -159,14 +177,19 @@ internal fun BubbleIconButton(
     content: @Composable () -> Unit,
 ) {
     val colors = bubbleColors()
-    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(diameter.coerceAtLeast(48.dp))) {
-        Surface(
-            shape = CircleShape,
-            color = containerColor,
-            contentColor = colors.ink,
-            border = BorderStroke(1.dp, colors.border),
-        ) {
-            Box(Modifier.size(diameter), contentAlignment = Alignment.Center) { content() }
-        }
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .size(diameter)
+            .then(if (enabled) Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow) else Modifier)
+            .semantics { role = Role.Button },
+        enabled = enabled,
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = colors.ink,
+        border = BorderStroke(1.dp, colors.border),
+    ) {
+        Box(Modifier.size(diameter), contentAlignment = Alignment.Center) { content() }
     }
 }
