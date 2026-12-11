@@ -4,6 +4,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
@@ -137,6 +138,7 @@ internal fun BubbleButton(
         enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = colors,
+        border = if (!enabled || LocalInsideRaisedCard.current) BorderStroke(1.dp, bubbleColors().border) else null,
         elevation = if (LocalInsideRaisedCard.current) null else ButtonDefaults.buttonElevation(
             defaultElevation = BubbleElevation.Control,
             pressedElevation = BubbleElevation.Card,
@@ -161,7 +163,7 @@ internal fun BubbleOutlinedButton(
         ),
         enabled = enabled,
         shape = shape,
-        border = null,
+        border = if (!enabled || LocalInsideRaisedCard.current) BorderStroke(1.dp, colors.border) else null,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.paper, contentColor = colors.muted),
         content = content,
     )
@@ -186,6 +188,7 @@ internal fun BubbleIconButton(
             .semantics { role = Role.Button },
         enabled = enabled,
         shape = CircleShape,
+        border = if (!enabled || LocalInsideRaisedCard.current) BorderStroke(1.dp, colors.border) else null,
         color = containerColor,
         contentColor = colors.ink,
     ) {

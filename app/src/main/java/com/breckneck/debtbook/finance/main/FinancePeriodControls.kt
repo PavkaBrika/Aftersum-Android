@@ -10,6 +10,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,8 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -51,8 +51,6 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.theme.LocalInsideRaisedCard
-import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 
 @Composable
 internal fun FinancePeriodControls(
@@ -74,9 +72,10 @@ internal fun FinancePeriodControls(
                 containerColor = palette.container,
                 contentColor = palette.content,
             )
+            val outline = BorderStroke(1.dp, palette.border)
             val arrowModifier = Modifier.minimumInteractiveComponentSize()
                 .size(40.dp)
-                .then(if (LocalInsideRaisedCard.current) Modifier else Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow))
+                .border(outline, CircleShape)
             val periodShape = RoundedCornerShape(8.dp)
             IconButton(onPrevious, modifier = arrowModifier, colors = arrowColors) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous))
@@ -84,10 +83,9 @@ internal fun FinancePeriodControls(
             OutlinedButton(
                 onClick = onSelectPeriod,
                 modifier = Modifier.weight(1f)
-                    .heightIn(min = 48.dp)
-                    .shadow(BubbleElevation.Card, periodShape, clip = false),
+                    .heightIn(min = 48.dp),
                 shape = periodShape,
-                border = null,
+                border = outline,
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = palette.container,
                     contentColor = palette.content,
