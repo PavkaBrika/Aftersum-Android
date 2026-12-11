@@ -173,6 +173,23 @@ class SettingsPagesTest {
         }
     }
 
+    @Test fun devMenuIsFirstAndOpensExistingDestination() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openSettings()
+            val devMenu = action(R.string.dev_menu).assertIsDisplayed()
+            val themeTile = action(R.string.settings_theme)
+            assertTrue(devMenu.fetchSemanticsNode().boundsInRoot.bottom < themeTile.fetchSemanticsNode().boundsInRoot.top)
+            if (BuildConfig.PAYMENTS_URL.isNotEmpty()) {
+                val offer = action(R.string.remove_ads)
+                assertTrue(devMenu.fetchSemanticsNode().boundsInRoot.bottom < offer.fetchSemanticsNode().boundsInRoot.top)
+            }
+            devMenu.performClick()
+            assertDestination("DevMenu")
+            pressBack()
+            assertDestination("Settings")
+        }
+    }
+
     @Test fun versionIsInformationalAndReachableAboveTabs() {
         ActivityScenario.launch(MainActivity::class.java).use {
             openSettings()

@@ -81,6 +81,10 @@ internal fun SettingsScreen(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             BubbleRootTitle(stringResource(R.string.settings))
             Spacer(Modifier.height(12.dp))
+            if (devMenuRow != null) {
+                SettingsCard(content = devMenuRow)
+                Spacer(Modifier.height(14.dp))
+            }
             if (onRemoveAds != null && !adRemovalPurchased) {
                 SettingsAdOffer(onRemoveAds)
                 Spacer(Modifier.height(20.dp))
@@ -124,7 +128,6 @@ internal fun SettingsScreen(
                             )
                         }
                     }
-                    devMenuRow?.invoke()
                 }
                 SettingsSection(stringResource(R.string.settings_data_security)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -149,7 +152,7 @@ internal fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+private fun SettingsCard(content: @Composable () -> Unit) {
     val colors = bubbleColors()
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -157,7 +160,13 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
         color = colors.paper,
         contentColor = colors.ink,
         shadowElevation = 3.dp,
-    ) {
+        content = content,
+    )
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    SettingsCard {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 title,

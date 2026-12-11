@@ -40,7 +40,6 @@ import kotlinx.coroutines.isActive
 
 @Composable
 internal fun DevMenuRow(onClick: () -> Unit) {
-    HorizontalDivider(color = bubbleColors().border)
     SettingsRow(stringResource(R.string.dev_menu), onClick = onClick)
 }
 
