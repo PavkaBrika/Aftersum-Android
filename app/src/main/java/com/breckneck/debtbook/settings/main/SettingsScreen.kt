@@ -57,6 +57,8 @@ import com.breckneck.debtbook.core.ui.components.currencyLabel
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
 
+private val SectionInset = 14.dp
+
 @Composable
 internal fun SettingsScreen(
     hostInsets: PaddingValues,
@@ -91,8 +93,11 @@ internal fun SettingsScreen(
             }
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 SettingsSection(stringResource(R.string.application)) {
+                    val adManagement = onRemoveAds?.takeIf { adRemovalPurchased }
                     Row(
-                        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        Modifier.fillMaxWidth()
+                            .padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)
+                            .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         SettingsTile(
@@ -116,21 +121,22 @@ internal fun SettingsScreen(
                             )
                         }
                     }
-                    if (onRemoveAds != null && adRemovalPurchased) {
-                        Column {
-                            HorizontalDivider(color = bubbleColors().border)
-                            SettingsRow(
-                                title = stringResource(R.string.remove_ads_manage),
-                                detail = stringResource(R.string.remove_ads_owned),
-                                leadingContent = { SettingsIcon(Icons.Outlined.Block) },
-                                horizontalPadding = 0.dp,
-                                onClick = onRemoveAds,
-                            )
-                        }
+                    if (adManagement != null) {
+                        HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
+                        SettingsRow(
+                            title = stringResource(R.string.remove_ads_manage),
+                            detail = stringResource(R.string.remove_ads_owned),
+                            leadingContent = { SettingsIcon(Icons.Outlined.Block) },
+                            horizontalPadding = SectionInset,
+                            onClick = adManagement,
+                        )
                     }
                 }
                 SettingsSection(stringResource(R.string.settings_data_security)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(
+                        Modifier.padding(start = SectionInset, end = SectionInset, bottom = SectionInset),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         WideSettingsTile(
                             stringResource(R.string.synchronization),
                             stringResource(R.string.backup_formats),
@@ -167,10 +173,12 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 @Composable
 private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     SettingsCard {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Apply insets to content, not to the card: interactive rows can reach its edges.
+        Column {
             Text(
                 title,
-                Modifier.semantics { heading() },
+                Modifier.padding(start = SectionInset, top = SectionInset, end = SectionInset, bottom = 12.dp)
+                    .semantics { heading() },
                 style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp),
                 fontWeight = FontWeight.Bold,
             )
@@ -182,7 +190,7 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun AboutSettingsSection(onRate: () -> Unit, onExternal: (Int) -> Unit) {
     SettingsSection(stringResource(R.string.info)) {
-        Column {
+        Column(Modifier.padding(bottom = SectionInset)) {
             AboutRow(R.string.rate_app, Icons.Outlined.StarBorder, onClick = onRate)
             for ((label, icon) in listOf(
                 R.string.write_email_to_developer to Icons.Outlined.Email,
@@ -200,7 +208,10 @@ private fun AboutSettingsSection(onRate: () -> Unit, onExternal: (Int) -> Unit) 
 
 @Composable
 private fun AboutDivider() {
-    HorizontalDivider(Modifier.padding(start = 42.dp), color = bubbleColors().border.copy(alpha = .7f))
+    HorizontalDivider(
+        Modifier.padding(start = SectionInset + 42.dp, end = SectionInset),
+        color = bubbleColors().border.copy(alpha = .7f),
+    )
 }
 
 @Composable
@@ -209,7 +220,7 @@ private fun AboutRow(label: Int, icon: ImageVector, value: String? = null, onCli
         title = stringResource(label),
         value = value,
         leadingContent = { SettingsIcon(icon) },
-        horizontalPadding = 0.dp,
+        horizontalPadding = SectionInset,
         onClick = onClick,
     )
 }
