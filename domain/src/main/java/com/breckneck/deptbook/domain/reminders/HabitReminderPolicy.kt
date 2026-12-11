@@ -120,21 +120,25 @@ class HabitReminderPolicy(
     }
 
     fun next(): HabitOccurrence? {
-        if (rules.isEmpty() && pauseDay == null) return null
-        val firstWindow = nextIn(if (rules.isEmpty()) maxOf(today, requireNotNull(pauseDay)) else today)
-        if (firstWindow != null) return firstWindow
-        // Normally a window includes every cadence. If due dates fill it, keep looking beyond them.
-        var start = maxOf(today, pauseDay ?: today)
-        val lastBlock = facts.dueDays.maxOrNull() ?: today
-        while (start + HORIZON < lastBlock) {
-            start += HORIZON + 1
-            nextIn(start)?.let { return it }
+        val hasRecurrence = rules.any { rule -> when (rule.target.kind) {
+            ReminderKind.EXPENSE, ReminderKind.INCOME -> true
+            ReminderKind.DEBT_REVIEW -> facts.hasUndatedDebt
+            ReminderKind.GOAL -> rule.target.goalId in facts.openGoals
+        } }
+        // Only existing occupied days can block another window of regular occurrences.
+        val occupied = facts.dueDays + history.notificationDays
+        val maxWindows = occupied.count { it >= today } + 1
+        if (hasRecurrence) {
+            val until = today + HORIZON * maxWindows
+            nextIn(today, until)?.let { return it }
         }
-        return if (start > today) nextIn(start) else null
+        val start = maxOf(today, pauseDay ?: return null)
+        // A due date blocks itself and the day before it for the general reminder.
+        return nextIn(start, start + 2L * maxWindows + 1)
     }
 
-    private fun nextIn(start: Long): HabitOccurrence? {
-        for (day in start..start + HORIZON) {
+    private fun nextIn(start: Long, end: Long): HabitOccurrence? {
+        for (day in start..end) {
             candidates(day).firstOrNull { it.at > now }?.let { return it }
         }
         return null

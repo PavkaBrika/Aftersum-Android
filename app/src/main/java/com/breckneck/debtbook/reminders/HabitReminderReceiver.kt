@@ -1,0 +1,15 @@
+package com.breckneck.debtbook.reminders
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+
+internal class HabitReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        val reminders = HabitReminders.get(context)
+        if (intent.action == HabitReminders.DELIVER) {
+            reminders.deliver(intent.data?.lastPathSegment, pending::finish)
+        } else reminders.refresh(rebase = true, done = pending::finish)
+    }
+}

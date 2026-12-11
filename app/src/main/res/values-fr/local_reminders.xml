@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminders_title">Rappels</string>
+    <string name="reminder_finance">Rappel pour les finances</string>
+    <string name="reminder_debt">Vérifier les dettes sans échéance</string>
+    <string name="reminder_goal">Rappel de versement</string>
+    <string name="reminder_pause">Après une longue pause</string>
+    <string name="reminder_pause_offer">Vous rappeler de tenir vos comptes après une longue pause, de temps en temps ?</string>
+    <string name="reminder_finance_offer">Programmer un rappel le soir pour vos dépenses ou revenus ?</string>
+    <string name="reminder_enable">Activer</string>
+    <string name="reminder_configure">Configurer</string>
+    <string name="reminder_dismiss">Masquer la suggestion</string>
+    <string name="reminder_on">Activé</string>
+    <string name="reminder_off">Désactivé</string>
+    <string name="reminder_disable">Désactiver</string>
+    <string name="reminder_daily">Tous les jours</string>
+    <string name="reminder_weekly">Chaque semaine</string>
+    <string name="reminder_fortnightly">Toutes les deux semaines</string>
+    <string name="reminder_monthly">Chaque mois</string>
+    <string name="reminder_weekday">Jour de la semaine</string>
+    <string name="reminder_monthday">Jour du mois</string>
+    <string name="reminder_frequency">Fréquence</string>
+    <string name="reminder_record_type">Type de saisie</string>
+    <string name="reminder_time">Heure</string>
+    <string name="reminder_notifications_off">Les notifications Android sont désactivées. Vos choix sont enregistrés.</string>
+    <string name="reminder_system_settings">Paramètres de notification Android</string>
+    <string name="reminder_due_list">Échéances des dettes</string>
+    <string name="reminder_due_blocked">Android bloque les notifications d’échéance.</string>
+    <string name="reminder_no_due">Aucun rappel d’échéance à venir</string>
+    <string name="reminder_goals_info">Réglez chaque rappel dans la fiche d’un objectif en cours.</string>
+    <string name="reminder_pause_info">Seulement après une pause inhabituellement longue, si une saisie ou une vérification est utile.</string>
+    <string name="reminder_expense_notification">Vous souhaitez noter des dépenses ?</string>
+    <string name="reminder_income_notification">Vous souhaitez noter des revenus ?</string>
+    <string name="reminder_goal_notification">Vous souhaitez alimenter un objectif ?</string>
+    <string name="reminder_pause_goal">Vous souhaitez noter un versement ?</string>
+    <string name="reminder_pause_debt">Vous souhaitez vérifier vos dettes en cours ?</string>
+    <string name="reminder_pause_expense">Vous souhaitez revoir vos dépenses ?</string>
+    <string name="reminder_pause_income">Vous souhaitez revoir vos revenus ?</string>
+    <string name="reminder_schedule_detail">%1$s · %2$s</string>
+    <string name="reminder_goal_list">Rappels d’objectifs</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminders_title">Erinnerungen</string>
+    <string name="reminder_finance">Finanzerinnerung</string>
+    <string name="reminder_debt">Schulden ohne Frist prüfen</string>
+    <string name="reminder_goal">Sparerinnerung</string>
+    <string name="reminder_pause">Nach einer längeren Pause</string>
+    <string name="reminder_pause_offer">Gelegentlich nach einer längeren Pause ans Eintragen erinnern?</string>
+    <string name="reminder_finance_offer">Eine abendliche Erinnerung für Ausgaben oder Einnahmen einstellen?</string>
+    <string name="reminder_enable">Aktivieren</string>
+    <string name="reminder_configure">Einrichten</string>
+    <string name="reminder_dismiss">Vorschlag ausblenden</string>
+    <string name="reminder_on">An</string>
+    <string name="reminder_off">Aus</string>
+    <string name="reminder_disable">Deaktivieren</string>
+    <string name="reminder_daily">Täglich</string>
+    <string name="reminder_weekly">Wöchentlich</string>
+    <string name="reminder_fortnightly">Alle zwei Wochen</string>
+    <string name="reminder_monthly">Monatlich</string>
+    <string name="reminder_weekday">Wochentag</string>
+    <string name="reminder_monthday">Tag des Monats</string>
+    <string name="reminder_frequency">Häufigkeit</string>
+    <string name="reminder_record_type">Eintragsart</string>
+    <string name="reminder_time">Uhrzeit</string>
+    <string name="reminder_notifications_off">Android-Benachrichtigungen sind aus. Deine Einstellungen bleiben gespeichert.</string>
+    <string name="reminder_system_settings">Android-Benachrichtigungen</string>
+    <string name="reminder_due_list">Schuldfristen</string>
+    <string name="reminder_due_blocked">Android blockiert Benachrichtigungen zu Schuldfristen.</string>
+    <string name="reminder_no_due">Keine anstehenden Fristerinnerungen</string>
+    <string name="reminder_goals_info">Stelle einzelne Erinnerungen in den Karten offener Sparziele ein.</string>
+    <string name="reminder_pause_info">Nur nach einer ungewöhnlich langen Pause, wenn es etwas einzutragen oder zu prüfen gibt.</string>
+    <string name="reminder_expense_notification">Möchtest du Ausgaben eintragen?</string>
+    <string name="reminder_income_notification">Möchtest du Einnahmen eintragen?</string>
+    <string name="reminder_goal_notification">Möchtest du Geld für ein Sparziel zurücklegen?</string>
+    <string name="reminder_pause_goal">Möchtest du einen Sparbetrag eintragen?</string>
+    <string name="reminder_pause_debt">Möchtest du deine offenen Schulden prüfen?</string>
+    <string name="reminder_pause_expense">Möchtest du deine Ausgaben ansehen?</string>
+    <string name="reminder_pause_income">Möchtest du deine Einnahmen ansehen?</string>
+    <string name="reminder_schedule_detail">%1$s · %2$s</string>
+    <string name="reminder_goal_list">Sparzielerinnerungen</string>
+</resources>

@@ -17,11 +17,16 @@ class DataBaseGoalStorageImpl(context: Context): GoalStorage {
     override fun setGoal(goalData: GoalData): Int = db.appDao().createGoal(goalData)
 
     override fun updateGoal(goalData: GoalData) {
-        db.appDao().updateGoalDetails(goalData)
+        synchronized(ReminderRestoreHook.datasetLock) {
+            if (db.appDao().updateGoalDetails(goalData)) ReminderRestoreHook.goalEnded?.invoke(goalData.id)
+        }
     }
 
     override fun deleteGoal(goalData: GoalData) {
-        db.appDao().deleteGoal(goalData = goalData)
+        synchronized(ReminderRestoreHook.datasetLock) {
+            db.appDao().deleteGoal(goalData = goalData)
+            ReminderRestoreHook.goalEnded?.invoke(goalData.id)
+        }
     }
 
     override fun replaceAllGoals(goalList: List<GoalData>) {
