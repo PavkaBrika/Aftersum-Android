@@ -10,7 +10,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +51,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.theme.LocalInsideRaisedCard
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 
 @Composable
@@ -76,7 +76,7 @@ internal fun FinancePeriodControls(
             )
             val arrowModifier = Modifier.minimumInteractiveComponentSize()
                 .size(40.dp)
-                .dropShadow(CircleShape, BubbleElevation.PillShadow)
+                .then(if (LocalInsideRaisedCard.current) Modifier else Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow))
             val periodShape = RoundedCornerShape(8.dp)
             IconButton(onPrevious, modifier = arrowModifier, colors = arrowColors) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous))
@@ -87,7 +87,7 @@ internal fun FinancePeriodControls(
                     .heightIn(min = 48.dp)
                     .shadow(BubbleElevation.Card, periodShape, clip = false),
                 shape = periodShape,
-                border = BorderStroke(1.dp, palette.border),
+                border = null,
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = palette.container,
                     contentColor = palette.content,

@@ -1,7 +1,6 @@
 package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,7 +84,6 @@ internal fun BubbleTopBar(
                     .then(if (titleContent == null) Modifier.semantics(mergeDescendants = true) { heading() } else Modifier.fillMaxWidth())
                     .dropShadow(CircleShape, BubbleElevation.PillShadow)
                     .background(colors.headerBubble, CircleShape)
-                    .border(1.dp, colors.border, CircleShape)
                     .padding(horizontal = if (leadingTitle == null) 14.dp else 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,

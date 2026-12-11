@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.spacing
@@ -89,67 +89,68 @@ internal fun BubbleBalanceCard(
         color = palette.container,
         contentColor = palette.content,
         shadowElevation = BubbleElevation.Card,
-        border = if (artwork == null) null else BorderStroke(1.dp, palette.border),
     ) {
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().padding(
-                horizontal = if (large) spacing.space20 else spacing.space12,
-                vertical = if (large) spacing.space20 else spacing.space8,
-            ),
-        ) {
-            val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
-            val drawCoins = showCoins && !largeText && artwork == null
-            val artworkWidth = (maxWidth * .35f).coerceAtMost(if (largeText) 82.dp else 108.dp)
-            val titleInset = when {
-                artwork != null -> artworkWidth + spacing.space8
-                drawCoins -> 82.dp
-                else -> 0.dp
-            }
-            val balanceInset = if (drawCoins) 70.dp else titleInset
-            val headingGap = if (large) spacing.space8 else 0.dp
-            val heading: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = titleInset)
-                            .heightIn(min = if (compact && currency == null) 0.dp else 48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
-                        if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
-                    }
-                    val balanceStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = when (size) {
-                            BubbleBalanceCardSize.Compact -> 26.sp
-                            BubbleBalanceCardSize.Regular -> 34.sp
-                            BubbleBalanceCardSize.Large -> if (largeText) 36.sp else 42.sp
-                        },
-                        lineHeight = when (size) {
-                            BubbleBalanceCardSize.Compact -> 31.sp
-                            BubbleBalanceCardSize.Regular -> 38.sp
-                            BubbleBalanceCardSize.Large -> if (largeText) 40.sp else 47.sp
-                        },
-                        fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
-                    )
-                    val balanceModifier = Modifier.padding(end = balanceInset)
-                    if (balanceValue == null) Text(balance, balanceModifier, style = balanceStyle)
-                    else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
+        RaisedCardContent {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().padding(
+                    horizontal = if (large) spacing.space20 else spacing.space12,
+                    vertical = if (large) spacing.space20 else spacing.space8,
+                ),
+            ) {
+                val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
+                val drawCoins = showCoins && !largeText && artwork == null
+                val artworkWidth = (maxWidth * .35f).coerceAtMost(if (largeText) 82.dp else 108.dp)
+                val titleInset = when {
+                    artwork != null -> artworkWidth + spacing.space8
+                    drawCoins -> 82.dp
+                    else -> 0.dp
                 }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(if (compact) spacing.space4 else spacing.space8)) {
-                if (artwork != null) {
-                    BalanceCardArtwork(artworkWidth, artworkExpansion, heading, artwork)
-                } else {
-                    Box(Modifier.fillMaxWidth()) {
-                        if (drawCoins) {
-                            CoinStack(palette.container, Modifier.align(Alignment.TopEnd).size(78.dp, 69.dp))
+                val balanceInset = if (drawCoins) 70.dp else titleInset
+                val headingGap = if (large) spacing.space8 else 0.dp
+                val heading: @Composable () -> Unit = {
+                    Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(end = titleInset)
+                                .heightIn(min = if (compact && currency == null) 0.dp else 48.dp),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
+                            if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                         }
-                        heading()
+                        val balanceStyle = MaterialTheme.typography.displaySmall.copy(
+                            fontSize = when (size) {
+                                BubbleBalanceCardSize.Compact -> 26.sp
+                                BubbleBalanceCardSize.Regular -> 34.sp
+                                BubbleBalanceCardSize.Large -> if (largeText) 36.sp else 42.sp
+                            },
+                            lineHeight = when (size) {
+                                BubbleBalanceCardSize.Compact -> 31.sp
+                                BubbleBalanceCardSize.Regular -> 38.sp
+                                BubbleBalanceCardSize.Large -> if (largeText) 40.sp else 47.sp
+                            },
+                            fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
+                        )
+                        val balanceModifier = Modifier.padding(end = balanceInset)
+                        if (balanceValue == null) Text(balance, balanceModifier, style = balanceStyle)
+                        else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
                     }
                 }
-                if (footer != null) {
-                    HorizontalDivider(color = palette.border)
-                    footer(largeText)
+                Column(verticalArrangement = Arrangement.spacedBy(if (compact) spacing.space4 else spacing.space8)) {
+                    if (artwork != null) {
+                        BalanceCardArtwork(artworkWidth, artworkExpansion, heading, artwork)
+                    } else {
+                        Box(Modifier.fillMaxWidth()) {
+                            if (drawCoins) {
+                                CoinStack(palette.container, Modifier.align(Alignment.TopEnd).size(78.dp, 69.dp))
+                            }
+                            heading()
+                        }
+                    }
+                    if (footer != null) {
+                        HorizontalDivider(color = palette.border)
+                        footer(largeText)
+                    }
                 }
             }
         }

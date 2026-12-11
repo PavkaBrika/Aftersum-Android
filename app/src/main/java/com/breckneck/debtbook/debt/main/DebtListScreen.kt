@@ -234,7 +234,6 @@ internal fun DebtListScreen(
                             .dropShadow(CircleShape, BubbleElevation.PillShadow)
                             .clip(CircleShape)
                             .background(colors.paper)
-                            .border(1.dp, colors.border, CircleShape)
                             .combinedClickable(onClick = vm::onHumanSortDialogOpen, onLongClick = onFilterLongClick)
                             .testTag("filterHumanButton")
                             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -379,7 +378,6 @@ private fun DebtListSearchBar(
             .dropShadow(CircleShape, BubbleElevation.PillShadow),
         shape = CircleShape,
         color = colors.headerBubble,
-        border = BorderStroke(1.dp, colors.border),
     ) {
         BubbleSearchField(
             label = stringResource(R.string.find_person),

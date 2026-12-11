@@ -8,7 +8,6 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +51,7 @@ import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.model.GoalUi
@@ -89,22 +89,23 @@ internal fun GoalItem(
         shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
         color = lerp(colors.paper, colors.mint, fold),
         contentColor = colors.ink,
-        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.62f)),
         shadowElevation = BubbleElevation.Card,
     ) {
-        completion.AnimatedContent(
-            contentAlignment = Alignment.TopStart,
-            transitionSpec = {
-                (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
-                    fadeOut(tween(140, FullProgressHoldMillis))).using(
-                    SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
-                )
-            },
-        ) { compact ->
-            if (compact) {
-                CompletedGoalRow(goal, check, onOpen, onDelete)
-            } else {
-                GoalBalanceContent(goal, progress, onOpen, onTopUp = onAdd)
+        RaisedCardContent {
+            completion.AnimatedContent(
+                contentAlignment = Alignment.TopStart,
+                transitionSpec = {
+                    (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
+                        fadeOut(tween(140, FullProgressHoldMillis))).using(
+                        SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
+                    )
+                },
+            ) { compact ->
+                if (compact) {
+                    CompletedGoalRow(goal, check, onOpen, onDelete)
+                } else {
+                    GoalBalanceContent(goal, progress, onOpen, onTopUp = onAdd)
+                }
             }
         }
     }
@@ -148,12 +149,14 @@ internal fun GoalBalanceCard(goal: GoalUi, onTopUp: () -> Unit, modifier: Modifi
         contentColor = colors.onMint,
         shadowElevation = BubbleElevation.Card,
     ) {
-        GoalBalanceContent(
-            goal,
-            rememberAnimatedProgress(goal.progress),
-            onOpen = null,
-            onTopUp = onTopUp.takeUnless { goal.isReached },
-        )
+        RaisedCardContent {
+            GoalBalanceContent(
+                goal,
+                rememberAnimatedProgress(goal.progress),
+                onOpen = null,
+                onTopUp = onTopUp.takeUnless { goal.isReached },
+            )
+        }
     }
 }
 
@@ -185,7 +188,7 @@ private fun GoalBalanceContent(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.mint, contentColor = colors.onMint),
                     contentPadding = PaddingValues(horizontal = 12.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = BubbleElevation.Card),
+                    elevation = null,
                     enabled = !goal.isReached,
                 ) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))

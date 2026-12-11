@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -50,6 +49,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.screenAnimationsEnabled
+import com.breckneck.debtbook.core.ui.theme.LocalInsideRaisedCard
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
@@ -137,7 +137,7 @@ internal fun BubbleButton(
         enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = colors,
-        elevation = ButtonDefaults.buttonElevation(
+        elevation = if (LocalInsideRaisedCard.current) null else ButtonDefaults.buttonElevation(
             defaultElevation = BubbleElevation.Control,
             pressedElevation = BubbleElevation.Card,
         ),
@@ -161,7 +161,7 @@ internal fun BubbleOutlinedButton(
         ),
         enabled = enabled,
         shape = shape,
-        border = BorderStroke(1.dp, colors.border),
+        border = null,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.paper, contentColor = colors.muted),
         content = content,
     )
@@ -182,13 +182,12 @@ internal fun BubbleIconButton(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .size(diameter)
-            .then(if (enabled) Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow) else Modifier)
+            .then(if (enabled && !LocalInsideRaisedCard.current) Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow) else Modifier)
             .semantics { role = Role.Button },
         enabled = enabled,
         shape = CircleShape,
         color = containerColor,
         contentColor = colors.ink,
-        border = BorderStroke(1.dp, colors.border),
     ) {
         Box(Modifier.size(diameter), contentAlignment = Alignment.Center) { content() }
     }

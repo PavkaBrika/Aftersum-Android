@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
@@ -33,10 +33,11 @@ internal fun BubbleGroup(
         shape = RoundedCornerShape(24.dp),
         color = colors.paper,
         contentColor = colors.ink,
-        border = BorderStroke(1.dp, colors.border),
         shadowElevation = BubbleElevation.Card,
     ) {
-        Column { content() }
+        RaisedCardContent {
+            Column { content() }
+        }
     }
 }
 
