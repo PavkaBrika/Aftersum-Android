@@ -43,7 +43,7 @@ import java.io.File
 import java.util.TimeZone
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney offer|allow|deny|goals|debts, on a clean disposable install each time. */
+/** Run with -e localReminderJourney offer|allow|deny|goals|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 33)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -58,7 +58,7 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("offer", "allow", "deny", "goals", "debts"))
+        assumeTrue(mode in listOf("offer", "allow", "deny", "goals", "debts", "goal-copy", "expense-pause", "income-pause"))
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
         }
@@ -78,6 +78,9 @@ class LocalReminderJourneyTest {
             "offer" -> financeOfferJourney()
             "goals" -> goalsOnly()
             "debts" -> debtsOnly()
+            "goal-copy" -> scheduledGoalCopy()
+            "expense-pause" -> financePauseCopy(FinanceCategoryStateData.EXPENSE)
+            "income-pause" -> financePauseCopy(FinanceCategoryStateData.INCOME)
             else -> fullJourney(allow = mode == "allow")
         }
     }
@@ -131,7 +134,7 @@ class LocalReminderJourneyTest {
         }
         assertQuiet()
         lockAppViaSettings()
-        openPostedNotification(R.string.reminder_income_notification_title, R.string.reminder_income_notification, "FinanceForm", timeout = 210_000)
+        openPostedNotification(awaitPostedCopy(HabitReminderCopy.SCHEDULED_INCOME, timeout = 210_000).first, "FinanceForm")
         text(R.string.finance_new_income).assertExists()
     }
 
@@ -163,7 +166,7 @@ class LocalReminderJourneyTest {
         assertQuiet()
         lockAppViaSettings()
         fireArmed()
-        openPostedNotification(R.string.reminder_pause_goal_title, R.string.reminder_pause_goal, "GoalDetails")
+        openPostedNotification(awaitPostedCopy(HabitReminderCopy.PAUSE_GOAL).first, "GoalDetails")
         compose.onNodeWithText("Test savings").assertIsDisplayed()
         assertTrue(dao.getAllFinances().isEmpty())
     }
@@ -183,8 +186,51 @@ class LocalReminderJourneyTest {
         assertTrue(ui.state.rules.isEmpty() && dao.getAllFinances().isEmpty())
         lockAppViaSettings()
         fireArmed()
-        openPostedNotification(R.string.reminder_pause_debt_title, R.string.reminder_pause_debt, "Debts")
+        openPostedNotification(awaitPostedCopy(HabitReminderCopy.PAUSE_DEBT).first, "Debts")
         assertTrue(dao.getAllFinances().isEmpty())
+    }
+
+    private fun scheduledGoalCopy() {
+        addGoal()
+        openGoalEditor()
+        act(R.string.reminder_enable)
+        respondToPermission(allow = true)
+        compose.awaitRoute("GoalDetails")
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.afterPause == false }
+        val firstDay = checkNotNull(ui.state.armed).slot.day
+        openSettings()
+        lockAppViaSettings()
+        fireArmed()
+        val group = HabitReminderCopy.SCHEDULED_GOAL
+        val (_, first) = awaitPostedCopy(group)
+        assertNotNull(first)
+        assertEquals(first, HabitReminderStore(context).load().lastCopyAlternates[group])
+        notifications.cancel(HabitReminders.TAG, checkNotNull(notifications.activeNotifications.firstOrNull {
+            it.tag == HabitReminders.TAG
+        }).id)
+        compose.waitUntil(12_000) { notifications.activeNotifications.none { it.tag == HabitReminders.TAG } }
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.let { !it.afterPause && it.day > firstDay } == true }
+        fireArmed()
+        val (posted, second) = awaitPostedCopy(group)
+        assertEquals(!checkNotNull(first), second)
+        assertEquals(second, HabitReminderStore(context).load().lastCopyAlternates[group])
+        openPostedNotification(posted, "GoalDetails")
+        compose.onNodeWithText("Test savings").assertIsDisplayed()
+    }
+
+    private fun financePauseCopy(kind: FinanceCategoryStateData) {
+        val income = kind == FinanceCategoryStateData.INCOME
+        if (income) act(R.string.revenues)
+        addFinance(kind)
+        assertQuiet()
+        inst.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        reminders.refresh()
+        compose.waitUntil(12_000) { ui.allowed && ui.state.armed?.slot?.afterPause == true }
+        assertTrue(ui.state.rules.isEmpty())
+        lockAppViaSettings()
+        fireArmed()
+        val group = if (income) HabitReminderCopy.PAUSE_INCOME else HabitReminderCopy.PAUSE_EXPENSE
+        openPostedNotification(awaitPostedCopy(group).first, "Finances")
     }
 
     private fun assertNoReminderSwitch() {
@@ -340,14 +386,23 @@ class LocalReminderJourneyTest {
         })
     }
 
-    private fun openPostedNotification(@StringRes title: Int, @StringRes body: Int, route: String, timeout: Long = 15_000) {
+    private fun awaitPostedCopy(group: HabitReminderCopy, timeout: Long = 15_000): Pair<Notification, Boolean?> {
         fun current() = notifications.activeNotifications.firstOrNull { it.tag == HabitReminders.TAG }?.notification
         compose.waitUntil(timeout) { current() != null }
         val posted = checkNotNull(current())
-        assertEquals(context.getString(title), posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals(context.getString(body), posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
-        assertEquals(context.getString(body), posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        val title = posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        val body = posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        val candidates: List<Boolean?> = if (group.hasAlternate) listOf(false, true) else listOf(null)
+        val pair = candidates.map { it to group.text(it) }.singleOrNull { (_, copy) ->
+            context.getString(copy.title) == title && context.getString(copy.body) == body
+        }
+        assertNotNull("Unexpected title/body for $group: $title / $body", pair)
+        assertEquals(body, posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
         assertEquals(Notification.VISIBILITY_PRIVATE, posted.visibility)
+        return posted to checkNotNull(pair).first
+    }
+
+    private fun openPostedNotification(posted: Notification, route: String) {
         val fromShade = InstrumentationRegistry.getArguments().getString("localReminderTap") == "shade"
         if (fromShade) {
             shell("cmd statusbar expand-notifications") // Device acceptance: tap the real notification.

@@ -26,6 +26,7 @@ internal data class HabitReminderState(
     val permissionRequested: Boolean = false,
     val armed: ArmedReminder? = null,
     val posted: PostedReminder? = null,
+    val lastCopyAlternates: Map<HabitReminderCopy, Boolean> = emptyMap(),
 ) {
     val financeRule get() = rules.firstOrNull { it.target.kind.isFinance }
     fun goalRule(id: Int) = rules.firstOrNull { it.target == ReminderTarget(ReminderKind.GOAL, id) }
@@ -62,6 +63,8 @@ internal class HabitReminderStore(context: Context) {
             ArmedReminder(slot, next(), next())
         },
         posted = decode(prefs.getString("posted", null)) { PostedReminder(target(), next() == "1") },
+        lastCopyAlternates = HabitReminderCopy.entries.filter { it.hasAlternate && prefs.contains(it.copyKey) }
+            .associateWith { prefs.getBoolean(it.copyKey, false) },
     )
 
     fun save(state: HabitReminderState): Boolean = prefs.edit().apply {
@@ -82,7 +85,10 @@ internal class HabitReminderStore(context: Context) {
             encode(slot.target, slot.day, slot.at, if (slot.afterPause) 1 else 0, zone, token)
         })
         putString("posted", state.posted?.let { encode(it.target, if (it.afterPause) 1 else 0) })
+        state.lastCopyAlternates.forEach { (copy, alternate) -> putBoolean(copy.copyKey, alternate) }
     }.commit()
+
+    private val HabitReminderCopy.copyKey get() = "copyAlternate_$name"
 
     private fun long(key: String) = prefs.getLong(key, Long.MIN_VALUE).takeUnless { it == Long.MIN_VALUE }
     private fun days(key: String) = prefs.getStringSet(key, null).orEmpty().mapNotNull(String::toLongOrNull).toSet()

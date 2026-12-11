@@ -282,9 +282,17 @@ internal class HabitReminders private constructor(private val context: Context) 
                     pauseSent = state.history.pauseSent || slot.afterPause,
                     lastExplicitDay = if (slot.afterPause) state.history.lastExplicitDay else slot.day,
                 )
-                // A crash after the claim can lose one notification, but cannot replay it.
-                if (persist(state.copy(armed = null, history = history, posted = PostedReminder(slot.target, slot.afterPause)))) {
-                    post(slot)
+                val copy = checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
+                val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
+                // Claim the slot and its copy together before posting; retries cannot replay it or advance the rotation.
+                if (persist(state.copy(
+                    armed = null,
+                    history = history,
+                    posted = PostedReminder(slot.target, slot.afterPause),
+                    lastCopyAlternates = if (alternate != null) state.lastCopyAlternates + (copy to alternate)
+                        else state.lastCopyAlternates,
+                ))) {
+                    post(slot, copy.text(alternate))
                 }
             } else persist(state.copy(armed = null))
         }
@@ -308,20 +316,9 @@ internal class HabitReminders private constructor(private val context: Context) 
         }, PendingIntent.FLAG_IMMUTABLE or if (create) 0 else PendingIntent.FLAG_NO_CREATE)
 
     @SuppressLint("MissingPermission") // Checked here and immediately before the durable claim.
-    private fun post(slot: HabitOccurrence) {
+    private fun post(slot: HabitOccurrence, copy: ReminderCopy) {
         if (!allowed()) return
-        val (titleRes, bodyRes) = if (slot.afterPause) when (slot.target.kind) {
-            ReminderKind.EXPENSE -> R.string.reminder_pause_expense_title to R.string.reminder_pause_expense
-            ReminderKind.INCOME -> R.string.reminder_pause_income_title to R.string.reminder_pause_income
-            ReminderKind.GOAL -> R.string.reminder_pause_goal_title to R.string.reminder_pause_goal
-            ReminderKind.DEBT_REVIEW -> R.string.reminder_pause_debt_title to R.string.reminder_pause_debt
-        } else when (slot.target.kind) {
-            ReminderKind.EXPENSE -> R.string.reminder_expense_notification_title to R.string.reminder_expense_notification
-            ReminderKind.INCOME -> R.string.reminder_income_notification_title to R.string.reminder_income_notification
-            ReminderKind.GOAL -> R.string.reminder_goal_notification_title to R.string.reminder_goal_notification
-            ReminderKind.DEBT_REVIEW -> return
-        }
-        val body = context.getString(bodyRes)
+        val body = context.getString(copy.body)
         val intent = Intent(context, ReminderEntryActivity::class.java).apply {
             action = OPEN
             data = "aftersum://habit/${slot.target.kind}/${slot.target.goalId}/${slot.afterPause}".toUri()
@@ -332,7 +329,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         }
         notifications.notify(TAG, ID, NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_reminder)
-            .setContentTitle(context.getString(titleRes))
+            .setContentTitle(context.getString(copy.title))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true)
