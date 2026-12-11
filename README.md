@@ -36,7 +36,8 @@ A fresh install opens **Finances → Expenses** for today. On later launches, Af
 
 ### Reminders, settings and data
 
-- Under **Settings → Reminders**, choose a daily reminder for expenses or income, a review of open debts without a due date, or an occasional reminder after an unusually long break. Unfinished goal cards offer their own weekly or monthly top-up reminder. These choices are independent of individual debt due-date reminders and stay on this device.
+- Under **Settings → Reminders**, choose a daily reminder for expenses or income. Unfinished goal cards offer their own weekly or monthly top-up reminder. These choices are independent of individual debt due-date reminders and stay on this device.
+- If Android allows notifications, Aftersum can send one automatic reminder after an unusually long break, when there is something relevant to review or record. It does not ask for notification permission just for this reminder.
 
 - Choose a default currency and a light, dark or system theme. The interface is available in English, Russian, German and French.
 - Protect access with a PIN and optionally enable biometric unlock.

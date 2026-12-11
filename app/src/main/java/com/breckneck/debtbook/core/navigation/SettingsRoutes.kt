@@ -96,7 +96,13 @@ internal fun NavGraphBuilder.settingsDestinations(
 
     destination<ReminderEditor>(nav) {
         val route = entry.toRoute<ReminderEditor>()
-        ReminderEditorScreen(activity, ReminderEditorKind.valueOf(route.kind), route.goalId, insets(), ::back)
+        val kind = ReminderEditorKind.entries.firstOrNull { it.name == route.kind }
+        if (kind == null) {
+            // A restored navigation stack can still contain the retired debt editor.
+            WhileResumed { back() }
+        } else {
+            ReminderEditorScreen(activity, kind, route.goalId, insets(), ::back)
+        }
     }
 
     destination<RemoveAdsPaywall>(nav) {

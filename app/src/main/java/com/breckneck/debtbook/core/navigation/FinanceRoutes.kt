@@ -36,7 +36,7 @@ import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
 import com.breckneck.debtbook.reminders.ReminderEditorKind
-import com.breckneck.debtbook.reminders.ReminderOfferRow
+import com.breckneck.debtbook.reminders.FinanceReminderOffer
 import com.breckneck.debtbook.reminders.ReminderSection
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -80,7 +80,7 @@ internal fun NavGraphBuilder.financeDestinations(
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
             reminderOffer = {
-                ReminderOfferRow(activity, isResumed()) { open(ReminderEditor(ReminderEditorKind.FINANCE.name)) }
+                FinanceReminderOffer(activity, isResumed()) { open(ReminderEditor(ReminderEditorKind.FINANCE.name)) }
             },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )

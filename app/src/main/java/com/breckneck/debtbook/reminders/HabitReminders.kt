@@ -39,7 +39,6 @@ internal data class HabitReminderUi(
     val state: HabitReminderState,
     val allowed: Boolean,
     val dueAllowed: Boolean = true,
-    val undatedDebt: Boolean = false,
     val goalNames: Map<Int, String> = emptyMap(),
     val dues: List<DueReminderRow> = emptyList(),
 )
@@ -92,15 +91,13 @@ internal class HabitReminders private constructor(private val context: Context) 
     fun recordUse(section: ReminderSection, finance: ReminderKind? = null, at: Long = clock()) = update {
         val day = calendar().day(at)
         copy(
-            usefulDays = (usefulDays + day).latestTwo(),
             financeDays = if (section == ReminderSection.FINANCE) (financeDays + day).latestTwo() else financeDays,
             actions = actions + (section to at),
             financeKind = finance ?: financeKind,
         )
     }
 
-    fun viewDebts(at: Long = clock()) = update { copy(debtViewedDay = calendar().day(at)) }
-    fun markOfferSeen(offer: ReminderOffer) = update { copy(seenOffers = seenOffers + offer) }
+    fun dismissFinanceOffer() = update { copy(financeOfferSeen = true) }
     fun markPermissionRequested() = update { copy(permissionRequested = true) }
 
     fun saveRule(target: ReminderTarget, cadence: ReminderCadence, dayOfPeriod: Int, minute: Int) = update {
@@ -108,14 +105,7 @@ internal class HabitReminders private constructor(private val context: Context) 
             val goal = db.appDao().getGoal(target.goalId)
             if (goal == null || goal.savedSum >= goal.sum) return@update this
         }
-        val now = clock()
-        val cal = calendar()
-        val today = cal.day(now)
-        val anchor = if (cadence == ReminderCadence.FORTNIGHTLY) {
-            val chosen = today + (dayOfPeriod - cal.weekday(today) + 7) % 7
-            if (cal.at(chosen, minute) > now) chosen else chosen + 7
-        } else 0L
-        val next = HabitRule(target, cadence, dayOfPeriod, minute, now, anchor)
+        val next = HabitRule(target, cadence, dayOfPeriod, minute, clock())
         val affected: (ReminderTarget) -> Boolean = { it == target || (target.kind.isFinance && it.kind.isFinance) }
         val old = rules.firstOrNull { affected(it.target) }
         if (old?.target == target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute) {
@@ -124,17 +114,10 @@ internal class HabitReminders private constructor(private val context: Context) 
         if (posted?.let { !it.afterPause && affected(it.target) } == true) clearPosted()
         copy(rules = rules.filterNot { affected(it.target) } + next,
             posted = posted?.takeUnless { !it.afterPause && affected(it.target) },
-            seenOffers = if (target.kind.isFinance) seenOffers + ReminderOffer.FINANCE else seenOffers)
+            financeOfferSeen = financeOfferSeen || target.kind.isFinance)
     }
 
     fun removeRule(target: ReminderTarget) = update { withoutRule(target) }
-
-    fun setPause(enabled: Boolean) = update {
-        if (!enabled && posted?.afterPause == true) clearPosted()
-        copy(pauseEnabledAt = if (enabled) pauseEnabledAt ?: clock() else null,
-            seenOffers = seenOffers + ReminderOffer.PAUSE,
-            posted = posted?.takeUnless { !enabled && it.afterPause })
-    }
 
     private fun Set<Long>.latestTwo() = sorted().takeLast(2).toSet()
     private fun calendar() = ReminderCalendar(TimeZone.getDefault())
@@ -157,8 +140,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         clearPosted()
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
-            actions = emptyMap(), financeKind = null, financeDays = emptySet(), usefulDays = emptySet(),
-            debtViewedDay = null, posted = null,
+            actions = emptyMap(), financeKind = null, financeDays = emptySet(), posted = null,
         ))
         reconcile(rebase = true)
     }
@@ -200,18 +182,16 @@ internal class HabitReminders private constructor(private val context: Context) 
         }
         val due = open.filter { it.reminderToken != null && it.dueDay != null }
         val goals = dao.getAllGoals().filter { it.savedSum < it.sum }
-        val deposits = if (state.pauseEnabledAt != null || state.rules.any { it.target.kind == ReminderKind.GOAL })
+        val deposits = if (ReminderSection.GOALS in state.actions || state.rules.any { it.target.kind == ReminderKind.GOAL })
             dao.reminderLatestTopUps(now).associate { it.goalId to cal.day(it.date) } else emptyMap()
         return Snapshot(
             ReminderFacts(
-                financeKinds = if (state.pauseEnabledAt != null) dao.reminderFinanceKinds()
+                financeKinds = if (state.financeKind != null) dao.reminderFinanceKinds()
                     .map { ReminderKind.valueOf(it.name) }.toSet() else emptySet(),
                 financeRecordedToday = if (state.financeRule != null)
                     dao.reminderFinanceKindsOn(iso, cal.at(today, 0), cal.at(today + 1, 0))
                         .map { ReminderKind.valueOf(it.name) }.toSet() else emptySet(),
                 hasOpenDebt = open.isNotEmpty() || people.values.any { it.sumDebt.signum() != 0 },
-                hasUndatedDebt = open.any { it.dueDay == null },
-                debtViewedDay = state.debtViewedDay,
                 dueDays = due.filter { dueAllowed || it.reminderDelivered }.mapTo(mutableSetOf()) { cal.day(it.dueDay!!) },
                 deliveredDueDays = due.filter { it.reminderDelivered }.mapTo(mutableSetOf()) { cal.day(it.dueDay!!) },
                 openGoals = goals.associate { it.id to deposits[it.id] },
@@ -228,7 +208,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     private fun policy(cal: ReminderCalendar, now: Long, snapshot: Snapshot) =
-        HabitReminderPolicy(cal, now, state.rules, state.pauseEnabledAt, snapshot.facts, state.history)
+        HabitReminderPolicy(cal, now, state.rules, snapshot.facts, state.history)
 
     private fun reconcile(rebase: Boolean = false) {
         val cal = calendar()
@@ -237,6 +217,10 @@ internal class HabitReminders private constructor(private val context: Context) 
         val snapshot = db.runInTransaction<Snapshot> { snapshot(cal, now, dueAllowed) }
         val nextState = state.rules.filterNot { it.target.kind == ReminderKind.GOAL && it.target.goalId !in snapshot.names }
         if (nextState != state.rules) persist(state.copy(rules = nextState))
+        if (state.posted == PostedReminder(ReminderTarget(ReminderKind.DEBT_REVIEW), afterPause = false)) {
+            clearPosted() // An earlier test build could leave the retired periodic notification visible.
+            persist(state.copy(posted = null))
+        }
         val allowed = allowed()
         val old = state.armed
         val policy = policy(cal, now, snapshot)
@@ -249,7 +233,7 @@ internal class HabitReminders private constructor(private val context: Context) 
             val armed = next?.let { ArmedReminder(it, cal.zone.id) }
             if (persist(state.copy(armed = armed)) && armed != null) arm(armed)
         }
-        status.value = HabitReminderUi(state, allowed, dueAllowed, snapshot.facts.hasUndatedDebt, snapshot.names, snapshot.dues)
+        status.value = HabitReminderUi(state, allowed, dueAllowed, snapshot.names, snapshot.dues)
     }
 
     fun deliver(token: String?, done: () -> Unit = {}) = execute(done) {
@@ -310,7 +294,7 @@ internal class HabitReminders private constructor(private val context: Context) 
             ReminderKind.EXPENSE -> R.string.reminder_expense_notification
             ReminderKind.INCOME -> R.string.reminder_income_notification
             ReminderKind.GOAL -> R.string.reminder_goal_notification
-            ReminderKind.DEBT_REVIEW -> R.string.reminder_pause_debt
+            ReminderKind.DEBT_REVIEW -> return
         }
         val intent = Intent(context, ReminderEntryActivity::class.java).apply {
             action = OPEN

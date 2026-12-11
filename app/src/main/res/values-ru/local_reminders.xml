@@ -2,10 +2,7 @@
 <resources>
     <string name="reminders_title">Напоминания</string>
     <string name="reminder_finance">Напоминание о финансах</string>
-    <string name="reminder_debt">Сверка долгов без срока</string>
     <string name="reminder_goal">Напоминание о пополнении</string>
-    <string name="reminder_pause">После долгой паузы</string>
-    <string name="reminder_pause_offer">Иногда напоминать об учёте после долгой паузы?</string>
     <string name="reminder_finance_offer">Настроить вечернее напоминание о расходах или доходах?</string>
     <string name="reminder_enable">Включить</string>
     <string name="reminder_configure">Настроить</string>
@@ -15,7 +12,6 @@
     <string name="reminder_disable">Отключить</string>
     <string name="reminder_daily">Ежедневно</string>
     <string name="reminder_weekly">Еженедельно</string>
-    <string name="reminder_fortnightly">Раз в две недели</string>
     <string name="reminder_monthly">Ежемесячно</string>
     <string name="reminder_weekday">День недели</string>
     <string name="reminder_monthday">День месяца</string>
@@ -28,7 +24,6 @@
     <string name="reminder_due_blocked">Android блокирует уведомления о сроках долгов.</string>
     <string name="reminder_no_due">Нет ближайших напоминаний о сроках</string>
     <string name="reminder_goals_info">Настройте напоминания в карточках незавершённых целей.</string>
-    <string name="reminder_pause_info">Только после необычно долгой паузы, если есть что записать или сверить.</string>
     <string name="reminder_expense_notification">Есть расходы, которые хотите записать?</string>
     <string name="reminder_income_notification">Есть доходы, которые хотите записать?</string>
     <string name="reminder_goal_notification">Хотите пополнить цель?</string>

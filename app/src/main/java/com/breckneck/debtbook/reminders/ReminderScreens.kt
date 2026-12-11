@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -63,51 +60,27 @@ import java.text.NumberFormat
 import java.util.Locale
 
 internal enum class ReminderEditorKind(@param:StringRes val title: Int) {
-    FINANCE(R.string.reminder_finance), DEBT(R.string.reminder_debt), GOAL(R.string.reminder_goal),
+    FINANCE(R.string.reminder_finance), GOAL(R.string.reminder_goal),
 }
 
 @Composable
-internal fun ReminderOfferRow(activity: MainActivity, ready: Boolean, onConfigureFinance: (() -> Unit)? = null) {
+internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, onConfigure: () -> Unit) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
-    if (!ready || !LocalRouteActive.current || !activity.canAccessApp()) return
-    var pauseShown by rememberSaveable { mutableStateOf(false) }
-    var dismissed by rememberSaveable { mutableStateOf(false) }
-    val offer = when {
-        onConfigureFinance != null && ui.state.shouldOffer(ReminderOffer.FINANCE) -> ReminderOffer.FINANCE
-        !dismissed && ui.state.pauseEnabledAt == null &&
-            (pauseShown || ui.state.shouldOffer(ReminderOffer.PAUSE)) -> ReminderOffer.PAUSE
-        else -> return
-    }
-    var visible by remember(offer) { mutableStateOf(false) }
-    LaunchedEffect(offer, visible) {
-        if (offer == ReminderOffer.PAUSE && visible && !pauseShown) {
-            pauseShown = true
-            reminders.markOfferSeen(offer)
-        }
-    }
-    BubbleGroup(Modifier.onGloballyPositioned { visible = it.boundsInWindow().height > 0 }) {
+    if (!ready || !LocalRouteActive.current || !activity.canAccessApp() || !ui.state.shouldOfferFinance) return
+    BubbleGroup {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.NotificationsNone, null, tint = bubbleColors().action)
                 Text(
-                    stringResource(if (offer == ReminderOffer.PAUSE) R.string.reminder_pause_offer else R.string.reminder_finance_offer),
+                    stringResource(R.string.reminder_finance_offer),
                     Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium,
                 )
-                IconButton(onClick = {
-                    dismissed = true
-                    reminders.markOfferSeen(offer)
-                }, Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+                IconButton(onClick = reminders::dismissFinanceOffer, Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss))
                 }
             }
-            TextButton(onClick = {
-                if (offer == ReminderOffer.FINANCE) onConfigureFinance?.invoke()
-                else {
-                    reminders.setPause(true)
-                    activity.requestReminderPermission()
-                }
-            }) { Text(stringResource(if (offer == ReminderOffer.PAUSE) R.string.reminder_enable else R.string.reminder_configure)) }
+            TextButton(onClick = onConfigure) { Text(stringResource(R.string.reminder_configure)) }
         }
     }
 }
@@ -126,14 +99,6 @@ internal fun RemindersScreen(
         if (!ui.allowed) NotificationSettings(activity, R.string.reminder_notifications_off)
         BubbleGroup {
             ScheduleRow(stringResource(R.string.reminder_finance), ui.state.financeRule) { onEdit(ReminderEditorKind.FINANCE, 0) }
-            ReminderDivider()
-            ScheduleRow(stringResource(R.string.reminder_debt), ui.state.debtRule) { onEdit(ReminderEditorKind.DEBT, 0) }
-            ReminderDivider()
-            val enabled = ui.state.pauseEnabledAt != null
-            SettingsRow(stringResource(R.string.reminder_pause), detail = stringResource(R.string.reminder_pause_info), checked = enabled) {
-                reminders.setPause(!enabled)
-                if (!enabled) activity.requestReminderPermission()
-            }
         }
         BubbleSectionTitle(stringResource(R.string.reminder_goal_list))
         BubbleGroup {
@@ -170,12 +135,10 @@ internal fun ReminderEditorScreen(
     val ui by reminders.ui.collectAsStateWithLifecycle()
     val original = when (kind) {
         ReminderEditorKind.FINANCE -> ui.state.financeRule
-        ReminderEditorKind.DEBT -> ui.state.debtRule
         ReminderEditorKind.GOAL -> ui.state.goalRule(goalId)
     }
     val cadences = when (kind) {
         ReminderEditorKind.FINANCE -> listOf(ReminderCadence.DAILY)
-        ReminderEditorKind.DEBT -> listOf(ReminderCadence.WEEKLY, ReminderCadence.FORTNIGHTLY)
         ReminderEditorKind.GOAL -> listOf(ReminderCadence.WEEKLY, ReminderCadence.MONTHLY)
     }
     var selected by rememberSaveable { mutableStateOf(original?.target?.kind ?: ReminderKind.EXPENSE) }
@@ -206,7 +169,6 @@ internal fun ReminderEditorScreen(
             if (!activity.canAccessApp()) return@BubbleButton
             val target = when (kind) {
                 ReminderEditorKind.FINANCE -> ReminderTarget(selected)
-                ReminderEditorKind.DEBT -> ReminderTarget(ReminderKind.DEBT_REVIEW)
                 ReminderEditorKind.GOAL -> ReminderTarget(ReminderKind.GOAL, goalId)
             }
             val day = when (cadence) {
@@ -286,6 +248,5 @@ private fun ReminderKind.financeLabel() = if (this == ReminderKind.INCOME) R.str
 private fun ReminderCadence.label() = when (this) {
     ReminderCadence.DAILY -> R.string.reminder_daily
     ReminderCadence.WEEKLY -> R.string.reminder_weekly
-    ReminderCadence.FORTNIGHTLY -> R.string.reminder_fortnightly
     ReminderCadence.MONTHLY -> R.string.reminder_monthly
 }

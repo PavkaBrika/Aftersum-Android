@@ -92,9 +92,6 @@ internal fun DebtListScreen(
     onAdd: () -> Unit,
     onFilterLongClick: () -> Unit,
     onTick: () -> Unit,
-    onViewed: () -> Unit = {},
-    reminder: (@Composable () -> Unit)? = null,
-    reminderOffer: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     val today = localDay()
@@ -113,11 +110,11 @@ internal fun DebtListScreen(
     val bookEmpty by vm.isBookEmpty.observeAsState()
     val showEmptyState = bookEmpty == true && !searching && !failed
     val waitingForBook = bookEmpty == null && !searching && !failed
-    val showCurrencyHint = !searching && topics?.otherCurrencies == true && guidance?.showCurrencyHint == true
-    val currencyHint = rememberDebtUpgradeHintTransition(R.string.debt_upgrade_open_currencies.takeIf { showCurrencyHint })
-    LaunchedEffect(visible, searching, bookEmpty, failed, today) {
-        if (visible && !searching && bookEmpty == false && !failed) onViewed()
-    }
+    val currencyHint = rememberDebtUpgradeHintTransition(
+        R.string.debt_upgrade_open_currencies.takeIf {
+            !searching && topics?.otherCurrencies == true && guidance?.showCurrencyHint == true
+        },
+    )
     val query by vm.query.collectAsState()
     val filter by (if (searching) vm.searchFilter else vm.humanFilter).observeAsState(Filter.ALL)
     val order = vm.humanOrder.observeAsState().value
@@ -228,10 +225,6 @@ internal fun DebtListScreen(
                     )
                 }
             }
-            if (!searching && reminder != null) item(key = "debtReview") {
-                Box(Modifier.padding(top = 8.dp)) { reminder() }
-            }
-            if (!searching && !showCurrencyHint && reminderOffer != null) item(key = "reminderOffer") { reminderOffer() }
             item(key = "peopleHeader") {
                 BubbleSectionTitle(stringResource(R.string.debt_people), Modifier.padding(top = 12.dp)) {
                     Row(Modifier.clip(CircleShape).combinedClickable(onClick = vm::onHumanSortDialogOpen,

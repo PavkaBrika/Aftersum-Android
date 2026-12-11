@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.reminders
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.ActivityOptions
 import android.app.Notification
@@ -10,6 +11,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.net.toUri
@@ -95,7 +97,6 @@ class LocalReminderJourneyTest {
         respondToPermission(allow)
         compose.awaitRoute("Reminders")
         compose.waitUntil(12_000) { ui.state.financeRule?.target?.kind == ReminderKind.INCOME && ui.allowed == allow }
-        assertEquals(null, ui.state.pauseEnabledAt)
         assertEquals(1, ui.state.rules.size)
         if (!allow) {
             assertEquals(null, ui.state.armed)
@@ -146,8 +147,8 @@ class LocalReminderJourneyTest {
         act(R.string.reminder_disable)
         compose.awaitRoute("GoalDetails")
         openSettings()
-        act(R.string.reminder_pause)
-        compose.waitUntil(12_000) { ui.state.armed?.slot?.afterPause == true }
+        assertNoReminderSwitch()
+        compose.waitUntil(12_000) { ui.state.rules.isEmpty() && ui.state.armed?.slot?.afterPause == true }
         assertEquals(id, ui.state.armed?.slot?.target?.goalId)
         assertTrue(dao.getAllFinances().isEmpty() && ui.state.financeRule == null)
         assertQuiet()
@@ -160,22 +161,25 @@ class LocalReminderJourneyTest {
 
     private fun debtsOnly() {
         addDebt()
-        tab("debts", "Debts")
-        compose.awaitTag("peopleList").performScrollToNode(hasText(context.getString(R.string.reminder_debt)))
-        act(R.string.reminder_debt)
-        compose.awaitRoute("ReminderEditor")
-        act(R.string.reminder_frequency)
-        act(R.string.reminder_fortnightly)
-        act(R.string.reminder_enable)
-        respondToPermission(allow = true)
-        compose.awaitRoute("Debts")
-        compose.waitUntil(12_000) { ui.state.debtRule?.cadence == ReminderCadence.FORTNIGHTLY && ui.state.armed != null }
-        assertEquals(cal.day(System.currentTimeMillis()), ui.state.debtViewedDay)
-        assertTrue(dao.getAllFinances().isEmpty() && ui.state.financeRule == null)
+        openSettings()
+        assertNoReminderSwitch()
+        assertQuiet()
+        assertTrue(reminders.needsPermission())
+        assertNull(ui.state.armed)
+        // Grant Android permission without turning on any feature in Aftersum.
+        inst.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        reminders.refresh()
+        compose.waitUntil(12_000) { ui.allowed && ui.state.armed?.slot?.afterPause == true }
+        assertEquals(ReminderKind.DEBT_REVIEW, ui.state.armed?.slot?.target?.kind)
+        assertTrue(ui.state.rules.isEmpty() && dao.getAllFinances().isEmpty())
         lockAppViaSettings()
         fireArmed()
         openPostedNotification(R.string.reminder_pause_debt, "Debts")
         assertTrue(dao.getAllFinances().isEmpty())
+    }
+
+    private fun assertNoReminderSwitch() {
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(0)
     }
 
     private fun addExpense() {
@@ -200,7 +204,7 @@ class LocalReminderJourneyTest {
         compose.awaitTag("setFinanceButton").performClick()
         compose.awaitRoute("DebtPerson")
         assertQuiet()
-        pressBack()
+        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
         compose.awaitRoute("Debts")
     }
 

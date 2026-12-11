@@ -22,7 +22,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.reminders.ReminderEditorKind
-import com.breckneck.debtbook.reminders.ReminderOfferRow
 import com.breckneck.debtbook.reminders.ScheduleRow
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
@@ -71,7 +70,6 @@ internal fun NavGraphBuilder.goalDestinations(
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.GOALS) },
             onAdd = { openFromUser(GoalForm(), activity) },
             onOpen = { openFromUser(GoalDetails(it), activity) },
-            reminderOffer = { ReminderOfferRow(activity, isResumed()) },
         )
     }
 

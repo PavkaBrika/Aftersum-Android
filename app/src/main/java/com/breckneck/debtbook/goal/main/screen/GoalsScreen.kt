@@ -42,7 +42,6 @@ internal fun GoalsScreen(
     claimAddTip: () -> Boolean,
     onAdd: () -> Unit,
     onOpen: (Int) -> Unit,
-    reminderOffer: (@Composable () -> Unit)? = null,
 ) {
     val state by vm.collectAsState()
     val onAction = vm::onAction
@@ -77,9 +76,6 @@ internal fun GoalsScreen(
                         TextButton(onClick = { onAction(GoalsAction.Retry) }) { Text(stringResource(R.string.form_retry)) }
                     }
                 }
-            }
-            if (state.listState == ListState.RECEIVED && reminderOffer != null) {
-                item(key = "reminderOffer") { reminderOffer() }
             }
             when (state.listState) {
                 ListState.LOADING -> if (!state.loadFailed) item { ShimmerListPlaceholder(rowCount = 2, rowHeight = 156.dp) }

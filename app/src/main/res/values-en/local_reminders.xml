@@ -2,10 +2,7 @@
 <resources>
     <string name="reminders_title">Reminders</string>
     <string name="reminder_finance">Finance reminder</string>
-    <string name="reminder_debt">Review undated debts</string>
     <string name="reminder_goal">Top-up reminder</string>
-    <string name="reminder_pause">After a long break</string>
-    <string name="reminder_pause_offer">Occasionally remind you to log things after a long break?</string>
     <string name="reminder_finance_offer">Set an evening reminder for expenses or income?</string>
     <string name="reminder_enable">Turn on</string>
     <string name="reminder_configure">Set up</string>
@@ -15,7 +12,6 @@
     <string name="reminder_disable">Turn off</string>
     <string name="reminder_daily">Daily</string>
     <string name="reminder_weekly">Weekly</string>
-    <string name="reminder_fortnightly">Every two weeks</string>
     <string name="reminder_monthly">Monthly</string>
     <string name="reminder_weekday">Day of the week</string>
     <string name="reminder_monthday">Day of the month</string>
@@ -28,7 +24,6 @@
     <string name="reminder_due_blocked">Android is blocking due-date notifications.</string>
     <string name="reminder_no_due">No upcoming due reminders</string>
     <string name="reminder_goals_info">Set individual reminders in the cards of unfinished goals.</string>
-    <string name="reminder_pause_info">Only after an unusually long break, when there is something relevant to record or review.</string>
     <string name="reminder_expense_notification">Any expenses you’d like to record?</string>
     <string name="reminder_income_notification">Any income you’d like to record?</string>
     <string name="reminder_goal_notification">Would you like to top up a goal?</string>

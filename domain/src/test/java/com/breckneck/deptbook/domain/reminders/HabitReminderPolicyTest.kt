@@ -14,18 +14,17 @@ class HabitReminderPolicyTest {
     private val history = ReminderHistory(visitDays = listOf(sunday))
     private val facts = ReminderFacts(
         financeKinds = setOf(ReminderKind.EXPENSE), financeActionKind = ReminderKind.EXPENSE,
-        financeActionAt = cal.at(sunday, 600), hasOpenDebt = true, hasUndatedDebt = true,
+        financeActionAt = cal.at(sunday, 600), hasOpenDebt = true,
         openGoals = mapOf(42 to sunday),
     )
 
     private fun rule(target: ReminderTarget, cadence: ReminderCadence, day: Int = 1, minute: Int = 1200,
-                     anchor: Long = 0, enabledAt: Long = cal.at(sunday, 600)) =
-        HabitRule(target, cadence, day, minute, enabledAt, anchor)
+                     enabledAt: Long = cal.at(sunday, 600)) =
+        HabitRule(target, cadence, day, minute, enabledAt)
 
     private fun policy(day: Long, minute: Int = 0, rules: List<HabitRule> = emptyList(),
-                       history: ReminderHistory = this.history, facts: ReminderFacts = this.facts,
-                       pause: Boolean = true) = HabitReminderPolicy(cal, cal.at(day, minute), rules,
-        cal.at(sunday, 600).takeIf { pause }, facts, history)
+                       history: ReminderHistory = this.history, facts: ReminderFacts = this.facts) =
+        HabitReminderPolicy(cal, cal.at(day, minute), rules, facts, history)
 
     @Test fun `minimum is seven calendar days with little history or a short rhythm`() {
         assertEquals(7L, UnusualPause.threshold(listOf(sunday - 8, sunday - 5, sunday - 2, sunday)))
@@ -83,32 +82,34 @@ class HabitReminderPolicyTest {
         assertNull(policy(day + 1, history = history.copy(lastExplicitDay = day)).next())
     }
 
-    @Test fun `finance check matches the selected direction and debt review counts a view`() {
+    @Test fun `finance check matches only the selected direction`() {
         val day = sunday + 5
-        val rules = listOf(rule(income, ReminderCadence.DAILY), rule(debt, ReminderCadence.FORTNIGHTLY, 5, anchor = day))
-        val recorded = facts.copy(financeRecordedToday = setOf(ReminderKind.INCOME), debtViewedDay = day)
+        val rules = listOf(rule(income, ReminderCadence.DAILY))
+        val recorded = facts.copy(financeRecordedToday = setOf(ReminderKind.INCOME))
         assertTrue(policy(day, rules = rules, facts = recorded).candidates(day).isEmpty())
-        val expensesOnly = recorded.copy(financeRecordedToday = setOf(ReminderKind.EXPENSE), debtViewedDay = null)
-        assertEquals(listOf(income, debt), policy(day, rules = rules, facts = expensesOnly).candidates(day).map { it.target })
-        assertEquals(day + 14, policy(day, rules = listOf(rules.last()), facts = recorded, pause = false).next()?.day)
-        assertNull(policy(day, rules = listOf(rules.last()), facts = facts.copy(hasUndatedDebt = false), pause = false).next())
+        val expensesOnly = recorded.copy(financeRecordedToday = setOf(ReminderKind.EXPENSE))
+        assertEquals(listOf(income), policy(day, rules = rules, facts = expensesOnly).candidates(day).map { it.target })
+    }
+
+    @Test fun `debts do not have a standalone recurring schedule`() {
+        assertThrows(IllegalArgumentException::class.java) { rule(debt, ReminderCadence.WEEKLY) }
     }
 
     @Test fun `Saturday top-up skips Sunday only and reached or missing goals cannot ring`() {
         val day = sunday + 7
         val rules = listOf(rule(goal, ReminderCadence.WEEKLY, 7))
-        val funded = facts.copy(openGoals = mapOf(goal.goalId to day - 1))
-        assertTrue(policy(day, rules = rules, facts = funded, pause = false).candidates(day).isEmpty())
-        assertEquals(day + 7, policy(day, rules = rules, facts = funded, pause = false).next()?.day)
-        assertNull(policy(day, rules = rules, facts = facts.copy(openGoals = emptyMap()), pause = false).next())
+        val funded = ReminderFacts(openGoals = mapOf(goal.goalId to day - 1))
+        assertTrue(policy(day, rules = rules, facts = funded).candidates(day).isEmpty())
+        assertEquals(day + 7, policy(day, rules = rules, facts = funded).next()?.day)
+        assertNull(policy(day, rules = rules, facts = ReminderFacts()).next())
     }
 
     @Test fun `monthly day clamps and an elapsed slot is not replayed`() {
         val feb = cal.day("2027-02-28")
         val monthly = rule(goal, ReminderCadence.MONTHLY, day = 31)
-        assertEquals(feb, policy(feb - 1, rules = listOf(monthly), pause = false).next()?.day)
-        assertEquals(cal.day("2027-03-31"), policy(feb, 1320, listOf(monthly), pause = false).next()?.day)
-        assertTrue(policy(feb + 1, rules = listOf(monthly), pause = false).candidates(feb).isEmpty())
+        assertEquals(feb, policy(feb - 1, rules = listOf(monthly)).next()?.day)
+        assertEquals(cal.day("2027-03-31"), policy(feb, 1320, listOf(monthly), facts = ReminderFacts(openGoals = facts.openGoals)).next()?.day)
+        assertTrue(policy(feb + 1, rules = listOf(monthly)).candidates(feb).isEmpty())
     }
 
     @Test fun `pause uses a relevant current goal or debts without silently routing to finance`() {
@@ -116,14 +117,18 @@ class HabitReminderPolicyTest {
         val goalsOnly = ReminderFacts(openGoals = mapOf(42 to sunday), goalActionAt = cal.at(sunday, 900))
         assertEquals(goal, policy(day, facts = goalsOnly).next()?.target)
         val debtsOnly = ReminderFacts(hasOpenDebt = true, debtActionAt = cal.at(sunday, 1000))
-        assertEquals(debt, policy(day, facts = debtsOnly).next()?.target)
+        val debtPause = policy(sunday, facts = debtsOnly).next()
+        assertEquals(debt, debtPause?.target)
+        assertEquals(day, debtPause?.day)
+        assertTrue(debtPause?.afterPause == true)
+        assertNull(policy(day, facts = debtsOnly.copy(hasOpenDebt = false)).next())
         assertNull(policy(day, facts = goalsOnly.copy(openGoals = emptyMap())).next())
     }
 
     @Test fun `rules follow the local clock through a DST jump`() {
         val dst = cal.day("2027-03-28")
         val daily = rule(expense, ReminderCadence.DAILY, minute = 150)
-        val candidate = policy(dst, rules = listOf(daily), pause = false).next()!!
+        val candidate = policy(dst, rules = listOf(daily)).next()!!
         assertEquals(cal.at(dst, 210), candidate.at)
         assertEquals(dst, candidate.day)
     }
