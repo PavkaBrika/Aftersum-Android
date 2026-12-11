@@ -111,7 +111,7 @@ private fun AdOfferIllustration(modifier: Modifier) {
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(durationMillis = 9_600, easing = LinearEasing)),
+            animationSpec = infiniteRepeatable(tween(durationMillis = 4_800, easing = LinearEasing)),
             label = "Twinkle cycle",
         )
     } else {
