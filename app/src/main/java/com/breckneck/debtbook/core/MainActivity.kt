@@ -12,6 +12,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -116,6 +117,7 @@ class MainActivity : AppCompatActivity() {
 
     private val vm by viewModels<MainViewModel>()
     private val emergencyNotice by viewModels<EmergencyNoticeViewModel>()
+    private var pinEntryVisible = false
     private val authGate = ActivityAuthGate(this,
         pinEnabled = {
             vm.getIsPINCodeEnabled()
@@ -152,6 +154,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         authGate.onCreate(savedInstanceState)
+        updateWindowPrivacy()
+        vm.isPINCodeEnabled.observe(this) { updateWindowPrivacy() }
         handledReminder = savedInstanceState?.getString(HANDLED_REMINDER)
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -327,6 +331,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun canAccessApp() = authGate.canAccess()
+
+    internal fun setPinEntryVisible(visible: Boolean) {
+        pinEntryVisible = visible
+        updateWindowPrivacy()
+    }
+
+    private fun updateWindowPrivacy() {
+        val pinEnabled = vm.isPINCodeEnabled.value == true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!pinEnabled)
+        }
+        // Older Android versions need a secure window before the system takes the thumbnail.
+        if (pinEntryVisible || (pinEnabled && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)) {
+            window.addFlags(FLAG_SECURE)
+        } else {
+            window.clearFlags(FLAG_SECURE)
+        }
+    }
 
     internal suspend fun awaitResumeAfterPinCheck() = resumeChecksCompleted.await()
 

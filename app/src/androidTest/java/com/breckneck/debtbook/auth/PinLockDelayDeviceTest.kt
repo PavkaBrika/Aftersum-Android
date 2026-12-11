@@ -146,7 +146,7 @@ class PinLockDelayDeviceTest {
             enter("2468")
             compose.awaitRoute("AppSecurity")
             action(R.string.change_pin_code).assertIsDisplayed()
-            scenario.onActivity { assertEquals(0, it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) }
+            scenario.onActivity { assertProtectedWindowOnOlderAndroid(it) }
             action(R.string.change_pin_code).performClick()
             compose.awaitRoute("PinManagement")
             scenario.onActivity { assertTrue(it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) }
@@ -181,9 +181,7 @@ class PinLockDelayDeviceTest {
             compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
             action(R.string.change_pin_code).assertIsDisplayed()
 
-            scenario.onActivity {
-                assertEquals(0, it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE)
-            }
+            scenario.onActivity { assertProtectedWindowOnOlderAndroid(it) }
             assertTrue(AuthSession.isUnlocked)
             assertEquals("1234", PinCodeStore(context).read(""))
             compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
@@ -243,6 +241,11 @@ class PinLockDelayDeviceTest {
             action(R.string.pin_recovery_title).assertIsDisplayed()
             assertFalse(AuthSession.isUnlocked)
         }
+    }
+
+    private fun assertProtectedWindowOnOlderAndroid(activity: MainActivity) {
+        val secure = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+        assertEquals(Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU, secure)
     }
 
     private fun openProtection() {
