@@ -4,7 +4,9 @@ import android.os.SystemClock
 import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,11 +25,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
@@ -133,14 +137,22 @@ internal fun RepaymentEntrySheet(
             shouldDismissOnClickOutside = interactive
         )
     ) {
+        val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val verticalPadding = if (keyboardVisible) spacing.space12 else spacing.space24
+        val sectionSpacing = if (keyboardVisible) spacing.space8 else spacing.space12
+        val fieldSpacing = if (keyboardVisible) spacing.space4 else spacing.space8
+        // Anchor the form at its last row while the keyboard shrinks the viewport.
+        val scrollState = key(keyboardVisible) { rememberScrollState() }
+        val showPartialHint = !editing && !keyboardVisible
         Column(
-            Modifier.fillMaxWidth().padding(spacing.space24).semantics { testTagsAsResourceId = true },
-            verticalArrangement = Arrangement.spacedBy(spacing.space12)
+            Modifier.fillMaxWidth().padding(horizontal = spacing.space24, vertical = verticalPadding)
+                .semantics { testTagsAsResourceId = true },
+            verticalArrangement = Arrangement.spacedBy(sectionSpacing)
         ) {
             BubbleSheetHeader(title, onDismiss, enabled = interactive)
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(spacing.space8)
+                Modifier.weight(1f, fill = false).verticalScroll(scrollState, reverseScrolling = keyboardVisible),
+                verticalArrangement = Arrangement.spacedBy(fieldSpacing)
             ) {
                 Text(originalDebtLabel, style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 paymentDay?.let { Text(regionalDate(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
@@ -157,12 +169,16 @@ internal fun RepaymentEntrySheet(
                     placeholder = { Text("0") },
                     leadingIcon = { Icon(Icons.Outlined.Edit, null) },
                     trailingIcon = { Text(currency, Modifier.padding(horizontal = 12.dp)) },
-                    supportingText = {
-                        Column {
-                            if (!editing) Text(stringResource(R.string.repayment_partial_hint), color = colors.muted)
-                            if (inputError != null) Text(inputError, color = MaterialTheme.colorScheme.error)
+                    supportingText = if (showPartialHint || inputError != null) {
+                        {
+                            Column {
+                                if (showPartialHint) {
+                                    Text(stringResource(R.string.repayment_partial_hint), color = colors.muted)
+                                }
+                                if (inputError != null) Text(inputError, color = MaterialTheme.colorScheme.error)
+                            }
                         }
-                    },
+                    } else null,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = colors.paper, unfocusedContainerColor = colors.paper,
