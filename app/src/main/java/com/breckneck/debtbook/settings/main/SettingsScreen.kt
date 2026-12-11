@@ -57,6 +57,8 @@ import com.breckneck.debtbook.core.ui.components.currencyLabel
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
 
+internal val settingsCardShadowElevation = 3.dp
+
 @Composable
 internal fun SettingsScreen(
     hostInsets: PaddingValues,
@@ -156,7 +158,7 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
         shape = RoundedCornerShape(24.dp),
         color = colors.paper,
         contentColor = colors.ink,
-        shadowElevation = 3.dp,
+        shadowElevation = settingsCardShadowElevation,
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
