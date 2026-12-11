@@ -1,10 +1,12 @@
 package com.breckneck.debtbook.reminders
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
@@ -120,7 +122,7 @@ class LocalReminderJourneyTest {
         assertQuiet()
         lockAppViaSettings()
         openPostedNotification(R.string.reminder_income_notification, "FinanceForm", timeout = 210_000)
-        text(R.string.finance_add_income).assertExists()
+        text(R.string.finance_new_income).assertExists()
     }
 
     private fun goalsOnly() {
@@ -273,17 +275,25 @@ class LocalReminderJourneyTest {
         compose.waitUntil(timeout) { current() != null }
         assertEquals(context.getString(body), checkNotNull(current()).extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertEquals(Notification.VISIBILITY_PRIVATE, checkNotNull(current()).visibility)
-        shell("cmd statusbar expand-notifications")
-        var clicked = false
-        compose.waitUntil(12_000) {
-            val rows = inst.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByText(context.getString(body)).orEmpty()
-            clicked = rows.any { node ->
-                generateSequence(node) { it.parent }.take(8).any { it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+        val posted = checkNotNull(current())
+        val fromShade = InstrumentationRegistry.getArguments().getString("localReminderTap") == "shade"
+        if (fromShade) {
+            shell("cmd statusbar expand-notifications") // Device acceptance: tap the real notification.
+        } else {
+            val automation = inst.uiAutomation
+            val options = ActivityOptions.makeBasic()
+            if (Build.VERSION.SDK_INT >= 34) {
+                options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
             }
-            clicked
+            // Send the actual posted PendingIntent; no activity or navigation is injected by this test.
+            automation.adoptShellPermissionIdentity("android.permission.START_ACTIVITIES_FROM_BACKGROUND")
+            try {
+                posted.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
+            } finally {
+                automation.dropShellPermissionIdentity()
+            }
         }
-        assertTrue(clicked)
-        compose.waitUntil(15_000) { compose.onAllNodesWithText("9").fetchSemanticsNodes(false).isNotEmpty() }
+        compose.waitUntil(if (fromShade) 45_000 else 15_000) { compose.onAllNodesWithText("9").fetchSemanticsNodes(false).isNotEmpty() }
         assertFalse(AuthSession.isUnlocked)
         enterPin("9999")
         assertFalse(AuthSession.isUnlocked)

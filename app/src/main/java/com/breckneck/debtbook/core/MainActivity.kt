@@ -227,8 +227,16 @@ class MainActivity : AppCompatActivity() {
                 launch { onboarding.load(existingInstallation) }
                 replayOnboarding
             }
-            val launchTab = if (!showOnboarding && !restoreNavigation && fromLauncher) {
-                when {
+            val launchTab = if (showOnboarding || restoreNavigation) null else when (intent.action) {
+                DebtReminders.ACTION_OPEN -> MainTab.DEBTS
+                HabitReminders.OPEN -> when (intent.reminderKind()) {
+                    ReminderKind.DEBT_REVIEW -> MainTab.DEBTS
+                    ReminderKind.GOAL -> MainTab.GOALS
+                    ReminderKind.EXPENSE, ReminderKind.INCOME -> MainTab.FINANCES
+                    null -> null
+                }
+                else -> when {
+                    !fromLauncher -> null
                     lastTab != null -> MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
                         ?: MainTab.FINANCES
                     updated -> hasExistingDebtBook()?.let { hasPeople ->
@@ -236,7 +244,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> MainTab.FINANCES
                 }
-            } else null
+            }
             val decor = window.decorView
             if (showOnboarding && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && decor.isHardwareAccelerated) {
                 decor.viewTreeObserver.registerFrameCommitCallback { welcomeFrameCommitted.complete(Unit) }
@@ -402,8 +410,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun Intent.reminderKind() = ReminderKind.entries.firstOrNull {
+        it.name == getStringExtra(HabitReminders.EXTRA_KIND)
+    }
+
     private suspend fun openHabitReminder(request: Intent, nav: NavHostController, token: String?) {
-        val kind = ReminderKind.entries.firstOrNull { it.name == request.getStringExtra(HabitReminders.EXTRA_KIND) }
+        val kind = request.reminderKind()
         val goalId = request.getIntExtra(HabitReminders.EXTRA_GOAL, 0)
         val afterPause = request.getBooleanExtra(HabitReminders.EXTRA_PAUSE, false)
         val goalExists = kind == ReminderKind.GOAL && withContext(Dispatchers.IO) {

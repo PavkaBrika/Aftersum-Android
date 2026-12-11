@@ -14,4 +14,19 @@
 - Изучены документация R2.2, `DebtReminders`, `DebtDateSheet`, `ReminderEntryActivity`, `MainActivity`, Room и `ReminderRestoreHook`. Существующий канал и правила напоминаний о сроках не переключаются настройками новых сценариев.
 - Добавлен отдельный канал `local_habit_reminders`, одна тревога AlarmManager, защищённая доставка через `ReminderEntryActivity` и выбор расписаний в перенесённых строках настроек. Это не точный будильник: Doze и ограничения производителя могут задержать доставку. После окончания местного дня новый пуш пропускается.
 - Visit фиксируется из `MainActivity`, а не `Application` или receiver. Для предложений и выбора повода используются успешные действия; для предложения достаточно двух разных дней. У паузы проверяются до восьми завершённых интервалов, и повод должен быть актуален относительно последнего визита (до 90 дней).
-- PR: готовится; этап не влит.
+- JVM-проверки на JDK 17: 195 тестов `domain` (в том числе 11 новых правил), 1 тест `data`, 136 тестов `app`, `assembleDebug`, `assembleDebugAndroidTest` и `lintDebug`. В одном из прогонов существующий `DebtDetailsViewModelTest` поймал гонку `Dispatchers.Main is used concurrently with setting it`; повторный прогон прошёл.
+- PR: [#138 → develop_main](https://github.com/PavkaBrika/Aftersum-Android/pull/138), `enhancement`; этап не влит. [CI первоначальной реализации](https://github.com/PavkaBrika/Aftersum-Android/actions/runs/48728649655) прошёл.
+
+## Как повторить проверку на устройстве
+
+Используйте отдельный Android 13+ эмулятор, без личной книги. Установите debug APK и `debug-androidTest.apk`. Для каждого режима `deny`, `allow`, `goals`, `debts` очищайте данные **только** тестовой установки и запускайте:
+
+```bash
+adb -s <test-emulator> shell am instrument -w -r \
+  -e class com.breckneck.debtbook.reminders.LocalReminderJourneyTest \
+  -e localReminderJourney <mode> \
+  com.breckneck.debtbook.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+- `allow` ждёт настоящее неточное срабатывание `AlarmManager` (до 210 секунд). Другие режимы используют контролируемые часы и, где нужно, посылают сигнал тому же receiver вместо ожидания календарной недели. Android сам решает, когда доставить реальный alarm.
+- Тест запускает `PendingIntent` из фактически показанного Android-уведомления и вводит неправильный, затем верный PIN. Чтобы нажать строку самостоятельно в системной шторке, передайте `-e localReminderTap shade`.
