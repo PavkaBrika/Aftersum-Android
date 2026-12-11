@@ -23,8 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -33,16 +34,19 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.screenAnimationsEnabled
+import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import kotlin.math.PI
 import kotlin.math.cos
@@ -50,10 +54,23 @@ import kotlin.math.cos
 @Composable
 internal fun SettingsAdOffer(onClick: () -> Unit) {
     val colors = bubbleColors()
+    val shape = RoundedCornerShape(20.dp)
+    val shadowAlpha = if (LocalDebtBookDarkTheme.current) .30f else .28f
     val artShare = if (LocalDensity.current.fontScale > 1.3f) .26f else .43f
     Row(
         Modifier.fillMaxWidth().heightIn(min = 144.dp)
-            .shadow(settingsCardShadowElevation, RoundedCornerShape(20.dp))
+            // Platform elevation changes its cast shadow with position on screen. Match
+            // the sections' visible shadow here without making it heavier than theirs.
+            .dropShadow(
+                shape = shape,
+                shadow = Shadow(
+                    radius = 5.dp,
+                    color = Color.Black,
+                    alpha = shadowAlpha,
+                    offset = DpOffset(0.dp, 1.dp),
+                ),
+            )
+            .clip(shape)
             .drawWithCache {
                 val glow = Brush.radialGradient(
                     colors = listOf(lerp(colors.hero, colors.heroBorder, .6f), colors.hero),
