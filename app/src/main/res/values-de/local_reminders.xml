@@ -16,7 +16,6 @@
     <string name="reminder_weekday">Wochentag</string>
     <string name="reminder_monthday">Tag des Monats</string>
     <string name="reminder_frequency">Häufigkeit</string>
-    <string name="reminder_record_type">Eintragsart</string>
     <string name="reminder_time">Uhrzeit</string>
     <string name="reminder_notifications_off">Android-Benachrichtigungen sind aus. Deine Einstellungen bleiben gespeichert.</string>
     <string name="reminder_system_settings">Android-Benachrichtigungen</string>
@@ -40,4 +39,7 @@
     <string name="reminder_pause_income">Prüfe, ob es Einnahmen gibt, die du noch nicht eingetragen hast.</string>
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Sparzielerinnerungen</string>
+    <string name="reminder_not_now">Nicht jetzt</string>
+    <string name="reminder_daily_expense">Tägliche Erinnerung an Ausgaben</string>
+    <string name="reminder_daily_income">Tägliche Erinnerung an Einnahmen</string>
 </resources>

@@ -520,6 +520,7 @@ class MainActivity : AppCompatActivity() {
     internal fun onRecordSaved(
         entry: NavBackStackEntry,
         financeKind: ReminderKind? = null,
+        newFinanceEntry: Boolean = false,
         awaitSheetDismissal: (suspend () -> Unit)? = null,
     ) {
         val section = when {
@@ -530,8 +531,11 @@ class MainActivity : AppCompatActivity() {
                 entry.destination.hasRoute<DebtPerson>() -> ReminderSection.DEBTS
             else -> null
         }
-        section?.let { habitReminders.recordUse(it, financeKind) }
+        val offeringReminder = section?.let {
+            habitReminders.recordUse(it, financeKind, newFinanceEntry = newFinanceEntry)
+        } == true
         promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
+        if (offeringReminder) return
         requestInterstitial { nav ->
             if (awaitSheetDismissal == null) {
                 nav.currentBackStackEntryFlow.first { it != entry }

@@ -53,6 +53,8 @@ internal class HabitReminders private constructor(private val context: Context) 
     private var state = store.load()
     private val status = MutableStateFlow(HabitReminderUi(state, allowed()))
     val ui = status.asStateFlow()
+    private val pendingOffer = MutableStateFlow(false)
+    val financeOfferPending = pendingOffer.asStateFlow()
     @Volatile internal var clock: () -> Long = System::currentTimeMillis
 
     private val observer = object : InvalidationTracker.Observer(
@@ -88,14 +90,35 @@ internal class HabitReminders private constructor(private val context: Context) 
         copy(history = history, posted = if (history !== this.history && posted?.afterPause == true) null else posted)
     }
 
-    fun recordUse(section: ReminderSection, finance: ReminderKind? = null, at: Long = clock()) = update {
+    /** Returns whether the save should leave room for the finance offer instead of showing an ad. */
+    fun recordUse(
+        section: ReminderSection,
+        finance: ReminderKind? = null,
+        at: Long = clock(),
+        newFinanceEntry: Boolean = false,
+    ): Boolean {
         val day = calendar().day(at)
-        copy(
-            financeDays = if (section == ReminderSection.FINANCE) (financeDays + day).latestTwo() else financeDays,
-            actions = actions + (section to at),
-            financeKind = finance ?: financeKind,
-        )
+        val canOffer = section == ReminderSection.FINANCE && newFinanceEntry
+        val preview = ui.value.state
+        val expectsOffer = canOffer && preview.canPresentFinanceOffer(preview.financeDays + day)
+        execute {
+            applyState(state.copy(
+                financeDays = if (canOffer) (state.financeDays + day).latestTwo() else state.financeDays,
+                actions = state.actions + (section to at),
+                financeKind = finance ?: state.financeKind,
+            ))
+            if (canOffer && state.canPresentFinanceOffer()) pendingOffer.value = true
+        }
+        return expectsOffer
     }
+
+    fun takeFinanceOffer(): Boolean {
+        if (!pendingOffer.compareAndSet(expect = true, update = false) || !ui.value.state.canPresentFinanceOffer()) return false
+        update { copy(financeOfferPresented = true) }
+        return true
+    }
+
+    fun skipPendingFinanceOffer() { pendingOffer.value = false }
 
     fun dismissFinanceOffer() = update { copy(financeOfferSeen = true) }
     fun markPermissionRequested() = update { copy(permissionRequested = true) }
@@ -137,6 +160,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     private fun resetAfterRestore() {
+        skipPendingFinanceOffer()
         clearPosted()
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
@@ -145,8 +169,9 @@ internal class HabitReminders private constructor(private val context: Context) 
         reconcile(rebase = true)
     }
 
-    private fun update(change: HabitReminderState.() -> HabitReminderState) = execute {
-        val next = state.change()
+    private fun update(change: HabitReminderState.() -> HabitReminderState) = execute { applyState(state.change()) }
+
+    private fun applyState(next: HabitReminderState) {
         if (next != state) {
             persist(next)
             reconcile()

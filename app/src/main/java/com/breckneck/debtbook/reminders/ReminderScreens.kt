@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
@@ -59,16 +60,12 @@ import java.text.DateFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
 
-internal enum class ReminderEditorKind(@param:StringRes val title: Int) {
-    FINANCE(R.string.reminder_finance), GOAL(R.string.reminder_goal),
-}
-
 @Composable
 internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, onConfigure: () -> Unit) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
-    if (!ready || !LocalRouteActive.current || !activity.canAccessApp() || !ui.state.shouldOfferFinance) return
-    BubbleGroup {
+    if (!ready || !LocalRouteActive.current || !activity.canAccessApp() || !ui.state.showFinanceOfferCard) return
+    BubbleGroup(Modifier.padding(top = 12.dp).testTag("financeReminderOfferCard")) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.NotificationsNone, null, tint = bubbleColors().action)
@@ -90,15 +87,16 @@ internal fun RemindersScreen(
     activity: MainActivity,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
-    onEdit: (ReminderEditorKind, Int) -> Unit,
+    onEditGoal: (Int) -> Unit,
     onDue: (DueReminderRow) -> Unit,
 ) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
+    var configuringFinance by rememberSaveable { mutableStateOf(false) }
     ReminderPage(R.string.reminders_title, hostInsets, onBack) {
         if (!ui.allowed) NotificationSettings(activity, R.string.reminder_notifications_off)
         BubbleGroup {
-            ScheduleRow(stringResource(R.string.reminder_finance), ui.state.financeRule) { onEdit(ReminderEditorKind.FINANCE, 0) }
+            ScheduleRow(stringResource(R.string.reminder_finance), ui.state.financeRule) { configuringFinance = true }
         }
         BubbleSectionTitle(stringResource(R.string.reminder_goal_list))
         BubbleGroup {
@@ -107,7 +105,7 @@ internal fun RemindersScreen(
             goals.forEachIndexed { index, rule ->
                 if (index > 0) ReminderDivider()
                 ScheduleRow(ui.goalNames[rule.target.goalId] ?: stringResource(R.string.reminder_goal), rule) {
-                    onEdit(ReminderEditorKind.GOAL, rule.target.goalId)
+                    onEditGoal(rule.target.goalId)
                 }
             }
         }
@@ -121,61 +119,44 @@ internal fun RemindersScreen(
             }
         }
     }
+    if (configuringFinance && LocalRouteActive.current && activity.canAccessApp()) {
+        FinanceReminderSheet(activity, onDismiss = { configuringFinance = false })
+    }
 }
 
 @Composable
-internal fun ReminderEditorScreen(
+internal fun GoalReminderEditorScreen(
     activity: MainActivity,
-    kind: ReminderEditorKind,
     goalId: Int,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
 ) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
-    val original = when (kind) {
-        ReminderEditorKind.FINANCE -> ui.state.financeRule
-        ReminderEditorKind.GOAL -> ui.state.goalRule(goalId)
-    }
-    val cadences = when (kind) {
-        ReminderEditorKind.FINANCE -> listOf(ReminderCadence.DAILY)
-        ReminderEditorKind.GOAL -> listOf(ReminderCadence.WEEKLY, ReminderCadence.MONTHLY)
-    }
-    var selected by rememberSaveable { mutableStateOf(original?.target?.kind ?: ReminderKind.EXPENSE) }
+    val original = ui.state.goalRule(goalId)
+    val cadences = listOf(ReminderCadence.WEEKLY, ReminderCadence.MONTHLY)
     var cadence by rememberSaveable { mutableStateOf(original?.cadence ?: cadences.first()) }
     var weekDay by rememberSaveable { mutableIntStateOf(original?.takeUnless { it.cadence == ReminderCadence.MONTHLY }?.dayOfPeriod ?: 5) }
     var monthDay by rememberSaveable { mutableIntStateOf(original?.takeIf { it.cadence == ReminderCadence.MONTHLY }?.dayOfPeriod ?: 1) }
-    var minute by rememberSaveable { mutableIntStateOf(original?.minute ?: if (kind == ReminderEditorKind.FINANCE) 20 * 60 else 18 * 60) }
+    var minute by rememberSaveable { mutableIntStateOf(original?.minute ?: 18 * 60) }
     var timePicker by rememberSaveable { mutableStateOf(false) }
-    ReminderPage(kind.title, hostInsets, onBack) {
+    ReminderPage(R.string.reminder_goal, hostInsets, onBack) {
         if (!ui.allowed) NotificationSettings(activity, R.string.reminder_notifications_off)
         BubbleGroup {
-            if (kind == ReminderEditorKind.FINANCE) {
-                ChoiceRow(R.string.reminder_record_type, selected, listOf(ReminderKind.EXPENSE, ReminderKind.INCOME),
-                    label = { stringResource(it.financeLabel()) }) { selected = it }
+            ChoiceRow(R.string.reminder_frequency, cadence, cadences, label = { stringResource(it.label()) }) { cadence = it }
+            ReminderDivider()
+            if (cadence == ReminderCadence.MONTHLY) {
+                ChoiceRow(R.string.reminder_monthday, monthDay, (1..31).toList(), label = { localNumber(it) }) { monthDay = it }
             } else {
-                ChoiceRow(R.string.reminder_frequency, cadence, cadences, label = { stringResource(it.label()) }) { cadence = it }
-                ReminderDivider()
-                if (cadence == ReminderCadence.MONTHLY) {
-                    ChoiceRow(R.string.reminder_monthday, monthDay, (1..31).toList(), label = { localNumber(it) }) { monthDay = it }
-                } else {
-                    ChoiceRow(R.string.reminder_weekday, weekDay, (1..7).toList(), label = { weekday(it) }) { weekDay = it }
-                }
+                ChoiceRow(R.string.reminder_weekday, weekDay, (1..7).toList(), label = { weekday(it) }) { weekDay = it }
             }
             ReminderDivider()
             SettingsRow(stringResource(R.string.reminder_time), value = formatMinute(minute)) { timePicker = true }
         }
         BubbleButton(modifier = Modifier.fillMaxWidth(), onClick = {
             if (!activity.canAccessApp()) return@BubbleButton
-            val target = when (kind) {
-                ReminderEditorKind.FINANCE -> ReminderTarget(selected)
-                ReminderEditorKind.GOAL -> ReminderTarget(ReminderKind.GOAL, goalId)
-            }
-            val day = when (cadence) {
-                ReminderCadence.DAILY -> 1
-                ReminderCadence.MONTHLY -> monthDay
-                else -> weekDay
-            }
+            val target = ReminderTarget(ReminderKind.GOAL, goalId)
+            val day = if (cadence == ReminderCadence.MONTHLY) monthDay else weekDay
             reminders.saveRule(target, cadence, day, minute)
             activity.requestReminderPermission()
             onBack()
@@ -232,7 +213,7 @@ private fun ReminderPage(@StringRes title: Int, insets: PaddingValues, back: () 
 }
 
 @Composable
-private fun NotificationSettings(activity: MainActivity, @StringRes description: Int) {
+internal fun NotificationSettings(activity: MainActivity, @StringRes description: Int) {
     BubbleGroup {
         SettingsRow(stringResource(R.string.reminder_system_settings), detail = stringResource(description)) {
             openNotificationSettings(activity)

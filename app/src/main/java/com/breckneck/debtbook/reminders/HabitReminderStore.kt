@@ -22,13 +22,16 @@ internal data class HabitReminderState(
     val actions: Map<ReminderSection, Long> = emptyMap(),
     val financeKind: ReminderKind? = null,
     val financeOfferSeen: Boolean = false,
+    val financeOfferPresented: Boolean = false,
     val permissionRequested: Boolean = false,
     val armed: ArmedReminder? = null,
     val posted: PostedReminder? = null,
 ) {
     val financeRule get() = rules.firstOrNull { it.target.kind.isFinance }
     fun goalRule(id: Int) = rules.firstOrNull { it.target == ReminderTarget(ReminderKind.GOAL, id) }
-    val shouldOfferFinance get() = !financeOfferSeen && financeRule == null && financeDays.size >= 2
+    val showFinanceOfferCard get() = financeOfferPresented && !financeOfferSeen && financeRule == null && financeDays.size >= 2
+    fun canPresentFinanceOffer(days: Set<Long> = financeDays) =
+        !financeOfferPresented && !financeOfferSeen && financeRule == null && days.size >= 2
 }
 
 internal val ReminderKind.isFinance get() = this == ReminderKind.EXPENSE || this == ReminderKind.INCOME
@@ -52,6 +55,7 @@ internal class HabitReminderStore(context: Context) {
         actions = ReminderSection.entries.mapNotNull { section -> long("action_$section")?.let { section to it } }.toMap(),
         financeKind = prefs.getString("financeKind", null)?.let { decode(it) { ReminderKind.valueOf(next()) } },
         financeOfferSeen = prefs.getBoolean("seen_FINANCE", false),
+        financeOfferPresented = prefs.getBoolean("presented_FINANCE", false),
         permissionRequested = prefs.getBoolean("permissionRequested", false),
         armed = decode(prefs.getString("armed", null)) {
             val slot = HabitOccurrence(target(), next().toLong(), next().toLong(), next() == "1")
@@ -72,6 +76,7 @@ internal class HabitReminderStore(context: Context) {
         ReminderSection.entries.forEach { nullableLong("action_$it", state.actions[it]) }
         putString("financeKind", state.financeKind?.name)
         putBoolean("seen_FINANCE", state.financeOfferSeen)
+        putBoolean("presented_FINANCE", state.financeOfferPresented)
         putBoolean("permissionRequested", state.permissionRequested)
         putString("armed", state.armed?.let { (slot, zone, token) ->
             encode(slot.target, slot.day, slot.at, if (slot.afterPause) 1 else 0, zone, token)

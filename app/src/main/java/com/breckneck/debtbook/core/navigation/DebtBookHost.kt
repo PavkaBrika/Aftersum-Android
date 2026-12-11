@@ -35,9 +35,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -70,7 +72,9 @@ import com.breckneck.debtbook.core.ui.components.BubbleBottomBar
 import com.breckneck.debtbook.core.ui.components.LocalHostedTabBarHeight
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.reminders.FinanceReminderSheet
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
 
@@ -107,6 +111,7 @@ internal fun DebtBookHost(
     }
 
     DebtBookTheme {
+        var financeOfferVisible by rememberSaveable { mutableStateOf(false) }
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
         DebtBookLayout(banner = { onSize ->
@@ -167,7 +172,7 @@ internal fun DebtBookHost(
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
                     debtDestinations(nav, screenInsets, activity)
-                    financeDestinations(nav, screenInsets, activity)
+                    financeDestinations(nav, screenInsets, activity, showReminderCard = { !financeOfferVisible })
                     goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
@@ -183,7 +188,31 @@ internal fun DebtBookHost(
         val entry by nav.currentBackStackEntryAsState()
         val entryState = entry?.lifecycle?.currentStateAsState()?.value
         val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRecordScreen()
-        val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
+        val reminders = activity.habitReminders
+        val financeOfferPending by reminders.financeOfferPending.collectAsStateWithLifecycle()
+        var offerEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+        val focused = LocalWindowInfo.current.isWindowFocused
+        val isFinanceOfferHost = entry?.destination?.let { it.hasRoute<Finances>() || it.hasRoute<FinanceHistory>() } == true
+        val canShowFinanceOffer = canShowDialog && focused && isFinanceOfferHost && entryReady && notice == null && rating == null
+        LaunchedEffect(financeOfferPending, entry, entryState, canShowFinanceOffer) {
+            if (!financeOfferPending) return@LaunchedEffect
+            if (canShowFinanceOffer) {
+                // Let the return transition and the gesture from Save finish before taking focus.
+                delay(450)
+                if (activity.hasWindowFocus() && reminders.takeFinanceOffer()) {
+                    offerEntryId = entry?.id
+                    financeOfferVisible = true
+                }
+            } else if (entryState == Lifecycle.State.RESUMED && !isFinanceOfferHost &&
+                entry?.destination?.hasRoute<FinanceForm>() == false) {
+                reminders.skipPendingFinanceOffer()
+            }
+        }
+        LaunchedEffect(entry?.id) {
+            if (offerEntryId != entry?.id) financeOfferVisible = false
+        }
+        val canShowAutomaticRating = canShowDialog && entryReady && focused &&
+            !financeOfferPending && offerEntryId != entry?.id
         LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
             if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {
                 main.showAppRating(fromSettings = false)
@@ -191,6 +220,8 @@ internal fun DebtBookHost(
         }
         if (notice != null && canShowDialog) {
             EmergencyNoticeDialog(notice) { emergencyNotice.dismiss(notice.id) }
+        } else if (financeOfferVisible && offerEntryId == entry?.id && canShowDialog) {
+            FinanceReminderSheet(activity, onDismiss = { financeOfferVisible = false }, offerFirst = true)
         } else if (rating != null && canShowDialog) {
             AppRatingSheet(
                 state = rating,

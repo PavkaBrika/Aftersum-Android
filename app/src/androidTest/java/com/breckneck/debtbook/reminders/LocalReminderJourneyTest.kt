@@ -7,6 +7,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.view.accessibility.AccessibilityNodeInfo
@@ -38,10 +39,11 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import java.util.TimeZone
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney allow|deny|goals|debts, on a clean disposable install each time. */
+/** Run with -e localReminderJourney offer|allow|deny|goals|debts, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 33)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -56,7 +58,7 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("allow", "deny", "goals", "debts"))
+        assumeTrue(mode in listOf("offer", "allow", "deny", "goals", "debts"))
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
         }
@@ -73,6 +75,7 @@ class LocalReminderJourneyTest {
         compose.awaitRoute("Finances")
         assertQuiet()
         when (mode) {
+            "offer" -> financeOfferJourney()
             "goals" -> goalsOnly()
             "debts" -> debtsOnly()
             else -> fullJourney(allow = mode == "allow")
@@ -80,14 +83,20 @@ class LocalReminderJourneyTest {
     }
 
     private fun fullJourney(allow: Boolean) {
-        addExpense()
+        val kind = if (allow) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE
+        if (allow) {
+            act(R.string.revenues)
+            compose.onNodeWithContentDescription(context.getString(R.string.finance_previous)).performClick()
+        }
+        addFinance(kind)
+        if (allow) assertNotEquals(cal.iso(cal.day(System.currentTimeMillis())), dao.getAllFinances().single().calendarDay)
         addDebt()
         addGoal()
         openSettings()
         act(R.string.reminder_finance)
-        compose.awaitRoute("ReminderEditor")
-        act(R.string.reminder_record_type)
-        act(R.string.revenues)
+        compose.awaitTag("financeReminderTime").assertIsDisplayed()
+        text(if (allow) R.string.reminder_daily_income else R.string.reminder_daily_expense).assertIsDisplayed()
+        compose.awaitRoute("Reminders")
         // Leave enough time for the permission dialog and PIN setup. In allow mode the OS fires the alarm.
         if (allow) {
             val upcoming = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, 2) }
@@ -96,7 +105,7 @@ class LocalReminderJourneyTest {
         act(R.string.reminder_enable)
         respondToPermission(allow)
         compose.awaitRoute("Reminders")
-        compose.waitUntil(12_000) { ui.state.financeRule?.target?.kind == ReminderKind.INCOME && ui.allowed == allow }
+        compose.waitUntil(12_000) { ui.state.financeRule?.target?.kind == ReminderKind.valueOf(kind.name) && ui.allowed == allow }
         assertEquals(1, ui.state.rules.size)
         if (!allow) {
             assertEquals(null, ui.state.armed)
@@ -113,7 +122,7 @@ class LocalReminderJourneyTest {
             assertQuiet()
             openSettings()
             act(R.string.reminder_finance)
-            compose.awaitRoute("ReminderEditor")
+            compose.awaitTag("financeReminderSheet").assertIsDisplayed()
             act(R.string.reminder_disable)
             compose.awaitRoute("Reminders")
             compose.waitUntil(12_000) { ui.state.financeRule == null && ui.state.rules.size == 1 }
@@ -182,17 +191,76 @@ class LocalReminderJourneyTest {
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(0)
     }
 
-    private fun addExpense() {
-        dao.insertFinanceCategory(FinanceCategoryData(0, "Journey category", FinanceCategoryStateData.EXPENSE, "#E6B772", 0x1F4DA))
+    private fun financeOfferJourney() {
+        val now = System.currentTimeMillis()
+        reminders.clock = { cal.at(cal.day(now) - 1, 12 * 60) }
+        addFinance(FinanceCategoryStateData.EXPENSE)
+        compose.waitUntil(12_000) { ui.state.financeDays.size == 1 }
+        compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
+        compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+        assertQuiet()
+
+        reminders.clock = { now }
+        act(R.string.revenues)
+        addFinance(FinanceCategoryStateData.INCOME)
+        val sheet = compose.awaitTag("financeReminderSheet").assertIsDisplayed()
+        text(R.string.reminder_not_now).assertIsDisplayed()
+        compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+        captureFinanceSheet("offer")
+        // The ellipsis menu sits behind the scrim, so the tap must not open it or dismiss the sheet.
+        shell("input tap ${context.resources.displayMetrics.widthPixels * 9 / 10} 150")
+        sheet.assertIsDisplayed()
+        compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.reminder_configure)) and
+            hasAnyAncestor(hasTestTag("financeReminderSheet"))).performClick()
+        compose.awaitTag("financeReminderTime").assertIsDisplayed()
+        text(R.string.reminder_daily_income).assertIsDisplayed()
+        compose.awaitRoute("Finances")
+        assertNull(ui.state.financeRule)
+        assertQuiet()
+        configureTime(19, 25)
+        captureFinanceSheet("schedule")
+        compose.onNode(hasContentDescription(context.getString(R.string.cancel)) and
+            hasAnyAncestor(hasTestTag("financeReminderSheet"))).performClick()
+        compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes(false).isEmpty() }
+        assertNull(ui.state.financeRule)
+        compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+        compose.onNode(hasText(context.getString(R.string.reminder_configure)) and
+            hasAnyAncestor(hasTestTag("financeReminderOfferCard"))).performClick()
+        compose.awaitTag("financeReminderTime").assertIsDisplayed()
+        text(R.string.reminder_not_now).assertDoesNotExist()
+        text(R.string.reminder_daily_income).assertIsDisplayed()
+        compose.awaitRoute("Finances")
+        assertTrue(ui.state.financeOfferPresented)
+        configureTime(19, 25)
+        act(R.string.reminder_enable)
+        respondToPermission(allow = true)
+        compose.waitUntil(12_000) { ui.state.financeRule?.target?.kind == ReminderKind.INCOME && ui.allowed }
+        assertEquals(19 * 60 + 25, ui.state.financeRule?.minute)
+    }
+
+    private fun captureFinanceSheet(step: String) {
+        val bitmap = inst.uiAutomation.takeScreenshot() ?: return
+        File(context.getExternalFilesDir(null), "finance-reminder-$step.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bitmap.recycle()
+    }
+
+    private fun addFinance(kind: FinanceCategoryStateData) {
+        val name = "Journey category ${kind.name}"
+        if (dao.getAllFinanceCategories().none { it.name == name }) {
+            dao.insertFinanceCategory(FinanceCategoryData(0, name, kind, "#E6B772", 0x1F4DA))
+        }
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
         enter(R.string.sum, "12")
         act(R.string.category)
-        action("Journey category").performClick()
+        action(name).performClick()
+        val entries = dao.getAllFinances().size
         act(R.string.finance_save_entry)
         compose.awaitRoute("Finances")
-        compose.waitUntil(12_000) { dao.getAllFinances().isNotEmpty() && ui.state.financeDays.size == 1 }
-        assertQuiet()
+        compose.waitUntil(12_000) { dao.getAllFinances().size == entries + 1 }
     }
 
     private fun addDebt() {
@@ -257,12 +325,10 @@ class LocalReminderJourneyTest {
     private fun enterPin(code: String) = code.forEach { action(it.toString()).performClick() }
 
     private fun configureTime(hour: Int, minute: Int) {
-        act(R.string.reminder_time)
-        compose.awaitTag("timeInput")
-        val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("timeInput")))
+        compose.awaitTag("financeReminderTime")
+        val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("financeReminderTime")))
         fields[0].performTextReplacement("%02d".format(java.util.Locale.ROOT, hour))
         fields[1].performTextReplacement("%02d".format(java.util.Locale.ROOT, minute))
-        compose.awaitTag("timeConfirm").performClick()
     }
 
     private fun fireArmed() {

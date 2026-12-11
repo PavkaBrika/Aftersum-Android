@@ -34,8 +34,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.reminders.ReminderEditorKind
-import com.breckneck.debtbook.reminders.ReminderEditorScreen
+import com.breckneck.debtbook.reminders.GoalReminderEditorScreen
 import com.breckneck.debtbook.reminders.RemindersScreen
 import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
 import com.breckneck.debtbook.settings.ads.PurchaseState
@@ -83,7 +82,7 @@ internal fun NavGraphBuilder.settingsDestinations(
 
     destination<Reminders>(nav) {
         RemindersScreen(activity, insets(), ::back,
-            onEdit = { kind, id -> open(ReminderEditor(kind.name, id)) },
+            onEditGoal = { id -> open(ReminderEditor("GOAL", id)) },
             onDue = { row ->
                 if (isCurrent && activity.canAccessApp()) {
                     nav.selectTab(MainTab.DEBTS)
@@ -96,12 +95,11 @@ internal fun NavGraphBuilder.settingsDestinations(
 
     destination<ReminderEditor>(nav) {
         val route = entry.toRoute<ReminderEditor>()
-        val kind = ReminderEditorKind.entries.firstOrNull { it.name == route.kind }
-        if (kind == null) {
-            // A restored navigation stack can still contain the retired debt editor.
+        if (route.kind != "GOAL" || route.goalId <= 0) {
+            // A restored navigation stack can still contain a retired editor.
             WhileResumed { back() }
         } else {
-            ReminderEditorScreen(activity, kind, route.goalId, insets(), ::back)
+            GoalReminderEditorScreen(activity, route.goalId, insets(), ::back)
         }
     }
 

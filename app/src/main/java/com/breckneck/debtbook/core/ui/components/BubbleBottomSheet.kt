@@ -18,6 +18,7 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -50,6 +51,7 @@ internal fun BubbleBottomSheet(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
     hideRequested: Boolean = false,
     scrollState: ScrollState? = rememberScrollState(),
+    dismissOnOutsideTap: Boolean = true,
     content: @Composable (enabled: Boolean, close: () -> Unit) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -68,6 +70,7 @@ internal fun BubbleBottomSheet(
         shape = shape,
         containerColor = colors.background,
         contentColor = colors.ink,
+        properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = dismissOnOutsideTap),
     ) {
         Column(
             modifier = Modifier

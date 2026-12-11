@@ -16,7 +16,6 @@
     <string name="reminder_weekday">Jour de la semaine</string>
     <string name="reminder_monthday">Jour du mois</string>
     <string name="reminder_frequency">Fréquence</string>
-    <string name="reminder_record_type">Type de saisie</string>
     <string name="reminder_time">Heure</string>
     <string name="reminder_notifications_off">Les notifications Android sont désactivées. Vos choix sont enregistrés.</string>
     <string name="reminder_system_settings">Paramètres de notification Android</string>
@@ -40,4 +39,7 @@
     <string name="reminder_pause_income">Vérifiez si vous avez reçu de l’argent que vous n’avez pas encore noté.</string>
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Rappels d’objectifs</string>
+    <string name="reminder_not_now">Pas maintenant</string>
+    <string name="reminder_daily_expense">Rappel quotidien des dépenses</string>
+    <string name="reminder_daily_income">Rappel quotidien des revenus</string>
 </resources>
