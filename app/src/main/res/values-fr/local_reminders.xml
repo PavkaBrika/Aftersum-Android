@@ -24,13 +24,20 @@
     <string name="reminder_due_blocked">Android bloque les notifications d’échéance.</string>
     <string name="reminder_no_due">Aucun rappel d’échéance à venir</string>
     <string name="reminder_goals_info">Réglez chaque rappel dans la fiche d’un objectif en cours.</string>
-    <string name="reminder_expense_notification">Vous souhaitez noter des dépenses ?</string>
-    <string name="reminder_income_notification">Vous souhaitez noter des revenus ?</string>
-    <string name="reminder_goal_notification">Vous souhaitez alimenter un objectif ?</string>
-    <string name="reminder_pause_goal">Vous souhaitez noter un versement ?</string>
-    <string name="reminder_pause_debt">Vous souhaitez vérifier vos dettes en cours ?</string>
-    <string name="reminder_pause_expense">Vous souhaitez revoir vos dépenses ?</string>
-    <string name="reminder_pause_income">Vous souhaitez revoir vos revenus ?</string>
+    <string name="reminder_expense_notification_title">Noter les dépenses</string>
+    <string name="reminder_expense_notification">Dans quoi avez-vous dépensé de l’argent aujourd’hui ?</string>
+    <string name="reminder_income_notification_title">Noter les revenus</string>
+    <string name="reminder_income_notification">Avez-vous reçu de l’argent aujourd’hui ?</string>
+    <string name="reminder_goal_notification_title">Alimenter un objectif</string>
+    <string name="reminder_goal_notification">Si vous avez mis de l’argent de côté, ajoutez le montant à votre épargne.</string>
+    <string name="reminder_pause_goal_title">Où en est votre objectif ?</string>
+    <string name="reminder_pause_goal">Voyez combien vous avez déjà épargné et combien il vous reste à épargner.</string>
+    <string name="reminder_pause_debt_title">Vérifier les dettes en cours</string>
+    <string name="reminder_pause_debt">Vérifiez quelles dettes restent en cours. Certaines sont peut-être déjà remboursées.</string>
+    <string name="reminder_pause_expense_title">Voir les dépenses</string>
+    <string name="reminder_pause_expense">Vérifiez vos dernières saisies : avez-vous noté toutes vos dépenses ?</string>
+    <string name="reminder_pause_income_title">Voir les revenus</string>
+    <string name="reminder_pause_income">Vérifiez si vous avez reçu de l’argent que vous n’avez pas encore noté.</string>
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Rappels d’objectifs</string>
 </resources>

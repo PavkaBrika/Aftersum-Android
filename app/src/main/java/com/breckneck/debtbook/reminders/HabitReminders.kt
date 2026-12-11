@@ -285,17 +285,18 @@ internal class HabitReminders private constructor(private val context: Context) 
     @SuppressLint("MissingPermission") // Checked here and immediately before the durable claim.
     private fun post(slot: HabitOccurrence) {
         if (!allowed()) return
-        val text = if (slot.afterPause) when (slot.target.kind) {
-            ReminderKind.EXPENSE -> R.string.reminder_pause_expense
-            ReminderKind.INCOME -> R.string.reminder_pause_income
-            ReminderKind.GOAL -> R.string.reminder_pause_goal
-            ReminderKind.DEBT_REVIEW -> R.string.reminder_pause_debt
+        val (titleRes, bodyRes) = if (slot.afterPause) when (slot.target.kind) {
+            ReminderKind.EXPENSE -> R.string.reminder_pause_expense_title to R.string.reminder_pause_expense
+            ReminderKind.INCOME -> R.string.reminder_pause_income_title to R.string.reminder_pause_income
+            ReminderKind.GOAL -> R.string.reminder_pause_goal_title to R.string.reminder_pause_goal
+            ReminderKind.DEBT_REVIEW -> R.string.reminder_pause_debt_title to R.string.reminder_pause_debt
         } else when (slot.target.kind) {
-            ReminderKind.EXPENSE -> R.string.reminder_expense_notification
-            ReminderKind.INCOME -> R.string.reminder_income_notification
-            ReminderKind.GOAL -> R.string.reminder_goal_notification
+            ReminderKind.EXPENSE -> R.string.reminder_expense_notification_title to R.string.reminder_expense_notification
+            ReminderKind.INCOME -> R.string.reminder_income_notification_title to R.string.reminder_income_notification
+            ReminderKind.GOAL -> R.string.reminder_goal_notification_title to R.string.reminder_goal_notification
             ReminderKind.DEBT_REVIEW -> return
         }
+        val body = context.getString(bodyRes)
         val intent = Intent(context, ReminderEntryActivity::class.java).apply {
             action = OPEN
             data = "aftersum://habit/${slot.target.kind}/${slot.target.goalId}/${slot.afterPause}".toUri()
@@ -306,7 +307,9 @@ internal class HabitReminders private constructor(private val context: Context) 
         }
         notifications.notify(TAG, ID, NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_reminder)
-            .setContentTitle(context.getString(R.string.app_name)).setContentText(context.getString(text))
+            .setContentTitle(context.getString(titleRes))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(context, ID, intent, PendingIntent.FLAG_IMMUTABLE))
             .build())

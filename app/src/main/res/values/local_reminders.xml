@@ -24,13 +24,20 @@
     <string name="reminder_due_blocked">Android is blocking due-date notifications.</string>
     <string name="reminder_no_due">No upcoming due reminders</string>
     <string name="reminder_goals_info">Set individual reminders in the cards of unfinished goals.</string>
-    <string name="reminder_expense_notification">Any expenses you’d like to record?</string>
-    <string name="reminder_income_notification">Any income you’d like to record?</string>
-    <string name="reminder_goal_notification">Would you like to top up a goal?</string>
-    <string name="reminder_pause_goal">Any top-up you’d like to record?</string>
-    <string name="reminder_pause_debt">Would you like to review your open debts?</string>
-    <string name="reminder_pause_expense">Would you like to review your expenses?</string>
-    <string name="reminder_pause_income">Would you like to review your income?</string>
+    <string name="reminder_expense_notification_title">Record expenses</string>
+    <string name="reminder_expense_notification">What did you spend money on today?</string>
+    <string name="reminder_income_notification_title">Record income</string>
+    <string name="reminder_income_notification">Did you receive any money today?</string>
+    <string name="reminder_goal_notification_title">Top up a goal</string>
+    <string name="reminder_goal_notification">If you set money aside, add it to your savings.</string>
+    <string name="reminder_pause_goal_title">How is your goal coming along?</string>
+    <string name="reminder_pause_goal">See how much you’ve saved and how much is left to save.</string>
+    <string name="reminder_pause_debt_title">Review open debts</string>
+    <string name="reminder_pause_debt">Check what’s still outstanding. Some debts may already have been paid off.</string>
+    <string name="reminder_pause_expense_title">Review expenses</string>
+    <string name="reminder_pause_expense">Check your recent entries: did you record all your spending?</string>
+    <string name="reminder_pause_income_title">Review income</string>
+    <string name="reminder_pause_income">Check whether there’s any income you haven’t recorded yet.</string>
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Goal reminders</string>
 </resources>

@@ -24,13 +24,20 @@
     <string name="reminder_due_blocked">Android blockiert Benachrichtigungen zu Schuldfristen.</string>
     <string name="reminder_no_due">Keine anstehenden Fristerinnerungen</string>
     <string name="reminder_goals_info">Stelle einzelne Erinnerungen in den Karten offener Sparziele ein.</string>
-    <string name="reminder_expense_notification">Möchtest du Ausgaben eintragen?</string>
-    <string name="reminder_income_notification">Möchtest du Einnahmen eintragen?</string>
-    <string name="reminder_goal_notification">Möchtest du Geld für ein Sparziel zurücklegen?</string>
-    <string name="reminder_pause_goal">Möchtest du einen Sparbetrag eintragen?</string>
-    <string name="reminder_pause_debt">Möchtest du deine offenen Schulden prüfen?</string>
-    <string name="reminder_pause_expense">Möchtest du deine Ausgaben ansehen?</string>
-    <string name="reminder_pause_income">Möchtest du deine Einnahmen ansehen?</string>
+    <string name="reminder_expense_notification_title">Ausgaben eintragen</string>
+    <string name="reminder_expense_notification">Wofür hast du heute Geld ausgegeben?</string>
+    <string name="reminder_income_notification_title">Einnahmen eintragen</string>
+    <string name="reminder_income_notification">Hattest du heute Einnahmen?</string>
+    <string name="reminder_goal_notification_title">Sparziel aufstocken</string>
+    <string name="reminder_goal_notification">Wenn du Geld zurückgelegt hast, trage den Betrag bei deinem Sparziel ein.</string>
+    <string name="reminder_pause_goal_title">Wie läuft dein Sparziel?</string>
+    <string name="reminder_pause_goal">Schau nach, wie viel du schon gespart hast und wie viel noch fehlt.</string>
+    <string name="reminder_pause_debt_title">Offene Schulden prüfen</string>
+    <string name="reminder_pause_debt">Prüfe, was noch offen ist. Vielleicht sind manche Schulden schon beglichen.</string>
+    <string name="reminder_pause_expense_title">Ausgaben ansehen</string>
+    <string name="reminder_pause_expense">Prüfe deine letzten Einträge: Sind alle Ausgaben erfasst?</string>
+    <string name="reminder_pause_income_title">Einnahmen ansehen</string>
+    <string name="reminder_pause_income">Prüfe, ob es Einnahmen gibt, die du noch nicht eingetragen hast.</string>
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Sparzielerinnerungen</string>
 </resources>

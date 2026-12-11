@@ -122,7 +122,7 @@ class LocalReminderJourneyTest {
         }
         assertQuiet()
         lockAppViaSettings()
-        openPostedNotification(R.string.reminder_income_notification, "FinanceForm", timeout = 210_000)
+        openPostedNotification(R.string.reminder_income_notification_title, R.string.reminder_income_notification, "FinanceForm", timeout = 210_000)
         text(R.string.finance_new_income).assertExists()
     }
 
@@ -154,7 +154,7 @@ class LocalReminderJourneyTest {
         assertQuiet()
         lockAppViaSettings()
         fireArmed()
-        openPostedNotification(R.string.reminder_pause_goal, "GoalDetails")
+        openPostedNotification(R.string.reminder_pause_goal_title, R.string.reminder_pause_goal, "GoalDetails")
         compose.onNodeWithText("Test savings").assertIsDisplayed()
         assertTrue(dao.getAllFinances().isEmpty())
     }
@@ -174,7 +174,7 @@ class LocalReminderJourneyTest {
         assertTrue(ui.state.rules.isEmpty() && dao.getAllFinances().isEmpty())
         lockAppViaSettings()
         fireArmed()
-        openPostedNotification(R.string.reminder_pause_debt, "Debts")
+        openPostedNotification(R.string.reminder_pause_debt_title, R.string.reminder_pause_debt, "Debts")
         assertTrue(dao.getAllFinances().isEmpty())
     }
 
@@ -274,12 +274,14 @@ class LocalReminderJourneyTest {
         })
     }
 
-    private fun openPostedNotification(@StringRes body: Int, route: String, timeout: Long = 15_000) {
+    private fun openPostedNotification(@StringRes title: Int, @StringRes body: Int, route: String, timeout: Long = 15_000) {
         fun current() = notifications.activeNotifications.firstOrNull { it.tag == HabitReminders.TAG }?.notification
         compose.waitUntil(timeout) { current() != null }
-        assertEquals(context.getString(body), checkNotNull(current()).extras.getCharSequence(Notification.EXTRA_TEXT).toString())
-        assertEquals(Notification.VISIBILITY_PRIVATE, checkNotNull(current()).visibility)
         val posted = checkNotNull(current())
+        assertEquals(context.getString(title), posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(context.getString(body), posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(context.getString(body), posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        assertEquals(Notification.VISIBILITY_PRIVATE, posted.visibility)
         val fromShade = InstrumentationRegistry.getArguments().getString("localReminderTap") == "shade"
         if (fromShade) {
             shell("cmd statusbar expand-notifications") // Device acceptance: tap the real notification.

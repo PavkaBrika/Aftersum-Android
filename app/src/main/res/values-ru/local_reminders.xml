@@ -24,13 +24,20 @@
     <string name="reminder_due_blocked">Android блокирует уведомления о сроках долгов.</string>
     <string name="reminder_no_due">Нет ближайших напоминаний о сроках</string>
     <string name="reminder_goals_info">Настройте напоминания в карточках незавершённых целей.</string>
-    <string name="reminder_expense_notification">Есть расходы, которые хотите записать?</string>
-    <string name="reminder_income_notification">Есть доходы, которые хотите записать?</string>
-    <string name="reminder_goal_notification">Хотите пополнить цель?</string>
-    <string name="reminder_pause_goal">Есть пополнение, которое хотите записать?</string>
-    <string name="reminder_pause_debt">Хотите сверить открытые долги?</string>
-    <string name="reminder_pause_expense">Хотите посмотреть расходы?</string>
-    <string name="reminder_pause_income">Хотите посмотреть доходы?</string>
+    <string name="reminder_expense_notification_title">Записать расходы</string>
+    <string name="reminder_expense_notification">На что сегодня ушли деньги?</string>
+    <string name="reminder_income_notification_title">Записать доходы</string>
+    <string name="reminder_income_notification">Были сегодня поступления?</string>
+    <string name="reminder_goal_notification_title">Пополнить цель</string>
+    <string name="reminder_goal_notification">Если отложили деньги, добавьте сумму к накоплениям.</string>
+    <string name="reminder_pause_goal_title">Как продвигается цель?</string>
+    <string name="reminder_pause_goal">Посмотрите, сколько уже накопилось и сколько осталось.</string>
+    <string name="reminder_pause_debt_title">Сверить открытые долги</string>
+    <string name="reminder_pause_debt">Проверьте, всё ли ещё актуально. Возможно, часть долгов уже погашена.</string>
+    <string name="reminder_pause_expense_title">Посмотреть расходы</string>
+    <string name="reminder_pause_expense">Проверьте последние записи: все ли траты учтены?</string>
+    <string name="reminder_pause_income_title">Посмотреть доходы</string>
+    <string name="reminder_pause_income">Проверьте, не осталось ли поступлений, которых ещё нет в записях.</string>
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Напоминания о целях</string>
 </resources>
