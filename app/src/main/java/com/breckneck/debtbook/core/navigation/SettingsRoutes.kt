@@ -3,7 +3,6 @@ package com.breckneck.debtbook.core.navigation
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings as DeviceSettings
-import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricPrompt
@@ -229,8 +228,8 @@ internal fun NavGraphBuilder.settingsDestinations(
                 }
         }
         DisposableEffect(activity) {
-            activity.window.addFlags(FLAG_SECURE)
-            onDispose { activity.window.clearFlags(FLAG_SECURE) }
+            activity.setPinEntryVisible(true)
+            onDispose { activity.setPinEntryVisible(false) }
         }
         if (action == PINCodeAction.CHECK) {
             WhileResumed { back() }
