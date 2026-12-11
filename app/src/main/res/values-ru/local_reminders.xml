@@ -4,6 +4,8 @@
     <string name="reminder_finance">Напоминание о финансах</string>
     <string name="reminder_goal">Напоминание о пополнении</string>
     <string name="reminder_finance_offer">Настроить вечернее напоминание о расходах или доходах?</string>
+    <string name="reminder_finance_offer_title">Напоминать вам добавлять записи?</string>
+    <string name="reminder_finance_offer_detail">Раз в день, в удобное для вас время.</string>
     <string name="reminder_enable">Включить</string>
     <string name="reminder_configure">Настроить</string>
     <string name="reminder_dismiss">Закрыть подсказку</string>

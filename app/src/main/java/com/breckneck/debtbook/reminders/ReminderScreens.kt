@@ -73,7 +73,7 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, onConf
                     stringResource(R.string.reminder_finance_offer),
                     Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium,
                 )
-                IconButton(onClick = reminders::dismissFinanceOffer, Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+                IconButton(onClick = reminders::dismissFinanceOfferCard, Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss))
                 }
             }

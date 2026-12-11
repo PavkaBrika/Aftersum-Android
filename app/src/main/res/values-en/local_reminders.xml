@@ -4,6 +4,8 @@
     <string name="reminder_finance">Finance reminder</string>
     <string name="reminder_goal">Top-up reminder</string>
     <string name="reminder_finance_offer">Set an evening reminder for expenses or income?</string>
+    <string name="reminder_finance_offer_title">Want a reminder to add entries?</string>
+    <string name="reminder_finance_offer_detail">Once a day, at a time that suits you.</string>
     <string name="reminder_enable">Turn on</string>
     <string name="reminder_configure">Set up</string>
     <string name="reminder_dismiss">Dismiss suggestion</string>

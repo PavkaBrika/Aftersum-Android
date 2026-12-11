@@ -250,13 +250,38 @@ class LocalReminderJourneyTest {
         act(R.string.revenues)
         addFinance(FinanceCategoryStateData.INCOME)
         val sheet = compose.awaitTag("financeReminderSheet").assertIsDisplayed()
+        // The ellipsis menu sits behind the scrim. An immediate tap must not reach it or dismiss the sheet.
+        val tapBackdrop = "input tap 150 150"
+        shell(tapBackdrop)
+        sheet.assertIsDisplayed()
+        text(R.string.reminder_finance_offer_title).assertIsDisplayed()
+        text(R.string.reminder_finance_offer_detail).assertIsDisplayed()
         text(R.string.reminder_not_now).assertIsDisplayed()
         compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
         captureFinanceSheet("offer")
-        // The ellipsis menu sits behind the scrim, so the tap must not open it or dismiss the sheet.
-        shell("input tap ${context.resources.displayMetrics.widthPixels * 9 / 10} 150")
-        sheet.assertIsDisplayed()
+        // Advance the sheet coroutine's Compose clock, independently of the calendar clock below.
+        compose.mainClock.advanceTimeBy(2_100)
+        compose.waitForIdle()
+        shell(tapBackdrop)
+        waitForFinanceSheetToClose()
         compose.awaitRoute("Finances")
+        val shownDay = cal.day(now)
+        assertEquals(shownDay, HabitReminderStore(context).load().lastFinanceOfferDay)
+        assertNull(ui.state.financeRule)
+        compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+
+        reminders.clock = { cal.at(shownDay + 6, 12 * 60) }
+        addFinance(FinanceCategoryStateData.INCOME)
+        compose.waitUntil(12_000) { shownDay + 6 in ui.state.financeDays }
+        sheet.assertDoesNotExist()
+        assertEquals(shownDay, ui.state.lastFinanceOfferDay)
+
+        reminders.clock = { cal.at(shownDay + 7, 12 * 60) }
+        reminders.refresh()
+        sheet.assertDoesNotExist() // Reaching the threshold alone does not show any dialog.
+        addFinance(FinanceCategoryStateData.INCOME)
+        compose.awaitTag("financeReminderSheet").assertIsDisplayed()
+        text(R.string.reminder_finance_offer_title).assertIsDisplayed()
         compose.onNode(hasText(context.getString(R.string.reminder_configure)) and
             hasAnyAncestor(hasTestTag("financeReminderSheet"))).performClick()
         compose.awaitTag("financeReminderTime").assertIsDisplayed()
@@ -268,7 +293,7 @@ class LocalReminderJourneyTest {
         captureFinanceSheet("schedule")
         compose.onNode(hasContentDescription(context.getString(R.string.cancel)) and
             hasAnyAncestor(hasTestTag("financeReminderSheet"))).performClick()
-        compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes(false).isEmpty() }
+        waitForFinanceSheetToClose()
         assertNull(ui.state.financeRule)
         compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
         compose.onNode(hasText(context.getString(R.string.reminder_configure)) and
@@ -277,12 +302,21 @@ class LocalReminderJourneyTest {
         text(R.string.reminder_not_now).assertDoesNotExist()
         text(R.string.reminder_daily_income).assertIsDisplayed()
         compose.awaitRoute("Finances")
-        assertTrue(ui.state.financeOfferPresented)
+        assertEquals(shownDay + 7, ui.state.lastFinanceOfferDay)
         configureTime(19, 25)
         act(R.string.reminder_enable)
         respondToPermission(allow = true)
         compose.waitUntil(12_000) { ui.state.financeRule?.target?.kind == ReminderKind.INCOME && ui.allowed }
         assertEquals(19 * 60 + 25, ui.state.financeRule?.minute)
+        reminders.clock = { cal.at(shownDay + 14, 12 * 60) }
+        addFinance(FinanceCategoryStateData.INCOME)
+        compose.waitUntil(12_000) { shownDay + 14 in ui.state.financeDays }
+        sheet.assertDoesNotExist()
+        assertTrue(HabitReminderStore(context).load().financeReminderConfigured)
+    }
+
+    private fun waitForFinanceSheetToClose() {
+        compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes(false).isEmpty() }
     }
 
     private fun captureFinanceSheet(step: String) {

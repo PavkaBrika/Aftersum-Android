@@ -100,27 +100,28 @@ internal class HabitReminders private constructor(private val context: Context) 
         val day = calendar().day(at)
         val canOffer = section == ReminderSection.FINANCE && newFinanceEntry
         val preview = ui.value.state
-        val expectsOffer = canOffer && preview.canPresentFinanceOffer(preview.financeDays + day)
+        val expectsOffer = canOffer && preview.canPresentFinanceOffer(day, preview.financeDays + day)
         execute {
             applyState(state.copy(
                 financeDays = if (canOffer) (state.financeDays + day).latestTwo() else state.financeDays,
                 actions = state.actions + (section to at),
                 financeKind = finance ?: state.financeKind,
             ))
-            if (canOffer && state.canPresentFinanceOffer()) pendingOffer.value = true
+            if (canOffer && state.canPresentFinanceOffer(day)) pendingOffer.value = true
         }
         return expectsOffer
     }
 
     fun takeFinanceOffer(): Boolean {
-        if (!pendingOffer.compareAndSet(expect = true, update = false) || !ui.value.state.canPresentFinanceOffer()) return false
-        update { copy(financeOfferPresented = true) }
+        val day = calendar().day(clock())
+        if (!pendingOffer.compareAndSet(expect = true, update = false) || !ui.value.state.canPresentFinanceOffer(day)) return false
+        update { copy(lastFinanceOfferDay = day) }
         return true
     }
 
     fun skipPendingFinanceOffer() { pendingOffer.value = false }
 
-    fun dismissFinanceOffer() = update { copy(financeOfferSeen = true) }
+    fun dismissFinanceOfferCard() = update { copy(financeOfferCardDismissed = true) }
     fun markPermissionRequested() = update { copy(permissionRequested = true) }
 
     fun saveRule(target: ReminderTarget, cadence: ReminderCadence, dayOfPeriod: Int, minute: Int) = update {
@@ -137,7 +138,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         if (posted?.let { !it.afterPause && affected(it.target) } == true) clearPosted()
         copy(rules = rules.filterNot { affected(it.target) } + next,
             posted = posted?.takeUnless { !it.afterPause && affected(it.target) },
-            financeOfferSeen = financeOfferSeen || target.kind.isFinance)
+            financeReminderConfigured = financeReminderConfigured || target.kind.isFinance)
     }
 
     fun removeRule(target: ReminderTarget) = update { withoutRule(target) }

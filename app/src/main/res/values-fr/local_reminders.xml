@@ -4,6 +4,8 @@
     <string name="reminder_finance">Rappel pour les finances</string>
     <string name="reminder_goal">Rappel de versement</string>
     <string name="reminder_finance_offer">Programmer un rappel le soir pour vos dépenses ou revenus ?</string>
+    <string name="reminder_finance_offer_title">Vous rappeler d’ajouter des écritures ?</string>
+    <string name="reminder_finance_offer_detail">Une fois par jour, à l’heure qui vous convient.</string>
     <string name="reminder_enable">Activer</string>
     <string name="reminder_configure">Configurer</string>
     <string name="reminder_dismiss">Masquer la suggestion</string>

@@ -74,7 +74,6 @@ import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.reminders.FinanceReminderSheet
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
 
@@ -197,8 +196,6 @@ internal fun DebtBookHost(
         LaunchedEffect(financeOfferPending, entry, entryState, canShowFinanceOffer) {
             if (!financeOfferPending) return@LaunchedEffect
             if (canShowFinanceOffer) {
-                // Let the return transition and the gesture from Save finish before taking focus.
-                delay(450)
                 if (activity.hasWindowFocus() && reminders.takeFinanceOffer()) {
                     offerEntryId = entry?.id
                     financeOfferVisible = true

@@ -4,6 +4,8 @@
     <string name="reminder_finance">Finanzerinnerung</string>
     <string name="reminder_goal">Sparerinnerung</string>
     <string name="reminder_finance_offer">Eine abendliche Erinnerung für Ausgaben oder Einnahmen einstellen?</string>
+    <string name="reminder_finance_offer_title">Möchtest du ans Eintragen erinnert werden?</string>
+    <string name="reminder_finance_offer_detail">Einmal am Tag, zu einer Zeit, die dir passt.</string>
     <string name="reminder_enable">Aktivieren</string>
     <string name="reminder_configure">Einrichten</string>
     <string name="reminder_dismiss">Vorschlag ausblenden</string>

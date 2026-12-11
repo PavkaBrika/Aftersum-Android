@@ -16,6 +16,7 @@ import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +37,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.reminders.ReminderCadence
 import com.breckneck.deptbook.domain.reminders.ReminderKind
 import com.breckneck.deptbook.domain.reminders.ReminderTarget
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +52,13 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit,
     val time = rememberTimePickerState(initialMinute / 60, initialMinute % 60, is24Hour = true)
     val colors = bubbleColors()
     val animate = activity.screenAnimationsEnabled()
+    var dismissOnOutsideTap by rememberSaveable { mutableStateOf(!offerFirst) }
+    LaunchedEffect(Unit) {
+        if (!dismissOnOutsideTap) {
+            delay(2_000)
+            dismissOnOutsideTap = true
+        }
+    }
 
     BubbleBottomSheet(
         onDismiss = {
@@ -57,17 +66,21 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit,
             if (askPermissionOnDismiss) activity.requestReminderPermission()
         },
         modifier = Modifier.testTag("financeReminderSheet"),
-        dismissOnOutsideTap = false,
+        dismissOnOutsideTap = dismissOnOutsideTap,
     ) { enabled, close ->
         BubbleSheetHeader(
-            title = stringResource(R.string.reminder_finance),
+            title = stringResource(if (offering) R.string.reminder_finance_offer_title else R.string.reminder_finance),
             onClose = close,
             enabled = enabled,
         )
         val body: @Composable (Boolean) -> Unit = { showOffer ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 if (showOffer) {
-                    Text(stringResource(R.string.reminder_finance_offer), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(R.string.reminder_finance_offer_detail),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.muted,
+                    )
                     BubbleButton(onClick = { offering = false }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
                         Text(stringResource(R.string.reminder_configure))
                     }
