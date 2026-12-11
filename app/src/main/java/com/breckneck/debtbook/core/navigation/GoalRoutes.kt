@@ -20,6 +20,10 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.breckneck.debtbook.reminders.ReminderEditorKind
+import com.breckneck.debtbook.reminders.ReminderOfferRow
+import com.breckneck.debtbook.reminders.ScheduleRow
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainActivity
@@ -67,6 +71,7 @@ internal fun NavGraphBuilder.goalDestinations(
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.GOALS) },
             onAdd = { openFromUser(GoalForm(), activity) },
             onOpen = { openFromUser(GoalDetails(it), activity) },
+            reminderOffer = { ReminderOfferRow(activity, isResumed()) },
         )
     }
 
@@ -97,7 +102,14 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         val route = entry.toRoute<GoalDetails>()
-        GoalDetailsScreen(vm, insets(), ::back) { openFromUser(GoalForm(route.goalId), activity) }
+        val reminders by activity.habitReminders.ui.collectAsStateWithLifecycle()
+        GoalDetailsScreen(vm, insets(), ::back,
+            reminder = {
+                ScheduleRow(androidx.compose.ui.res.stringResource(R.string.reminder_goal), reminders.state.goalRule(route.goalId)) {
+                    open(ReminderEditor(ReminderEditorKind.GOAL.name, route.goalId))
+                }
+            },
+        ) { openFromUser(GoalForm(route.goalId), activity) }
     }
 
     destination<GoalForm>(nav) {

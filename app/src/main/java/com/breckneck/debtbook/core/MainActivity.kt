@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.os.VibratorManager
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -32,8 +34,15 @@ import com.breckneck.debtbook.app.wasUpdated
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.navigation.DebtBookHost
+import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
+import com.breckneck.debtbook.core.navigation.FinanceForm
+import com.breckneck.debtbook.core.navigation.Finances
+import com.breckneck.debtbook.core.navigation.GoalDetails
+import com.breckneck.debtbook.core.navigation.GoalForm
+import com.breckneck.debtbook.core.navigation.Goals
+import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
@@ -44,6 +53,10 @@ import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.core.onboarding.consumeDevOnboardingReplay
 import com.breckneck.debtbook.debt.reminders.DebtReminders
+import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.reminders.ReminderSection
+import com.breckneck.deptbook.domain.reminders.ReminderKind
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.debtbook.settings.ads.PaymentAvailability
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
@@ -78,6 +91,7 @@ class MainActivity : AppCompatActivity() {
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
     @Inject internal lateinit var interstitialActions: InterstitialActionCounter
+    internal val habitReminders get() = HabitReminders.get(this)
     internal val onboarding get() = (application as App).onboarding
     internal val entryAnalytics get() = (application as App).entryAnalytics
     @Inject internal lateinit var getDefaultCurrency: GetDefaultCurrency
@@ -112,6 +126,22 @@ class MainActivity : AppCompatActivity() {
     @get:VisibleForTesting
     internal var navController: NavHostController? = null
         private set
+    private var notificationRequestStarted = false
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        habitReminders.refresh()
+        DebtReminders.get(this).refresh()
+    }
+
+    internal fun requestReminderPermission() {
+        if (!notificationRequestStarted && canAccessApp() && habitReminders.needsPermission() &&
+            !habitReminders.ui.value.state.permissionRequested &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            notificationRequestStarted = true
+            habitReminders.markPermissionRequested()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     private var openingReminder = false
     private var handledReminder: String? = null
     private var resumeChecksCompleted = CompletableDeferred<Unit>()
@@ -256,6 +286,7 @@ class MainActivity : AppCompatActivity() {
         promotions.update(promotions.schedule.enterVisit(System.currentTimeMillis()))
         super.onStart()
         authGate.onStart()
+        habitReminders.visit()
         updateAds()
         emergencyNotice.refresh()
     }
@@ -263,6 +294,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         DebtReminders.get(this).refresh()
+        habitReminders.refresh()
         if (removeAdsPurchase.available && navController?.currentDestination?.hasRoute<RemoveAds>() != true) {
             lifecycleScope.launch { removeAdsPurchase.refreshSavedPurchase() }
         }
@@ -326,7 +358,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openReminderWhenUnlocked() {
         val nav = navController ?: return
-        if (openingReminder || intent.action != DebtReminders.ACTION_OPEN ||
+        if (openingReminder || intent.action !in setOf(DebtReminders.ACTION_OPEN, HabitReminders.OPEN) ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
 
         val request = intent
@@ -336,6 +368,10 @@ class MainActivity : AppCompatActivity() {
         openingReminder = true
         lifecycleScope.launch {
             try {
+                if (request.action == HabitReminders.OPEN) {
+                    openHabitReminder(request, nav, token)
+                    return@launch
+                }
                 val result = withContext(Dispatchers.IO) {
                     val dao = AppDataBase(this@MainActivity).appDao()
                     val row = dao.getAllDebts().firstOrNull { it.id == id && it.repaymentOfId == null }
@@ -347,6 +383,8 @@ class MainActivity : AppCompatActivity() {
                 request.action = null
                 request.removeExtra(DebtReminders.EXTRA_DEBT)
                 if (result == null) {
+                    nav.selectTab(MainTab.DEBTS)
+                    nav.popBackStack<Debts>(inclusive = false)
                     Toast.makeText(this@MainActivity, R.string.due_missing, Toast.LENGTH_SHORT).show()
                 } else {
                     nav.popBackStack<Debts>(inclusive = false)
@@ -361,6 +399,36 @@ class MainActivity : AppCompatActivity() {
                 openingReminder = false
                 if (intent !== request) openReminderWhenUnlocked()
             }
+        }
+    }
+
+    private suspend fun openHabitReminder(request: Intent, nav: NavHostController, token: String?) {
+        val kind = ReminderKind.entries.firstOrNull { it.name == request.getStringExtra(HabitReminders.EXTRA_KIND) }
+        val goalId = request.getIntExtra(HabitReminders.EXTRA_GOAL, 0)
+        val afterPause = request.getBooleanExtra(HabitReminders.EXTRA_PAUSE, false)
+        val goalExists = kind == ReminderKind.GOAL && withContext(Dispatchers.IO) {
+            AppDataBase(this@MainActivity).appDao().getGoal(goalId) != null
+        }
+        if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
+        handledReminder = token
+        request.action = null
+        when (kind) {
+            ReminderKind.GOAL -> {
+                nav.selectTab(MainTab.GOALS)
+                nav.popBackStack<Goals>(inclusive = false)
+                if (goalExists) nav.navigate(GoalDetails(goalId))
+            }
+            ReminderKind.DEBT_REVIEW -> {
+                nav.selectTab(MainTab.DEBTS)
+                nav.popBackStack<Debts>(inclusive = false)
+            }
+            ReminderKind.EXPENSE, ReminderKind.INCOME -> {
+                nav.selectTab(MainTab.FINANCES)
+                nav.popBackStack<Finances>(inclusive = false)
+                nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_REMINDER_DIRECTION, kind.name)
+                if (!afterPause) nav.navigate(FinanceForm(kind.name, getDefaultCurrency.execute(), LedgerDate.today()))
+            }
+            null -> Unit
         }
     }
 
@@ -415,7 +483,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun onRecordSaved(entry: NavBackStackEntry, awaitSheetDismissal: (suspend () -> Unit)? = null) {
+    internal fun onRecordSaved(
+        entry: NavBackStackEntry,
+        financeKind: ReminderKind? = null,
+        awaitSheetDismissal: (suspend () -> Unit)? = null,
+    ) {
+        val section = when {
+            financeKind != null -> ReminderSection.FINANCE
+            entry.destination.hasRoute<GoalDetails>() || entry.destination.hasRoute<GoalForm>() ||
+                entry.destination.hasRoute<Goals>() -> ReminderSection.GOALS
+            entry.destination.hasRoute<DebtForm>() ||
+                entry.destination.hasRoute<DebtPerson>() -> ReminderSection.DEBTS
+            else -> null
+        }
+        section?.let { habitReminders.recordUse(it, financeKind) }
         promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
         requestInterstitial { nav ->
             if (awaitSheetDismissal == null) {

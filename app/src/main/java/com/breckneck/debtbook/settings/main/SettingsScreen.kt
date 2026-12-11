@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.StarBorder
@@ -44,6 +45,7 @@ internal fun SettingsScreen(
     vm: SettingsViewModel,
     hostInsets: PaddingValues,
     main: MainViewModel,
+    onReminders: () -> Unit,
     onBackup: () -> Unit,
     onRate: () -> Unit,
     onAppSecurity: () -> Unit,
@@ -80,6 +82,12 @@ internal fun SettingsScreen(
                     value = stringResource(AppTheme.fromPreference(theme).label),
                     leadingContent = { SettingsIcon(Icons.Outlined.DarkMode) },
                     onClick = onAppearance,
+                )
+                SettingsDivider()
+                SettingsRow(
+                    stringResource(R.string.reminders_title),
+                    leadingContent = { SettingsIcon(Icons.Outlined.NotificationsNone) },
+                    onClick = onReminders,
                 )
                 if (onRemoveAds != null) {
                     SettingsDivider()

@@ -34,7 +34,9 @@ A fresh install opens **Finances → Expenses** for today. On later launches, Af
 - Set a target and currency, enter any money already saved, and optionally add a deadline or photo.
 - Record deposits and withdrawals. Open a goal to see how much you have saved, how much remains, and how the opening balance and later transactions add up.
 
-### Settings and data
+### Reminders, settings and data
+
+- Under **Settings → Reminders**, choose a daily reminder for expenses or income, a review of open debts without a due date, or an occasional reminder after an unusually long break. Unfinished goal cards offer their own weekly or monthly top-up reminder. These choices are independent of individual debt due-date reminders and stay on this device.
 
 - Choose a default currency and a light, dark or system theme. The interface is available in English, Russian, German and French.
 - Protect access with a PIN and optionally enable biometric unlock.
@@ -78,4 +80,5 @@ bash ./gradlew :app:assembleDebug :domain:test :data:test :app:testDebugUnitTest
 - [Publish an in-app emergency notice](docs/emergency-notices.md)
 - [Repayments and balance calculations](docs/r2-partial-repayments.md)
 - [Due dates and reminder delivery](docs/r2-due-dates-reminders.md)
+- [Local reminders implementation and verification](docs/local-reminders.plan.md)
 - [Google Play descriptions](docs/google-play-descriptions.md) and [screenshot galleries](design/google-play/screenshots/README.md)

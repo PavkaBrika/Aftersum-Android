@@ -79,3 +79,6 @@ internal data class Currencies(val selected: String, val available: List<String>
 @Serializable internal data object AppSecurity
 @Serializable internal data class PinManagement(val action: String)
 @Serializable internal data object Backup
+
+@Serializable internal data object Reminders
+@Serializable internal data class ReminderEditor(val kind: String, val goalId: Int = 0)

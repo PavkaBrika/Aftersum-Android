@@ -90,6 +90,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
@@ -281,6 +282,7 @@ internal fun DebtDateSheet(
                                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                                         PackageManager.PERMISSION_GRANTED
                                     ) {
+                                        HabitReminders.get(context).markPermissionRequested()
                                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 },

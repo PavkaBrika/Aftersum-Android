@@ -3,6 +3,15 @@ package com.breckneck.debtbook.debt.main
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.navigation.ReminderEditor
+import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.reminders.ReminderEditorKind
+import com.breckneck.debtbook.reminders.ReminderOfferRow
+import com.breckneck.debtbook.reminders.ScheduleRow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -39,10 +48,20 @@ internal fun NavGraphBuilder.debtDestinations(
             entry.savedStateHandle.remove<String>(DEBT_LIST_CURRENCY)?.let(vm::selectCurrency)
             vm.setListStateLoading()
         }
+        val reminders by activity.habitReminders.ui.collectAsStateWithLifecycle()
         DebtListScreen(
             vm = vm,
             hostInsets = insets(),
             visible = isResumed() && activity.canAccessApp(),
+            onViewed = { activity.habitReminders.viewDebts() },
+            reminder = if (reminders.undatedDebt || reminders.state.debtRule != null) ({
+                BubbleGroup {
+                    ScheduleRow(stringResource(R.string.reminder_debt), reminders.state.debtRule) {
+                        open(ReminderEditor(ReminderEditorKind.DEBT.name))
+                    }
+                }
+            }) else null,
+            reminderOffer = { ReminderOfferRow(activity, isResumed()) },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.DEBTS) },
             onCurrencyClick = { code ->
                 val available = (vm.overviewCurrencies.value.orEmpty() + code).filter(String::isNotBlank).distinct()

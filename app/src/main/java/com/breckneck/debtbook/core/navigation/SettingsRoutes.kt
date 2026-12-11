@@ -35,6 +35,9 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.reminders.ReminderEditorKind
+import com.breckneck.debtbook.reminders.ReminderEditorScreen
+import com.breckneck.debtbook.reminders.RemindersScreen
 import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
 import com.breckneck.debtbook.settings.ads.PurchaseState
 import com.breckneck.debtbook.settings.ads.RemoveAdsScreen
@@ -64,6 +67,7 @@ internal fun NavGraphBuilder.settingsDestinations(
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 vm, insets(), main,
+                onReminders = { open(Reminders) },
                 onBackup = { openFromUser(Backup, activity) },
                 onRate = { if (isCurrent) main.showAppRating(fromSettings = true) },
                 onAppSecurity = { openFromUser(AppSecurity, activity) },
@@ -76,6 +80,24 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
         }
+    }
+
+    destination<Reminders>(nav) {
+        RemindersScreen(activity, insets(), ::back,
+            onEdit = { kind, id -> open(ReminderEditor(kind.name, id)) },
+            onDue = { row ->
+                if (isCurrent && activity.canAccessApp()) {
+                    nav.selectTab(MainTab.DEBTS)
+                    nav.popBackStack<Debts>(inclusive = false)
+                    nav.navigate(DebtPerson(row.humanId, row.currency, row.person, openDebtId = row.debtId))
+                }
+            },
+        )
+    }
+
+    destination<ReminderEditor>(nav) {
+        val route = entry.toRoute<ReminderEditor>()
+        ReminderEditorScreen(activity, ReminderEditorKind.valueOf(route.kind), route.goalId, insets(), ::back)
     }
 
     destination<RemoveAdsPaywall>(nav) {

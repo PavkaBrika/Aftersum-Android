@@ -62,7 +62,13 @@ import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
 import org.orbitmvi.orbit.compose.collectAsState
 
 @Composable
-internal fun GoalDetailsScreen(vm: GoalDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit, onEdit: () -> Unit) {
+internal fun GoalDetailsScreen(
+    vm: GoalDetailsViewModel,
+    hostInsets: PaddingValues,
+    onBack: () -> Unit,
+    reminder: (@Composable () -> Unit)? = null,
+    onEdit: () -> Unit,
+) {
     val state by vm.collectAsState()
     val record = state.goal
     if (record == null) {
@@ -83,6 +89,7 @@ internal fun GoalDetailsScreen(vm: GoalDetailsViewModel, hostInsets: PaddingValu
         onEdit = onEdit,
         onDelete = { vm.openDelete() },
         onRetry = { vm.retryHistory() },
+        reminder = reminder.takeUnless { goal.isReached },
         onCalculateContribution = contribution?.let { { showContribution = true } },
     )
     if (showContribution && contribution != null) {
@@ -120,6 +127,7 @@ private fun GoalDetailsContent(
     onRetry: () -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
     onCalculateContribution: (() -> Unit)? = null,
+    reminder: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     BubbleScaffold(
@@ -174,6 +182,9 @@ private fun GoalDetailsContent(
                         BubbleValueRow(stringResource(R.string.goal_deadline), regionalDate(goal.deadline))
                     }
                 }
+            }
+            if (reminder != null) item(key = "topUpReminder") {
+                BubbleGroup(Modifier.padding(top = 8.dp), content = reminder)
             }
             item {
                 BubbleSectionTitle(stringResource(R.string.history), Modifier.padding(top = 16.dp, bottom = 8.dp))
