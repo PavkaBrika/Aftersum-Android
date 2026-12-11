@@ -96,6 +96,7 @@ internal fun RemoveAdsScreen(
     insets: PaddingValues,
     openRestore: Boolean,
     onBack: () -> Unit,
+    onCheckout: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     BubbleScaffold(
@@ -103,7 +104,7 @@ internal fun RemoveAdsScreen(
         topBar = { BubbleTopBar(stringResource(R.string.remove_ads), onBack, insets) },
     ) { padding ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-            PurchaseContent(viewModel, state, openRestore)
+            PurchaseContent(viewModel, state, openRestore, onCheckout)
         }
     }
 }
@@ -113,6 +114,7 @@ private fun PurchaseContent(
     viewModel: RemoveAdsViewModel,
     state: RemoveAdsUiState,
     openRestore: Boolean,
+    onCheckout: () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = bubbleColors()
@@ -173,7 +175,7 @@ private fun PurchaseContent(
             }
             if (status != null && checkoutLabel != null) {
                 val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
-                BubbleButton({ viewModel.startCheckout() }, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                BubbleButton(onCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(checkoutLabel, price))
                 }
             }

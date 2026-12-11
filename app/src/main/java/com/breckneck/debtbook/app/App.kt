@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.core.onboarding.FirstRunState
+import com.breckneck.debtbook.settings.ads.PurchaseAnalytics
 import com.yandex.mobile.ads.common.YandexAds
 import dagger.hilt.android.HiltAndroidApp
 import io.appmetrica.analytics.AppMetrica
@@ -16,6 +17,7 @@ import javax.inject.Inject
 class App: Application() {
     @Inject lateinit var debtUsageAnalytics: DebtUsageAnalytics
     @Inject internal lateinit var entryAnalytics: EntryAnalytics
+    @Inject internal lateinit var purchaseAnalytics: PurchaseAnalytics
     @Inject internal lateinit var onboarding: FirstRunState
 
     private val debugAds by lazy { DebugAdsSettings(this) }
@@ -78,6 +80,7 @@ class App: Application() {
             .withRevenueAutoTrackingEnabled(false)
             .build()
         AppMetrica.activate(this, config)
+        purchaseAnalytics.requestDeviceId(this)
     }
 }
 

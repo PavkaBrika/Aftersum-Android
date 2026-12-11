@@ -53,6 +53,7 @@ internal fun DevMenuScreen(
     onBack: () -> Unit,
     readAdPromotionStatus: () -> AdPromotionStatus,
     onShowPaywall: () -> Unit,
+    onShowPurchaseScreen: () -> Unit,
     onReplay: () -> Unit,
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
@@ -144,6 +145,12 @@ internal fun DevMenuScreen(
                     detail = stringResource(purchaseDetail),
                     enabled = vm.canResetTestPurchase && resetStatus != TestPurchaseResetStatus.RESETTING,
                 ) { confirmReset = true }
+                HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_show_purchase_screen),
+                    enabled = vm.canResetTestPurchase && resetStatus != TestPurchaseResetStatus.RESETTING,
+                    onClick = onShowPurchaseScreen,
+                )
             }
             BubbleSectionTitle(stringResource(R.string.dev_other_section))
             BubbleGroup {

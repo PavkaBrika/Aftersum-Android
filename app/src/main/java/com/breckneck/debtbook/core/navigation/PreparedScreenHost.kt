@@ -52,6 +52,7 @@ internal fun PreparedScreenHost(
     startDestination: Any,
     animate: Boolean,
     firstRunMotion: FirstRunNavigationMotion,
+    onCommittedBack: (NavBackStackEntry) -> Unit,
     tabBar: @Composable BoxScope.(NavBackStackEntry, MainTab) -> Unit,
     enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition,
     exitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition,
@@ -92,7 +93,10 @@ internal fun PreparedScreenHost(
                     gesture.progress = event.progress
                 }
             }
-            if (navController.currentBackStackEntry == gesture.from) navController.popBackStack()
+            if (navController.currentBackStackEntry == gesture.from) {
+                onCommittedBack(gesture.from)
+                navController.popBackStack()
+            }
         } finally {
             if (preview === gesture) preview = null
         }

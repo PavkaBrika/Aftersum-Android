@@ -93,6 +93,7 @@ internal fun AdRemovalPaywall(
     viewModel: RemoveAdsViewModel,
     openingBrowser: Boolean,
     close: () -> Unit,
+    buy: (Int) -> Unit,
     restore: () -> Unit,
     checkStatus: () -> Unit,
 ) {
@@ -104,7 +105,7 @@ internal fun AdRemovalPaywall(
         message = state.message ?: R.string.remove_ads_owned.takeIf { state.purchase?.state == PurchaseState.Owned },
         canBuy = state.purchase?.state != PurchaseState.Owned && viewModel.available,
         close = close,
-        buy = { viewModel.startCheckout(quotedPriceKopecks = price) },
+        buy = { buy(price) },
         restore = restore,
         checkStatus = checkStatus.takeIf { state.purchase?.state == PurchaseState.Pending },
     )

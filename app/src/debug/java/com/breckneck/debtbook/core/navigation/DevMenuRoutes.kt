@@ -6,6 +6,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.settings.ads.PaywallPlacement
 import com.breckneck.debtbook.settings.dev.ClearRecordsStatus
 import com.breckneck.debtbook.settings.dev.DevMenuRow
 import com.breckneck.debtbook.settings.dev.DevMenuScreen
@@ -34,7 +35,8 @@ internal fun NavGraphBuilder.devMenuDestination(
         DevMenuScreen(
             vm, insets(), ::back,
             readAdPromotionStatus = activity::adPromotionStatus,
-            onShowPaywall = { open(RemoveAdsPaywall) },
+            onShowPaywall = { open(RemoveAdsPaywall(PaywallPlacement.Settings)) },
+            onShowPurchaseScreen = { open(RemoveAds(placement = PaywallPlacement.Settings)) },
             onReplay = {
                 if (isCurrent) {
                     vm.replayUpgradeGuidance()
