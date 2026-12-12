@@ -72,21 +72,21 @@ class HabitReminderPolicyTest {
         assertEquals(sunday + 22, policy(sunday + 16, history = visited).next()?.day)
     }
 
-    @Test fun `current-day due dates and prior habit claims win over every new reminder`() {
+    @Test fun `debt and prior publications leave user schedules independent`() {
         val day = sunday + 7
         val rules = listOf(rule(goal, ReminderCadence.WEEKLY, 7), rule(expense, ReminderCadence.DAILY, minute = 1350))
         assertEquals(listOf(goal, expense), policy(day, rules = rules).candidates(day).map { it.target })
         assertEquals(goal, policy(day, rules = rules).next()?.target) // Even though general would be at noon.
-        assertTrue(policy(day, rules = rules, facts = facts.copy(dueDays = setOf(day))).candidates(day).isEmpty())
-        assertTrue(policy(day, rules = rules, history = history.copy(notificationDays = setOf(day))).candidates(day).isEmpty())
+        assertEquals(rules.size, policy(day, rules = rules, facts = facts.copy(dueDays = setOf(day))).candidates(day).size)
+        assertEquals(rules.size, policy(day, rules = rules, history = history.copy(notificationDays = setOf(day))).candidates(day).size)
         assertNull(policy(day + 1, history = history.copy(lastExplicitDay = day)).next())
     }
 
-    @Test fun `finance check matches only the selected direction`() {
+    @Test fun `finance still arrives after either kind of entry`() {
         val day = sunday + 5
         val rules = listOf(rule(income, ReminderCadence.DAILY))
         val recorded = facts.copy(financeRecordedToday = setOf(ReminderKind.INCOME))
-        assertTrue(policy(day, rules = rules, facts = recorded).candidates(day).isEmpty())
+        assertEquals(rules.size, policy(day, rules = rules, facts = recorded).candidates(day).size)
         val expensesOnly = recorded.copy(financeRecordedToday = setOf(ReminderKind.EXPENSE))
         assertEquals(listOf(income), policy(day, rules = rules, facts = expensesOnly).candidates(day).map { it.target })
     }
@@ -131,5 +131,16 @@ class HabitReminderPolicyTest {
         val candidate = policy(dst, rules = listOf(daily)).next()!!
         assertEquals(cal.at(dst, 210), candidate.at)
         assertEquals(dst, candidate.day)
+    }
+
+    @Test fun `a full year never starves equal weekly goals`() {
+        val rules = listOf(rule(expense, ReminderCadence.DAILY, minute = 1020),
+            rule(goal, ReminderCadence.WEEKLY, 5, 1080),
+            rule(goal.copy(goalId = 43), ReminderCadence.WEEKLY, 5, 1080))
+        val events = (1..364).flatMap {
+            policy(sunday + it, rules = rules, facts = facts.copy(openGoals = mapOf(42 to null, 43 to null)))
+                .candidates(sunday + it)
+        }
+        assertEquals(listOf(364, 52, 52), rules.map { r -> events.count { it.target == r.target } })
     }
 }
