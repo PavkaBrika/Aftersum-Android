@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_check">Bis zur nächsten Einnahme</string>
+    <string name="purchase_locked">Mit Abo kannst du prüfen, ob das Geld nach Rückzahlungen und Rücklagen für einen Kauf reicht. Probiere Preise ohne Buchung aus.</string>
+    <string name="purchase_fresh">Gib deinen aktuellen Kontostand und dein Bargeld an. Erfasse bereits geleistete Zahlungen zuerst unter Schulden.</string>
+    <string name="purchase_balance">Jetzt verfügbar</string>
+    <string name="purchase_payday">Nächste Einnahme</string>
+    <string name="purchase_reserve">Weitere Ausgaben und Reserve</string>
+    <string name="plan_future_date">Wähle ein Datum nach dem heutigen Tag.</string>
+    <string name="purchase_note">Berücksichtige in der Reserve Schulden ohne Termin und Zahlungen am Zahltag. Gib sonst 0 ein.</string>
+    <string name="purchase_deductions">Rückzahlungen bis zur Einnahme</string>
+    <string name="purchase_no_debts">Davor sind keine Rückzahlungen fällig.</string>
+    <string name="purchase_price">Kaufpreis (optional)</string>
+    <string name="purchase_shortfall">Fehlbetrag</string>
+    <string name="purchase_left">Nach dem Kauf übrig</string>
+    <string name="purchase_available">Vor dem Kauf</string>
+    <string name="purchase_daily">Pro Tag im Schnitt</string>
+    <string name="purchase_no_save">Du kannst den Preis ändern. Die Prüfung legt keine Buchung an und wird beim Verlassen zurückgesetzt.</string>
+</resources>

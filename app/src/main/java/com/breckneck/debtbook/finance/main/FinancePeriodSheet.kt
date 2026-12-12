@@ -249,7 +249,7 @@ private fun WeekPicker(day: String, onSelect: (String) -> Unit, onDismiss: () ->
                 }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).selectableGroup()) {
                     weeks.forEach { week ->
-                        SettingsChoiceRow(week.weekPickerLabel(context, locale), selected = day in week) { onSelect(week.start) }
+                        SettingsChoiceRow(week.dateRangeLabel(context, locale), selected = day in week) { onSelect(week.start) }
                     }
                 }
             }
@@ -288,7 +288,7 @@ private fun ClosedRange<String>.dateLabel(locale: Locale): String =
     if (start == endInclusive) LedgerDate.display(start, locale)
     else "${LedgerDate.display(start, locale)} – ${LedgerDate.display(endInclusive, locale)}"
 
-internal fun ClosedRange<String>.weekPickerLabel(context: Context, locale: Locale = context.regionalDateLocale()): String =
+internal fun ClosedRange<String>.dateRangeLabel(context: Context, locale: Locale = context.regionalDateLocale()): String =
     Formatter(locale).use { formatter ->
         DateUtils.formatDateRange(
             context,

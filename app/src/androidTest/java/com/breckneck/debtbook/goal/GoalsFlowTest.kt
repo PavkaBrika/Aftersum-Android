@@ -1,13 +1,13 @@
 package com.breckneck.debtbook.goal
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
@@ -64,6 +65,7 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.testing.resetFirstRun
+import com.breckneck.debtbook.testing.screenBitmap
 import com.breckneck.debtbook.testing.startFirstEntry
 import entity.GoalDepositData
 import entity.GoalData
@@ -449,20 +451,23 @@ class GoalsFlowTest {
         })
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
+        compose.hideKeyboardBeforeBack(checkNotNull(onMain { it.window }))
         click(R.string.goal_create)
         compose.awaitRoute("GoalDetails")
         ordinaryBack("Goals")
         compose.waitUntil(10000) { !keyboardVisible() }
         val list = compose.onNode(hasScrollToIndexAction())
-        val viewport = list.fetchSemanticsNode().boundsInRoot
         val screenHeight = checkNotNull(onMain { it.window.decorView.height })
+        val viewport = list.fetchSemanticsNode().boundsInRoot
         assertEquals(0f, viewport.top, 1f)
         assertEquals(screenHeight.toFloat(), viewport.bottom, 1f)
         val createButton = addGoalButton().fetchSemanticsNode().boundsInRoot
         val sidePadding = with(compose.density) { 16.dp.toPx() }
         assertEquals(viewport.right - sidePadding, createButton.right, 1f)
         val buttonSize = with(compose.density) { 56.dp.toPx() }
-        assertEquals(buttonSize, createButton.width, 1f)
+        addGoalButton().assertTextContains(context.getString(R.string.goal_create))
+        assertTrue("The labeled button must fit between both insets", createButton.left >= sidePadding)
+        assertTrue("A labeled button needs more room than its icon", createButton.width > buttonSize)
         assertEquals(buttonSize, createButton.height, 1f)
         val goalsTab = compose.onNode(hasText(context.getString(R.string.goals)) and isSelectable())
         assertTrue("The create button should clear the tabs", createButton.bottom < goalsTab.fetchSemanticsNode().boundsInRoot.top)
@@ -478,9 +483,13 @@ class GoalsFlowTest {
         capture("list-under-bars")
         list.performScrollToIndex(scrollGoals.size + 1)
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, screenHeight.toFloat()) }
-        val lastTopUp = compose.onAllNodesWithText(context.getString(R.string.goal_top_up)).fetchSemanticsNodes().last()
+        val topUps = compose.onAllNodesWithText(context.getString(R.string.goal_top_up))
+        val lastTopUp = topUps.fetchSemanticsNodes().last()
         assertTrue("Last top-up button must clear the floating button", lastTopUp.boundsInRoot.bottom <= createButton.top)
         capture("list-end")
+        topUps[topUps.fetchSemanticsNodes().lastIndex].performClick()
+        compose.onNodeWithTag("goal_adjustment_confirm").assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.cancel)).performClick()
     }
 
     @Test fun goalHistoryScrollsBehindTheFloatingHeaderAndSystemBars() {
@@ -548,12 +557,12 @@ class GoalsFlowTest {
     }
 
     @Test fun tabSelectionAndSystemInsetsFollowNavHost() {
-        val tabPositions = listOf("finances", "debts", "goals", "settings").map { key ->
+        val tabPositions = listOf("overview", "finances", "debts", "goals", "settings").map { key ->
             compose.onNodeWithTag("bottomTab-$key").fetchSemanticsNode().boundsInWindow.center.x
         }
         assertTrue(tabPositions.zipWithNext().all { (left, right) -> left < right })
         for ((title, id) in listOf(
-            R.string.debts to "Debts", R.string.finances to "Finances",
+            R.string.overview_title to "Overview", R.string.debts to "Debts", R.string.finances to "Finances",
             R.string.settings to "Settings", R.string.goals to "Goals",
         )) {
             tab(title, id)
@@ -620,6 +629,7 @@ class GoalsFlowTest {
             R.string.finances to "Finances",
             R.string.debts to "Debts",
             R.string.goals to "Goals",
+            R.string.overview_title to "Overview",
         )) {
             tab(title, destination)
             relaunchOn(destination)
@@ -953,9 +963,7 @@ class GoalsFlowTest {
     }
     private fun capture(label: String) {
         val suffix = InstrumentationRegistry.getArguments().getString("bubbleTheme") ?: "light"
-        val bitmap = automation.takeScreenshot() ?: automation.executeShellCommand("screencap -p").let {
-            ParcelFileDescriptor.AutoCloseInputStream(it).use(BitmapFactory::decodeStream)
-        } ?: return
+        val bitmap = automation.screenBitmap()
         File(context.getExternalFilesDir(null), "bubble-$label-$suffix.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }

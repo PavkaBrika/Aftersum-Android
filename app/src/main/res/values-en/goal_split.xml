@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="split_title">Split contribution</string>
+    <string name="split_locked">With a subscription, split a contribution between two goals and reuse the percentages next time. You can always add money to each goal separately.</string>
+    <string name="split_no_pair">You need two unfinished goals in the same currency. Create a goal or restore one from the archive.</string>
+    <string name="split_first">First goal</string>
+    <string name="split_second">Second goal</string>
+    <string name="split_percent">First goal’s share, %</string>
+    <string name="split_percent_error">Enter a whole number from 1 to 99.</string>
+    <string name="split_payment">Total contribution</string>
+    <string name="split_preview">Contributions</string>
+    <string name="split_amount">%1$s · %2$d%%</string>
+    <string name="split_free">Unallocated</string>
+    <string name="split_explain">Each goal stops at its target. The excess stays available. We’ll remember the goals and shares after you confirm.</string>
+    <string name="split_changed">Your previous pair is no longer available. Check the new goals and percentages.</string>
+    <string name="split_too_small">Increase the amount so both goals receive a contribution.</string>
+    <string name="split_confirm">Confirm contributions</string>
+    <string name="split_done">Contributions recorded</string>
+    <string name="split_retry">Couldn’t record both contributions. Check the updated amounts and confirm again.</string>
+</resources>

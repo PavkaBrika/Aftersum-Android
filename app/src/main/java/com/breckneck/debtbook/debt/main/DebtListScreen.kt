@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.main
 
+import com.breckneck.debtbook.common.localDay
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
@@ -55,24 +56,6 @@ private val debtSearchButtonSize = 48.dp
 internal fun BigDecimal.signedMoney(currency: String) = (if (signum() > 0) "+" else "") + financeMoney(currency)
 
 @Composable
-internal fun localDay(): String {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var day by remember { mutableStateOf(LedgerDate.today()) }
-    DisposableEffect(context) {
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(context: android.content.Context, intent: android.content.Intent) { day = LedgerDate.today() }
-        }
-        androidx.core.content.ContextCompat.registerReceiver(context, receiver, android.content.IntentFilter().apply {
-            addAction(android.content.Intent.ACTION_DATE_CHANGED)
-            addAction(android.content.Intent.ACTION_TIME_CHANGED)
-            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
-        }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
-        onDispose { context.unregisterReceiver(receiver) }
-    }
-    return day
-}
-
-@Composable
 internal fun dueLabel(day: String, open: Boolean, today: String): String = when {
     open && day == today -> stringResource(R.string.debt_today)
     open && day == remember(today) { LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(today) + 86_400_000L) } ->
@@ -88,6 +71,7 @@ internal fun DebtListScreen(
     visible: Boolean,
     claimAddTip: () -> Boolean,
     onCurrencyClick: (String) -> Unit,
+    onChecks: (String) -> Unit,
     onPerson: (Int, String, String) -> Unit,
     onAdd: () -> Unit,
     onFilterLongClick: () -> Unit,
@@ -213,6 +197,11 @@ internal fun DebtListScreen(
                 )
             }
             if (!searching) {
+                item(key = "checks") {
+                    BubbleOutlinedButton(
+                        { onChecks(currency) }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                    ) { Text(stringResource(R.string.loan_checks)) }
+                }
                 item(key = "upgradeCurrencyHint") {
                     DebtUpgradeHint(
                         transition = currencyHint,

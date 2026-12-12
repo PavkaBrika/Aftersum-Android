@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limits_title">Monatslimits</string>
+    <string name="limits_start">Wähle eine Kategorie, um den Restbetrag für diesen Monat zu sehen. Das erste Limit ist kostenlos.</string>
+    <string name="limits_more">Ein Limit ist kostenlos. Mit Abo siehst du alle gespeicherten Limits gleichzeitig.</string>
+    <string name="limit_add">Limit hinzufügen · %1$s</string>
+    <string name="limit_choose">Gespeichertes Limit wählen</string>
+    <string name="limit_activate">Dieses Limit verfolgen</string>
+    <string name="limit_over">Um %1$s überschritten</string>
+    <string name="limit_left">%1$s übrig</string>
+    <string name="limit_progress">%1$s von %2$s ausgegeben</string>
+    <string name="limit_remaining">Diesen Monat übrig</string>
+    <string name="limit_excess">Überschreitung</string>
+    <string name="limit_plan">Monatslimit</string>
+    <string name="limit_spent">Ausgegeben</string>
+    <string name="limit_edit">Limit ändern</string>
+    <string name="limit_delete">Limit löschen</string>
+    <string name="limit_delete_explanation">Alle Ausgaben bleiben im Journal.</string>
+    <string name="limit_no_purchases">Diesen Monat gibt es hier noch keine Ausgaben.</string>
+    <string name="limit_no_categories">Keine weitere aktive Kategorie in dieser Währung. Wähle eine andere Währung oder erstelle eine Kategorie unter Ausgaben.</string>
+    <string name="limit_renewal">Das Limit gilt jeden Monat. Am ersten Tag beginnt die Zählung bei null.</string>
+    <string name="plan_pick_date">Datum auswählen</string>
+    <string name="plan_amount_error">Betrag prüfen</string>
+</resources>

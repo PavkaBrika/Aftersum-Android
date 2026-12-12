@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="split_title">Распределить взнос</string>
+    <string name="split_locked">По подписке можно пополнить две цели за один раз и сохранить доли до следующего взноса. По отдельности цели можно пополнять бесплатно.</string>
+    <string name="split_no_pair">Нужны две незавершённые цели в одной валюте. Создайте цель или верните её из архива.</string>
+    <string name="split_first">Первая цель</string>
+    <string name="split_second">Вторая цель</string>
+    <string name="split_percent">Доля первой цели, %</string>
+    <string name="split_percent_error">Введите целое число от 1 до 99.</string>
+    <string name="split_payment">Общий взнос</string>
+    <string name="split_preview">Как распределится взнос</string>
+    <string name="split_amount">%1$s · %2$d%%</string>
+    <string name="split_free">Останется свободно</string>
+    <string name="split_explain">В каждую цель попадёт не больше, чем осталось накопить. Излишек останется свободным. После подтверждения запомним цели и доли.</string>
+    <string name="split_changed">Прежняя пара больше недоступна. Проверьте новые цели и доли.</string>
+    <string name="split_too_small">Увеличьте сумму, чтобы взнос получили обе цели.</string>
+    <string name="split_confirm">Подтвердить взносы</string>
+    <string name="split_done">Взносы записаны</string>
+    <string name="split_retry">Взносы не записаны. Проверьте обновлённые суммы и подтвердите ещё раз.</string>
+</resources>

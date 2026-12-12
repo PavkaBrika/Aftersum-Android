@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_title">Aperçu</string>
+    <string name="overview_start">Pour commencer</string>
+    <string name="overview_hint">Ajoutez un prêt, une dépense ou un objectif en %1$s.</string>
+    <string name="overview_due">Échéance le %1$s</string>
+    <string name="overview_overdue">Échéance dépassée · %1$s</string>
+    <string name="overview_limits">Tous les plafonds · %1$d</string>
+    <string name="overview_choose_limit">Choisir un plafond à suivre gratuitement</string>
+    <string name="overview_goal">Prochain objectif</string>
+    <string name="overview_remaining">Encore %1$s</string>
+    <string name="overview_no_deadline">Sans échéance</string>
+    <string name="overview_spending">Dépenses enregistrées</string>
+</resources>

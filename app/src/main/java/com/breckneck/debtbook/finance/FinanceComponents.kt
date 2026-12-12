@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -94,11 +95,19 @@ internal fun BigDecimal.financeMoney(currency: String): String {
 @Composable
 internal fun FinanceDatePicker(
     day: String,
+    after: String? = null,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) = WithRegionalCalendarLocale { dateFormatter ->
     val compact = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
+    val allowed = remember(after) {
+        val cutoff = after?.let(LedgerDate::pickerMillis) ?: Long.MIN_VALUE
+        object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis > cutoff
+        }
+    }
     val picker = rememberDatePickerState(initialSelectedDateMillis = LedgerDate.pickerMillis(day),
+        selectableDates = allowed,
         initialDisplayMode = if (compact) DisplayMode.Input else DisplayMode.Picker)
     DatePickerDialog(onDismissRequest = onDismiss, confirmButton = {
         TextButton({ picker.selectedDateMillis?.let { onSelect(LedgerDate.dayFromPickerMillis(it)) } },

@@ -20,6 +20,8 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonScreen
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonViewModel
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
 import com.breckneck.debtbook.finance.create.FinanceEntryResult
@@ -35,6 +37,15 @@ import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.debtbook.finance.orders.WorkOrdersScreen
+import com.breckneck.debtbook.finance.orders.WorkOrdersViewModel
+import com.breckneck.debtbook.finance.tools.MonthlyLimitsScreen
+import com.breckneck.debtbook.finance.tools.MonthlyLimitsViewModel
+import com.breckneck.debtbook.finance.tools.PurchaseCheckScreen
+import com.breckneck.debtbook.finance.tools.PurchaseCheckViewModel
+import com.breckneck.debtbook.finance.tools.EntrySearchScreen
+import com.breckneck.debtbook.finance.tools.EntrySearchViewModel
+import com.breckneck.deptbook.domain.model.BookEntry
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.flow.first
 
@@ -51,6 +62,7 @@ internal fun NavGraphBuilder.financeDestinations(
         val vm = hiltViewModel<FinanceViewModel>(entry)
         var choosingCsv by rememberSaveable { mutableStateOf(false) }
         val applyEntryResult = {
+            entry.savedStateHandle.remove<OverviewPeriod>(OVERVIEW_PERIOD)?.let(vm::showOverviewPeriod)
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
             vm.refresh()
@@ -69,6 +81,11 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
+            onCompare = { currency -> openFromUser(FinanceComparison(currency), activity) },
+            onLimits = { openFromUser(FinanceLimits(it), activity) },
+            onCheckPurchase = { openFromUser(PurchaseCheck(it), activity) },
+            onSearch = { openFromUser(EntrySearch, activity) },
+            onOrders = { openFromUser(FinanceOrders(it), activity) },
             onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
@@ -82,6 +99,54 @@ internal fun NavGraphBuilder.financeDestinations(
                 },
             )
         }
+    }
+
+    destination<FinanceOrders>(nav) {
+        val vm = hiltViewModel<WorkOrdersViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        WorkOrdersScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            open = { id, currency -> openFromUser(FinanceOrders(currency, id), activity) },
+            edit = { editEntry(it, activity) },
+        )
+    }
+
+    destination<FinanceLimits>(nav) {
+        val vm = hiltViewModel<MonthlyLimitsViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
+        MonthlyLimitsScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            open = { openFromUser(FinanceLimits(it.currency, it.categoryId), activity) },
+            checkPurchase = { openFromUser(PurchaseCheck(it.currency, it.categoryId), activity) },
+            edit = { editEntry(it, activity) },
+        )
+    }
+
+    destination<PurchaseCheck>(nav) {
+        val vm = hiltViewModel<PurchaseCheckViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
+        PurchaseCheckScreen(vm, insets(), ::back) { openFromUser(Currencies(it), activity) }
+    }
+
+    destination<EntrySearch>(nav) {
+        val vm = hiltViewModel<EntrySearchViewModel>(entry)
+        WhileResumed { vm.observe() }
+        EntrySearchScreen(vm, insets(), ::back) { editEntry(it, activity) }
+    }
+
+    destination<FinanceComparison>(nav) {
+        val vm = hiltViewModel<ExpenseComparisonViewModel>(entry)
+        WhileResumed { vm.refresh() }
+        OnCalendarChange(vm::refresh)
+        val state by vm.state.collectAsState()
+        ExpenseComparisonScreen(state, insets(), ::back, vm::refresh)
     }
 
     destination<FinanceCsvPreview>(nav) {
@@ -192,4 +257,11 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         CreateFinanceCategoryScreen(vm, insets(), ::back)
     }
+}
+
+private fun Destination.editEntry(row: BookEntry, activity: MainActivity) {
+    openFromUser(
+        FinanceForm(row.category.state.name, row.finance.currency, row.day, row.category.id, row.finance.id),
+        activity,
+    )
 }

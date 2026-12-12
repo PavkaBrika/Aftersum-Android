@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goal_archive">Archivieren</string>
+    <string name="goal_archive_count">Archiv (%1$d)</string>
+    <string name="goal_archived_on">Archiviert am</string>
+    <string name="goal_restore">Zurück zur Liste</string>
+    <string name="goal_split_movement">Aufgeteilter Beitrag</string>
+</resources>

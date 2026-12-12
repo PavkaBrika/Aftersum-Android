@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limits_title">Plafonds mensuels</string>
+    <string name="limits_start">Choisissez une catégorie pour voir le montant restant ce mois-ci. Le premier plafond est gratuit.</string>
+    <string name="limits_more">Un plafond est gratuit. Un abonnement permet de suivre tous les plafonds enregistrés.</string>
+    <string name="limit_add">Ajouter un plafond · %1$s</string>
+    <string name="limit_choose">Choisir un plafond enregistré</string>
+    <string name="limit_activate">Suivre ce plafond</string>
+    <string name="limit_over">Dépassement de %1$s</string>
+    <string name="limit_left">Reste %1$s</string>
+    <string name="limit_progress">%1$s dépensés sur %2$s</string>
+    <string name="limit_remaining">Reste pour le mois</string>
+    <string name="limit_excess">Dépassement</string>
+    <string name="limit_plan">Plafond mensuel</string>
+    <string name="limit_spent">Dépensé</string>
+    <string name="limit_edit">Modifier le plafond</string>
+    <string name="limit_delete">Supprimer le plafond</string>
+    <string name="limit_delete_explanation">Toutes les dépenses resteront dans le journal.</string>
+    <string name="limit_no_purchases">Aucune dépense dans cette catégorie ce mois-ci.</string>
+    <string name="limit_no_categories">Plus de catégorie disponible dans cette devise. Changez de devise ou ajoutez une catégorie de dépenses.</string>
+    <string name="limit_renewal">Le plafond se répète chaque mois. Le décompte des dépenses repart à zéro le premier jour.</string>
+    <string name="plan_pick_date">Choisir une date</string>
+    <string name="plan_amount_error">Vérifiez le montant</string>
+</resources>

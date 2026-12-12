@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +73,7 @@ internal fun SettingsScreen(
     onDefaultCurrency: () -> Unit,
     onAppearance: () -> Unit,
     onRemoveAds: (() -> Unit)?,
+    onSubscription: () -> Unit,
     devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
 ) {
@@ -96,7 +98,7 @@ internal fun SettingsScreen(
                     val adManagement = onRemoveAds?.takeIf { adRemovalPurchased }
                     Row(
                         Modifier.fillMaxWidth()
-                            .padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)
+                            .padding(start = SectionInset, end = SectionInset, bottom = 12.dp)
                             .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -121,6 +123,14 @@ internal fun SettingsScreen(
                             )
                         }
                     }
+                    HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
+                    SettingsRow(
+                        title = stringResource(R.string.subscription_tools),
+                        detail = stringResource(R.string.subscription_summary),
+                        leadingContent = { SettingsIcon(Icons.Outlined.WorkspacePremium) },
+                        horizontalPadding = SectionInset,
+                        onClick = onSubscription,
+                    )
                     if (adManagement != null) {
                         HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
                         SettingsRow(
@@ -226,7 +236,7 @@ private fun AboutRow(label: Int, icon: ImageVector, value: String? = null, onCli
 }
 
 @Composable
-private fun SettingsIcon(icon: ImageVector) {
+internal fun SettingsIcon(icon: ImageVector) {
     val colors = bubbleColors()
     Box(
         Modifier.size(32.dp).background(colors.mint, RoundedCornerShape(11.dp)),

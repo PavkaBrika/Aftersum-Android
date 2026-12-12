@@ -58,6 +58,7 @@ internal fun FinancePeriodControls(
     onSelectPeriod: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
     compact: Boolean = false,
+    onCompare: (() -> Unit)? = null,
 ) {
     Column {
         Row(
@@ -100,17 +101,19 @@ internal fun FinancePeriodControls(
                 }
             }
         }
+        val action = onCompare ?: onCurrentPeriod?.takeUnless { compact }
         AnimatedVisibility(
-            visible = onCurrentPeriod != null && !compact,
+            visible = action != null,
             enter = expandVertically(tween(240), expandFrom = Alignment.Top) + fadeIn(tween(210)),
             exit = shrinkVertically(tween(240), shrinkTowards = Alignment.Top) + fadeOut(tween(180)),
         ) {
             BubbleButton(
-                onClick = { onCurrentPeriod?.invoke() },
+                onClick = { action?.invoke() },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = palette.border, contentColor = palette.content),
             ) {
-                Text(stringResource(R.string.finance_current_period), textAlign = TextAlign.Center)
+                val label = if (onCompare != null) R.string.finance_compare_month else R.string.finance_current_period
+                Text(stringResource(label), textAlign = TextAlign.Center)
             }
         }
     }

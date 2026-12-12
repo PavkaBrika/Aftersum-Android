@@ -109,7 +109,7 @@ internal fun FinanceDetailsScreen(
 
 
 @Composable
-internal fun FinanceHistoryRow(entry: Finance, categoryName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun FinanceHistoryRow(entry: Finance, categoryName: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     FinanceHistoryRow(
         label = entry.info?.takeIf { it.isNotBlank() } ?: categoryName,
         detail = entry.displayDate(),

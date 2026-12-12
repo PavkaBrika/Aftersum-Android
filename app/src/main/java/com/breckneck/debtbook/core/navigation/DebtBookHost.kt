@@ -167,6 +167,7 @@ internal fun DebtBookHost(
                 ) {
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
+                    overviewDestination(nav, screenInsets, activity)
                     debtDestinations(nav, screenInsets, activity)
                     financeDestinations(nav, screenInsets, activity)
                     goalDestinations(nav, screenInsets, activity)
@@ -273,6 +274,7 @@ private fun BoxScope.HostedTabBar(
 
 internal fun NavDestination?.mainTab(): MainTab? = when {
     this == null -> null
+    hasRoute<Overview>() -> MainTab.OVERVIEW
     hasRoute<Debts>() -> MainTab.DEBTS
     hasRoute<Finances>() -> MainTab.FINANCES
     hasRoute<Goals>() -> MainTab.GOALS
@@ -290,6 +292,11 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     if (currentDestination.mainTab() == tab) return false
 
     val root = navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value.first()
+    // A filtered list opened from Overview is temporary. Save only its parent as a tab.
+    if (root.destination.hasRoute<Overview>() && previousBackStackEntry == root) {
+        popBackStack()
+        if (tab == MainTab.OVERVIEW) return true
+    }
     if (root.destination.isOnboardingRoot()) {
         finishOnboarding(tab)
         return true

@@ -223,10 +223,55 @@ object DatabaseMigrations {
         }
     }
 
+    val MIGRATION_24_25 = object : Migration(24, 25) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE GoalData ADD COLUMN archivedDay TEXT")
+            db.execSQL("ALTER TABLE GoalDepositData ADD COLUMN splitId TEXT")
+            db.execSQL("CREATE INDEX index_GoalDepositData_goalId ON GoalDepositData(goalId)")
+            db.execSQL("CREATE UNIQUE INDEX index_GoalDepositData_splitId_goalId ON GoalDepositData(splitId, goalId)")
+            db.execSQL("""
+                CREATE TABLE ExpenseLimitData (
+                    categoryId INTEGER NOT NULL, currency TEXT NOT NULL, amount TEXT NOT NULL, selected INTEGER NOT NULL,
+                    PRIMARY KEY(categoryId, currency),
+                    FOREIGN KEY(categoryId) REFERENCES FinanceCategoryData(id) ON DELETE CASCADE
+                )
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TABLE LoanCheckData (
+                    debtId INTEGER PRIMARY KEY NOT NULL, day TEXT NOT NULL,
+                    FOREIGN KEY(debtId) REFERENCES Debt(id) ON DELETE CASCADE
+                )
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TABLE GoalSplitRuleData (
+                    firstId INTEGER NOT NULL, secondId INTEGER NOT NULL, firstPercent INTEGER NOT NULL,
+                    slot INTEGER PRIMARY KEY NOT NULL,
+                    FOREIGN KEY(firstId) REFERENCES GoalData(id) ON DELETE CASCADE,
+                    FOREIGN KEY(secondId) REFERENCES GoalData(id) ON DELETE CASCADE
+                )
+            """.trimIndent())
+            db.execSQL("CREATE INDEX index_GoalSplitRuleData_firstId ON GoalSplitRuleData(firstId)")
+            db.execSQL("CREATE INDEX index_GoalSplitRuleData_secondId ON GoalSplitRuleData(secondId)")
+            db.execSQL("""
+                CREATE TABLE WorkOrderData (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, currency TEXT NOT NULL
+                )
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TABLE OrderLinkData (
+                    financeId INTEGER PRIMARY KEY NOT NULL, orderId INTEGER NOT NULL,
+                    FOREIGN KEY(financeId) REFERENCES FinanceData(id) ON DELETE CASCADE,
+                    FOREIGN KEY(orderId) REFERENCES WorkOrderData(id) ON DELETE CASCADE
+                )
+            """.trimIndent())
+            db.execSQL("CREATE INDEX index_OrderLinkData_orderId ON OrderLinkData(orderId)")
+        }
+    }
+
     fun forCurrency(currency: String) = arrayOf(
         MIGRATION_5_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
         migration15To16(currency), MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
-        MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24,
+        MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
     )
 
     val ALL = forCurrency("USD")

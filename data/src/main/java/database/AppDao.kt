@@ -186,6 +186,7 @@ interface AppDao {
             updated
         }
         updateDebt(next)
+        if (next.sum.signum() <= 0 || next.dueDay == null || next.idHuman != previous.idHuman) deleteLoanCheck(next.id)
         addSum(previous.idHuman, BigDecimal.ZERO)
         if (previous.idHuman != debt.idHuman) addSum(debt.idHuman, BigDecimal.ZERO)
     }
@@ -253,7 +254,11 @@ interface AppDao {
         val history = getAllDebts()
         val previous = requireNotNull(history.firstOrNull { it.id == id })
         updateDebt(withDueSettings(previous, history, day, minute, token, now))
+        if (day == null) deleteLoanCheck(id)
     }
+
+    @Query("DELETE FROM LoanCheckData WHERE debtId = :id")
+    fun deleteLoanCheck(id: Int)
 
     private fun withDueSettings(debt: Debt, history: List<Debt>, day: String?, minute: Int?, token: String?, now: Long): Debt {
         require(debt.repaymentOfId == null && debt.sum.signum() != 0)
@@ -347,8 +352,12 @@ interface AppDao {
     @Query("SELECT state FROM FinanceCategoryData WHERE id = :id AND archived = 0")
     fun getActiveFinanceCategoryState(id: Int): FinanceCategoryStateData?
 
+    @Query("SELECT currency FROM WorkOrderData JOIN OrderLinkData ON WorkOrderData.id = orderId WHERE financeId = :id")
+    fun linkedOrderCurrency(id: Int): String?
+
     @Transaction
     fun updateFinanceEntry(finance: FinanceData) {
+        linkedOrderCurrency(finance.id)?.let { check(it == finance.currency) }
         val source = checkNotNull(getFinanceEntryCategory(finance.id)) { "Finance entry no longer exists" }
         if (source.id != finance.financeCategoryId) {
             check(getActiveFinanceCategoryState(finance.financeCategoryId) == source.state) {
@@ -466,6 +475,8 @@ interface AppDao {
     @Transaction
     fun updateGoalDetails(goal: GoalData) {
         val current = requireNotNull(getGoal(goal.id))
+        require(current.archivedDay == null && goal.archivedDay == null)
+        if (current.currency != goal.currency) invalidateSplitRule(goal.id)
         updateGoal(goal.copy(
             savedSum = current.savedSum,
             openingAdjustment = current.openingAdjustment,
@@ -473,12 +484,16 @@ interface AppDao {
         ))
     }
 
+    @Query("DELETE FROM GoalSplitRuleData WHERE firstId = :goalId OR secondId = :goalId")
+    fun invalidateSplitRule(goalId: Int)
+
     @Query("SELECT * FROM GoalData WHERE id = :id")
     fun getGoal(id: Int): GoalData?
 
     @Transaction
     fun addGoalDeposit(deposit: GoalDepositData) {
         val goal = requireNotNull(getGoal(deposit.goalId))
+        require(goal.archivedDay == null) { "Restore the goal before adding a movement" }
         val balance = getGoalDepositsByGoalId(goal.id).fold(goal.openingAdjustment) { total, row -> total + row.sum }
         val updatedBalance = balance + deposit.sum
         require(deposit.sum.signum() >= 0 || updatedBalance.signum() >= 0) { "Withdrawal exceeds goal balance" }
@@ -531,6 +546,12 @@ interface AppDao {
     @Update
     fun updateGoalDeposit(goalDepositData: GoalDepositData)
 
+    @Query("DELETE FROM WorkOrderData")
+    fun deleteAllOrders()
+
+    @Query("DELETE FROM ExpenseLimitData")
+    fun deleteAllLimits()
+
     // Atomic full-DB restore used by synchronization
     @Transaction
     fun replaceAllAppData(
@@ -544,6 +565,7 @@ interface AppDao {
     ) {
         RepaymentPolicy.validate(debts.map { it.toDomain() })
         // Delete children before parents to respect FK constraints
+        deleteAllOrders()
         deleteAllFinances()
         deleteAllGoalDeposits()
         deleteAllDebts()

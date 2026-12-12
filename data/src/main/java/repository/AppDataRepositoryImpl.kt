@@ -7,11 +7,14 @@ import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
-import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.model.ExpenseLimit
+import com.breckneck.deptbook.domain.model.validatePlans
 import com.breckneck.deptbook.domain.repository.AppDataRepository
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import database.AppDataBase
-import entity.Debt
+import entity.LoanCheckData
+import entity.WorkOrderData
+import entity.OrderLinkData
 import entity.toEntity
 import entity.FinanceCategoryData
 import entity.FinanceData
@@ -26,6 +29,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
 
     override fun getAllAppData(): AppDataLists = db.runInTransaction<AppDataLists> {
         val dao = db.appDao()
+        val plans = db.planDao()
         AppDataLists(
             humanList = dao.getAllHuman().map(Human::toDomain),
             debtList = dao.getAllDebts().map {
@@ -35,16 +39,33 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             financeList = dao.getAllFinances().map {
                 Finance(id = it.id, sum = it.sum, date = it.date, info = it.info, financeCategoryId = it.financeCategoryId, currency = it.currency, calendarDay = it.calendarDay)
             },
-            goalList = dao.getAllGoals().map {
-                Goal(id = it.id, name = it.name, sum = it.sum, savedSum = it.savedSum, currency = it.currency, photoPath = it.photoPath, creationDate = it.creationDate, goalDate = it.goalDate, openingAdjustment = it.openingAdjustment, goalDay = it.goalDay)
-            },
+            goalList = dao.getAllGoals().map(GoalData::toDomain),
             goalDepositList = dao.getAllGoalDeposits().map(GoalDepositData::toDomain),
             journalEntryList = dao.getAllJournalEntries().map(JournalEntryData::toDomain),
+            expenseLimits = plans.limits().map { it.toDomain() },
+            loanChecks = plans.checks().map { it.toDomain() },
+            goalSplitRule = plans.rule()?.toDomain(),
+            workOrders = plans.orders().map { it.toDomain() },
+            orderLinks = plans.links().map { it.toDomain() },
         )
     }
 
     override fun replaceAllAppData(appDataLists: AppDataLists) {
         appDataLists.validateJournal()
+        appDataLists.validatePlans()
+        db.runInTransaction {
+            replaceLedgers(appDataLists)
+            val plans = db.planDao()
+            plans.saveLimits(appDataLists.expenseLimits.map(ExpenseLimit::toEntity))
+            plans.saveChecks(appDataLists.loanChecks.map { LoanCheckData(it.debtId, it.day) })
+            appDataLists.goalSplitRule?.let { plans.saveRule(it.toEntity()) }
+            appDataLists.workOrders.forEach { plans.insertOrder(WorkOrderData(it.id, it.name, it.currency)) }
+            plans.insertLinks(appDataLists.orderLinks.map { OrderLinkData(it.financeId, it.orderId) })
+        }
+        database.ReminderRestoreHook.afterRestore?.invoke()
+    }
+
+    private fun replaceLedgers(appDataLists: AppDataLists) {
         db.appDao().replaceAllAppData(
             humans = appDataLists.humanList.map { it.toEntity() },
             debts = appDataLists.debtList.map { debt ->
@@ -59,12 +80,9 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             finances = appDataLists.financeList.map {
                 FinanceData(id = it.id, sum = it.sum, date = it.date, info = it.info, financeCategoryId = it.financeCategoryId, currency = normalizeCurrencyCode(it.currency), calendarDay = it.calendarDay)
             },
-            goals = appDataLists.goalList.map {
-                GoalData(id = it.id, name = it.name, sum = it.sum, savedSum = it.savedSum, currency = normalizeCurrencyCode(it.currency), photoPath = it.photoPath, creationDate = it.creationDate, goalDate = it.goalDate, openingAdjustment = it.openingAdjustment, goalDay = it.goalDay)
-            },
+            goals = appDataLists.goalList.map(Goal::toEntity),
             goalDeposits = appDataLists.goalDepositList.map(GoalDeposit::toEntity),
             journalEntries = appDataLists.journalEntryList.map { it.toEntity() },
         )
-        database.ReminderRestoreHook.afterRestore?.invoke()
     }
 }

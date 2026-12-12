@@ -17,7 +17,13 @@ import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
 import com.breckneck.debtbook.core.navigation.EditDebtPerson
+import com.breckneck.debtbook.core.navigation.LoanChecks
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.OVERVIEW_FILTER
+import com.breckneck.debtbook.core.navigation.ScreenNavigator
+import com.breckneck.deptbook.domain.util.Filter
+import com.breckneck.debtbook.debt.checks.LoanChecksScreen
+import com.breckneck.debtbook.debt.checks.LoanChecksViewModel
 import com.breckneck.debtbook.core.navigation.destination
 import com.breckneck.debtbook.core.navigation.finishOnboarding
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -37,6 +43,7 @@ internal fun NavGraphBuilder.debtDestinations(
         Result<String>(CURRENCY_RESULT, vm::selectCurrencyFromPicker)
         WhileResumed {
             entry.savedStateHandle.remove<String>(DEBT_LIST_CURRENCY)?.let(vm::selectCurrency)
+            entry.savedStateHandle.remove<Filter>(OVERVIEW_FILTER)?.let(vm::openFilter)
             vm.setListStateLoading()
         }
         DebtListScreen(
@@ -48,6 +55,7 @@ internal fun NavGraphBuilder.debtDestinations(
                 val available = (vm.overviewCurrencies.value.orEmpty() + code).filter(String::isNotBlank).distinct()
                 openFromUser(Currencies(code, available), activity)
             },
+            onChecks = { openFromUser(LoanChecks(it), activity) },
             onPerson = { id, currency, name ->
                 openFromUser(DebtPerson(id, currency, name), activity)
             },
@@ -56,6 +64,22 @@ internal fun NavGraphBuilder.debtDestinations(
             },
             onFilterLongClick = activity::onFilterButtonLongClick,
             onTick = activity::startTickVibration,
+        )
+    }
+
+    destination<LoanChecks>(nav) {
+        val vm = hiltViewModel<LoanChecksViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
+        LoanChecksScreen(
+            vm, insets(), ::back,
+            changeCurrency = { code, available -> openFromUser(Currencies(code, available), activity) },
+            openLoan = { loan ->
+                val person = loan.person
+                openFromUser(DebtPerson(person.id, person.currency, person.name, openDebtId = loan.id), activity)
+            },
+            onRecordSaved = { activity.onRecordSaved(entry) },
         )
     }
 
@@ -82,12 +106,14 @@ internal fun NavGraphBuilder.debtDestinations(
                 return@CreateDebtScreen
             }
             activity.onRecordSaved(entry)
-            nav.getBackStackEntry<Debts>().savedStateHandle[DEBT_LIST_CURRENCY] = owner.currency
+            val list = nav.navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value
+                .lastOrNull { it.destination.hasRoute<Debts>() }
+            list?.savedStateHandle?.set(DEBT_LIST_CURRENCY, owner.currency)
             if (nav.previousBackStackEntry?.destination?.hasRoute<DebtPerson>() == true) {
                 val direction = if (route.idDebt <= 0 && !owner.journalEntry) if (positive) 1 else -1 else 0
                 returnResult(DEBT_PERSON_RESULT, direction)
             } else {
-                open(person) { popUpTo<Debts>() }
+                open(person) { popUpTo<DebtForm> { inclusive = true } }
                 nav.currentBackStackEntry?.savedStateHandle?.set(CREATED_DEBT_ID, owner.createdDebtId)
             }
         }

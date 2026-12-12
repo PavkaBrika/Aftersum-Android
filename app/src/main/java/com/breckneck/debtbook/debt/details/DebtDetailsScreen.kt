@@ -61,7 +61,7 @@ import com.breckneck.debtbook.debt.DebtOrderSheet
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.PersonAvatar
 import com.breckneck.debtbook.debt.main.dueLabel
-import com.breckneck.debtbook.debt.main.localDay
+import com.breckneck.debtbook.common.localDay
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.debt.reminders.formatMinute

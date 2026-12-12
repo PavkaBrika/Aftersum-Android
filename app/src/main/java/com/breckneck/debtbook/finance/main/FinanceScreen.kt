@@ -16,6 +16,10 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,6 +62,11 @@ internal fun FinanceScreen(
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onCategory: (String, Int, FinanceCategoryState, String, String) -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
+    onCompare: (String) -> Unit,
+    onLimits: (String) -> Unit,
+    onCheckPurchase: (String) -> Unit,
+    onOrders: (String) -> Unit,
+    onSearch: () -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
 ) {
@@ -70,7 +79,12 @@ internal fun FinanceScreen(
         onCurrencyClick = if (state.currency in state.availableCurrencies) {
             { onCurrencyClick(state.currency, state.availableCurrencies) }
         } else null,
+        onLimits = { onLimits(state.currency) },
+        onCheckPurchase = { onCheckPurchase(state.currency) },
+        onOrders = { onOrders(state.currency) },
+        onSearch = onSearch,
         onImportCsv = onImportCsv,
+        onCompare = { onCompare(state.currency) },
         saveDirection = vm::setDirection,
         onCategory = { onCategory(it.name, it.id, it.state, state.currency, entryDay) },
         onAdd = { direction ->
@@ -97,6 +111,11 @@ private fun FinanceContent(
     onCategory: (FinanceCategory) -> Unit,
     onAdd: (FinanceCategoryState) -> Unit,
     retry: () -> Unit,
+    onCompare: () -> Unit = {},
+    onLimits: () -> Unit = {},
+    onCheckPurchase: () -> Unit = {},
+    onOrders: () -> Unit = {},
+    onSearch: () -> Unit = {},
     onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
     hostInsets: PaddingValues = PaddingValues(0.dp),
@@ -175,6 +194,24 @@ private fun FinanceContent(
                         }
                     }
                     BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
+                        BubbleActionItem(stringResource(R.string.operation_search), Icons.Outlined.Search, onClick = {
+                            dismiss()
+                            onSearch()
+                        })
+                        if (directions[pager.targetPage] == FinanceCategoryState.EXPENSE) {
+                            BubbleActionItem(stringResource(R.string.limits_title), Icons.Outlined.AccountBalanceWallet, onClick = {
+                                dismiss()
+                                onLimits()
+                            })
+                            BubbleActionItem(stringResource(R.string.purchase_check), Icons.Outlined.Calculate, onClick = {
+                                dismiss()
+                                onCheckPurchase()
+                            })
+                        }
+                        BubbleActionItem(stringResource(R.string.orders_title), Icons.Outlined.WorkOutline, onClick = {
+                            dismiss()
+                            onOrders()
+                        })
                         BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
                             dismiss()
                             onImportCsv()
@@ -223,6 +260,10 @@ private fun FinanceContent(
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
                 onCurrentPeriod = currentPeriodAction,
+                onCompare = onCompare.takeIf {
+                    directions[page] == FinanceCategoryState.EXPENSE && state.period.interval == FinanceInterval.MONTH &&
+                        currentPeriodAction == null && state.hasTotals && !state.failed
+                },
                 onCategory = onCategory,
                 retry = retry,
             )
@@ -250,6 +291,7 @@ private fun FinancePage(
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
+    onCompare: (() -> Unit)?,
     onCategory: (FinanceCategory) -> Unit,
     retry: () -> Unit,
 ) {
@@ -294,6 +336,7 @@ private fun FinancePage(
             item(key = "period") {
                 FinancePeriodControls(
                     state.period, palette, onPrevious, onNext, onPeriodClick, onCurrentPeriod,
+                    onCompare = onCompare,
                     compact = compactPeriodControls,
                 )
             }
@@ -344,6 +387,7 @@ private fun FinancePage(
                         onNext = onNext,
                         onSelectPeriod = onPeriodClick,
                         onCurrentPeriod = onCurrentPeriod,
+                        onCompare = onCompare,
                         compact = compactPeriodControls,
                     )
                 }

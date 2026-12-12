@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_search">Поиск операций</string>
+    <string name="operation_keyword">Слово из комментария</string>
+    <string name="operation_scope">Ищем во всех доходах и расходах за всё время, включая архивные категории и другие валюты.</string>
+    <string name="operation_no_match">Ничего не найдено. Попробуйте другое слово или его часть.</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_tools">Abonnement</string>
+    <string name="subscription_summary">Fonctions incluses et essais gratuits</string>
+    <string name="subscription_available">Toutes les fonctions sont accessibles</string>
+    <string name="subscription_unavailable">Vous utilisez la version gratuite. L’achat d’un abonnement n’est pas encore disponible dans cette version.</string>
+    <string name="subscription_ads">La suppression des publicités est un achat séparé.</string>
+    <string name="subscription_try">À essayer gratuitement</string>
+    <string name="subscription_only">Avec l’abonnement</string>
+    <string name="subscription_currency">Devise des calculs</string>
+    <string name="subscription_limits">Un plafond gratuit. Avec l’abonnement, suivez les montants restants dans plusieurs catégories.</string>
+    <string name="subscription_changes">Comparez les totaux gratuitement. L’abonnement indique quels achats expliquent la différence.</string>
+    <string name="subscription_orders">Suivez une commande gratuitement. L’abonnement permet de suivre les recettes et les coûts de plusieurs commandes.</string>
+    <string name="subscription_until_income">Simulez un achat en tenant compte des dettes, de la réserve et du plafond de la catégorie.</string>
+    <string name="subscription_split">Enregistrez une répartition pour alimenter deux objectifs en un versement.</string>
+    <string name="subscription_checks">Repérez les paiements dus, notez les remboursements et fixez la prochaine relance.</string>
+    <string name="subscription_limits_active">Suivez les montants restants par catégorie et simulez vos achats.</string>
+    <string name="subscription_changes_active">Retrouvez les achats qui expliquent l’écart avec les mêmes jours du mois dernier.</string>
+    <string name="subscription_orders_active">Consultez le solde de chaque commande après déduction des dépenses directes.</string>
+</resources>

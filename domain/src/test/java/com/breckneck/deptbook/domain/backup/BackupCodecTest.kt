@@ -33,11 +33,62 @@ class BackupCodecTest {
         assertFalse(document.legacy)
     }
 
+    @Test fun `v7 has no plans and cannot silently erase them from a v8 document`() {
+        val old = JsonParser.parseString(encoded()).asJsonObject
+        old.addProperty("formatVersion", 7)
+        val payload = old.getAsJsonObject("data")
+        listOf("expenseLimits", "loanChecks", "workOrders", "orderLinks").forEach(payload::remove)
+        assertEquals(fixture(), codec.decode(old.toString()).data)
+        old.addProperty("formatVersion", 8)
+        assertThrows(IllegalArgumentException::class.java) { codec.decode(old.toString()) }
+    }
+
+    @Test fun `a downgraded backup cannot discard archives or split identifiers even with matching row counts`() {
+        fun oldPayload(edit: (com.google.gson.JsonObject) -> Unit) {
+            val root = JsonParser.parseString(encoded()).asJsonObject
+            root.addProperty("formatVersion", 7)
+            edit(root.getAsJsonObject("data"))
+            assertThrows(IllegalArgumentException::class.java) { codec.decode(root.toString()) }
+        }
+        oldPayload { it.getAsJsonArray("goalList")[0].asJsonObject.addProperty("archivedDay", "2026-11-15") }
+        oldPayload { it.getAsJsonArray("goalDepositList")[0].asJsonObject.addProperty("splitId", "request-123456789") }
+        oldPayload { it.add("goalSplitRule", Gson().toJsonTree(GoalSplitRule(5, 7, 40))) }
+        oldPayload { it.getAsJsonArray("workOrders").add(Gson().toJsonTree(WorkOrder(1, "Delivery", "EUR"))) }
+    }
+
+    @Test fun `v8 validates limits orders checks archives and split history`() {
+        val book = fixture()
+        val goal = book.goalList.single()
+        val archived = goal.copy(id = 7, savedSum = 0.toBigDecimal(), openingAdjustment = 0.toBigDecimal(),
+            archivedDay = "2026-11-15")
+        val complete = book.copy(
+            goalList = listOf(goal, archived),
+            debtList = book.debtList.map { it.copy(dueDay = "2026-11-16") },
+            expenseLimits = listOf(ExpenseLimit(4, "EUR", "300.01".toBigDecimal(), true)),
+            loanChecks = listOf(LoanCheck(2, "2026-11-20")),
+            goalSplitRule = GoalSplitRule(5, 7, 65),
+            workOrders = listOf(WorkOrder(8, "Delivery", "EUR")),
+            orderLinks = listOf(OrderLink(3, 8)),
+        )
+        assertEquals(complete, codec.decode(codec.encode(complete)).data)
+        for (invalid in listOf(
+            complete.copy(expenseLimits = complete.expenseLimits + complete.expenseLimits),
+            complete.copy(expenseLimits = listOf(ExpenseLimit(77, "EUR", 1.toBigDecimal()))),
+            complete.copy(workOrders = listOf(WorkOrder(8, "Delivery", "USD"))),
+            complete.copy(orderLinks = listOf(OrderLink(3, 8), OrderLink(3, 8))),
+            complete.copy(loanChecks = listOf(LoanCheck(2, "2026-11-31"))),
+            complete.copy(loanChecks = listOf(LoanCheck(1, "2026-11-20"))),
+            complete.copy(goalList = listOf(goal.copy(archivedDay = "2026-11-15"), archived)),
+            complete.copy(goalDepositList = book.goalDepositList.map { it.copy(splitId = "bad") }),
+            complete.copy(goalSplitRule = GoalSplitRule(5, 66, 70)),
+        )) assertThrows(IllegalArgumentException::class.java) { codec.encode(invalid) }
+    }
+
     @Test fun `optional first entry history round trips without changing the backup version`() {
         val data = fixture()
         val flags = FirstEntryHistory(finances = true, goals = true)
         val root = JsonParser.parseString(codec.encode(data, firstEntries = flags)).asJsonObject
-        assertEquals(7, root.get("formatVersion").asInt)
+        assertEquals(BackupCodec.VERSION, root.get("formatVersion").asInt)
         assertEquals(flags, codec.decode(root.toString()).firstEntries)
         root.remove("firstEntries")
         assertEquals(FirstEntryHistory(), codec.decode(root.toString()).firstEntries)
@@ -48,7 +99,7 @@ class BackupCodecTest {
         val data = fixture()
         val withArchive = data.copy(financeCategoryList = listOf(data.financeCategoryList.single().copy(archived = true)))
         val root = JsonParser.parseString(codec.encode(withArchive)).asJsonObject
-        assertEquals(7, root.get("formatVersion").asInt)
+        assertEquals(BackupCodec.VERSION, root.get("formatVersion").asInt)
         assertEquals(withArchive, codec.decode(root.toString()).data)
 
         val category = root.getAsJsonObject("data").getAsJsonArray("financeCategoryList")[0].asJsonObject

@@ -28,7 +28,7 @@ class FinanceCategoryRoomTest {
         try {
             createVersion23Database(name)
             val db = Room.databaseBuilder(context, AppDataBase::class.java, name)
-                .addMigrations(DatabaseMigrations.MIGRATION_23_24)
+                .addMigrations(*DatabaseMigrations.ALL)
                 .build()
             try {
                 val dao = db.appDao()

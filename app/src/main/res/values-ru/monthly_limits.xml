@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limits_title">Лимиты на месяц</string>
+    <string name="limits_start">Выберите категорию, чтобы видеть остаток на месяц. Первый лимит бесплатный.</string>
+    <string name="limits_more">Бесплатно можно следить за одним лимитом. По подписке видны остатки по всем сохранённым лимитам.</string>
+    <string name="limit_add">Добавить лимит · %1$s</string>
+    <string name="limit_choose">Выберите один из сохранённых лимитов</string>
+    <string name="limit_activate">Следить за этим лимитом</string>
+    <string name="limit_over">Сверх лимита %1$s</string>
+    <string name="limit_left">Осталось %1$s</string>
+    <string name="limit_progress">Потрачено %1$s из %2$s</string>
+    <string name="limit_remaining">Осталось на месяц</string>
+    <string name="limit_excess">Перерасход</string>
+    <string name="limit_plan">Лимит на месяц</string>
+    <string name="limit_spent">Потрачено</string>
+    <string name="limit_edit">Изменить лимит</string>
+    <string name="limit_delete">Удалить лимит</string>
+    <string name="limit_delete_explanation">Все расходы останутся в журнале.</string>
+    <string name="limit_no_purchases">В этом месяце расходов по категории пока нет.</string>
+    <string name="limit_no_categories">В этой валюте свободных категорий нет. Выберите другую валюту или добавьте категорию в расходах.</string>
+    <string name="limit_renewal">Лимит повторяется каждый месяц. С первого числа расходы считаются заново.</string>
+    <string name="plan_pick_date">Выберите дату</string>
+    <string name="plan_amount_error">Проверьте сумму</string>
+</resources>

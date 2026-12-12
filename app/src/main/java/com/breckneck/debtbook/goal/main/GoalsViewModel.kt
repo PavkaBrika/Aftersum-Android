@@ -82,10 +82,12 @@ class GoalsViewModel @Inject constructor(
         reduce { state.copy(loadFailed = false) }
         try {
             val goals = withContext(Dispatchers.IO) { getAllGoals.execute() }
-            domainGoals = goals
+            val (active, archived) = goals.partition { it.archivedDay == null }
+            domainGoals = active
             reduce {
                 state.copy(
-                    goalList = goals.map { it.toUi() },
+                    goalList = active.map { it.toUi() },
+                    archived = archived.sortedByDescending { it.archivedDay }.map { it.toUi() },
                     listState = if (goals.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
                 )
             }
@@ -153,7 +155,7 @@ class GoalsViewModel @Inject constructor(
         reduce {
             state.copy(
                 goalList = domainGoals.map { it.toUi() },
-                listState = if (domainGoals.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
+                listState = if (domainGoals.isEmpty() && state.archived.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
                 deletion = null,
             )
         }

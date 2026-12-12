@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
 import com.breckneck.debtbook.debt.DebtUpgradeTopics
+import com.breckneck.deptbook.domain.model.DebtBook
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.repository.DataTransaction
@@ -110,6 +111,10 @@ class DebtViewModel @Inject constructor(
         get() = _resultedHumanList
 
     private val _humanFilter = saved.getLiveData("listFilter", Filter.ALL)
+    internal fun openFilter(filter: Filter) {
+        _humanFilter.value = filter
+        publishHumans()
+    }
     val humanFilter: LiveData<Filter>
         get() = _humanFilter
     private val _searchFilter = saved.getLiveData("searchFilter", Filter.ALL)
@@ -151,12 +156,14 @@ class DebtViewModel @Inject constructor(
                         Triple(getAllHumansUseCase.execute(), getAllDebts.execute(), getAllHumansUseCase.journalTotals())
                     }
                 }
-                val (loans, recordedCurrencies) = withContext(Dispatchers.Default) {
-                    val rowsByPerson = rows.groupBy { it.idHuman }
-                    val histories = persons.associate { it.id to PersonDebtHistory.from(rowsByPerson[it.id].orEmpty()) }
-                    val currencies = persons.filter { it.id in rowsByPerson }.mapTo(mutableSetOf()) { it.currency }
-                    histories to currencies
+                val (book, recordedCurrencies) = withContext(Dispatchers.Default) {
+                    val ids = rows.mapTo(mutableSetOf()) { it.idHuman }
+                    val currencies = persons.filter { it.id in ids }.mapTo(mutableSetOf()) { it.currency }
+                    val snapshot = DebtBook(persons, rows, journalTotals)
+                    snapshot.balances // Compute legacy roundoff on the worker.
+                    snapshot to currencies
                 }
+                val loans = book.histories
                 val defaultCurrency = getDefaultCurrency.execute()
                 val currencies = (listOf(defaultCurrency) + persons.map { it.currency }).distinct()
                 overviewCurrencies.value = currencies
@@ -168,11 +175,7 @@ class DebtViewModel @Inject constructor(
                 _isBookEmpty.value = persons.isEmpty()
                 histories = loans
                 cardsWithJournalBalance = journalTotals.filterValues { it.signum() != 0 }.keys
-                _cardAmounts.value = persons.associate { person ->
-                    val roundoff = loans.getValue(person.id).openingRoundoff(person.openingAdjustment, person.currency)
-                    val journalTotal = journalTotals[person.id] ?: BigDecimal.ZERO
-                    person.id to (person.sumDebt - roundoff + journalTotal)
-                }
+                _cardAmounts.value = book.balances
                 currenciesWithDebts = recordedCurrencies
                 hasEarlyEntries = loans.values.any { it.earlyEntries.isNotEmpty() }
                 if (saved.remove<String>("pendingCurrencyHintChoice") in recordedCurrencies) {

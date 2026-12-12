@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_check">Until next income</string>
+    <string name="purchase_locked">With a subscription, check a purchase against your balance, upcoming repayments and reserve. Try different prices without recording a payment.</string>
+    <string name="purchase_fresh">Use your current balance. Enter repayments you have already made in Debts first.</string>
+    <string name="purchase_balance">Available now</string>
+    <string name="purchase_payday">Next income date</string>
+    <string name="purchase_reserve">Other expenses and reserve</string>
+    <string name="plan_future_date">Choose a day after today.</string>
+    <string name="purchase_note">Include undated debts and payments on payday in your reserve. Enter 0 if none.</string>
+    <string name="purchase_deductions">Repayments before income</string>
+    <string name="purchase_no_debts">No repayments due before this date.</string>
+    <string name="purchase_price">Purchase price (optional)</string>
+    <string name="purchase_shortfall">Short by</string>
+    <string name="purchase_left">Left after purchase</string>
+    <string name="purchase_available">Before purchase</string>
+    <string name="purchase_daily">Daily average</string>
+    <string name="purchase_no_save">Try another price at any time. This check adds nothing to the journal and resets on exit.</string>
+</resources>

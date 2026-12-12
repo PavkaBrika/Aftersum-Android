@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_tools">Subscription</string>
+    <string name="subscription_summary">What’s included and what you can try for free</string>
+    <string name="subscription_available">All features are unlocked</string>
+    <string name="subscription_unavailable">You’re on the free plan. This version doesn’t offer subscription purchases yet.</string>
+    <string name="subscription_ads">Removing ads is a separate purchase.</string>
+    <string name="subscription_try">Try for free</string>
+    <string name="subscription_only">Included with a subscription</string>
+    <string name="subscription_currency">Currency for calculations</string>
+    <string name="subscription_limits">Track one limit for free. A subscription shows how much is left in each category.</string>
+    <string name="subscription_changes">Compare the same days in two months for free. See which purchases explain the change with a subscription.</string>
+    <string name="subscription_orders">Track one order for free. A subscription lets you track payments and costs on several jobs.</string>
+    <string name="subscription_until_income">Try a price against upcoming repayments, your reserve and a spending limit.</string>
+    <string name="subscription_split">Save a ratio and split each new contribution between two goals.</string>
+    <string name="subscription_checks">See who owes you money, record repayments and choose when to follow up.</string>
+    <string name="subscription_limits_active">See what is left in each category and check a purchase before you make it.</string>
+    <string name="subscription_changes_active">See which purchases changed spending compared with the same dates last month.</string>
+    <string name="subscription_orders_active">See how much each job earned after direct costs.</string>
+</resources>

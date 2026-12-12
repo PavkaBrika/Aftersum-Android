@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loan_checks">Paiements à vérifier</string>
+    <string name="checks_locked">Avec un abonnement, retrouvez les prêts échus, planifiez les vérifications et enregistrez les remboursements. La fiche individuelle reste gratuite.</string>
+    <string name="checks_today">À vérifier aujourd’hui</string>
+    <string name="checks_later">Plus tard</string>
+    <string name="checks_empty">Aucun prêt accordé n’est à vérifier dans cette devise.</string>
+    <string name="checks_none_now">Toutes les vérifications sont prévues plus tard.</string>
+    <string name="checks_date">Vérification le %1$s</string>
+    <string name="checks_schedule">Planifier</string>
+    <string name="checks_now">Remettre à aujourd’hui</string>
+    <string name="checks_explain">Seuls les prêts accordés échus à ce jour figurent ici. Reporter la vérification conserve l’échéance et le rappel.</string>
+</resources>

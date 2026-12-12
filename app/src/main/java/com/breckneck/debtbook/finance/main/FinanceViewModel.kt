@@ -3,6 +3,7 @@ package com.breckneck.debtbook.finance.main
 import android.content.Context
 import androidx.core.content.edit
 import androidx.lifecycle.SavedStateHandle
+import com.breckneck.debtbook.core.navigation.OverviewPeriod
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.finance.create.FinanceEntryResult
@@ -109,7 +110,7 @@ class FinanceViewModel @Inject constructor(
             it.name == preferences.getString(LAST_FINANCE_ENTRY_DIRECTION, null)
         } ?: FinanceCategoryState.EXPENSE
     private val current = MutableStateFlow(FinanceSummary(
-        currency = getCurrency.execute(getDefaultCurrency::execute),
+        currency = saved["overviewCurrency"] ?: getCurrency.execute(getDefaultCurrency::execute),
         direction = savedDirection,
         period = FinancePeriod(
             interval = saved["interval"] ?: FinanceInterval.DAY,
@@ -125,8 +126,27 @@ class FinanceViewModel @Inject constructor(
     private var load: Job? = null
     private var calculation: Job? = null
 
+    internal fun showOverviewPeriod(range: OverviewPeriod) {
+        saved["overviewCurrency"] = range.currency
+        requestedCurrency = range.currency
+        val period = FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end)
+        rememberPeriod(period)
+        val version = current.value.resultVersion + 1
+        saved["direction"] = FinanceCategoryState.EXPENSE
+        saved[FINANCE_RESULT_VERSION] = version
+        current.value = current.value.copy(
+            currency = range.currency, direction = FinanceCategoryState.EXPENSE, period = period,
+            resultVersion = version, totals = emptyMap(),
+        )
+    }
+
+    private fun persistCurrency(currency: String) {
+        if (saved.contains("overviewCurrency")) saved["overviewCurrency"] = currency
+        else saveCurrency.execute(currency)
+    }
+
     fun setCurrency(currency: String) {
-        saveCurrency.execute(currency)
+        persistCurrency(currency)
         requestedCurrency = currency
         updateSummaries()
     }
@@ -155,7 +175,7 @@ class FinanceViewModel @Inject constructor(
     internal fun applyEntryResult(result: FinanceEntryResult) {
         val period = requestedPeriod.including(result.day)
         val version = current.value.resultVersion + 1
-        saveCurrency.execute(result.currency)
+        persistCurrency(result.currency)
         requestedCurrency = result.currency
         rememberPeriod(period)
         saved["direction"] = result.direction
@@ -178,7 +198,7 @@ class FinanceViewModel @Inject constructor(
     internal fun applyImportedPeriod(result: CsvImportedPeriod) {
         val period = FinancePeriod(FinanceInterval.DATE_RANGE, result.start, result.end)
         val version = current.value.resultVersion + 1
-        saveCurrency.execute(result.currency)
+        persistCurrency(result.currency)
         requestedCurrency = result.currency
         rememberPeriod(period)
         saved["direction"] = result.direction
@@ -195,7 +215,7 @@ class FinanceViewModel @Inject constructor(
     }
 
     fun refresh() {
-        val currency = getCurrency.execute(getDefaultCurrency::execute)
+        val currency = saved.get<String>("overviewCurrency") ?: getCurrency.execute(getDefaultCurrency::execute)
         if (currency != requestedCurrency) {
             requestedCurrency = currency
             updateSummaries()

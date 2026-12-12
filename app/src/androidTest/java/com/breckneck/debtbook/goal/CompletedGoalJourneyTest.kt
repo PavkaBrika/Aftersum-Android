@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -72,7 +72,8 @@ class CompletedGoalJourneyTest {
         val width = 120
         val height = 240
         val portrait = IntArray(width * height) { index ->
-            Color.rgb(0, index / width, 255)
+            // The edges of this stripe reveal both cropping and vertical displacement.
+            Color.rgb(0, if (index / width in 112..127) 255 else 0, 255)
         }
         val bitmap = Bitmap.createBitmap(portrait, width, height, Bitmap.Config.ARGB_8888)
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -83,13 +84,23 @@ class CompletedGoalJourneyTest {
         openGoals(name)
 
         val photoNode = compose.onNodeWithContentDescription(str(R.string.goal_s_photo), useUnmergedTree = true)
-        val listPixels = if (Build.VERSION.SDK_INT >= 26) {
+        @androidx.annotation.RequiresApi(26)
+        fun stripe(): IntRange {
+            // A focused list card tints its cover. Compare the crop, independent of the focus overlay.
+            var band = IntRange.EMPTY
             compose.waitUntil(8000) {
                 val pixels = photoNode.captureToImage().toPixelMap()
-                pixels[pixels.width / 2, pixels.height / 2].blue > .9f
+                val x = pixels.width / 2
+                val rows = 0 until pixels.height
+                val top = rows.firstOrNull { pixels[x, it].green > .5f } ?: return@waitUntil false
+                val bottom = rows.last { pixels[x, it].green > .5f }
+                band = top..bottom
+                top > 0 && bottom < rows.last && pixels.height / 2 in band &&
+                    pixels[x, pixels.height / 2].blue > .8f
             }
-            photoNode.captureToImage().toPixelMap()
-        } else null
+            return band
+        }
+        val listBand = if (Build.VERSION.SDK_INT >= 26) stripe() else null
         val photo = photoNode.fetchSemanticsNode().boundsInRoot
         val title = compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue(photo.width > photo.height && photo.bottom <= title.top)
@@ -107,17 +118,10 @@ class CompletedGoalJourneyTest {
         val preview = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals(photo.width, preview.width, 1f)
         assertEquals(photo.height, preview.height, 1f)
-        if (listPixels != null) {
-            compose.waitUntil(8000) {
-                val pixels = photoNode.captureToImage().toPixelMap()
-                pixels[pixels.width / 2, pixels.height / 2].blue > .9f
-            }
-            val previewPixels = photoNode.captureToImage().toPixelMap()
-            for (sample in listOf(1, 2, 3)) {
-                val listColor = listPixels[listPixels.width / 2, listPixels.height * sample / 4]
-                val previewColor = previewPixels[previewPixels.width / 2, previewPixels.height * sample / 4]
-                assertEquals("Same part of the portrait is visible", listColor.green, previewColor.green, .01f)
-            }
+        if (Build.VERSION.SDK_INT >= 26 && listBand != null) {
+            val previewBand = stripe()
+            assertEquals("Top of portrait stripe", listBand.first.toFloat(), previewBand.first.toFloat(), 1f)
+            assertEquals("Bottom of portrait stripe", listBand.last.toFloat(), previewBand.last.toFloat(), 1f)
         }
         capture("cover-preview")
         backTo("GoalDetails")
@@ -310,8 +314,12 @@ class CompletedGoalJourneyTest {
         )
         for ((index, dismiss) in dismissActions.withIndex()) {
             val save = index == dismissActions.lastIndex
-            text(R.string.goal_top_up).performClick()
+            // A closing keyboard can still intercept a touch on a small screen.
+            text(R.string.goal_top_up).performScrollTo().assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            waitText(str(R.string.goal_add_money))
             val titles = compose.onAllNodesWithText(str(R.string.goal_add_money))
+            closeSoftKeyboard()
             val topBeforeKeyboard = titles.fetchSemanticsNodes().single().positionInWindow.y
             val field = compose.onNode(hasSetTextAction())
             field.performClick().performTextReplacement("25")
@@ -363,27 +371,32 @@ class CompletedGoalJourneyTest {
 
     @Test fun savingADepositSlidesTheSheetDownAndMovesTheEarlierMovement() {
         val name = "Trip fund"
-        val id = seed(name, "500", "10", "USD")
+        val id = seed(name, "500", "0", "USD")
+        // Leave space below the tracked row for its animated displacement even on a short screen.
+        val earliest = 10.toBigDecimal()
+        dao.addGoalDeposit(GoalDepositData(0, earliest, Date(), id))
         val oldAmount = 20.toBigDecimal()
         dao.addGoalDeposit(GoalDepositData(0, oldAmount, Date(), id))
         openGoals(name)
         compose.onNodeWithText(name).performClick()
         compose.awaitRoute("GoalDetails")
         val oldLabel = oldAmount.formatGoalMoney("USD", showPlus = true)
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(oldLabel))
+        val bottomLabel = earliest.formatGoalMoney("USD", showPlus = true)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(bottomLabel))
+        compose.onNodeWithText(bottomLabel).performScrollTo()
         val movement = compose.onAllNodesWithText(oldLabel)
         val initialTop = movement.fetchSemanticsNodes().single().positionInWindow.y
         text(R.string.goal_top_up).performClick()
         // Keep the history visible while measuring placement. The keyboard has separate coverage.
-        compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) {
-            it(AnnotatedString("30"))
-        }
+        compose.onNode(hasSetTextAction()).performClick().performTextReplacement("30")
+        closeSoftKeyboard()
+        compose.waitUntil(8000) { movement.fetchSemanticsNodes().singleOrNull()?.positionInWindow?.y == initialTop }
         val title = compose.onAllNodesWithText(str(R.string.goal_add_money))
         val initialSheetTop = title.fetchSemanticsNodes().single().positionInWindow.y
 
         val movementPositions = mutableListOf<Float>()
         checkSheetExit(title, initialSheetTop, compose.onNodeWithTag("goal_adjustment_confirm"),
-            { dao.getGoalDepositsByGoalId(id).size == 2 }) {
+            { dao.getGoalDepositsByGoalId(id).size == 3 }) {
             movement.fetchSemanticsNodes().singleOrNull()?.let { movementPositions.add(it.positionInWindow.y) }
         }
         val furthestTop = movementPositions.max()

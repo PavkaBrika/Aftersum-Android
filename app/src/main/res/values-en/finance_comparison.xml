@@ -1,0 +1,11 @@
+<resources>
+    <string name="finance_compare_month">Compare with last month</string>
+    <string name="finance_comparison_title">Expense comparison</string>
+    <string name="finance_comparison_difference">Change in spending · %1$s</string>
+    <string name="finance_comparison_empty">No expenses in %1$s</string>
+    <string name="finance_comparison_shortened">Last month was shorter. Later days this month are excluded so both periods cover the same number of days.</string>
+    <string name="finance_comparison_categories">Changes by category</string>
+    <string name="finance_comparison_unchanged">Spending was the same in every category.</string>
+    <string name="finance_comparison_locked">With a subscription, you can compare spending by category and see purchases from both periods.</string>
+    <string name="finance_comparison_amounts">From %1$s to %2$s</string>
+</resources>

@@ -5,17 +5,27 @@ import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
 import kotlinx.serialization.Serializable
 
 internal enum class MainTab(val key: String, val route: Any, val persisted: Boolean = true) {
+    OVERVIEW("overview", Overview),
     DEBTS("debts", Debts),
     FINANCES("finances", Finances),
     GOALS("goals", Goals),
     SETTINGS("settings", Settings, persisted = false),
 }
 
+@Serializable internal data object Overview
 @Serializable internal data object Debts
+@Serializable internal data class LoanChecks(val currency: String)
 @Serializable internal data object Finances
+@Serializable internal data object EntrySearch
+@Serializable internal data class FinanceOrders(val currency: String, val orderId: Int = -1)
+@Serializable internal data class FinanceLimits(val currency: String, val categoryId: Int = -1)
+@Serializable internal data class PurchaseCheck(val currency: String, val categoryId: Int = -1)
+@Serializable internal data class FinanceComparison(val currency: String)
 @Serializable internal data class FinanceCsvPreview(val uri: String)
 @Serializable internal data object Goals
+@Serializable internal data object SplitContribution
 @Serializable internal data object Settings
+@Serializable internal data object SubscriptionTools
 @Serializable internal data object OnboardingWelcome
 @Serializable internal data object OnboardingChoice
 @Serializable internal data object OnboardingExample
