@@ -152,7 +152,13 @@ class BackupRoomTest {
         source.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }; bitmap.recycle()
         val expectedPhoto = source.readBytes()
         val a = snapshot(900022)
-        val b = snapshot(900023, source.absolutePath)
+        val portableBook = snapshot(900023, source.absolutePath)
+        val b = portableBook.copy(
+            debtList = portableBook.debtList.map { it.copy(dueDay = "2026-11-16") },
+            loanChecks = listOf(LoanCheck(900023, "2026-11-27")),
+            workOrders = listOf(WorkOrder(21, "Delivery", "EUR")),
+            orderLinks = listOf(OrderLink(900023, 21)),
+        )
         val transfer = BackupTransfer(repo::getAllAppData, repo::replaceAllAppData, files::retainPrevious, files)
         var restoredPath: String? = null
         try {

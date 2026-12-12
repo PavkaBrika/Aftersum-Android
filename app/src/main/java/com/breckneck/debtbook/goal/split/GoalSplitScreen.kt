@@ -26,6 +26,7 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalSplitRule
+import java.math.BigDecimal
 
 @Composable
 internal fun GoalSplitScreen(
@@ -36,16 +37,15 @@ internal fun GoalSplitScreen(
 ) {
     val state by vm.state.collectAsState()
     val options = state.data
-    val completed = vm.submitted?.takeIf { state.revision > 0 }
     val title = stringResource(R.string.split_title)
-    if (options == null || !state.subscribed || completed != null || options.choices.isEmpty()) {
-        LedgerScreen(title, insets, onBack, state, vm::refresh) {
+    if (options == null || !state.subscribed || options.receipt.isNotEmpty() || options.choices.isEmpty()) {
+        LedgerScreen(title, insets, onBack, state, vm::refresh) { result ->
             item {
                 when {
                     !state.subscribed -> SubscriptionNote(R.string.split_locked)
-                    completed != null -> {
+                    result.receipt.isNotEmpty() -> {
                         BubbleSectionTitle(stringResource(R.string.split_done), Modifier.padding(bottom = 12.dp))
-                        SplitAmounts(completed, openHistory)
+                        SplitAmounts(result.receipt, result.unallocated, openHistory)
                         BubbleButton(onBack, Modifier.fillMaxWidth().padding(top = 16.dp)) {
                             Text(stringResource(R.string.goals))
                         }
@@ -102,7 +102,7 @@ internal fun GoalSplitScreen(
         }
         if (preview != null) item {
             BubbleSectionTitle(stringResource(R.string.split_preview), Modifier.padding(vertical = 12.dp))
-            SplitAmounts(SubmittedSplit(first, second, preview))
+            SplitAmounts(listOf(first to preview.firstAmount, second to preview.secondAmount), preview.unallocated)
             if (tooSmall) PlanHint(stringResource(R.string.split_too_small), error = true)
         }
         item {
@@ -113,7 +113,7 @@ internal fun GoalSplitScreen(
             BubbleButton(
                 onClick = {
                     focus.clearFocus()
-                    preview?.let { vm.confirm(first, second, it) }
+                    preview?.let { vm.confirm(it) }
                 },
                 enabled = preview != null && !tooSmall && !state.saving,
                 modifier = Modifier.fillMaxWidth(),
@@ -162,11 +162,14 @@ private fun GoalChoice(label: String, goal: Goal, percent: Int?, enabled: Boolea
 }
 
 @Composable
-private fun SplitAmounts(submission: SubmittedSplit, openHistory: ((Int) -> Unit)? = null) {
-    val (first, second, preview) = submission
+private fun SplitAmounts(
+    parts: List<Pair<Goal, BigDecimal>>,
+    unallocated: BigDecimal?,
+    openHistory: ((Int) -> Unit)? = null,
+) {
     BubbleGroup {
-        for ((goal, amount) in listOf(first to preview.firstAmount, second to preview.secondAmount)) {
-            val money = amount.formatGoalMoney(preview.currency, showPlus = true, exact = true)
+        for ((goal, amount) in parts) {
+            val money = amount.formatGoalMoney(goal.currency, showPlus = true, exact = true)
             if (openHistory == null) {
                 BubbleValueRow(goal.name, money)
             } else {
@@ -179,6 +182,8 @@ private fun SplitAmounts(submission: SubmittedSplit, openHistory: ((Int) -> Unit
                 }
             }
         }
-        BubbleValueRow(stringResource(R.string.split_free), preview.unallocated.formatGoalMoney(preview.currency, exact = true))
+        if (unallocated != null) {
+            BubbleValueRow(stringResource(R.string.split_free), unallocated.formatGoalMoney(parts.first().first.currency, exact = true))
+        }
     }
 }

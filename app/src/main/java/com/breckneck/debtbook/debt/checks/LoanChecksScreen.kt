@@ -144,9 +144,8 @@ private fun PaymentSheet(
     dismiss: (Boolean) -> Unit,
 ) {
     val code = debt.person.currency
-    val revision = rememberSaveable { state.revision }
-    val recorded = state.revision != revision
     val request = rememberSaveable { UUID.randomUUID().toString() }
+    val recorded = state.data?.recordedRequest == request
     var text by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<RepaymentError?>(null) }
     val remaining = debt.loan.remaining

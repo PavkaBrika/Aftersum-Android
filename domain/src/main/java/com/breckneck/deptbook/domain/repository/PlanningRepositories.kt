@@ -1,6 +1,7 @@
 package com.breckneck.deptbook.domain.repository
 
 import com.breckneck.deptbook.domain.model.ExpenseLimit
+import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.model.GoalSplit
 import com.breckneck.deptbook.domain.model.GoalSplitRule
 import com.breckneck.deptbook.domain.model.LoanCheck
@@ -17,6 +18,7 @@ interface ExpenseLimitRepository {
 interface GoalPlanRepository {
     fun setArchived(goalId: Int, archived: Boolean)
     fun splitRule(): GoalSplitRule?
+    fun splitDeposits(requestId: String): List<GoalDeposit>
     fun confirmSplit(preview: GoalSplit, requestId: String)
 }
 

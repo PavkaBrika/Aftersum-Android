@@ -37,6 +37,7 @@ class LoanChecksTest : PlanningJourney() {
         compose.waitUntil(8000) { repo.getAllAppData().loanChecks.isEmpty() }
         act(R.string.debt_repay)
         node(hasTestTag("repaymentAmountInput")).performTextReplacement("2400")
+        capture("check-preview")
         node(hasTestTag("repaymentSaveButton")).performClick()
         node(hasText("Анна Соколова") and hasText(rub(10000)))
         compose.waitUntil(8000) { compose.onAllNodesWithTag("repaymentSaveButton").fetchSemanticsNodes().isEmpty() }

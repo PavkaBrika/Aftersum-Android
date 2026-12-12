@@ -67,6 +67,7 @@ class PlanningStore(
     }
 
     override fun splitRule() = plans.rule()?.toDomain()
+    override fun splitDeposits(requestId: String) = plans.depositsForSplit(requestId).map { it.toDomain() }
 
     override fun confirmSplit(preview: GoalSplit, requestId: String) {
         db.runInTransaction {

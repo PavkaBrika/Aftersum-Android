@@ -43,7 +43,7 @@ interface PlanDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun saveRule(rule: GoalSplitRuleData)
 
-    @Query("SELECT * FROM GoalDepositData WHERE splitId = :requestId")
+    @Query("SELECT * FROM GoalDepositData WHERE splitId = :requestId ORDER BY id")
     fun depositsForSplit(requestId: String): List<GoalDepositData>
 
     @Query("SELECT * FROM WorkOrderData ORDER BY id")

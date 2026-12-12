@@ -120,6 +120,8 @@ class PlanningRoomTest {
         assertEquals("60", dao.getGoal(1)!!.savedSum.toPlainString())
         assertEquals("99", dao.getGoal(2)!!.savedSum.toPlainString())
         assertEquals(2, dao.getAllGoalDeposits().count { it.splitId == request })
+        assertEquals(listOf(1 to "60", 2 to "4"), store.splitDeposits(request).map { it.goalId to it.sum.toPlainString() })
+        assertTrue(store.splitDeposits(UUID.randomUUID().toString()).isEmpty())
         assertEquals(rule, store.splitRule())
     }
 

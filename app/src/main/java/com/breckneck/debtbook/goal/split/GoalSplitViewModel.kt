@@ -10,10 +10,16 @@ import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.repository.GoalPlanRepository
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
 import java.util.UUID
 import javax.inject.Inject
 
-internal class SplitOptions(goals: List<Goal>, val rule: GoalSplitRule?) {
+internal class SplitOptions(
+    goals: List<Goal>,
+    val rule: GoalSplitRule?,
+    val receipt: List<Pair<Goal, BigDecimal>> = emptyList(),
+    val unallocated: BigDecimal? = null,
+) {
     private val eligible = goals.filter { it.isUnfinished }
     private val counts = eligible.groupingBy { it.currency }.eachCount()
     val choices = eligible.filter { counts.getValue(it.currency) > 1 }
@@ -23,12 +29,10 @@ internal class SplitOptions(goals: List<Goal>, val rule: GoalSplitRule?) {
     val savedPair = rule != null && rule.firstId == first?.id && rule.secondId == second?.id
 }
 
-internal data class SubmittedSplit(val first: Goal, val second: Goal, val preview: GoalSplit)
-
 @HiltViewModel
 internal class GoalSplitViewModel @Inject constructor(
     access: SubscriptionAccess,
-    saved: SavedStateHandle,
+    private val saved: SavedStateHandle,
     private val transaction: DataTransaction,
     private val goals: GetAllGoals,
     private val repository: GoalPlanRepository,
@@ -37,19 +41,24 @@ internal class GoalSplitViewModel @Inject constructor(
     private val requestId = saved.get<String>("splitRequest") ?: UUID.randomUUID().toString().also {
         saved["splitRequest"] = it
     }
-    var submitted: SubmittedSplit? = null
-        private set
+    private val unallocated = saved.getStateFlow<String?>("splitUnallocated", null)
 
     override fun read(subscribed: Boolean): SplitOptions {
         if (!subscribed) return SplitOptions(emptyList(), null)
-        val (available, rule) = transaction.run { goals.execute() to repository.splitRule() }
-        return SplitOptions(available, rule)
+        return transaction.run {
+            val available = goals.execute()
+            // After process recreation, show what actually posted, even if one goal has reached its target.
+            val receipt = repository.splitDeposits(requestId).map { deposit ->
+                available.single { it.id == deposit.goalId } to deposit.sum
+            }
+            SplitOptions(available, repository.splitRule(), receipt, unallocated.value?.toBigDecimal())
+        }
     }
 
-    fun confirm(first: Goal, second: Goal, preview: GoalSplit) {
+    fun confirm(preview: GoalSplit) {
         val current = state.value
-        if (!current.subscribed || current.saving || current.revision > 0) return
-        submitted = SubmittedSplit(first, second, preview)
+        if (!current.subscribed || current.saving || current.data?.receipt?.isEmpty() != true) return
+        saved["splitUnallocated"] = preview.unallocated.toPlainString()
         change { repository.confirmSplit(preview, requestId) }
     }
 }
