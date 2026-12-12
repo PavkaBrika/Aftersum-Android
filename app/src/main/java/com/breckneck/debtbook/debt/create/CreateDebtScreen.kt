@@ -144,7 +144,6 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
             BubbleButton({
                 showFieldErrors = true
                 focus.clearFocus()
-                val remindersAllowed = DebtReminders.get(context).allowed()
                 when {
                     amountError != null -> scope.launch {
                         withFrameNanos {}
@@ -154,12 +153,9 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                         withFrameNanos {}
                         nameRequester.bringIntoView()
                     }
-                    invalidDueDay || (!journalEntry && vm.hasPastReminder() && remindersAllowed) ->
+                    invalidDueDay || (!journalEntry && vm.hasPastReminder()) ->
                         scope.launch { scroll.animateScrollTo(scroll.maxValue) }
                     parsed != null -> {
-                        if (!journalEntry && vm.remind.value == true && vm.hasDueChange && !remindersAllowed) {
-                            vm.dueDay.value?.let { vm.setDueDraft(it, null) }
-                        }
                         feedback()
                         vm.saveDebt(ownerId, debtId, draftName, if (positive) parsed else -parsed,
                             entryDay, note.text.toString(), journalEntry = journalEntry)

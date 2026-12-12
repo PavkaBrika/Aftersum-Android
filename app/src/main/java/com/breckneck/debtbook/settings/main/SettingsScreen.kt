@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +67,7 @@ internal fun SettingsScreen(
     theme: AppTheme,
     pinEnabled: Boolean,
     adRemovalPurchased: Boolean,
+    onReminders: () -> Unit,
     onBackup: () -> Unit,
     onRate: () -> Unit,
     onAppSecurity: () -> Unit,
@@ -121,6 +123,11 @@ internal fun SettingsScreen(
                             )
                         }
                     }
+                    SettingsRow(
+                        stringResource(R.string.reminders_title),
+                        leadingContent = { SettingsIcon(Icons.Outlined.NotificationsNone) },
+                        onClick = onReminders,
+                    )
                     if (adManagement != null) {
                         HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
                         SettingsRow(

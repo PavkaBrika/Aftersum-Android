@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.goal.create.screen
 
+import com.breckneck.debtbook.reminders.*
+import androidx.compose.runtime.setValue
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -86,7 +88,7 @@ import org.orbitmvi.orbit.compose.collectAsState
 @Composable
 internal fun CreateGoalsScreen(vm: CreateGoalsViewModel, hostInsets: PaddingValues, onCurrencyClick: (String) -> Unit) {
     val state by vm.collectAsState()
-    CreateGoalsContent(state, vm::onAction, hostInsets, onCurrencyClick)
+    CreateGoalsContent(state, vm::onAction, hostInsets, onCurrencyClick, vm.deadlineChoice) { vm.deadlineChoice = it }
 }
 
 @Composable
@@ -95,6 +97,8 @@ internal fun CreateGoalsContent(
     onAction: (CreateGoalsAction) -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
     onCurrencyClick: (String) -> Unit = {},
+    initialChoice: Int = 0,
+    onChoice: (Int) -> Unit = {},
 ) {
     val colors = bubbleColors()
     val goal = state.goal
@@ -238,6 +242,10 @@ internal fun CreateGoalsContent(
                             Icon(Icons.Outlined.Close, stringResource(R.string.goal_clear_date))
                         }
                     }
+                }
+                if (goal.goalDate != null && !state.dateInvalid) {
+                    var choice by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(initialChoice) }
+                    DeadlineOffer(ReminderSection.GOALS, choice) { choice = it; onChoice(it) }
                 }
                 if (state.dateInvalid) Text(stringResource(R.string.goal_date_future), Modifier.padding(12.dp), color = colors.danger)
             }

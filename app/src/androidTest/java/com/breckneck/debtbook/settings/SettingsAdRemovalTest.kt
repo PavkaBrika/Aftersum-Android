@@ -33,6 +33,7 @@ class SettingsAdRemovalTest {
         compose.setContent {
             DebtBookTheme {
                 SettingsScreen(
+                    onReminders = {},
                     hostInsets = PaddingValues(),
                     defaultCurrency = "USD",
                     theme = AppTheme.SYSTEM,

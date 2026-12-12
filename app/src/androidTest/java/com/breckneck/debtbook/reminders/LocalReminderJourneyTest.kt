@@ -1,0 +1,545 @@
+package com.breckneck.debtbook.reminders
+
+import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityOptions
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.ParcelFileDescriptor.AutoCloseInputStream
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.net.toUri
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.auth.AuthSession
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.routeIsVisible
+import com.breckneck.debtbook.debt.awaitTag
+import com.breckneck.debtbook.testing.finishLauncherActivities
+import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
+import com.breckneck.debtbook.testing.onboardingAction
+import com.breckneck.debtbook.testing.startFirstEntry
+import com.breckneck.deptbook.domain.reminders.ReminderCadence
+import com.breckneck.deptbook.domain.reminders.ReminderCalendar
+import com.breckneck.deptbook.domain.reminders.ReminderKind
+import database.AppDataBase
+import entity.FinanceCategoryData
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import java.util.TimeZone
+import util.FinanceCategoryStateData
+
+/** Run with -e localReminderJourney offer|visits|currency|allow|deny|goals|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+@SdkSuppress(minSdkVersion = 23)
+class LocalReminderJourneyTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val dao get() = AppDataBase(context).appDao()
+    private val reminders get() = HabitReminders.get(context)
+    private val notifications get() = context.getSystemService(NotificationManager::class.java)
+    private val cal get() = ReminderCalendar(TimeZone.getDefault())
+    private val ui get() = reminders.ui.value
+    private var ran = false
+
+    @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
+        val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
+        assumeTrue(mode in listOf("currency", "visits", "offer", "allow", "deny", "goals", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "visits", "offer", "goals", "goal-copy", "allow"))
+        check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
+            "Use a clean install, not a personal ledger"
+        }
+        ran = true
+        if (Build.VERSION.SDK_INT >= 33) inst.uiAutomation.serviceInfo = inst.uiAutomation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+        }
+        context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
+            .putBoolean("ads_disabled", true).putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
+        if (mode == "currency") {
+            val now = System.currentTimeMillis()
+            dao.insertFinanceCategory(FinanceCategoryData(0, "Journey currency", FinanceCategoryStateData.EXPENSE, "#E6B772", 0x1F4DA))
+            val category = dao.getAllFinanceCategories().single { it.name == "Journey currency" }
+            context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
+                .putString("default_currency", "USD").putString("finance_currency", "VND").commit()
+            dao.insertFinance(entity.FinanceData(0, java.math.BigDecimal.TEN, java.util.Date(now), null,
+                category.id, currency = "VND", calendarDay = null))
+        }
+        context.launchFromFirstRunLauncher()
+        if (mode != "currency") {
+            compose.startFirstEntry(context)
+            assertQuiet()
+            compose.onboardingAction(context, R.string.first_entry_skip).performScrollTo().performClick()
+        }
+        compose.awaitRoute("Finances")
+        assertQuiet()
+        when (mode) {
+            "currency" -> currencyJourney()
+            "visits" -> financeOfferJourney(checkVisits = true)
+            "offer" -> financeOfferJourney()
+            "goals" -> goalsOnly()
+            "debts" -> debtsOnly()
+            "goal-copy" -> scheduledGoalCopy()
+            "expense-pause" -> financePauseCopy(FinanceCategoryStateData.EXPENSE)
+            "income-pause" -> financePauseCopy(FinanceCategoryStateData.INCOME)
+            else -> fullJourney(allow = mode == "allow")
+        }
+    }
+
+    private fun currencyJourney() {
+        val today = cal.day(System.currentTimeMillis())
+        reminders.clock = { cal.at(today, 1) }
+        compose.onNodeWithContentDescription(context.getString(R.string.finance_previous)).performClick()
+        openSettings()
+        act(R.string.reminder_finance)
+        configureTime(23, 59)
+        act(R.string.reminder_enable)
+        respondToPermission(true)
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.day == today }
+        fireArmed()
+        val notification = awaitPostedCopy(HabitReminderCopy.CHECK).first
+        notification.contentIntent.send()
+        compose.awaitRoute("Finances")
+        compose.awaitTag("addFinanceButton").performClick()
+        compose.awaitRoute("FinanceForm")
+        enter(R.string.sum, "105")
+        act(R.string.category)
+        action("Journey currency").performScrollTo().performClick()
+        compose.waitUntil(12_000) { compose.onAllNodes(hasText("Journey currency")).fetchSemanticsNodes(false).size == 1 }
+        action(context.getString(R.string.finance_save_entry))
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.awaitRoute("Finances")
+        val added = dao.getAllFinances().single { it.sum.toInt() == 105 }
+        assertEquals("VND", added.currency)
+        assertEquals(cal.iso(today), added.calendarDay)
+    }
+
+    private fun fullJourney(allow: Boolean) {
+        val kind = if (allow) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE
+        if (allow) {
+            act(R.string.revenues)
+            compose.onNodeWithContentDescription(context.getString(R.string.finance_previous)).performClick()
+        }
+        addFinance(kind)
+        if (allow) assertNotEquals(cal.iso(cal.day(System.currentTimeMillis())), dao.getAllFinances().single().calendarDay)
+        addDebt()
+        addGoal()
+        openSettings()
+        act(R.string.reminder_finance)
+        compose.awaitTag("financeReminderTime").assertIsDisplayed()
+        compose.awaitRoute("Reminders")
+        // Leave enough time for the permission dialog and PIN setup. In allow mode the OS fires the alarm.
+        if (allow) {
+            val upcoming = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MINUTE, 2) }
+            configureTime(upcoming.get(java.util.Calendar.HOUR_OF_DAY), upcoming.get(java.util.Calendar.MINUTE))
+        }
+        act(R.string.reminder_enable)
+        respondToPermission(allow)
+        compose.awaitRoute("Reminders")
+        compose.waitUntil(12_000) { ui.state.financeRule?.weekdays == 127 && ui.allowed == allow }
+        assertEquals(1, ui.state.rules.size)
+        if (!allow) {
+            assertEquals(null, ui.state.armed)
+            assertTrue(text(R.string.reminder_notifications_off).isDisplayed())
+            pressBack()
+            compose.awaitRoute("Settings")
+            tab("goals", "Goals")
+            compose.onNodeWithText("Test savings").performClick()
+            compose.awaitRoute("GoalDetails")
+            openGoalEditor()
+            act(R.string.reminder_enable)
+            compose.awaitRoute("GoalDetails")
+            compose.waitUntil(12_000) { ui.state.rules.size == 2 }
+            assertQuiet()
+            openSettings()
+            act(R.string.reminder_finance)
+            compose.awaitTag("financeReminderSheet").assertIsDisplayed()
+            act(R.string.reminder_disable)
+            compose.awaitRoute("Reminders")
+            compose.waitUntil(12_000) { ui.state.financeRule == null && ui.state.rules.size == 1 }
+            assertQuiet()
+            return
+        }
+        assertQuiet()
+        lockAppViaSettings()
+        openPostedNotification(awaitPostedCopy(HabitReminderCopy.FINANCE, timeout = 210_000).first, "Finances")
+
+    }
+
+    private fun goalsOnly() {
+        addGoal()
+        val id = dao.getAllGoals().single().id
+        openGoalEditor()
+        act(R.string.reminder_frequency)
+        act(R.string.reminder_monthly)
+        act(R.string.reminder_enable)
+        respondToPermission(allow = true)
+        compose.awaitRoute("GoalDetails")
+        compose.waitUntil(12_000) { ui.state.goalRule(id)?.cadence == ReminderCadence.MONTHLY && ui.state.armed != null }
+        assertEquals(ReminderKind.GOAL, ui.state.armed?.slot?.target?.kind)
+        // Ordinary top-up records the local reason for the pause. Disable the explicit rule independently.
+        act(R.string.goal_top_up)
+        enter(R.string.sum, "10")
+        compose.awaitTag("goal_adjustment_confirm").performClick()
+        compose.waitUntil(12_000) { dao.getGoal(id)?.savedSum?.toInt() == 10 }
+        compose.waitUntil(12_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes(false).isEmpty() }
+        openGoalEditor()
+        act(R.string.reminder_disable)
+        compose.awaitRoute("GoalDetails")
+        openSettings()
+        assertDeadlineSwitches()
+        compose.waitUntil(12_000) { ui.state.rules.isEmpty() && ui.state.armed?.slot?.afterPause == true }
+        assertEquals(id, ui.state.armed?.slot?.target?.goalId)
+        assertTrue(dao.getAllFinances().isEmpty() && ui.state.financeRule == null)
+        assertQuiet()
+        lockAppViaSettings()
+        fireArmed()
+        openPostedNotification(awaitPostedCopy(HabitReminderCopy.PAUSE_GOAL).first, "GoalDetails")
+        compose.onNodeWithText("Test savings").assertIsDisplayed()
+        assertTrue(dao.getAllFinances().isEmpty())
+    }
+
+    private fun debtsOnly() {
+        addDebt()
+        openSettings()
+        assertDeadlineSwitches()
+        assertQuiet()
+        assertTrue(reminders.needsPermission())
+        assertNull(ui.state.armed)
+        // Grant Android permission without turning on any feature in Aftersum.
+        inst.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        reminders.refresh()
+        compose.waitUntil(12_000) { ui.allowed && ui.state.armed?.slot?.afterPause == true }
+        assertEquals(ReminderKind.DEBT_REVIEW, ui.state.armed?.slot?.target?.kind)
+        assertTrue(ui.state.rules.isEmpty() && dao.getAllFinances().isEmpty())
+        lockAppViaSettings()
+        fireArmed()
+        openPostedNotification(awaitPostedCopy(HabitReminderCopy.PAUSE_DEBT).first, "Debts")
+        assertTrue(dao.getAllFinances().isEmpty())
+    }
+
+    private fun scheduledGoalCopy() {
+        addGoal()
+        openGoalEditor()
+        act(R.string.reminder_enable)
+        respondToPermission(allow = true)
+        compose.awaitRoute("GoalDetails")
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.afterPause == false }
+        val firstDay = checkNotNull(ui.state.armed).slot.day
+        openSettings()
+        lockAppViaSettings()
+        fireArmed()
+        val group = HabitReminderCopy.SCHEDULED_GOAL
+        val (_, first) = awaitPostedCopy(group)
+        assertNotNull(first)
+        // Android can expose the notification before the success record has committed.
+        compose.waitUntil(5000) { HabitReminderStore(context).load().lastCopyAlternates[group] == first }
+        notifications.activeNotifications.first { it.tag?.startsWith(HabitReminders.TAG) == true }
+            .let { notifications.cancel(it.tag, it.id) }
+        compose.waitUntil(12_000) { notifications.activeNotifications.none { it.tag?.startsWith(HabitReminders.TAG) == true } }
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.let { !it.afterPause && it.day > firstDay } == true }
+        fireArmed()
+        val (posted, second) = awaitPostedCopy(group)
+        assertEquals(!checkNotNull(first), second)
+        assertEquals(second, HabitReminderStore(context).load().lastCopyAlternates[group])
+        openPostedNotification(posted, "GoalDetails")
+        compose.onNodeWithText("Test savings").assertIsDisplayed()
+    }
+
+    private fun financePauseCopy(kind: FinanceCategoryStateData) {
+        val income = kind == FinanceCategoryStateData.INCOME
+        if (income) act(R.string.revenues)
+        addFinance(kind)
+        assertQuiet()
+        inst.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        reminders.refresh()
+        compose.waitUntil(12_000) { ui.allowed && ui.state.armed?.slot?.afterPause == true }
+        assertTrue(ui.state.rules.isEmpty())
+        lockAppViaSettings()
+        fireArmed()
+        val group = if (income) HabitReminderCopy.PAUSE_INCOME else HabitReminderCopy.PAUSE_EXPENSE
+        openPostedNotification(awaitPostedCopy(group).first, "Finances")
+    }
+
+    private fun assertDeadlineSwitches() {
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(2)
+    }
+
+    private fun financeOfferJourney(checkVisits: Boolean = false) {
+        val now = System.currentTimeMillis()
+        reminders.clock = { cal.at(cal.day(now) - 1, 12 * 60) }
+        addFinance(FinanceCategoryStateData.EXPENSE)
+        compose.waitUntil(12_000) { ui.state.financeDays.size == 1 }
+        compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
+        compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+        assertQuiet()
+
+        reminders.clock = { now }
+        act(R.string.revenues)
+        addFinance(FinanceCategoryStateData.INCOME)
+        compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+        compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
+        if (checkVisits) {
+            compose.waitUntil(5000) { ui.state.visitsShown == 1 }
+            inst.runOnMainSync {
+                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .filterIsInstance<com.breckneck.debtbook.core.MainActivity>().single().recreate()
+            }
+            compose.awaitRoute("Finances")
+            compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+            assertEquals(1, ui.state.visitsShown)
+            for (count in 2..3) {
+                tab("goals", "Goals")
+                tab("finances", "Finances")
+                compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+                compose.waitUntil(5000) { ui.state.visitsShown == count }
+            }
+            tab("goals", "Goals")
+            tab("finances", "Finances")
+            compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+            addGoal()
+            val id = dao.getAllGoals().single().id
+            val label = context.getString(R.string.reminder_configure) + " · " + context.getString(R.string.reminder_goal)
+            compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("GoalDetails")))
+                .performScrollToNode(hasText(label))
+            compose.onNodeWithText(label).assertIsDisplayed()
+            compose.waitUntil(5000) { id !in ui.state.newGoals }
+            pressBack()
+            compose.awaitRoute("Goals")
+            compose.onNodeWithText("Test savings").performClick()
+            compose.awaitRoute("GoalDetails")
+            openGoalEditor()
+            pressBack()
+            compose.awaitRoute("GoalDetails")
+            compose.onNodeWithText(label).assertDoesNotExist()
+            openSettings()
+            act(R.string.reminder_finance)
+        } else act(R.string.reminder_configure)
+        compose.awaitTag("financeReminderTime").assertIsDisplayed()
+        configureTime(19, 25)
+        act(R.string.reminder_enable)
+        respondToPermission(allow = true)
+        compose.waitUntil(12_000) { ui.state.financeRule?.minute == 1165 && ui.allowed }
+        assertEquals(127, ui.state.financeRule?.weekdays)
+        compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+    }
+
+    private fun addFinance(kind: FinanceCategoryStateData) {
+        val name = "Journey category ${kind.name}"
+        if (dao.getAllFinanceCategories().none { it.name == name }) {
+            dao.insertFinanceCategory(FinanceCategoryData(0, name, kind, "#E6B772", 0x1F4DA))
+        }
+        val label = context.getString(if (kind == FinanceCategoryStateData.EXPENSE)
+            R.string.finance_add_expense else R.string.finance_add_income)
+        compose.waitUntil(12_000) {
+            compose.onAllNodes(hasTestTag("addFinanceButton") and (hasText(label) or hasContentDescription(label)))
+                .fetchSemanticsNodes(false).isNotEmpty()
+        }
+        compose.awaitTag("addFinanceButton").performClick()
+        compose.awaitRoute("FinanceForm")
+        enter(R.string.sum, "12")
+        act(R.string.category)
+        action(name).performScrollTo().performClick()
+        compose.waitUntil(12_000) {
+            compose.onAllNodes(hasText(name) and hasAnyAncestor(hasTestTag("FinanceForm")))
+                .fetchSemanticsNodes(false).size == 1 &&
+                compose.onAllNodes(hasText(name)).fetchSemanticsNodes(false).size == 1
+        }
+        val entries = dao.getAllFinances().size
+        compose.waitForIdle()
+        action(context.getString(R.string.finance_save_entry)).assertIsEnabled()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.awaitRoute("Finances")
+        compose.waitUntil(12_000) { dao.getAllFinances().size == entries + 1 }
+    }
+
+    private fun addDebt() {
+        tab("debts", "Debts")
+        compose.awaitTag("addHumanButton").performClick()
+        compose.awaitRoute("DebtForm")
+        compose.awaitTag("humanNameEditText").performTextReplacement("Test debt")
+        compose.awaitTag("debtSumEditText").performTextReplacement("25")
+        compose.awaitTag("setFinanceButton").performClick()
+        compose.awaitRoute("DebtPerson")
+        assertQuiet()
+        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
+        compose.awaitRoute("Debts")
+    }
+
+    private fun addGoal() {
+        tab("goals", "Goals")
+        compose.awaitTag("addGoalButton").performClick()
+        compose.awaitRoute("GoalForm")
+        enter(R.string.name, "Test savings")
+        enter(R.string.goal_target_amount, "250")
+        act(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        assertQuiet()
+    }
+
+    private fun openGoalEditor() {
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("GoalDetails")))
+            .performScrollToNode(hasText(context.getString(R.string.reminder_goal)))
+        act(R.string.reminder_goal)
+        compose.awaitRoute("ReminderEditor")
+    }
+
+    private fun openSettings() {
+        if (compose.onAllNodesWithTag("GoalDetails").fetchSemanticsNodes(false).isNotEmpty()) {
+            pressBack()
+            compose.awaitRoute("Goals")
+        }
+        tab("settings", "Settings")
+        action(context.getString(R.string.reminders_title)).performScrollTo()
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("Settings"))).performTouchInput {
+            swipeUp(startY = height * .68f, endY = height * .48f)
+        }
+        action(context.getString(R.string.reminders_title)).performScrollTo().performClick()
+        compose.awaitRoute("Reminders")
+    }
+
+    private fun lockAppViaSettings() {
+        if (compose.routeIsVisible("Reminders")) {
+            pressBack()
+            compose.awaitRoute("Settings")
+        }
+        tab("settings", "Settings")
+        action(context.getString(R.string.pin_code_lock)).performScrollTo()
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("Settings"))).performTouchInput {
+            swipeUp(startY = height * .72f, endY = height * .42f)
+        }
+        action(context.getString(R.string.pin_code_lock)).performScrollTo().performClick()
+        compose.awaitRoute("AppSecurity")
+        act(R.string.enable_pin)
+        compose.awaitRoute("PinManagement")
+        enterPin("2468")
+        enterPin("2468")
+        compose.awaitRoute("AppSecurity")
+        finishLauncherActivities()
+        AuthSession.lock()
+        assertFalse(AuthSession.isUnlocked)
+    }
+
+    private fun enterPin(code: String) = code.forEach { action(it.toString()).performClick() }
+
+    private fun configureTime(hour: Int, minute: Int) {
+        compose.awaitTag("financeReminderTime")
+        val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("financeReminderTime")))
+        fields[0].performTextReplacement("%02d".format(java.util.Locale.ROOT, hour))
+        fields[1].performTextReplacement("%02d".format(java.util.Locale.ROOT, minute))
+    }
+
+    private fun fireArmed() {
+        val armed = checkNotNull(ui.state.armed)
+        reminders.clock = { armed.slot.at + 2000 }
+        context.sendBroadcast(Intent(context, HabitReminderReceiver::class.java).apply {
+            action = HabitReminders.DELIVER
+            data = "aftersum://habit-alarm/${armed.token}".toUri()
+        })
+    }
+
+    private fun awaitPostedCopy(group: HabitReminderCopy, timeout: Long = 15_000): Pair<Notification, Boolean?> {
+        fun current() = notifications.activeNotifications.firstOrNull { it.tag?.startsWith(HabitReminders.TAG) == true }?.notification
+        compose.waitUntil(timeout) { current() != null }
+        val posted = checkNotNull(current())
+        val title = posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        val body = posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        val candidates: List<Boolean?> = if (group.hasAlternate) listOf(false, true) else listOf(null)
+        val pair = candidates.map { it to group.text(it) }.singleOrNull { (_, copy) ->
+            context.getString(copy.title) == title && context.getString(copy.body) == body
+        }
+        assertNotNull("Unexpected title/body for $group: $title / $body", pair)
+        assertEquals(body, posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        assertEquals(Notification.VISIBILITY_PRIVATE, posted.visibility)
+        return posted to checkNotNull(pair).first
+    }
+
+    private fun openPostedNotification(posted: Notification, route: String) {
+        val fromShade = InstrumentationRegistry.getArguments().getString("localReminderTap") == "shade"
+        if (fromShade) {
+            shell("cmd statusbar expand-notifications") // Device acceptance: tap the real notification.
+        } else if (Build.VERSION.SDK_INT < 29) {
+            posted.contentIntent.send()
+        } else {
+            val automation = inst.uiAutomation
+            val options = ActivityOptions.makeBasic()
+            if (Build.VERSION.SDK_INT >= 34) {
+                options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+            }
+            // Send the actual posted PendingIntent; no activity or navigation is injected by this test.
+            automation.adoptShellPermissionIdentity("android.permission.START_ACTIVITIES_FROM_BACKGROUND")
+            try {
+                posted.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
+            } finally {
+                automation.dropShellPermissionIdentity()
+            }
+        }
+        compose.waitUntil(if (fromShade) 45_000 else 15_000) { compose.onAllNodesWithText("9").fetchSemanticsNodes(false).isNotEmpty() }
+        assertFalse(AuthSession.isUnlocked)
+        enterPin("9999")
+        assertFalse(AuthSession.isUnlocked)
+        enterPin("2468")
+        compose.awaitRoute(route)
+        assertTrue(AuthSession.isUnlocked)
+    }
+
+    private fun notificationPermissionButton(allow: Boolean): AccessibilityNodeInfo? {
+        val button = if (allow) "permission_allow_button" else "permission_deny_button"
+        return listOf("com.android.permissioncontroller", "com.google.android.permissioncontroller").firstNotNullOfOrNull {
+            inst.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("$it:id/$button")?.firstOrNull()
+        }
+    }
+
+    private fun assertQuiet() {
+        if (Build.VERSION.SDK_INT < 33) return
+        inst.uiAutomation.waitForIdle(300, 4000)
+        assertNull("Permission dialog must not appear here", notificationPermissionButton(true))
+    }
+
+    private fun respondToPermission(allow: Boolean) {
+        if (Build.VERSION.SDK_INT < 33) {
+            assertTrue(reminders.ui.value.allowed)
+            return
+        }
+        compose.waitUntil(12_000) { notificationPermissionButton(allow) != null }
+        assertTrue(checkNotNull(notificationPermissionButton(allow)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        compose.waitUntil(12_000) { reminders.needsPermission() != allow && notificationPermissionButton(true) == null }
+    }
+
+    private fun tab(key: String, route: String) {
+        if (!compose.routeIsVisible(route)) {
+            compose.awaitTag("bottomTab-$key").performClick()
+        }
+        compose.awaitRoute(route)
+    }
+    private fun action(label: String): SemanticsNodeInteraction {
+        val matcher = hasText(label) and hasClickAction()
+        compose.waitUntil(12_000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).size == 1 }
+        return compose.onNode(matcher)
+    }
+    private fun enter(@StringRes label: Int, value: String) = compose
+        .onNode(hasText(context.getString(label)) and hasSetTextAction()).performScrollTo().performTextReplacement(value)
+    private fun act(@StringRes label: Int) = action(context.getString(label)).performClick()
+    private fun text(@StringRes label: Int) = compose.onNodeWithText(context.getString(label))
+    private fun shell(command: String) = AutoCloseInputStream(inst.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+
+    @After fun cleanup() {
+        if (!ran) return
+        reminders.clock = System::currentTimeMillis
+        if (Build.VERSION.SDK_INT >= 33) shell("cmd statusbar collapse")
+        finishLauncherActivities()
+        AuthSession.lock()
+    }
+}

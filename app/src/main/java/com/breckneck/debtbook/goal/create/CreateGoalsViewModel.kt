@@ -60,6 +60,10 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
 
+    internal var deadlineChoice: Int
+        get() = savedStateHandle["deadlineChoice"] ?: 0
+        set(value) { savedStateHandle["deadlineChoice"] = value }
+
     private val TAG = "CreateGoalsViewModel"
 
     private var originalGoal: Goal? = null

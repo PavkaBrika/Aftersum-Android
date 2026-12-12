@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.main
 
+import com.breckneck.debtbook.reminders.*
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -71,6 +72,10 @@ internal fun NavGraphBuilder.debtDestinations(
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
         ) { owner, positive ->
             if (!isCurrent) return@CreateDebtScreen
+            if (!owner.journalEntry && vm.dueDay.value != null) {
+                activity.commitDeadline(ReminderSection.DEBTS, vm.deadlineChoice)
+                vm.overrideOff?.let { activity.habitReminders.exception(maxOf(route.idDebt, owner.createdDebtId), it) }
+            }
             if (route.idDebt <= 0) activity.onboarding.recordCreated(FirstEntrySection.DEBTS)
             val person = DebtPerson(owner.id, owner.currency, owner.name)
             if (fromOnboarding) {

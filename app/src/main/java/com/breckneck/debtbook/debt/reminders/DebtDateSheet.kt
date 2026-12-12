@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.reminders
 
+import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -60,6 +61,7 @@ import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,6 +92,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
@@ -117,6 +120,7 @@ internal fun DebtDateSheet(
     minDay: String? = null,
     maxDay: String? = null,
     initialReminder: Boolean? = null,
+    debtId: Int? = null,
     initialMinute: Int = DebtReminderPolicy.DEFAULT_MINUTE,
     clearable: Boolean = false,
     confirmText: String = stringResource(R.string.save),
@@ -148,9 +152,12 @@ internal fun DebtDateSheet(
     LaunchedEffect(compact) {
         if (compact && !inputMode) enterInputMode()
     }
+    val habits = HabitReminders.get(context)
+    var choice by rememberSaveable { mutableIntStateOf(0) }
+    var overrideOff by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val showReminder = initialReminder != null && day != null && DebtReminderPolicy.canSchedule(day)
     var allowed by remember { mutableStateOf(reminders.allowed()) }
-    var enabled by rememberSaveable { mutableStateOf(initialReminder == true && allowed) }
+    var enabled by rememberSaveable { mutableStateOf(initialReminder == true) }
     var minute by rememberSaveable { mutableIntStateOf(initialMinute) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var revealTime by remember { mutableStateOf(false) }
@@ -179,6 +186,11 @@ internal fun DebtDateSheet(
         scope.launch(Dispatchers.Main.immediate) {
             try {
                 onSave(selectedDay, selectedMinute)
+                if (debtId != null) {
+                    if (selectedDay != null) (context as? com.breckneck.debtbook.core.MainActivity)
+                        ?.commitDeadline(ReminderSection.DEBTS, choice)
+                    overrideOff?.let { habits.exception(debtId, it) }
+                }
                 closing = true
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -192,15 +204,16 @@ internal fun DebtDateSheet(
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        reminderAnalytics.event(ReminderEvent.PERMISSION, Scenario.DEBT_DUE, Origin.ANDROID,
+            outcome = if (granted) Outcome.GRANTED else Outcome.DENIED)
         allowed = reminders.allowed()
-        enabled = granted && allowed
+        enabled = true
         revealTime = enabled
     }
     DisposableEffect(lifecycle, reminders) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 allowed = reminders.allowed()
-                if (!allowed) enabled = false
             }
         }
         lifecycle.addObserver(observer)
@@ -270,17 +283,34 @@ internal fun DebtDateSheet(
                 }
                 AnimatedVisibility(visible = showReminder) {
                     BubbleGroup(Modifier.padding(horizontal = 16.dp).testTag("dueReminderFields")) {
+                        if (debtId != null) {
+                            DeadlineOffer(ReminderSection.DEBTS, choice) { choice = it }
+                            val ui by habits.ui.collectAsStateWithLifecycle()
+                            val off = overrideOff ?: (debtId in ui.state.dueOff)
+                            Row {
+                                TextButton(onClick = { enabled = false; overrideOff = false },
+                                    enabled = interactive && (enabled || off)) {
+                                    Text(stringResource(R.string.follow_default))
+                                }
+                                TextButton(onClick = { enabled = false; overrideOff = true },
+                                    enabled = interactive && (enabled || !off)) {
+                                    Text(stringResource(R.string.reminder_disable))
+                                }
+                            }
+                        }
                         BubbleFieldRow(
                             Icons.Outlined.Notifications, stringResource(R.string.due_enable),
                             Modifier.testTag("dueReminderSwitch")
                                 .toggleable(enabled, enabled = interactive && showReminder, role = Role.Switch) { checked ->
                                     allowed = reminders.allowed()
-                                    enabled = checked && allowed
+                                    enabled = checked
+                                    overrideOff = !checked
                                     revealTime = enabled
-                                    if (checked && !allowed && Build.VERSION.SDK_INT >= 33 &&
+                                    if (checked && !allowed && !habits.ui.value.state.permissionRequested && Build.VERSION.SDK_INT >= 33 &&
                                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                                         PackageManager.PERMISSION_GRANTED
                                     ) {
+                                        HabitReminders.get(context).markPermissionRequested()
                                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 },
@@ -325,7 +355,7 @@ internal fun DebtDateSheet(
                     enabled = day != null && interactive && !pastTime,
                     onClick = {
                         val selectedDay = day ?: return@BubbleButton
-                        val selectedMinute = minute.takeIf { showReminder && enabled && reminders.allowed() &&
+                        val selectedMinute = minute.takeIf { showReminder && enabled &&
                             DebtReminderPolicy.canSchedule(selectedDay) }
                         saveDue(selectedDay, selectedMinute)
                     },

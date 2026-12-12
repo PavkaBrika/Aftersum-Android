@@ -35,9 +35,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -107,6 +109,7 @@ internal fun DebtBookHost(
     }
 
     DebtBookTheme {
+        var financeVisit by rememberSaveable { mutableStateOf(java.util.UUID.randomUUID().toString()) }
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
         DebtBookLayout(banner = { onSize ->
@@ -168,7 +171,7 @@ internal fun DebtBookHost(
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
                     debtDestinations(nav, screenInsets, activity)
-                    financeDestinations(nav, screenInsets, activity)
+                    financeDestinations(nav, screenInsets, activity, visit = { financeVisit })
                     goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
@@ -184,6 +187,10 @@ internal fun DebtBookHost(
         val entry by nav.currentBackStackEntryAsState()
         val entryState = entry?.lifecycle?.currentStateAsState()?.value
         val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRecordScreen()
+        val tab = entry?.destination.mainTab()
+        LaunchedEffect(tab) {
+            if (tab != null && tab != MainTab.FINANCES) financeVisit = java.util.UUID.randomUUID().toString()
+        }
         val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
             if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {

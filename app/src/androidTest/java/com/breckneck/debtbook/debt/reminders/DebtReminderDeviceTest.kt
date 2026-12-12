@@ -2,6 +2,12 @@ package com.breckneck.debtbook.debt.reminders
 
 import android.app.NotificationManager
 import android.content.Context
+import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.reminders.ReminderSection
+import com.breckneck.deptbook.domain.reminders.ReminderCalendar
+import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.breckneck.deptbook.domain.backup.BackupCodec
@@ -105,5 +111,55 @@ class DebtReminderDeviceTest {
             dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id); reminders.reconcile()
             assertActive(false)
         } finally { repo.replaceAllAppData(before) }
+    }
+
+    @Test fun inheritedTimeCanBeDisabledAndDeliveredDebtCanBeDeferred() {
+        val habits = HabitReminders.get(context)
+        val cal = ReminderCalendar(TimeZone.getDefault())
+        val day = cal.day(System.currentTimeMillis()) + 1
+        fun drain() {
+            val latch = CountDownLatch(1)
+            habits.refresh(true, latch::countDown)
+            assertTrue(latch.await(10, TimeUnit.SECONDS))
+        }
+        seed()
+        dao.updateDebt(original().copy(dueDay = cal.iso(day)))
+        dao.saveDebt(Debt(id + 1, BigDecimal(-50), id, null, "2026-11-16",
+            dueDay = cal.iso(day), reminderMinute = 810, reminderToken = "custom-810"))
+        dao.saveDebt(Debt(id + 2, BigDecimal(25), id, null, "2026-11-16", dueDay = cal.iso(day)))
+        dao.saveDebt(Debt(0, BigDecimal(-20), id, null, "2026-11-16", repaymentOfId = id,
+            operationId = "payment-0000001-4"))
+        try {
+            habits.exception(id + 2, true)
+            habits.deadline(ReminderSection.DEBTS, true)
+            drain()
+            val rows = habits.ui.value.dues.associateBy { it.debtId }
+            assertEquals(810, rows.getValue(id + 1).minute)
+            assertNull(rows.getValue(id + 2).minute)
+            assertEquals(540, habits.effective(original().toDomain()).reminderMinute)
+            habits.exception(id, true)
+            drain()
+            assertNull(habits.effective(original().toDomain()).reminderToken)
+            habits.exception(id, false)
+            drain()
+            val token = checkNotNull(habits.effective(original().toDomain()).reminderToken)
+            assertTrue(reminders.deliverNow(id, token, cal.at(day, 540)))
+            assertActive(true)
+            val notification = context.getSystemService(NotificationManager::class.java).activeNotifications
+                .single { it.tag == DebtReminders.TAG && it.id == id }.notification
+            repeat(2) { notification.actions.single().actionIntent.send() }
+            assertActive(false)
+            assertTrue(original().reminderDelivered)
+            assertTrue(reminders.repeatDays(cal).isNotEmpty())
+            dao.saveDebt(Debt(0, BigDecimal(-80), id, null, "2026-11-16",
+                repaymentOfId = id, operationId = "payment-0000001-3"))
+            reminders.reconcile()
+            assertTrue(reminders.repeatDays(cal).isEmpty())
+            assertTrue(day in reminders.publishedDays())
+        } finally {
+            habits.exception(id + 2, false)
+            habits.deadline(ReminderSection.DEBTS, false)
+            drain()
+        }
     }
 }

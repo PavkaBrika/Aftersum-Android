@@ -60,6 +60,7 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
+    reminderOffer: (@Composable () -> Unit)? = null,
 ) {
     val state by vm.summary.collectAsState()
     val entryDay = state.period.entryDay(LedgerDate.today())
@@ -84,6 +85,7 @@ internal fun FinanceScreen(
         retry = vm::refresh,
         claimAddTip = claimAddTip,
         hostInsets = hostInsets,
+        reminderOffer = reminderOffer,
     )
 }
 
@@ -100,6 +102,7 @@ private fun FinanceContent(
     onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
     hostInsets: PaddingValues = PaddingValues(0.dp),
+    reminderOffer: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     val directions = financeDirections
@@ -225,6 +228,7 @@ private fun FinanceContent(
                 onCurrentPeriod = currentPeriodAction,
                 onCategory = onCategory,
                 retry = retry,
+                reminderOffer = reminderOffer.takeIf { page == pager.settledPage },
             )
         }
     }
@@ -252,6 +256,7 @@ private fun FinancePage(
     onCurrentPeriod: (() -> Unit)?,
     onCategory: (FinanceCategory) -> Unit,
     retry: () -> Unit,
+    reminderOffer: (@Composable () -> Unit)?,
 ) {
     val colors = bubbleColors()
     val totals = state.totalsFor(direction)
@@ -349,6 +354,7 @@ private fun FinancePage(
                 }
             }
         }
+        if (reminderOffer != null) item(key = "reminderOffer", content = { reminderOffer() })
         item(key = "categories") {
             BubbleSectionTitle(
                 stringResource(R.string.finance_categories),

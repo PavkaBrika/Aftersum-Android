@@ -35,21 +35,29 @@ import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.debtbook.reminders.FinanceReminderOffer
+import com.breckneck.debtbook.reminders.FinanceReminderSheet
+import com.breckneck.debtbook.reminders.ReminderSection
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.reminders.ReminderKind
 import kotlinx.coroutines.flow.first
 
 private const val CATEGORY_EDIT_RESULT = "categoryEditResult"
 private const val FINANCE_ENTRY_RESULT = "financeEntryResult"
+internal const val FINANCE_REMINDER_DIRECTION = "financeReminderDirection"
 private const val CSV_IMPORT_RESULT = "csvImportResult"
 
 internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
+    visit: () -> String,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
         var choosingCsv by rememberSaveable { mutableStateOf(false) }
+        var configuringReminder by rememberSaveable { mutableStateOf(false) }
         val applyEntryResult = {
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
@@ -59,6 +67,9 @@ internal fun NavGraphBuilder.financeDestinations(
         WhileResumed {
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
             applyEntryResult()
+            entry.savedStateHandle.remove<String>(FINANCE_REMINDER_DIRECTION)?.let {
+                vm.showReminderDirection(it.takeUnless { it == "TODAY" }?.let(FinanceCategoryState::valueOf))
+            }
         }
         FinanceScreen(
             vm, insets(),
@@ -70,8 +81,14 @@ internal fun NavGraphBuilder.financeDestinations(
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
+            reminderOffer = {
+                FinanceReminderOffer(activity, isResumed(), visit()) { configuringReminder = true }
+            },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
+        if (configuringReminder && LocalRouteActive.current && activity.canAccessApp()) {
+            FinanceReminderSheet(activity, onDismiss = { configuringReminder = false })
+        }
         if (choosingCsv && LocalRouteActive.current) {
             FinanceCsvImportSheet(
                 defaultCurrency = vm.defaultCurrency(),
@@ -88,7 +105,13 @@ internal fun NavGraphBuilder.financeDestinations(
         val vm = hiltViewModel<FinanceCsvViewModel>(entry)
         val state by vm.state.collectAsState()
         LaunchedEffect(state is CsvImportState.Saved) {
-            if (state is CsvImportState.Saved) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
+            val saved = state as? CsvImportState.Saved
+            if (saved != null) {
+                activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
+                saved.periods.firstOrNull()?.let { activity.habitReminders.recordUse(
+                    ReminderSection.FINANCE, ReminderKind.valueOf(it.direction.name),
+                ) }
+            }
         }
         FinanceCsvScreen(vm, insets(), ::back) { returnResult(CSV_IMPORT_RESULT, it) }
     }
@@ -148,7 +171,8 @@ internal fun NavGraphBuilder.financeDestinations(
             } else if (vm.takeSaveCompletion()) {
                 val result = vm.entryResult
                 if (result != null) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
-                activity.onRecordSaved(entry)
+                val direction = result?.direction ?: requireNotNull(vm.direction.value)
+                activity.onRecordSaved(entry, ReminderKind.valueOf(direction.name), newFinanceEntry = result != null)
                 if (fromOnboarding && result != null) {
                     nav.finishOnboarding(MainTab.FINANCES)
                     nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_ENTRY_RESULT, result)

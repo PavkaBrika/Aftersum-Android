@@ -42,6 +42,7 @@ class DeniedReminderScreenTest {
         assertFalse(DebtReminders.get(context).allowed())
         val dao = AppDataBase(context).appDao()
         val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+        val oldCurrency = prefs.getString("default_currency", null)
         val pin = prefs.getBoolean("pin_code_is_enabled", false); val ads = prefs.getBoolean("ads_disabled", false)
         val id = 900068
         fun waitFor(message: String, condition: () -> Boolean) {
@@ -49,7 +50,7 @@ class DeniedReminderScreenTest {
             while (!condition()) { if (System.currentTimeMillis() > end) fail(message); Thread.sleep(100) }
         }
         try {
-            prefs.edit().putBoolean("pin_code_is_enabled", false).putBoolean("ads_disabled", true).commit()
+            prefs.edit().putString("default_currency", "EUR").putBoolean("pin_code_is_enabled", false).putBoolean("ads_disabled", true).commit()
             dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id)
             dao.insertHuman(Human(id, "Denied reminder", BigDecimal.ZERO, "EUR"))
             dao.saveDebt(Debt(id, BigDecimal("100"), id, null, "2026-11-16"))
@@ -64,7 +65,7 @@ class DeniedReminderScreenTest {
                 compose.onNodeWithTag("dueReminderSwitch").assertDoesNotExist()
                 compose.enterDebtDate(scenario, "2099-12-31")
                 compose.onNodeWithTag("dueSaveButton").performClick()
-                compose.onNodeWithTag("createDebtReminder").performScrollTo().performClick()
+                compose.clickDebtFormAction("createDebtReminder")
                 val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
                 automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
                 var button: AccessibilityNodeInfo? = null
@@ -86,23 +87,23 @@ class DeniedReminderScreenTest {
                 }
                 if (allow) compose.onNodeWithTag("createDebtReminder").assertIsOn()
                 else {
-                    compose.onNodeWithTag("createDebtReminder").assertIsOff()
+                    compose.onNodeWithTag("createDebtReminder").assertIsOn()
                     compose.onNodeWithTag("duePermissionStatus").assertExists()
-                    compose.onNodeWithTag("createDebtReminderTime").assertDoesNotExist()
+                    compose.onNodeWithTag("createDebtReminderTime").assertExists()
                 }
                 compose.onNodeWithTag("dueDatePicker").assertDoesNotExist()
                 assertNull(dao.getAllDebtsById(id).single().dueDay)
                 compose.awaitTag("setFinanceButton").performClick()
                 waitFor("due date not saved after denial") { dao.getAllDebtsById(id).single().dueDay == "2099-12-31" }
                 val row = dao.getAllDebtsById(id).single()
-                if (allow) assertNotNull(row.reminderToken) else assertNull(row.reminderToken)
+                assertNotNull(row.reminderToken)
                 assertEquals(0, row.sum.compareTo(BigDecimal("100")))
                 assertEquals(allow, DebtReminders.get(context).allowed())
                 assertFalse(DebtReminders.get(context).deliverNow(id, "anything"))
             }
         } finally {
             dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id)
-            prefs.edit().putBoolean("pin_code_is_enabled", pin).putBoolean("ads_disabled", ads).commit()
+            prefs.edit().putString("default_currency", oldCurrency).putBoolean("pin_code_is_enabled", pin).putBoolean("ads_disabled", ads).commit()
         }
     }
 }

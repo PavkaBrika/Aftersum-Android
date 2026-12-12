@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.create
 
+import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -34,6 +35,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.DebtDateSheet
@@ -98,6 +100,8 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        reminderAnalytics.event(ReminderEvent.PERMISSION, Scenario.DEBT_DUE, Origin.ANDROID,
+            outcome = if (it) Outcome.GRANTED else Outcome.DENIED)
         allowed = reminders.allowed()
         if (allowed) enableReminder()
     }
@@ -116,24 +120,43 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
     ) { Text(due?.let { regionalDate(it) } ?: stringResource(R.string.debt_no_due)) }
 
     HorizontalDivider(color = colors.border)
+    if (schedulable) {
+        var choice by rememberSaveable { mutableStateOf(vm.deadlineChoice) }
+        DeadlineOffer(ReminderSection.DEBTS, choice) { choice = it; vm.deadlineChoice = it }
+    }
+    val habits = HabitReminders.get(context)
+    val rules by habits.ui.collectAsState()
+    var off by rememberSaveable { mutableStateOf(vm.overrideOff ?: (vm.existingId in rules.state.dueOff)) }
+    if (schedulable && !reminder) {
+        Row(Modifier.padding(horizontal = 12.dp)) {
+            TextButton(onClick = { off = false; vm.overrideOff = false }, enabled = !saving && off) {
+                Text(stringResource(R.string.follow_default))
+            }
+            TextButton(onClick = { off = true; vm.overrideOff = true }, enabled = !saving && !off) {
+                Text(stringResource(R.string.reminder_disable))
+            }
+        }
+    }
     val enabled = !saving && (schedulable || reminder)
     BubbleFieldRow(
         Icons.Outlined.Notifications,
         stringResource(R.string.due_enable),
         Modifier.testTag("createDebtReminder").toggleable(reminder, enabled = enabled, role = Role.Switch) { checked ->
+            off = !checked
+            vm.overrideOff = !checked
             if (!checked) {
                 revealTime = false
                 vm.setDueDraft(due, null)
             } else {
                 allowed = reminders.allowed()
-                if (allowed) {
-                    enableReminder()
-                } else {
+                enableReminder()
+                if (!allowed) {
                     requestedPermission = true
-                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                    if (!HabitReminders.get(context).ui.value.state.permissionRequested && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                             context, Manifest.permission.POST_NOTIFICATIONS,
                         ) != PackageManager.PERMISSION_GRANTED
                     ) {
+                        HabitReminders.get(context).markPermissionRequested()
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
