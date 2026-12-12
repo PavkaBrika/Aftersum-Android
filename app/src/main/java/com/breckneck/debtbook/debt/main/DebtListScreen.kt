@@ -88,6 +88,7 @@ internal fun DebtListScreen(
     visible: Boolean,
     claimAddTip: () -> Boolean,
     onCurrencyClick: (String) -> Unit,
+    onChecks: (String) -> Unit,
     onPerson: (Int, String, String) -> Unit,
     onAdd: () -> Unit,
     onFilterLongClick: () -> Unit,
@@ -213,6 +214,11 @@ internal fun DebtListScreen(
                 )
             }
             if (!searching) {
+                item(key = "checks") {
+                    BubbleOutlinedButton(
+                        { onChecks(currency) }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                    ) { Text(stringResource(R.string.loan_checks)) }
+                }
                 item(key = "upgradeCurrencyHint") {
                     DebtUpgradeHint(
                         transition = currencyHint,

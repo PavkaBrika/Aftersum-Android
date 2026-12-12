@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loan_checks">Zahlungen prüfen</string>
+    <string name="checks_locked">Mit Abo siehst du alle fälligen Forderungen, kannst Prüfungen planen und Zahlungen erfassen. In der Personenansicht bleiben Rückzahlungen kostenlos.</string>
+    <string name="checks_today">Heute prüfen</string>
+    <string name="checks_later">Später</string>
+    <string name="checks_empty">In dieser Währung sind keine offenen Forderungen fällig.</string>
+    <string name="checks_none_now">Alle Prüfungen sind für später geplant.</string>
+    <string name="checks_date">Prüfen am %1$s</string>
+    <string name="checks_schedule">Termin festlegen</string>
+    <string name="checks_now">Heute prüfen</string>
+    <string name="checks_explain">Nur heute fällige oder überfällige verliehene Beträge. Die Prüfung ändert weder Fälligkeit noch Erinnerung.</string>
+</resources>

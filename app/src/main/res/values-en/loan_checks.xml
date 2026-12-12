@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loan_checks">Payments to check</string>
+    <string name="checks_locked">With a subscription, see who owes you money today, set the next check date and record payments here. Individual loans and repayments remain free.</string>
+    <string name="checks_today">To check today</string>
+    <string name="checks_later">Later</string>
+    <string name="checks_empty">No outstanding loans due for a check in this currency.</string>
+    <string name="checks_none_now">All checks are scheduled for later.</string>
+    <string name="checks_date">Check on %1$s</string>
+    <string name="checks_schedule">Set check date</string>
+    <string name="checks_now">Move to today</string>
+    <string name="checks_explain">Only loans you issued that are due today or overdue. Changing a check date keeps the agreed deadline and reminder.</string>
+</resources>

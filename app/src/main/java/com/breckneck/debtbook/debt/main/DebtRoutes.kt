@@ -17,7 +17,10 @@ import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
 import com.breckneck.debtbook.core.navigation.EditDebtPerson
+import com.breckneck.debtbook.core.navigation.LoanChecks
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.debt.checks.LoanChecksScreen
+import com.breckneck.debtbook.debt.checks.LoanChecksViewModel
 import com.breckneck.debtbook.core.navigation.destination
 import com.breckneck.debtbook.core.navigation.finishOnboarding
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -48,6 +51,7 @@ internal fun NavGraphBuilder.debtDestinations(
                 val available = (vm.overviewCurrencies.value.orEmpty() + code).filter(String::isNotBlank).distinct()
                 openFromUser(Currencies(code, available), activity)
             },
+            onChecks = { openFromUser(LoanChecks(it), activity) },
             onPerson = { id, currency, name ->
                 openFromUser(DebtPerson(id, currency, name), activity)
             },
@@ -56,6 +60,21 @@ internal fun NavGraphBuilder.debtDestinations(
             },
             onFilterLongClick = activity::onFilterButtonLongClick,
             onTick = activity::startTickVibration,
+        )
+    }
+
+    destination<LoanChecks>(nav) {
+        val vm = hiltViewModel<LoanChecksViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        LoanChecksScreen(
+            vm, insets(), ::back,
+            changeCurrency = { code, available -> openFromUser(Currencies(code, available), activity) },
+            openLoan = { loan ->
+                val person = loan.person
+                openFromUser(DebtPerson(person.id, person.currency, person.name, openDebtId = loan.id), activity)
+            },
+            onRecordSaved = { activity.onRecordSaved(entry) },
         )
     }
 

@@ -86,7 +86,8 @@ class DebtDetailsViewModelTest {
         DebtDetailsViewModel(debts, latestId, people, deleteHuman, deleteHumanDebts, deleteDebt,
             addSum, getOrder, setOrder, object : DataTransaction {
                 override fun <T> run(block: () -> T): T = block()
-            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, ratingPrompt, mock(), operationAnalytics, DebtPerson(
+            }, state, editDebt, recordRepayment, upgradeGuidance, analytics, ratingPrompt, mock(),
+            RecordLoanPayment(recordRepayment, operationAnalytics, mock(), ratingPrompt, analytics), DebtPerson(
                 idHuman = state["idHuman"] ?: 0,
                 currency = state["currency"],
                 newHuman = state["newHuman"] ?: false,
