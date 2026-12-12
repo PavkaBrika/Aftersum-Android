@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_search">Rechercher une opération</string>
+    <string name="operation_keyword">Mot du commentaire</string>
+    <string name="operation_scope">Recherche dans toutes les recettes et dépenses, y compris les catégories archivées et les autres devises.</string>
+    <string name="operation_no_match">Aucun résultat. Essayez un autre mot ou une partie du mot.</string>
+</resources>

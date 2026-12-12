@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_search">Buchungen suchen</string>
+    <string name="operation_keyword">Wort im Kommentar</string>
+    <string name="operation_scope">Alle Einnahmen und Ausgaben durchsuchen, auch in archivierten Kategorien und anderen Währungen.</string>
+    <string name="operation_no_match">Keine Treffer. Versuche ein anderes Wort oder einen Teil davon.</string>
+</resources>

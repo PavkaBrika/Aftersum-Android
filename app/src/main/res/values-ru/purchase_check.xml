@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_check">До следующего дохода</string>
+    <string name="purchase_locked">По подписке можно проверить, хватит ли денег на покупку с учётом долгов и запаса. Меняйте цену без записи в журнал.</string>
+    <string name="purchase_fresh">Укажите остаток на руках и на счетах сейчас. Уже сделанные возвраты сначала запишите в «Долгах».</string>
+    <string name="purchase_balance">Доступно сейчас</string>
+    <string name="purchase_payday">Дата следующего дохода</string>
+    <string name="purchase_reserve">Остальные траты и запас</string>
+    <string name="plan_future_date">Выберите дату после сегодняшнего дня.</string>
+    <string name="purchase_note">В запас включите долги без срока и платежи в день дохода. Если запас не нужен, введите 0.</string>
+    <string name="purchase_deductions">Вычтем долги до поступления</string>
+    <string name="purchase_no_debts">До этой даты возвращать ничего не нужно.</string>
+    <string name="purchase_price">Цена покупки (необязательно)</string>
+    <string name="purchase_shortfall">Не хватает</string>
+    <string name="purchase_left">После покупки останется</string>
+    <string name="purchase_available">До покупки</string>
+    <string name="purchase_daily">В среднем на день</string>
+    <string name="purchase_no_save">Цену можно менять. Проверка не создаёт записей и сбрасывается при выходе.</string>
+</resources>

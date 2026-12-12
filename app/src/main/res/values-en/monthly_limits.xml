@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="limits_title">Monthly limits</string>
+    <string name="limits_start">Choose a category to see how much you have left this month. Your first limit is free.</string>
+    <string name="limits_more">One limit is free. A subscription tracks all saved limits at once.</string>
+    <string name="limit_add">Add limit · %1$s</string>
+    <string name="limit_choose">Choose one saved limit</string>
+    <string name="limit_activate">Track this limit</string>
+    <string name="limit_over">Over by %1$s</string>
+    <string name="limit_left">%1$s left</string>
+    <string name="limit_progress">Spent %1$s of %2$s</string>
+    <string name="limit_remaining">Left this month</string>
+    <string name="limit_excess">Over budget</string>
+    <string name="limit_plan">Monthly limit</string>
+    <string name="limit_spent">Spent</string>
+    <string name="limit_edit">Edit limit</string>
+    <string name="limit_delete">Delete limit</string>
+    <string name="limit_delete_explanation">All expenses will stay in the journal.</string>
+    <string name="limit_no_purchases">No expenses recorded here yet this month.</string>
+    <string name="limit_no_categories">No more active expense categories in this currency. Choose another currency or add a category in Expenses.</string>
+    <string name="limit_renewal">The same limit applies each month. Spending starts at zero on the first day.</string>
+    <string name="plan_pick_date">Choose a date</string>
+    <string name="plan_amount_error">Check the amount</string>
+</resources>

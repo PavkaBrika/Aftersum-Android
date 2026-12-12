@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_check">Avant le prochain revenu</string>
+    <string name="purchase_locked">Avec un abonnement, vérifiez si votre solde suffit après les remboursements et la réserve. Testez plusieurs prix sans créer d’opération.</string>
+    <string name="purchase_fresh">Indiquez votre solde actuel. Enregistrez d’abord les remboursements déjà effectués dans Dettes.</string>
+    <string name="purchase_balance">Disponible maintenant</string>
+    <string name="purchase_payday">Date du prochain revenu</string>
+    <string name="purchase_reserve">Autres dépenses et réserve</string>
+    <string name="plan_future_date">Choisissez une date après aujourd’hui.</string>
+    <string name="purchase_note">Incluez dans la réserve les dettes sans échéance et les paiements du jour du revenu. Sinon, entrez 0.</string>
+    <string name="purchase_deductions">Remboursements avant le revenu</string>
+    <string name="purchase_no_debts">Aucun remboursement prévu avant cette date.</string>
+    <string name="purchase_price">Prix d’achat (facultatif)</string>
+    <string name="purchase_shortfall">Montant manquant</string>
+    <string name="purchase_left">Reste après l’achat</string>
+    <string name="purchase_available">Avant l’achat</string>
+    <string name="purchase_daily">Moyenne par jour</string>
+    <string name="purchase_no_save">Modifiez le prix à volonté. Ce calcul ne crée aucune opération et s’efface en quittant l’écran.</string>
+</resources>

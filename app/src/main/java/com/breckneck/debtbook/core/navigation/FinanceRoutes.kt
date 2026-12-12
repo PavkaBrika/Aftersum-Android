@@ -37,6 +37,13 @@ import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.debtbook.finance.tools.MonthlyLimitsScreen
+import com.breckneck.debtbook.finance.tools.MonthlyLimitsViewModel
+import com.breckneck.debtbook.finance.tools.PurchaseCheckScreen
+import com.breckneck.debtbook.finance.tools.PurchaseCheckViewModel
+import com.breckneck.debtbook.finance.tools.EntrySearchScreen
+import com.breckneck.debtbook.finance.tools.EntrySearchViewModel
+import com.breckneck.deptbook.domain.model.BookEntry
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.flow.first
 
@@ -72,6 +79,9 @@ internal fun NavGraphBuilder.financeDestinations(
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onCompare = { currency -> openFromUser(FinanceComparison(currency), activity) },
+            onLimits = { openFromUser(FinanceLimits(it), activity) },
+            onCheckPurchase = { openFromUser(PurchaseCheck(it), activity) },
+            onSearch = { openFromUser(EntrySearch, activity) },
             onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
@@ -85,6 +95,31 @@ internal fun NavGraphBuilder.financeDestinations(
                 },
             )
         }
+    }
+
+    destination<FinanceLimits>(nav) {
+        val vm = hiltViewModel<MonthlyLimitsViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        MonthlyLimitsScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            open = { openFromUser(FinanceLimits(it.currency, it.categoryId), activity) },
+            edit = { editEntry(it, activity) },
+        )
+    }
+
+    destination<PurchaseCheck>(nav) {
+        val vm = hiltViewModel<PurchaseCheckViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        PurchaseCheckScreen(vm, insets(), ::back) { openFromUser(Currencies(it), activity) }
+    }
+
+    destination<EntrySearch>(nav) {
+        val vm = hiltViewModel<EntrySearchViewModel>(entry)
+        WhileResumed { vm.observe() }
+        EntrySearchScreen(vm, insets(), ::back) { editEntry(it, activity) }
     }
 
     destination<FinanceComparison>(nav) {
@@ -202,4 +237,11 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         CreateFinanceCategoryScreen(vm, insets(), ::back)
     }
+}
+
+private fun Destination.editEntry(row: BookEntry, activity: MainActivity) {
+    openFromUser(
+        FinanceForm(row.category.state.name, row.finance.currency, row.day, row.category.id, row.finance.id),
+        activity,
+    )
 }

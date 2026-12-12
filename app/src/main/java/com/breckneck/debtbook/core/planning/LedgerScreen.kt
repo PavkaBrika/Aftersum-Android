@@ -1,0 +1,63 @@
+package com.breckneck.debtbook.core.planning
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
+
+@Composable
+internal fun <T : Any> LedgerScreen(
+    title: String,
+    insets: PaddingValues,
+    onBack: () -> Unit,
+    state: LedgerState<T>,
+    retry: () -> Unit,
+    content: LazyListScope.(T) -> Unit,
+) {
+    BubbleScaffold(
+        hostInsets = insets,
+        topBar = { BubbleTopBar(title, onBack, insets) },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = padding) {
+            when {
+                state.failed -> item {
+                    BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
+                }
+                state.data == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                else -> content(state.data)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SubscriptionNote(@StringRes message: Int, modifier: Modifier = Modifier) {
+    val colors = bubbleColors()
+    BubbleGroup(modifier) {
+        BubbleListRow(
+            Modifier.padding(16.dp),
+            leading = { Icon(Icons.Outlined.Lock, null, tint = colors.muted) },
+        ) {
+            Text(stringResource(message), color = colors.muted)
+        }
+    }
+}
+
+@Composable
+internal fun PlanHint(text: String, modifier: Modifier = Modifier, error: Boolean = false) {
+    val colors = bubbleColors()
+    Text(
+        text, modifier, style = MaterialTheme.typography.bodyMedium,
+        color = if (error) colors.danger else colors.muted,
+    )
+}
