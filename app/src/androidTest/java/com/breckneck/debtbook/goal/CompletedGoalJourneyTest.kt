@@ -259,6 +259,66 @@ class CompletedGoalJourneyTest {
         assertEquals(history, dao.getGoalDepositsByGoalId(id))
     }
 
+    @Test fun explainsCurrencyChangeBeforeSavingAndKeepsHistoryAmounts() {
+        val name = "December Bike"
+        dao.createGoal(GoalData(0, name, 10_000.toBigDecimal(), 2300.toBigDecimal(), "RUB", null, Date(), null))
+        val id = dao.getAllGoals().single { it.name == name }.id.also { goalIds.add(it) }
+        val deposit = "1625.25".toBigDecimal()
+        val withdrawal = "-125.25".toBigDecimal()
+        dao.addGoalDeposit(GoalDepositData(0, deposit, Date(2_000), id))
+        dao.addGoalDeposit(GoalDepositData(0, withdrawal, Date(3_000), id))
+        val history = dao.getGoalDepositsByGoalId(id)
+        val notice = text(R.string.goal_currency_change_notice)
+
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        waitText(str(R.string.goal_target_amount))
+        notice.assertDoesNotExist()
+
+        chooseCurrency(R.string.rub, R.string.eur)
+        notice.assertIsDisplayed()
+        assertEquals("RUB", dao.getGoal(id)?.currency)
+        chooseCurrency(R.string.eur, R.string.rub)
+        notice.assertDoesNotExist()
+        chooseCurrency(R.string.rub, R.string.eur)
+        notice.assertIsDisplayed()
+        backTo("GoalDetails")
+        waitText(3800.toBigDecimal().formatGoalMoney("RUB"))
+        assertEquals("RUB", dao.getGoal(id)?.currency)
+        assertEquals(history, dao.getGoalDepositsByGoalId(id))
+
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        waitText(str(R.string.goal_target_amount))
+        notice.assertDoesNotExist()
+        chooseCurrency(R.string.rub, R.string.eur)
+        notice.assertIsDisplayed()
+        capture("currency-notice")
+        text(R.string.goal_save).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(3800.toBigDecimal().formatGoalMoney("EUR"))
+        val list = compose.onNode(hasScrollToIndexAction())
+        for (amount in listOf(deposit, withdrawal)) {
+            val label = amount.formatGoalMoney("EUR", showPlus = true, exact = true)
+            list.performScrollToNode(hasText(label))
+            compose.onNodeWithText(label).assertIsDisplayed()
+        }
+        assertEquals("EUR", dao.getGoal(id)?.currency)
+        assertEquals(history, dao.getGoalDepositsByGoalId(id))
+        capture("currency-history")
+    }
+
+    private fun chooseCurrency(from: Int, to: Int) {
+        compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(from))).performClick()
+        compose.awaitRoute("Currencies")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(to)))
+        text(to).performClick()
+        compose.awaitRoute("GoalForm")
+    }
+
     @Test fun withdrawingBelowTargetReopensTheGoalAndKeepsItsHistory() {
         val name = "December Books"
         require(dao.getAllGoals().none { it.name == name }) { "Use a dedicated test device without a goal named $name" }

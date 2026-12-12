@@ -201,6 +201,7 @@
     <string name="goal_due_overdue">Срок прошёл · %1$s</string>
     <string name="goal_target_caption">из %1$s</string>
     <string name="goal_target_amount">Целевая сумма</string>
+    <string name="goal_currency_change_notice">Накопления и все записи в истории будут показаны в выбранной валюте. Суммы останутся прежними.</string>
     <string name="goal_save">Сохранить цель</string>
     <string name="goal_add_money">Пополнить цель</string>
     <string name="goal_withdraw_money">Снять с цели</string>

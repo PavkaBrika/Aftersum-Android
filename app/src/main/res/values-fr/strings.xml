@@ -200,6 +200,7 @@
     <string name="goal_due_overdue">Échéance dépassée · %1$s</string>
     <string name="goal_target_caption">sur %1$s</string>
     <string name="goal_target_amount">Montant cible</string>
+    <string name="goal_currency_change_notice">L’épargne et toutes les opérations de l’historique seront affichées dans la devise choisie. Les montants resteront identiques.</string>
     <string name="goal_save">Enregistrer l’objectif</string>
     <string name="goal_add_money">Alimenter l’objectif</string>
     <string name="goal_withdraw_money">Retirer de l’argent</string>

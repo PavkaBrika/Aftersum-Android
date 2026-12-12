@@ -19,6 +19,7 @@ data class CreateGoalsState(
     val saveFailed: Boolean = false,
     val photoFailed: Boolean = false,
     val dateInvalid: Boolean = false,
+    val originalCurrency: String? = null,
 ) {
     companion object {
         fun initial() = CreateGoalsState(

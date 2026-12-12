@@ -197,6 +197,7 @@
     <string name="goal_due_overdue">Overdue · %1$s</string>
     <string name="goal_target_caption">of %1$s</string>
     <string name="goal_target_amount">Target amount</string>
+    <string name="goal_currency_change_notice">Savings and all history entries will be shown in the selected currency. The amounts will stay the same.</string>
     <string name="goal_save">Save goal</string>
     <string name="goal_add_money">Add money to goal</string>
     <string name="goal_withdraw_money">Withdraw from goal</string>

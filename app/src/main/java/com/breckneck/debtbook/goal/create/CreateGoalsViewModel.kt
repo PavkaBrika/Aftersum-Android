@@ -121,7 +121,13 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
         originalGoal = goal
         reduce {
-            state.copy(goal = restoreDraft(goal.toCreateGoalUi()), isEditMode = true, isInitialized = true, loadFailed = false)
+            state.copy(
+                goal = restoreDraft(goal.toCreateGoalUi()),
+                isEditMode = true,
+                isInitialized = true,
+                loadFailed = false,
+                originalCurrency = goal.currency,
+            )
         }
     }
 

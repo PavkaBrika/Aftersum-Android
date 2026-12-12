@@ -3,6 +3,7 @@ package com.breckneck.debtbook.goal.create.screen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -191,6 +192,14 @@ internal fun CreateGoalsContent(
                         amountError,
                         Modifier.padding(horizontal = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
                         color = colors.danger,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                AnimatedVisibility(visible = state.originalCurrency != null && goal.currency != state.originalCurrency) {
+                    Text(
+                        stringResource(R.string.goal_currency_change_notice),
+                        Modifier.padding(horizontal = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        color = colors.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
