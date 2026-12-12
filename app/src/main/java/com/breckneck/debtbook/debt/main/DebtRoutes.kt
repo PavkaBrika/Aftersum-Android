@@ -71,6 +71,7 @@ internal fun NavGraphBuilder.debtDestinations(
         val vm = hiltViewModel<LoanChecksViewModel>(entry)
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
         LoanChecksScreen(
             vm, insets(), ::back,
             changeCurrency = { code, available -> openFromUser(Currencies(code, available), activity) },

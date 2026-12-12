@@ -57,7 +57,7 @@ import com.breckneck.debtbook.goal.main.screen.GoalBalanceCard
 import com.breckneck.debtbook.goal.ui.DeleteGoalSheet
 import com.breckneck.debtbook.goal.ui.GoalActionsMenu
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
-import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.debtbook.common.localDay
 import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
 import org.orbitmvi.orbit.compose.collectAsState
 
@@ -70,7 +70,7 @@ internal fun GoalDetailsScreen(vm: GoalDetailsViewModel, hostInsets: PaddingValu
         return
     }
     val goal = remember(record) { record.toUi() }
-    val today = LedgerDate.today()
+    val today = localDay()
     val contribution = remember(record, today) {
         if (record.archivedDay == null) MonthlyGoalContribution.forGoal(record, today) else null
     }

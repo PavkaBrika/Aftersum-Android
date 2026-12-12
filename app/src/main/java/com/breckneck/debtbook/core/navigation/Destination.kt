@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +27,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.breckneck.debtbook.app.EntrySource
+import com.breckneck.debtbook.common.registerCalendarListener
 import com.breckneck.debtbook.core.MainActivity
 import kotlinx.coroutines.launch
 
@@ -104,6 +106,17 @@ internal class Destination(
                 entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { currentBlock() }
             }
             onDispose { job.cancel() }
+        }
+    }
+
+    @Composable
+    fun OnCalendarChange(refresh: () -> Unit) {
+        if (!isResumed()) return
+        val context = LocalContext.current
+        val currentRefresh by rememberUpdatedState(refresh)
+        DisposableEffect(context) {
+            val receiver = context.registerCalendarListener { currentRefresh() }
+            onDispose { context.unregisterReceiver(receiver) }
         }
     }
 

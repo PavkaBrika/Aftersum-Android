@@ -27,6 +27,7 @@ internal fun NavGraphBuilder.overviewDestination(
         val state by vm.state.collectAsState()
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
         OverviewScreen(
             state, insets(), vm::refresh,
             chooseCurrency = { openFromUser(Currencies(it.currency, it.currencies), activity) },

@@ -117,6 +117,7 @@ internal fun NavGraphBuilder.financeDestinations(
         val vm = hiltViewModel<MonthlyLimitsViewModel>(entry)
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
         MonthlyLimitsScreen(
             vm, insets(), ::back,
             chooseCurrency = { openFromUser(Currencies(it), activity) },
@@ -130,6 +131,7 @@ internal fun NavGraphBuilder.financeDestinations(
         val vm = hiltViewModel<PurchaseCheckViewModel>(entry)
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
         PurchaseCheckScreen(vm, insets(), ::back) { openFromUser(Currencies(it), activity) }
     }
 
@@ -142,6 +144,7 @@ internal fun NavGraphBuilder.financeDestinations(
     destination<FinanceComparison>(nav) {
         val vm = hiltViewModel<ExpenseComparisonViewModel>(entry)
         WhileResumed { vm.refresh() }
+        OnCalendarChange(vm::refresh)
         val state by vm.state.collectAsState()
         ExpenseComparisonScreen(state, insets(), ::back, vm::refresh)
     }

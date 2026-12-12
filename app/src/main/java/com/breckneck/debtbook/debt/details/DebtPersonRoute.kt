@@ -1,10 +1,8 @@
 package com.breckneck.debtbook.debt.details
 
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.*
-import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
@@ -28,7 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
+import com.breckneck.debtbook.common.registerCalendarListener
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -107,14 +105,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
             if (changed != 0) vm.showAddedDebt(changed > 0)
             vm.retry()
         }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = vm.retry()
-        }
-        ContextCompat.registerReceiver(activity, receiver, IntentFilter().apply {
-            addAction(ACTION_DATE_CHANGED)
-            addAction(ACTION_TIMEZONE_CHANGED)
-            addAction(ACTION_TIME_CHANGED)
-        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        val receiver = activity.registerCalendarListener(vm::retry)
         try {
             vm.repaymentFeedback.collect { event ->
                 val feedback = when (event) {
