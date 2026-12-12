@@ -11,6 +11,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.onboarding.devOnboardingReplayPending
 import com.breckneck.debtbook.core.onboarding.scheduleDevOnboardingReplay
+import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
@@ -50,11 +51,13 @@ internal class DevMenuViewModel @Inject constructor(
     private val edgeToEdgeData: EdgeToEdgeTestData,
     private val guidance: DebtUpgradeGuidance,
     private val purchase: RemoveAdsPurchase,
+    private val subscription: DebugSubscriptionAccess,
 ) : ViewModel() {
     private val app = application as App
     val testAdsEnabled = app.testAdsEnabled
     val adRemovalBannerEnabled = app.debugAdRemovalBannerEnabled
     val interstitialPaywallEnabled = app.debugInterstitialPaywallEnabled
+    val subscriptionActive = subscription.isActive
     private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
     val demoDataStatus = _demoDataStatus.asStateFlow()
     private val _edgeDataStatus = MutableStateFlow<EdgeDataStatus?>(null)
@@ -75,6 +78,8 @@ internal class DevMenuViewModel @Inject constructor(
     fun setAdRemovalBannerEnabled(enabled: Boolean) = app.setDebugAdRemovalBannerEnabled(enabled)
 
     fun setInterstitialPaywallEnabled(enabled: Boolean) = app.setDebugInterstitialPaywallEnabled(enabled)
+
+    fun setSubscriptionActive(enabled: Boolean) = subscription.setActive(enabled)
 
     fun resetTestPurchase() {
         if (!canResetTestPurchase || _resetStatus.value == TestPurchaseResetStatus.RESETTING) return
