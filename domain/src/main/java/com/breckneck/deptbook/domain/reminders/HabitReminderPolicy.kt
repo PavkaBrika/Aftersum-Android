@@ -38,9 +38,11 @@ data class HabitRule(
     val dayOfPeriod: Int,
     val minute: Int,
     val enabledAt: Long,
+    val weekdays: Int = 127,
 ) {
     init {
         require(target.kind != ReminderKind.DEBT_REVIEW) { "Debt review is only a reason for a pause reminder" }
+        require(weekdays in 1..127)
         require(minute in 0..1439)
         when (target.kind) {
             ReminderKind.EXPENSE, ReminderKind.INCOME -> require(cadence == ReminderCadence.DAILY)
@@ -56,6 +58,8 @@ data class HabitRule(
 }
 
 data class ReminderFacts(
+    val deadlines: Map<Int, Long> = emptyMap(),
+    val deadlineEnabledAt: Long? = null,
     val financeKinds: Set<ReminderKind> = emptySet(),
     val financeRecordedToday: Set<ReminderKind> = emptySet(),
     val hasOpenDebt: Boolean = false,
@@ -81,7 +85,16 @@ data class ReminderHistory(
     }
 }
 
-data class HabitOccurrence(val target: ReminderTarget, val day: Long, val at: Long, val afterPause: Boolean = false)
+data class HabitOccurrence(val target: ReminderTarget, val day: Long, val at: Long, val afterPause: Boolean = false,
+    val version: Long = 0, val deadline: Long? = null, val minute: Int = 0,
+) {
+    // Use wall time in the key so changing time zone cannot replay a claimed minute.
+    val key get() = "$target/$day/$minute/$version/$deadline/$afterPause"
+}
+
+fun List<HabitOccurrence>.batches() = groupBy {
+    if (!it.afterPause && it.target.kind == ReminderKind.GOAL) "${it.day}/${it.minute}" else it.key
+}.values.toList()
 
 /** Only completed intervals between distinct visit days count. Round a half day up. */
 object UnusualPause {
@@ -106,9 +119,10 @@ class HabitReminderPolicy(
 
     /** Re-run on alarm delivery; choose an explicit rule before considering a general reminder. */
     fun candidates(day: Long): List<HabitOccurrence> {
-        if (day < today || day in facts.dueDays || day in history.notificationDays) return emptyList()
+        if (day < today) return emptyList()
         val explicit = explicitOn(day)
         if (explicit.isNotEmpty()) return explicit
+        if (day in facts.dueDays || day in history.notificationDays) return emptyList()
         val firstPauseDay = pauseDay ?: return emptyList()
         if (day < firstPauseDay || day + 1 in facts.dueDays || explicitOn(day + 1).isNotEmpty()) return emptyList()
         val at = calendar.at(day, 12 * 60)
@@ -126,12 +140,15 @@ class HabitReminderPolicy(
         val occupied = facts.dueDays + history.notificationDays
         val maxWindows = occupied.count { it >= today } + 1
         if (hasRecurrence) {
-            val until = today + HORIZON * maxWindows
+            val until = today + HORIZON
             nextIn(today, until)?.let { return it }
         }
-        val start = maxOf(today, pauseDay ?: return null)
+        val deadline = facts.deadlines.values.flatMap { listOf(it - 7, it) }
+            .filter { it >= today }.distinct().sorted()
+            .firstNotNullOfOrNull { d -> explicitOn(d).firstOrNull { it.at > now } }
+        val start = maxOf(today, pauseDay ?: return deadline)
         // A due date blocks itself and the day before it for the general reminder.
-        return nextIn(start, start + 2L * maxWindows + 1)
+        return listOfNotNull(deadline, nextIn(start, start + 2L * maxWindows + 1)).minByOrNull { it.at }
     }
 
     private fun nextIn(start: Long, end: Long): HabitOccurrence? {
@@ -167,9 +184,9 @@ class HabitReminderPolicy(
             .maxByOrNull { it.first }?.second
     }
 
-    private fun explicitOn(day: Long): List<HabitOccurrence> = rules.mapNotNull { rule ->
+    fun explicitOn(day: Long): List<HabitOccurrence> = (deadlinesOn(day) + rules.mapNotNull { rule ->
         val scheduled = when (rule.cadence) {
-            ReminderCadence.DAILY -> true
+            ReminderCadence.DAILY -> rule.weekdays and (1 shl (calendar.weekday(day) - 1)) != 0
             ReminderCadence.WEEKLY -> calendar.weekday(day) == rule.dayOfPeriod
             ReminderCadence.MONTHLY -> calendar.monthDay(day) == minOf(rule.dayOfPeriod, calendar.monthLength(day))
         }
@@ -178,7 +195,7 @@ class HabitReminderPolicy(
         if (at <= rule.enabledAt || calendar.day(at) != day) return@mapNotNull null
         val target = rule.target
         val eligible = when (target.kind) {
-            ReminderKind.EXPENSE, ReminderKind.INCOME -> day != today || target.kind !in facts.financeRecordedToday
+            ReminderKind.EXPENSE, ReminderKind.INCOME -> true
             ReminderKind.DEBT_REVIEW -> false
             ReminderKind.GOAL -> {
                 val periodStart = if (rule.cadence == ReminderCadence.MONTHLY) calendar.monthStart(day)
@@ -186,8 +203,19 @@ class HabitReminderPolicy(
                 target.goalId in facts.openGoals && facts.openGoals[target.goalId]?.let { it in periodStart..day } != true
             }
         }
-        if (eligible) HabitOccurrence(target, day, at) else null
-    }.sortedWith(compareBy({ it.at }, { it.target.kind }, { it.target.goalId }))
+        if (eligible) HabitOccurrence(target, day, at, version = rule.enabledAt, minute = rule.minute) else null
+    }).sortedWith(compareBy({ it.at }, { it.target.kind }, { it.target.goalId }))
 
-    private companion object { const val HORIZON = 40L }
+    private fun deadlinesOn(day: Long): List<HabitOccurrence> {
+        val enabled = facts.deadlineEnabledAt ?: return emptyList()
+        val at = calendar.at(day, 540)
+        if (at <= enabled || calendar.day(at) != day) return emptyList()
+        return facts.deadlines.mapNotNull { (id, due) ->
+            if (day != due && day != due - 7) null else
+                HabitOccurrence(ReminderTarget(ReminderKind.GOAL, id), day, at,
+                    version = enabled, deadline = due, minute = 540)
+        }
+    }
+
+    private companion object { const val HORIZON = 63L }
 }
