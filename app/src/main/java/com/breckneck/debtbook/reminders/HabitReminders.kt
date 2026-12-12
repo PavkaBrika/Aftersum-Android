@@ -114,7 +114,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         val day = calendar().day(at)
         val remove = if (newFinanceEntry) deliveries.filter { !it.first.afterPause && it.first.target.kind.isFinance }
             else emptyList()
-        remove.forEach { notifications.cancel(it.tag, ID) }
+        remove.forEach(::discard)
         copy(
             financeDays = if (newFinanceEntry) (financeDays + day).latestTwo() else financeDays,
             actions = actions + (section to at),
@@ -182,7 +182,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     private fun resetAfterRestore() {
         book.invalidate()
         state.armed?.let(::cancel)
-        state.deliveries.forEach { notifications.cancel(it.tag, ID) }
+        state.deliveries.forEach(::discard)
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
             dueOff = emptySet(), newGoals = emptySet(), actions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
@@ -232,6 +232,8 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     private fun policy(cal: ReminderCalendar, now: Long, snapshot: Snapshot) =
         HabitReminderPolicy(cal, now, state.rules, snapshot.facts.copy(
+            dueDays = snapshot.facts.dueDays + DebtReminders.get(context).repeatDays(cal) +
+                state.deliveries.mapNotNull { it.snooze?.let(cal::day) },
             deliveredDueDays = snapshot.facts.deliveredDueDays + DebtReminders.get(context).publishedDays(),
         ), state.history)
 
@@ -247,16 +249,21 @@ internal class HabitReminders private constructor(private val context: Context) 
             val first = line.first
             val slots = when {
                 first.afterPause -> line.slots.takeIf { state.history.pauseSent }.orEmpty()
-                first.day < today && line.snooze == null -> emptyList()
+                (line.snooze?.let(cal::day) ?: first.day) < today -> emptyList()
                 else -> {
                     val eligible = policy.explicitOn(first.day).map { it.key }.toSet()
                     line.slots.filter { it.key in eligible }
                 }
             }
             if (slots.isEmpty()) {
-                notifications.cancel(line.tag, ID)
+                discard(line)
                 null
-            } else line.copy(slots = slots)
+            } else line.copy(slots = slots).also { updated ->
+                if (line.snooze != null) scheduleRepeat(updated)
+                else if (updated != line && allowed() && notifications.activeNotifications.any { it.tag == line.tag }) {
+                    post(updated, scenario(slots, snapshot.facts).text(line.alternate))
+                }
+            }
         }
         val clean = state.copy(
             deliveries = current,
@@ -298,20 +305,77 @@ internal class HabitReminders private constructor(private val context: Context) 
     private fun publish(slots: List<HabitOccurrence>, facts: ReminderFacts) {
         val slot = slots.first()
         if (!allowed()) return
-        val copy = if (!slot.afterPause && slot.target.kind.isFinance && facts.financeRecordedToday.isNotEmpty())
-            HabitReminderCopy.CHECK else checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
+        val copy = scenario(slots, facts)
         val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
         val line = Delivery(slots, alternate = alternate)
         if (!persist(state.copy(claims = state.claims + slots.associate { it.key to it.day }))) return
         post(line, copy.text(alternate))
         val history = state.history.copy(
-            notificationDays = state.history.notificationDays + slot.day,
+            notificationDays = state.history.notificationDays + calendar().day(clock()),
             pauseSent = state.history.pauseSent || slot.afterPause,
-            lastExplicitDay = if (slot.afterPause) state.history.lastExplicitDay else slot.day,
+            lastExplicitDay = if (slot.afterPause) state.history.lastExplicitDay else calendar().day(clock()),
         )
         persist(state.copy(history = history, deliveries = state.deliveries + line,
             lastCopyAlternates = if (alternate != null) state.lastCopyAlternates + (copy to alternate)
                 else state.lastCopyAlternates))
+    }
+
+    private fun scenario(slots: List<HabitOccurrence>, facts: ReminderFacts): HabitReminderCopy {
+        val slot = slots.first()
+        return when {
+            slots.map { it.target }.distinct().size > 1 -> HabitReminderCopy.GROUP
+            slots.any { it.deadline != null } -> HabitReminderCopy.DEADLINE
+            !slot.afterPause && slot.target.kind.isFinance && facts.financeRecordedToday.isNotEmpty() -> HabitReminderCopy.CHECK
+            else -> checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
+        }
+    }
+
+    private fun action(line: Delivery, name: String) = PendingIntent.getBroadcast(context, ID,
+        Intent(context, HabitReminderReceiver::class.java).apply {
+            action = name
+            data = "aftersum://action/${line.token}".toUri()
+        }, PendingIntent.FLAG_IMMUTABLE)
+
+    private fun discard(line: Delivery) {
+        notifications.cancel(line.tag, ID)
+        if (line.snooze != null) alarms.cancel(action(line, REPEAT))
+    }
+
+    private fun scheduleRepeat(line: Delivery) {
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, checkNotNull(line.snooze), action(line, REPEAT))
+    }
+
+    fun respond(token: String?, name: String, done: () -> Unit) = execute(done) {
+        val original = state.deliveries.firstOrNull { it.token == token && !it.first.afterPause } ?: return@execute
+        val now = clock()
+        if (name == SNOOZE && original.snooze == null) {
+            val repeat = original.copy(snooze = now + 3_600_000)
+            if (persist(state.copy(deliveries = state.deliveries - original + repeat))) discard(original)
+        } else if (name == REPEAT && original.snooze != null && now >= original.snooze) {
+            val cal = calendar()
+            book.invalidate()
+            val fresh = book.snapshot(state, cal, now, DebtReminders.get(context).allowed())
+            val valid = policy(cal, now, fresh).explicitOn(original.first.day).map { it.key }.toSet()
+            val slots = original.slots.filter { it.key in valid }
+            if (persist(state.copy(deliveries = state.deliveries - original)) &&
+                slots.isNotEmpty() && allowed() && cal.day(now) == cal.day(original.snooze)) {
+                publish(slots, fresh.facts)
+            }
+        }
+        reconcile()
+    }
+
+    fun resolve(token: String?): Delivery? = synchronized(ReminderRestoreHook.datasetLock) {
+        val line = state.deliveries.find { it.token == token && it.snooze == null } ?: return@synchronized null
+        val cal = calendar()
+        val now = clock()
+        book.invalidate()
+        val fresh = book.snapshot(state, cal, now, DebtReminders.get(context).allowed())
+        val eligible = policy(cal, now, fresh).explicitOn(line.first.day).map { it.key }.toSet()
+        val slots = line.slots.filter { it.afterPause || it.key in eligible }
+        persist(state.copy(deliveries = state.deliveries - line))
+        discard(line)
+        slots.takeIf { it.isNotEmpty() }?.let { line.copy(slots = it) }
     }
 
     private fun arm(armed: ArmedReminder) {
@@ -344,6 +408,10 @@ internal class HabitReminders private constructor(private val context: Context) 
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         notifications.notify(line.tag, ID, NotificationCompat.Builder(context, CHANNEL)
+            .setOnlyAlertOnce(true)
+            .apply {
+                if (!slot.afterPause) addAction(R.drawable.ic_reminder, context.getString(R.string.snooze_hour), action(line, SNOOZE))
+            }
             .setSmallIcon(R.drawable.ic_reminder)
             .setContentTitle(context.getString(copy.title))
             .setContentText(body)
@@ -357,6 +425,8 @@ internal class HabitReminders private constructor(private val context: Context) 
         const val CHANNEL = "local_habit_reminders"
         const val TAG = "local-habit"
         private const val ID = 1
+        const val SNOOZE = "com.breckneck.debtbook.SNOOZE"
+        const val REPEAT = "com.breckneck.debtbook.REPEAT"
         const val DELIVER = "com.breckneck.debtbook.REMIND_HABIT"
         const val OPEN = "com.breckneck.debtbook.OPEN_HABIT"
         const val EXTRA_KIND = "reminderKind"

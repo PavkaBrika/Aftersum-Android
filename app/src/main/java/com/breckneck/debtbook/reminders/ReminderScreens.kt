@@ -237,7 +237,7 @@ private fun <T> ChoiceRow(@StringRes title: Int, selected: T, values: List<T>, l
 }
 
 @Composable
-private fun ReminderPage(@StringRes title: Int, insets: PaddingValues, back: () -> Unit, content: @Composable () -> Unit) {
+internal fun ReminderPage(@StringRes title: Int, insets: PaddingValues, back: () -> Unit, content: @Composable () -> Unit) {
     BubbleScaffold(hostInsets = insets, contentPadding = PaddingValues(16.dp), topBar = {
         BubbleTopBar(title = stringResource(title), onBack = back, hostInsets = insets)
     }) { padding ->

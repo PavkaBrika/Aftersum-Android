@@ -43,6 +43,7 @@ class ReminderEntryActivity : AppCompatActivity() {
                 putExtra(DebtReminders.EXTRA_TOKEN, intent.getStringExtra(DebtReminders.EXTRA_TOKEN))
                 putExtra(MainActivity.REMINDER_REQUEST, UUID.randomUUID().toString())
                 if (action == HabitReminders.OPEN) {
+                    putExtra("delivery", intent.data?.lastPathSegment)
                     putExtra(HabitReminders.EXTRA_KIND, intent.getStringExtra(HabitReminders.EXTRA_KIND))
                     putExtra(HabitReminders.EXTRA_GOAL, intent.getIntExtra(HabitReminders.EXTRA_GOAL, 0))
                     putExtra(HabitReminders.EXTRA_PAUSE, intent.getBooleanExtra(HabitReminders.EXTRA_PAUSE, false))

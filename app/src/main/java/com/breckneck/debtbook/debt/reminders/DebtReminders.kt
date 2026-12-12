@@ -69,7 +69,21 @@ class DebtReminders private constructor(private val context: Context) {
             putExtra(EXTRA_TOKEN, token)
         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+    private fun repeatIntent(id: Int, token: String, name: String): PendingIntent =
+        PendingIntent.getBroadcast(context, id, Intent(context, DebtReminderReceiver::class.java).apply {
+            action = name
+            data = Uri.parse("simpledebt://action/${habits.bookId}/$id/$token")
+            putExtra(EXTRA_DEBT, id)
+            putExtra(EXTRA_TOKEN, token)
+        }, PendingIntent.FLAG_IMMUTABLE)
+
+    private fun forget(id: Int) {
+        prefs.getString("repeatToken-$id", null)?.let { alarms.cancel(repeatIntent(id, it, REPEAT)) }
+        prefs.edit().remove("repeatToken-$id").remove("repeatAt-$id").remove("visible-$id").commit()
+    }
+
     private fun cancel(id: Int) {
+        forget(id)
         val pending = alarm(id)
         alarms.cancel(pending)
         pending.cancel()
@@ -92,6 +106,7 @@ class DebtReminders private constructor(private val context: Context) {
                 if (row != stored) db.appDao().getAllDebts().firstOrNull { it.id == row.id }?.let {
                     db.appDao().updateDebt(it.copy(reminderDelivered = true, reminderMinute = row.reminderMinute, reminderToken = row.reminderToken))
                 }
+                if (prefs.getString("repeatToken-${row.id}", null)?.let { it != row.reminderToken } == true) forget(row.id)
                 val next = DebtReminderPolicy.next(row, history, now)
                 if (next != null && allowed()) {
                     // A changed token also clears an obsolete already shown notification.
@@ -100,6 +115,9 @@ class DebtReminders private constructor(private val context: Context) {
                     prefs.edit().putString("token-${row.id}", row.reminderToken).apply()
                 } else if (row.reminderDelivered && row.reminderToken != null &&
                     RepaymentPolicy.remaining(row, history).signum() > 0 && !clear) {
+                    val at = prefs.getLong("repeatAt-${row.id}", 0)
+                    if (at != 0L && allowed()) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at,
+                        repeatIntent(row.id, checkNotNull(row.reminderToken), REPEAT))
                     // Preserve a delivered notification until read, disabled, deleted or settled.
                     val pending = alarm(row.id, row.reminderToken)
                     alarms.cancel(pending)
@@ -139,23 +157,59 @@ class DebtReminders private constructor(private val context: Context) {
         if (!claimed) return false
         val known = prefs.getStringSet("ids", emptySet()).orEmpty()
         if (!prefs.edit().putStringSet("ids", known + id.toString()).putBoolean("sent-$id-$token", true).commit()) return false
-        // Claim is committed before posting: process death here may lose a reminder, never replay it.
+        publish(id, token, now)
+        return true
+    }
+
+    internal fun respond(intent: Intent, done: () -> Unit) = executor.execute {
+        try {
+            synchronized(ReminderRestoreHook.datasetLock) {
+                safely { handleAction(intent) }
+            }
+        } finally { done() }
+    }
+
+    private fun handleAction(intent: Intent) {
+        if (intent.data?.pathSegments?.firstOrNull() != habits.bookId) return
+        val id = intent.getIntExtra(EXTRA_DEBT, -1)
+        val token = prefs.getString("repeatToken-$id", null) ?: return
+        val key = intent.getStringExtra(EXTRA_TOKEN) ?: return
+        val now = System.currentTimeMillis()
+        if (intent.action == SNOOZE && prefs.getString("visible-$id", null) == key) {
+            if (!prefs.edit().remove("visible-$id").putLong("repeatAt-$id", now + 3_600_000).commit()) return
+            notifications.cancel(TAG, id)
+            reconcile()
+            habits.refresh()
+        } else if (intent.action == REPEAT && key == token) {
+            val at = prefs.getLong("repeatAt-$id", 0)
+            if (at == 0L || now < at || !prefs.edit().remove("repeatAt-$id").commit()) return
+            if (DebtReminderPolicy.today(at) == DebtReminderPolicy.today(now)) publish(id, token, now)
+        }
+    }
+
+    internal fun repeatDays(cal: com.breckneck.deptbook.domain.reminders.ReminderCalendar) =
+        prefs.getStringSet("ids", null).orEmpty().mapNotNull { id ->
+            prefs.getLong("repeatAt-$id", 0).takeIf { it > 0 }?.let(cal::day)
+        }.toSet()
+
+    private fun publish(id: Int, token: String, now: Long) {
         db.runInTransaction {
             val history = db.appDao().getAllDebts().map { habits.effective(it.toDomain()) }
             val row = history.firstOrNull { it.id == id }
             if (row != null && row.reminderToken == token && row.reminderDelivered &&
                 RepaymentPolicy.remaining(row, history).signum() > 0 && allowed()) {
+                val key = java.util.UUID.randomUUID().toString()
                 notifications.notify(TAG, id, NotificationCompat.Builder(context, CHANNEL)
+                    .addAction(R.drawable.ic_reminder, context.getString(R.string.snooze_hour), repeatIntent(id, key, SNOOZE))
                     .setSmallIcon(R.drawable.ic_reminder)
                     .setContentTitle(context.getString(R.string.due_notification_title))
                     .setContentText(context.getString(R.string.due_notification_text))
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setContentIntent(openDebt(id, token)).setAutoCancel(true).build())
                 val day = com.breckneck.deptbook.domain.reminders.ReminderCalendar(java.util.TimeZone.getDefault()).day(now)
-                prefs.edit().putStringSet("days", (publishedDays() + day).sorted().takeLast(36).map { it.toString() }.toSet()).commit()
+                prefs.edit().putString("visible-$id", key).putString("repeatToken-$id", token).putStringSet("days", (publishedDays() + day).sorted().takeLast(36).map { it.toString() }.toSet()).commit()
             }
         }
-        return true
     }
 
     internal fun openDebt(id: Int, token: String? = null): PendingIntent = PendingIntent.getActivity(context, id,
@@ -172,6 +226,8 @@ class DebtReminders private constructor(private val context: Context) {
     }
 
     companion object {
+        const val SNOOZE = "com.breckneck.debtbook.DEBT_SNOOZE"
+        const val REPEAT = "com.breckneck.debtbook.DEBT_REPEAT"
         const val CHANNEL = "personal_debt_reminders"
         const val TAG = "personal-debt"
         const val EXTRA_DEBT = "reminderDebtId"

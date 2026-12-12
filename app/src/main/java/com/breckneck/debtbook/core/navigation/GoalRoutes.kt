@@ -73,6 +73,18 @@ internal fun NavGraphBuilder.goalDestinations(
         )
     }
 
+    destination<ReminderGoals>(nav) {
+        val route = entry.toRoute<ReminderGoals>()
+        val ui by activity.habitReminders.ui.collectAsStateWithLifecycle()
+        ReminderPage(R.string.goal_group, insets(), ::back) {
+            if (route.book == ui.state.book) route.ids.split(",").mapNotNull(String::toIntOrNull).forEach { id ->
+                ui.goalNames[id]?.let { name ->
+                    com.breckneck.debtbook.settings.SettingsRow(name) { openFromUser(GoalDetails(id), activity) }
+                }
+            }
+        }
+    }
+
     destination<GoalDetails>(nav) {
         val vm = hiltViewModel<GoalDetailsViewModel>(entry)
         val view = LocalView.current

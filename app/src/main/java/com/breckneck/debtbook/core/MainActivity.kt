@@ -442,11 +442,9 @@ class MainActivity : AppCompatActivity() {
 
     private suspend fun openHabitReminder(request: Intent, nav: NavHostController, token: String?) {
         val kind = request.reminderKind()
-        val goalId = request.getIntExtra(HabitReminders.EXTRA_GOAL, 0)
         val afterPause = request.getBooleanExtra(HabitReminders.EXTRA_PAUSE, false)
-        val goalExists = kind == ReminderKind.GOAL && withContext(Dispatchers.IO) {
-            AppDataBase(this@MainActivity).appDao().getGoal(goalId) != null
-        }
+        val delivery = withContext(Dispatchers.IO) { habitReminders.resolve(request.getStringExtra("delivery")) }
+        val goalIds = delivery?.slots?.map { it.target.goalId }?.distinct().orEmpty()
         if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
         handledReminder = token
         request.action = null
@@ -454,7 +452,10 @@ class MainActivity : AppCompatActivity() {
             ReminderKind.GOAL -> {
                 nav.selectTab(MainTab.GOALS)
                 nav.popBackStack<Goals>(inclusive = false)
-                if (goalExists) nav.navigate(GoalDetails(goalId))
+                if (goalIds.size == 1) nav.navigate(GoalDetails(goalIds.single()))
+                else if (goalIds.size > 1) nav.navigate(com.breckneck.debtbook.core.navigation.ReminderGoals(
+                    habitReminders.bookId, goalIds.joinToString(","),
+                ))
             }
             ReminderKind.DEBT_REVIEW -> {
                 nav.selectTab(MainTab.DEBTS)

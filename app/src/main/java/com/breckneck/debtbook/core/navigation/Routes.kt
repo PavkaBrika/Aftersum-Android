@@ -69,6 +69,7 @@ internal data class FinanceHistory(
 )
 
 @Serializable internal data class GoalForm(val goalId: Int = -1)
+@Serializable internal data class ReminderGoals(val book: String, val ids: String)
 @Serializable internal data class GoalDetails(val goalId: Int)
 
 @Serializable

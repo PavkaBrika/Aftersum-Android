@@ -8,7 +8,9 @@ internal class HabitReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         val reminders = HabitReminders.get(context)
-        if (intent.action == HabitReminders.DELIVER) {
+        if (intent.action == HabitReminders.SNOOZE || intent.action == HabitReminders.REPEAT) {
+            reminders.respond(intent.data?.lastPathSegment, checkNotNull(intent.action), pending::finish)
+        } else if (intent.action == HabitReminders.DELIVER) {
             reminders.deliver(intent.data?.lastPathSegment, pending::finish)
         } else reminders.refresh(rebase = true, done = pending::finish)
     }

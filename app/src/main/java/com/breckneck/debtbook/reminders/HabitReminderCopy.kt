@@ -8,6 +8,8 @@ import kotlin.random.Random
 internal data class ReminderCopy(@param:StringRes val title: Int, @param:StringRes val body: Int)
 
 internal enum class HabitReminderCopy(private val first: ReminderCopy, private val second: ReminderCopy? = null) {
+    GROUP(ReminderCopy(R.string.goal_group, R.string.goal_group_detail)),
+    DEADLINE(ReminderCopy(R.string.goal_deadlines, R.string.goal_due_message)),
     FINANCE(ReminderCopy(R.string.finance_today, R.string.finance_log),
         ReminderCopy(R.string.reminder_finance, R.string.finance_log_alt)),
     CHECK(ReminderCopy(R.string.finance_today, R.string.finance_check),
