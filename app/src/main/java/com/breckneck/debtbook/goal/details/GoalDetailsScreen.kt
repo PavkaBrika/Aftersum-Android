@@ -56,7 +56,6 @@ import com.breckneck.debtbook.goal.main.screen.GoalAdjustmentSheet
 import com.breckneck.debtbook.goal.main.screen.GoalBalanceCard
 import com.breckneck.debtbook.goal.ui.DeleteGoalSheet
 import com.breckneck.debtbook.goal.ui.GoalActionsMenu
-import com.breckneck.debtbook.goal.ui.GoalDeleteButton
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
 import org.orbitmvi.orbit.compose.collectAsState
@@ -131,11 +130,7 @@ private fun GoalDetailsContent(
                 onBack = onBack,
                 hostInsets = hostInsets,
             ) { diameter ->
-                if (goal.isReached) {
-                    GoalDeleteButton(goalName = goal.name, onDelete = onDelete, diameter = diameter)
-                } else {
-                    GoalActionsMenu(onDelete = onDelete, onEdit = onEdit, diameter = diameter)
-                }
+                GoalActionsMenu(onDelete = onDelete, onEdit = onEdit, diameter = diameter)
             }
         },
     ) { padding ->
