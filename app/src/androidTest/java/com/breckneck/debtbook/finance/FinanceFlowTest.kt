@@ -3,15 +3,21 @@ package com.breckneck.debtbook.finance
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.core.ui.awaitRoute
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.LocaleManager
 import android.app.UiAutomation
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.LocaleList
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -24,6 +30,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
@@ -42,8 +49,10 @@ import entity.FinanceCategoryData
 import entity.FinanceData
 import org.junit.*
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 import util.FinanceCategoryStateData
 
@@ -1101,6 +1110,63 @@ class FinanceFlowTest {
         awaitText(note)
     }
 
+    @Test fun landscapeExpenseKeepsAmountVisibleWhileTyping() {
+        val category = "Landscape expenses"
+        val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+            0, category, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val originalOrientation = activity { it.requestedOrientation }
+        activity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        try {
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
+            }
+            compose.awaitRoute("Finances")
+            act(R.string.finance_add_expense)
+            act("RUB")
+            compose.awaitRoute("Currencies")
+            node(verticalList).performScrollToNode(hasText(str(R.string.usd)))
+            act(R.string.usd)
+            compose.awaitRoute("FinanceForm")
+            val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+            amount.performScrollTo().assertIsDisplayed()
+                .performTouchInput { click(Offset(40.dp.toPx(), height * .7f)) }
+            compose.waitUntil(8_000) {
+                onActivity {
+                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())
+                } == true
+            }
+            amount.performTextInput("123.45")
+            amount.assertTextContains("123.45")
+            instrumentation.uiAutomation.waitForIdle(400, 5_000)
+            capture("landscape-expense-typing")
+            val card = amount.getUnclippedBoundsInRoot()
+            val visible = amount.fetchSemanticsNode().boundsInRoot
+            val cardHeight = card.bottom - card.top
+            val (amountTop, amountBottom) = with(compose.density) {
+                (card.top + cardHeight * .4f).toPx() to (card.top + cardHeight * .75f).toPx()
+            }
+            assertTrue("The amount is clipped with the keyboard open: card=$card, visible=$visible",
+                visible.top <= amountTop && visible.bottom >= amountBottom)
+            assertTrue(activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            })
+
+            compose.hideKeyboardBeforeBack(activity { it.window })
+            amount.assertTextContains("123.45")
+            pickCategory(category)
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("Finances")
+            total("123.45", "USD")
+            val expense = dao.getAllFinances().single { it.id !in baselineEntries }
+            assertEquals(0, "123.45".toBigDecimal().compareTo(expense.sum))
+            assertEquals("USD", expense.currency)
+            assertEquals(categoryId, expense.financeCategoryId)
+        } finally {
+            onActivity { it.requestedOrientation = originalOrientation }
+        }
+    }
+
     @Test fun savingWithKeyboardOpenMarksTheCategoryFieldAndPreservesTheAmount() {
         repeat(24) { index ->
             dao.insertFinanceCategory(FinanceCategoryData(
@@ -1151,6 +1217,61 @@ class FinanceFlowTest {
         val entry = dao.getAllFinances().single { it.id !in baselineEntries }
         assertEquals(0, "1.23".toBigDecimal().compareTo(entry.sum))
         assertEquals("USD", entry.currency)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @SdkSuppress(minSdkVersion = 33)
+    @Test fun russianAppLanguageControlsTheFinanceCalendarAndDateInput() {
+        val locales = context.getSystemService(LocaleManager::class.java)
+        assumeTrue("Requires English (United States) as the system language",
+            locales.systemLocales[0].toLanguageTag() == "en-US")
+        val previous = locales.applicationLocales
+        val russian = Locale.forLanguageTag("ru-RU")
+        try {
+            locales.applicationLocales = LocaleList(russian)
+            compose.waitUntil(15_000) {
+                onActivity { it.resources.configuration.locales[0] } == russian
+            }
+            act(activity { it.getString(R.string.finances) })
+            compose.awaitRoute("Finances")
+
+            val today = LedgerDate.today()
+            node(hasClickAction() and (hasText(LedgerDate.display(today, russian)) or
+                hasText(LedgerDate.display(today, Locale.US)))).performClick()
+            act(activity { it.getString(R.string.finance_period_day) })
+
+            val field = hasSetTextAction() and hasAnyAncestor(isDialog())
+            val switchToInput = hasContentDescription(activity {
+                it.getString(androidx.compose.material3.R.string.m3c_date_picker_switch_to_input_mode)
+            })
+            node(field or switchToInput)
+            val calendarIsLocalized = if (compose.onAllNodes(switchToInput).fetchSemanticsNodes().isNotEmpty()) {
+                val monthLabel = requireNotNull(DatePickerDefaults.dateFormatter().formatMonthYear(
+                    LedgerDate.pickerMillis(today), russian,
+                ))
+                capture("app-language-calendar")
+                val localized = compose.onAllNodesWithText(monthLabel).fetchSemanticsNodes().isNotEmpty()
+                node(switchToInput).performClick()
+                localized
+            } else {
+                true
+            }
+
+            node(field).performTouchInput { click() }
+            node(field).performTextReplacement("04122026")
+            compose.waitForIdle()
+            instrumentation.uiAutomation.waitForIdle(250, 5_000)
+            capture("app-language-input")
+            act(activity { it.getString(android.R.string.ok) })
+            act(activity { it.getString(R.string.finance_apply_period) })
+            compose.waitForIdle()
+            capture("app-language-summary")
+            compose.onNode(hasClickAction() and hasText(LedgerDate.display("2026-12-04", russian)))
+                .assertIsDisplayed()
+            assertTrue("Calendar month must use the app language", calendarIsLocalized)
+        } finally {
+            locales.applicationLocales = previous
+        }
     }
 
     @Test fun monthBoundaryUsesTheSelectedDayInTheForm() {

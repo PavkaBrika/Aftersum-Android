@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityWindowInfo
@@ -354,6 +355,72 @@ class PartialRepaymentScreenTest {
             await("retry not stored") { dao.getAllDebtsById(humanId).size == 2 }
             ready()
             assertAmount(80)
+        }
+    }
+
+    @Test fun keyboardLeavesRepaymentForecastAndFullAmountActionVisible() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        dao.insertHuman(Human(humanId, "Lena", BigDecimal.ZERO, "USD"))
+        dao.saveDebt(Debt(originalId, 1000.toBigDecimal(), humanId, null, "2026-12-02", recordedAsLoan = true))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            open("Lena")
+            openPayment()
+            val amount = compose.onNodeWithTag("repaymentAmountInput")
+            val full = compose.onNodeWithTag("repaymentFullButton")
+            val save = compose.onNodeWithTag("repaymentSaveButton")
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            automation.serviceInfo = automation.serviceInfo.apply {
+                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            fun keyboardBounds(): Rect? = automation.windows
+                .firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+                ?.let { Rect().also(it::getBoundsInScreen).takeUnless(Rect::isEmpty) }
+            fun assertAboveKeyboard(control: SemanticsNodeInteraction) {
+                val keyboard = checkNotNull(keyboardBounds()) { "The numeric keyboard closed" }
+                val node = control.assertIsDisplayed().fetchSemanticsNode()
+                val bounds = node.boundsInWindow
+                assertTrue("Only ${bounds.height} px of the ${node.size.height} px control are visible",
+                    bounds.height >= node.size.height - 1)
+                assertTrue("Control overlaps the keyboard",
+                    node.positionOnScreen.y + node.size.height <= keyboard.top + 1)
+            }
+            fun forecast(remaining: Int) = compose.onNodeWithText(
+                context.getString(R.string.debt_after_repayment, remaining.toBigDecimal().financeMoney("USD"))
+            )
+
+            amount.performTouchInput { click() }
+            compose.waitUntil(10_000) {
+                val keyboard = keyboardBounds()
+                keyboard != null && save.fetchSemanticsNode().let {
+                    it.positionOnScreen.y + it.size.height <= keyboard.top + 1
+                }
+            }
+            amount.assertIsFocused()
+            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("input text 400"))
+                .use { it.readBytes() }
+            amount.assertTextContains("400")
+            automation.waitForIdle(200, 5_000)
+            screenshot("repayment-forecast-400")
+            assertAboveKeyboard(forecast(600))
+            assertAboveKeyboard(amount)
+            assertAboveKeyboard(full)
+            assertAboveKeyboard(save)
+
+            full.performTouchInput { click() }
+            amount.assertTextContains("1000")
+            automation.waitForIdle(200, 5_000)
+            assertAboveKeyboard(forecast(0))
+            screenshot("repayment-forecast-full")
+            assertEquals(1, dao.getAllDebtsById(humanId).size)
+
+            amount.performTextReplacement("400")
+            save.performTouchInput { click() }
+            await("partial repayment was not saved") { dao.getAllDebtsById(humanId).size == 2 }
+            ready()
+            val payment = dao.getAllDebtsById(humanId).single { it.repaymentOfId == originalId }
+            assertEquals(-400, payment.sum.intValueExact())
+            assertAmount(600)
+            compose.record(payment.id).assertIsDisplayed()
         }
     }
 
