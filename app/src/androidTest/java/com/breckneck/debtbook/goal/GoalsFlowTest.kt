@@ -172,8 +172,9 @@ class GoalsFlowTest {
         scrollToGoalContent("1000".toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         ordinaryBack("Goals")
 
+        compose.waitUntil(8000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         compose.onNode(topUp).performTouchInput { click(center) }
-        node(R.string.goal_add_money).assertIsDisplayed()
+        compose.waitUntil(8000) { node(R.string.goal_add_money).isDisplayed() }
         capture("deposit-sheet")
         textField(R.string.sum).performTextReplacement("99")
         compose.onNodeWithContentDescription(context.getString(R.string.cancel))
@@ -226,7 +227,7 @@ class GoalsFlowTest {
         assertBalance(finalName, "20000", 4)
         compose.onAllNodesWithText(context.getString(R.string.goal_top_up)).assertCountEquals(0)
         scrollToGoalContent(R.string.goal_withdraw).assertIsDisplayed().assertIsEnabled()
-        compose.onAllNodesWithText(context.getString(R.string.goal_edit)).assertCountEquals(0)
+        compose.onNodeWithContentDescription(context.getString(R.string.goal_actions)).assertIsDisplayed()
         compose.waitUntil(10000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         ordinaryBack("Goals")
         val total = "20000".toBigDecimal().formatGoalMoney("RUB")
@@ -240,12 +241,12 @@ class GoalsFlowTest {
         click(R.string.cancel)
         openGoal(finalName)
         awaitHistory()
-        deleteButton.assertIsDisplayed().performClick()
+        chooseGoalAction(R.string.goal_delete)
         node(R.string.goal_delete_title).assertIsDisplayed()
         capture("delete-sheet")
         click(R.string.cancel)
         assertBalance(finalName, "20000", 4)
-        deleteButton.performClick()
+        chooseGoalAction(R.string.goal_delete)
         click(R.string.delete)
         compose.awaitRoute("Goals")
         awaitText(R.string.first_entry_goal_title)

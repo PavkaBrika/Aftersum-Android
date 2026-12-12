@@ -6,7 +6,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
-import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -145,17 +144,17 @@ class CompletedGoalJourneyTest {
 
         compose.onNodeWithText(name).performClick()
         compose.awaitRoute("GoalDetails")
-        compose.onNodeWithContentDescription(str(R.string.goal_actions)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(str(R.string.goal_actions)).assertIsDisplayed()
         val list = compose.onNode(hasScrollToIndexAction())
         capture("details")
         list.performScrollToNode(hasText(str(R.string.goal_withdrawal)))
         list.performScrollToNode(hasText(str(R.string.goal_deposit)))
-        trash(name).performClick()
+        chooseGoalAction(R.string.goal_delete)
         confirmSheet(name)
         text(R.string.cancel).performClick()
         compose.awaitRoute("GoalDetails")
         assertEquals(history, dao.getGoalDepositsByGoalId(id))
-        trash(name).performClick()
+        chooseGoalAction(R.string.goal_delete)
         confirmSheet(name)
         text(R.string.delete).performClick()
         compose.awaitRoute("Goals")
@@ -174,6 +173,16 @@ class CompletedGoalJourneyTest {
         val amount = "125.25".toBigDecimal().formatGoalMoney("EUR")
         waitText(str(R.string.goal_balance, amount))
         assertTrue(dao.getGoal(id)!!.savedSum.compareTo("125.25".toBigDecimal()) == 0)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_reached))
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        waitText(str(R.string.goal_target_amount))
+        backTo("GoalDetails")
+        waitText(str(R.string.goal_reached))
+        backTo("Goals")
+        waitText(str(R.string.goal_balance, amount))
         trash(name).performClick()
         confirmSheet(name)
         text(R.string.delete).performClick()
@@ -205,22 +214,50 @@ class CompletedGoalJourneyTest {
         assertNotNull(dao.getGoal(id))
     }
 
-    @Test fun completionInDetailsReplacesTheMenuAndRefreshesTheList() {
+    @Test fun raisingTheTargetFromCompletedDetailsKeepsSavingsAndHistory() {
         val name = "New speakers"
-        val id = seed(name, "500", "420", "USD")
+        val id = seed(name, "100", "99.99", "EUR")
         openGoals(name)
         compose.onNodeWithText(name).performClick()
         compose.awaitRoute("GoalDetails")
         compose.onNodeWithContentDescription(str(R.string.goal_actions)).assertIsDisplayed()
-        topUp("80")
-        compose.waitUntil(8000) {
-            compose.onAllNodesWithContentDescription(str(R.string.goal_delete_named, name)).fetchSemanticsNodes().isNotEmpty()
-        }
-        trash(name).assertIsDisplayed()
-        compose.onNodeWithContentDescription(str(R.string.goal_actions)).assertDoesNotExist()
+        topUp("0.01")
+        waitText(str(R.string.goal_reached))
+        val history = dao.getGoalDepositsByGoalId(id)
+        assertEquals(1, history.size)
+        assertEquals(0, history.single().sum.compareTo("0.01".toBigDecimal()))
         backTo("Goals")
         trash(name).assertIsDisplayed()
-        assertEquals(1, dao.getGoalDepositsByGoalId(id).size)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_reached))
+        compose.onNodeWithContentDescription(str(R.string.goal_actions)).performClick()
+        text(R.string.goal_edit).assertIsDisplayed()
+        capture("completed-actions")
+        text(R.string.goal_edit).performClick()
+        compose.awaitRoute("GoalForm")
+        val amountField = hasSetTextAction() and hasText(str(R.string.goal_target_amount))
+        waitText(str(R.string.goal_target_amount))
+        compose.onNode(amountField).performTextReplacement("125")
+        text(R.string.goal_save).performClick()
+        compose.awaitRoute("GoalDetails")
+
+        val newTarget = str(R.string.goal_target_caption, 125.toBigDecimal().formatGoalMoney("EUR"))
+        waitText(newTarget)
+        text(R.string.goal_reached).assertDoesNotExist()
+        text(R.string.goal_top_up).assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText(100.toBigDecimal().formatGoalMoney("EUR")).assertIsDisplayed()
+        val remaining = hasText(25.toBigDecimal().formatGoalMoney("EUR"))
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(remaining)
+        compose.onNode(remaining).assertIsDisplayed()
+        capture("raised-target")
+        backTo("Goals")
+        waitText(newTarget)
+        text(R.string.goal_top_up).assertIsDisplayed().assertIsEnabled()
+        val updated = checkNotNull(dao.getGoal(id))
+        assertEquals(0, updated.sum.compareTo(125.toBigDecimal()))
+        assertEquals(0, updated.savedSum.compareTo(100.toBigDecimal()))
+        assertEquals(history, dao.getGoalDepositsByGoalId(id))
     }
 
     @Test fun withdrawingBelowTargetReopensTheGoalAndKeepsItsHistory() {
@@ -418,6 +455,11 @@ class CompletedGoalJourneyTest {
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes().isEmpty() }
     }
 
+    private fun chooseGoalAction(action: Int) {
+        compose.onNodeWithContentDescription(str(R.string.goal_actions)).performClick()
+        text(action).performClick()
+    }
+
     private fun trash(name: String) = compose.onNodeWithContentDescription(str(R.string.goal_delete_named, name))
         .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
 
@@ -435,8 +477,7 @@ class CompletedGoalJourneyTest {
         compose.onAllNodesWithText(value).fetchSemanticsNodes().isNotEmpty()
     }
     private fun backTo(id: String) {
-        compose.waitForIdle()
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithContentDescription(str(R.string.back)).performClick()
         compose.awaitRoute(id)
     }
 }

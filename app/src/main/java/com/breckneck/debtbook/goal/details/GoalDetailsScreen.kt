@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.localDay
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
@@ -56,8 +57,6 @@ import com.breckneck.debtbook.goal.main.screen.GoalAdjustmentSheet
 import com.breckneck.debtbook.goal.main.screen.GoalBalanceCard
 import com.breckneck.debtbook.goal.ui.DeleteGoalSheet
 import com.breckneck.debtbook.goal.ui.GoalActionsMenu
-import com.breckneck.debtbook.goal.ui.GoalDeleteButton
-import com.breckneck.debtbook.common.localDay
 import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
 import org.orbitmvi.orbit.compose.collectAsState
 
@@ -137,8 +136,6 @@ private fun GoalDetailsContent(
             ) { diameter ->
                 if (goal.archivedDay != null || state.changingArchive) {
                     androidx.compose.foundation.layout.Spacer(Modifier.size(diameter))
-                } else if (goal.isReached) {
-                    GoalDeleteButton(goalName = goal.name, onDelete = onDelete, diameter = diameter)
                 } else {
                     GoalActionsMenu(
                         onDelete = onDelete, onEdit = onEdit, diameter = diameter,
