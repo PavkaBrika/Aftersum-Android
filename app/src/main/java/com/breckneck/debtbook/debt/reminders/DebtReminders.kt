@@ -49,7 +49,7 @@ class DebtReminders private constructor(private val context: Context) {
 
     fun refresh(onComplete: (() -> Unit)? = null) {
         executor.execute {
-            synchronized(this) { safely { reconcile() } }
+            synchronized(ReminderRestoreHook.datasetLock) { safely { reconcile() } }
             onComplete?.invoke()
         }
     }
@@ -108,9 +108,11 @@ class DebtReminders private constructor(private val context: Context) {
         }
     }
 
+    internal fun publishedDays() = prefs.getStringSet("days", null).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
     fun deliver(id: Int, token: String?, done: () -> Unit) {
         executor.execute {
-            try { synchronized(this) { safely { deliverNow(id, token) } } }
+            try { synchronized(ReminderRestoreHook.datasetLock) { safely { deliverNow(id, token) } } }
             finally { done() }
         }
     }
@@ -132,7 +134,7 @@ class DebtReminders private constructor(private val context: Context) {
         }
         if (!claimed) return false
         val known = prefs.getStringSet("ids", emptySet()).orEmpty()
-        prefs.edit().putStringSet("ids", known + id.toString()).putBoolean("sent-$id-$token", true).commit()
+        if (!prefs.edit().putStringSet("ids", known + id.toString()).putBoolean("sent-$id-$token", true).commit()) return false
         // Claim is committed before posting: process death here may lose a reminder, never replay it.
         db.runInTransaction {
             val history = db.appDao().getAllDebts().map { it.toDomain() }
@@ -145,6 +147,8 @@ class DebtReminders private constructor(private val context: Context) {
                     .setContentText(context.getString(R.string.due_notification_text))
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setContentIntent(openDebt(id)).setAutoCancel(true).build())
+                val day = com.breckneck.deptbook.domain.reminders.ReminderCalendar(java.util.TimeZone.getDefault()).day(now)
+                prefs.edit().putStringSet("days", (publishedDays() + day).sorted().takeLast(36).map { it.toString() }.toSet()).commit()
             }
         }
         return true

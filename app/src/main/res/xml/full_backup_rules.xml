@@ -4,4 +4,5 @@
     <exclude domain="sharedpref" path="debt_usage_analytics.xml" />
     <exclude domain="sharedpref" path="emergency_notices.xml" />
     <exclude domain="sharedpref" path="habit_reminders.xml" />
+    <exclude domain="sharedpref" path="debt_reminder_schedule.xml" />
 </full-backup-content>

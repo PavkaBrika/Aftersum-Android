@@ -12,7 +12,15 @@ import java.util.UUID
 internal enum class ReminderSection { FINANCE, DEBTS, GOALS }
 
 internal data class ArmedReminder(val slot: HabitOccurrence, val zone: String, val token: String = UUID.randomUUID().toString())
-internal data class PostedReminder(val target: ReminderTarget, val afterPause: Boolean)
+internal data class Delivery(
+    val slots: List<HabitOccurrence>,
+    val token: String = UUID.randomUUID().toString(),
+    val snooze: Long? = null,
+    val alternate: Boolean? = null,
+) {
+    val first get() = slots.first()
+    val tag get() = "${HabitReminders.TAG}-$token"
+}
 internal data class DueReminderRow(val debtId: Int, val day: String, val person: String, val humanId: Int, val currency: String)
 
 internal data class HabitReminderState(
@@ -26,7 +34,12 @@ internal data class HabitReminderState(
     val financeReminderConfigured: Boolean = false,
     val permissionRequested: Boolean = false,
     val armed: ArmedReminder? = null,
-    val posted: PostedReminder? = null,
+    val deliveries: List<Delivery> = emptyList(),
+    val claims: Map<String, Long> = emptyMap(),
+    val goalDue: Long? = null,
+    val debtDue: Long? = null,
+    val debtMinute: Int = 540,
+    val book: String = UUID.randomUUID().toString(),
     val lastCopyAlternates: Map<HabitReminderCopy, Boolean> = emptyMap(),
 ) {
     val financeRule get() = rules.firstOrNull { it.target.kind.isFinance }
@@ -49,10 +62,19 @@ internal val ReminderKind.isFinance get() = this == ReminderKind.EXPENSE || this
 internal class HabitReminderStore(context: Context) {
     private val prefs = context.getSharedPreferences("habit_reminders", Context.MODE_PRIVATE)
 
+    private fun slot(raw: String) = decode(raw) {
+        HabitOccurrence(target(), next().toLong(), next().toLong(), next() == "1", next().toLong(),
+            next().toLongOrNull(), next().toInt())
+    }
+
+    private fun encode(s: HabitOccurrence) = with(s) {
+        encode(target, day, at, if (afterPause) 1 else 0, version, deadline, minute)
+    }
+
     fun load() = HabitReminderState(
         rules = prefs.getStringSet("rules", null).orEmpty().mapNotNull { raw ->
             // Old finance/goal records have an extra trailing field. New rules reject the retired debt schedule.
-            decode(raw) { HabitRule(target(), ReminderCadence.valueOf(next()), next().toInt(), next().toInt(), next().toLong()) }
+            decode(raw) { HabitRule(target(), ReminderCadence.valueOf(next()), next().toInt(), next().toInt(), next().toLong(), if (prefs.contains("v2")) next().toInt() else 127) }
         }.sortedWith(compareBy({ it.target.kind }, { it.target.goalId })),
         history = ReminderHistory(
             visitDays = days("visits").sorted(),
@@ -68,18 +90,26 @@ internal class HabitReminderStore(context: Context) {
             ?: days("financeDays").maxOrNull()?.takeIf { prefs.getBoolean("presented_FINANCE", false) },
         financeReminderConfigured = prefs.getBoolean("configured_FINANCE", false),
         permissionRequested = prefs.getBoolean("permissionRequested", false),
-        armed = decode(prefs.getString("armed", null)) {
-            val slot = HabitOccurrence(target(), next().toLong(), next().toLong(), next() == "1")
-            ArmedReminder(slot, next(), next())
+        book = prefs.getString("book", null) ?: UUID.randomUUID().toString(),
+        goalDue = long("goalDue"), debtDue = long("debtDue"), debtMinute = prefs.getInt("debtMinute", 540),
+        armed = prefs.getString("v2Alarm", null)?.split(';')?.let { fields ->
+            if (fields.size == 3) slot(fields[2])?.let { ArmedReminder(it, fields[0], fields[1]) } else null
         },
-        posted = decode(prefs.getString("posted", null)) { PostedReminder(target(), next() == "1") },
+        claims = prefs.getStringSet("claims", null).orEmpty().mapNotNull {
+            it.substringBefore(';').toLongOrNull()?.let { day -> it.substringAfter(';') to day }
+        }.toMap(),
+        deliveries = prefs.getStringSet("deliveries", null).orEmpty().mapNotNull {
+            val fields = it.split(';')
+            val slots = fields.drop(3).mapNotNull(::slot)
+            if (slots.isEmpty()) null else Delivery(slots, fields[0], fields[1].toLongOrNull(), fields[2].toBooleanStrictOrNull())
+        },
         lastCopyAlternates = HabitReminderCopy.entries.filter { it.hasAlternate && prefs.contains(it.copyKey) }
             .associateWith { prefs.getBoolean(it.copyKey, false) },
     ).let { if (it.financeRule != null) it.copy(financeReminderConfigured = true) else it }
 
     fun save(state: HabitReminderState): Boolean = prefs.edit().apply {
         putStringSet("rules", state.rules.map { rule ->
-            with(rule) { encode(target, cadence, dayOfPeriod, minute, enabledAt) }
+            with(rule) { encode(target, cadence, dayOfPeriod, minute, enabledAt, weekdays) }
         }.toSet())
         putDays("visits", state.history.visitDays)
         putBoolean("pauseSent", state.history.pauseSent)
@@ -93,10 +123,18 @@ internal class HabitReminderStore(context: Context) {
         putBoolean("configured_FINANCE", state.financeReminderConfigured)
         remove("presented_FINANCE") // Superseded by lastFinanceOfferDay.
         putBoolean("permissionRequested", state.permissionRequested)
-        putString("armed", state.armed?.let { (slot, zone, token) ->
-            encode(slot.target, slot.day, slot.at, if (slot.afterPause) 1 else 0, zone, token)
-        })
-        putString("posted", state.posted?.let { encode(it.target, if (it.afterPause) 1 else 0) })
+        putBoolean("v2", true)
+        putString("book", state.book)
+        remove("armed")
+        remove("posted")
+        nullableLong("goalDue", state.goalDue)
+        nullableLong("debtDue", state.debtDue)
+        putInt("debtMinute", state.debtMinute)
+        putString("v2Alarm", state.armed?.let { "${it.zone};${it.token};${encode(it.slot)}" })
+        putStringSet("claims", state.claims.map { "${it.value};${it.key}" }.toSet())
+        putStringSet("deliveries", state.deliveries.map { line ->
+            listOf(line.token, line.snooze, line.alternate, line.slots.joinToString(";") { encode(it) }).joinToString(";")
+        }.toSet())
         state.lastCopyAlternates.forEach { (copy, alternate) -> putBoolean(copy.copyKey, alternate) }
     }.commit()
 
@@ -110,7 +148,7 @@ internal class HabitReminderStore(context: Context) {
     private fun android.content.SharedPreferences.Editor.putDays(key: String, days: Iterable<Long>) =
         putStringSet(key, days.map(Long::toString).toSet())
 
-    private fun encode(target: ReminderTarget, vararg rest: Any) = listOf(target.kind, target.goalId)
+    private fun encode(target: ReminderTarget, vararg rest: Any?) = listOf(target.kind, target.goalId)
         .plus(rest.asList()).joinToString("|")
     private fun Iterator<String>.target() = ReminderTarget(ReminderKind.valueOf(next()), next().toInt())
     private fun <T> decode(raw: String?, read: Iterator<String>.() -> T): T? =

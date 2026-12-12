@@ -19,7 +19,8 @@ import androidx.room.InvalidationTracker
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.debt.reminders.ReminderEntryActivity
-import com.breckneck.deptbook.domain.model.PersonDebtHistory
+import com.breckneck.deptbook.domain.reminders.batches
+import com.breckneck.debtbook.reminders.ReminderBook.Snapshot
 import com.breckneck.deptbook.domain.reminders.HabitOccurrence
 import com.breckneck.deptbook.domain.reminders.HabitReminderPolicy
 import com.breckneck.deptbook.domain.reminders.HabitRule
@@ -45,7 +46,9 @@ internal data class HabitReminderUi(
 
 /** One independently permissioned local channel and at most one OS alarm for all new scenarios. */
 internal class HabitReminders private constructor(private val context: Context) {
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = Executors.newSingleThreadScheduledExecutor()
+    private val book by lazy { ReminderBook(db) }
+    private var retryPending = false
     private val db by lazy { AppDataBase(context) }
     private val alarms get() = context.getSystemService(AlarmManager::class.java)
     private val notifications get() = context.getSystemService(NotificationManager::class.java)
@@ -60,7 +63,10 @@ internal class HabitReminders private constructor(private val context: Context) 
     private val observer = object : InvalidationTracker.Observer(
         "Debt", "Human", "FinanceData", "FinanceCategoryData", "GoalData", "GoalDepositData",
     ) {
-        override fun onInvalidated(tables: Set<String>) = refresh()
+        override fun onInvalidated(tables: Set<String>) = execute {
+            book.invalidate(tables)
+            reconcile()
+        }
     }
 
     fun start() {
@@ -86,8 +92,7 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     fun visit(at: Long = clock()) = update {
         val history = history.visit(calendar().day(at))
-        if (history !== this.history && posted?.afterPause == true) clearPosted()
-        copy(history = history, posted = if (history !== this.history && posted?.afterPause == true) null else posted)
+        copy(history = history)
     }
 
     /** Returns whether the save should leave room for the finance offer instead of showing an ad. */
@@ -135,9 +140,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         if (old?.target == target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute) {
             return@update this
         }
-        if (posted?.let { !it.afterPause && affected(it.target) } == true) clearPosted()
         copy(rules = rules.filterNot { affected(it.target) } + next,
-            posted = posted?.takeUnless { !it.afterPause && affected(it.target) },
             financeReminderConfigured = financeReminderConfigured || target.kind.isFinance)
     }
 
@@ -148,9 +151,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     private fun clearPosted() = notifications.cancel(TAG, ID)
 
     private fun HabitReminderState.withoutRule(target: ReminderTarget): HabitReminderState {
-        val cancelPosted = posted?.let { !it.afterPause && it.target == target } == true
-        if (cancelPosted) clearPosted()
-        return copy(rules = rules.filterNot { it.target == target }, posted = if (cancelPosted) null else posted)
+        return copy(rules = rules.filterNot { it.target == target })
     }
 
     private fun endGoal(id: Int) {
@@ -162,10 +163,13 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     private fun resetAfterRestore() {
         skipPendingFinanceOffer()
-        clearPosted()
+        book.invalidate()
+        state.armed?.let(::cancel)
+        state.deliveries.forEach { notifications.cancel(it.tag, ID) }
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
-            actions = emptyMap(), financeKind = null, financeDays = emptySet(), posted = null,
+            actions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
+            deliveries = emptyList(), claims = emptyMap(), book = java.util.UUID.randomUUID().toString(),
         ))
         reconcile(rebase = true)
     }
@@ -182,7 +186,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     private fun persist(next: HabitReminderState): Boolean {
         // Keep the in-memory claim even if the filesystem fails, but do not post on a failed durable claim.
         state = next
-        return store.save(next)
+        return store.save(next).also { if (!it) retry() }
     }
 
     private fun execute(done: () -> Unit = {}, block: () -> Unit) {
@@ -193,111 +197,101 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     private fun safely(block: () -> Unit) {
-        try { block() } catch (error: Exception) { Log.w(TAG, "Could not update local reminders", error) }
+        try { block() } catch (error: Exception) { Log.w(TAG, "Could not update local reminders", error); retry() }
     }
 
-    private data class Snapshot(val facts: ReminderFacts, val names: Map<Int, String>, val dues: List<DueReminderRow>)
-
-    private fun snapshot(cal: ReminderCalendar, now: Long, dueAllowed: Boolean): Snapshot {
-        val dao = db.appDao()
-        val today = cal.day(now)
-        val iso = cal.iso(today)
-        val people = dao.getAllHuman().associateBy { it.id }
-        val open = dao.getAllDebts().groupBy { it.idHuman }.filterKeys { it in people }.values.flatMap { rows ->
-            PersonDebtHistory.from(rows.map { it.toDomain() }).openLoans.map { it.original }
-        }
-        val due = open.filter { it.reminderToken != null && it.dueDay != null }
-        val goals = dao.getAllGoals().filter { it.savedSum < it.sum }
-        val deposits = if (ReminderSection.GOALS in state.actions || state.rules.any { it.target.kind == ReminderKind.GOAL })
-            dao.reminderLatestTopUps(now).associate { it.goalId to cal.day(it.date) } else emptyMap()
-        return Snapshot(
-            ReminderFacts(
-                financeKinds = if (state.financeKind != null) dao.reminderFinanceKinds()
-                    .map { ReminderKind.valueOf(it.name) }.toSet() else emptySet(),
-                financeRecordedToday = if (state.financeRule != null)
-                    dao.reminderFinanceKindsOn(iso, cal.at(today, 0), cal.at(today + 1, 0))
-                        .map { ReminderKind.valueOf(it.name) }.toSet() else emptySet(),
-                hasOpenDebt = open.isNotEmpty() || people.values.any { it.sumDebt.signum() != 0 },
-                dueDays = due.filter { dueAllowed || it.reminderDelivered }.mapTo(mutableSetOf()) { cal.day(it.dueDay!!) },
-                deliveredDueDays = due.filter { it.reminderDelivered }.mapTo(mutableSetOf()) { cal.day(it.dueDay!!) },
-                openGoals = goals.associate { it.id to deposits[it.id] },
-                financeActionAt = state.actions[ReminderSection.FINANCE],
-                debtActionAt = state.actions[ReminderSection.DEBTS], goalActionAt = state.actions[ReminderSection.GOALS],
-                financeActionKind = state.financeKind,
-            ),
-            goals.associate { it.id to it.name },
-            due.filter { !it.reminderDelivered && it.dueDay!! >= iso }.map {
-                val person = people.getValue(it.idHuman)
-                DueReminderRow(it.id, it.dueDay!!, person.name, person.id, person.currency)
-            }.sortedWith(compareBy({ it.day }, { it.debtId })),
-        )
+    private fun retry() {
+        if (retryPending) return
+        retryPending = true
+        executor.schedule({ execute {
+            retryPending = false
+            book.invalidate()
+            persist(state)
+            reconcile(rebase = true)
+        } }, 60, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     private fun policy(cal: ReminderCalendar, now: Long, snapshot: Snapshot) =
-        HabitReminderPolicy(cal, now, state.rules, snapshot.facts, state.history)
+        HabitReminderPolicy(cal, now, state.rules, snapshot.facts.copy(
+            deliveredDueDays = snapshot.facts.deliveredDueDays + DebtReminders.get(context).publishedDays(),
+        ), state.history)
 
     private fun reconcile(rebase: Boolean = false) {
         val cal = calendar()
         val now = clock()
+        val today = cal.day(now)
         val dueAllowed = DebtReminders.get(context).allowed()
-        val snapshot = db.runInTransaction<Snapshot> { snapshot(cal, now, dueAllowed) }
-        val nextState = state.rules.filterNot { it.target.kind == ReminderKind.GOAL && it.target.goalId !in snapshot.names }
-        if (nextState != state.rules) persist(state.copy(rules = nextState))
-        if (state.posted == PostedReminder(ReminderTarget(ReminderKind.DEBT_REVIEW), afterPause = false)) {
-            clearPosted() // An earlier test build could leave the retired periodic notification visible.
-            persist(state.copy(posted = null))
-        }
-        val allowed = allowed()
-        val old = state.armed
+        if (rebase) book.invalidate()
+        val snapshot = db.runInTransaction<Snapshot> { book.snapshot(state, cal, now, dueAllowed) }
         val policy = policy(cal, now, snapshot)
-        val keepLate = !rebase && old != null && old.zone == cal.zone.id && old.slot.at <= now &&
-            old.slot.day == cal.day(now) && old.slot in policy.candidates(old.slot.day)
-        val next = if (!allowed) null else if (keepLate) old.slot else policy.next()
-        val lostAlarm = old != null && pendingAlarm(old, create = false) == null
-        if (rebase || lostAlarm || old?.slot != next || (old != null && old.zone != cal.zone.id)) {
+        val current = state.deliveries.mapNotNull { line ->
+            val first = line.first
+            val slots = when {
+                first.afterPause -> line.slots.takeIf { state.history.pauseSent }.orEmpty()
+                first.day < today && line.snooze == null -> emptyList()
+                else -> {
+                    val eligible = policy.explicitOn(first.day).map { it.key }.toSet()
+                    line.slots.filter { it.key in eligible }
+                }
+            }
+            if (slots.isEmpty()) {
+                notifications.cancel(line.tag, ID)
+                null
+            } else line.copy(slots = slots)
+        }
+        val clean = state.copy(
+            deliveries = current,
+            claims = state.claims.filterValues { it >= today - 35 },
+            history = state.history.copy(notificationDays = state.history.notificationDays.filterTo(mutableSetOf()) { it >= today - 35 }),
+            rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL && it.target.goalId !in snapshot.names },
+        )
+        if (clean != state) persist(clean)
+        val old = state.armed
+        val late = old?.takeIf { it.zone == cal.zone.id && it.slot.day == today && it.slot.at <= now }
+            ?.let { alarm -> policy.candidates(today).firstOrNull { it.at in alarm.slot.at..now && it.key !in state.claims } }
+        val next = if (allowed()) late ?: policy.next() else null
+        if (rebase || old?.slot != next || old != null && (old.zone != cal.zone.id || pendingAlarm(old, false) == null)) {
             old?.let(::cancel)
             val armed = next?.let { ArmedReminder(it, cal.zone.id) }
             if (persist(state.copy(armed = armed)) && armed != null) arm(armed)
         }
-        status.value = HabitReminderUi(state, allowed, dueAllowed, snapshot.names, snapshot.dues)
+        status.value = HabitReminderUi(state, allowed(), dueAllowed, snapshot.names, snapshot.dues)
     }
 
     fun deliver(token: String?, done: () -> Unit = {}) = execute(done) {
-        val armed = state.armed ?: return@execute
-        if (token != armed.token) return@execute
+        val alarm = state.armed?.takeIf { it.token == token } ?: return@execute
         val cal = calendar()
         val now = clock()
-        if (armed.slot.at > now) {
-            // An early wake (e.g. clock adjusted back) cannot claim an occurrence.
+        try {
+            if (alarm.zone != cal.zone.id || alarm.slot.day != cal.day(now) || now < alarm.slot.at) return@execute
+            book.invalidate()
+            db.runInTransaction {
+                val fresh = book.snapshot(state, cal, now, DebtReminders.get(context).allowed())
+                val ready = policy(cal, now, fresh).candidates(cal.day(now))
+                    .filter { it.at in alarm.slot.at..now && it.key !in state.claims }
+                ready.batches().forEach { slots -> safely { publish(slots, fresh.facts) } }
+            }
+        } finally {
             reconcile(rebase = true)
-            return@execute
         }
-        cancel(armed)
-        db.runInTransaction {
-            val slot = armed.slot
-            val fresh = snapshot(cal, now, DebtReminders.get(context).allowed())
-            if (allowed() && cal.zone.id == armed.zone && slot.day == cal.day(now) &&
-                slot in policy(cal, now, fresh).candidates(slot.day)) {
-                val history = state.history.copy(
-                    notificationDays = state.history.notificationDays + slot.day,
-                    pauseSent = state.history.pauseSent || slot.afterPause,
-                    lastExplicitDay = if (slot.afterPause) state.history.lastExplicitDay else slot.day,
-                )
-                val copy = checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
-                val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
-                // Claim the slot and its copy together before posting; retries cannot replay it or advance the rotation.
-                if (persist(state.copy(
-                    armed = null,
-                    history = history,
-                    posted = PostedReminder(slot.target, slot.afterPause),
-                    lastCopyAlternates = if (alternate != null) state.lastCopyAlternates + (copy to alternate)
-                        else state.lastCopyAlternates,
-                ))) {
-                    post(slot, copy.text(alternate))
-                }
-            } else persist(state.copy(armed = null))
-        }
-        reconcile()
+    }
+
+    private fun publish(slots: List<HabitOccurrence>, facts: ReminderFacts) {
+        val slot = slots.first()
+        if (!allowed()) return
+        val copy = checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
+        val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
+        val line = Delivery(slots, alternate = alternate)
+        if (!persist(state.copy(claims = state.claims + slots.associate { it.key to it.day }))) return
+        post(line, copy.text(alternate))
+        val history = state.history.copy(
+            notificationDays = state.history.notificationDays + slot.day,
+            pauseSent = state.history.pauseSent || slot.afterPause,
+            lastExplicitDay = if (slot.afterPause) state.history.lastExplicitDay else slot.day,
+        )
+        persist(state.copy(history = history, deliveries = state.deliveries + line,
+            lastCopyAlternates = if (alternate != null) state.lastCopyAlternates + (copy to alternate)
+                else state.lastCopyAlternates))
     }
 
     private fun arm(armed: ArmedReminder) {
@@ -317,18 +311,19 @@ internal class HabitReminders private constructor(private val context: Context) 
         }, PendingIntent.FLAG_IMMUTABLE or if (create) 0 else PendingIntent.FLAG_NO_CREATE)
 
     @SuppressLint("MissingPermission") // Checked here and immediately before the durable claim.
-    private fun post(slot: HabitOccurrence, copy: ReminderCopy) {
-        if (!allowed()) return
+    private fun post(line: Delivery, copy: ReminderCopy) {
+        val slot = line.first
+        check(allowed())
         val body = context.getString(copy.body)
         val intent = Intent(context, ReminderEntryActivity::class.java).apply {
             action = OPEN
-            data = "aftersum://habit/${slot.target.kind}/${slot.target.goalId}/${slot.afterPause}".toUri()
+            data = "aftersum://habit/${state.book}/${line.token}".toUri()
             putExtra(EXTRA_KIND, slot.target.kind.name)
             putExtra(EXTRA_GOAL, slot.target.goalId)
             putExtra(EXTRA_PAUSE, slot.afterPause)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        notifications.notify(TAG, ID, NotificationCompat.Builder(context, CHANNEL)
+        notifications.notify(line.tag, ID, NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_reminder)
             .setContentTitle(context.getString(copy.title))
             .setContentText(body)

@@ -143,4 +143,16 @@ class HabitReminderPolicyTest {
         }
         assertEquals(listOf(364, 52, 52), rules.map { r -> events.count { it.target == r.target } })
     }
+
+    @Test fun `late alarm groups goals only by original minute and filters claims`() {
+        val day = sunday + 5
+        val rules = (42..44).map { rule(goal.copy(goalId = it), ReminderCadence.WEEKLY, 5, if (it == 44) 1081 else 1080) } +
+            rule(expense, ReminderCadence.DAILY, minute = 1080)
+        val ready = policy(day, 1090, rules, facts = facts.copy(openGoals = (42..44).associateWith { null }))
+            .candidates(day)
+        assertEquals(listOf(1, 2, 1), ready.batches().map { it.size })
+        val claimed = ready.map { it.key }.toSet()
+        assertEquals(4, claimed.size)
+        assertTrue(ready.none { it.key !in claimed })
+    }
 }
