@@ -202,7 +202,8 @@ class LocalReminderJourneyTest {
         val group = HabitReminderCopy.SCHEDULED_GOAL
         val (_, first) = awaitPostedCopy(group)
         assertNotNull(first)
-        assertEquals(first, HabitReminderStore(context).load().lastCopyAlternates[group])
+        // Android can expose the notification before the success record has committed.
+        compose.waitUntil(5000) { HabitReminderStore(context).load().lastCopyAlternates[group] == first }
         notifications.activeNotifications.first { it.tag?.startsWith(HabitReminders.TAG) == true }
             .let { notifications.cancel(it.tag, it.id) }
         compose.waitUntil(12_000) { notifications.activeNotifications.none { it.tag?.startsWith(HabitReminders.TAG) == true } }
@@ -263,14 +264,26 @@ class LocalReminderJourneyTest {
         if (dao.getAllFinanceCategories().none { it.name == name }) {
             dao.insertFinanceCategory(FinanceCategoryData(0, name, kind, "#E6B772", 0x1F4DA))
         }
+        val label = context.getString(if (kind == FinanceCategoryStateData.EXPENSE)
+            R.string.finance_add_expense else R.string.finance_add_income)
+        compose.waitUntil(12_000) {
+            compose.onAllNodes(hasTestTag("addFinanceButton") and (hasText(label) or hasContentDescription(label)))
+                .fetchSemanticsNodes(false).isNotEmpty()
+        }
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
         enter(R.string.sum, "12")
         act(R.string.category)
-        action(name).performClick()
+        action(name).performScrollTo().performClick()
+        compose.waitUntil(12_000) {
+            compose.onAllNodes(hasText(name) and hasAnyAncestor(hasTestTag("FinanceForm")))
+                .fetchSemanticsNodes(false).size == 1 &&
+                compose.onAllNodes(hasText(name)).fetchSemanticsNodes(false).size == 1
+        }
         val entries = dao.getAllFinances().size
         compose.waitForIdle()
-        action(context.getString(R.string.finance_save_entry)).assertIsEnabled().performClick()
+        action(context.getString(R.string.finance_save_entry)).assertIsEnabled()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.awaitRoute("Finances")
         compose.waitUntil(12_000) { dao.getAllFinances().size == entries + 1 }
     }

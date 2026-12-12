@@ -16,6 +16,7 @@ import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,7 +43,7 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit)
     val ui by reminders.ui.collectAsStateWithLifecycle()
     val original = ui.state.financeRule
     var askPermissionOnDismiss by rememberSaveable { mutableStateOf(false) }
-    var days by rememberSaveable { mutableStateOf(original?.weekdays ?: 127) }
+    var days by rememberSaveable { mutableIntStateOf(original?.weekdays ?: 127) }
     val initialMinute = rememberSaveable { original?.minute ?: 20 * 60 }
     val time = rememberTimePickerState(initialMinute / 60, initialMinute % 60, is24Hour = true)
     val colors = bubbleColors()

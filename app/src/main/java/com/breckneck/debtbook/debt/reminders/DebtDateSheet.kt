@@ -203,6 +203,8 @@ internal fun DebtDateSheet(
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        reminderAnalytics.event(ReminderEvent.PERMISSION, Scenario.DEBT_DUE, Origin.ANDROID,
+            outcome = if (granted) Outcome.GRANTED else Outcome.DENIED)
         allowed = reminders.allowed()
         enabled = true
         revealTime = enabled

@@ -153,7 +153,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                         withFrameNanos {}
                         nameRequester.bringIntoView()
                     }
-                    invalidDueDay || (!journalEntry && vm.hasPastReminder() ) ->
+                    invalidDueDay || (!journalEntry && vm.hasPastReminder()) ->
                         scope.launch { scroll.animateScrollTo(scroll.maxValue) }
                     parsed != null -> {
                         feedback()

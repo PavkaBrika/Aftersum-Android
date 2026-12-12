@@ -17,6 +17,7 @@ internal data class Delivery(
     val token: String = UUID.randomUUID().toString(),
     val snooze: Long? = null,
     val alternate: Boolean? = null,
+    val publishedDay: Long = slots.first().day,
 ) {
     val first get() = slots.first()
     val tag get() = "${HabitReminders.TAG}-$token"
@@ -121,7 +122,8 @@ internal class HabitReminderStore(context: Context) {
         deliveries = prefs.getStringSet("deliveries", null).orEmpty().mapNotNull {
             val fields = it.split(';')
             val slots = fields.drop(3).mapNotNull(::slot)
-            if (slots.isEmpty()) null else Delivery(slots, fields[0], fields[1].toLongOrNull(), fields[2].toBooleanStrictOrNull())
+            if (slots.isEmpty()) null else Delivery(slots, fields[0], fields[1].toLongOrNull(), fields[2].substringBefore(',').toBooleanStrictOrNull(),
+                fields[2].substringAfter(',').toLongOrNull() ?: slots.first().day)
         },
         lastCopyAlternates = HabitReminderCopy.entries.filter { it.hasAlternate && prefs.contains(it.copyKey) }
             .associateWith { prefs.getBoolean(it.copyKey, false) },
@@ -160,7 +162,7 @@ internal class HabitReminderStore(context: Context) {
         putString("v2Alarm", state.armed?.let { "${it.zone};${it.token};${encode(it.slot)}" })
         putStringSet("claims", state.claims.map { "${it.value};${it.key}" }.toSet())
         putStringSet("deliveries", state.deliveries.map { line ->
-            listOf(line.token, line.snooze, line.alternate, line.slots.joinToString(";") { encode(it) }).joinToString(";")
+            listOf(line.token, line.snooze, "${line.alternate},${line.publishedDay}", line.slots.joinToString(";") { encode(it) }).joinToString(";")
         }.toSet())
         state.lastCopyAlternates.forEach { (copy, alternate) -> putBoolean(copy.copyKey, alternate) }
     }.commit()

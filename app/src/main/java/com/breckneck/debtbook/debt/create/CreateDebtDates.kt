@@ -100,6 +100,8 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        reminderAnalytics.event(ReminderEvent.PERMISSION, Scenario.DEBT_DUE, Origin.ANDROID,
+            outcome = if (it) Outcome.GRANTED else Outcome.DENIED)
         allowed = reminders.allowed()
         if (allowed) enableReminder()
     }

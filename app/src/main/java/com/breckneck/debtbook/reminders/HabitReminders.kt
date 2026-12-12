@@ -44,7 +44,7 @@ internal data class HabitReminderUi(
     val dues: List<DueReminderRow> = emptyList(),
 )
 
-/** One independently permissioned local channel and at most one OS alarm for all new scenarios. */
+/** One inexact wake-up for regular events, with independently cancellable one-hour deferrals. */
 internal class HabitReminders private constructor(private val context: Context) {
     private val executor = Executors.newSingleThreadScheduledExecutor()
     private val book by lazy { ReminderBook(db) }
@@ -58,12 +58,21 @@ internal class HabitReminders private constructor(private val context: Context) 
     val ui = status.asStateFlow()
     @Volatile internal var clock: () -> Long = System::currentTimeMillis
 
+    private val dirty = mutableSetOf<String>()
     private val observer = object : InvalidationTracker.Observer(
         "Debt", "Human", "FinanceData", "FinanceCategoryData", "GoalData", "GoalDepositData",
     ) {
-        override fun onInvalidated(tables: Set<String>) = execute {
-            book.invalidate(tables)
-            reconcile()
+        override fun onInvalidated(tables: Set<String>) {
+            val enqueue = synchronized(dirty) {
+                val idle = dirty.isEmpty()
+                dirty.addAll(tables)
+                idle
+            }
+            if (enqueue) execute {
+                val changes = synchronized(dirty) { dirty.toSet().also { dirty.clear() } }
+                book.invalidate(changes)
+                reconcile()
+            }
         }
     }
 
@@ -149,9 +158,9 @@ internal class HabitReminders private constructor(private val context: Context) 
     fun goalCreated(id: Int) = update { copy(newGoals = newGoals + id) }
     fun goalSeen(id: Int) = update { copy(newGoals = newGoals - id) }
 
-    fun deadline(section: ReminderSection, enabled: Boolean, minute: Int? = null) = update {
+    fun deadline(section: ReminderSection, enabled: Boolean, minute: Int? = null, origin: Origin = Origin.SETTINGS) = update {
         reminderAnalytics.event(if (enabled) ReminderEvent.ENABLE else ReminderEvent.DISABLE,
-            if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, Origin.SETTINGS)
+            if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, origin)
         val at = if (enabled) clock() else null
         val asked = dueAsked + section.name
         if (section == ReminderSection.GOALS) copy(goalDue = at, dueAsked = asked)
@@ -273,7 +282,7 @@ internal class HabitReminders private constructor(private val context: Context) 
             val first = line.first
             val slots = when {
                 first.afterPause -> line.slots.takeIf { state.history.pauseSent || state.history.firstPause != null }.orEmpty()
-                (line.snooze?.let(cal::day) ?: first.day) < today -> emptyList()
+                (line.snooze?.let(cal::day) ?: line.publishedDay) < today -> emptyList()
                 else -> {
                     val eligible = policy.explicitOn(first.day).map { it.key }.toSet()
                     line.slots.filter { it.key in eligible }
@@ -331,7 +340,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         if (!allowed(slot.afterPause)) return
         val copy = scenario(slots, facts)
         val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
-        val line = Delivery(slots, alternate = alternate)
+        val line = Delivery(slots, alternate = alternate, publishedDay = calendar().day(clock()))
         if (!persist(state.copy(claims = state.claims + slots.associate { it.key to it.day }))) return
         post(line, copy.text(alternate))
         reminderAnalytics.event(ReminderEvent.PUBLISHED, line.scenario, section = slot.target.kind.section,
@@ -391,7 +400,13 @@ internal class HabitReminders private constructor(private val context: Context) 
             val slots = original.slots.filter { it.key in valid }
             if (persist(state.copy(deliveries = state.deliveries - original)) &&
                 slots.isNotEmpty() && allowed() && cal.day(now) == cal.day(original.snooze)) {
-                publish(slots, fresh.facts)
+                // A deferred check belongs to its original day, including after midnight.
+                val originalDay = original.first.day
+                val facts = if (!original.first.target.kind.isFinance || originalDay == cal.day(now)) fresh.facts
+                    else fresh.facts.copy(financeRecordedToday = db.appDao()
+                        .reminderFinanceKindsOn(cal.iso(originalDay), cal.at(originalDay, 0), cal.at(originalDay + 1, 0))
+                        .map { ReminderKind.valueOf(it.name) }.toSet())
+                publish(slots, facts)
             }
         }
         reconcile()

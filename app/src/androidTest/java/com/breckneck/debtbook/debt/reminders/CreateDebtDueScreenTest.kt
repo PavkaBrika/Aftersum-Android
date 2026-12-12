@@ -4,6 +4,7 @@ import com.breckneck.debtbook.debt.openDebts
 import com.breckneck.debtbook.debt.awaitTag
 import androidx.compose.ui.test.*
 import android.content.Context
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -139,6 +140,10 @@ class CreateDebtDueScreenTest {
                 compose.onNodeWithTag("dueSaveButton").assertIsNotEnabled()
                 compose.enterDebtDate(scenario, "2099-12-01")
                 compose.onNodeWithTag("dueSaveButton").performClick()
+                compose.waitUntil(12_000) {
+                    compose.onAllNodesWithTag("debtDueSheet").fetchSemanticsNodes(false).isEmpty()
+                }
+                compose.onNodeWithTag("createDebtReminder").assertIsEnabled().assertIsOff()
                 compose.awaitTag("setFinanceButton").performClick()
                 compose.waitUntil(15_000) { dao.getAllDebtsById(person.id).size == 2 }
                 val second = dao.getAllDebtsById(person.id).single { it.id != first.id }

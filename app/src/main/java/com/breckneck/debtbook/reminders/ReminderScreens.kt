@@ -283,14 +283,18 @@ internal fun DeadlineOffer(section: ReminderSection, choice: Int, change: (Int) 
             else R.string.debt_deadlines_detail))
         Row {
             TextButton(onClick = { change(2) }, enabled = choice != 2) { Text(stringResource(R.string.reminder_enable)) }
-            TextButton(onClick = { change(3) }, enabled = choice != 3) { Text(stringResource(R.string.reminder_not_now)) }
+            TextButton(onClick = {
+                reminderAnalytics.event(ReminderEvent.CLOSED,
+                    if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, Origin.FORM)
+                change(3)
+            }, enabled = choice != 3) { Text(stringResource(R.string.reminder_not_now)) }
         }
     }
 }
 
 internal fun MainActivity.commitDeadline(section: ReminderSection, choice: Int) {
     if (choice == 0 || section.name in habitReminders.ui.value.state.dueAsked) return
-    habitReminders.deadline(section, choice == 2)
+    habitReminders.deadline(section, choice == 2, origin = Origin.FORM)
     if (choice == 2) requestReminderPermission()
 }
 
