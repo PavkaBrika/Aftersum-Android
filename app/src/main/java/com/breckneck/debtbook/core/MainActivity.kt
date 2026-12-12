@@ -46,6 +46,8 @@ import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.core.onboarding.consumeDevOnboardingReplay
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.settings.ads.PaymentAvailability
+import com.breckneck.debtbook.settings.ads.PaywallPlacement
+import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
@@ -343,7 +345,7 @@ class MainActivity : AppCompatActivity() {
         intent.action = null
         if (!removeAdsPurchase.available || nav.currentDestination?.hasRoute<RemoveAds>() == true) return
         if (!nav.popBackStack<Settings>(inclusive = false)) nav.selectTab(MainTab.SETTINGS)
-        nav.navigate(RemoveAds()) { launchSingleTop = true }
+        nav.navigate(RemoveAds(PurchaseScreenReason.BrowserReturn)) { launchSingleTop = true }
     }
 
     private fun openReminderWhenUnlocked() {
@@ -564,8 +566,10 @@ class MainActivity : AppCompatActivity() {
         ) return false
         val awaitingConfirmation = removeAdsPurchase.isAwaitingPaymentConfirmation
         val route = when {
-            fromBanner && awaitingConfirmation -> RemoveAds()
-            debugPreview || !awaitingConfirmation -> RemoveAdsPaywall
+            fromBanner && awaitingConfirmation -> RemoveAds(PurchaseScreenReason.Banner, PaywallPlacement.Banner)
+            debugPreview || !awaitingConfirmation -> RemoveAdsPaywall(
+                if (fromBanner) PaywallPlacement.Banner else PaywallPlacement.Automatic,
+            )
             else -> return false
         }
         nav.navigate(route)

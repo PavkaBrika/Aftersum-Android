@@ -54,10 +54,16 @@ internal data class RemoveAdsStatus(
     val checkoutStartedAtMillis: Long? = null,
 )
 
-internal data class RemoveAdsOrder(val number: String, val amountKopecks: Int?)
+internal data class RemoveAdsOrder(val number: String, val amountKopecks: Int?, val source: PurchaseSource? = null)
+
+internal class CheckoutRequestException(val category: CheckoutError, cause: Throwable? = null) :
+    IOException("Checkout request failed", cause)
 
 @Singleton
-internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context: Context) {
+internal class RemoveAdsPurchase @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val analytics: PurchaseAnalytics,
+) {
     private val endpoint = BuildConfig.PAYMENTS_URL.takeIf { it.isNotEmpty() }
     private val legacySocketFactory by lazy {
         context.resources.openRawResource(R.raw.isrg_root_x1).use(::legacyPaymentSocketFactory)
@@ -89,14 +95,17 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         updateStatus(code, request(code))
     }
 
-    suspend fun startCheckout(expectedPriceKopecks: Int): RemoveAdsStatus = withLocalPurchase { savedCode ->
-        // A repurchase needs its own code so the refunded order stays revoked.
-        val saved = currentLocal()
-        val code = if (saved?.state == PurchaseState.Refunded) newCode() else savedCode
-        if (saved?.state != PurchaseState.Pending && !owned.value) {
-            saveOwnership(code, PurchaseState.Pending)
+    suspend fun startCheckout(expectedPriceKopecks: Int, source: PurchaseSource): RemoveAdsStatus {
+        val deviceId = analytics.checkoutDeviceId(context)
+        return withLocalPurchase { savedCode ->
+            // A repurchase needs its own code so the refunded order stays revoked.
+            val saved = currentLocal()
+            val code = if (saved?.state == PurchaseState.Refunded) newCode() else savedCode
+            if (saved?.state != PurchaseState.Pending && !owned.value) {
+                saveOwnership(code, PurchaseState.Pending)
+            }
+            updateStatus(code, request(code, expectedPriceKopecks, source, deviceId))
         }
-        updateStatus(code, request(code, expectedPriceKopecks))
     }
 
     suspend fun restore(input: String): RemoveAdsStatus? {
@@ -229,11 +238,13 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                 .put("showRecoverySheet", next.showRecoverySheet)
                 .put("orderNumber", next.order?.number)
                 .put("orderAmountKopecks", next.order?.amountKopecks)
+                .put("purchaseSource", next.order?.source?.toJson())
                 .put("checkoutStartedAtMillis", next.checkoutStartedAtMillis)
                 .put("pendingCheckout", next.pendingCheckout?.let {
                     JSONObject().put("code", it.code)
                         .put("orderNumber", it.order?.number)
                         .put("orderAmountKopecks", it.order?.amountKopecks)
+                        .put("purchaseSource", it.order?.source?.toJson())
                         .put("checkoutStartedAtMillis", it.checkoutStartedAtMillis)
                 })
             output.write(data.toString().toByteArray(Charsets.UTF_8))
@@ -271,7 +282,12 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
         null
     }
 
-    private fun request(code: String, expectedPriceKopecks: Int? = null): RemoveAdsStatus {
+    private fun request(
+        code: String,
+        expectedPriceKopecks: Int? = null,
+        source: PurchaseSource? = null,
+        deviceId: String? = null,
+    ): RemoveAdsStatus {
         val origin = endpoint ?: throw IOException("Purchase unavailable")
         val path = if (expectedPriceKopecks != null) "/v1/remove-ads/checkout" else "/v1/remove-ads"
         val connection = URI.create(origin + path).toURL().openConnection() as HttpURLConnection
@@ -290,17 +306,18 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use { stream ->
                     val body = JSONObject().put("priceKopecks", expectedPriceKopecks)
+                        .put("analytics", source?.toJson()?.put("appMetricaDeviceId", deviceId))
                     stream.write(body.toString().toByteArray(Charsets.UTF_8))
                 }
             }
-            if (connection.responseCode != 200) throw IOException("Purchase status unavailable")
+            if (connection.responseCode != 200) throw CheckoutRequestException(CheckoutError.Service)
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 val body = JSONObject(reader.readText())
                 val price = body.getInt("priceKopecks")
                 val state = PurchaseState.entries.singleOrNull { it.apiName == body.getString("state") }
                 val mode = if (BuildConfig.DEBUG) "test" else "live"
                 if (state == null || price <= 0 || body.getString("mode") != mode) {
-                    throw IOException("Invalid purchase status")
+                    throw CheckoutRequestException(CheckoutError.InvalidResponse)
                 }
                 val url = body.optString("checkoutUrl").takeIf { it.isNotEmpty() }?.let(::checkedCheckoutUrl)
                 RemoveAdsStatus(
@@ -311,7 +328,7 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
                 )
             }
         } catch (error: JSONException) {
-            throw IOException("Invalid purchase status", error)
+            throw CheckoutRequestException(CheckoutError.InvalidResponse, error)
         } finally {
             connection.disconnect()
         }
@@ -322,24 +339,31 @@ internal class RemoveAdsPurchase @Inject constructor(@ApplicationContext context
 
     private fun readOrder(data: JSONObject): RemoveAdsOrder? {
         val number = data.optString("orderNumber").takeIf(orderNumberPattern::matches) ?: return null
-        return RemoveAdsOrder(number, data.optInt("orderAmountKopecks").takeIf { it > 0 })
+        val source = data.optJSONObject("purchaseSource")?.let { json ->
+            val screen = CheckoutScreen.entries.firstOrNull { it.value == json.optString("screen") }
+            val placement = PaywallPlacement.entries.firstOrNull { it.value == json.optString("placement") }
+            screen?.let { PurchaseSource(it, placement) }
+        }
+        return RemoveAdsOrder(number, data.optInt("orderAmountKopecks").takeIf { it > 0 }, source)
     }
 
     private fun checkedCheckoutUrl(url: String): String {
         val uri = try {
             URI.create(url)
         } catch (error: IllegalArgumentException) {
-            throw IOException("Invalid checkout URL", error)
+            throw CheckoutRequestException(CheckoutError.InvalidResponse, error)
         }
         if (uri.scheme != "https" || uri.rawAuthority != "auth.robokassa.ru" ||
             uri.rawPath != "/Merchant/Index.aspx" || uri.rawFragment != null
         ) {
-            throw IOException("Invalid checkout URL")
+            throw CheckoutRequestException(CheckoutError.InvalidResponse)
         }
         val expectedFlags = if (BuildConfig.DEBUG) listOf("1") else emptyList()
-        if (url.toUri().getQueryParameters("IsTest") != expectedFlags) throw IOException("Invalid checkout mode")
+        if (url.toUri().getQueryParameters("IsTest") != expectedFlags) throw CheckoutRequestException(CheckoutError.InvalidResponse)
         return url
     }
+
+    private fun PurchaseSource.toJson() = JSONObject(parameters())
 
     private data class LocalPurchase(
         val origin: String,
