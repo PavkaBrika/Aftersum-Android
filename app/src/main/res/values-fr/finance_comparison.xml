@@ -1,0 +1,11 @@
+<resources>
+    <string name="finance_compare_month">Comparer au mois dernier</string>
+    <string name="finance_comparison_title">Comparatif des dépenses</string>
+    <string name="finance_comparison_difference">Écart de dépenses · %1$s</string>
+    <string name="finance_comparison_empty">Aucune dépense en %1$s</string>
+    <string name="finance_comparison_shortened">Le mois dernier était plus court. Les jours supplémentaires de ce mois sont exclus pour comparer le même nombre de jours.</string>
+    <string name="finance_comparison_categories">Écarts par catégorie</string>
+    <string name="finance_comparison_unchanged">Les dépenses sont restées identiques dans chaque catégorie.</string>
+    <string name="finance_comparison_locked">Avec un abonnement, vous pouvez consulter les écarts par catégorie et les achats des deux périodes.</string>
+    <string name="finance_comparison_amounts">De %1$s à %2$s</string>
+</resources>

@@ -20,6 +20,8 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonScreen
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonViewModel
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
 import com.breckneck.debtbook.finance.create.FinanceEntryResult
@@ -69,6 +71,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
+            onCompare = { currency -> openFromUser(FinanceComparison(currency), activity) },
             onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
@@ -82,6 +85,13 @@ internal fun NavGraphBuilder.financeDestinations(
                 },
             )
         }
+    }
+
+    destination<FinanceComparison>(nav) {
+        val vm = hiltViewModel<ExpenseComparisonViewModel>(entry)
+        WhileResumed { vm.refresh() }
+        val state by vm.state.collectAsState()
+        ExpenseComparisonScreen(state, insets(), ::back, vm::refresh)
     }
 
     destination<FinanceCsvPreview>(nav) {

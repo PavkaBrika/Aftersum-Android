@@ -35,11 +35,12 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
-import com.breckneck.debtbook.finance.main.weekPickerLabel
+import com.breckneck.debtbook.finance.main.dateRangeLabel
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -85,7 +86,7 @@ class FinanceFlowTest {
             .remove(LAST_FINANCE_ENTRY_DAY).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        act(R.string.finances)
+        node(hasTestTag("bottomTab-finances")).performClick()
         compose.awaitRoute("Finances")
         awaitText("0".toBigDecimal().financeMoney("RUB"))
     }
@@ -250,6 +251,112 @@ class FinanceFlowTest {
         awaitText(note)
     }
 
+    @Test fun comparisonKeepsTotalsFreeAndUnlocksOnlyTheTwoPeriodsOfPurchases() {
+        val today = LedgerDate.today()
+        val month = FinancePeriod(FinanceInterval.MONTH, today)
+        val first = month.days().start
+        val previous = month.shifted(-1).day
+        val cafe = "Café"
+        fun category(name: String, image: Int) = dao.insertFinanceCategory(
+            FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, "#FBCDA3", image),
+        ).toInt()
+        fun expense(id: Int, day: String, amount: Int, info: String) {
+            dao.insertFinance(FinanceData(0, amount.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                info, id, "RUB", day))
+        }
+        val cafeId = category(cafe, 0x2615)
+        val foodId = category("Market", 0x1F34E)
+        expense(cafeId, first, 2400, "Lunch")
+        expense(cafeId, first, 2900, "Dinner")
+        expense(cafeId, previous, 2100, "Breakfast")
+        expense(cafeId, month.shifted(-2).day, 100, "Older purchase")
+        expense(foodId, first, 13100, "Groceries")
+        expense(foodId, previous, 12900, "Supplies")
+        val before = dao.getAllFinances()
+        val originalAccess = DebugSubscriptionAccess(context).isActive.value
+        fun subscription(active: Boolean) {
+            act(R.string.settings)
+            compose.awaitRoute("Settings")
+            node(hasText(str(R.string.dev_menu)) and hasClickAction()).performScrollTo().performClick()
+            compose.awaitRoute("DevMenu")
+            val toggle = node(hasText(str(R.string.dev_subscription)) and hasClickAction()).performScrollTo()
+            if (DebugSubscriptionAccess(context).isActive.value != active) toggle.performClick()
+            if (active) toggle.assertIsOn() else toggle.assertIsOff()
+            back()
+            compose.awaitRoute("Settings")
+            act(R.string.finances)
+            compose.awaitRoute("Finances")
+        }
+        fun openReport() {
+            node(hasText(str(R.string.finance_compare_month))).performScrollTo().performClick()
+            compose.awaitRoute("FinanceComparison")
+        }
+        fun rub(value: Int) = value.toBigDecimal().financeMoney("RUB")
+        try {
+            subscription(false)
+            compose.onNodeWithText(str(R.string.finance_compare_month)).assertDoesNotExist()
+            act(LedgerDate.display(today))
+            act(R.string.month)
+            act(R.string.finance_apply_period)
+            desc(R.string.finance_previous)
+            node(hasText(str(R.string.finance_current_period))).assertIsDisplayed()
+            compose.onNodeWithText(str(R.string.finance_compare_month)).assertDoesNotExist()
+            act(R.string.finance_current_period)
+            direction(R.string.revenues)
+            compose.onNodeWithText(str(R.string.finance_compare_month)).assertDoesNotExist()
+            direction(R.string.expenses)
+            total("18400")
+            capture("comparison-entry")
+            openReport()
+            node(hasText(str(R.string.finance_comparison_locked))).assertIsDisplayed()
+            for (amount in listOf(rub(18400), rub(15000), "+" + rub(3400))) {
+                compose.onNodeWithText(amount).assertIsDisplayed()
+            }
+            compose.onNodeWithText(cafe).assertDoesNotExist()
+            capture("comparison-free")
+            back()
+            compose.awaitRoute("Finances")
+            summaryList().performScrollToNode(hasText(cafe))
+            act(cafe)
+            compose.awaitRoute("FinanceHistory")
+            awaitText("Older purchase")
+            back()
+            compose.awaitRoute("Finances")
+            subscription(true)
+            total("18400")
+            openReport()
+            val change = hasText(cafe) and hasText("+" + rub(3200)) and hasClickAction()
+            node(change).assertIsDisplayed()
+            compose.onNodeWithText(str(R.string.finance_comparison_locked)).assertDoesNotExist()
+            capture("comparison-details")
+            node(change).performClick()
+            node(hasText("Dinner")).assertIsDisplayed().assertHasNoClickAction()
+            node(hasText("Breakfast")).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Older purchase").assertDoesNotExist()
+            capture("comparison-purchases")
+            back()
+            node(change).assertIsDisplayed()
+            assertEquals(before, dao.getAllFinances())
+            back()
+            compose.awaitRoute("Finances")
+            act(R.string.finance_add_expense)
+            input(R.string.sum, "300")
+            pickCategory(cafe)
+            act(R.string.finance_save_entry)
+            total("18700")
+            openReport()
+            // A purchase today can fall outside a comparison capped by a shorter previous month.
+            val included = today.takeLast(2) <= month.shifted(-1).days().endInclusive.takeLast(2)
+            node(hasText("+" + rub(if (included) 3700 else 3400))).assertIsDisplayed()
+            node(hasText(cafe) and hasText("+" + rub(if (included) 3500 else 3200))).assertIsDisplayed()
+            back()
+            compose.awaitRoute("Finances")
+            subscription(originalAccess)
+        } finally {
+            DebugSubscriptionAccess(context).setActive(originalAccess)
+        }
+    }
+
     @Test fun overviewAndPagesFollowTheSelectedPeriod() {
         val today = LedgerDate.today()
         val previous = FinancePeriod(FinanceInterval.DAY, today).shifted(-8).day
@@ -341,7 +448,7 @@ class FinanceFlowTest {
         act(R.string.finance_choose_week)
         val month = FinancePeriod(FinanceInterval.MONTH, today).days()
         if (previousWeek.days().endInclusive < month.start) desc(R.string.finance_previous_month)
-        val weekOption = node(hasText(previousWeek.days().weekPickerLabel(context)) and hasClickAction()).performScrollTo()
+        val weekOption = node(hasText(previousWeek.days().dateRangeLabel(context)) and hasClickAction()).performScrollTo()
         instrumentation.uiAutomation.waitForIdle(260, 4000)
         capture("week-picker")
         weekOption.performClick()

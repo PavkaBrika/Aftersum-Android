@@ -11,5 +11,7 @@
     <string name="dev_clear_records_clearing">Suppression des écritures…</string>
     <string name="dev_clear_records_done">Toutes les écritures ont été supprimées</string>
     <string name="dev_clear_records_failed">Impossible de supprimer les écritures</string>
+    <string name="dev_subscription">Abonnement de test</string>
+    <string name="dev_subscription_detail">Simule l’accès sans paiement. Aucun effet sur la publicité.</string>
     <string name="dev_show_purchase_screen">Ouvrir l’écran d’achat</string>
 </resources>
