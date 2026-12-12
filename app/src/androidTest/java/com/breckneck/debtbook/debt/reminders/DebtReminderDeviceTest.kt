@@ -124,9 +124,18 @@ class DebtReminderDeviceTest {
         }
         seed()
         dao.updateDebt(original().copy(dueDay = cal.iso(day)))
+        dao.saveDebt(Debt(id + 1, BigDecimal(-50), id, null, "2026-11-16",
+            dueDay = cal.iso(day), reminderMinute = 810, reminderToken = "custom-810"))
+        dao.saveDebt(Debt(id + 2, BigDecimal(25), id, null, "2026-11-16", dueDay = cal.iso(day)))
+        dao.saveDebt(Debt(0, BigDecimal(-20), id, null, "2026-11-16", repaymentOfId = id,
+            operationId = "payment-0000001-4"))
         try {
+            habits.exception(id + 2, true)
             habits.deadline(ReminderSection.DEBTS, true)
             drain()
+            val rows = habits.ui.value.dues.associateBy { it.debtId }
+            assertEquals(810, rows.getValue(id + 1).minute)
+            assertNull(rows.getValue(id + 2).minute)
             assertEquals(540, habits.effective(original().toDomain()).reminderMinute)
             habits.exception(id, true)
             drain()
@@ -142,12 +151,13 @@ class DebtReminderDeviceTest {
             assertActive(false)
             assertTrue(original().reminderDelivered)
             assertTrue(reminders.repeatDays(cal).isNotEmpty())
-            dao.saveDebt(Debt(0, BigDecimal(-100), id, null, "2026-11-16",
+            dao.saveDebt(Debt(0, BigDecimal(-80), id, null, "2026-11-16",
                 repaymentOfId = id, operationId = "payment-0000001-3"))
             reminders.reconcile()
             assertTrue(reminders.repeatDays(cal).isEmpty())
             assertTrue(day in reminders.publishedDays())
         } finally {
+            habits.exception(id + 2, false)
             habits.deadline(ReminderSection.DEBTS, false)
             drain()
         }

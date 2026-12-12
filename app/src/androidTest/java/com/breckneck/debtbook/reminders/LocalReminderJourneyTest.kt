@@ -41,7 +41,7 @@ import org.junit.Test
 import java.util.TimeZone
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney offer|allow|deny|goals|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+/** Run with -e localReminderJourney offer|visits|currency|allow|deny|goals|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -56,8 +56,8 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("offer", "allow", "deny", "goals", "debts", "goal-copy", "expense-pause", "income-pause"))
-        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("offer", "goals", "goal-copy", "allow"))
+        assumeTrue(mode in listOf("currency", "visits", "offer", "allow", "deny", "goals", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "visits", "offer", "goals", "goal-copy", "allow"))
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
         }
@@ -67,13 +67,26 @@ class LocalReminderJourneyTest {
         }
         context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
             .putBoolean("ads_disabled", true).putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
+        if (mode == "currency") {
+            val now = System.currentTimeMillis()
+            dao.insertFinanceCategory(FinanceCategoryData(0, "Journey currency", FinanceCategoryStateData.EXPENSE, "#E6B772", 0x1F4DA))
+            val category = dao.getAllFinanceCategories().single { it.name == "Journey currency" }
+            context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
+                .putString("default_currency", "USD").putString("finance_currency", "VND").commit()
+            dao.insertFinance(entity.FinanceData(0, java.math.BigDecimal.TEN, java.util.Date(now), null,
+                category.id, currency = "VND", calendarDay = null))
+        }
         context.launchFromFirstRunLauncher()
-        compose.startFirstEntry(context)
-        assertQuiet()
-        compose.onboardingAction(context, R.string.first_entry_skip).performScrollTo().performClick()
+        if (mode != "currency") {
+            compose.startFirstEntry(context)
+            assertQuiet()
+            compose.onboardingAction(context, R.string.first_entry_skip).performScrollTo().performClick()
+        }
         compose.awaitRoute("Finances")
         assertQuiet()
         when (mode) {
+            "currency" -> currencyJourney()
+            "visits" -> financeOfferJourney(checkVisits = true)
             "offer" -> financeOfferJourney()
             "goals" -> goalsOnly()
             "debts" -> debtsOnly()
@@ -82,6 +95,34 @@ class LocalReminderJourneyTest {
             "income-pause" -> financePauseCopy(FinanceCategoryStateData.INCOME)
             else -> fullJourney(allow = mode == "allow")
         }
+    }
+
+    private fun currencyJourney() {
+        val today = cal.day(System.currentTimeMillis())
+        reminders.clock = { cal.at(today, 1) }
+        compose.onNodeWithContentDescription(context.getString(R.string.finance_previous)).performClick()
+        openSettings()
+        act(R.string.reminder_finance)
+        configureTime(23, 59)
+        act(R.string.reminder_enable)
+        respondToPermission(true)
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.day == today }
+        fireArmed()
+        val notification = awaitPostedCopy(HabitReminderCopy.CHECK).first
+        notification.contentIntent.send()
+        compose.awaitRoute("Finances")
+        compose.awaitTag("addFinanceButton").performClick()
+        compose.awaitRoute("FinanceForm")
+        enter(R.string.sum, "105")
+        act(R.string.category)
+        action("Journey currency").performScrollTo().performClick()
+        compose.waitUntil(12_000) { compose.onAllNodes(hasText("Journey currency")).fetchSemanticsNodes(false).size == 1 }
+        action(context.getString(R.string.finance_save_entry))
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.awaitRoute("Finances")
+        val added = dao.getAllFinances().single { it.sum.toInt() == 105 }
+        assertEquals("VND", added.currency)
+        assertEquals(cal.iso(today), added.calendarDay)
     }
 
     private fun fullJourney(allow: Boolean) {
@@ -235,7 +276,7 @@ class LocalReminderJourneyTest {
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(2)
     }
 
-    private fun financeOfferJourney() {
+    private fun financeOfferJourney(checkVisits: Boolean = false) {
         val now = System.currentTimeMillis()
         reminders.clock = { cal.at(cal.day(now) - 1, 12 * 60) }
         addFinance(FinanceCategoryStateData.EXPENSE)
@@ -249,7 +290,43 @@ class LocalReminderJourneyTest {
         addFinance(FinanceCategoryStateData.INCOME)
         compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
         compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
-        act(R.string.reminder_configure)
+        if (checkVisits) {
+            compose.waitUntil(5000) { ui.state.visitsShown == 1 }
+            inst.runOnMainSync {
+                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .filterIsInstance<com.breckneck.debtbook.core.MainActivity>().single().recreate()
+            }
+            compose.awaitRoute("Finances")
+            compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+            assertEquals(1, ui.state.visitsShown)
+            for (count in 2..3) {
+                tab("goals", "Goals")
+                tab("finances", "Finances")
+                compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+                compose.waitUntil(5000) { ui.state.visitsShown == count }
+            }
+            tab("goals", "Goals")
+            tab("finances", "Finances")
+            compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+            addGoal()
+            val id = dao.getAllGoals().single().id
+            val label = context.getString(R.string.reminder_configure) + " · " + context.getString(R.string.reminder_goal)
+            compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("GoalDetails")))
+                .performScrollToNode(hasText(label))
+            compose.onNodeWithText(label).assertIsDisplayed()
+            compose.waitUntil(5000) { id !in ui.state.newGoals }
+            pressBack()
+            compose.awaitRoute("Goals")
+            compose.onNodeWithText("Test savings").performClick()
+            compose.awaitRoute("GoalDetails")
+            openGoalEditor()
+            pressBack()
+            compose.awaitRoute("GoalDetails")
+            compose.onNodeWithText(label).assertDoesNotExist()
+            openSettings()
+            act(R.string.reminder_finance)
+        } else act(R.string.reminder_configure)
         compose.awaitTag("financeReminderTime").assertIsDisplayed()
         configureTime(19, 25)
         act(R.string.reminder_enable)
