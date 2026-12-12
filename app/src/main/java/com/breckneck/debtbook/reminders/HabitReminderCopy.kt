@@ -8,8 +8,10 @@ import kotlin.random.Random
 internal data class ReminderCopy(@param:StringRes val title: Int, @param:StringRes val body: Int)
 
 internal enum class HabitReminderCopy(private val first: ReminderCopy, private val second: ReminderCopy? = null) {
-    SCHEDULED_EXPENSE(ReminderCopy(R.string.reminder_expense_notification_title, R.string.reminder_expense_notification)),
-    SCHEDULED_INCOME(ReminderCopy(R.string.reminder_income_notification_title, R.string.reminder_income_notification)),
+    FINANCE(ReminderCopy(R.string.finance_today, R.string.finance_log),
+        ReminderCopy(R.string.reminder_finance, R.string.finance_log_alt)),
+    CHECK(ReminderCopy(R.string.finance_today, R.string.finance_check),
+        ReminderCopy(R.string.reminder_finance, R.string.finance_check_alt)),
     SCHEDULED_GOAL(
         ReminderCopy(R.string.reminder_goal_notification_title, R.string.reminder_goal_notification),
         ReminderCopy(R.string.reminder_goal_notification_alt_title, R.string.reminder_goal_notification_alt),
@@ -46,8 +48,8 @@ internal enum class HabitReminderCopy(private val first: ReminderCopy, private v
             ReminderKind.DEBT_REVIEW -> PAUSE_DEBT
             ReminderKind.GOAL -> PAUSE_GOAL
         } else when (kind) {
-            ReminderKind.EXPENSE -> SCHEDULED_EXPENSE
-            ReminderKind.INCOME -> SCHEDULED_INCOME
+            ReminderKind.EXPENSE -> FINANCE
+            ReminderKind.INCOME -> FINANCE
             ReminderKind.DEBT_REVIEW -> null
             ReminderKind.GOAL -> SCHEDULED_GOAL
         }

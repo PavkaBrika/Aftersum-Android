@@ -38,7 +38,6 @@ import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
-import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.navigation.GoalForm
@@ -57,7 +56,6 @@ import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.debtbook.reminders.ReminderSection
 import com.breckneck.deptbook.domain.reminders.ReminderKind
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.debtbook.settings.ads.PaymentAvailability
 import com.breckneck.debtbook.settings.ads.PaywallPlacement
 import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
@@ -65,7 +63,6 @@ import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.rating.appReviewIntent
-import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.yandex.mobile.ads.common.AdError
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
@@ -94,10 +91,10 @@ class MainActivity : AppCompatActivity() {
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
     @Inject internal lateinit var interstitialActions: InterstitialActionCounter
+    @Inject internal lateinit var getDefaultCurrency: com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
     internal val habitReminders get() = HabitReminders.get(this)
     internal val onboarding get() = (application as App).onboarding
     internal val entryAnalytics get() = (application as App).entryAnalytics
-    @Inject internal lateinit var getDefaultCurrency: GetDefaultCurrency
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
@@ -466,8 +463,7 @@ class MainActivity : AppCompatActivity() {
             ReminderKind.EXPENSE, ReminderKind.INCOME -> {
                 nav.selectTab(MainTab.FINANCES)
                 nav.popBackStack<Finances>(inclusive = false)
-                nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_REMINDER_DIRECTION, kind.name)
-                if (!afterPause) nav.navigate(FinanceForm(kind.name, getDefaultCurrency.execute(), LedgerDate.today()))
+                nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_REMINDER_DIRECTION, if (afterPause) kind.name else "TODAY")
             }
             null -> Unit
         }
@@ -538,11 +534,10 @@ class MainActivity : AppCompatActivity() {
                 entry.destination.hasRoute<DebtPerson>() -> ReminderSection.DEBTS
             else -> null
         }
-        val offeringReminder = section?.let {
+        section?.let {
             habitReminders.recordUse(it, financeKind, newFinanceEntry = newFinanceEntry)
-        } == true
+        }
         promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
-        if (offeringReminder) return
         requestInterstitial { nav ->
             if (awaitSheetDismissal == null) {
                 nav.currentBackStackEntryFlow.first { it != entry }

@@ -72,7 +72,6 @@ import com.breckneck.debtbook.core.ui.components.BubbleBottomBar
 import com.breckneck.debtbook.core.ui.components.LocalHostedTabBarHeight
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.reminders.FinanceReminderSheet
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
@@ -110,7 +109,7 @@ internal fun DebtBookHost(
     }
 
     DebtBookTheme {
-        var financeOfferVisible by rememberSaveable { mutableStateOf(false) }
+        var financeVisit by rememberSaveable { mutableStateOf(java.util.UUID.randomUUID().toString()) }
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
         DebtBookLayout(banner = { onSize ->
@@ -172,7 +171,7 @@ internal fun DebtBookHost(
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
                     debtDestinations(nav, screenInsets, activity)
-                    financeDestinations(nav, screenInsets, activity, showReminderCard = { !financeOfferVisible })
+                    financeDestinations(nav, screenInsets, activity, visit = { financeVisit })
                     goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
@@ -188,29 +187,11 @@ internal fun DebtBookHost(
         val entry by nav.currentBackStackEntryAsState()
         val entryState = entry?.lifecycle?.currentStateAsState()?.value
         val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRecordScreen()
-        val reminders = activity.habitReminders
-        val financeOfferPending by reminders.financeOfferPending.collectAsStateWithLifecycle()
-        var offerEntryId by rememberSaveable { mutableStateOf<String?>(null) }
-        val focused = LocalWindowInfo.current.isWindowFocused
-        val isFinanceOfferHost = entry?.destination?.let { it.hasRoute<Finances>() || it.hasRoute<FinanceHistory>() } == true
-        val canShowFinanceOffer = canShowDialog && focused && isFinanceOfferHost && entryReady && notice == null && rating == null
-        LaunchedEffect(financeOfferPending, entry, entryState, canShowFinanceOffer) {
-            if (!financeOfferPending) return@LaunchedEffect
-            if (canShowFinanceOffer) {
-                if (activity.hasWindowFocus() && reminders.takeFinanceOffer()) {
-                    offerEntryId = entry?.id
-                    financeOfferVisible = true
-                }
-            } else if (entryState == Lifecycle.State.RESUMED && !isFinanceOfferHost &&
-                entry?.destination?.hasRoute<FinanceForm>() == false) {
-                reminders.skipPendingFinanceOffer()
-            }
+        val tab = entry?.destination.mainTab()
+        LaunchedEffect(tab) {
+            if (tab != null && tab != MainTab.FINANCES) financeVisit = java.util.UUID.randomUUID().toString()
         }
-        LaunchedEffect(entry?.id) {
-            if (offerEntryId != entry?.id) financeOfferVisible = false
-        }
-        val canShowAutomaticRating = canShowDialog && entryReady && focused &&
-            !financeOfferPending && offerEntryId != entry?.id
+        val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
             if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {
                 main.showAppRating(fromSettings = false)
@@ -218,8 +199,6 @@ internal fun DebtBookHost(
         }
         if (notice != null && canShowDialog) {
             EmergencyNoticeDialog(notice) { emergencyNotice.dismiss(notice.id) }
-        } else if (financeOfferVisible && offerEntryId == entry?.id && canShowDialog) {
-            FinanceReminderSheet(activity, onDismiss = { financeOfferVisible = false }, offerFirst = true)
         } else if (rating != null && canShowDialog) {
             AppRatingSheet(
                 state = rating,

@@ -3,7 +3,7 @@
     <string name="reminders_title">Reminders</string>
     <string name="reminder_finance">Finance reminder</string>
     <string name="reminder_goal">Top-up reminder</string>
-    <string name="reminder_finance_offer">Set an evening reminder for expenses or income?</string>
+    <string name="reminder_finance_offer">Set a reminder to log expenses and income?</string>
     <string name="reminder_finance_offer_title">Want a reminder to add entries?</string>
     <string name="reminder_finance_offer_detail">Once a day, at a time that suits you.</string>
     <string name="reminder_enable">Turn on</string>
@@ -54,4 +54,9 @@
     <string name="reminder_not_now">Not now</string>
     <string name="reminder_daily_expense">Daily expense reminder</string>
     <string name="reminder_daily_income">Daily income reminder</string>
+    <string name="finance_check">Have you logged everything today?</string>
+    <string name="finance_check_alt">Any expenses or income left to add?</string>
+    <string name="finance_log">Add today’s expenses and income.</string>
+    <string name="finance_log_alt">Take a minute to log expenses and income.</string>
+    <string name="finance_today">Finances today</string>
 </resources>

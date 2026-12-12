@@ -52,7 +52,7 @@ internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
-    showReminderCard: () -> Boolean,
+    visit: () -> String,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
@@ -68,7 +68,7 @@ internal fun NavGraphBuilder.financeDestinations(
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
             applyEntryResult()
             entry.savedStateHandle.remove<String>(FINANCE_REMINDER_DIRECTION)?.let {
-                vm.showReminderDirection(FinanceCategoryState.valueOf(it))
+                vm.showReminderDirection(it.takeUnless { it == "TODAY" }?.let(FinanceCategoryState::valueOf))
             }
         }
         FinanceScreen(
@@ -82,7 +82,7 @@ internal fun NavGraphBuilder.financeDestinations(
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
             reminderOffer = {
-                FinanceReminderOffer(activity, isResumed() && showReminderCard()) { configuringReminder = true }
+                FinanceReminderOffer(activity, isResumed(), visit()) { configuringReminder = true }
             },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )

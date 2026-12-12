@@ -3,7 +3,7 @@
     <string name="reminders_title">Напоминания</string>
     <string name="reminder_finance">Напоминание о финансах</string>
     <string name="reminder_goal">Напоминание о пополнении</string>
-    <string name="reminder_finance_offer">Настроить вечернее напоминание о расходах или доходах?</string>
+    <string name="reminder_finance_offer">Напоминать о записи расходов и доходов?</string>
     <string name="reminder_finance_offer_title">Напоминать вам добавлять записи?</string>
     <string name="reminder_finance_offer_detail">Раз в день, в удобное для вас время.</string>
     <string name="reminder_enable">Включить</string>
@@ -54,4 +54,9 @@
     <string name="reminder_not_now">Не сейчас</string>
     <string name="reminder_daily_expense">Ежедневное напоминание о расходах</string>
     <string name="reminder_daily_income">Ежедневное напоминание о доходах</string>
+    <string name="finance_check">Всё ли записано за сегодня?</string>
+    <string name="finance_check_alt">Остались расходы или доходы, которые стоит добавить?</string>
+    <string name="finance_log">Добавьте сегодняшние расходы и доходы.</string>
+    <string name="finance_log_alt">Есть минутка записать расходы и доходы?</string>
+    <string name="finance_today">Финансы за сегодня</string>
 </resources>

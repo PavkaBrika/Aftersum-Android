@@ -98,7 +98,6 @@ class LocalReminderJourneyTest {
         openSettings()
         act(R.string.reminder_finance)
         compose.awaitTag("financeReminderTime").assertIsDisplayed()
-        text(if (allow) R.string.reminder_daily_income else R.string.reminder_daily_expense).assertIsDisplayed()
         compose.awaitRoute("Reminders")
         // Leave enough time for the permission dialog and PIN setup. In allow mode the OS fires the alarm.
         if (allow) {
@@ -108,7 +107,7 @@ class LocalReminderJourneyTest {
         act(R.string.reminder_enable)
         respondToPermission(allow)
         compose.awaitRoute("Reminders")
-        compose.waitUntil(12_000) { ui.state.financeRule?.target?.kind == ReminderKind.valueOf(kind.name) && ui.allowed == allow }
+        compose.waitUntil(12_000) { ui.state.financeRule?.weekdays == 127 && ui.allowed == allow }
         assertEquals(1, ui.state.rules.size)
         if (!allow) {
             assertEquals(null, ui.state.armed)
@@ -134,8 +133,8 @@ class LocalReminderJourneyTest {
         }
         assertQuiet()
         lockAppViaSettings()
-        openPostedNotification(awaitPostedCopy(HabitReminderCopy.SCHEDULED_INCOME, timeout = 210_000).first, "FinanceForm")
-        text(R.string.finance_new_income).assertExists()
+        openPostedNotification(awaitPostedCopy(HabitReminderCopy.FINANCE, timeout = 210_000).first, "Finances")
+
     }
 
     private fun goalsOnly() {
@@ -205,10 +204,9 @@ class LocalReminderJourneyTest {
         val (_, first) = awaitPostedCopy(group)
         assertNotNull(first)
         assertEquals(first, HabitReminderStore(context).load().lastCopyAlternates[group])
-        notifications.cancel(HabitReminders.TAG, checkNotNull(notifications.activeNotifications.firstOrNull {
-            it.tag == HabitReminders.TAG
-        }).id)
-        compose.waitUntil(12_000) { notifications.activeNotifications.none { it.tag == HabitReminders.TAG } }
+        notifications.activeNotifications.first { it.tag?.startsWith(HabitReminders.TAG) == true }
+            .let { notifications.cancel(it.tag, it.id) }
+        compose.waitUntil(12_000) { notifications.activeNotifications.none { it.tag?.startsWith(HabitReminders.TAG) == true } }
         compose.waitUntil(12_000) { ui.state.armed?.slot?.let { !it.afterPause && it.day > firstDay } == true }
         fireArmed()
         val (posted, second) = awaitPostedCopy(group)
@@ -249,70 +247,16 @@ class LocalReminderJourneyTest {
         reminders.clock = { now }
         act(R.string.revenues)
         addFinance(FinanceCategoryStateData.INCOME)
-        val sheet = compose.awaitTag("financeReminderSheet").assertIsDisplayed()
-        // The ellipsis menu sits behind the scrim. An immediate tap must not reach it or dismiss the sheet.
-        val tapBackdrop = "input tap 150 150"
-        shell(tapBackdrop)
-        sheet.assertIsDisplayed()
-        text(R.string.reminder_finance_offer_title).assertIsDisplayed()
-        text(R.string.reminder_finance_offer_detail).assertIsDisplayed()
-        text(R.string.reminder_not_now).assertIsDisplayed()
-        compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
-        captureFinanceSheet("offer")
-        // Advance the sheet coroutine's Compose clock, independently of the calendar clock below.
-        compose.mainClock.advanceTimeBy(2_100)
-        compose.waitForIdle()
-        shell(tapBackdrop)
-        waitForFinanceSheetToClose()
-        compose.awaitRoute("Finances")
-        val shownDay = cal.day(now)
-        assertEquals(shownDay, HabitReminderStore(context).load().lastFinanceOfferDay)
-        assertNull(ui.state.financeRule)
         compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
-
-        reminders.clock = { cal.at(shownDay + 6, 12 * 60) }
-        addFinance(FinanceCategoryStateData.INCOME)
-        compose.waitUntil(12_000) { shownDay + 6 in ui.state.financeDays }
-        sheet.assertDoesNotExist()
-        assertEquals(shownDay, ui.state.lastFinanceOfferDay)
-
-        reminders.clock = { cal.at(shownDay + 7, 12 * 60) }
-        reminders.refresh()
-        sheet.assertDoesNotExist() // Reaching the threshold alone does not show any dialog.
-        addFinance(FinanceCategoryStateData.INCOME)
-        compose.awaitTag("financeReminderSheet").assertIsDisplayed()
-        text(R.string.reminder_finance_offer_title).assertIsDisplayed()
-        compose.onNode(hasText(context.getString(R.string.reminder_configure)) and
-            hasAnyAncestor(hasTestTag("financeReminderSheet"))).performClick()
+        compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
+        act(R.string.reminder_configure)
         compose.awaitTag("financeReminderTime").assertIsDisplayed()
-        text(R.string.reminder_daily_income).assertIsDisplayed()
-        compose.awaitRoute("Finances")
-        assertNull(ui.state.financeRule)
-        assertQuiet()
-        configureTime(19, 25)
-        captureFinanceSheet("schedule")
-        compose.onNode(hasContentDescription(context.getString(R.string.cancel)) and
-            hasAnyAncestor(hasTestTag("financeReminderSheet"))).performClick()
-        waitForFinanceSheetToClose()
-        assertNull(ui.state.financeRule)
-        compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
-        compose.onNode(hasText(context.getString(R.string.reminder_configure)) and
-            hasAnyAncestor(hasTestTag("financeReminderOfferCard"))).performClick()
-        compose.awaitTag("financeReminderTime").assertIsDisplayed()
-        text(R.string.reminder_not_now).assertDoesNotExist()
-        text(R.string.reminder_daily_income).assertIsDisplayed()
-        compose.awaitRoute("Finances")
-        assertEquals(shownDay + 7, ui.state.lastFinanceOfferDay)
         configureTime(19, 25)
         act(R.string.reminder_enable)
         respondToPermission(allow = true)
-        compose.waitUntil(12_000) { ui.state.financeRule?.target?.kind == ReminderKind.INCOME && ui.allowed }
-        assertEquals(19 * 60 + 25, ui.state.financeRule?.minute)
-        reminders.clock = { cal.at(shownDay + 14, 12 * 60) }
-        addFinance(FinanceCategoryStateData.INCOME)
-        compose.waitUntil(12_000) { shownDay + 14 in ui.state.financeDays }
-        sheet.assertDoesNotExist()
-        assertTrue(HabitReminderStore(context).load().financeReminderConfigured)
+        compose.waitUntil(12_000) { ui.state.financeRule?.minute == 1165 && ui.allowed }
+        assertEquals(127, ui.state.financeRule?.weekdays)
+        compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
     }
 
     private fun waitForFinanceSheetToClose() {
@@ -421,7 +365,7 @@ class LocalReminderJourneyTest {
     }
 
     private fun awaitPostedCopy(group: HabitReminderCopy, timeout: Long = 15_000): Pair<Notification, Boolean?> {
-        fun current() = notifications.activeNotifications.firstOrNull { it.tag == HabitReminders.TAG }?.notification
+        fun current() = notifications.activeNotifications.firstOrNull { it.tag?.startsWith(HabitReminders.TAG) == true }?.notification
         compose.waitUntil(timeout) { current() != null }
         val posted = checkNotNull(current())
         val title = posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString()

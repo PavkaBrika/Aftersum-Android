@@ -56,8 +56,6 @@ internal class HabitReminders private constructor(private val context: Context) 
     @Volatile private var state = store.load()
     private val status = MutableStateFlow(HabitReminderUi(state, allowed()))
     val ui = status.asStateFlow()
-    private val pendingOffer = MutableStateFlow(false)
-    val financeOfferPending = pendingOffer.asStateFlow()
     @Volatile internal var clock: () -> Long = System::currentTimeMillis
 
     private val observer = object : InvalidationTracker.Observer(
@@ -107,49 +105,41 @@ internal class HabitReminders private constructor(private val context: Context) 
         copy(history = history)
     }
 
-    /** Returns whether the save should leave room for the finance offer instead of showing an ad. */
     fun recordUse(
         section: ReminderSection,
         finance: ReminderKind? = null,
         at: Long = clock(),
         newFinanceEntry: Boolean = false,
-    ): Boolean {
+    ) = update {
         val day = calendar().day(at)
-        val canOffer = section == ReminderSection.FINANCE && newFinanceEntry
-        val preview = ui.value.state
-        val expectsOffer = canOffer && preview.canPresentFinanceOffer(day, preview.financeDays + day)
-        execute {
-            applyState(state.copy(
-                financeDays = if (canOffer) (state.financeDays + day).latestTwo() else state.financeDays,
-                actions = state.actions + (section to at),
-                financeKind = finance ?: state.financeKind,
-            ))
-            if (canOffer && state.canPresentFinanceOffer(day)) pendingOffer.value = true
-        }
-        return expectsOffer
+        val remove = if (newFinanceEntry) deliveries.filter { !it.first.afterPause && it.first.target.kind.isFinance }
+            else emptyList()
+        remove.forEach { notifications.cancel(it.tag, ID) }
+        copy(
+            financeDays = if (newFinanceEntry) (financeDays + day).latestTwo() else financeDays,
+            actions = actions + (section to at),
+            financeKind = finance ?: financeKind,
+            deliveries = deliveries - remove.toSet(),
+        )
     }
 
-    fun takeFinanceOffer(): Boolean {
-        val day = calendar().day(clock())
-        if (!pendingOffer.compareAndSet(expect = true, update = false) || !ui.value.state.canPresentFinanceOffer(day)) return false
-        update { copy(lastFinanceOfferDay = day) }
-        return true
+    fun shown(visit: String) = update {
+        if (!showFinanceOfferCard(visit) || lastVisitShown == visit) this
+        else copy(visitsShown = visitsShown + 1, lastVisitShown = visit)
     }
-
-    fun skipPendingFinanceOffer() { pendingOffer.value = false }
 
     fun dismissFinanceOfferCard() = update { copy(financeOfferCardDismissed = true) }
     fun markPermissionRequested() = update { copy(permissionRequested = true) }
 
-    fun saveRule(target: ReminderTarget, cadence: ReminderCadence, dayOfPeriod: Int, minute: Int) = update {
+    fun saveRule(target: ReminderTarget, cadence: ReminderCadence, dayOfPeriod: Int, minute: Int, weekdays: Int = 127) = update {
         if (target.kind == ReminderKind.GOAL) {
             val goal = db.appDao().getGoal(target.goalId)
             if (goal == null || goal.savedSum >= goal.sum) return@update this
         }
-        val next = HabitRule(target, cadence, dayOfPeriod, minute, clock())
+        val next = HabitRule(target, cadence, dayOfPeriod, minute, clock(), weekdays)
         val affected: (ReminderTarget) -> Boolean = { it == target || (target.kind.isFinance && it.kind.isFinance) }
         val old = rules.firstOrNull { affected(it.target) }
-        if (old?.target == target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute) {
+        if (old?.target == target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute && old.weekdays == weekdays) {
             return@update this
         }
         copy(rules = rules.filterNot { affected(it.target) } + next,
@@ -174,7 +164,6 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     private fun resetAfterRestore() {
-        skipPendingFinanceOffer()
         book.invalidate()
         state.armed?.let(::cancel)
         state.deliveries.forEach { notifications.cancel(it.tag, ID) }
@@ -291,7 +280,8 @@ internal class HabitReminders private constructor(private val context: Context) 
     private fun publish(slots: List<HabitOccurrence>, facts: ReminderFacts) {
         val slot = slots.first()
         if (!allowed()) return
-        val copy = checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
+        val copy = if (!slot.afterPause && slot.target.kind.isFinance && facts.financeRecordedToday.isNotEmpty())
+            HabitReminderCopy.CHECK else checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
         val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
         val line = Delivery(slots, alternate = alternate)
         if (!persist(state.copy(claims = state.claims + slots.associate { it.key to it.day }))) return

@@ -30,7 +30,8 @@ internal data class HabitReminderState(
     val actions: Map<ReminderSection, Long> = emptyMap(),
     val financeKind: ReminderKind? = null,
     val financeOfferCardDismissed: Boolean = false,
-    val lastFinanceOfferDay: Long? = null,
+    val visitsShown: Int = 0,
+    val lastVisitShown: String? = null,
     val financeReminderConfigured: Boolean = false,
     val permissionRequested: Boolean = false,
     val armed: ArmedReminder? = null,
@@ -44,16 +45,9 @@ internal data class HabitReminderState(
 ) {
     val financeRule get() = rules.firstOrNull { it.target.kind.isFinance }
     fun goalRule(id: Int) = rules.firstOrNull { it.target == ReminderTarget(ReminderKind.GOAL, id) }
-    val showFinanceOfferCard get() = lastFinanceOfferDay != null && !financeOfferCardDismissed &&
-        !financeReminderConfigured && financeRule == null && financeDays.size >= 2
+    fun showFinanceOfferCard(visit: String) = (visitsShown < 3 || lastVisitShown == visit) &&
+        !financeOfferCardDismissed && !financeReminderConfigured && financeRule == null && financeDays.size >= 2
 
-    fun canPresentFinanceOffer(day: Long, days: Set<Long> = financeDays) =
-        !financeReminderConfigured && financeRule == null && days.size >= 2 && day == days.maxOrNull() &&
-            (lastFinanceOfferDay?.let { day >= it + FINANCE_OFFER_INTERVAL_DAYS } ?: true)
-
-    private companion object {
-        const val FINANCE_OFFER_INTERVAL_DAYS = 7L
-    }
 }
 
 internal val ReminderKind.isFinance get() = this == ReminderKind.EXPENSE || this == ReminderKind.INCOME
@@ -93,8 +87,8 @@ internal class HabitReminderStore(context: Context) {
         actions = ReminderSection.entries.mapNotNull { section -> long("action_$section")?.let { section to it } }.toMap(),
         financeKind = prefs.getString("financeKind", null)?.let { decode(it) { ReminderKind.valueOf(next()) } },
         financeOfferCardDismissed = prefs.getBoolean("seen_FINANCE", false),
-        lastFinanceOfferDay = long("lastFinanceOfferDay")
-            ?: days("financeDays").maxOrNull()?.takeIf { prefs.getBoolean("presented_FINANCE", false) },
+        visitsShown = prefs.getInt("visitsShown", 0),
+        lastVisitShown = prefs.getString("lastVisitShown", null),
         financeReminderConfigured = prefs.getBoolean("configured_FINANCE", false),
         permissionRequested = prefs.getBoolean("permissionRequested", false),
         book = prefs.getString("book", null) ?: UUID.randomUUID().toString(),
@@ -126,9 +120,11 @@ internal class HabitReminderStore(context: Context) {
         ReminderSection.entries.forEach { nullableLong("action_$it", state.actions[it]) }
         putString("financeKind", state.financeKind?.name)
         putBoolean("seen_FINANCE", state.financeOfferCardDismissed)
-        nullableLong("lastFinanceOfferDay", state.lastFinanceOfferDay)
+        putInt("visitsShown", state.visitsShown)
+        putString("lastVisitShown", state.lastVisitShown)
+        remove("lastFinanceOfferDay")
         putBoolean("configured_FINANCE", state.financeReminderConfigured)
-        remove("presented_FINANCE") // Superseded by lastFinanceOfferDay.
+        remove("presented_FINANCE")
         putBoolean("permissionRequested", state.permissionRequested)
         putBoolean("v2", true)
         putString("book", state.book)

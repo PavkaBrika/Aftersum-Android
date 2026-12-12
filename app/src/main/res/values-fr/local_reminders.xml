@@ -3,7 +3,7 @@
     <string name="reminders_title">Rappels</string>
     <string name="reminder_finance">Rappel pour les finances</string>
     <string name="reminder_goal">Rappel de versement</string>
-    <string name="reminder_finance_offer">Programmer un rappel le soir pour vos dépenses ou revenus ?</string>
+    <string name="reminder_finance_offer">Activer un rappel pour les dépenses et revenus ?</string>
     <string name="reminder_finance_offer_title">Vous rappeler d’ajouter des écritures ?</string>
     <string name="reminder_finance_offer_detail">Une fois par jour, à l’heure qui vous convient.</string>
     <string name="reminder_enable">Activer</string>
@@ -54,4 +54,9 @@
     <string name="reminder_not_now">Pas maintenant</string>
     <string name="reminder_daily_expense">Rappel quotidien des dépenses</string>
     <string name="reminder_daily_income">Rappel quotidien des revenus</string>
+    <string name="finance_check">Tout est noté pour aujourd’hui ?</string>
+    <string name="finance_check_alt">Des dépenses ou revenus à ajouter ?</string>
+    <string name="finance_log">Ajoutez les dépenses et revenus du jour.</string>
+    <string name="finance_log_alt">Prenez un instant pour noter vos dépenses et revenus.</string>
+    <string name="finance_today">Finances du jour</string>
 </resources>

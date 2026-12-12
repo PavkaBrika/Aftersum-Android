@@ -10,8 +10,8 @@ import kotlin.random.Random
 
 class HabitReminderCopyTest {
     @Test fun scheduledAndPauseCopyStayInTheirScenarios() {
-        assertEquals(HabitReminderCopy.SCHEDULED_EXPENSE, HabitReminderCopy.forScenario(ReminderKind.EXPENSE, false))
-        assertEquals(HabitReminderCopy.SCHEDULED_INCOME, HabitReminderCopy.forScenario(ReminderKind.INCOME, false))
+        assertEquals(HabitReminderCopy.FINANCE, HabitReminderCopy.forScenario(ReminderKind.EXPENSE, false))
+        assertEquals(HabitReminderCopy.FINANCE, HabitReminderCopy.forScenario(ReminderKind.INCOME, false))
         assertEquals(HabitReminderCopy.SCHEDULED_GOAL, HabitReminderCopy.forScenario(ReminderKind.GOAL, false))
         assertNull(HabitReminderCopy.forScenario(ReminderKind.DEBT_REVIEW, false))
         assertEquals(HabitReminderCopy.PAUSE_EXPENSE, HabitReminderCopy.forScenario(ReminderKind.EXPENSE, true))
@@ -22,7 +22,7 @@ class HabitReminderCopyTest {
 
     @Test fun eachRotatingScenarioCanStartWithEitherPairAndNeverRepeatsIt() {
         val groups = HabitReminderCopy.entries.filter { it.hasAlternate }
-        assertEquals(5, groups.size)
+        assertEquals(7, groups.size)
         for (group in groups) {
             val random = Random(2026)
             assertEquals(setOf(false, true), List(20) { group.nextAlternate(null, random) }.toSet())
@@ -34,14 +34,5 @@ class HabitReminderCopyTest {
                 assertEquals(first, group.nextAlternate(second, random))
             }
         }
-    }
-
-    @Test fun scheduledFinanceKeepsTheOriginalFixedCopy() {
-        val expense = HabitReminderCopy.SCHEDULED_EXPENSE
-        val income = HabitReminderCopy.SCHEDULED_INCOME
-        assertNull(expense.nextAlternate(null))
-        assertNull(income.nextAlternate(null))
-        assertEquals(ReminderCopy(R.string.reminder_expense_notification_title, R.string.reminder_expense_notification), expense.text(null))
-        assertEquals(ReminderCopy(R.string.reminder_income_notification_title, R.string.reminder_income_notification), income.text(null))
     }
 }

@@ -3,7 +3,7 @@
     <string name="reminders_title">Erinnerungen</string>
     <string name="reminder_finance">Finanzerinnerung</string>
     <string name="reminder_goal">Sparerinnerung</string>
-    <string name="reminder_finance_offer">Eine abendliche Erinnerung für Ausgaben oder Einnahmen einstellen?</string>
+    <string name="reminder_finance_offer">An Ausgaben und Einnahmen erinnern?</string>
     <string name="reminder_finance_offer_title">Möchtest du ans Eintragen erinnert werden?</string>
     <string name="reminder_finance_offer_detail">Einmal am Tag, zu einer Zeit, die dir passt.</string>
     <string name="reminder_enable">Aktivieren</string>
@@ -54,4 +54,9 @@
     <string name="reminder_not_now">Nicht jetzt</string>
     <string name="reminder_daily_expense">Tägliche Erinnerung an Ausgaben</string>
     <string name="reminder_daily_income">Tägliche Erinnerung an Einnahmen</string>
+    <string name="finance_check">Heute alles erfasst?</string>
+    <string name="finance_check_alt">Fehlen noch Ausgaben oder Einnahmen?</string>
+    <string name="finance_log">Trage die heutigen Ausgaben und Einnahmen ein.</string>
+    <string name="finance_log_alt">Zeit für deine Ausgaben und Einnahmen.</string>
+    <string name="finance_today">Finanzen heute</string>
 </resources>
