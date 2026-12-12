@@ -13,17 +13,27 @@ import entity.GoalData
 import entity.GoalDepositData
 import entity.Human
 import entity.JournalEntryData
+import entity.ExpenseLimitData
+import entity.GoalSplitRuleData
+import entity.LoanCheckData
+import entity.OrderLinkData
+import entity.WorkOrderData
 import util.DATA_BASE_NAME
 
 
 @Database(
-    entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class, JournalEntryData::class],
-    version = 24
+    entities = [
+        Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class,
+        GoalDepositData::class, JournalEntryData::class, ExpenseLimitData::class, GoalSplitRuleData::class,
+        LoanCheckData::class, OrderLinkData::class, WorkOrderData::class,
+    ],
+    version = 25
 )
 @TypeConverters(Converters::class)
 abstract class AppDataBase : RoomDatabase() {
 
     abstract fun appDao(): AppDao
+    abstract fun planDao(): PlanDao
 
     companion object {
         @Volatile

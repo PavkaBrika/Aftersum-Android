@@ -143,6 +143,8 @@ internal class DevMenuViewModel @Inject constructor(
                 val database = AppDataBase(app)
                 database.withTransaction {
                     with(database.appDao()) {
+                        deleteAllLimits()
+                        deleteAllOrders()
                         deleteAllFinances()
                         deleteAllDebts()
                         deleteAllHumans() // Also deletes each person's journal entries.

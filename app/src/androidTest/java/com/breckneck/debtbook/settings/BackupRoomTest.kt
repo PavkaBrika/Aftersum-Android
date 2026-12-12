@@ -59,6 +59,44 @@ class BackupRoomTest {
         } finally { repo.replaceAllAppData(original) }
     }
 
+    @Test fun portableAndPreviousCopiesPreservePlansAndTheirSourceRecords() = runBlocking {
+        val repo = repository
+        val original = repo.getAllAppData()
+        val baseline = snapshot(690)
+        val base = snapshot(700)
+        val zero = BigDecimal.ZERO
+        val goal = base.goalList.single()
+        val archived = goal.copy(id = 701, savedSum = zero, openingAdjustment = zero, archivedDay = "2026-11-17")
+        val book = base.copy(
+            financeCategoryList = base.financeCategoryList.map { it.copy(state = FinanceCategoryState.EXPENSE) },
+            debtList = base.debtList.map { it.copy(dueDay = "2026-11-16") },
+            goalList = listOf(goal, archived),
+            goalDepositList = base.goalDepositList.map { it.copy(isInitial = false, splitId = UUID.randomUUID().toString()) },
+            expenseLimits = listOf(ExpenseLimit(700, "EUR", "20.01".toBigDecimal(), true)),
+            loanChecks = listOf(LoanCheck(700, "2026-11-27")),
+            goalSplitRule = GoalSplitRule(700, 701, 65),
+            workOrders = listOf(WorkOrder(11, "One", "EUR"), WorkOrder(12, "Two", "EUR")),
+            orderLinks = listOf(OrderLink(700, 12)),
+        )
+        val files = BackupFiles(context)
+        val transfer = BackupTransfer(repo::getAllAppData, repo::replaceAllAppData, files::retainPrevious, files)
+        val file = File(context.cacheDir, "plans-copy.json")
+        try {
+            repo.replaceAllAppData(book)
+            transfer.upload { file.writeText(it) }
+            repo.replaceAllAppData(baseline)
+            transfer.restore { file.readText() }
+            assertEquals(book, repo.getAllAppData())
+            transfer.upload { assertEquals(book, codec.decode(it).data) }
+            transfer.restore { files.readPrevious() }
+            assertEquals(baseline, repo.getAllAppData())
+            assertEquals(book, codec.decode(files.readPrevious()).data)
+        } finally {
+            repo.replaceAllAppData(original)
+            file.delete()
+        }
+    }
+
     @Test fun journalRoundTripWithAdjustmentAndCancelledPaymentPreservesThePreviousCopy() = runBlocking {
         val repo = repository
         val original = repo.getAllAppData()

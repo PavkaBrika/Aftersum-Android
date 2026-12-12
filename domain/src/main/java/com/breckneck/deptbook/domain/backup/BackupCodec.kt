@@ -108,12 +108,14 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             Goal(row.id(), row.string("name"), row.money("sum", legacy), row.money("savedSum", legacy),
                 row.string("currency"), if (legacy) null else row.optionalString("photoPath"),
                 row.date("creationDate", legacy)!!, row.date("goalDate", legacy, optional = true),
-                if (legacy) BigDecimal.ZERO else row.money("openingAdjustment", false), row.optionalDay("goalDay"))
+                if (legacy) BigDecimal.ZERO else row.money("openingAdjustment", false), row.optionalDay("goalDay"),
+                archivedDay = if (version >= 8) row.optionalDay("archivedDay") else null)
         }
         val deposits = payload.rows("goalDepositList").map { row ->
             if (version < 6) require(!row.has("isInitial")) { "Opening savings need backup v6" }
             GoalDeposit(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.integer("goalId"),
-                isInitial = version >= 6 && row.boolean("isInitial"))
+                isInitial = version >= 6 && row.boolean("isInitial"),
+                splitId = if (version >= 8) row.optionalString("splitId") else null)
         }
         val journalEntries = if (version >= 7) payload.rows("journalEntryList").map { row ->
             JournalEntry(row.id(), row.integer("humanId"), row.money("amount", false), row.string("day"),
@@ -150,8 +152,10 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             require(opening.size <= 1 && opening.all { it.sum.signum() > 0 && it.date == goal.creationDate }) { "Invalid opening savings" }
         }
         val history = if (oldOpeningIds.isEmpty()) deposits else deposits.map { it.copy(isInitial = it.id in oldOpeningIds) }
-        val data = AppDataLists(humans, debts, finances, categories, goals, history, journalEntries)
+        val base = AppDataLists(humans, debts, finances, categories, goals, history, journalEntries)
+        val data = if (version >= 8) payload.withPlans(base) else base
         data.validateJournal()
+        data.validatePlans()
         val photos = mutableMapOf<Int, String>()
         if (!legacy) {
             require(root.integer("recordCount") == count(data)) { "Invalid record count" }
@@ -175,6 +179,20 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         }
         return Document(data, created, photos, legacy, firstEntries)
     }
+
+    private fun JsonObject.withPlans(base: AppDataLists) = base.copy(
+        expenseLimits = rows("expenseLimits").map {
+            ExpenseLimit(it.integer("categoryId"), it.string("currency"), it.money("amount", false), it.boolean("selected"))
+        },
+        loanChecks = rows("loanChecks").map { LoanCheck(it.integer("debtId"), it.string("day")) },
+        goalSplitRule = get("goalSplitRule")?.let { value ->
+            require(value.isJsonObject)
+            val row = value.asJsonObject
+            GoalSplitRule(row.integer("firstId"), row.integer("secondId"), row.integer("firstPercent"))
+        },
+        workOrders = rows("workOrders").map { WorkOrder(it.id(), it.string("name"), it.string("currency")) },
+        orderLinks = rows("orderLinks").map { OrderLink(it.integer("financeId"), it.integer("orderId")) },
+    )
 
     private fun parseStrict(content: String): JsonElement {
         val reader = com.google.gson.stream.JsonReader(content.reader()).apply { isLenient = false }
@@ -268,7 +286,7 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         return Date(candidates.single())
     }
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val FORMAT = "SimpleDebtBackup"
         const val MAX_CHARACTERS = 32 * 1024 * 1024
         const val MAX_PHOTO_CHARACTERS = 8 * 1024 * 1024
@@ -276,6 +294,10 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         private const val MAX_FIELD_CHARACTERS = MAX_PERSON_PHOTO_CHARACTERS
         private const val MAX_RECORDS = 100_000
         private val PHOTO_BASE64 = Regex("[A-Za-z0-9+/]*={0,2}")
-        fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size + data.journalEntryList.size
+        fun count(data: AppDataLists): Int = with(data) {
+            humanList.size + debtList.size + financeList.size + financeCategoryList.size +
+                goalList.size + goalDepositList.size + journalEntryList.size + expenseLimits.size +
+                loanChecks.size + workOrders.size + orderLinks.size + (if (goalSplitRule == null) 0 else 1)
+        }
     }
 }
