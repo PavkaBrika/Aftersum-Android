@@ -119,6 +119,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         at: Long = clock(),
         newFinanceEntry: Boolean = false,
     ) = update {
+        if (newFinanceEntry) reminderAnalytics.saved(ReminderSection.FINANCE)
         val day = calendar().day(at)
         val remove = if (newFinanceEntry) deliveries.filter { !it.first.afterPause && it.first.target.kind.isFinance }
             else emptyList()
@@ -134,16 +135,23 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     fun shown(visit: String) = update {
         if (!showFinanceOfferCard(visit) || lastVisitShown == visit) this
-        else copy(visitsShown = visitsShown + 1, lastVisitShown = visit)
+        else copy(visitsShown = visitsShown + 1, lastVisitShown = visit).also {
+            reminderAnalytics.event(ReminderEvent.SHOWN, Scenario.FINANCE, Origin.CARD)
+        }
     }
 
-    fun dismissFinanceOfferCard() = update { copy(financeOfferCardDismissed = true) }
+    fun dismissFinanceOfferCard() = update {
+        reminderAnalytics.event(ReminderEvent.CLOSED, Scenario.FINANCE, Origin.CARD)
+        copy(financeOfferCardDismissed = true)
+    }
     internal fun effective(row: com.breckneck.deptbook.domain.model.DebtDomain) = state.effective(row)
 
     fun goalCreated(id: Int) = update { copy(newGoals = newGoals + id) }
     fun goalSeen(id: Int) = update { copy(newGoals = newGoals - id) }
 
     fun deadline(section: ReminderSection, enabled: Boolean, minute: Int? = null) = update {
+        reminderAnalytics.event(if (enabled) ReminderEvent.ENABLE else ReminderEvent.DISABLE,
+            if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, Origin.SETTINGS)
         val at = if (enabled) clock() else null
         val asked = dueAsked + section.name
         if (section == ReminderSection.GOALS) copy(goalDue = at, dueAsked = asked)
@@ -167,11 +175,15 @@ internal class HabitReminders private constructor(private val context: Context) 
         if (old?.target == target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute && old.weekdays == weekdays) {
             return@update this
         }
+        reminderAnalytics.event(ReminderEvent.ENABLE, if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP, Origin.FORM)
         copy(rules = rules.filterNot { affected(it.target) } + next,
             financeReminderConfigured = financeReminderConfigured || target.kind.isFinance)
     }
 
-    fun removeRule(target: ReminderTarget) = update { withoutRule(target) }
+    fun removeRule(target: ReminderTarget) = update {
+        reminderAnalytics.event(ReminderEvent.DISABLE, if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP, Origin.FORM)
+        withoutRule(target)
+    }
 
     private fun Set<Long>.latestTwo() = sorted().takeLast(2).toSet()
     private fun calendar() = ReminderCalendar(TimeZone.getDefault())
@@ -189,6 +201,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     private fun resetAfterRestore() {
+        reminderAnalytics.end()
         openingPause = null
         book.invalidate()
         state.armed?.let(::cancel)
@@ -321,6 +334,8 @@ internal class HabitReminders private constructor(private val context: Context) 
         val line = Delivery(slots, alternate = alternate)
         if (!persist(state.copy(claims = state.claims + slots.associate { it.key to it.day }))) return
         post(line, copy.text(alternate))
+        reminderAnalytics.event(ReminderEvent.PUBLISHED, line.scenario, section = slot.target.kind.section,
+            alternate = alternate, repeat = (state.history.firstPause != null).takeIf { slot.afterPause })
         val history = state.history.copy(
             notificationDays = state.history.notificationDays + calendar().day(clock()),
             firstPause = state.history.firstPause ?: slot.day.takeIf { slot.afterPause },
@@ -364,7 +379,10 @@ internal class HabitReminders private constructor(private val context: Context) 
         val now = clock()
         if (name == SNOOZE && original.snooze == null) {
             val repeat = original.copy(snooze = now + 3_600_000)
-            if (persist(state.copy(deliveries = state.deliveries - original + repeat))) discard(original)
+            if (persist(state.copy(deliveries = state.deliveries - original + repeat))) {
+                discard(original)
+                reminderAnalytics.event(ReminderEvent.SNOOZE, original.scenario)
+            }
         } else if (name == REPEAT && original.snooze != null && now >= original.snooze) {
             val cal = calendar()
             book.invalidate()

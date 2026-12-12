@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.reminders
 
+import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import com.breckneck.debtbook.reminders.HabitReminders
 import android.app.AlarmManager
@@ -177,6 +178,7 @@ class DebtReminders private constructor(private val context: Context) {
         val now = System.currentTimeMillis()
         if (intent.action == SNOOZE && prefs.getString("visible-$id", null) == key) {
             if (!prefs.edit().remove("visible-$id").putLong("repeatAt-$id", now + 3_600_000).commit()) return
+            reminderAnalytics.event(ReminderEvent.SNOOZE, Scenario.DEBT_DUE)
             notifications.cancel(TAG, id)
             reconcile()
             habits.refresh()
@@ -206,6 +208,7 @@ class DebtReminders private constructor(private val context: Context) {
                     .setContentText(context.getString(R.string.due_notification_text))
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setContentIntent(openDebt(id, token)).setAutoCancel(true).build())
+                reminderAnalytics.event(ReminderEvent.PUBLISHED, Scenario.DEBT_DUE, section = ReminderSection.DEBTS)
                 val day = com.breckneck.deptbook.domain.reminders.ReminderCalendar(java.util.TimeZone.getDefault()).day(now)
                 prefs.edit().putString("visible-$id", key).putString("repeatToken-$id", token).putStringSet("days", (publishedDays() + day).sorted().takeLast(36).map { it.toString() }.toSet()).commit()
             }

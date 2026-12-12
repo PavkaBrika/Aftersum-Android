@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.goal.details
 
+import com.breckneck.debtbook.reminders.*
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
@@ -117,6 +118,7 @@ class GoalDetailsViewModel @Inject constructor(
         try {
             withContext(Dispatchers.IO) {
                 setGoalDeposit.execute(GoalDeposit(sum = amountChange, date = Date(), goalId = goal.id))
+                if (kind == GoalMovementKind.DEPOSIT) reminderAnalytics.saved(ReminderSection.GOALS, goal.id)
                 savedOperationAnalytics.goalMovementSaved(kind)
                 interstitialActions.recordAction()
                 ratingPrompt.recordSave()

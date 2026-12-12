@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core
 
+import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -129,6 +130,8 @@ class MainActivity : AppCompatActivity() {
         private set
     private var notificationRequestStarted = false
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        reminderAnalytics.event(ReminderEvent.PERMISSION, Scenario.SYSTEM, Origin.ANDROID,
+            outcome = if (it) Outcome.GRANTED else Outcome.DENIED)
         habitReminders.refresh()
         DebtReminders.get(this).refresh()
     }
@@ -398,6 +401,7 @@ class MainActivity : AppCompatActivity() {
         val token = request.getStringExtra(REMINDER_REQUEST)
         if (token != null && token == handledReminder) return
         val id = request.getIntExtra(DebtReminders.EXTRA_DEBT, -1)
+        reminderAnalytics.end()
         openingReminder = true
         lifecycleScope.launch {
             try {
@@ -423,6 +427,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     nav.popBackStack<Debts>(inclusive = false)
                     nav.selectTab(MainTab.DEBTS)
+                    reminderAnalytics.opened(Scenario.DEBT_DUE, ReminderSection.DEBTS, setOf(id))
                     nav.navigate(DebtPerson(result.id, result.currency, result.name, openDebtId = id))
                 }
             } catch (cancelled: CancellationException) {
@@ -448,6 +453,8 @@ class MainActivity : AppCompatActivity() {
         if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
         handledReminder = token
         request.action = null
+        if (delivery != null) reminderAnalytics.opened(delivery.scenario, delivery.first.target.kind.section,
+            goalIds.filter { it > 0 }.toSet())
         when (kind) {
             ReminderKind.GOAL -> {
                 nav.selectTab(MainTab.GOALS)
@@ -471,6 +478,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        if (!isChangingConfigurations) reminderAnalytics.end()
         promotions.update(promotions.schedule.copy(lastVisitActivityAt = System.currentTimeMillis()))
         authGate.onStop()
         super.onStop()

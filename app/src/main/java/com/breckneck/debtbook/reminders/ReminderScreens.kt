@@ -81,7 +81,10 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit:
                     Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss))
                 }
             }
-            TextButton(onClick = onConfigure) { Text(stringResource(R.string.reminder_configure)) }
+            TextButton(onClick = {
+                reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.FINANCE, Origin.CARD)
+                onConfigure()
+            }) { Text(stringResource(R.string.reminder_configure)) }
         }
     }
 }
@@ -271,7 +274,10 @@ internal fun DeadlineOffer(section: ReminderSection, choice: Int, change: (Int) 
     val ui by reminders.ui.collectAsStateWithLifecycle()
     if (section.name in ui.state.dueAsked) return
     Column(Modifier.padding(12.dp).onGloballyPositioned {
-        if (!it.boundsInWindow().isEmpty && choice == 0) change(1)
+        if (!it.boundsInWindow().isEmpty && choice == 0) {
+            reminderAnalytics.event(ReminderEvent.SHOWN, if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, Origin.FORM)
+            change(1)
+        }
     }) {
         Text(stringResource(if (section == ReminderSection.GOALS) R.string.goal_deadlines_detail
             else R.string.debt_deadlines_detail))
@@ -297,13 +303,14 @@ internal fun GoalOffer(activity: MainActivity, id: Int, configure: () -> Unit) {
     Row(Modifier.fillMaxWidth().onGloballyPositioned {
         if (!visible && !it.boundsInWindow().isEmpty) {
             visible = true
+            reminderAnalytics.event(ReminderEvent.SHOWN, Scenario.TOP_UP, Origin.CARD)
             reminders.goalSeen(id)
         }
     }, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { visible = false; configure() }, modifier = Modifier.weight(1f)) {
+        TextButton(onClick = { visible = false; reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.TOP_UP, Origin.CARD); configure() }, modifier = Modifier.weight(1f)) {
             Text(stringResource(R.string.reminder_configure) + " · " + stringResource(R.string.reminder_goal))
         }
-        IconButton(onClick = { visible = false }) {
+        IconButton(onClick = { visible = false; reminderAnalytics.event(ReminderEvent.CLOSED, Scenario.TOP_UP, Origin.CARD) }) {
             Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss))
         }
     }
