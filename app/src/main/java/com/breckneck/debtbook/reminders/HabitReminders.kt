@@ -53,7 +53,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     private val alarms get() = context.getSystemService(AlarmManager::class.java)
     private val notifications get() = context.getSystemService(NotificationManager::class.java)
     private val store = HabitReminderStore(context)
-    private var state = store.load()
+    @Volatile private var state = store.load()
     private val status = MutableStateFlow(HabitReminderUi(state, allowed()))
     val ui = status.asStateFlow()
     private val pendingOffer = MutableStateFlow(false)
@@ -76,10 +76,22 @@ internal class HabitReminders private constructor(private val context: Context) 
         ReminderRestoreHook.afterHabitRestore = { safely(::resetAfterRestore) }
         ReminderRestoreHook.goalEnded = { id -> safely { endGoal(id) } }
         execute {
+            clearPosted() // Single-tag notification from the old scheduler.
+            store.migrate { token ->
+                val intent = Intent(context, HabitReminderReceiver::class.java).apply {
+                    action = DELIVER
+                    data = "aftersum://habit-alarm/$token".toUri()
+                }
+                PendingIntent.getBroadcast(context, ID, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+                    ?.let { alarms.cancel(it); it.cancel() }
+            }
+            persist(state)
             db.invalidationTracker.addObserver(observer)
             reconcile()
         }
     }
+
+    val bookId get() = state.book
 
     fun needsPermission() = Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
         context, Manifest.permission.POST_NOTIFICATIONS,
@@ -169,7 +181,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
             actions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
-            deliveries = emptyList(), claims = emptyMap(), book = java.util.UUID.randomUUID().toString(),
+            deliveries = emptyList(), claims = emptyMap(), history = state.history.copy(visitDays = emptyList()), book = java.util.UUID.randomUUID().toString(),
         ))
         reconcile(rebase = true)
     }

@@ -71,11 +71,18 @@ internal class HabitReminderStore(context: Context) {
         encode(target, day, at, if (afterPause) 1 else 0, version, deadline, minute)
     }
 
+    fun migrate(cancel: (String) -> Unit) {
+        if (prefs.contains("v2")) return
+        prefs.getString("armed", null)?.substringAfterLast('|')?.let(cancel)
+    }
+
     fun load() = HabitReminderState(
         rules = prefs.getStringSet("rules", null).orEmpty().mapNotNull { raw ->
             // Old finance/goal records have an extra trailing field. New rules reject the retired debt schedule.
             decode(raw) { HabitRule(target(), ReminderCadence.valueOf(next()), next().toInt(), next().toInt(), next().toLong(), if (prefs.contains("v2")) next().toInt() else 127) }
-        }.sortedWith(compareBy({ it.target.kind }, { it.target.goalId })),
+        }.map { rule ->
+            if (rule.target.kind.isFinance) rule.copy(target = ReminderTarget(ReminderKind.EXPENSE)) else rule
+        }.distinctBy { it.target }.sortedWith(compareBy({ it.target.kind }, { it.target.goalId })),
         history = ReminderHistory(
             visitDays = days("visits").sorted(),
             pauseSent = prefs.getBoolean("pauseSent", false),

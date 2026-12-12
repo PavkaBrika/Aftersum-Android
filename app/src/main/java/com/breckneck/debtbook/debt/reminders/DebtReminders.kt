@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.debt.reminders
 
 import android.Manifest
+import com.breckneck.debtbook.reminders.HabitReminders
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -146,7 +147,7 @@ class DebtReminders private constructor(private val context: Context) {
                     .setContentTitle(context.getString(R.string.due_notification_title))
                     .setContentText(context.getString(R.string.due_notification_text))
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                    .setContentIntent(openDebt(id)).setAutoCancel(true).build())
+                    .setContentIntent(openDebt(id, token)).setAutoCancel(true).build())
                 val day = com.breckneck.deptbook.domain.reminders.ReminderCalendar(java.util.TimeZone.getDefault()).day(now)
                 prefs.edit().putStringSet("days", (publishedDays() + day).sorted().takeLast(36).map { it.toString() }.toSet()).commit()
             }
@@ -154,10 +155,11 @@ class DebtReminders private constructor(private val context: Context) {
         return true
     }
 
-    internal fun openDebt(id: Int): PendingIntent = PendingIntent.getActivity(context, id,
+    internal fun openDebt(id: Int, token: String? = null): PendingIntent = PendingIntent.getActivity(context, id,
         Intent(context, ReminderEntryActivity::class.java).apply {
             action = ACTION_OPEN
-            data = Uri.parse("simpledebt://debt/$id")
+            data = Uri.parse("simpledebt://debt/${HabitReminders.get(context).bookId}/$id/$token")
+            putExtra(EXTRA_TOKEN, token)
             putExtra(EXTRA_DEBT, id)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

@@ -394,6 +394,10 @@ class MainActivity : AppCompatActivity() {
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
 
         val request = intent
+        if (request.getStringExtra("reminderBook") != habitReminders.bookId) {
+            request.action = null
+            return
+        }
         val token = request.getStringExtra(REMINDER_REQUEST)
         if (token != null && token == handledReminder) return
         val id = request.getIntExtra(DebtReminders.EXTRA_DEBT, -1)
@@ -406,7 +410,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 val result = withContext(Dispatchers.IO) {
                     val dao = AppDataBase(this@MainActivity).appDao()
-                    val row = dao.getAllDebts().firstOrNull { it.id == id && it.repaymentOfId == null }
+                    val row = dao.getAllDebts().firstOrNull { it.id == id && it.repaymentOfId == null &&
+                        (request.getStringExtra(DebtReminders.EXTRA_TOKEN)?.let { token -> token == it.reminderToken } != false) }
                     row?.let { dao.getHuman(it.idHuman) }
                 }
                 if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||

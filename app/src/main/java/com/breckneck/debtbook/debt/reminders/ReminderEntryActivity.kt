@@ -33,8 +33,14 @@ class ReminderEntryActivity : AppCompatActivity() {
         super.onResume()
         if (!forwarded && AuthSession.canAccess(pinEnabled.execute(), SystemClock.elapsedRealtime(), lockDelay.execute().millis)) {
             forwarded = true
+            if (intent.data?.pathSegments?.firstOrNull() != HabitReminders.get(this).bookId) {
+                finish()
+                return
+            }
             startActivity(Intent(this, MainActivity::class.java).apply {
                 action = intent.action
+                putExtra("reminderBook", intent.data?.pathSegments?.firstOrNull())
+                putExtra(DebtReminders.EXTRA_TOKEN, intent.getStringExtra(DebtReminders.EXTRA_TOKEN))
                 putExtra(MainActivity.REMINDER_REQUEST, UUID.randomUUID().toString())
                 if (action == HabitReminders.OPEN) {
                     putExtra(HabitReminders.EXTRA_KIND, intent.getStringExtra(HabitReminders.EXTRA_KIND))
