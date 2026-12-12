@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,10 @@ internal data class LedgerState<T>(
 )
 
 /** Refresh on return from the original entry and on access changes. Writes outlive a paused destination. */
-internal abstract class LedgerViewModel<T : Any>(private val access: SubscriptionAccess) : ViewModel() {
+internal abstract class LedgerViewModel<T : Any>(
+    private val access: SubscriptionAccess,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
     private val current = MutableStateFlow(LedgerState<T>())
     val state = current.asStateFlow()
     private var loading: Job? = null
@@ -34,23 +38,34 @@ internal abstract class LedgerViewModel<T : Any>(private val access: Subscriptio
 
     fun refresh() {
         val old = current.value
-        if (old.saving) return
-        loading?.cancel()
         val subscribed = access.isActive.value
         current.value = old.copy(
             data = old.data.takeIf { old.subscribed == subscribed },
             subscribed = subscribed,
             failed = false,
         )
-        loading = viewModelScope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) { read(subscribed) }
-                current.value = current.value.copy(data = data, failed = false)
+        if (old.saving) return // The writer reloads before it enables actions again.
+        loading?.cancel()
+        loading = viewModelScope.launch { reload(old.revision) }
+    }
+
+    private suspend fun reload(revision: Int, changeFailed: Boolean? = null) {
+        while (true) {
+            val subscribed = access.isActive.value
+            val data = try {
+                withContext(io) { read(subscribed) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                current.value = current.value.copy(data = null, failed = true)
+                null
             }
+            // A write can outlive the destination's subscription collector.
+            if (subscribed != access.isActive.value) continue
+            current.value = LedgerState(
+                data = data, subscribed = subscribed, failed = data == null,
+                changeFailed = changeFailed ?: current.value.changeFailed, revision = revision,
+            )
+            return
         }
     }
 
@@ -64,15 +79,16 @@ internal abstract class LedgerViewModel<T : Any>(private val access: Subscriptio
         loading?.cancel()
         current.value = old.copy(saving = true, changeFailed = false)
         viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) { block() }
-                current.value = old.copy(revision = old.revision + 1, changeFailed = false)
+            val saved = try {
+                withContext(io) { block() }
+                true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                current.value = old.copy(changeFailed = true)
+                false
             }
-            refresh()
+            // A failed re-read must not turn a committed contribution into a retryable write.
+            reload(if (saved) old.revision + 1 else old.revision, changeFailed = !saved)
         }
     }
 }
