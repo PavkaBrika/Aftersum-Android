@@ -59,4 +59,14 @@
     <string name="finance_log">Добавьте сегодняшние расходы и доходы.</string>
     <string name="finance_log_alt">Есть минутка записать расходы и доходы?</string>
     <string name="finance_today">Финансы за сегодня</string>
+    <string name="goal_deadlines">Сроки целей</string>
+    <string name="goal_deadlines_detail">Для всех текущих и будущих целей за неделю и в день срока.</string>
+    <string name="debt_deadlines_detail">Только вы получите напоминание в день возврата по всем текущим и будущим долгам.</string>
+    <string name="follow_default">По общему правилу</string>
+    <string name="custom_time">Своё время</string>
+    <string name="goal_due_message">Проверьте сроки активных целей.</string>
+    <string name="goal_group">Проверьте свои цели</string>
+    <string name="goal_group_detail">Есть напоминания по нескольким целям.</string>
+    <string name="snooze_hour">Напомнить через час</string>
+    <string name="pause_channel">После перерыва</string>
 </resources>

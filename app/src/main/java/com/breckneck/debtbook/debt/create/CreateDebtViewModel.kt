@@ -177,6 +177,13 @@ class CreateDebtViewModel @AssistedInject internal constructor(
     private val initialMinute = route.minuteOnEdit.takeIf { it >= 0 } ?: DebtReminderPolicy.DEFAULT_MINUTE
     val minute: LiveData<Int> = savedState.getLiveData("draftMinute", initialMinute)
     val hasRepayments = route.hasRepayments
+    internal var deadlineChoice: Int
+        get() = savedState["deadlineChoice"] ?: 0
+        set(value) { savedState["deadlineChoice"] = value }
+
+    internal var overrideOff: Boolean?
+        get() = savedState["overrideOff"]
+        set(value) { savedState["overrideOff"] = value }
     val canRemind = route.canRemind
 
     val hasDueChange: Boolean

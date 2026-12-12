@@ -147,6 +147,9 @@ private fun GoalDetailsContent(
             contentPadding = padding,
         ) {
             item { GoalBalanceCard(goal, onTopUp = onAdd) }
+            if (reminder != null) item(key = "topUpReminder") {
+                BubbleGroup(Modifier.padding(top = 8.dp), content = reminder)
+            }
             item {
                 BubbleOutlinedButton(
                     onClick = onSubtract,
@@ -177,9 +180,6 @@ private fun GoalDetailsContent(
                         BubbleValueRow(stringResource(R.string.goal_deadline), regionalDate(goal.deadline))
                     }
                 }
-            }
-            if (reminder != null) item(key = "topUpReminder") {
-                BubbleGroup(Modifier.padding(top = 8.dp), content = reminder)
             }
             item {
                 BubbleSectionTitle(stringResource(R.string.history), Modifier.padding(top = 16.dp, bottom = 8.dp))

@@ -102,6 +102,29 @@ internal fun RemindersScreen(
         BubbleGroup {
             ScheduleRow(stringResource(R.string.reminder_finance), ui.state.financeRule) { configuringFinance = true }
         }
+        val goalsOn = ui.state.goalDue != null
+        val debtsOn = ui.state.debtDue != null
+        var picking by rememberSaveable { mutableStateOf(false) }
+        BubbleGroup {
+            SettingsRow(stringResource(R.string.goal_deadlines), stringResource(R.string.goal_deadlines_detail),
+                checked = goalsOn) {
+                reminders.deadline(ReminderSection.GOALS, !goalsOn)
+                if (!goalsOn) activity.requestReminderPermission()
+            }
+            ReminderDivider()
+            SettingsRow(stringResource(R.string.reminder_due_list), stringResource(R.string.debt_deadlines_detail),
+                checked = debtsOn) {
+                reminders.deadline(ReminderSection.DEBTS, !debtsOn)
+                if (!debtsOn) activity.requestReminderPermission()
+            }
+            androidx.compose.animation.AnimatedVisibility(debtsOn) {
+                SettingsRow(stringResource(R.string.debt_time), value = formatMinute(ui.state.debtMinute)) { picking = true }
+            }
+        }
+        if (picking) DebtReminderTimeDialog(ui.state.debtMinute, { picking = false }) {
+            reminders.deadline(ReminderSection.DEBTS, true, it)
+            picking = false
+        }
         BubbleSectionTitle(stringResource(R.string.reminder_goal_list))
         BubbleGroup {
             val goals = ui.state.rules.filter { it.target.kind == ReminderKind.GOAL }
@@ -114,12 +137,18 @@ internal fun RemindersScreen(
             }
         }
         BubbleSectionTitle(stringResource(R.string.reminder_due_list))
-        if (!ui.dueAllowed && ui.dues.isNotEmpty()) NotificationSettings(activity, R.string.reminder_due_blocked)
+        if (!ui.dueAllowed && (debtsOn || ui.dues.isNotEmpty())) NotificationSettings(activity, R.string.reminder_due_blocked)
         BubbleGroup {
             if (ui.dues.isEmpty()) SettingsRow(stringResource(R.string.reminder_no_due))
             ui.dues.forEachIndexed { index, row ->
                 if (index > 0) ReminderDivider()
-                SettingsRow(row.person, detail = LedgerDate.display(row.day, reminderLocale())) { onDue(row) }
+                val label = stringResource(when {
+                    row.minute == null -> R.string.reminder_off
+                    row.custom -> R.string.custom_time
+                    else -> R.string.follow_default
+                })
+                SettingsRow(row.person, detail = LedgerDate.display(row.day, reminderLocale()) + " · " + label,
+                    value = row.minute?.let(::formatMinute)) { onDue(row) }
             }
         }
     }
@@ -234,4 +263,48 @@ private fun ReminderCadence.label() = when (this) {
     ReminderCadence.DAILY -> R.string.reminder_daily
     ReminderCadence.WEEKLY -> R.string.reminder_weekly
     ReminderCadence.MONTHLY -> R.string.reminder_monthly
+}
+
+@Composable
+internal fun DeadlineOffer(section: ReminderSection, choice: Int, change: (Int) -> Unit) {
+    val reminders = HabitReminders.get(androidx.compose.ui.platform.LocalContext.current)
+    val ui by reminders.ui.collectAsStateWithLifecycle()
+    if (section.name in ui.state.dueAsked) return
+    Column(Modifier.padding(12.dp).onGloballyPositioned {
+        if (!it.boundsInWindow().isEmpty && choice == 0) change(1)
+    }) {
+        Text(stringResource(if (section == ReminderSection.GOALS) R.string.goal_deadlines_detail
+            else R.string.debt_deadlines_detail))
+        Row {
+            TextButton(onClick = { change(2) }, enabled = choice != 2) { Text(stringResource(R.string.reminder_enable)) }
+            TextButton(onClick = { change(3) }, enabled = choice != 3) { Text(stringResource(R.string.reminder_not_now)) }
+        }
+    }
+}
+
+internal fun MainActivity.commitDeadline(section: ReminderSection, choice: Int) {
+    if (choice == 0 || section.name in habitReminders.ui.value.state.dueAsked) return
+    habitReminders.deadline(section, choice == 2)
+    if (choice == 2) requestReminderPermission()
+}
+
+@Composable
+internal fun GoalOffer(activity: MainActivity, id: Int, configure: () -> Unit) {
+    val reminders = activity.habitReminders
+    val ui by reminders.ui.collectAsStateWithLifecycle()
+    var visible by rememberSaveable(id) { mutableStateOf(false) }
+    if (!LocalRouteActive.current || ui.state.goalRule(id) != null || (!visible && id !in ui.state.newGoals)) return
+    Row(Modifier.fillMaxWidth().onGloballyPositioned {
+        if (!visible && !it.boundsInWindow().isEmpty) {
+            visible = true
+            reminders.goalSeen(id)
+        }
+    }, verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { visible = false; configure() }, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.reminder_configure) + " · " + stringResource(R.string.reminder_goal))
+        }
+        IconButton(onClick = { visible = false }) {
+            Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss))
+        }
+    }
 }

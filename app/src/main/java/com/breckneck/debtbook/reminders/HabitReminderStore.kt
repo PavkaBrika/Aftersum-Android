@@ -21,7 +21,7 @@ internal data class Delivery(
     val first get() = slots.first()
     val tag get() = "${HabitReminders.TAG}-$token"
 }
-internal data class DueReminderRow(val debtId: Int, val day: String, val person: String, val humanId: Int, val currency: String)
+internal data class DueReminderRow(val debtId: Int, val day: String, val person: String, val humanId: Int, val currency: String, val custom: Boolean, val minute: Int?)
 
 internal data class HabitReminderState(
     val rules: List<HabitRule> = emptyList(),
@@ -39,10 +39,21 @@ internal data class HabitReminderState(
     val claims: Map<String, Long> = emptyMap(),
     val goalDue: Long? = null,
     val debtDue: Long? = null,
+    val dueOff: Set<Int> = emptySet(),
+    val dueAsked: Set<String> = emptySet(),
+    val newGoals: Set<Int> = emptySet(),
     val debtMinute: Int = 540,
     val book: String = UUID.randomUUID().toString(),
     val lastCopyAlternates: Map<HabitReminderCopy, Boolean> = emptyMap(),
 ) {
+    fun effective(row: com.breckneck.deptbook.domain.model.DebtDomain): com.breckneck.deptbook.domain.model.DebtDomain {
+        val enabled = debtDue ?: return row
+        val due = row.dueDay ?: return row
+        if (row.reminderToken != null || row.id in dueOff || row.repaymentOfId != null ||
+            com.breckneck.deptbook.domain.util.DebtReminderPolicy.trigger(due, debtMinute) <= enabled) return row
+        return row.copy(reminderMinute = debtMinute, reminderToken = "auto-$book-${row.id}-$due-$debtMinute")
+    }
+
     val financeRule get() = rules.firstOrNull { it.target.kind.isFinance }
     fun goalRule(id: Int) = rules.firstOrNull { it.target == ReminderTarget(ReminderKind.GOAL, id) }
     fun showFinanceOfferCard(visit: String) = (visitsShown < 3 || lastVisitShown == visit) &&
@@ -92,6 +103,9 @@ internal class HabitReminderStore(context: Context) {
         financeReminderConfigured = prefs.getBoolean("configured_FINANCE", false),
         permissionRequested = prefs.getBoolean("permissionRequested", false),
         book = prefs.getString("book", null) ?: UUID.randomUUID().toString(),
+        dueOff = days("dueOff").map { it.toInt() }.toSet(),
+        dueAsked = prefs.getStringSet("dueAsked", null).orEmpty(),
+        newGoals = days("newGoals").map { it.toInt() }.toSet(),
         goalDue = long("goalDue"), debtDue = long("debtDue"), debtMinute = prefs.getInt("debtMinute", 540),
         armed = prefs.getString("v2Alarm", null)?.split(';')?.let { fields ->
             if (fields.size == 3) slot(fields[2])?.let { ArmedReminder(it, fields[0], fields[1]) } else null
@@ -132,6 +146,9 @@ internal class HabitReminderStore(context: Context) {
         remove("posted")
         nullableLong("goalDue", state.goalDue)
         nullableLong("debtDue", state.debtDue)
+        putStringSet("dueAsked", state.dueAsked)
+        putStringSet("dueOff", state.dueOff.map(Int::toString).toSet())
+        putStringSet("newGoals", state.newGoals.map(Int::toString).toSet())
         putInt("debtMinute", state.debtMinute)
         putString("v2Alarm", state.armed?.let { "${it.zone};${it.token};${encode(it.slot)}" })
         putStringSet("claims", state.claims.map { "${it.value};${it.key}" }.toSet())

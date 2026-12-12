@@ -59,4 +59,14 @@
     <string name="finance_log">Add today’s expenses and income.</string>
     <string name="finance_log_alt">Take a minute to log expenses and income.</string>
     <string name="finance_today">Finances today</string>
+    <string name="goal_deadlines">Goal deadlines</string>
+    <string name="goal_deadlines_detail">For all current and future goals, a week before and on the deadline.</string>
+    <string name="debt_deadlines_detail">Only you get a reminder on the due date of all current and future debts.</string>
+    <string name="follow_default">Use general rule</string>
+    <string name="custom_time">Custom time</string>
+    <string name="goal_due_message">Check the deadlines of your active goals.</string>
+    <string name="goal_group">Review your goals</string>
+    <string name="goal_group_detail">Several goals need your attention.</string>
+    <string name="snooze_hour">Remind me in an hour</string>
+    <string name="pause_channel">After a break</string>
 </resources>

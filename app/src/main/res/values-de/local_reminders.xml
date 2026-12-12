@@ -59,4 +59,14 @@
     <string name="finance_log">Trage die heutigen Ausgaben und Einnahmen ein.</string>
     <string name="finance_log_alt">Zeit für deine Ausgaben und Einnahmen.</string>
     <string name="finance_today">Finanzen heute</string>
+    <string name="goal_deadlines">Zielfristen</string>
+    <string name="goal_deadlines_detail">Für alle bestehenden und künftigen Ziele, eine Woche vorher und am Stichtag.</string>
+    <string name="debt_deadlines_detail">Nur du erhältst am Fälligkeitstag aller bestehenden und künftigen Schulden eine Erinnerung.</string>
+    <string name="follow_default">Allgemeine Regel</string>
+    <string name="custom_time">Eigene Uhrzeit</string>
+    <string name="goal_due_message">Prüfe die Fristen deiner aktiven Ziele.</string>
+    <string name="goal_group">Ziele prüfen</string>
+    <string name="goal_group_detail">Mehrere Ziele erfordern deine Aufmerksamkeit.</string>
+    <string name="snooze_hour">In einer Stunde erinnern</string>
+    <string name="pause_channel">Nach einer Pause</string>
 </resources>

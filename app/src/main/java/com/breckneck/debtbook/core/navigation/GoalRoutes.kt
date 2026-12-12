@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core.navigation
 
+import com.breckneck.debtbook.reminders.*
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,6 +103,7 @@ internal fun NavGraphBuilder.goalDestinations(
         val reminders by activity.habitReminders.ui.collectAsStateWithLifecycle()
         GoalDetailsScreen(vm, insets(), ::back,
             reminder = {
+                GoalOffer(activity, route.goalId) { open(ReminderEditor("GOAL", route.goalId)) }
                 ScheduleRow(androidx.compose.ui.res.stringResource(R.string.reminder_goal), reminders.state.goalRule(route.goalId)) {
                     open(ReminderEditor("GOAL", route.goalId))
                 }
@@ -130,12 +132,15 @@ internal fun NavGraphBuilder.goalDestinations(
                 when (effect) {
                     CreateGoalsSideEffect.NavigateBack -> back()
                     CreateGoalsSideEffect.Updated -> {
+                        if (vm.container.stateFlow.value.goal.goalDate != null) activity.commitDeadline(ReminderSection.GOALS, vm.deadlineChoice)
                         activity.onRecordSaved(entry)
                         if (nav.previousBackStackEntry?.destination?.hasRoute<GoalDetails>() == true) {
                             returnResult(GOAL_EDIT_RESULT, true)
                         } else back()
                     }
                     is CreateGoalsSideEffect.Created -> if (isCurrent) {
+                        activity.habitReminders.goalCreated(effect.goalId)
+                        if (vm.container.stateFlow.value.goal.goalDate != null) activity.commitDeadline(ReminderSection.GOALS, vm.deadlineChoice)
                         activity.onboarding.recordCreated(FirstEntrySection.GOALS)
                         if (isFromOnboarding) {
                             nav.finishOnboarding(MainTab.GOALS)

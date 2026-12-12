@@ -155,4 +155,15 @@ class HabitReminderPolicyTest {
         assertEquals(4, claimed.size)
         assertTrue(ready.none { it.key !in claimed })
     }
+
+    @Test fun `a top up does not suppress the deadline and enabling late never catches up`() {
+        val day = sunday + 7
+        val due = facts.copy(deadlines = mapOf(42 to day), deadlineEnabledAt = cal.at(sunday, 540),
+            openGoals = mapOf(42 to day))
+        val rules = listOf(rule(goal, ReminderCadence.WEEKLY, 7, 540))
+        assertTrue(policy(sunday, rules = rules, facts = due).explicitOn(sunday).isEmpty())
+        assertEquals(day, policy(day, rules = rules, facts = due).explicitOn(day).single().deadline)
+        assertEquals(2, policy(day, rules = rules, facts = due.copy(openGoals = mapOf(42 to null)))
+            .explicitOn(day).batches().single().size)
+    }
 }

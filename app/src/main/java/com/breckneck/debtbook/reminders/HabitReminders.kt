@@ -129,6 +129,22 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     fun dismissFinanceOfferCard() = update { copy(financeOfferCardDismissed = true) }
+    internal fun effective(row: com.breckneck.deptbook.domain.model.DebtDomain) = state.effective(row)
+
+    fun goalCreated(id: Int) = update { copy(newGoals = newGoals + id) }
+    fun goalSeen(id: Int) = update { copy(newGoals = newGoals - id) }
+
+    fun deadline(section: ReminderSection, enabled: Boolean, minute: Int? = null) = update {
+        val at = if (enabled) clock() else null
+        val asked = dueAsked + section.name
+        if (section == ReminderSection.GOALS) copy(goalDue = at, dueAsked = asked)
+        else copy(debtDue = at, debtMinute = minute ?: debtMinute, dueAsked = asked)
+    }
+
+    fun exception(id: Int, disabled: Boolean) = update {
+        copy(dueOff = if (disabled) dueOff + id else dueOff - id)
+    }
+
     fun markPermissionRequested() = update { copy(permissionRequested = true) }
 
     fun saveRule(target: ReminderTarget, cadence: ReminderCadence, dayOfPeriod: Int, minute: Int, weekdays: Int = 127) = update {
@@ -158,7 +174,7 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     private fun endGoal(id: Int) {
         val target = ReminderTarget(ReminderKind.GOAL, id)
-        val ended = state.withoutRule(target)
+        val ended = state.withoutRule(target).copy(newGoals = state.newGoals - id)
         if (ended != state) persist(ended)
         refresh()
     }
@@ -169,7 +185,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         state.deliveries.forEach { notifications.cancel(it.tag, ID) }
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
-            actions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
+            dueOff = emptySet(), newGoals = emptySet(), actions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
             deliveries = emptyList(), claims = emptyMap(), history = state.history.copy(visitDays = emptyList()), book = java.util.UUID.randomUUID().toString(),
         ))
         reconcile(rebase = true)
@@ -179,7 +195,9 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     private fun applyState(next: HabitReminderState) {
         if (next != state) {
+            val debtChanged = next.debtDue != state.debtDue || next.debtMinute != state.debtMinute || next.dueOff != state.dueOff
             persist(next)
+            if (debtChanged) DebtReminders.get(context).refresh()
             reconcile()
         }
     }

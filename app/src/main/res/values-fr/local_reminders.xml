@@ -59,4 +59,14 @@
     <string name="finance_log">Ajoutez les dépenses et revenus du jour.</string>
     <string name="finance_log_alt">Prenez un instant pour noter vos dépenses et revenus.</string>
     <string name="finance_today">Finances du jour</string>
+    <string name="goal_deadlines">Échéances des objectifs</string>
+    <string name="goal_deadlines_detail">Pour tous les objectifs actuels et futurs, une semaine avant et le jour prévu.</string>
+    <string name="debt_deadlines_detail">Vous seul recevez un rappel à l’échéance de toutes les dettes actuelles et futures.</string>
+    <string name="follow_default">Règle générale</string>
+    <string name="custom_time">Heure personnalisée</string>
+    <string name="goal_due_message">Vérifiez les échéances de vos objectifs.</string>
+    <string name="goal_group">Consultez vos objectifs</string>
+    <string name="goal_group_detail">Plusieurs objectifs demandent votre attention.</string>
+    <string name="snooze_hour">Rappeler dans une heure</string>
+    <string name="pause_channel">Après une pause</string>
 </resources>

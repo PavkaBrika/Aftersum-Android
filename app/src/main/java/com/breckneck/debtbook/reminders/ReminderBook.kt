@@ -36,7 +36,7 @@ internal class ReminderBook(private val db: AppDataBase) {
         val open = cachedOpen ?: dao.getAllDebts().groupBy { it.idHuman }.filterKeys { it in people }.values.flatMap { rows ->
             PersonDebtHistory.from(rows.map { it.toDomain() }).openLoans.map { it.original }
         }.also { cachedOpen = it }
-        val due = open.filter { it.reminderToken != null && it.dueDay != null }
+        val due = open.map(state::effective).filter { it.reminderToken != null && it.dueDay != null }
         val goals = cachedGoals ?: dao.getAllGoals().filter { it.savedSum < it.sum }.also { cachedGoals = it }
         val deposits = cachedDeposits ?: dao.reminderLatestTopUps(now).associate { it.goalId to cal.day(it.date) }.also { cachedDeposits = it }
         return Snapshot(
@@ -60,9 +60,10 @@ internal class ReminderBook(private val db: AppDataBase) {
                 financeActionKind = state.financeKind,
             ),
             goals.associate { it.id to it.name },
-            due.filter { !it.reminderDelivered && it.dueDay!! >= iso }.map {
+            open.map(state::effective).filter { !it.reminderDelivered && it.dueDay != null && it.dueDay!! >= iso && (it.reminderToken != null || it.id in state.dueOff) }.map {
                 val person = people.getValue(it.idHuman)
-                DueReminderRow(it.id, it.dueDay!!, person.name, person.id, person.currency)
+                DueReminderRow(it.id, it.dueDay!!, person.name, person.id, person.currency,
+                    it.reminderToken?.startsWith("auto-") == false, it.reminderMinute)
             }.sortedWith(compareBy({ it.day }, { it.debtId })),
         )
     }

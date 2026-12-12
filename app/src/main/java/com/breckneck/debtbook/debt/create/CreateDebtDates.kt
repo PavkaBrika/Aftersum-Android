@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.create
 
+import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -117,11 +118,16 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
     ) { Text(due?.let { regionalDate(it) } ?: stringResource(R.string.debt_no_due)) }
 
     HorizontalDivider(color = colors.border)
+    if (schedulable) {
+        var choice by rememberSaveable { mutableStateOf(vm.deadlineChoice) }
+        DeadlineOffer(ReminderSection.DEBTS, choice) { choice = it; vm.deadlineChoice = it }
+    }
     val enabled = !saving && (schedulable || reminder)
     BubbleFieldRow(
         Icons.Outlined.Notifications,
         stringResource(R.string.due_enable),
         Modifier.testTag("createDebtReminder").toggleable(reminder, enabled = enabled, role = Role.Switch) { checked ->
+            vm.overrideOff = !checked
             if (!checked) {
                 revealTime = false
                 vm.setDueDraft(due, null)
@@ -130,8 +136,9 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
                 if (allowed) {
                     enableReminder()
                 } else {
+                    enableReminder()
                     requestedPermission = true
-                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                    if (!HabitReminders.get(context).ui.value.state.permissionRequested && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                             context, Manifest.permission.POST_NOTIFICATIONS,
                         ) != PackageManager.PERMISSION_GRANTED
                     ) {
