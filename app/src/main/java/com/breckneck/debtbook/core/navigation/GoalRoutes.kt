@@ -36,6 +36,8 @@ import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
+import com.breckneck.debtbook.goal.split.GoalSplitScreen
+import com.breckneck.debtbook.goal.split.GoalSplitViewModel
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -66,8 +68,15 @@ internal fun NavGraphBuilder.goalDestinations(
             vm, insets(),
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.GOALS) },
             onAdd = { openFromUser(GoalForm(), activity) },
+            onSplit = { openFromUser(SplitContribution, activity) },
             onOpen = { openFromUser(GoalDetails(it), activity) },
         )
+    }
+
+    destination<SplitContribution>(nav) {
+        val vm = hiltViewModel<GoalSplitViewModel>(entry)
+        WhileResumed { vm.observe() }
+        GoalSplitScreen(vm, insets(), ::back) { openFromUser(GoalDetails(it), activity) }
     }
 
     destination<GoalDetails>(nav) {
@@ -88,7 +97,7 @@ internal fun NavGraphBuilder.goalDestinations(
                             ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                         }
                     }
-                    GoalDetailsEffect.Deleted -> back()
+                    GoalDetailsEffect.Deleted, GoalDetailsEffect.ArchiveChanged -> back()
                     GoalDetailsEffect.Missing -> {
                         Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                         back()

@@ -144,7 +144,8 @@ abstract class PlanningJourney {
         return compose.onNode(matcher)
     }
 
-    protected fun str(id: Int, vararg values: Any) = context.getString(id, *values)
+    protected fun str(id: Int, vararg values: Any) =
+        if (values.isEmpty()) context.getString(id) else context.getString(id, *values)
     protected fun act(id: Int) = act(str(id))
     protected fun act(text: String) {
         node((hasText(text) or hasContentDescription(text)) and hasClickAction() and isEnabled())

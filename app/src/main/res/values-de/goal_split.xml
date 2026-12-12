@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="split_title">Beitrag aufteilen</string>
+    <string name="split_locked">Mit Abo kannst du einen Beitrag auf zwei Ziele verteilen und die Anteile speichern. Einzelne Ziele kannst du jederzeit kostenlos auffüllen.</string>
+    <string name="split_no_pair">Du brauchst zwei offene Ziele in derselben Währung. Erstelle ein Ziel oder hole eines aus dem Archiv zurück.</string>
+    <string name="split_first">Erstes Ziel</string>
+    <string name="split_second">Zweites Ziel</string>
+    <string name="split_percent">Anteil des ersten Ziels, %</string>
+    <string name="split_percent_error">Gib eine ganze Zahl von 1 bis 99 ein.</string>
+    <string name="split_payment">Gesamtbeitrag</string>
+    <string name="split_preview">Verteilung</string>
+    <string name="split_amount">%1$s · %2$d%%</string>
+    <string name="split_free">Nicht verteilt</string>
+    <string name="split_explain">Jedes Ziel erhält höchstens den fehlenden Betrag. Der Rest bleibt frei. Nach der Bestätigung speichern wir Ziele und Anteile.</string>
+    <string name="split_changed">Das bisherige Zielpaar ist nicht mehr verfügbar. Prüfe die neuen Ziele und Anteile.</string>
+    <string name="split_too_small">Erhöhe den Betrag, damit beide Ziele einen Anteil erhalten.</string>
+    <string name="split_confirm">Beiträge bestätigen</string>
+    <string name="split_done">Beiträge erfasst</string>
+    <string name="split_retry">Beiträge nicht gespeichert. Prüfe die aktualisierten Beträge und bestätige erneut.</string>
+</resources>

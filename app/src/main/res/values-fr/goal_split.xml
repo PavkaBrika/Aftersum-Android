@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="split_title">Répartir un versement</string>
+    <string name="split_locked">Avec un abonnement, répartissez un versement entre deux objectifs et conservez les proportions pour la prochaine fois. Les versements individuels restent gratuits.</string>
+    <string name="split_no_pair">Il faut deux objectifs en cours dans la même devise. Créez un objectif ou récupérez-en un dans les archives.</string>
+    <string name="split_first">Premier objectif</string>
+    <string name="split_second">Deuxième objectif</string>
+    <string name="split_percent">Part du premier objectif, %</string>
+    <string name="split_percent_error">Entrez un nombre entier de 1 à 99.</string>
+    <string name="split_payment">Versement total</string>
+    <string name="split_preview">Répartition</string>
+    <string name="split_amount">%1$s · %2$d%%</string>
+    <string name="split_free">Reste disponible</string>
+    <string name="split_explain">Chaque versement est limité au montant manquant. Le surplus reste disponible. Les objectifs et les parts seront mémorisés après confirmation.</string>
+    <string name="split_changed">La paire précédente n’est plus disponible. Vérifiez les nouveaux objectifs et les parts.</string>
+    <string name="split_too_small">Augmentez le montant pour alimenter les deux objectifs.</string>
+    <string name="split_confirm">Confirmer les versements</string>
+    <string name="split_done">Versements enregistrés</string>
+    <string name="split_retry">Versements non enregistrés. Vérifiez les montants actualisés et confirmez à nouveau.</string>
+</resources>

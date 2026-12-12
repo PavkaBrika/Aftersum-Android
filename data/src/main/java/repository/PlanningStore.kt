@@ -77,6 +77,7 @@ class PlanningStore(
                 rule.firstId to preview.firstAmount,
                 rule.secondId to preview.secondAmount,
             ).filterValues { it.signum() > 0 }
+            require(shares.size == 2) { "Both goals must receive a contribution" }
             val saved = plans.depositsForSplit(requestId)
             if (saved.isNotEmpty()) {
                 check(saved.size == shares.size && saved.all { it.sum.compareTo(shares[it.goalId] ?: error("Reused ID")) == 0 })

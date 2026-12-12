@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import org.orbitmvi.orbit.ContainerHost
 import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.viewmodel.container
+import com.breckneck.deptbook.domain.repository.GoalPlanRepository
 import java.util.Date
 import javax.inject.Inject
 
@@ -38,15 +39,18 @@ data class GoalDetailsState(
     val adjustment: GoalAdjustment? = null,
     val withdraw: Boolean = false,
     val deletion: GoalDeletion? = null,
+    val changingArchive: Boolean = false,
+    val archiveFailed: Boolean = false,
 )
 
-enum class GoalMovementType { INITIAL_SAVINGS, DEPOSIT, WITHDRAWAL, OPENING_ADJUSTMENT }
+enum class GoalMovementType { INITIAL_SAVINGS, DEPOSIT, SPLIT, WITHDRAWAL, OPENING_ADJUSTMENT }
 
 data class GoalMovement(val id: Int, val amount: String, val date: String?, val type: GoalMovementType)
 
 sealed interface GoalDetailsEffect {
     data class BalanceChanged(val goal: Goal) : GoalDetailsEffect
     data object WithdrawalRejected : GoalDetailsEffect
+    data object ArchiveChanged : GoalDetailsEffect
     data object Deleted : GoalDetailsEffect
     data object Missing : GoalDetailsEffect
 }
@@ -60,6 +64,7 @@ class GoalDetailsViewModel @Inject constructor(
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     private val deleteGoal: DeleteGoal,
+    private val plans: GoalPlanRepository,
     private val savedOperationAnalytics: SavedOperationAnalytics,
 ) : ViewModel(), ContainerHost<GoalDetailsState, GoalDetailsEffect> {
 
@@ -74,7 +79,23 @@ class GoalDetailsViewModel @Inject constructor(
 
     fun retryHistory() = intent { loadHistory() }
 
+    fun changeArchive() = intent {
+        val goal = state.goal ?: return@intent
+        if (goal.savedSum.signum() != 0 || state.changingArchive || state.adjustment != null) return@intent
+        reduce { state.copy(changingArchive = true, archiveFailed = false) }
+        try {
+            withContext(Dispatchers.IO) { plans.setArchived(goal.id, goal.archivedDay == null) }
+            postSideEffect(GoalDetailsEffect.ArchiveChanged)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            reduce { state.copy(changingArchive = false, archiveFailed = true) }
+            loadHistory()
+        }
+    }
+
     fun openAdjustment(withdraw: Boolean) = intent {
+        if (currentGoal.archivedDay != null || state.changingArchive) return@intent
         val canAdjust = if (withdraw) currentGoal.savedSum.signum() > 0 else currentGoal.savedSum < currentGoal.sum
         if (canAdjust) {
             reduce { state.copy(adjustment = GoalAdjustment(currentGoal.id), withdraw = withdraw) }
@@ -184,6 +205,7 @@ class GoalDetailsViewModel @Inject constructor(
         rows.sortedWith(compareByDescending<GoalDeposit> { it.date }.thenByDescending { it.id }).forEach { row ->
             val type = when {
                 row.isInitial -> GoalMovementType.INITIAL_SAVINGS
+                row.splitId != null -> GoalMovementType.SPLIT
                 row.sum.signum() > 0 -> GoalMovementType.DEPOSIT
                 else -> GoalMovementType.WITHDRAWAL
             }

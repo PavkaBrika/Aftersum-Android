@@ -107,7 +107,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private fun initEditMode(id: Int) = intent {
         val goal = try {
-            withContext(Dispatchers.IO) { getGoals.execute().firstOrNull { it.id == id } }
+            withContext(Dispatchers.IO) { getGoals.execute().firstOrNull { it.id == id && it.archivedDay == null } }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

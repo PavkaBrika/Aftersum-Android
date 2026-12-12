@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.goal.main.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,16 +10,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleListRow
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -41,12 +54,14 @@ internal fun GoalsScreen(
     hostInsets: PaddingValues,
     claimAddTip: () -> Boolean,
     onAdd: () -> Unit,
+    onSplit: () -> Unit,
     onOpen: (Int) -> Unit,
 ) {
     val state by vm.collectAsState()
     val onAction = vm::onAction
     val colors = bubbleColors()
     val listScroll = rememberLazyListState()
+    var showArchive by rememberSaveable { mutableStateOf(false) }
     val showEmptyState = !state.loadFailed && state.listState == ListState.EMPTY
     val sectionReady = state.loadFailed || state.listState != ListState.LOADING
     BubbleScaffold(
@@ -69,6 +84,11 @@ internal fun GoalsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { BubbleRootTitle(stringResource(R.string.goals)) }
+            if (state.goalList.isNotEmpty()) {
+                item(key = "split") {
+                    BubbleOutlinedButton(onSplit, Modifier.fillMaxWidth()) { Text(stringResource(R.string.split_title)) }
+                }
+            }
             if (state.loadFailed) {
                 item {
                     Column {
@@ -93,6 +113,26 @@ internal fun GoalsScreen(
                         onAdd = { onAction(GoalsAction.ShowAddDepositPopup(goal.goalId)) },
                         onDelete = { onAction(GoalsAction.ConfirmDelete(goal.goalId)) },
                     )
+                }
+            }
+            if (state.archived.isNotEmpty()) {
+                item(key = "archive") {
+                    BubbleOutlinedButton({ showArchive = !showArchive }, Modifier.fillMaxWidth().animateItem()) {
+                        Text(stringResource(R.string.goal_archive_count, state.archived.size))
+                        Icon(if (showArchive) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+                    }
+                }
+                if (showArchive) {
+                    items(state.archived, key = { "archived-${it.goalId}" }) { goal ->
+                        BubbleGroup(Modifier.animateItem()) {
+                            BubbleListRow(
+                                Modifier.clickable(role = Role.Button) { onOpen(goal.goalId) }.padding(16.dp),
+                            ) {
+                                Text(goal.name)
+                                Text("${goal.totalAmount} · ${regionalDate(requireNotNull(goal.archivedDay))}", color = colors.muted)
+                            }
+                        }
+                    }
                 }
             }
         }

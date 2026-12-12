@@ -2,6 +2,7 @@ package com.breckneck.debtbook.goal.ui
 
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
@@ -22,9 +23,13 @@ internal fun GoalActionsMenu(
     onDelete: () -> Unit,
     onEdit: () -> Unit,
     diameter: Dp,
+    onArchive: (() -> Unit)? = null,
 ) {
     BubbleActionsMenu(stringResource(R.string.goal_actions), diameter) { dismiss ->
         BubbleActionItem(stringResource(R.string.goal_edit), Icons.Outlined.Edit, { dismiss(); onEdit() })
+        if (onArchive != null) {
+            BubbleActionItem(stringResource(R.string.goal_archive), Icons.Outlined.Archive, { dismiss(); onArchive() })
+        }
         BubbleActionItem(stringResource(R.string.goal_delete), Icons.Outlined.DeleteOutline,
             { dismiss(); onDelete() }, destructive = true)
     }
