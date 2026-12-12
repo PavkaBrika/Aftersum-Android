@@ -4,8 +4,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -23,10 +23,10 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,9 +40,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -140,7 +137,6 @@ internal fun BubbleButton(
         enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = colors,
-        border = if (!enabled || flat) BorderStroke(1.dp, bubbleColors().border) else null,
         elevation = if (flat) null else ButtonDefaults.buttonElevation(
             defaultElevation = BubbleElevation.Control,
             pressedElevation = BubbleElevation.Card,
@@ -166,7 +162,7 @@ internal fun BubbleOutlinedButton(
         ),
         enabled = enabled,
         shape = shape,
-        border = if (raised) null else BorderStroke(1.dp, colors.border),
+        border = BorderStroke(1.dp, colors.border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.paper, contentColor = colors.muted),
         content = content,
     )
@@ -183,19 +179,19 @@ internal fun BubbleIconButton(
 ) {
     val colors = bubbleColors()
     val raised = enabled && LocalBubbleContainer.current != BubbleContainer.RaisedCard
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .size(diameter)
-            .then(if (raised) Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow) else Modifier)
-            .semantics { role = Role.Button },
-        enabled = enabled,
-        shape = CircleShape,
-        border = if (raised) null else BorderStroke(1.dp, colors.border),
-        color = containerColor,
-        contentColor = colors.ink,
-    ) {
-        Box(Modifier.size(diameter), contentAlignment = Alignment.Center) { content() }
+    val touchSize = diameter.coerceAtLeast(48.dp)
+    // Draw outside IconButton's clip, inset to the visible circle for smaller icons.
+    val shadow = if (raised) {
+        Modifier.dropShadow(CircleShape, BubbleElevation.pillShadow(spread = (diameter - touchSize) / 2))
+    } else Modifier
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(touchSize).then(shadow)) {
+        Surface(
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = colors.ink,
+            border = BorderStroke(1.dp, colors.border),
+        ) {
+            Box(Modifier.size(diameter), contentAlignment = Alignment.Center) { content() }
+        }
     }
 }

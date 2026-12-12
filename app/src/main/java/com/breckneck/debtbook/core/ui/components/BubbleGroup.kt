@@ -29,14 +29,13 @@ internal fun BubbleGroup(
     content: @Composable () -> Unit,
 ) {
     val colors = bubbleColors()
-    val elevation = BubbleElevation.Card
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = colors.paper,
         contentColor = colors.ink,
-        shadowElevation = elevation,
-        border = if (elevation == 0.dp) BorderStroke(1.dp, colors.border) else null,
+        border = BorderStroke(1.dp, colors.border),
+        shadowElevation = BubbleElevation.Card,
     ) {
         RaisedCardContent {
             Column { content() }

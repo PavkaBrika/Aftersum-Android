@@ -229,18 +229,15 @@ internal fun DebtListScreen(
             }
             item(key = "peopleHeader") {
                 BubbleSectionTitle(stringResource(R.string.debt_people), Modifier.padding(top = 12.dp)) {
-                    Row(
-                        Modifier.minimumInteractiveComponentSize()
-                            .dropShadow(CircleShape, BubbleElevation.PillShadow)
-                            .clip(CircleShape)
-                            .background(colors.paper)
-                            .combinedClickable(onClick = vm::onHumanSortDialogOpen, onLongClick = onFilterLongClick)
-                            .testTag("filterHumanButton")
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp), tint = colors.muted)
-                        Text(stringResource(R.string.order_by), Modifier.padding(start = 4.dp), color = colors.muted)
+                    Row(Modifier.clip(CircleShape).combinedClickable(onClick = vm::onHumanSortDialogOpen,
+                        onLongClick = onFilterLongClick).testTag("filterHumanButton")
+                        .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow)
+                            .background(colors.paper, CircleShape).border(1.dp, colors.border, CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp), tint = colors.muted)
+                            Text(stringResource(R.string.order_by), Modifier.padding(start = 4.dp), color = colors.muted)
+                        }
                     }
                 }
             }
@@ -378,6 +375,7 @@ private fun DebtListSearchBar(
             .dropShadow(CircleShape, BubbleElevation.PillShadow),
         shape = CircleShape,
         color = colors.headerBubble,
+        border = BorderStroke(1.dp, colors.border),
     ) {
         BubbleSearchField(
             label = stringResource(R.string.find_person),

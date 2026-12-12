@@ -90,6 +90,7 @@ internal fun GoalItem(
         shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
         color = lerp(colors.paper, colors.mint, fold),
         contentColor = colors.ink,
+        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.62f)),
         shadowElevation = BubbleElevation.Card,
     ) {
         RaisedCardContent {
@@ -189,8 +190,6 @@ private fun GoalBalanceContent(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.mint, contentColor = colors.onMint),
                     contentPadding = PaddingValues(horizontal = 12.dp),
-                    elevation = null,
-                    border = BorderStroke(1.dp, colors.border),
                     enabled = !goal.isReached,
                 ) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))

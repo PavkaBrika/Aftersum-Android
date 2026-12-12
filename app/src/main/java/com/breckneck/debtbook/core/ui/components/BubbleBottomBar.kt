@@ -3,6 +3,7 @@ package com.breckneck.debtbook.core.ui.components
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,6 +104,7 @@ internal fun BubbleBottomBar(
                 .dropShadow(CircleShape, BubbleElevation.NavigationShadow),
             shape = CircleShape,
             color = colors.paper,
+            border = BorderStroke(1.dp, colors.border),
         ) {
             Box(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
                 Box(Modifier.matchParentSize()) {

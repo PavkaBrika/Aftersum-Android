@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,6 +89,7 @@ internal fun BubbleBalanceCard(
         shape = MaterialTheme.shapes.extraLarge,
         color = palette.container,
         contentColor = palette.content,
+        border = if (artwork == null) null else BorderStroke(1.dp, palette.border),
         shadowElevation = BubbleElevation.Card,
     ) {
         RaisedCardContent {

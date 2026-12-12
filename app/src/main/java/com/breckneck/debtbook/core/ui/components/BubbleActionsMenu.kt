@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +51,8 @@ internal fun BubbleActionsMenu(
                 Modifier.height(diameter)
                     .dropShadow(CircleShape, BubbleElevation.PillShadow)
                     .clip(CircleShape)
-                    .background(colors.headerBubble),
+                    .background(colors.headerBubble)
+                    .border(1.dp, colors.border, CircleShape),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leadingAction()
