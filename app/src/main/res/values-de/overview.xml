@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_title">Übersicht</string>
+    <string name="overview_start">Erste Schritte</string>
+    <string name="overview_hint">Erfasse ein Darlehen, eine Ausgabe oder ein Ziel in %1$s.</string>
+    <string name="overview_due">Fällig am %1$s</string>
+    <string name="overview_overdue">Überfällig seit %1$s</string>
+    <string name="overview_limits">Alle Limits · %1$d</string>
+    <string name="overview_choose_limit">Ein Limit kostenlos weiterverfolgen</string>
+    <string name="overview_goal">Nächstes Ziel</string>
+    <string name="overview_remaining">Noch %1$s</string>
+    <string name="overview_no_deadline">Ohne Frist</string>
+    <string name="overview_spending">Erfasste Ausgaben</string>
+</resources>

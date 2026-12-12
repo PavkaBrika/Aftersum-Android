@@ -6,7 +6,6 @@ import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalSplit
 import com.breckneck.deptbook.domain.model.GoalSplitRule
-import com.breckneck.deptbook.domain.model.acceptsSplit
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.repository.GoalPlanRepository
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
@@ -15,7 +14,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 internal class SplitOptions(goals: List<Goal>, val rule: GoalSplitRule?) {
-    private val eligible = goals.filter { it.acceptsSplit }
+    private val eligible = goals.filter { it.isUnfinished }
     private val counts = eligible.groupingBy { it.currency }.eachCount()
     val choices = eligible.filter { counts.getValue(it.currency) > 1 }
     val first = choices.firstOrNull { it.id == rule?.firstId } ?: choices.firstOrNull()

@@ -49,28 +49,28 @@ abstract class PlanningJourney {
         val now = requireNotNull(LedgerDate.localDate(today))
         fun purchase(id: Int, sum: Int, note: String, category: Int) =
             Finance(id, sum.toBigDecimal(), now, note, category, "RUB", today)
-        val cafe = FinanceCategory(1, "Cafe QA", FinanceCategoryState.EXPENSE, "#C5E1A5", 0x2615)
-        val mike = HumanDomain(1, "Mikhail QA", (-4200).toBigDecimal(), "RUB", 0.toBigDecimal())
-        val ann = HumanDomain(2, "Anna QA", 12400.toBigDecimal(), "RUB", 0.toBigDecimal())
-        val goal = Goal(1, "Headphones QA", 18000.toBigDecimal(), 12000.toBigDecimal(), "RUB", null, now,
+        val cafe = FinanceCategory(1, "Кафе", FinanceCategoryState.EXPENSE, "#C5E1A5", 0x2615)
+        val mike = HumanDomain(1, "Михаил Орлов", (-4200).toBigDecimal(), "RUB", 0.toBigDecimal())
+        val ann = HumanDomain(2, "Анна Соколова", 12400.toBigDecimal(), "RUB", 0.toBigDecimal())
+        val goal = Goal(1, "Наушники", 18000.toBigDecimal(), 12000.toBigDecimal(), "RUB", null, now,
             LedgerDate.localDate(day(6)), goalDay = day(6))
         return AppDataLists(
             humanList = listOf(mike, ann),
             debtList = listOf(
-                DebtDomain(1, mike.sumDebt, 1, "Tickets QA", day(-12), dueDay = day(-2), recordedAsLoan = true),
-                DebtDomain(2, ann.sumDebt, 2, "Delivery QA", day(-7), dueDay = today, recordedAsLoan = true),
+                DebtDomain(1, mike.sumDebt, 1, "Билеты", day(-12), dueDay = day(-2), recordedAsLoan = true),
+                DebtDomain(2, ann.sumDebt, 2, "Доставка", day(-7), dueDay = today, recordedAsLoan = true),
             ),
             financeCategoryList = listOf(
-                cafe, cafe.copy(id = 2, name = "Market QA"), cafe.copy(id = 3, name = "Service QA", archived = true),
-                cafe.copy(id = 4, name = "Payment QA", state = FinanceCategoryState.INCOME),
+                cafe, cafe.copy(id = 2, name = "Продукты"), cafe.copy(id = 3, name = "Сервис", archived = true),
+                cafe.copy(id = 4, name = "Оплата", state = FinanceCategoryState.INCOME),
             ),
             financeList = listOf(
-                purchase(1, 960, "Кофемашина в кафе", 1), purchase(2, 3650, "Groceries QA", 2),
+                purchase(1, 960, "Кофемашина в кафе", 1), purchase(2, 3650, "Покупки в супермаркете", 2),
                 Finance(3, 12.toBigDecimal(), Date(0), "Фильтр кофемашины", 3, "EUR", "2025-04-18"),
-                purchase(4, 25000, "Advance QA", 4),
+                purchase(4, 25000, "Аванс за монтаж", 4),
             ),
             goalList = listOf(
-                goal, goal.copy(id = 2, name = "Holiday QA", sum = 90000.toBigDecimal(),
+                goal, goal.copy(id = 2, name = "Путешествие", sum = 90000.toBigDecimal(),
                     goalDay = day(30), goalDate = LedgerDate.localDate(day(30))),
             ),
             goalDepositList = emptyList(),

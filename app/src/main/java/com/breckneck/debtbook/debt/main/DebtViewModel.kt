@@ -111,6 +111,10 @@ class DebtViewModel @Inject constructor(
         get() = _resultedHumanList
 
     private val _humanFilter = saved.getLiveData("listFilter", Filter.ALL)
+    internal fun openFilter(filter: Filter) {
+        _humanFilter.value = filter
+        publishHumans()
+    }
     val humanFilter: LiveData<Filter>
         get() = _humanFilter
     private val _searchFilter = saved.getLiveData("searchFilter", Filter.ALL)

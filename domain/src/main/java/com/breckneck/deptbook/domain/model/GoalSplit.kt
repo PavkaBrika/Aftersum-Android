@@ -12,7 +12,7 @@ data class GoalSplitRule(val firstId: Int, val secondId: Int, val firstPercent: 
 
     fun preview(first: Goal, second: Goal, amount: BigDecimal): GoalSplit {
         require(first.id == firstId && second.id == secondId && first.currency == second.currency)
-        require(first.acceptsSplit && second.acceptsSplit)
+        require(first.isUnfinished && second.isUnfinished)
         require(amount.signum() > 0 && MoneyPolicy.parse(amount.toPlainString(), first.currency) != null)
         val scale = MoneyPolicy.scale(first.currency)
         val share = (amount * firstPercent.toBigDecimal()).movePointLeft(2).setScale(scale, RoundingMode.HALF_UP)
@@ -24,8 +24,6 @@ data class GoalSplitRule(val firstId: Int, val secondId: Int, val firstPercent: 
         )
     }
 }
-
-val Goal.acceptsSplit: Boolean get() = archivedDay == null && savedSum < sum
 
 data class GoalSplit(
     val rule: GoalSplitRule,

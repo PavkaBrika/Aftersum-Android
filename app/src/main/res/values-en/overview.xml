@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_title">Overview</string>
+    <string name="overview_start">Where to start</string>
+    <string name="overview_hint">Record a loan or expense, or create a goal in %1$s.</string>
+    <string name="overview_due">Due on %1$s</string>
+    <string name="overview_overdue">Overdue since %1$s</string>
+    <string name="overview_limits">All limits · %1$d</string>
+    <string name="overview_choose_limit">Choose one limit to keep tracking for free</string>
+    <string name="overview_goal">Next goal</string>
+    <string name="overview_remaining">%1$s to go</string>
+    <string name="overview_no_deadline">No deadline</string>
+    <string name="overview_spending">Expenses recorded</string>
+</resources>

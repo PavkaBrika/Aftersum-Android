@@ -224,6 +224,7 @@ private fun DebtSheets(
     val repaymentId by vm.repaymentDebtId.observeAsState()
     val debtId by vm.debtActionId.observeAsState()
     val history by vm.history.observeAsState()
+    val loans by vm.loans.observeAsState()
     val selected = repaymentId ?: debtId
     val debt = history?.firstOrNull { it.id == selected }
     if (debt != null && repaymentId != null) {
@@ -249,7 +250,8 @@ private fun DebtSheets(
                     if (debt.repaymentOfId != null) vm.editRepayment(debt)
                     else onEdit(debt, currency, vm.humanName.value.orEmpty(), hasRepayments, dueEditable)
                 },
-                onRemove = { sheet = DebtSheet.REMOVE }
+                onRemove = { sheet = DebtSheet.REMOVE },
+                payments = loans?.loan(debt.id)?.repayments.orEmpty(),
             )
             DebtSheet.DUE -> DebtDateSheet(
                 title = stringResource(R.string.due_settings), initialDay = debt.dueDay,

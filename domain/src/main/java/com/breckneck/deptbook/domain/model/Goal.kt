@@ -18,6 +18,7 @@ data class Goal(
     var goalDay: String? = null,
     val archivedDay: String? = null,
 ) : Serializable {
+    val isUnfinished: Boolean get() = archivedDay == null && savedSum < sum
     val isPastGoalDay: Boolean get() = goalDay?.let { it < com.breckneck.deptbook.domain.util.LedgerDate.today() } ?: (goalDate?.before(Date()) == true)
     val presentationGoalDate: Date? get() = goalDay?.let(com.breckneck.deptbook.domain.util.LedgerDate::localDate) ?: goalDate
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_title">Обзор</string>
+    <string name="overview_start">С чего начать</string>
+    <string name="overview_hint">Запишите долг или расход либо создайте цель в %1$s.</string>
+    <string name="overview_due">Срок · %1$s</string>
+    <string name="overview_overdue">Срок прошёл · %1$s</string>
+    <string name="overview_limits">Все лимиты · %1$d</string>
+    <string name="overview_choose_limit">Выберите один лимит для бесплатного контроля</string>
+    <string name="overview_goal">Ближайшая цель</string>
+    <string name="overview_remaining">Ещё %1$s</string>
+    <string name="overview_no_deadline">Без срока</string>
+    <string name="overview_spending">Записано расходов</string>
+</resources>

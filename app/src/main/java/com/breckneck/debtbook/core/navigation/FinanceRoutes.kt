@@ -62,6 +62,7 @@ internal fun NavGraphBuilder.financeDestinations(
         val vm = hiltViewModel<FinanceViewModel>(entry)
         var choosingCsv by rememberSaveable { mutableStateOf(false) }
         val applyEntryResult = {
+            entry.savedStateHandle.remove<OverviewPeriod>(OVERVIEW_PERIOD)?.let(vm::showOverviewPeriod)
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
             vm.refresh()
