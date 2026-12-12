@@ -1,9 +1,5 @@
 package com.breckneck.debtbook.reminders
 
-import com.breckneck.deptbook.domain.reminders.HabitRule
-import com.breckneck.deptbook.domain.reminders.ReminderCadence
-import com.breckneck.deptbook.domain.reminders.ReminderKind
-import com.breckneck.deptbook.domain.reminders.ReminderTarget
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

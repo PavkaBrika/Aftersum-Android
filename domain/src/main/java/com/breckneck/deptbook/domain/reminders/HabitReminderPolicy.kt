@@ -25,7 +25,7 @@ class ReminderCalendar(val zone: TimeZone) {
     private companion object { val UTC: TimeZone = TimeZone.getTimeZone("UTC") }
 }
 
-enum class ReminderKind { EXPENSE, INCOME, DEBT_REVIEW, GOAL }
+enum class ReminderKind { FINANCE, EXPENSE, INCOME, DEBT_REVIEW, GOAL }
 enum class ReminderCadence { DAILY, WEEKLY, MONTHLY }
 
 data class ReminderTarget(val kind: ReminderKind, val goalId: Int = 0) {
@@ -45,7 +45,7 @@ data class HabitRule(
         require(weekdays in 1..127)
         require(minute in 0..1439)
         when (target.kind) {
-            ReminderKind.EXPENSE, ReminderKind.INCOME -> require(cadence == ReminderCadence.DAILY)
+            ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> require(cadence == ReminderCadence.DAILY)
             ReminderKind.DEBT_REVIEW -> Unit // Rejected above.
             ReminderKind.GOAL -> require(cadence in setOf(ReminderCadence.WEEKLY, ReminderCadence.MONTHLY))
         }
@@ -66,6 +66,7 @@ data class ReminderFacts(
     val hasOpenDebt: Boolean = false,
     val dueDays: Set<Long> = emptySet(),
     val deliveredDueDays: Set<Long> = emptySet(),
+    val topUpInstants: Map<Int, Long> = emptyMap(),
     val openGoals: Map<Int, Long?> = emptyMap(), // Last actual positive top-up (not opening balance).
     val financeActionAt: Long? = null,
     val debtActionAt: Long? = null,
@@ -134,13 +135,10 @@ class HabitReminderPolicy(
 
     fun next(): HabitOccurrence? {
         val hasRecurrence = rules.any { rule -> when (rule.target.kind) {
-            ReminderKind.EXPENSE, ReminderKind.INCOME -> true
+            ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> true
             ReminderKind.DEBT_REVIEW -> false
             ReminderKind.GOAL -> rule.target.goalId in facts.openGoals
         } }
-        // Only existing occupied days can block another window of regular occurrences.
-        val occupied = facts.dueDays + history.notificationDays
-        val maxWindows = occupied.count { it >= today } + 1
         if (hasRecurrence) {
             val until = today + HORIZON
             nextIn(today, until)?.let { return it }
@@ -148,9 +146,10 @@ class HabitReminderPolicy(
         val deadline = facts.deadlines.values.flatMap { listOf(it - 7, it) }
             .filter { it >= today }.distinct().sorted()
             .firstNotNullOfOrNull { d -> explicitOn(d).firstOrNull { it.at > now } }
-        val start = maxOf(today, pauseDay ?: return deadline)
-        // A due date blocks itself and the day before it for the general reminder.
-        return listOfNotNull(deadline, nextIn(start, start + 2L * maxWindows + 1)).minByOrNull { it.at }
+        val pause = pauseDay?.takeIf { it >= today }?.let { day ->
+            candidates(day).firstOrNull { it.afterPause && it.at > now }
+        }
+        return listOfNotNull(deadline, pause).minByOrNull { it.at }
     }
 
     private fun nextIn(start: Long, end: Long): HabitOccurrence? {
@@ -174,13 +173,14 @@ class HabitReminderPolicy(
     private fun pauseTarget(): ReminderTarget? {
         val lastVisit = history.visitDays.lastOrNull() ?: return null
         val goal = facts.openGoals.entries.filter { it.value?.let { day -> day in (lastVisit - 90)..lastVisit } == true }
-            .maxWithOrNull(compareBy({ it.value }, { it.key }))
+            .maxWithOrNull(compareBy({ it.value }, { facts.topUpInstants[it.key] }, { it.key }))
+        val goalTime = goal?.let { facts.topUpInstants[it.key] ?: facts.goalActionAt }
         val finance = facts.financeActionKind?.takeIf { it in facts.financeKinds }
         val byDirection = facts.financeActions.filterKeys { it in facts.financeKinds }
             .map { (kind, instant) -> instant to ReminderTarget(kind) }
         return (byDirection + listOfNotNull(
-            if (goal != null && facts.goalActionAt != null)
-                facts.goalActionAt to ReminderTarget(ReminderKind.GOAL, goal.key) else null,
+            if (goal != null && goalTime != null)
+                goalTime to ReminderTarget(ReminderKind.GOAL, goal.key) else null,
             if (facts.hasOpenDebt && facts.debtActionAt != null)
                 facts.debtActionAt to ReminderTarget(ReminderKind.DEBT_REVIEW) else null,
             if (finance != null && facts.financeActionAt != null)
@@ -200,7 +200,7 @@ class HabitReminderPolicy(
         if (at <= rule.enabledAt || calendar.day(at) != day) return@mapNotNull null
         val target = rule.target
         val eligible = when (target.kind) {
-            ReminderKind.EXPENSE, ReminderKind.INCOME -> true
+            ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> true
             ReminderKind.DEBT_REVIEW -> false
             ReminderKind.GOAL -> {
                 val periodStart = if (rule.cadence == ReminderCadence.MONTHLY) calendar.monthStart(day)

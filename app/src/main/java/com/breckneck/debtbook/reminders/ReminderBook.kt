@@ -39,7 +39,7 @@ internal class ReminderBook(private val db: AppDataBase) {
         val effective = open.map(state::effective)
         val due = effective.filter { it.reminderToken != null && it.dueDay != null }
         val goals = cachedGoals ?: dao.getAllGoals().filter { it.savedSum < it.sum }.also { cachedGoals = it }
-        val deposits = cachedDeposits ?: dao.reminderLatestTopUps(now).associate { it.goalId to cal.day(it.date) }.also { cachedDeposits = it }
+        val deposits = cachedDeposits ?: dao.reminderLatestTopUps(now).associate { it.goalId to it.date }.also { cachedDeposits = it }
         return Snapshot(
             ReminderFacts(
                 deadlineEnabledAt = state.goalDue,
@@ -55,7 +55,8 @@ internal class ReminderBook(private val db: AppDataBase) {
                 hasOpenDebt = open.isNotEmpty() || people.values.any { it.sumDebt.signum() != 0 },
                 dueDays = due.filter { dueAllowed || it.reminderDelivered }.mapTo(mutableSetOf()) { cal.day(it.dueDay!!) },
                 deliveredDueDays = due.filter { it.reminderDelivered }.mapTo(mutableSetOf()) { cal.day(it.dueDay!!) },
-                openGoals = goals.associate { it.id to deposits[it.id] },
+                topUpInstants = deposits,
+                openGoals = goals.associate { it.id to deposits[it.id]?.let(cal::day) },
                 financeActionAt = state.actions[ReminderSection.FINANCE],
                 debtActionAt = state.actions[ReminderSection.DEBTS], goalActionAt = state.actions[ReminderSection.GOALS],
                 financeActions = state.financeActions,

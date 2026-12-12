@@ -33,7 +33,7 @@ class ReminderBookTest {
             val cal = ReminderCalendar(TimeZone.getDefault())
             val now = System.currentTimeMillis()
             val state = HabitReminderState(financeKind = ReminderKind.INCOME,
-                rules = listOf(HabitRule(ReminderTarget(ReminderKind.EXPENSE), ReminderCadence.DAILY, 1, 1020, now),
+                rules = listOf(HabitRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 1, 1020, now),
                     HabitRule(ReminderTarget(ReminderKind.GOAL, 1), ReminderCadence.WEEKLY, 5, 1080, now)))
             val book = ReminderBook(db)
             reads.clear()

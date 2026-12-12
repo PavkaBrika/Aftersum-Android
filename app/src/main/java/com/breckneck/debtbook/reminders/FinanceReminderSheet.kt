@@ -83,7 +83,7 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit)
                 onClick = {
                     if (!activity.canAccessApp()) return@BubbleButton
                     focus.clearFocus()
-                    reminders.saveRule(ReminderTarget(ReminderKind.EXPENSE), ReminderCadence.DAILY, 1, time.hour * 60 + time.minute, days)
+                    reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 1, time.hour * 60 + time.minute, days)
                     askPermissionOnDismiss = true
                     close()
                 },

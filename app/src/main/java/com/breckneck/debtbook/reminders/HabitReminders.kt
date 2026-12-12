@@ -99,7 +99,7 @@ internal class HabitReminders private constructor(private val context: Context) 
             }
             persist(state)
             db.invalidationTracker.addObserver(observer)
-            reconcile()
+            reconcile(rebase = state.armed?.slot?.at?.let { it > clock() } == true)
         }
     }
 
@@ -178,10 +178,11 @@ internal class HabitReminders private constructor(private val context: Context) 
             val goal = db.appDao().getGoal(target.goalId)
             if (goal == null || goal.savedSum >= goal.sum) return@update this
         }
-        val next = HabitRule(target, cadence, dayOfPeriod, minute, clock(), weekdays)
+        val next = HabitRule(if (target.kind.isFinance) ReminderTarget(ReminderKind.FINANCE) else target,
+            cadence, dayOfPeriod, minute, clock(), weekdays)
         val affected: (ReminderTarget) -> Boolean = { it == target || (target.kind.isFinance && it.kind.isFinance) }
         val old = rules.firstOrNull { affected(it.target) }
-        if (old?.target == target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute && old.weekdays == weekdays) {
+        if (old?.target == next.target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute && old.weekdays == weekdays) {
             return@update this
         }
         reminderAnalytics.event(ReminderEvent.ENABLE, if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP, Origin.FORM)
@@ -341,8 +342,11 @@ internal class HabitReminders private constructor(private val context: Context) 
         val copy = scenario(slots, facts)
         val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
         val line = Delivery(slots, alternate = alternate, publishedDay = calendar().day(clock()))
-        if (!persist(state.copy(claims = state.claims + slots.associate { it.key to it.day }))) return
-        post(line, copy.text(alternate))
+        if (!attemptDelivery(
+                claim = { persist(state.copy(claims = state.claims + slots.associate { it.key to it.day })) },
+                notify = { post(line, copy.text(alternate)) },
+                failure = { error -> Log.w(TAG, "Could not publish reminder", error); retry() },
+            )) return
         reminderAnalytics.event(ReminderEvent.PUBLISHED, line.scenario, section = slot.target.kind.section,
             alternate = alternate, repeat = (state.history.firstPause != null).takeIf { slot.afterPause })
         val history = state.history.copy(

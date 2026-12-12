@@ -49,6 +49,11 @@ internal data class HabitReminderState(
     val lastCopyAlternates: Map<HabitReminderCopy, Boolean> = emptyMap(),
 ) {
     fun effective(row: com.breckneck.deptbook.domain.model.DebtDomain): com.breckneck.deptbook.domain.model.DebtDomain {
+        if (row.reminderDelivered && row.reminderToken?.startsWith("auto-") == true &&
+            (debtDue == null || row.id in dueOff || debtMinute != row.reminderMinute)) {
+            // Hide the inherited delivery from the scheduler without clearing its durable receipt.
+            return row.copy(reminderMinute = null, reminderToken = null, reminderDelivered = false)
+        }
         val enabled = debtDue ?: return row
         val due = row.dueDay ?: return row
         if (row.reminderToken != null || row.id in dueOff || row.repaymentOfId != null ||
@@ -63,7 +68,7 @@ internal data class HabitReminderState(
 
 }
 
-internal val ReminderKind.isFinance get() = this == ReminderKind.EXPENSE || this == ReminderKind.INCOME
+internal val ReminderKind.isFinance get() = this == ReminderKind.FINANCE || this == ReminderKind.EXPENSE || this == ReminderKind.INCOME
 
 /** Installation-local; none of these preferences belong in a ledger backup. */
 internal class HabitReminderStore(context: Context) {
@@ -88,7 +93,7 @@ internal class HabitReminderStore(context: Context) {
             // Old finance/goal records have an extra trailing field. New rules reject the retired debt schedule.
             decode(raw) { HabitRule(target(), ReminderCadence.valueOf(next()), next().toInt(), next().toInt(), next().toLong(), if (prefs.contains("v2")) next().toInt() else 127) }
         }.map { rule ->
-            if (rule.target.kind.isFinance) rule.copy(target = ReminderTarget(ReminderKind.EXPENSE)) else rule
+            if (rule.target.kind.isFinance) rule.copy(target = ReminderTarget(ReminderKind.FINANCE)) else rule
         }.distinctBy { it.target }.sortedWith(compareBy({ it.target.kind }, { it.target.goalId })),
         history = ReminderHistory(
             visitDays = days("visits").sorted(),

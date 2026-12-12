@@ -238,7 +238,7 @@ class MainActivity : AppCompatActivity() {
                 HabitReminders.OPEN -> when (intent.reminderKind()) {
                     ReminderKind.DEBT_REVIEW -> MainTab.DEBTS
                     ReminderKind.GOAL -> MainTab.GOALS
-                    ReminderKind.EXPENSE, ReminderKind.INCOME -> MainTab.FINANCES
+                    ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> MainTab.FINANCES
                     null -> null
                 }
                 else -> when {
@@ -468,7 +468,7 @@ class MainActivity : AppCompatActivity() {
                 nav.selectTab(MainTab.DEBTS)
                 nav.popBackStack<Debts>(inclusive = false)
             }
-            ReminderKind.EXPENSE, ReminderKind.INCOME -> {
+            ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> {
                 nav.selectTab(MainTab.FINANCES)
                 nav.popBackStack<Finances>(inclusive = false)
                 nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_REMINDER_DIRECTION, if (afterPause) kind.name else "TODAY")

@@ -45,13 +45,13 @@ internal enum class HabitReminderCopy(private val first: ReminderCopy, private v
 
     companion object {
         fun forScenario(kind: ReminderKind, afterPause: Boolean): HabitReminderCopy? = if (afterPause) when (kind) {
+            ReminderKind.FINANCE -> null
             ReminderKind.EXPENSE -> PAUSE_EXPENSE
             ReminderKind.INCOME -> PAUSE_INCOME
             ReminderKind.DEBT_REVIEW -> PAUSE_DEBT
             ReminderKind.GOAL -> PAUSE_GOAL
         } else when (kind) {
-            ReminderKind.EXPENSE -> FINANCE
-            ReminderKind.INCOME -> FINANCE
+            ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> FINANCE
             ReminderKind.DEBT_REVIEW -> null
             ReminderKind.GOAL -> SCHEDULED_GOAL
         }

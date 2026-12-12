@@ -303,7 +303,9 @@ internal fun GoalOffer(activity: MainActivity, id: Int, configure: () -> Unit) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
     var visible by rememberSaveable(id) { mutableStateOf(false) }
-    if (!LocalRouteActive.current || ui.state.goalRule(id) != null || (!visible && id !in ui.state.newGoals)) return
+    val active = LocalRouteActive.current
+    androidx.compose.runtime.LaunchedEffect(active) { if (!active) visible = false }
+    if (!active || ui.state.goalRule(id) != null || (!visible && id !in ui.state.newGoals)) return
     Row(Modifier.fillMaxWidth().onGloballyPositioned {
         if (!visible && !it.boundsInWindow().isEmpty) {
             visible = true
