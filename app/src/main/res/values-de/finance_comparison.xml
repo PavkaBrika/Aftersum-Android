@@ -1,0 +1,11 @@
+<resources>
+    <string name="finance_compare_month">Mit dem Vormonat vergleichen</string>
+    <string name="finance_comparison_title">Ausgabenvergleich</string>
+    <string name="finance_comparison_difference">Änderung der Ausgaben · %1$s</string>
+    <string name="finance_comparison_empty">Keine Ausgaben in %1$s</string>
+    <string name="finance_comparison_shortened">Der Vormonat war kürzer. Damit beide Zeiträume gleich lang sind, bleiben die späteren Tage dieses Monats unberücksichtigt.</string>
+    <string name="finance_comparison_categories">Änderungen je Kategorie</string>
+    <string name="finance_comparison_unchanged">Die Ausgaben sind in allen Kategorien gleich geblieben.</string>
+    <string name="finance_comparison_locked">Mit einem Abo siehst du die Änderungen je Kategorie und die einzelnen Einkäufe in beiden Zeiträumen.</string>
+    <string name="finance_comparison_amounts">Von %1$s auf %2$s</string>
+</resources>

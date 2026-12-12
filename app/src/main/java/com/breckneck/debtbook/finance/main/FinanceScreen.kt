@@ -58,6 +58,7 @@ internal fun FinanceScreen(
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onCategory: (String, Int, FinanceCategoryState, String, String) -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
+    onCompare: (String) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
 ) {
@@ -71,6 +72,7 @@ internal fun FinanceScreen(
             { onCurrencyClick(state.currency, state.availableCurrencies) }
         } else null,
         onImportCsv = onImportCsv,
+        onCompare = { onCompare(state.currency) },
         saveDirection = vm::setDirection,
         onCategory = { onCategory(it.name, it.id, it.state, state.currency, entryDay) },
         onAdd = { direction ->
@@ -97,6 +99,7 @@ private fun FinanceContent(
     onCategory: (FinanceCategory) -> Unit,
     onAdd: (FinanceCategoryState) -> Unit,
     retry: () -> Unit,
+    onCompare: () -> Unit = {},
     onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
     hostInsets: PaddingValues = PaddingValues(0.dp),
@@ -223,6 +226,10 @@ private fun FinanceContent(
                 stepPeriod = stepPeriod,
                 onPeriodClick = { choosingPeriod = true },
                 onCurrentPeriod = currentPeriodAction,
+                onCompare = onCompare.takeIf {
+                    directions[page] == FinanceCategoryState.EXPENSE && state.period.interval == FinanceInterval.MONTH &&
+                        currentPeriodAction == null && state.hasTotals && !state.failed
+                },
                 onCategory = onCategory,
                 retry = retry,
             )
@@ -250,6 +257,7 @@ private fun FinancePage(
     stepPeriod: (Int) -> Unit,
     onPeriodClick: () -> Unit,
     onCurrentPeriod: (() -> Unit)?,
+    onCompare: (() -> Unit)?,
     onCategory: (FinanceCategory) -> Unit,
     retry: () -> Unit,
 ) {
@@ -294,6 +302,7 @@ private fun FinancePage(
             item(key = "period") {
                 FinancePeriodControls(
                     state.period, palette, onPrevious, onNext, onPeriodClick, onCurrentPeriod,
+                    onCompare = onCompare,
                     compact = compactPeriodControls,
                 )
             }
@@ -344,6 +353,7 @@ private fun FinancePage(
                         onNext = onNext,
                         onSelectPeriod = onPeriodClick,
                         onCurrentPeriod = onCurrentPeriod,
+                        onCompare = onCompare,
                         compact = compactPeriodControls,
                     )
                 }

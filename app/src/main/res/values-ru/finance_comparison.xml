@@ -1,0 +1,11 @@
+<resources>
+    <string name="finance_compare_month">Сравнить с прошлым месяцем</string>
+    <string name="finance_comparison_title">Сравнение расходов</string>
+    <string name="finance_comparison_difference">Разница расходов · %1$s</string>
+    <string name="finance_comparison_empty">Нет расходов в %1$s</string>
+    <string name="finance_comparison_shortened">Прошлый месяц был короче. Чтобы сравнить равное число дней, мы исключили последние дни этого месяца.</string>
+    <string name="finance_comparison_categories">Изменения по категориям</string>
+    <string name="finance_comparison_unchanged">Расходы во всех категориях остались прежними.</string>
+    <string name="finance_comparison_locked">С подпиской можно сравнить расходы по категориям и посмотреть покупки за оба периода.</string>
+    <string name="finance_comparison_amounts">Было %1$s · Стало %2$s</string>
+</resources>
