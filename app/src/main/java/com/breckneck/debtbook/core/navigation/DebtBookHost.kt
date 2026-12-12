@@ -123,6 +123,7 @@ internal fun DebtBookHost(
                     startDestination = startDestination,
                     animate = animate,
                     firstRunMotion = firstRunMotion,
+                    onCommittedBack = { activity.onAdRemovalBack(it) },
                     tabBar = { entry, tab ->
                         val searching = tab == MainTab.DEBTS &&
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value

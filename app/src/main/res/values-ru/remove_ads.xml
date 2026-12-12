@@ -11,6 +11,7 @@
     <string name="remove_ads_pending">Ждём подтверждения оплаты.</string>
     <string name="remove_ads_payment_unconfirmed">Оплата пока не подтверждена.</string>
     <string name="remove_ads_refunded">Деньги за покупку возвращены.</string>
+    <string name="remove_ads_manage">Отключение рекламы</string>
     <string name="remove_ads_owned">Реклама отключена</string>
     <string name="remove_ads_recovery_title">Код восстановления</string>
     <string name="remove_ads_recovery_hint">Сохраните код, чтобы восстановить покупку после переустановки или на новом устройстве.</string>

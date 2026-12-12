@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 private data class BarTab(val destination: MainTab, val title: Int, val icon: ImageVector)
@@ -97,11 +99,12 @@ internal fun BubbleBottomBar(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 342.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 342.dp)
+                .fillMaxWidth()
+                .dropShadow(CircleShape, BubbleElevation.NavigationShadow),
             shape = CircleShape,
             color = colors.paper,
             border = BorderStroke(1.dp, colors.border),
-            shadowElevation = 3.dp,
         ) {
             Box(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
                 Box(Modifier.matchParentSize()) {

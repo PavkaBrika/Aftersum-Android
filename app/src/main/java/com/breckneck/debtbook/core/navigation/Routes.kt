@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
+import com.breckneck.debtbook.settings.ads.PaywallPlacement
+import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
 import kotlinx.serialization.Serializable
 
 internal enum class MainTab(val key: String, val route: Any, val persisted: Boolean = true) {
@@ -74,8 +76,11 @@ internal data class Currencies(val selected: String, val available: List<String>
 
 @Serializable internal data object DefaultCurrency
 @Serializable internal data object Appearance
-@Serializable internal data object RemoveAdsPaywall
-@Serializable internal data class RemoveAds(val openRestore: Boolean = false)
+@Serializable internal data class RemoveAdsPaywall(val placement: PaywallPlacement)
+@Serializable internal data class RemoveAds(
+    val reason: PurchaseScreenReason = PurchaseScreenReason.Settings,
+    val placement: PaywallPlacement? = null,
+)
 @Serializable internal data object AppSecurity
 @Serializable internal data class PinManagement(val action: String)
 @Serializable internal data object Backup

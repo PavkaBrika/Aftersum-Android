@@ -1,4 +1,6 @@
 <resources>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_currency">Валюта</string>
     <string name="settings_data_security">Данные и защита</string>
     <string name="pin_on">PIN включён</string>
     <string name="pin_off">PIN выключен</string>

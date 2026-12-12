@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.DecimalInput
 
@@ -50,9 +52,12 @@ internal fun BubbleAmountField(
     },
 ) {
     val amountStyle = MaterialTheme.typography.displaySmall.copy(color = contentColor, fontWeight = FontWeight.SemiBold)
+    val shape = RoundedCornerShape(25.dp)
     BasicTextField(
         state = state,
-        modifier = modifier.fillMaxWidth().background(containerColor, RoundedCornerShape(25.dp))
+        modifier = modifier.fillMaxWidth()
+            .shadow(BubbleElevation.Card, shape, clip = false)
+            .background(containerColor, shape)
             .semantics { if (errorMessage != null) error(errorMessage) },
         // Keep the input connection alive until the modal leaves the window, also when a save is pending.
         inputTransformation = validatedInput({

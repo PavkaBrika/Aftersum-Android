@@ -26,3 +26,6 @@ local.properties
 *.keystore
 
 .kotlin/
+
+# Python scripts
+__pycache__/
