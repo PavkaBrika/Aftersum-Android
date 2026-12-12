@@ -40,6 +40,16 @@ class OverviewJourneyTest : PlanningJourney() {
         tab("overview")
         node(hasText("Билеты") and hasText(rub(4200)))
         node(hasText(str(R.string.limit_left, rub(1350))))
+        listOf(
+            "overview" to R.string.overview_title,
+            "finances" to R.string.finances,
+            "debts" to R.string.debts,
+            "goals" to R.string.goals,
+            "settings" to R.string.settings,
+        ).forEach { (key, title) ->
+            val label = str(title)
+            node(hasTestTag("bottomTab-$key")).assert(hasText(label) or hasContentDescription(label))
+        }
         capture("overview-free")
         subscription(true)
         tab("overview")
@@ -155,6 +165,7 @@ class OverviewJourneyTest : PlanningJourney() {
         compose.awaitRoute("DebtForm")
         node(hasTestTag("debtSumEditText")).performTextReplacement("120")
         node(hasTestTag("humanNameEditText")).performScrollTo().performTextReplacement("Алексей")
+        hideKeyboard()
         node(hasTestTag("setFinanceButton")).performSemanticsAction(SemanticsActions.OnClick)
         compose.awaitRoute("DebtPerson")
         back()

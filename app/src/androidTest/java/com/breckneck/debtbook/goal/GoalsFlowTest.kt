@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.goal
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.UiAutomation
 import android.content.Context
@@ -449,6 +450,7 @@ class GoalsFlowTest {
         })
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
+        compose.hideKeyboardBeforeBack(checkNotNull(onMain { it.window }))
         click(R.string.goal_create)
         compose.awaitRoute("GoalDetails")
         ordinaryBack("Goals")
@@ -456,7 +458,8 @@ class GoalsFlowTest {
         val list = compose.onNode(hasScrollToIndexAction())
         // On API 23 the IME can report hidden one layout before the list fills the window again.
         val screenHeight = checkNotNull(onMain { it.window.decorView.height })
-        compose.waitUntil(8000) { list.fetchSemanticsNode().boundsInRoot.height >= screenHeight - 1f }
+        compose.waitForIdle()
+        capture("goals-return")
         val viewport = list.fetchSemanticsNode().boundsInRoot
         assertEquals(0f, viewport.top, 1f)
         assertEquals(screenHeight.toFloat(), viewport.bottom, 1f)

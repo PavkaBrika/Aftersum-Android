@@ -21,6 +21,7 @@ class FinancePlanningTest : PlanningJourney() {
         act(R.string.revenues)
         open(R.string.operation_search, "EntrySearch")
         node(hasSetTextAction()).performTextReplacement("КОФЕМАШИН")
+        hideKeyboard()
         node(hasText("Фильтр кофемашины") and hasText(12.toBigDecimal().financeMoney("EUR"))).assertExists()
         compose.recreateLauncherActivity()
         node(hasText("КОФЕМАШИН")).assertExists()

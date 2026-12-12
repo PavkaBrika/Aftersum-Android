@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.debt
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.clickSettingsRow
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.UiAutomation
 import android.accessibilityservice.AccessibilityServiceInfo
@@ -954,8 +955,7 @@ class BubbleDebtJourneyTest {
 
         compose.awaitTag("bottomTab-settings").performClick()
         compose.awaitRoute("Settings")
-        compose.onNode(hasText(context.getString(R.string.synchronization)) and hasClickAction())
-            .performScrollTo().performClick()
+        compose.clickSettingsRow(context.getString(R.string.synchronization))
         compose.awaitRoute("Backup")
         returnFromForm()
         compose.awaitRoute("Settings")
