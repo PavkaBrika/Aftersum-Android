@@ -43,6 +43,7 @@ import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.deptbook.domain.model.CardJournal
@@ -70,6 +71,7 @@ internal fun CardJournalList(
         item("journalBalance") {
             Surface(
                 Modifier.fillMaxWidth().testTag("journalBalance"),
+                shadowElevation = BubbleElevation.Balance,
                 shape = MaterialTheme.shapes.extraLarge, color = colors.hero, contentColor = colors.onHero,
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

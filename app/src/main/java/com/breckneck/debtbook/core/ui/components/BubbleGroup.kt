@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
@@ -33,8 +35,11 @@ internal fun BubbleGroup(
         color = colors.paper,
         contentColor = colors.ink,
         border = BorderStroke(1.dp, colors.border),
+        shadowElevation = BubbleElevation.Card,
     ) {
-        Column { content() }
+        RaisedCardContent {
+            Column { content() }
+        }
     }
 }
 

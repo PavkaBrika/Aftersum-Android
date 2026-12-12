@@ -55,6 +55,8 @@ import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.DebtFilterChip
 import com.breckneck.debtbook.debt.DebtOrderSheet
@@ -451,21 +453,24 @@ internal fun PersonDebtBalance(
         shape = MaterialTheme.shapes.extraLarge,
         color = container,
         contentColor = ink,
+        shadowElevation = BubbleElevation.Card,
     ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 18.dp)) {
-            val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
-            val amount = if (hasJournalEntries) balance else balance.abs()
-            val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
-            Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
-            val typography = MaterialTheme.typography
-            val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
-            AnimatedAmount(amount, formatted, style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
-            if (adjustment.signum() != 0) {
-                val value = MoneyDisplay.formatExact(adjustment, currency)
-                Text(
-                    stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$value" else value, currency),
-                    style = typography.bodySmall,
-                )
+        RaisedCardContent {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 18.dp)) {
+                val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
+                val amount = if (hasJournalEntries) balance else balance.abs()
+                val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
+                Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
+                val typography = MaterialTheme.typography
+                val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
+                AnimatedAmount(amount, formatted, style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
+                if (adjustment.signum() != 0) {
+                    val value = MoneyDisplay.formatExact(adjustment, currency)
+                    Text(
+                        stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$value" else value, currency),
+                        style = typography.bodySmall,
+                    )
+                }
             }
         }
     }

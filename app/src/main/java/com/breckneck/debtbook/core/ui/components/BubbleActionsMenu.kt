@@ -1,7 +1,7 @@
 package com.breckneck.debtbook.core.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,9 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
@@ -46,7 +48,10 @@ internal fun BubbleActionsMenu(
             }
         } else {
             Row(
-                Modifier.height(diameter).clip(CircleShape).background(colors.headerBubble)
+                Modifier.height(diameter)
+                    .dropShadow(CircleShape, BubbleElevation.PillShadow)
+                    .clip(CircleShape)
+                    .background(colors.headerBubble)
                     .border(1.dp, colors.border, CircleShape),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -58,7 +63,9 @@ internal fun BubbleActionsMenu(
         }
         DropdownMenu(
             expanded = expanded, onDismissRequest = dismiss,
-            shape = RoundedCornerShape(18.dp), containerColor = colors.paper,
+            shape = RoundedCornerShape(18.dp),
+            containerColor = colors.paper,
+            shadowElevation = BubbleElevation.Menu,
         ) { items(dismiss) }
     }
 }
