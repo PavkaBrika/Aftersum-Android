@@ -50,8 +50,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.screenAnimationsEnabled
-import com.breckneck.debtbook.core.ui.theme.LocalInsideRaisedCard
+import com.breckneck.debtbook.core.ui.theme.BubbleContainer
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.LocalBubbleContainer
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 internal val bubbleAddFabSize = 56.dp
@@ -132,14 +133,15 @@ internal fun BubbleButton(
     ),
     content: @Composable RowScope.() -> Unit,
 ) {
+    val flat = LocalBubbleContainer.current != BubbleContainer.Screen
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = colors,
-        border = if (!enabled || LocalInsideRaisedCard.current) BorderStroke(1.dp, bubbleColors().border) else null,
-        elevation = if (LocalInsideRaisedCard.current) null else ButtonDefaults.buttonElevation(
+        border = if (!enabled || flat) BorderStroke(1.dp, bubbleColors().border) else null,
+        elevation = if (flat) null else ButtonDefaults.buttonElevation(
             defaultElevation = BubbleElevation.Control,
             pressedElevation = BubbleElevation.Card,
         ),
@@ -155,15 +157,16 @@ internal fun BubbleOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = bubbleColors()
+    val raised = enabled && LocalBubbleContainer.current == BubbleContainer.Screen
     val shape = ButtonDefaults.outlinedShape
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp).then(
-            if (enabled) Modifier.shadow(BubbleElevation.Card, shape, clip = false) else Modifier,
+            if (raised) Modifier.shadow(BubbleElevation.Card, shape, clip = false) else Modifier,
         ),
         enabled = enabled,
         shape = shape,
-        border = if (!enabled || LocalInsideRaisedCard.current) BorderStroke(1.dp, colors.border) else null,
+        border = if (raised) null else BorderStroke(1.dp, colors.border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.paper, contentColor = colors.muted),
         content = content,
     )
@@ -179,16 +182,17 @@ internal fun BubbleIconButton(
     content: @Composable () -> Unit,
 ) {
     val colors = bubbleColors()
+    val raised = enabled && LocalBubbleContainer.current != BubbleContainer.RaisedCard
     Surface(
         onClick = onClick,
         modifier = modifier
             .minimumInteractiveComponentSize()
             .size(diameter)
-            .then(if (enabled && !LocalInsideRaisedCard.current) Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow) else Modifier)
+            .then(if (raised) Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow) else Modifier)
             .semantics { role = Role.Button },
         enabled = enabled,
         shape = CircleShape,
-        border = if (!enabled || LocalInsideRaisedCard.current) BorderStroke(1.dp, colors.border) else null,
+        border = if (raised) null else BorderStroke(1.dp, colors.border),
         color = containerColor,
         contentColor = colors.ink,
     ) {

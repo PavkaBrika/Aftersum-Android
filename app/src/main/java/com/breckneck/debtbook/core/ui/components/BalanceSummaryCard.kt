@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import java.math.BigDecimal
 
 internal val bubbleRootBalanceSpacing = 8.dp
@@ -87,6 +88,7 @@ internal fun BalanceSummaryCard(
         shape = RoundedCornerShape(if (compact) 20.dp else 28.dp),
         color = palette.container,
         contentColor = palette.content,
+        shadowElevation = BubbleElevation.Balance,
     ) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(

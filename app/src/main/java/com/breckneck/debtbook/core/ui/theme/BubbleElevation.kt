@@ -8,15 +8,23 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
-internal val LocalInsideRaisedCard = staticCompositionLocalOf { false }
+internal enum class BubbleContainer { Screen, RaisedCard, BottomSheet }
+
+internal val LocalBubbleContainer = staticCompositionLocalOf { BubbleContainer.Screen }
 
 @Composable
 internal fun RaisedCardContent(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalInsideRaisedCard provides true, content = content)
+    // An outlined group in a sheet keeps the sheet's treatment for its icon buttons.
+    if (LocalBubbleContainer.current == BubbleContainer.BottomSheet) {
+        content()
+    } else {
+        CompositionLocalProvider(LocalBubbleContainer provides BubbleContainer.RaisedCard, content = content)
+    }
 }
 
 internal object BubbleElevation {
-    val Card @Composable get() = if (LocalInsideRaisedCard.current) 0.dp else 2.dp
+    val Card @Composable get() = if (LocalBubbleContainer.current == BubbleContainer.Screen) 2.dp else 0.dp
+    val Balance @Composable get() = if (LocalBubbleContainer.current == BubbleContainer.Screen) 4.dp else 0.dp
     val Control = 3.dp
     val Floating = 6.dp
     val Menu = 8.dp
