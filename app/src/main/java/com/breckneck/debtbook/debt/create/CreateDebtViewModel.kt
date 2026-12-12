@@ -181,6 +181,7 @@ class CreateDebtViewModel @AssistedInject internal constructor(
         get() = savedState["deadlineChoice"] ?: 0
         set(value) { savedState["deadlineChoice"] = value }
 
+    internal val existingId get() = route.idDebt
     internal var overrideOff: Boolean?
         get() = savedState["overrideOff"]
         set(value) { savedState["overrideOff"] = value }

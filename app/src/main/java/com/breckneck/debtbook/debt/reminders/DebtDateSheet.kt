@@ -61,6 +61,7 @@ import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -284,8 +285,17 @@ internal fun DebtDateSheet(
                     BubbleGroup(Modifier.padding(horizontal = 16.dp).testTag("dueReminderFields")) {
                         if (debtId != null) {
                             DeadlineOffer(ReminderSection.DEBTS, choice) { choice = it }
-                            TextButton(onClick = { enabled = false; overrideOff = false }) {
-                                Text(stringResource(R.string.follow_default))
+                            val ui by habits.ui.collectAsStateWithLifecycle()
+                            val off = overrideOff ?: (debtId in ui.state.dueOff)
+                            Row {
+                                TextButton(onClick = { enabled = false; overrideOff = false },
+                                    enabled = interactive && (enabled || off)) {
+                                    Text(stringResource(R.string.follow_default))
+                                }
+                                TextButton(onClick = { enabled = false; overrideOff = true },
+                                    enabled = interactive && (enabled || !off)) {
+                                    Text(stringResource(R.string.reminder_disable))
+                                }
                             }
                         }
                         BubbleFieldRow(

@@ -26,7 +26,8 @@ import java.util.concurrent.Executors
 
 /** All OS scheduling is serialized. The database remains the source of truth. */
 class DebtReminders private constructor(private val context: Context) {
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = Executors.newSingleThreadScheduledExecutor()
+    private val retryPending = java.util.concurrent.atomic.AtomicBoolean()
     private val db by lazy { AppDataBase(context) }
     private val habits get() = HabitReminders.get(context)
     private val alarms get() = context.getSystemService(AlarmManager::class.java)
@@ -102,28 +103,30 @@ class DebtReminders private constructor(private val context: Context) {
             val ids = rows.map { it.id }.toSet()
             (if (clear) known + ids else known - ids).forEach(::cancel)
             rows.forEach { stored ->
-                val remembered = stored.reminderToken?.let { prefs.getBoolean("sent-${stored.id}-$it", false) } == true
-                val row = if (remembered && !stored.reminderDelivered) stored.copy(reminderDelivered = true) else stored
-                if (row != stored) db.appDao().getAllDebts().firstOrNull { it.id == row.id }?.let {
-                    db.appDao().updateDebt(it.copy(reminderDelivered = true, reminderMinute = row.reminderMinute, reminderToken = row.reminderToken))
+                safely {
+                    val remembered = stored.reminderToken?.let { prefs.getBoolean("sent-${stored.id}-$it", false) } == true
+                    val row = if (remembered && !stored.reminderDelivered) stored.copy(reminderDelivered = true) else stored
+                    if (row != stored) db.appDao().getAllDebts().firstOrNull { it.id == row.id }?.let {
+                        db.appDao().updateDebt(it.copy(reminderDelivered = true, reminderMinute = row.reminderMinute, reminderToken = row.reminderToken))
+                    }
+                    if (prefs.getString("repeatToken-${row.id}", null)?.let { it != row.reminderToken } == true) forget(row.id)
+                    val next = DebtReminderPolicy.next(row, history, now)
+                    if (next != null && allowed()) {
+                        // A changed token also clears an obsolete already shown notification.
+                        if (prefs.getString("token-${row.id}", null) != row.reminderToken) notifications.cancel(TAG, row.id)
+                        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, alarm(row.id, row.reminderToken))
+                        prefs.edit().putString("token-${row.id}", row.reminderToken).apply()
+                    } else if (row.reminderDelivered && row.reminderToken != null &&
+                        RepaymentPolicy.remaining(row, history).signum() > 0 && !clear) {
+                        val at = prefs.getLong("repeatAt-${row.id}", 0)
+                        if (at != 0L && allowed()) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at,
+                            repeatIntent(row.id, checkNotNull(row.reminderToken), REPEAT))
+                        // Preserve a delivered notification until read, disabled, deleted or settled.
+                        val pending = alarm(row.id, row.reminderToken)
+                        alarms.cancel(pending)
+                        pending.cancel()
+                    } else cancel(row.id)
                 }
-                if (prefs.getString("repeatToken-${row.id}", null)?.let { it != row.reminderToken } == true) forget(row.id)
-                val next = DebtReminderPolicy.next(row, history, now)
-                if (next != null && allowed()) {
-                    // A changed token also clears an obsolete already shown notification.
-                    if (prefs.getString("token-${row.id}", null) != row.reminderToken) notifications.cancel(TAG, row.id)
-                    alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, alarm(row.id, row.reminderToken))
-                    prefs.edit().putString("token-${row.id}", row.reminderToken).apply()
-                } else if (row.reminderDelivered && row.reminderToken != null &&
-                    RepaymentPolicy.remaining(row, history).signum() > 0 && !clear) {
-                    val at = prefs.getLong("repeatAt-${row.id}", 0)
-                    if (at != 0L && allowed()) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at,
-                        repeatIntent(row.id, checkNotNull(row.reminderToken), REPEAT))
-                    // Preserve a delivered notification until read, disabled, deleted or settled.
-                    val pending = alarm(row.id, row.reminderToken)
-                    alarms.cancel(pending)
-                    pending.cancel()
-                } else cancel(row.id)
             }
             prefs.edit().putStringSet("ids", ids.map { it.toString() }.toSet()).commit()
         }
@@ -225,7 +228,13 @@ class DebtReminders private constructor(private val context: Context) {
         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun safely(block: () -> Unit) {
-        try { block() } catch (error: Exception) { Log.w("DebtReminders", "Could not update reminder schedule", error) }
+        try { block() } catch (error: Exception) {
+            Log.w("DebtReminders", "Could not update reminder schedule", error)
+            if (retryPending.compareAndSet(false, true)) executor.schedule({
+                retryPending.set(false)
+                refresh()
+            }, 60, java.util.concurrent.TimeUnit.SECONDS)
+        }
     }
 
     companion object {

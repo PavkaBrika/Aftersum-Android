@@ -124,21 +124,33 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
         var choice by rememberSaveable { mutableStateOf(vm.deadlineChoice) }
         DeadlineOffer(ReminderSection.DEBTS, choice) { choice = it; vm.deadlineChoice = it }
     }
+    val habits = HabitReminders.get(context)
+    val rules by habits.ui.collectAsState()
+    var off by rememberSaveable { mutableStateOf(vm.overrideOff ?: (vm.existingId in rules.state.dueOff)) }
+    if (schedulable && !reminder) {
+        Row(Modifier.padding(horizontal = 12.dp)) {
+            TextButton(onClick = { off = false; vm.overrideOff = false }, enabled = !saving && off) {
+                Text(stringResource(R.string.follow_default))
+            }
+            TextButton(onClick = { off = true; vm.overrideOff = true }, enabled = !saving && !off) {
+                Text(stringResource(R.string.reminder_disable))
+            }
+        }
+    }
     val enabled = !saving && (schedulable || reminder)
     BubbleFieldRow(
         Icons.Outlined.Notifications,
         stringResource(R.string.due_enable),
         Modifier.testTag("createDebtReminder").toggleable(reminder, enabled = enabled, role = Role.Switch) { checked ->
+            off = !checked
             vm.overrideOff = !checked
             if (!checked) {
                 revealTime = false
                 vm.setDueDraft(due, null)
             } else {
                 allowed = reminders.allowed()
-                if (allowed) {
-                    enableReminder()
-                } else {
-                    enableReminder()
+                enableReminder()
+                if (!allowed) {
                     requestedPermission = true
                     if (!HabitReminders.get(context).ui.value.state.permissionRequested && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                             context, Manifest.permission.POST_NOTIFICATIONS,
