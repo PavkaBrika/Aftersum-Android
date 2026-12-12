@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -314,8 +314,12 @@ class CompletedGoalJourneyTest {
         )
         for ((index, dismiss) in dismissActions.withIndex()) {
             val save = index == dismissActions.lastIndex
-            text(R.string.goal_top_up).performClick()
+            // A closing keyboard can still intercept a touch on a small screen.
+            text(R.string.goal_top_up).performScrollTo().assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            waitText(str(R.string.goal_add_money))
             val titles = compose.onAllNodesWithText(str(R.string.goal_add_money))
+            closeSoftKeyboard()
             val topBeforeKeyboard = titles.fetchSemanticsNodes().single().positionInWindow.y
             val field = compose.onNode(hasSetTextAction())
             field.performClick().performTextReplacement("25")
@@ -367,27 +371,32 @@ class CompletedGoalJourneyTest {
 
     @Test fun savingADepositSlidesTheSheetDownAndMovesTheEarlierMovement() {
         val name = "Trip fund"
-        val id = seed(name, "500", "10", "USD")
+        val id = seed(name, "500", "0", "USD")
+        // Leave space below the tracked row for its animated displacement even on a short screen.
+        val earliest = 10.toBigDecimal()
+        dao.addGoalDeposit(GoalDepositData(0, earliest, Date(), id))
         val oldAmount = 20.toBigDecimal()
         dao.addGoalDeposit(GoalDepositData(0, oldAmount, Date(), id))
         openGoals(name)
         compose.onNodeWithText(name).performClick()
         compose.awaitRoute("GoalDetails")
         val oldLabel = oldAmount.formatGoalMoney("USD", showPlus = true)
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(oldLabel))
+        val bottomLabel = earliest.formatGoalMoney("USD", showPlus = true)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(bottomLabel))
+        compose.onNodeWithText(bottomLabel).performScrollTo()
         val movement = compose.onAllNodesWithText(oldLabel)
         val initialTop = movement.fetchSemanticsNodes().single().positionInWindow.y
         text(R.string.goal_top_up).performClick()
         // Keep the history visible while measuring placement. The keyboard has separate coverage.
-        compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) {
-            it(AnnotatedString("30"))
-        }
+        compose.onNode(hasSetTextAction()).performClick().performTextReplacement("30")
+        closeSoftKeyboard()
+        compose.waitUntil(8000) { movement.fetchSemanticsNodes().singleOrNull()?.positionInWindow?.y == initialTop }
         val title = compose.onAllNodesWithText(str(R.string.goal_add_money))
         val initialSheetTop = title.fetchSemanticsNodes().single().positionInWindow.y
 
         val movementPositions = mutableListOf<Float>()
         checkSheetExit(title, initialSheetTop, compose.onNodeWithTag("goal_adjustment_confirm"),
-            { dao.getGoalDepositsByGoalId(id).size == 2 }) {
+            { dao.getGoalDepositsByGoalId(id).size == 3 }) {
             movement.fetchSemanticsNodes().singleOrNull()?.let { movementPositions.add(it.positionInWindow.y) }
         }
         val furthestTop = movementPositions.max()

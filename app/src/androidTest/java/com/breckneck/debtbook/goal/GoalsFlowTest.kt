@@ -457,10 +457,7 @@ class GoalsFlowTest {
         ordinaryBack("Goals")
         compose.waitUntil(10000) { !keyboardVisible() }
         val list = compose.onNode(hasScrollToIndexAction())
-        // On API 23 the IME can report hidden one layout before the list fills the window again.
         val screenHeight = checkNotNull(onMain { it.window.decorView.height })
-        compose.waitForIdle()
-        capture("goals-return")
         val viewport = list.fetchSemanticsNode().boundsInRoot
         assertEquals(0f, viewport.top, 1f)
         assertEquals(screenHeight.toFloat(), viewport.bottom, 1f)
