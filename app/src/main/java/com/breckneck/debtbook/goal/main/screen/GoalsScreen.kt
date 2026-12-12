@@ -3,6 +3,7 @@ package com.breckneck.debtbook.goal.main.screen
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +20,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -62,6 +65,10 @@ internal fun GoalsScreen(
     val colors = bubbleColors()
     val listScroll = rememberLazyListState()
     var showArchive by rememberSaveable { mutableStateOf(false) }
+    val canSplit = remember(state.goalList) {
+        val currencies = mutableSetOf<String>()
+        state.goalList.any { !it.isReached && !currencies.add(it.currency) }
+    }
     val showEmptyState = !state.loadFailed && state.listState == ListState.EMPTY
     val sectionReady = state.loadFailed || state.listState != ListState.LOADING
     BubbleScaffold(
@@ -83,10 +90,18 @@ internal fun GoalsScreen(
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { BubbleRootTitle(stringResource(R.string.goals)) }
-            if (state.goalList.isNotEmpty()) {
-                item(key = "split") {
-                    BubbleOutlinedButton(onSplit, Modifier.fillMaxWidth()) { Text(stringResource(R.string.split_title)) }
+            item(key = "header") {
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BubbleRootTitle(stringResource(R.string.goals), Modifier.padding(end = 8.dp))
+                    if (canSplit) {
+                        BubbleOutlinedButton(onSplit, Modifier.align(Alignment.CenterVertically)) {
+                            Text(stringResource(R.string.split_title))
+                        }
+                    }
                 }
             }
             if (state.loadFailed) {

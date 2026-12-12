@@ -29,6 +29,7 @@ import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
@@ -80,7 +81,18 @@ class DebtDetailsViewModelTest {
         whenever(people.getHuman(7)).thenReturn(person)
         whenever(upgradeGuidance.progress).thenReturn(MutableStateFlow(null))
     }
-    @After fun teardown() = Dispatchers.resetMain()
+    private val models = mutableListOf<DebtDetailsViewModel>()
+
+    @After fun teardown() {
+        // A successful payment starts a new history read after the saved flag is delivered.
+        try {
+            runBlocking {
+                withTimeout(5000) { models.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 
     private fun vm(state: SavedStateHandle = SavedStateHandle(mapOf("idHuman" to 7))) =
         DebtDetailsViewModel(debts, latestId, people, deleteHuman, deleteHumanDebts, deleteDebt,
@@ -92,7 +104,7 @@ class DebtDetailsViewModelTest {
                 currency = state["currency"],
                 newHuman = state["newHuman"] ?: false,
                 openDebtId = state["openDebtId"] ?: -1,
-            ))
+            )).also { models += it }
 
     @Test fun `journal draft validates amount and recognizes an already committed request`() {
         val state = SavedStateHandle(mapOf("idHuman" to 7))

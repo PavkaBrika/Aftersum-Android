@@ -84,13 +84,18 @@ class CompletedGoalJourneyTest {
         openGoals(name)
 
         val photoNode = compose.onNodeWithContentDescription(str(R.string.goal_s_photo), useUnmergedTree = true)
-        val listPixels = if (Build.VERSION.SDK_INT >= 26) {
+        @androidx.annotation.RequiresApi(26)
+        fun loadedPortrait(): androidx.compose.ui.graphics.PixelMap {
+            lateinit var pixels: androidx.compose.ui.graphics.PixelMap
             compose.waitUntil(8000) {
-                val pixels = photoNode.captureToImage().toPixelMap()
-                pixels[pixels.width / 2, pixels.height / 2].blue > .9f
+                pixels = photoNode.captureToImage().toPixelMap()
+                // Both the light background and a fading image can have a full blue channel.
+                val center = pixels[pixels.width / 2, pixels.height / 2]
+                center.blue > .99f && center.red < .01f
             }
-            photoNode.captureToImage().toPixelMap()
-        } else null
+            return pixels
+        }
+        val listPixels = if (Build.VERSION.SDK_INT >= 26) loadedPortrait() else null
         val photo = photoNode.fetchSemanticsNode().boundsInRoot
         val title = compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue(photo.width > photo.height && photo.bottom <= title.top)
@@ -108,12 +113,8 @@ class CompletedGoalJourneyTest {
         val preview = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals(photo.width, preview.width, 1f)
         assertEquals(photo.height, preview.height, 1f)
-        if (listPixels != null) {
-            compose.waitUntil(8000) {
-                val pixels = photoNode.captureToImage().toPixelMap()
-                pixels[pixels.width / 2, pixels.height / 2].blue > .9f
-            }
-            val previewPixels = photoNode.captureToImage().toPixelMap()
+        if (Build.VERSION.SDK_INT >= 26 && listPixels != null) {
+            val previewPixels = loadedPortrait()
             for (sample in listOf(1, 2, 3)) {
                 val listColor = listPixels[listPixels.width / 2, listPixels.height * sample / 4]
                 val previewColor = previewPixels[previewPixels.width / 2, previewPixels.height * sample / 4]

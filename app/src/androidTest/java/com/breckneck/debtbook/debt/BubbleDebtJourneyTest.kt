@@ -32,12 +32,16 @@ import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
+import com.breckneck.debtbook.testing.screenBitmap
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
+import entity.FinanceCategoryData
+import entity.FinanceData
 import entity.Human
+import util.FinanceCategoryStateData
 import org.junit.*
 import org.junit.Assert.*
 import java.io.File
@@ -55,6 +59,7 @@ class BubbleDebtJourneyTest {
     private val other = 921002
     private val euro = 921003
     private val today = LedgerDate.today()
+    private var balanceCategory: FinanceCategoryData? = null
     private lateinit var main: MainActivity
     private fun onActivity(action: (MainActivity) -> Unit) = inst.runOnMainSync { action(main) }
 
@@ -87,6 +92,7 @@ class BubbleDebtJourneyTest {
 
     @After fun clean() {
         if (::main.isInitialized) onActivity { it.finish() }
+        balanceCategory?.let(dao::deleteFinanceCategory)
         for (id in listOf(anna, other, euro)) { dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id) }
         prefs.edit().apply {
             for (key in listOf("app_theme", "ads_disabled", "default_currency", "pin_code_is_enabled",
@@ -120,7 +126,7 @@ class BubbleDebtJourneyTest {
             compose.waitUntil(6000) { inst.uiAutomation.rootInActiveWindow?.packageName?.toString() == context.packageName }
             SystemClock.sleep(350)
         }
-        val image = inst.uiAutomation.takeScreenshot()
+        val image = inst.uiAutomation.screenBitmap()
         File(context.getExternalFilesDir(null), "debt-$name.png").outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         image.recycle()
     }
@@ -806,6 +812,12 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun rootTabIndicatorSlidesAndActionsKeepTheirBottomEndAnchor() {
+        // Finances only shows its balance after a first journal entry.
+        val category = FinanceCategoryData(0, "Tab test", FinanceCategoryStateData.EXPENSE, "#A0C2A3", 0x2615)
+        val categoryId = dao.insertFinanceCategory(category).toInt()
+        balanceCategory = category.copy(id = categoryId)
+        dao.insertFinance(FinanceData(0, BigDecimal.ONE, java.util.Date(), null, categoryId, "RUB", today))
+
         fun indicator(destination: String) = compose.onNode(
             hasTestTag("bottomTabIndicator") and hasAnyAncestor(hasTestTag("bubbleBottomBar-$destination")),
             useUnmergedTree = true,

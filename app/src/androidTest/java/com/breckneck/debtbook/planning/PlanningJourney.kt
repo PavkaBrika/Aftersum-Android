@@ -14,13 +14,14 @@ import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
-import com.breckneck.debtbook.testing.onResumedLauncherActivity
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
 import com.breckneck.debtbook.testing.markIntroComplete
+import com.breckneck.debtbook.testing.onResumedLauncherActivity
+import com.breckneck.debtbook.testing.screenBitmap
 import com.breckneck.deptbook.domain.model.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -171,7 +172,7 @@ abstract class PlanningJourney {
     protected fun capture(label: String) {
         compose.waitForIdle()
         instrumentation.uiAutomation.waitForIdle(250, 3000)
-        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        val bitmap = instrumentation.uiAutomation.screenBitmap()
         File(context.getExternalFilesDir(null), "plans-$label.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
