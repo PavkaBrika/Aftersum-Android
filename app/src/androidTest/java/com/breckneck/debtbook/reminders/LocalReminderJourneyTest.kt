@@ -44,7 +44,7 @@ import java.util.TimeZone
 import util.FinanceCategoryStateData
 
 /** Run with -e localReminderJourney offer|allow|deny|goals|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
-@SdkSuppress(minSdkVersion = 33)
+@SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val inst = InstrumentationRegistry.getInstrumentation()
@@ -59,6 +59,7 @@ class LocalReminderJourneyTest {
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
         assumeTrue(mode in listOf("offer", "allow", "deny", "goals", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("offer", "goals", "goal-copy", "allow"))
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
         }
@@ -158,7 +159,7 @@ class LocalReminderJourneyTest {
         act(R.string.reminder_disable)
         compose.awaitRoute("GoalDetails")
         openSettings()
-        assertNoReminderSwitch()
+        assertDeadlineSwitches()
         compose.waitUntil(12_000) { ui.state.rules.isEmpty() && ui.state.armed?.slot?.afterPause == true }
         assertEquals(id, ui.state.armed?.slot?.target?.goalId)
         assertTrue(dao.getAllFinances().isEmpty() && ui.state.financeRule == null)
@@ -173,7 +174,7 @@ class LocalReminderJourneyTest {
     private fun debtsOnly() {
         addDebt()
         openSettings()
-        assertNoReminderSwitch()
+        assertDeadlineSwitches()
         assertQuiet()
         assertTrue(reminders.needsPermission())
         assertNull(ui.state.armed)
@@ -231,8 +232,8 @@ class LocalReminderJourneyTest {
         openPostedNotification(awaitPostedCopy(group).first, "Finances")
     }
 
-    private fun assertNoReminderSwitch() {
-        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(0)
+    private fun assertDeadlineSwitches() {
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(2)
     }
 
     private fun financeOfferJourney() {
@@ -384,6 +385,8 @@ class LocalReminderJourneyTest {
         val fromShade = InstrumentationRegistry.getArguments().getString("localReminderTap") == "shade"
         if (fromShade) {
             shell("cmd statusbar expand-notifications") // Device acceptance: tap the real notification.
+        } else if (Build.VERSION.SDK_INT < 29) {
+            posted.contentIntent.send()
         } else {
             val automation = inst.uiAutomation
             val options = ActivityOptions.makeBasic()
@@ -420,6 +423,10 @@ class LocalReminderJourneyTest {
     }
 
     private fun respondToPermission(allow: Boolean) {
+        if (Build.VERSION.SDK_INT < 33) {
+            assertTrue(reminders.ui.value.allowed)
+            return
+        }
         compose.waitUntil(12_000) { notificationPermissionButton(allow) != null }
         assertTrue(checkNotNull(notificationPermissionButton(allow)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
         compose.waitUntil(12_000) { reminders.needsPermission() != allow && notificationPermissionButton(true) == null }

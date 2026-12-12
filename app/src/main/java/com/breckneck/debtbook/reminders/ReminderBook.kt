@@ -57,6 +57,7 @@ internal class ReminderBook(private val db: AppDataBase) {
                 openGoals = goals.associate { it.id to deposits[it.id] },
                 financeActionAt = state.actions[ReminderSection.FINANCE],
                 debtActionAt = state.actions[ReminderSection.DEBTS], goalActionAt = state.actions[ReminderSection.GOALS],
+                financeActions = state.financeActions,
                 financeActionKind = state.financeKind,
             ),
             goals.associate { it.id to it.name },

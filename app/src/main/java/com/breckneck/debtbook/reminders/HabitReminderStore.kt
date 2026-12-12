@@ -28,6 +28,7 @@ internal data class HabitReminderState(
     val history: ReminderHistory = ReminderHistory(),
     val financeDays: Set<Long> = emptySet(),
     val actions: Map<ReminderSection, Long> = emptyMap(),
+    val financeActions: Map<ReminderKind, Long> = emptyMap(),
     val financeKind: ReminderKind? = null,
     val financeOfferCardDismissed: Boolean = false,
     val visitsShown: Int = 0,
@@ -90,12 +91,16 @@ internal class HabitReminderStore(context: Context) {
         }.distinctBy { it.target }.sortedWith(compareBy({ it.target.kind }, { it.target.goalId })),
         history = ReminderHistory(
             visitDays = days("visits").sorted(),
+            firstPause = long("firstPause"),
             pauseSent = prefs.getBoolean("pauseSent", false),
             lastExplicitDay = long("lastExplicitDay"),
             notificationDays = days("sentDays"),
         ),
         financeDays = days("financeDays"),
         actions = ReminderSection.entries.mapNotNull { section -> long("action_$section")?.let { section to it } }.toMap(),
+        financeActions = ReminderKind.entries.filter { it.isFinance }.mapNotNull { kind ->
+            long("finance_$kind")?.let { kind to it }
+        }.toMap(),
         financeKind = prefs.getString("financeKind", null)?.let { decode(it) { ReminderKind.valueOf(next()) } },
         financeOfferCardDismissed = prefs.getBoolean("seen_FINANCE", false),
         visitsShown = prefs.getInt("visitsShown", 0),
@@ -127,6 +132,8 @@ internal class HabitReminderStore(context: Context) {
             with(rule) { encode(target, cadence, dayOfPeriod, minute, enabledAt, weekdays) }
         }.toSet())
         putDays("visits", state.history.visitDays)
+        nullableLong("firstPause", state.history.firstPause)
+        ReminderKind.entries.filter { it.isFinance }.forEach { nullableLong("finance_$it", state.financeActions[it]) }
         putBoolean("pauseSent", state.history.pauseSent)
         nullableLong("lastExplicitDay", state.history.lastExplicitDay)
         putDays("sentDays", state.history.notificationDays)

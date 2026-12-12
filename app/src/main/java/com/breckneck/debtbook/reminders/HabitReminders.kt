@@ -71,6 +71,11 @@ internal class HabitReminders private constructor(private val context: Context) 
         if (Build.VERSION.SDK_INT >= 26) notifications.createNotificationChannel(NotificationChannel(
             CHANNEL, context.getString(R.string.reminders_title), NotificationManager.IMPORTANCE_DEFAULT,
         ))
+        if (Build.VERSION.SDK_INT >= 26 && notifications.getNotificationChannel(PAUSE) == null) {
+            val blocked = notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
+            notifications.createNotificationChannel(NotificationChannel(PAUSE, context.getString(R.string.pause_channel),
+                if (blocked) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_DEFAULT))
+        }
         ReminderRestoreHook.afterHabitRestore = { safely(::resetAfterRestore) }
         ReminderRestoreHook.goalEnded = { id -> safely { endGoal(id) } }
         execute {
@@ -95,13 +100,16 @@ internal class HabitReminders private constructor(private val context: Context) 
         context, Manifest.permission.POST_NOTIFICATIONS,
     ) != PackageManager.PERMISSION_GRANTED
 
-    private fun allowed(): Boolean = !needsPermission() && NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-        (Build.VERSION.SDK_INT < 26 || notifications.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
+    private fun allowed(pause: Boolean = false): Boolean = !needsPermission() && NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < 26 || notifications.getNotificationChannel(if (pause) PAUSE else CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
 
     fun refresh(rebase: Boolean = false, done: () -> Unit = {}) = execute(done) { reconcile(rebase) }
 
+    private var openingPause: Delivery? = null
+
     fun visit(at: Long = clock()) = update {
         val history = history.visit(calendar().day(at))
+        if (history != this.history) openingPause = deliveries.firstOrNull { it.first.afterPause }
         copy(history = history)
     }
 
@@ -118,6 +126,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         copy(
             financeDays = if (newFinanceEntry) (financeDays + day).latestTwo() else financeDays,
             actions = actions + (section to at),
+            financeActions = if (finance == null) financeActions else financeActions + (finance to at),
             financeKind = finance ?: financeKind,
             deliveries = deliveries - remove.toSet(),
         )
@@ -180,12 +189,13 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     private fun resetAfterRestore() {
+        openingPause = null
         book.invalidate()
         state.armed?.let(::cancel)
         state.deliveries.forEach(::discard)
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
-            dueOff = emptySet(), newGoals = emptySet(), actions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
+            dueOff = emptySet(), newGoals = emptySet(), actions = emptyMap(), financeActions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
             deliveries = emptyList(), claims = emptyMap(), history = state.history.copy(visitDays = emptyList()), book = java.util.UUID.randomUUID().toString(),
         ))
         reconcile(rebase = true)
@@ -231,11 +241,12 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     private fun policy(cal: ReminderCalendar, now: Long, snapshot: Snapshot) =
-        HabitReminderPolicy(cal, now, state.rules, snapshot.facts.copy(
+        HabitReminderPolicy(cal, now, if (allowed()) state.rules else emptyList(), snapshot.facts.copy(
+            deadlineEnabledAt = state.goalDue.takeIf { allowed() },
             dueDays = snapshot.facts.dueDays + DebtReminders.get(context).repeatDays(cal) +
                 state.deliveries.mapNotNull { it.snooze?.let(cal::day) },
             deliveredDueDays = snapshot.facts.deliveredDueDays + DebtReminders.get(context).publishedDays(),
-        ), state.history)
+        ), if (allowed(true)) state.history else state.history.copy(pauseSent = true))
 
     private fun reconcile(rebase: Boolean = false) {
         val cal = calendar()
@@ -248,7 +259,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         val current = state.deliveries.mapNotNull { line ->
             val first = line.first
             val slots = when {
-                first.afterPause -> line.slots.takeIf { state.history.pauseSent }.orEmpty()
+                first.afterPause -> line.slots.takeIf { state.history.pauseSent || state.history.firstPause != null }.orEmpty()
                 (line.snooze?.let(cal::day) ?: first.day) < today -> emptyList()
                 else -> {
                     val eligible = policy.explicitOn(first.day).map { it.key }.toSet()
@@ -275,7 +286,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         val old = state.armed
         val late = old?.takeIf { it.zone == cal.zone.id && it.slot.day == today && it.slot.at <= now }
             ?.let { alarm -> policy.candidates(today).firstOrNull { it.at in alarm.slot.at..now && it.key !in state.claims } }
-        val next = if (allowed()) late ?: policy.next() else null
+        val next = late ?: policy.next()
         if (rebase || old?.slot != next || old != null && (old.zone != cal.zone.id || pendingAlarm(old, false) == null)) {
             old?.let(::cancel)
             val armed = next?.let { ArmedReminder(it, cal.zone.id) }
@@ -304,7 +315,7 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     private fun publish(slots: List<HabitOccurrence>, facts: ReminderFacts) {
         val slot = slots.first()
-        if (!allowed()) return
+        if (!allowed(slot.afterPause)) return
         val copy = scenario(slots, facts)
         val alternate = copy.nextAlternate(state.lastCopyAlternates[copy])
         val line = Delivery(slots, alternate = alternate)
@@ -312,10 +323,13 @@ internal class HabitReminders private constructor(private val context: Context) 
         post(line, copy.text(alternate))
         val history = state.history.copy(
             notificationDays = state.history.notificationDays + calendar().day(clock()),
-            pauseSent = state.history.pauseSent || slot.afterPause,
+            firstPause = state.history.firstPause ?: slot.day.takeIf { slot.afterPause },
+            pauseSent = state.history.pauseSent || (slot.afterPause && state.history.firstPause != null),
             lastExplicitDay = if (slot.afterPause) state.history.lastExplicitDay else calendar().day(clock()),
         )
-        persist(state.copy(history = history, deliveries = state.deliveries + line,
+        val replace = if (slot.afterPause) state.deliveries.filter { it.first.afterPause } else emptyList()
+        replace.forEach(::discard)
+        persist(state.copy(history = history, deliveries = state.deliveries - replace.toSet() + line,
             lastCopyAlternates = if (alternate != null) state.lastCopyAlternates + (copy to alternate)
                 else state.lastCopyAlternates))
     }
@@ -366,7 +380,9 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     fun resolve(token: String?): Delivery? = synchronized(ReminderRestoreHook.datasetLock) {
-        val line = state.deliveries.find { it.token == token && it.snooze == null } ?: return@synchronized null
+        val line = state.deliveries.find { it.token == token && it.snooze == null }
+            ?: openingPause?.takeIf { it.token == token } ?: return@synchronized null
+        openingPause = null
         val cal = calendar()
         val now = clock()
         book.invalidate()
@@ -397,7 +413,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     @SuppressLint("MissingPermission") // Checked here and immediately before the durable claim.
     private fun post(line: Delivery, copy: ReminderCopy) {
         val slot = line.first
-        check(allowed())
+        check(allowed(slot.afterPause))
         val body = context.getString(copy.body)
         val intent = Intent(context, ReminderEntryActivity::class.java).apply {
             action = OPEN
@@ -407,7 +423,7 @@ internal class HabitReminders private constructor(private val context: Context) 
             putExtra(EXTRA_PAUSE, slot.afterPause)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        notifications.notify(line.tag, ID, NotificationCompat.Builder(context, CHANNEL)
+        notifications.notify(line.tag, ID, NotificationCompat.Builder(context, if (slot.afterPause) PAUSE else CHANNEL)
             .setOnlyAlertOnce(true)
             .apply {
                 if (!slot.afterPause) addAction(R.drawable.ic_reminder, context.getString(R.string.snooze_hour), action(line, SNOOZE))
@@ -422,6 +438,7 @@ internal class HabitReminders private constructor(private val context: Context) 
     }
 
     companion object {
+        const val PAUSE = "local_pause"
         const val CHANNEL = "local_habit_reminders"
         const val TAG = "local-habit"
         private const val ID = 1

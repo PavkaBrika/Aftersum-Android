@@ -60,6 +60,7 @@ data class HabitRule(
 data class ReminderFacts(
     val deadlines: Map<Int, Long> = emptyMap(),
     val deadlineEnabledAt: Long? = null,
+    val financeActions: Map<ReminderKind, Long> = emptyMap(),
     val financeKinds: Set<ReminderKind> = emptySet(),
     val financeRecordedToday: Set<ReminderKind> = emptySet(),
     val hasOpenDebt: Boolean = false,
@@ -74,6 +75,7 @@ data class ReminderFacts(
 
 data class ReminderHistory(
     val visitDays: List<Long> = emptyList(),
+    val firstPause: Long? = null,
     val pauseSent: Boolean = false,
     val lastExplicitDay: Long? = null,
     val notificationDays: Set<Long> = emptySet(),
@@ -81,7 +83,7 @@ data class ReminderHistory(
     fun visit(day: Long): ReminderHistory {
         // Keep recorded local days when travelling west; do not start a new pause by moving the clock back.
         if (visitDays.lastOrNull()?.let { day <= it } == true) return this
-        return copy(visitDays = (visitDays + day).takeLast(9), pauseSent = false)
+        return copy(visitDays = (visitDays + day).takeLast(9), pauseSent = false, firstPause = null)
     }
 }
 
@@ -124,7 +126,7 @@ class HabitReminderPolicy(
         if (explicit.isNotEmpty()) return explicit
         if (day in facts.dueDays || day in history.notificationDays) return emptyList()
         val firstPauseDay = pauseDay ?: return emptyList()
-        if (day < firstPauseDay || day + 1 in facts.dueDays || explicitOn(day + 1).isNotEmpty()) return emptyList()
+        if (day != firstPauseDay || day + 1 in facts.dueDays || explicitOn(day + 1).isNotEmpty()) return emptyList()
         val at = calendar.at(day, 12 * 60)
         if (calendar.day(at) != day) return emptyList()
         return listOf(HabitOccurrence(reason ?: return emptyList(), day, at, afterPause = true))
@@ -159,7 +161,8 @@ class HabitReminderPolicy(
     }
 
     private fun firstPauseDay(): Long? {
-        if (history.pauseSent || reason == null) return null
+        if (reason == null || history.pauseSent) return null
+        history.firstPause?.let { return it + 3 }
         val last = history.visitDays.lastOrNull() ?: return null
         val earliest = last + UnusualPause.threshold(history.visitDays)
         // An explicit notification close to the threshold already covered this pause.
@@ -173,14 +176,16 @@ class HabitReminderPolicy(
         val goal = facts.openGoals.entries.filter { it.value?.let { day -> day in (lastVisit - 90)..lastVisit } == true }
             .maxWithOrNull(compareBy({ it.value }, { it.key }))
         val finance = facts.financeActionKind?.takeIf { it in facts.financeKinds }
-        return listOfNotNull(
+        val byDirection = facts.financeActions.filterKeys { it in facts.financeKinds }
+            .map { (kind, instant) -> instant to ReminderTarget(kind) }
+        return (byDirection + listOfNotNull(
             if (goal != null && facts.goalActionAt != null)
                 facts.goalActionAt to ReminderTarget(ReminderKind.GOAL, goal.key) else null,
             if (facts.hasOpenDebt && facts.debtActionAt != null)
                 facts.debtActionAt to ReminderTarget(ReminderKind.DEBT_REVIEW) else null,
             if (finance != null && facts.financeActionAt != null)
                 facts.financeActionAt to ReminderTarget(finance) else null,
-        ).filter { calendar.day(it.first) in (lastVisit - 90)..lastVisit }
+        )).filter { calendar.day(it.first) in (lastVisit - 90)..lastVisit }
             .maxByOrNull { it.first }?.second
     }
 

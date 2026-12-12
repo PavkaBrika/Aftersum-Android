@@ -64,7 +64,7 @@ class HabitReminderPolicyTest {
         assertNull(delivered.next())
     }
 
-    @Test fun `no repeat in one uninterrupted pause but a real visit starts another`() {
+    @Test fun `legacy exhausted pause resets after a visit`() {
         val sent = history.copy(pauseSent = true, notificationDays = setOf(sunday + 7))
         assertNull(policy(sunday + 14, history = sent).next())
         assertNull(policy(sunday + 21, history = sent).next())
@@ -165,5 +165,17 @@ class HabitReminderPolicyTest {
         assertEquals(day, policy(day, rules = rules, facts = due).explicitOn(day).single().deadline)
         assertEquals(2, policy(day, rules = rules, facts = due.copy(openGoals = mapOf(42 to null)))
             .explicitOn(day).batches().single().size)
+    }
+
+    @Test fun `repeat only on day ten unless another reminder or a visit intervenes`() {
+        val first = sunday + 7
+        val second = first + 3
+        assertEquals(first, policy(first).next()?.day)
+        val sent = history.copy(firstPause = first, notificationDays = setOf(first))
+        assertEquals(second, policy(first, 721, history = sent).next()?.day)
+        assertNull(policy(first, 721, history = sent, facts = facts.copy(dueDays = setOf(second + 1))).next())
+        assertTrue(policy(second, history = sent.visit(first + 1)).candidates(second).isEmpty())
+        assertNull(policy(sunday + 40, history = sent).next())
+        assertNull(policy(second, history = sent.copy(pauseSent = true)).next())
     }
 }
