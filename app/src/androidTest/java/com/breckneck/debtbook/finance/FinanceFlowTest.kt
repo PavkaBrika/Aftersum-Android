@@ -9,6 +9,8 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.LocaleList
 import android.os.SystemClock
@@ -1106,6 +1108,63 @@ class FinanceFlowTest {
         back()
         awaitText("12,34")
         awaitText(note)
+    }
+
+    @Test fun landscapeExpenseKeepsAmountVisibleWhileTyping() {
+        val category = "Landscape expenses"
+        val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
+            0, category, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val originalOrientation = activity { it.requestedOrientation }
+        activity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        try {
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
+            }
+            compose.awaitRoute("Finances")
+            act(R.string.finance_add_expense)
+            act("RUB")
+            compose.awaitRoute("Currencies")
+            node(verticalList).performScrollToNode(hasText(str(R.string.usd)))
+            act(R.string.usd)
+            compose.awaitRoute("FinanceForm")
+            val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+            amount.performScrollTo().assertIsDisplayed()
+                .performTouchInput { click(Offset(40.dp.toPx(), height * .7f)) }
+            compose.waitUntil(8_000) {
+                onActivity {
+                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())
+                } == true
+            }
+            amount.performTextInput("123.45")
+            amount.assertTextContains("123.45")
+            instrumentation.uiAutomation.waitForIdle(400, 5_000)
+            capture("landscape-expense-typing")
+            val card = amount.getUnclippedBoundsInRoot()
+            val visible = amount.fetchSemanticsNode().boundsInRoot
+            val cardHeight = card.bottom - card.top
+            val (amountTop, amountBottom) = with(compose.density) {
+                (card.top + cardHeight * .4f).toPx() to (card.top + cardHeight * .75f).toPx()
+            }
+            assertTrue("The amount is clipped with the keyboard open: card=$card, visible=$visible",
+                visible.top <= amountTop && visible.bottom >= amountBottom)
+            assertTrue(activity {
+                ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            })
+
+            compose.hideKeyboardBeforeBack(activity { it.window })
+            amount.assertTextContains("123.45")
+            pickCategory(category)
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("Finances")
+            total("123.45", "USD")
+            val expense = dao.getAllFinances().single { it.id !in baselineEntries }
+            assertEquals(0, "123.45".toBigDecimal().compareTo(expense.sum))
+            assertEquals("USD", expense.currency)
+            assertEquals(categoryId, expense.financeCategoryId)
+        } finally {
+            onActivity { it.requestedOrientation = originalOrientation }
+        }
     }
 
     @Test fun savingWithKeyboardOpenMarksTheCategoryFieldAndPreservesTheAmount() {
