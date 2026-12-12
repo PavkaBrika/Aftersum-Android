@@ -7,7 +7,6 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.view.accessibility.AccessibilityNodeInfo
@@ -39,7 +38,6 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 import java.util.TimeZone
 import util.FinanceCategoryStateData
 
@@ -64,7 +62,7 @@ class LocalReminderJourneyTest {
             "Use a clean install, not a personal ledger"
         }
         ran = true
-        inst.uiAutomation.serviceInfo = inst.uiAutomation.serviceInfo.apply {
+        if (Build.VERSION.SDK_INT >= 33) inst.uiAutomation.serviceInfo = inst.uiAutomation.serviceInfo.apply {
             flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
         }
         context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
@@ -260,18 +258,6 @@ class LocalReminderJourneyTest {
         compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
     }
 
-    private fun waitForFinanceSheetToClose() {
-        compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes(false).isEmpty() }
-    }
-
-    private fun captureFinanceSheet(step: String) {
-        val bitmap = inst.uiAutomation.takeScreenshot() ?: return
-        File(context.getExternalFilesDir(null), "finance-reminder-$step.png").outputStream().use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
-        bitmap.recycle()
-    }
-
     private fun addFinance(kind: FinanceCategoryStateData) {
         val name = "Journey category ${kind.name}"
         if (dao.getAllFinanceCategories().none { it.name == name }) {
@@ -283,7 +269,8 @@ class LocalReminderJourneyTest {
         act(R.string.category)
         action(name).performClick()
         val entries = dao.getAllFinances().size
-        act(R.string.finance_save_entry)
+        compose.waitForIdle()
+        action(context.getString(R.string.finance_save_entry)).assertIsEnabled().performClick()
         compose.awaitRoute("Finances")
         compose.waitUntil(12_000) { dao.getAllFinances().size == entries + 1 }
     }
@@ -325,7 +312,11 @@ class LocalReminderJourneyTest {
             compose.awaitRoute("Goals")
         }
         tab("settings", "Settings")
-        act(R.string.reminders_title)
+        action(context.getString(R.string.reminders_title)).performScrollTo()
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("Settings"))).performTouchInput {
+            swipeUp(startY = height * .68f, endY = height * .48f)
+        }
+        action(context.getString(R.string.reminders_title)).performScrollTo().performClick()
         compose.awaitRoute("Reminders")
     }
 
@@ -335,7 +326,11 @@ class LocalReminderJourneyTest {
             compose.awaitRoute("Settings")
         }
         tab("settings", "Settings")
-        act(R.string.pin_code_lock)
+        action(context.getString(R.string.pin_code_lock)).performScrollTo()
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("Settings"))).performTouchInput {
+            swipeUp(startY = height * .72f, endY = height * .42f)
+        }
+        action(context.getString(R.string.pin_code_lock)).performScrollTo().performClick()
         compose.awaitRoute("AppSecurity")
         act(R.string.enable_pin)
         compose.awaitRoute("PinManagement")
@@ -418,6 +413,7 @@ class LocalReminderJourneyTest {
     }
 
     private fun assertQuiet() {
+        if (Build.VERSION.SDK_INT < 33) return
         inst.uiAutomation.waitForIdle(300, 4000)
         assertNull("Permission dialog must not appear here", notificationPermissionButton(true))
     }
@@ -452,7 +448,7 @@ class LocalReminderJourneyTest {
     @After fun cleanup() {
         if (!ran) return
         reminders.clock = System::currentTimeMillis
-        shell("cmd statusbar collapse")
+        if (Build.VERSION.SDK_INT >= 33) shell("cmd statusbar collapse")
         finishLauncherActivities()
         AuthSession.lock()
     }

@@ -1,3 +1,5 @@
+> Общие правила сроков, индивидуальные исключения и отсрочки описаны в [плане v2](plans/local-reminders-v2.md). Ниже зафиксировано исходное поведение R2.2.
+
 # R2.2: срок возврата и личные напоминания
 
 База `ce72c39`, ветка `codex/r2-due-dates-reminders`. Включены R2.1 и последующие исправления долгов, backup, PIN. Изменения владельца `.codex/skills/DRAFT!-developing-android-apps.md` остаются вне коммитов этапа; исходные index/worktree patches сохранены в `/tmp/debtbook-r22-owner-*.patch`.

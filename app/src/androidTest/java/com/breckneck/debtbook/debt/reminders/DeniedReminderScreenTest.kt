@@ -86,16 +86,16 @@ class DeniedReminderScreenTest {
                 }
                 if (allow) compose.onNodeWithTag("createDebtReminder").assertIsOn()
                 else {
-                    compose.onNodeWithTag("createDebtReminder").assertIsOff()
+                    compose.onNodeWithTag("createDebtReminder").assertIsOn()
                     compose.onNodeWithTag("duePermissionStatus").assertExists()
-                    compose.onNodeWithTag("createDebtReminderTime").assertDoesNotExist()
+                    compose.onNodeWithTag("createDebtReminderTime").assertExists()
                 }
                 compose.onNodeWithTag("dueDatePicker").assertDoesNotExist()
                 assertNull(dao.getAllDebtsById(id).single().dueDay)
                 compose.awaitTag("setFinanceButton").performClick()
                 waitFor("due date not saved after denial") { dao.getAllDebtsById(id).single().dueDay == "2099-12-31" }
                 val row = dao.getAllDebtsById(id).single()
-                if (allow) assertNotNull(row.reminderToken) else assertNull(row.reminderToken)
+                assertNotNull(row.reminderToken)
                 assertEquals(0, row.sum.compareTo(BigDecimal("100")))
                 assertEquals(allow, DebtReminders.get(context).allowed())
                 assertFalse(DebtReminders.get(context).deliverNow(id, "anything"))
