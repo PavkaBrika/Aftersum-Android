@@ -38,11 +38,11 @@ internal class SubscriptionToolsViewModel @Inject constructor(
 }
 
 internal enum class SubscriptionTool(
-    @StringRes val title: Int,
-    @StringRes val detail: Int,
+    @param:StringRes val title: Int,
+    @param:StringRes val detail: Int,
     val icon: ImageVector,
     val hasFreeAccess: Boolean = false,
-    @StringRes val unlockedDetail: Int = detail,
+    @param:StringRes val unlockedDetail: Int = detail,
 ) {
     LIMITS(
         R.string.limits_title, R.string.subscription_limits, Icons.Outlined.AccountBalanceWallet,
