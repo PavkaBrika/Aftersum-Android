@@ -49,6 +49,9 @@ import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.main.AppearanceScreen
 import com.breckneck.debtbook.settings.main.SettingsScreen
 import com.breckneck.debtbook.settings.main.SettingsViewModel
+import com.breckneck.debtbook.settings.main.SubscriptionTool
+import com.breckneck.debtbook.settings.main.SubscriptionToolsScreen
+import com.breckneck.debtbook.settings.main.SubscriptionToolsViewModel
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.security.AppSecurityScreen
 import com.breckneck.debtbook.settings.synchronization.BackupRoute
@@ -90,9 +93,29 @@ internal fun NavGraphBuilder.settingsDestinations(
                         else RemoveAds(placement = PaywallPlacement.Settings),
                     )
                 }) else null,
+                onSubscription = { openFromUser(SubscriptionTools, activity) },
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
+        }
+    }
+
+    destination<SubscriptionTools>(nav) {
+        val vm = hiltViewModel<SubscriptionToolsViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        SubscriptionToolsScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+        ) { feature, currency ->
+            val route = when (feature) {
+                SubscriptionTool.LIMITS -> FinanceLimits(currency)
+                SubscriptionTool.COMPARISON -> FinanceComparison(currency)
+                SubscriptionTool.ORDERS -> FinanceOrders(currency)
+                SubscriptionTool.PURCHASE -> PurchaseCheck(currency)
+                SubscriptionTool.SPLIT -> SplitContribution
+                SubscriptionTool.CHECKS -> LoanChecks(currency)
+            }
+            openFromUser(route, activity)
         }
     }
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_tools">Подписка</string>
+    <string name="subscription_summary">Что входит и что можно попробовать бесплатно</string>
+    <string name="subscription_available">Все возможности открыты</string>
+    <string name="subscription_unavailable">Сейчас у вас бесплатный доступ. В этой версии купить подписку пока нельзя.</string>
+    <string name="subscription_ads">Отключение рекламы оплачивается отдельно.</string>
+    <string name="subscription_try">Можно попробовать бесплатно</string>
+    <string name="subscription_only">По подписке</string>
+    <string name="subscription_currency">Валюта для расчётов</string>
+    <string name="subscription_limits">Один лимит бесплатно. С подпиской видны остатки сразу по нескольким категориям.</string>
+    <string name="subscription_changes">Разница с теми же днями прошлого месяца видна бесплатно. С подпиской можно найти покупки, которые её объясняют.</string>
+    <string name="subscription_orders">Один заказ бесплатно. С подпиской можно вести оплаты и прямые расходы по нескольким заказам.</string>
+    <string name="subscription_until_income">Проверьте цену покупки с учётом долгов, запаса и лимита категории.</string>
+    <string name="subscription_split">Сохраните пропорцию и пополняйте две цели одним взносом.</string>
+    <string name="subscription_checks">Смотрите, от кого пора получить оплату. Записывайте возвраты и назначайте следующую сверку.</string>
+    <string name="subscription_limits_active">Смотрите остатки по категориям и проверяйте покупки до оплаты.</string>
+    <string name="subscription_changes_active">Найдите покупки, из-за которых расходы изменились по сравнению с теми же днями прошлого месяца.</string>
+    <string name="subscription_orders_active">Смотрите, сколько денег осталось по каждому заказу после прямых расходов.</string>
+</resources>

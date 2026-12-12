@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_tools">Abonnement</string>
+    <string name="subscription_summary">Leistungen und kostenlose Funktionen</string>
+    <string name="subscription_available">Alle Funktionen sind freigeschaltet</string>
+    <string name="subscription_unavailable">Du nutzt die kostenlose Version. Ein Abo ist in dieser Version noch nicht erhältlich.</string>
+    <string name="subscription_ads">Werbefreiheit ist ein separater Kauf.</string>
+    <string name="subscription_try">Kostenlos ausprobieren</string>
+    <string name="subscription_only">Mit Abonnement</string>
+    <string name="subscription_currency">Währung für Berechnungen</string>
+    <string name="subscription_limits">Ein Limit ist kostenlos. Mit Abo siehst du die Restbeträge mehrerer Kategorien.</string>
+    <string name="subscription_changes">Monatssummen kostenlos vergleichen. Mit Abo siehst du, welche Käufe den Unterschied erklären.</string>
+    <string name="subscription_orders">Ein Auftrag ist kostenlos. Mit Abo erfasst du Einnahmen und Kosten für mehrere Aufträge.</string>
+    <string name="subscription_until_income">Prüfe einen Kauf anhand von Rückzahlungen, Rücklage und Kategorienlimit.</string>
+    <string name="subscription_split">Speichere das Verhältnis und verteile eine Einzahlung auf zwei Ziele.</string>
+    <string name="subscription_checks">Sieh fällige Zahlungen, erfasse Rückzahlungen und plane die nächste Nachfrage.</string>
+    <string name="subscription_limits_active">Sieh die Restbeträge je Kategorie und prüfe Käufe vor der Zahlung.</string>
+    <string name="subscription_changes_active">Finde die Käufe, die deine Ausgaben gegenüber dem gleichen Zeitraum im Vormonat verändert haben.</string>
+    <string name="subscription_orders_active">Sieh, wie viel bei jedem Auftrag nach den direkten Kosten übrig bleibt.</string>
+</resources>
