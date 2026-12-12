@@ -3,15 +3,19 @@ package com.breckneck.debtbook.finance
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.core.ui.awaitRoute
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.LocaleManager
 import android.app.UiAutomation
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.LocaleList
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -24,6 +28,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
@@ -42,8 +47,10 @@ import entity.FinanceCategoryData
 import entity.FinanceData
 import org.junit.*
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 import util.FinanceCategoryStateData
 
@@ -1151,6 +1158,61 @@ class FinanceFlowTest {
         val entry = dao.getAllFinances().single { it.id !in baselineEntries }
         assertEquals(0, "1.23".toBigDecimal().compareTo(entry.sum))
         assertEquals("USD", entry.currency)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @SdkSuppress(minSdkVersion = 33)
+    @Test fun russianAppLanguageControlsTheFinanceCalendarAndDateInput() {
+        val locales = context.getSystemService(LocaleManager::class.java)
+        assumeTrue("Requires English (United States) as the system language",
+            locales.systemLocales[0].toLanguageTag() == "en-US")
+        val previous = locales.applicationLocales
+        val russian = Locale.forLanguageTag("ru-RU")
+        try {
+            locales.applicationLocales = LocaleList(russian)
+            compose.waitUntil(15_000) {
+                onActivity { it.resources.configuration.locales[0] } == russian
+            }
+            act(activity { it.getString(R.string.finances) })
+            compose.awaitRoute("Finances")
+
+            val today = LedgerDate.today()
+            node(hasClickAction() and (hasText(LedgerDate.display(today, russian)) or
+                hasText(LedgerDate.display(today, Locale.US)))).performClick()
+            act(activity { it.getString(R.string.finance_period_day) })
+
+            val field = hasSetTextAction() and hasAnyAncestor(isDialog())
+            val switchToInput = hasContentDescription(activity {
+                it.getString(androidx.compose.material3.R.string.m3c_date_picker_switch_to_input_mode)
+            })
+            node(field or switchToInput)
+            val calendarIsLocalized = if (compose.onAllNodes(switchToInput).fetchSemanticsNodes().isNotEmpty()) {
+                val monthLabel = requireNotNull(DatePickerDefaults.dateFormatter().formatMonthYear(
+                    LedgerDate.pickerMillis(today), russian,
+                ))
+                capture("app-language-calendar")
+                val localized = compose.onAllNodesWithText(monthLabel).fetchSemanticsNodes().isNotEmpty()
+                node(switchToInput).performClick()
+                localized
+            } else {
+                true
+            }
+
+            node(field).performTouchInput { click() }
+            node(field).performTextReplacement("04122026")
+            compose.waitForIdle()
+            instrumentation.uiAutomation.waitForIdle(250, 5_000)
+            capture("app-language-input")
+            act(activity { it.getString(android.R.string.ok) })
+            act(activity { it.getString(R.string.finance_apply_period) })
+            compose.waitForIdle()
+            capture("app-language-summary")
+            compose.onNode(hasClickAction() and hasText(LedgerDate.display("2026-12-04", russian)))
+                .assertIsDisplayed()
+            assertTrue("Calendar month must use the app language", calendarIsLocalized)
+        } finally {
+            locales.applicationLocales = previous
+        }
     }
 
     @Test fun monthBoundaryUsesTheSelectedDayInTheForm() {
