@@ -34,9 +34,11 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
+import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.deptbook.domain.backup.FirstEntryHistory
@@ -384,6 +386,40 @@ class DevMenuJourneyTest {
             }
         } finally {
             repository.replaceAllAppData(previous)
+        }
+    }
+
+    @Test fun subscriptionSwitchPersistsIndependentlyOfAds() {
+        val previous = DebugSubscriptionAccess(app).isActive.value
+        val adsEnabled = app.testAdsEnabled.value
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var purchase: RemoveAdsPurchase
+            scenario.onActivity { purchase = it.removeAdsPurchase }
+            val owned = purchase.owned.value
+            openDevMenu()
+            val toggle = action(R.string.dev_subscription).performScrollTo().assertIsDisplayed()
+            fun assertAccess(active: Boolean) {
+                if (active) toggle.assertIsOn() else toggle.assertIsOff()
+                // A fresh reader must see the same value after a process restart.
+                assertEquals(active, DebugSubscriptionAccess(app).isActive.value)
+                assertEquals(adsEnabled, app.testAdsEnabled.value)
+                assertEquals(owned, purchase.owned.value)
+            }
+
+            assertAccess(previous)
+            toggle.performClick()
+            assertAccess(!previous)
+
+            scenario.recreate()
+            compose.awaitRoute("DevMenu")
+            activityBack()
+            compose.awaitRoute("Settings")
+            action(R.string.dev_menu).performScrollTo().performClick()
+            compose.awaitRoute("DevMenu")
+            toggle.performScrollTo()
+            assertAccess(!previous)
+            toggle.performClick()
+            assertAccess(previous)
         }
     }
 
