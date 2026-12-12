@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.planning.SubscriptionNote
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
@@ -73,17 +73,7 @@ private fun LazyListScope.comparisonItems(report: ExpenseComparison, onSelect: (
     }
     val changes = report.changes
     when {
-        changes == null -> item {
-            val colors = bubbleColors()
-            BubbleGroup {
-                BubbleListRow(
-                    Modifier.padding(16.dp),
-                    leading = { Icon(Icons.Outlined.Lock, null, tint = colors.muted) },
-                ) {
-                    Text(stringResource(R.string.finance_comparison_locked), color = colors.muted)
-                }
-            }
-        }
+        changes == null -> item { SubscriptionNote(R.string.finance_comparison_locked) }
         changes.isEmpty() -> item {
             Text(stringResource(R.string.finance_comparison_unchanged), color = bubbleColors().muted)
         }

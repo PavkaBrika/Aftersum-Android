@@ -37,8 +37,11 @@ class FinancePlanningTest : PlanningJourney() {
         act(R.string.delete)
         act(R.string.delete)
         compose.waitUntil(8000) { repo.getAllAppData().financeList.none { it.id == 1 } }
-        node(hasText("Фильтр кофемашины"))
-        compose.onNodeWithText("Кофемашина в кафе").assertDoesNotExist()
+        compose.waitUntil(8000) {
+            compose.onAllNodesWithText("Кофемашина в кафе").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithText("Фильтр кофемашины").fetchSemanticsNodes().size == 1
+        }
+        node(hasSetTextAction() and hasText("КОФЕМАШИН")).assertExists()
         act(R.string.back)
         compose.awaitRoute("Finances")
         node(hasText(str(R.string.revenues)) and isSelected())
@@ -84,6 +87,37 @@ class FinancePlanningTest : PlanningJourney() {
         node(hasText(str(R.string.limit_left, rub(1350))))
         compose.onNodeWithText(str(R.string.limit_left, rub(1440))).assertDoesNotExist()
         assertEquals(2, repo.getAllAppData().expenseLimits.size)
+    }
+
+    @Test fun aNewExpenseReducesTheLimitAndSurvivesLimitRemoval() {
+        subscription(false)
+        repo.replaceAllAppData(fixture().copy(expenseLimits = listOf(ExpenseLimit(1, "RUB", 2400.toBigDecimal()))))
+        tab("finances")
+        act(R.string.expenses)
+        open(R.string.limits_title, "FinanceLimits")
+        node(hasText(str(R.string.limit_left, rub(1440))))
+        back()
+        compose.awaitRoute("Finances")
+        act(R.string.finance_add_expense)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.sum, "600")
+        hideKeyboard()
+        act(R.string.category)
+        node(hasText("Кафе") and hasClickAction() and !hasText(str(R.string.category))).performScrollTo().performClick()
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        open(R.string.limits_title, "FinanceLimits")
+        compose.recreateLauncherActivity()
+        node(hasText(str(R.string.limit_left, rub(840))))
+        act("Кафе")
+        node(hasText(rub(600)) and hasClickAction())
+        val entries = repo.getAllAppData().financeList
+        assertEquals(5, entries.size)
+        act(R.string.limit_delete)
+        act(R.string.delete)
+        text(R.string.limits_start)
+        assertEquals(entries, repo.getAllAppData().financeList)
+        assertTrue(repo.getAllAppData().expenseLimits.isEmpty())
     }
 
     @Test fun purchaseShowsTheCategoryOverrunWithoutChargingTheLimitAgainstCash() {

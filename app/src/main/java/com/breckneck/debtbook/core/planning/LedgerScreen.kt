@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -40,6 +41,13 @@ internal fun <T : Any> LedgerScreen(
             }
         }
     }
+}
+
+/** Keep the editor mounted until BubbleBottomSheet has finished sliding out. */
+@Composable
+internal fun LedgerState<*>.savedSinceOpen(): Boolean {
+    val openedAt = remember { revision }
+    return revision > openedAt
 }
 
 @Composable

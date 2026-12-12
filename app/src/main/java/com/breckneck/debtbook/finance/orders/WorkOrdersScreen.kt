@@ -49,10 +49,10 @@ internal fun WorkOrdersScreen(
         OrderDetails(vm, state, insets, onBack, edit)
         return
     }
-    var creating by rememberSaveable(state.revision) { mutableStateOf(false) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     val active = LocalRouteActive.current
-    LaunchedEffect(state.revision, active) {
-        if (active && state.revision > 0) vm.takeCreated()?.let { open(it, code) }
+    LaunchedEffect(state.revision, active, creating) {
+        if (active && !creating && state.revision > 0) vm.takeCreated()?.let { open(it, code) }
     }
     LedgerScreen(stringResource(R.string.orders_title), insets, onBack, state, vm::refresh) { data ->
         item {
@@ -71,10 +71,10 @@ internal fun WorkOrdersScreen(
             Spacer(Modifier.height(14.dp))
         }
         itemsIndexed(data.reports, key = { _, row -> row.order.id }) { index, report ->
-            BubbleGroupedRow(index, data.reports.size) { OrderRow(report) { open(report.order.id, report.order.currency) } }
+            BubbleGroupedRow(index, data.reports.size, Modifier.animateItem()) { OrderRow(report) { open(report.order.id, report.order.currency) } }
         }
     }
-    if (creating && (state.subscribed || state.data?.reports?.isEmpty() == true)) {
+    if (creating && state.data != null) {
         NameSheet(null, code, state, vm::saveName) { creating = false }
     }
 }
@@ -107,7 +107,7 @@ private fun NameSheet(
     dismiss: () -> Unit,
 ) {
     val name = rememberTextFieldState(order?.name.orEmpty())
-    BubbleBottomSheet(dismiss, dismissEnabled = !state.saving) { enabled, close ->
+    BubbleBottomSheet(dismiss, dismissEnabled = !state.saving, hideRequested = state.savedSinceOpen()) { enabled, close ->
         val focus = LocalFocusManager.current
         val title = stringResource(if (order == null) R.string.orders_new else R.string.order_rename)
         BubbleSheetHeader("$title · $currency", close, enabled = enabled)
@@ -139,8 +139,8 @@ private fun OrderDetails(
 ) {
     val data = state.data
     val selected = data?.selected
-    var linking by rememberSaveable(state.revision) { mutableStateOf(false) }
-    var renaming by rememberSaveable(state.revision) { mutableStateOf(false) }
+    var linking by rememberSaveable { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable(state.revision) { mutableStateOf(false) }
     var entryId by rememberSaveable(state.revision) { mutableStateOf<Int?>(null) }
     if (data != null && selected == null) {
@@ -171,7 +171,7 @@ private fun OrderDetails(
         item {
             BubbleBalanceCard(
                 title = stringResource(R.string.order_net) + " · $code",
-                balance = report.difference.financeMoney(code), size = BubbleBalanceCardSize.Regular,
+                balance = report.difference.financeMoney(code), balanceValue = report.difference, size = BubbleBalanceCardSize.Regular,
             ) {
                 BubbleValueRow(stringResource(R.string.order_received), report.received.financeMoney(code))
                 BubbleValueRow(stringResource(R.string.order_spent), report.spent.financeMoney(code))
@@ -213,7 +213,11 @@ private fun OrderDetails(
             errorMessage = if (state.changeFailed) stringResource(R.string.history_change_failed) else null,
         )
     }
-    if (linking && data.editable) LinkSheet(data.available, order.currency, state, vm::link) { linking = false }
+    if (linking && data.editable) {
+        // Keep the chosen entry in view during the closing animation.
+        val choices = remember(order.id) { data.available }
+        LinkSheet(choices, order.currency, state, vm::link) { linking = false }
+    }
     entryId?.let { id ->
         selected.entries.find { it.finance.id == id }?.let { entry ->
             BookEntrySheet(entry, state, edit, vm::delete) { entryId = null }
@@ -235,7 +239,7 @@ private fun LinkSheet(
         value = null
         value = if (term.isBlank()) available else withContext(Dispatchers.Default) { available.filter { it.matches(term) } }
     }
-    BubbleBottomSheet(dismiss, dismissEnabled = !state.saving, scrollState = null) { enabled, close ->
+    BubbleBottomSheet(dismiss, dismissEnabled = !state.saving, hideRequested = state.savedSinceOpen(), scrollState = null) { enabled, close ->
         BubbleSheetHeader(stringResource(R.string.order_attach), close, enabled = enabled)
         val focus = LocalFocusManager.current
         LazyColumn(Modifier.testTag("orderChoices")) {

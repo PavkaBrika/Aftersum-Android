@@ -30,6 +30,29 @@ class OrderJourneyTest : PlanningJourney() {
         compose.waitUntil(8000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
     }
 
+    @Test fun renamingAndDeletingTheTrialOrderKeepsTheOriginalIncome() {
+        val before = repo.getAllAppData()
+        subscription(false)
+        open()
+        create("Монтаж")
+        attach("аванс", "Аванс за монтаж")
+        act(R.string.orders_title)
+        act(R.string.order_rename)
+        input(R.string.order_name, "Кухня")
+        act(R.string.save)
+        node(hasText("Кухня"))
+        compose.waitUntil(8000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        assertEquals("Кухня", repo.getAllAppData().workOrders.single().name)
+        act(R.string.orders_title)
+        act(R.string.order_delete)
+        act(R.string.delete)
+        text(R.string.orders_new)
+        val after = repo.getAllAppData()
+        assertTrue(after.workOrders.isEmpty())
+        assertTrue(after.orderLinks.isEmpty())
+        assertEquals(before.financeList, after.financeList)
+    }
+
     @Test fun ordersLinkExistingRowsAndRecalculateAfterEditingTheOriginal() {
         val before = repo.getAllAppData()
         subscription(false)
@@ -49,6 +72,7 @@ class OrderJourneyTest : PlanningJourney() {
         act(R.string.finance_edit_entry)
         compose.awaitRoute("FinanceForm")
         input(R.string.sum, "500")
+        hideKeyboard()
         act(R.string.finance_save_entry)
         compose.awaitRoute("FinanceOrders")
         node(hasText(rub(24500)))
@@ -57,7 +81,8 @@ class OrderJourneyTest : PlanningJourney() {
         node(unlink).performClick()
         compose.waitUntil(8000) { repo.getAllAppData().orderLinks.size == 1 }
         assertEquals(4, repo.getAllAppData().financeList.size)
-        back()
+        node(hasText(rub(0)))
+        act(R.string.back)
         text(R.string.orders_more)
         compose.onNodeWithText(str(R.string.orders_new)).assertDoesNotExist()
         back()
@@ -72,7 +97,8 @@ class OrderJourneyTest : PlanningJourney() {
         choices.performScrollToNode(hasText("Покупки в супермаркете"))
         act("Покупки в супермаркете")
         node(hasText(rub(-3650)))
-        back()
+        compose.waitUntil(8000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        act(R.string.back)
         node(hasText("Монтаж кухни · RUB"))
         capture("orders")
         back()

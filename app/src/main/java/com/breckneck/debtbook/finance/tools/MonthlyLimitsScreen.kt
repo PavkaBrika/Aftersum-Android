@@ -1,6 +1,9 @@
 package com.breckneck.debtbook.finance.tools
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,7 +46,7 @@ internal fun MonthlyLimitsScreen(
         LimitDetails(vm, state, insets, onBack, checkPurchase, edit)
         return
     }
-    var adding by rememberSaveable(state.revision) { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val data = state.data
     val canAdd = data != null && (state.subscribed || data.empty)
     LedgerScreen(stringResource(R.string.limits_title), insets, onBack, state, vm::refresh) { list ->
@@ -56,7 +59,7 @@ internal fun MonthlyLimitsScreen(
         for ((code, rows) in groups.toList().sortedBy { if (it.first == currency) "" else it.first }) {
             if (groups.size > 1 || code != currency) item { BubbleSectionTitle(code, Modifier.padding(vertical = 8.dp)) }
             itemsIndexed(rows, key = { _, row -> "${row.category.id}-$code" }) { index, row ->
-                BubbleGroupedRow(index, rows.size) { LimitRow(row) { open(row.limit) } }
+                BubbleGroupedRow(index, rows.size, Modifier.animateItem()) { LimitRow(row) { open(row.limit) } }
             }
         }
         if (list.empty) item { PlanHint(stringResource(R.string.limits_start)) }
@@ -74,7 +77,7 @@ internal fun MonthlyLimitsScreen(
             item { BubbleSectionTitle(stringResource(R.string.limit_choose), Modifier.padding(vertical = 12.dp)) }
             itemsIndexed(list.paused, key = { _, row -> "paused-${row.first.categoryId}-${row.first.currency}" }) { index, pair ->
                 val (limit, category) = pair
-                BubbleGroupedRow(index, list.paused.size) {
+                BubbleGroupedRow(index, list.paused.size, Modifier.animateItem()) {
                     BubbleListRow(
                         Modifier.clickable(enabled = !state.saving, role = Role.Button) { vm.select(limit) }.padding(14.dp),
                         leading = { CategoryBadge(category) },
@@ -87,9 +90,12 @@ internal fun MonthlyLimitsScreen(
         }
         if (!adding && state.changeFailed) item { PlanHint(stringResource(R.string.history_change_failed), error = true) }
     }
-    if (canAdd && adding) {
-        val used = data.active.filter { it.limit.currency == currency }.mapTo(mutableSetOf()) { it.category.id }
-        LimitEditor(data.categories.filterNot { it.id in used }, currency, null, state, vm::save) { adding = false }
+    if (adding && data != null) {
+        val available = remember(currency) {
+            val used = data.active.filter { it.limit.currency == currency }.mapTo(mutableSetOf()) { it.category.id }
+            data.categories.filterNot { it.id in used }
+        }
+        LimitEditor(available, currency, null, state, vm::save) { adding = false }
     }
 }
 
@@ -129,7 +135,7 @@ private fun LimitDetails(
 ) {
     val currency = vm.route.currency
     val progress = state.data?.active?.find { it.category.id == vm.route.categoryId && it.limit.currency == currency }
-    var editing by rememberSaveable(state.revision) { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable(state.revision) { mutableStateOf(false) }
     var selected by rememberSaveable(state.revision) { mutableStateOf<Int?>(null) }
     if (state.data != null && progress == null) {
@@ -198,33 +204,42 @@ private fun LimitEditor(
 ) {
     var categoryId by rememberSaveable { mutableStateOf(existing?.categoryId) }
     val category = categories.find { it.id == categoryId }
-    if (category == null) {
-        BubbleBottomSheet(dismiss, scrollState = null) { enabled, close ->
-            BubbleSheetHeader(stringResource(R.string.limit_add, currency), close, enabled = enabled)
-            if (categories.isEmpty()) PlanHint(stringResource(R.string.limit_no_categories))
-            LazyColumn {
-                itemsIndexed(categories, key = { _, item -> item.id }) { index, item ->
-                    BubbleGroupedRow(index, categories.size) {
-                        BubbleListRow(
-                            Modifier.clickable(enabled = enabled, role = Role.Button) { categoryId = item.id }.padding(14.dp),
-                            leading = { CategoryBadge(item) },
-                        ) { Text(item.localizedName()) }
+    BubbleBottomSheet(
+        dismiss, dismissEnabled = !state.saving, hideRequested = state.savedSinceOpen(), scrollState = null,
+    ) { enabled, close ->
+        AnimatedContent(category, label = "Choose a limit category") { selected ->
+            if (selected == null) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BubbleSheetHeader(stringResource(R.string.limit_add, currency), close, enabled = enabled)
+                    if (categories.isEmpty()) PlanHint(stringResource(R.string.limit_no_categories))
+                    LazyColumn {
+                        itemsIndexed(categories, key = { _, item -> item.id }) { index, item ->
+                            BubbleGroupedRow(index, categories.size) {
+                                BubbleListRow(
+                                    Modifier.clickable(enabled = enabled, role = Role.Button) { categoryId = item.id }.padding(14.dp),
+                                    leading = { CategoryBadge(item) },
+                                ) { Text(item.localizedName()) }
+                            }
+                        }
                     }
+                }
+            } else {
+                val amount = rememberTextFieldState(existing?.amount?.let { DecimalInput.format(it) }.orEmpty())
+                val parsed = amount.amount(currency)?.takeIf { it.signum() > 0 }
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BubbleSheetHeader(selected.localizedName(), close, enabled = enabled)
+                    BubbleAmountField(
+                        amount, currency, {}, allowSign = false, label = stringResource(R.string.limit_plan),
+                        acceptEdits = enabled,
+                    )
+                    PlanHint(stringResource(R.string.limit_renewal))
+                    if (state.changeFailed) PlanHint(stringResource(R.string.history_change_failed), error = true)
+                    BubbleButton(
+                        { parsed?.let { save(ExpenseLimit(selected.id, currency, it)) } },
+                        Modifier.fillMaxWidth(), enabled = enabled && parsed != null,
+                    ) { Text(stringResource(R.string.save)) }
                 }
             }
         }
-        return
-    }
-    val amount = rememberTextFieldState(existing?.amount?.let { DecimalInput.format(it) }.orEmpty())
-    val parsed = amount.amount(currency)?.takeIf { it.signum() > 0 }
-    BubbleBottomSheet(dismiss, dismissEnabled = !state.saving) { enabled, close ->
-        BubbleSheetHeader(category.localizedName(), close, enabled = enabled)
-        BubbleAmountField(amount, currency, {}, allowSign = false, label = stringResource(R.string.limit_plan), acceptEdits = enabled)
-        PlanHint(stringResource(R.string.limit_renewal))
-        if (state.changeFailed) PlanHint(stringResource(R.string.history_change_failed), error = true)
-        BubbleButton(
-            { parsed?.let { save(ExpenseLimit(category.id, currency, it)) } },
-            Modifier.fillMaxWidth(), enabled = enabled && parsed != null,
-        ) { Text(stringResource(R.string.save)) }
     }
 }
