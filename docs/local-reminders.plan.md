@@ -1,5 +1,7 @@
 # Локальные напоминания Aftersum
 
+> **Продолжение работы по [PR #138](https://github.com/PavkaBrika/Aftersum-Android/pull/138) — [актуальный план и список задач](plans/local-reminders-v2.md).** Ниже сохранён журнал первой реализации до `fadfcf8e`. Отметки и результаты относятся только к ней. При расхождении правил используй новый план.
+
 База: `origin/develop_main` (`7fe5af7c`). Рабочая ветка: `codex/local-habit-reminders`.
 
 ## План и правила приёмки
