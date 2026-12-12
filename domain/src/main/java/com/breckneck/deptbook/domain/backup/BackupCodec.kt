@@ -66,6 +66,13 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             created = root.long("createdAt").also { require(it > 0) }
             payload = root.get("data").let { require(it?.isJsonObject == true); it.asJsonObject }
         }
+        if (version < 8) {
+            // Older readers cannot preserve planning data, even when the envelope count still matches.
+            require(!payload.has("goalSplitRule")) { "Split rules need backup v8" }
+            for (table in listOf("expenseLimits", "loanChecks", "workOrders", "orderLinks")) {
+                require(!payload.has(table) || payload.rows(table).isEmpty()) { "Plans need backup v8" }
+            }
+        }
         val humans = payload.rows("humanList").map { row ->
             val photo = if (version >= 6) row.optionalString("photo")?.also {
                 require(it.startsWith("/9j/") && it.length % 4 == 0 && PHOTO_BASE64.matches(it)) { "Invalid person photo" }
@@ -105,6 +112,7 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             Finance(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.optionalString("info"), row.integer("financeCategoryId"), if (legacy) legacyFinanceCurrency else row.string("currency"), row.optionalDay("calendarDay"))
         }
         val goals = payload.rows("goalList").map { row ->
+            if (version < 8) require(!row.has("archivedDay")) { "Goal archives need backup v8" }
             Goal(row.id(), row.string("name"), row.money("sum", legacy), row.money("savedSum", legacy),
                 row.string("currency"), if (legacy) null else row.optionalString("photoPath"),
                 row.date("creationDate", legacy)!!, row.date("goalDate", legacy, optional = true),
@@ -112,6 +120,7 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
                 archivedDay = if (version >= 8) row.optionalDay("archivedDay") else null)
         }
         val deposits = payload.rows("goalDepositList").map { row ->
+            if (version < 8) require(!row.has("splitId")) { "Split contributions need backup v8" }
             if (version < 6) require(!row.has("isInitial")) { "Opening savings need backup v6" }
             GoalDeposit(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.integer("goalId"),
                 isInitial = version >= 6 && row.boolean("isInitial"),

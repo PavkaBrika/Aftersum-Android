@@ -43,6 +43,19 @@ class BackupCodecTest {
         assertThrows(IllegalArgumentException::class.java) { codec.decode(old.toString()) }
     }
 
+    @Test fun `a downgraded backup cannot discard archives or split identifiers even with matching row counts`() {
+        fun oldPayload(edit: (com.google.gson.JsonObject) -> Unit) {
+            val root = JsonParser.parseString(encoded()).asJsonObject
+            root.addProperty("formatVersion", 7)
+            edit(root.getAsJsonObject("data"))
+            assertThrows(IllegalArgumentException::class.java) { codec.decode(root.toString()) }
+        }
+        oldPayload { it.getAsJsonArray("goalList")[0].asJsonObject.addProperty("archivedDay", "2026-11-15") }
+        oldPayload { it.getAsJsonArray("goalDepositList")[0].asJsonObject.addProperty("splitId", "request-123456789") }
+        oldPayload { it.add("goalSplitRule", Gson().toJsonTree(GoalSplitRule(5, 7, 40))) }
+        oldPayload { it.getAsJsonArray("workOrders").add(Gson().toJsonTree(WorkOrder(1, "Delivery", "EUR"))) }
+    }
+
     @Test fun `v8 validates limits orders checks archives and split history`() {
         val book = fixture()
         val goal = book.goalList.single()
