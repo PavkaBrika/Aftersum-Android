@@ -1,0 +1,88 @@
+package com.breckneck.debtbook.planning
+
+import androidx.compose.ui.test.*
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.testing.recreateLauncherActivity
+import org.junit.Assert.*
+import org.junit.Test
+
+class OrderJourneyTest : PlanningJourney() {
+    private fun open() {
+        tab("finances")
+        act(R.string.csv_finance_menu)
+        act(R.string.orders_title)
+        compose.awaitRoute("FinanceOrders")
+    }
+
+    private fun create(name: String) {
+        act(R.string.orders_new)
+        input(R.string.order_name, name)
+        act(R.string.save)
+        text(R.string.order_attach)
+        node(hasText(name))
+    }
+
+    private fun attach(query: String, text: String) {
+        act(R.string.order_attach)
+        input(R.string.operation_keyword, query)
+        act(text)
+        compose.waitUntil(8000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun ordersLinkExistingRowsAndRecalculateAfterEditingTheOriginal() {
+        val before = repo.getAllAppData()
+        subscription(false)
+        open()
+        create("Kitchen QA")
+        attach("Advance", "Advance QA")
+        node(hasText(rub(25000)) and hasClickAction())
+        attach("кофе", "Кофемашина в кафе")
+        node(hasText(rub(24040)))
+        val linked = repo.getAllAppData()
+        assertEquals(before.financeList, linked.financeList)
+        assertEquals(2, linked.orderLinks.size)
+        compose.recreateLauncherActivity()
+        node(hasText(rub(24040)))
+        capture("order")
+        act("Кофемашина в кафе")
+        act(R.string.finance_edit_entry)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.sum, "500")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("FinanceOrders")
+        node(hasText(rub(24500)))
+        val unlink = hasContentDescription(str(R.string.order_detach)) and
+            hasAnyAncestor(hasText("Кофемашина в кафе"))
+        node(unlink).performClick()
+        compose.waitUntil(8000) { repo.getAllAppData().orderLinks.size == 1 }
+        assertEquals(4, repo.getAllAppData().financeList.size)
+        back()
+        text(R.string.orders_more)
+        compose.onNodeWithText(str(R.string.orders_new)).assertDoesNotExist()
+        back()
+        subscription(true)
+        open()
+        create("Studio QA")
+        act(R.string.order_attach)
+        val choices = node(hasTestTag("orderChoices"))
+        choices.performScrollToNode(hasText("Кофемашина в кафе"))
+        compose.onNodeWithText("Advance QA").assertDoesNotExist()
+        compose.onNodeWithText("Фильтр кофемашины").assertDoesNotExist()
+        choices.performScrollToNode(hasText("Groceries QA"))
+        act("Groceries QA")
+        node(hasText(rub(-3650)))
+        back()
+        node(hasText("Kitchen QA · RUB"))
+        capture("orders")
+        back()
+        subscription(false)
+        open()
+        act("Studio QA · RUB")
+        node(hasText(rub(-3650)))
+        text(R.string.orders_more)
+        compose.onNodeWithText(str(R.string.order_attach)).assertDoesNotExist()
+        scrollTo(hasText("Groceries QA"))
+        compose.onNodeWithContentDescription(str(R.string.order_detach)).assertDoesNotExist()
+    }
+}

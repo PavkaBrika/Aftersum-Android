@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orders_title">Заказы</string>
+    <string name="orders_new">Создать заказ</string>
+    <string name="orders_explain">Выберите валюту нового заказа. К нему можно привязать доходы и прямые расходы из журнала.</string>
+    <string name="orders_trial">Первый заказ можно вести бесплатно.</string>
+    <string name="orders_more">Для ведения нескольких заказов нужна подписка. Первый заказ можно вести бесплатно, все сохранённые заказы доступны для просмотра.</string>
+    <string name="order_name">Название заказа</string>
+    <string name="order_hint">Монтаж кухни</string>
+    <string name="order_rename">Переименовать</string>
+    <string name="order_delete">Удалить заказ</string>
+    <string name="order_delete_explain">Удалятся заказ и его привязки. Все доходы и расходы останутся в журнале.</string>
+    <string name="order_received">Получено</string>
+    <string name="order_spent">Прямые расходы</string>
+    <string name="order_net">Получено за вычетом трат</string>
+    <string name="order_journal">Операции заказа</string>
+    <string name="order_attach">Привязать операцию</string>
+    <string name="order_detach">Снять привязку</string>
+    <string name="order_empty">Привяжите записанную оплату или расход. Ожидаемые возвраты из долгов в расчёт не входят.</string>
+    <string name="order_no_entries">Нет свободных операций в %1$s. Сначала запишите оплату или расход в «Финансах».</string>
+    <string name="order_link_hint">Здесь операции в %1$s без заказа. Одну операцию можно привязать только к одному заказу.</string>
+</resources>

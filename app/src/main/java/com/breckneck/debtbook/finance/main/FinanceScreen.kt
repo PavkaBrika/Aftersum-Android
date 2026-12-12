@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,6 +65,7 @@ internal fun FinanceScreen(
     onCompare: (String) -> Unit,
     onLimits: (String) -> Unit,
     onCheckPurchase: (String) -> Unit,
+    onOrders: (String) -> Unit,
     onSearch: () -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
@@ -79,6 +81,7 @@ internal fun FinanceScreen(
         } else null,
         onLimits = { onLimits(state.currency) },
         onCheckPurchase = { onCheckPurchase(state.currency) },
+        onOrders = { onOrders(state.currency) },
         onSearch = onSearch,
         onImportCsv = onImportCsv,
         onCompare = { onCompare(state.currency) },
@@ -111,6 +114,7 @@ private fun FinanceContent(
     onCompare: () -> Unit = {},
     onLimits: () -> Unit = {},
     onCheckPurchase: () -> Unit = {},
+    onOrders: () -> Unit = {},
     onSearch: () -> Unit = {},
     onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
@@ -204,6 +208,10 @@ private fun FinanceContent(
                                 onCheckPurchase()
                             })
                         }
+                        BubbleActionItem(stringResource(R.string.orders_title), Icons.Outlined.WorkOutline, onClick = {
+                            dismiss()
+                            onOrders()
+                        })
                         BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
                             dismiss()
                             onImportCsv()

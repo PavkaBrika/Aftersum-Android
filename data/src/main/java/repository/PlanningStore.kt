@@ -128,6 +128,18 @@ class PlanningStore(
         return orders.single { it.id == orderId }
     }
 
+    override fun renameOrder(orderId: Int, name: String) {
+        db.runInTransaction {
+            val renamed = editableOrder(orderId).toDomain().copy(name = name.trim())
+            check(plans.renameOrder(orderId, renamed.name) == 1)
+        }
+    }
+
+    override fun deleteOrder(orderId: Int) {
+        // Users can always remove their own saved data. Only the links cascade.
+        check(plans.deleteOrder(orderId) == 1)
+    }
+
     override fun linkEntry(orderId: Int, financeId: Int) {
         db.runInTransaction {
             check(editableOrder(orderId).currency == plans.financeCurrency(financeId))

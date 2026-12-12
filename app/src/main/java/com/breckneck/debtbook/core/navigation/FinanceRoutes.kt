@@ -37,6 +37,8 @@ import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.debtbook.finance.orders.WorkOrdersScreen
+import com.breckneck.debtbook.finance.orders.WorkOrdersViewModel
 import com.breckneck.debtbook.finance.tools.MonthlyLimitsScreen
 import com.breckneck.debtbook.finance.tools.MonthlyLimitsViewModel
 import com.breckneck.debtbook.finance.tools.PurchaseCheckScreen
@@ -82,6 +84,7 @@ internal fun NavGraphBuilder.financeDestinations(
             onLimits = { openFromUser(FinanceLimits(it), activity) },
             onCheckPurchase = { openFromUser(PurchaseCheck(it), activity) },
             onSearch = { openFromUser(EntrySearch, activity) },
+            onOrders = { openFromUser(FinanceOrders(it), activity) },
             onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
@@ -95,6 +98,18 @@ internal fun NavGraphBuilder.financeDestinations(
                 },
             )
         }
+    }
+
+    destination<FinanceOrders>(nav) {
+        val vm = hiltViewModel<WorkOrdersViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        WorkOrdersScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            open = { id, currency -> openFromUser(FinanceOrders(currency, id), activity) },
+            edit = { editEntry(it, activity) },
+        )
     }
 
     destination<FinanceLimits>(nav) {

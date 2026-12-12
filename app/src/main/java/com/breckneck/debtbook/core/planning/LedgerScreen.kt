@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
@@ -22,11 +23,12 @@ internal fun <T : Any> LedgerScreen(
     onBack: () -> Unit,
     state: LedgerState<T>,
     retry: () -> Unit,
+    action: @Composable (Dp) -> Unit = { Spacer(Modifier.size(it)) },
     content: LazyListScope.(T) -> Unit,
 ) {
     BubbleScaffold(
         hostInsets = insets,
-        topBar = { BubbleTopBar(title, onBack, insets) },
+        topBar = { BubbleTopBar(title, onBack, insets, action = action) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = padding) {
             when {

@@ -58,6 +58,12 @@ interface PlanDao {
     @Insert
     fun insertOrder(order: WorkOrderData): Long
 
+    @Query("UPDATE WorkOrderData SET name = :name WHERE id = :orderId")
+    fun renameOrder(orderId: Int, name: String): Int
+
+    @Query("DELETE FROM WorkOrderData WHERE id = :orderId")
+    fun deleteOrder(orderId: Int): Int
+
     @Insert
     fun insertLinks(links: List<OrderLinkData>)
 

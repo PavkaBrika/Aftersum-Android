@@ -29,6 +29,8 @@ interface WorkOrderRepository {
     fun orders(): List<WorkOrder>
     fun links(): List<OrderLink>
     fun createOrder(name: String, currency: String): Int
+    fun renameOrder(orderId: Int, name: String)
+    fun deleteOrder(orderId: Int)
     fun linkEntry(orderId: Int, financeId: Int)
     fun unlinkEntry(orderId: Int, financeId: Int)
 }
