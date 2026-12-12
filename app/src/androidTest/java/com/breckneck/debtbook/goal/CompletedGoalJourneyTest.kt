@@ -72,7 +72,8 @@ class CompletedGoalJourneyTest {
         val width = 120
         val height = 240
         val portrait = IntArray(width * height) { index ->
-            Color.rgb(0, index / width, 255)
+            // The edges of this stripe reveal both cropping and vertical displacement.
+            Color.rgb(0, if (index / width in 112..127) 255 else 0, 255)
         }
         val bitmap = Bitmap.createBitmap(portrait, width, height, Bitmap.Config.ARGB_8888)
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -84,17 +85,22 @@ class CompletedGoalJourneyTest {
 
         val photoNode = compose.onNodeWithContentDescription(str(R.string.goal_s_photo), useUnmergedTree = true)
         @androidx.annotation.RequiresApi(26)
-        fun loadedPortrait(): androidx.compose.ui.graphics.PixelMap {
-            lateinit var pixels: androidx.compose.ui.graphics.PixelMap
+        fun stripe(): IntRange {
+            // A focused list card tints its cover. Compare the crop, independent of the focus overlay.
+            var band = IntRange.EMPTY
             compose.waitUntil(8000) {
-                pixels = photoNode.captureToImage().toPixelMap()
-                // Both the light background and a fading image can have a full blue channel.
-                val center = pixels[pixels.width / 2, pixels.height / 2]
-                center.blue > .99f && center.red < .01f
+                val pixels = photoNode.captureToImage().toPixelMap()
+                val x = pixels.width / 2
+                val rows = 0 until pixels.height
+                val top = rows.firstOrNull { pixels[x, it].green > .5f } ?: return@waitUntil false
+                val bottom = rows.last { pixels[x, it].green > .5f }
+                band = top..bottom
+                top > 0 && bottom < rows.last && pixels.height / 2 in band &&
+                    pixels[x, pixels.height / 2].blue > .8f
             }
-            return pixels
+            return band
         }
-        val listPixels = if (Build.VERSION.SDK_INT >= 26) loadedPortrait() else null
+        val listBand = if (Build.VERSION.SDK_INT >= 26) stripe() else null
         val photo = photoNode.fetchSemanticsNode().boundsInRoot
         val title = compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue(photo.width > photo.height && photo.bottom <= title.top)
@@ -112,13 +118,10 @@ class CompletedGoalJourneyTest {
         val preview = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals(photo.width, preview.width, 1f)
         assertEquals(photo.height, preview.height, 1f)
-        if (Build.VERSION.SDK_INT >= 26 && listPixels != null) {
-            val previewPixels = loadedPortrait()
-            for (sample in listOf(1, 2, 3)) {
-                val listColor = listPixels[listPixels.width / 2, listPixels.height * sample / 4]
-                val previewColor = previewPixels[previewPixels.width / 2, previewPixels.height * sample / 4]
-                assertEquals("Same part of the portrait is visible", listColor.green, previewColor.green, .01f)
-            }
+        if (Build.VERSION.SDK_INT >= 26 && listBand != null) {
+            val previewBand = stripe()
+            assertEquals("Top of portrait stripe", listBand.first.toFloat(), previewBand.first.toFloat(), 1f)
+            assertEquals("Bottom of portrait stripe", listBand.last.toFloat(), previewBand.last.toFloat(), 1f)
         }
         capture("cover-preview")
         backTo("GoalDetails")
