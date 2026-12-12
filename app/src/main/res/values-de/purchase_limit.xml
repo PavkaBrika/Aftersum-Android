@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_limit">Monatslimit prüfen</string>
+    <string name="purchase_without_limit">Ohne Kategorie</string>
+    <string name="purchase_if_today">%1$s bei einem Kauf heute</string>
+    <string name="purchase_limit_independent">Das Limit wird separat geprüft. Vom verfügbaren Geld wird nur der Kaufpreis abgezogen.</string>
+    <string name="limit_try_purchase">Kauf prüfen</string>
+    <string name="purchase_before_income">Bis zur nächsten Einnahme verfügbar</string>
+</resources>

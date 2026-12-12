@@ -121,6 +121,7 @@ internal fun NavGraphBuilder.financeDestinations(
             vm, insets(), ::back,
             chooseCurrency = { openFromUser(Currencies(it), activity) },
             open = { openFromUser(FinanceLimits(it.currency, it.categoryId), activity) },
+            checkPurchase = { openFromUser(PurchaseCheck(it.currency, it.categoryId), activity) },
             edit = { editEntry(it, activity) },
         )
     }

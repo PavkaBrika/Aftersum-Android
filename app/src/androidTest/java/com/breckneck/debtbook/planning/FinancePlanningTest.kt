@@ -5,6 +5,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.testing.recreateLauncherActivity
+import com.breckneck.deptbook.domain.model.ExpenseLimit
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -82,6 +83,41 @@ class FinancePlanningTest : PlanningJourney() {
         node(hasText(str(R.string.limit_left, rub(1350))))
         compose.onNodeWithText(str(R.string.limit_left, rub(1440))).assertDoesNotExist()
         assertEquals(2, repo.getAllAppData().expenseLimits.size)
+    }
+
+    @Test fun purchaseShowsTheCategoryOverrunWithoutChargingTheLimitAgainstCash() {
+        subscription(true)
+        repo.replaceAllAppData(fixture().copy(expenseLimits = listOf(
+            ExpenseLimit(1, "RUB", 1800.toBigDecimal()),
+            ExpenseLimit(2, "RUB", 5000.toBigDecimal()),
+        )))
+        val original = repo.getAllAppData()
+        tab("finances")
+        act(R.string.expenses)
+        open(R.string.limits_title, "FinanceLimits")
+        act("Кафе")
+        act(R.string.limit_try_purchase)
+        compose.awaitRoute("PurchaseCheck")
+        input(R.string.purchase_balance, "18000")
+        input(R.string.purchase_reserve, "8000")
+        act(R.string.purchase_payday)
+        act(android.R.string.ok)
+        scrollTo(hasText(str(R.string.purchase_price)))
+        input(R.string.purchase_price, "1000")
+        hideKeyboard()
+        scrollTo(hasText(str(R.string.purchase_no_save)))
+        node(hasText(str(R.string.limit_over, rub(160))))
+        node(hasText(rub(4800)))
+        capture("purchase-limit")
+        scrollTo(hasText(str(R.string.purchase_limit)))
+        act(R.string.purchase_limit)
+        act("Продукты")
+        scrollTo(hasText(str(R.string.limit_left, rub(350))))
+        node(hasText(rub(4800)))
+        assertEquals(original, repo.getAllAppData())
+        back()
+        compose.awaitRoute("FinanceLimits")
+        node(hasText(rub(840)))
     }
 
     @Test fun purchaseCheckRequiresAccessAndNeverCreatesTransactions() {

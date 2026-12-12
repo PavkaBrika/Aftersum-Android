@@ -34,12 +34,13 @@ internal fun MonthlyLimitsScreen(
     onBack: () -> Unit,
     chooseCurrency: (String) -> Unit,
     open: (ExpenseLimit) -> Unit,
+    checkPurchase: (ExpenseLimit) -> Unit,
     edit: (BookEntry) -> Unit,
 ) {
     val state by vm.state.collectAsState()
     val currency by vm.currency.collectAsState()
     if (vm.route.categoryId > 0) {
-        LimitDetails(vm, state, insets, onBack, edit)
+        LimitDetails(vm, state, insets, onBack, checkPurchase, edit)
         return
     }
     var adding by rememberSaveable(state.revision) { mutableStateOf(false) }
@@ -53,7 +54,7 @@ internal fun MonthlyLimitsScreen(
         }
         val groups = list.active.groupBy { it.limit.currency }
         for ((code, rows) in groups.toList().sortedBy { if (it.first == currency) "" else it.first }) {
-            item { BubbleSectionTitle(code, Modifier.padding(vertical = 8.dp)) }
+            if (groups.size > 1 || code != currency) item { BubbleSectionTitle(code, Modifier.padding(vertical = 8.dp)) }
             itemsIndexed(rows, key = { _, row -> "${row.category.id}-$code" }) { index, row ->
                 BubbleGroupedRow(index, rows.size) { LimitRow(row) { open(row.limit) } }
             }
@@ -123,6 +124,7 @@ private fun LimitDetails(
     state: LedgerState<MonthlyLimits>,
     insets: PaddingValues,
     onBack: () -> Unit,
+    checkPurchase: (ExpenseLimit) -> Unit,
     edit: (BookEntry) -> Unit,
 ) {
     val currency = vm.route.currency
@@ -141,10 +143,16 @@ private fun LimitDetails(
             BubbleBalanceCard(
                 title = stringResource(if (progress.remaining.signum() < 0) R.string.limit_excess else R.string.limit_remaining),
                 balance = progress.remaining.abs().financeMoney(currency),
+                balanceValue = progress.remaining.abs(),
                 size = BubbleBalanceCardSize.Regular,
             ) {
                 BubbleValueRow(stringResource(R.string.limit_plan), progress.limit.amount.financeMoney(currency))
                 BubbleValueRow(stringResource(R.string.limit_spent), progress.spent.financeMoney(currency))
+            }
+            if (state.subscribed) {
+                BubbleButton({ checkPurchase(progress.limit) }, Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text(stringResource(R.string.limit_try_purchase))
+                }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BubbleOutlinedButton({ vm.clearError(); editing = true }, Modifier.weight(1f)) {

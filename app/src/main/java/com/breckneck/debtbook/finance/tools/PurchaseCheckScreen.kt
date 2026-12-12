@@ -22,17 +22,25 @@ import com.breckneck.debtbook.finance.FinanceDatePicker
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.DatedLoan
 import com.breckneck.deptbook.domain.model.DebtBook
+import com.breckneck.deptbook.domain.model.FinanceBook
+import com.breckneck.deptbook.domain.model.LimitProgress
 import com.breckneck.deptbook.domain.model.UntilIncome
 import com.breckneck.deptbook.domain.model.dueBeforeIncome
 import com.breckneck.deptbook.domain.repository.DataTransaction
+import com.breckneck.deptbook.domain.repository.ExpenseLimitRepository
 import com.breckneck.deptbook.domain.usecase.Debt.GetAllDebts
+import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
 import com.breckneck.deptbook.domain.usecase.Human.GetAllHumansUseCase
 import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import javax.inject.Inject
 
-internal data class PurchaseInputs(val today: String, val loans: List<DatedLoan>)
+internal data class PurchaseInputs(
+    val today: String,
+    val loans: List<DatedLoan> = emptyList(),
+    val limits: List<LimitProgress> = emptyList(),
+)
 
 @HiltViewModel
 internal class PurchaseCheckViewModel @Inject constructor(
@@ -41,15 +49,26 @@ internal class PurchaseCheckViewModel @Inject constructor(
     private val transaction: DataTransaction,
     private val people: GetAllHumansUseCase,
     private val debts: GetAllDebts,
+    private val limits: ExpenseLimitRepository,
+    private val categories: GetAllCategoriesWithFinances,
 ) : LedgerViewModel<PurchaseInputs>(access) {
-    val currency = saved.getStateFlow("currencyCode", saved.toRoute<PurchaseCheck>().currency)
+    val route = saved.toRoute<PurchaseCheck>()
+    val currency = saved.getStateFlow("currencyCode", route.currency)
     fun selectCurrency(code: String) { saved["currencyCode"] = code }
 
     override fun read(subscribed: Boolean): PurchaseInputs {
         val today = LedgerDate.today()
-        if (!subscribed) return PurchaseInputs(today, emptyList())
-        val (persons, rows) = transaction.run { people.execute() to debts.execute() }
-        return PurchaseInputs(today, DebtBook(persons, rows).dated.filter { it.payable })
+        if (!subscribed) return PurchaseInputs(today)
+        val (persons, rows, plans) = transaction.run {
+            val savedLimits = limits.limits()
+            val groups = if (savedLimits.isEmpty()) emptyList() else categories.execute()
+            Triple(people.execute(), debts.execute(), savedLimits to groups)
+        }
+        val (savedLimits, groups) = plans
+        return PurchaseInputs(
+            today, DebtBook(persons, rows).dated.filter { it.payable },
+            FinanceBook(groups).progress(savedLimits, subscribed, today),
+        )
     }
 }
 
@@ -78,6 +97,11 @@ internal fun PurchaseCheckScreen(
         val price = rememberTextFieldState()
         var payday by rememberSaveable { mutableStateOf<String?>(null) }
         var picking by rememberSaveable { mutableStateOf(false) }
+        val limits = remember(data, currency) { data.limits.filter { it.limit.currency == currency } }
+        var categoryId by rememberSaveable {
+            mutableStateOf(vm.route.categoryId.takeIf { it > 0 && vm.route.currency == currency })
+        }
+        val chosen = limits.find { it.category.id == categoryId }
         val day = payday
         val funds = balance.amount(currency)
         val held = reserve.amount(currency)
@@ -119,11 +143,15 @@ internal fun PurchaseCheckScreen(
                     }
                 }
             }
-            item {
+            item(key = "price") {
                 BubbleGroup(Modifier.padding(vertical = 12.dp)) {
+                    PurchaseLimitChoice(limits, chosen) { categoryId = it }
                     PlanAmount(stringResource(R.string.purchase_price), price, currency, Modifier.testTag("testPrice"))
                 }
-                if (result != null) PurchaseResult(result, currency)
+            }
+            item(key = "result") {
+                if (result != null) PurchaseResult(result, currency, cost != null && cost.signum() > 0)
+                if (chosen != null && cost != null && cost.signum() > 0) PurchaseLimitResult(chosen, cost)
                 PlanHint(stringResource(R.string.purchase_no_save), Modifier.padding(top = 12.dp))
             }
         }
@@ -138,10 +166,15 @@ internal fun PurchaseCheckScreen(
 }
 
 @Composable
-private fun PurchaseResult(result: UntilIncome, currency: String) {
+private fun PurchaseResult(result: UntilIncome, currency: String, hasPrice: Boolean) {
     val shortage = result.afterPurchase.signum() < 0
     BubbleBalanceCard(
-        title = stringResource(if (shortage) R.string.purchase_shortfall else R.string.purchase_left),
+        title = stringResource(when {
+            shortage -> R.string.purchase_shortfall
+            hasPrice -> R.string.purchase_left
+            else -> R.string.purchase_before_income
+        }),
+        balanceValue = result.afterPurchase.abs(),
         balance = result.afterPurchase.abs().financeMoney(currency),
         size = BubbleBalanceCardSize.Regular,
         palette = if (shortage) {
@@ -149,7 +182,7 @@ private fun PurchaseResult(result: UntilIncome, currency: String) {
             BubbleBalancePalette(colors.dangerContainer, colors.danger, colors.danger, colors.border)
         } else bubbleBalancePalette(),
     ) {
-        BubbleValueRow(stringResource(R.string.purchase_available), result.available.financeMoney(currency))
+        if (hasPrice) BubbleValueRow(stringResource(R.string.purchase_available), result.available.financeMoney(currency))
         result.daily?.let { daily ->
             BubbleValueRow(stringResource(R.string.purchase_daily), daily.financeMoney(currency))
         }
