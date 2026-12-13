@@ -1,6 +1,8 @@
 package com.breckneck.debtbook.reminders
 
 import android.content.Context
+import com.breckneck.deptbook.domain.model.DebtDomain
+import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.reminders.HabitOccurrence
 import com.breckneck.deptbook.domain.reminders.HabitRule
 import com.breckneck.deptbook.domain.reminders.ReminderCadence
@@ -48,7 +50,7 @@ internal data class HabitReminderState(
     val book: String = UUID.randomUUID().toString(),
     val lastCopyAlternates: Map<HabitReminderCopy, Boolean> = emptyMap(),
 ) {
-    fun effective(row: com.breckneck.deptbook.domain.model.DebtDomain): com.breckneck.deptbook.domain.model.DebtDomain {
+    fun effective(row: DebtDomain, now: Long, scheduledToken: (Int) -> String?): DebtDomain {
         if (row.reminderDelivered && row.reminderToken?.startsWith("auto-") == true &&
             (debtDue == null || row.id in dueOff || debtMinute != row.reminderMinute)) {
             // Hide the inherited delivery from the scheduler without clearing its durable receipt.
@@ -56,9 +58,12 @@ internal data class HabitReminderState(
         }
         val enabled = debtDue ?: return row
         val due = row.dueDay ?: return row
-        if (row.reminderToken != null || row.id in dueOff || row.repaymentOfId != null ||
-            com.breckneck.deptbook.domain.util.DebtReminderPolicy.trigger(due, debtMinute) <= enabled) return row
-        return row.copy(reminderMinute = debtMinute, reminderToken = "auto-$book-${row.id}-$due-$debtMinute")
+        if (row.reminderToken != null || row.id in dueOff || row.repaymentOfId != null) return row
+        val at = DebtReminderPolicy.trigger(due, debtMinute)
+        val token = "auto-$book-${row.id}-$due-$debtMinute"
+        // Only an alarm already scheduled for this book, debt, day and time may arrive late.
+        if (at <= enabled || (at <= now && scheduledToken(row.id) != token)) return row
+        return row.copy(reminderMinute = debtMinute, reminderToken = token)
     }
 
     val financeRule get() = rules.firstOrNull { it.target.kind.isFinance }

@@ -147,7 +147,7 @@ internal fun DebtDateSheet(
     var revealTime by remember { mutableStateOf(false) }
     val timeRequester = remember { BringIntoViewRequester() }
     val ui by habits.ui.collectAsStateWithLifecycle()
-    val inherited = ui.state.inheritedMinute(day, choice)
+    val inherited = ui.inheritedMinute(day, choice, debtId)
     val off = overrideOff ?: (debtId in ui.state.dueOff)
     val showTime = enabled || (!off && inherited != null)
     val timeVisibility = remember { MutableTransitionState(showTime) }

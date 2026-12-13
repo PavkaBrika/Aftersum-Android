@@ -131,7 +131,7 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
     }
     HorizontalDivider(color = colors.border)
     var off by rememberSaveable { mutableStateOf(vm.overrideOff ?: (vm.existingId in rules.state.dueOff)) }
-    val inherited = rules.state.inheritedMinute(due, choice)
+    val inherited = rules.inheritedMinute(due, choice, vm.existingId)
     DebtReminderControl(
         custom = reminder,
         off = off,

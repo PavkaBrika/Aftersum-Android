@@ -46,7 +46,7 @@ internal data class HabitReminderUi(
 /** One inexact wake-up for regular events, with independently cancellable one-hour deferrals. */
 internal class HabitReminders private constructor(private val context: Context) {
     private val executor = Executors.newSingleThreadScheduledExecutor()
-    private val book by lazy { ReminderBook(db) }
+    private val book by lazy { ReminderBook(db, DebtReminders.get(context)::scheduledToken) }
     private var retryPending = false
     private val db by lazy { AppDataBase(context) }
     private val alarms get() = context.getSystemService(AlarmManager::class.java)
@@ -151,7 +151,8 @@ internal class HabitReminders private constructor(private val context: Context) 
         reminderAnalytics.event(ReminderEvent.CLOSED, Scenario.FINANCE, Origin.CARD)
         copy(financeOfferCardDismissed = true)
     }
-    internal fun effective(row: com.breckneck.deptbook.domain.model.DebtDomain) = state.effective(row)
+    internal fun effective(row: com.breckneck.deptbook.domain.model.DebtDomain, now: Long = clock()) =
+        state.effective(row, now, DebtReminders.get(context)::scheduledToken)
 
     fun goalCreated(id: Int) = update { copy(newGoals = newGoals + id) }
     fun goalSeen(id: Int) = update { copy(newGoals = newGoals - id) }

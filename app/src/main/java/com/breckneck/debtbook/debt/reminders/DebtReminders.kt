@@ -83,8 +83,11 @@ class DebtReminders private constructor(private val context: Context) {
         prefs.edit().remove("repeatToken-$id").remove("repeatAt-$id").remove("visible-$id").commit()
     }
 
+    internal fun scheduledToken(id: Int): String? = prefs.getString("token-$id", null)
+
     private fun cancel(id: Int) {
         forget(id)
+        prefs.edit().remove("token-$id").apply()
         val pending = alarm(id)
         alarms.cancel(pending)
         pending.cancel()
@@ -95,7 +98,7 @@ class DebtReminders private constructor(private val context: Context) {
     internal fun reconcile(clear: Boolean = false, now: Long = System.currentTimeMillis()) {
         channel()
         db.runInTransaction {
-            val history = db.appDao().getAllDebts().map { habits.effective(it.toDomain()) }
+            val history = db.appDao().getAllDebts().map { habits.effective(it.toDomain(), now) }
             val known = prefs.getStringSet("ids", emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
             // Debts without configured reminders need no OS calls unless they were scheduled before.
             val rows = history.filter { it.repaymentOfId == null && it.reminderToken != null }
@@ -112,7 +115,7 @@ class DebtReminders private constructor(private val context: Context) {
                     val next = DebtReminderPolicy.next(row, history, now)
                     if (next != null && allowed()) {
                         // A changed token also clears an obsolete already shown notification.
-                        if (prefs.getString("token-${row.id}", null) != row.reminderToken) notifications.cancel(TAG, row.id)
+                        if (scheduledToken(row.id) != row.reminderToken) notifications.cancel(TAG, row.id)
                         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, alarm(row.id, row.reminderToken))
                         prefs.edit().putString("token-${row.id}", row.reminderToken).apply()
                     } else if (row.reminderDelivered && row.reminderToken != null &&
@@ -147,7 +150,7 @@ class DebtReminders private constructor(private val context: Context) {
             val dao = db.appDao()
             val history = dao.getAllDebts()
             val stored = history.firstOrNull { it.id == id } ?: return@runInTransaction false
-            val rule = habits.effective(stored.toDomain())
+            val rule = habits.effective(stored.toDomain(), now)
             val row = stored.copy(reminderMinute = rule.reminderMinute, reminderToken = rule.reminderToken)
             if (row.reminderToken != token || row.reminderDelivered || row.dueDay == null ||
                 row.reminderMinute == null || row.dueDay!! < DebtReminderPolicy.today(now) ||
@@ -201,7 +204,7 @@ class DebtReminders private constructor(private val context: Context) {
 
     private fun publish(id: Int, token: String, now: Long) {
         db.runInTransaction {
-            val history = db.appDao().getAllDebts().map { habits.effective(it.toDomain()) }
+            val history = db.appDao().getAllDebts().map { habits.effective(it.toDomain(), now) }
             val row = history.firstOrNull { it.id == id }
             if (row != null && row.reminderToken == token && row.reminderDelivered &&
                 RepaymentPolicy.remaining(row, history).signum() > 0 && allowed()) {

@@ -23,14 +23,19 @@ import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.bubbleSwitchColors
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.reminders.DeadlineChoice
-import com.breckneck.debtbook.reminders.HabitReminderState
+import com.breckneck.debtbook.reminders.HabitReminderUi
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 
 /** Show the effective switch without converting a default into an individual reminder on save. */
-internal fun HabitReminderState.inheritedMinute(day: String?, choice: Int): Int? {
-    if (day == null || !DebtReminderPolicy.canSchedule(day)) return null
-    val since = if (choice == DeadlineChoice.ENABLE) System.currentTimeMillis() else debtDue ?: return null
-    return debtMinute.takeIf { DebtReminderPolicy.trigger(day, it) > since }
+internal fun HabitReminderUi.inheritedMinute(day: String?, choice: Int, debtId: Int?): Int? {
+    val now = System.currentTimeMillis()
+    if (day == null || !DebtReminderPolicy.canSchedule(day, now)) return null
+    val since = if (choice == DeadlineChoice.ENABLE) now else state.debtDue ?: return null
+    val at = DebtReminderPolicy.trigger(day, state.debtMinute)
+    if (at <= since) return null
+    return state.debtMinute.takeIf { minute ->
+        at > now || dues.any { it.debtId == debtId && it.day == day && !it.custom && it.minute == minute }
+    }
 }
 
 @Composable

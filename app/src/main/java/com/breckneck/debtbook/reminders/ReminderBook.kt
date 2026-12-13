@@ -9,7 +9,10 @@ import entity.GoalData
 import entity.Human
 
 /** Only touched on the scheduler under datasetLock. Delivery always bypasses caches. */
-internal class ReminderBook(private val db: AppDataBase) {
+internal class ReminderBook(
+    private val db: AppDataBase,
+    private val scheduledToken: (Int) -> String? = { null },
+) {
     private var cachedPeople: Map<Int, Human>? = null
     private var cachedOpen: List<DebtDomain>? = null
     private var cachedGoals: List<GoalData>? = null
@@ -36,7 +39,7 @@ internal class ReminderBook(private val db: AppDataBase) {
         val open = cachedOpen ?: dao.getAllDebts().groupBy { it.idHuman }.filterKeys { it in people }.values.flatMap { rows ->
             PersonDebtHistory.from(rows.map { it.toDomain() }).openLoans.map { it.original }
         }.also { cachedOpen = it }
-        val effective = open.map(state::effective)
+        val effective = open.map { state.effective(it, now, scheduledToken) }
         val due = effective.filter { it.reminderToken != null && it.dueDay != null }
         val goals = cachedGoals ?: dao.getAllGoals().filter { it.savedSum < it.sum }.also { cachedGoals = it }
         val deposits = cachedDeposits ?: dao.reminderLatestTopUps(now).associate { it.goalId to it.date }.also { cachedDeposits = it }
