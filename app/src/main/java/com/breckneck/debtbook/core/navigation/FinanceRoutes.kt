@@ -41,6 +41,7 @@ import com.breckneck.debtbook.reminders.ReminderSection
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.reminders.ReminderKind
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 private const val CATEGORY_EDIT_RESULT = "categoryEditResult"
@@ -67,8 +68,11 @@ internal fun NavGraphBuilder.financeDestinations(
         WhileResumed {
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
             applyEntryResult()
-            entry.savedStateHandle.remove<String>(FINANCE_REMINDER_DIRECTION)?.let {
-                vm.showReminderDirection(it.takeUnless { it == "TODAY" }?.let(FinanceCategoryState::valueOf))
+            // Notification resolution can finish after this tab has already resumed.
+            val handle = entry.savedStateHandle
+            handle.getStateFlow<String?>(FINANCE_REMINDER_DIRECTION, null).filterNotNull().collect { request ->
+                vm.showReminderDirection(request.takeUnless { it == "TODAY" }?.let(FinanceCategoryState::valueOf))
+                handle[FINANCE_REMINDER_DIRECTION] = null
             }
         }
         FinanceScreen(

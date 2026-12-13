@@ -159,7 +159,9 @@ class FinanceViewModel @Inject constructor(
         rememberPeriod(FinancePeriod(FinanceInterval.DAY, day))
         saved["direction"] = direction
         saved[FINANCE_RESULT_VERSION] = version
-        current.value = current.value.copy(direction = direction, resultVersion = version)
+        current.value = current.value.copy(
+            direction = direction, resultVersion = version, period = requestedPeriod, totals = emptyMap(),
+        )
         updateSummaries()
     }
 

@@ -35,6 +35,7 @@ import com.breckneck.debtbook.testing.startFirstEntry
 import com.breckneck.deptbook.domain.reminders.ReminderCadence
 import com.breckneck.deptbook.domain.reminders.ReminderCalendar
 import com.breckneck.deptbook.domain.reminders.ReminderKind
+import com.breckneck.deptbook.domain.reminders.ReminderTarget
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.FinanceCategoryData
@@ -47,7 +48,7 @@ import org.junit.Rule
 import org.junit.Test
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney offer|visits|currency|allow|deny|goals|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+/** Run with -e localReminderJourney offer|visits|currency|warm-finance|allow|deny|goals|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -62,8 +63,8 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("currency", "visits", "offer", "allow", "deny", "goals", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
-        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "visits", "offer", "goals", "goal-settings", "goal-due", "goal-copy", "allow"))
+        assumeTrue(mode in listOf("currency", "warm-finance", "visits", "offer", "allow", "deny", "goals", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "warm-finance", "visits", "offer", "goals", "goal-settings", "goal-due", "goal-copy", "allow"))
         if (mode == "goal-due") assumeTrue(context.resources.configuration.screenWidthDp < 380)
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
@@ -74,7 +75,8 @@ class LocalReminderJourneyTest {
         }
         context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
             .putBoolean("ads_disabled", true).putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
-        if (mode == "currency") {
+        val seeded = mode == "currency" || mode == "warm-finance"
+        if (seeded) {
             val now = System.currentTimeMillis()
             dao.insertFinanceCategory(FinanceCategoryData(0, "Journey currency", FinanceCategoryStateData.EXPENSE, "#E6B772", 0x1F4DA))
             val category = dao.getAllFinanceCategories().single { it.name == "Journey currency" }
@@ -84,7 +86,7 @@ class LocalReminderJourneyTest {
                 category.id, currency = "VND", calendarDay = null))
         }
         context.launchFromFirstRunLauncher()
-        if (mode != "currency") {
+        if (!seeded) {
             compose.startFirstEntry(context)
             assertQuiet()
             compose.onboardingAction(context, R.string.first_entry_skip).performScrollTo().performClick()
@@ -93,6 +95,7 @@ class LocalReminderJourneyTest {
         assertQuiet()
         when (mode) {
             "currency" -> currencyJourney()
+            "warm-finance" -> warmFinanceJourney()
             "visits" -> financeOfferJourney(checkVisits = true)
             "offer" -> financeOfferJourney()
             "goals" -> goalsOnly()
@@ -120,6 +123,38 @@ class LocalReminderJourneyTest {
         val notification = awaitPostedCopy(HabitReminderCopy.CHECK).first
         notification.contentIntent.send()
         compose.awaitRoute("Finances")
+        saveExpenseAndCheckDay(today)
+    }
+
+    private fun warmFinanceJourney() {
+        val today = cal.day(System.currentTimeMillis())
+        val backToToday = context.getString(R.string.finance_current_period)
+        val previous = compose.onNodeWithContentDescription(context.getString(R.string.finance_previous))
+        fun viewingPastDay() = compose.onAllNodes(hasText(backToToday) or hasContentDescription(backToToday))
+            .fetchSemanticsNodes().isNotEmpty()
+        check(ui.allowed) { "Grant notifications before the warm-finance journey" }
+        reminders.clock = { cal.at(today, 1) }
+        repeat(2) { index ->
+            previous.performClick()
+            compose.waitUntil(10_000) { viewingPastDay() }
+            val minute = 1437 + index
+            reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 127, minute)
+            compose.waitUntil(12_000) { ui.state.armed?.slot?.minute == minute }
+            fireArmed()
+            awaitPostedCopy(HabitReminderCopy.CHECK).first.contentIntent.send()
+            compose.waitUntil(12_000) { compose.routeIsVisible("Finances") && !viewingPastDay() }
+            compose.awaitRoute("Finances")
+        }
+        saveExpenseAndCheckDay(today)
+        previous.performClick()
+        compose.waitUntil(10_000) { viewingPastDay() }
+        tab("goals", "Goals")
+        tab("finances", "Finances")
+        compose.waitForIdle()
+        assertTrue(viewingPastDay())
+    }
+
+    private fun saveExpenseAndCheckDay(today: Long) {
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
         enter(R.string.sum, "105")
