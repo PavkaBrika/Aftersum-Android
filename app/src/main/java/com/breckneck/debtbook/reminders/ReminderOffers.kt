@@ -22,7 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -32,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
@@ -43,22 +41,18 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.formatMinute
 
 @Composable
-internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, bottomInset: Dp, onConfigure: () -> Unit) {
+internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, reveal: suspend () -> Unit, onConfigure: () -> Unit) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
     if (!ready || !LocalRouteActive.current || !activity.canAccessApp()) return
     val show = ui.state.showFinanceOfferCard(visit)
     val visibility = remember(visit) { MutableTransitionState(show && ui.state.lastVisitShown == visit) }
     visibility.targetState = show
-    val requester = remember { BringIntoViewRequester() }
-    val inset = with(LocalDensity.current) { bottomInset.toPx() }
-    var bounds by remember { mutableStateOf<Rect?>(null) }
-    LaunchedEffect(visibility.isIdle, show, bounds) {
-        val card = bounds ?: return@LaunchedEffect
-        if (show && visibility.isIdle && ui.state.lastVisitShown != visit) {
-            reminders.shown(visit)
-            // Keep the trailing action above the floating add button on short screens.
-            requester.bringIntoView(card.copy(bottom = card.bottom + inset))
+    var inWindow by remember { mutableStateOf(false) }
+    LaunchedEffect(visibility.isIdle, visibility.currentState, show, inWindow) {
+        if (inWindow && show && visibility.isIdle && visibility.currentState) {
+            if (ui.state.lastVisitShown != visit) reminders.shown(visit)
+            reveal()
         }
     }
     AnimatedVisibility(visibility, enter = inlineEnter(delayMillis = 260), exit = inlineExit) {
@@ -74,10 +68,7 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit:
                 onConfigure()
             },
             modifier = Modifier.padding(top = 10.dp).testTag("financeReminderOfferCard")
-                .bringIntoViewRequester(requester).onGloballyPositioned {
-                    bounds = if (it.boundsInWindow().isEmpty) null
-                        else Rect(0f, 0f, it.size.width.toFloat(), it.size.height.toFloat())
-                },
+                .onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty },
             enabled = show,
         )
     }

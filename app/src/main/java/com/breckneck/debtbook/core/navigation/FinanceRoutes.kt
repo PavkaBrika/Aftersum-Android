@@ -81,8 +81,8 @@ internal fun NavGraphBuilder.financeDestinations(
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
-            reminderOffer = { inset ->
-                FinanceReminderOffer(activity, isResumed(), visit(), inset) { configuringReminder = true }
+            reminderOffer = { reveal ->
+                FinanceReminderOffer(activity, isResumed(), visit(), reveal) { configuringReminder = true }
             },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
