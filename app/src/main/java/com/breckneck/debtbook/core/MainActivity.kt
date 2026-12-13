@@ -688,7 +688,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadInterstitialAd() {
-        if (!adsEnabled() || interstitialLoading || interstitialPaywallPreviewEnabled()) return
+        if (adPolicy.atLimit || !adsEnabled() || interstitialLoading || interstitialPaywallPreviewEnabled()) return
         val loader = interstitialAdLoader ?: return
         val request = AdRequest.Builder(if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2").build()
         interstitialLoading = true
@@ -725,7 +725,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onAdDismissed() {
                 Log.i(interstitialTAG, "Interstitial ad dismissed")
-                finishInterstitialAd(attempt)
+                finishInterstitialAd(attempt, dismissed = true)
             }
 
             override fun onAdClicked() {
@@ -744,14 +744,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun finishInterstitialAd(attempt: InterstitialPolicy.Attempt) {
-        if (!finishInterstitial(attempt)) return
+    private fun finishInterstitialAd(attempt: InterstitialPolicy.Attempt, dismissed: Boolean = false) {
+        if (!finishInterstitial(attempt, dismissed)) return
         destroyInterstitialAd()
         loadInterstitialAd()
     }
 
-    private fun finishInterstitial(attempt: InterstitialPolicy.Attempt): Boolean {
-        if (!adPolicy.finish(attempt)) return false
+    private fun finishInterstitial(attempt: InterstitialPolicy.Attempt, dismissed: Boolean = false): Boolean {
+        if (!adPolicy.finish(attempt, dismissed)) return false
         interstitialAttempt = null
         return true
     }

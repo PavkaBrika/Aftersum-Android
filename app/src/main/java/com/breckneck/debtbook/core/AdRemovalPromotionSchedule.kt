@@ -50,13 +50,23 @@ internal data class AdRemovalPromotionSchedule(
     companion object {
         const val VISIT_GAP_MS = 30 * 60_000L
         const val AUTO_PAYWALL_GAP_MS = 7 * 24 * 60 * 60_000L
-        const val BANNER_INTERVAL = 3
+        const val BANNER_INTERVAL = 5
     }
 }
 
 internal enum class AutomaticPaywallGate { Ready, FirstUsefulVisit, BannerSeen, BannerScheduled, Cooldown, UsefulAction }
 
 internal class AdRemovalPromotionStore(private val preferences: SharedPreferences) {
+    init {
+        if (!preferences.contains("bannerCycleV5")) {
+            val old = preferences.getInt("bannerVisitsLeft", 3)
+            preferences.edit {
+                putInt("bannerVisitsLeft", if (old in 1..3) old + 2 else AdRemovalPromotionSchedule.BANNER_INTERVAL)
+                putBoolean("bannerCycleV5", true)
+            }
+        }
+    }
+
     var schedule = AdRemovalPromotionSchedule(
         lastVisitActivityAt = preferences.getLong("lastVisitActivityAt", 0L),
         returningAfterUsefulVisit = preferences.getBoolean("returningAfterUsefulVisit", false),

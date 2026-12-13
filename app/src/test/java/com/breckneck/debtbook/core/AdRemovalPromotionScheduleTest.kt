@@ -28,29 +28,23 @@ class AdRemovalPromotionScheduleTest {
         assertTrue(eligible.returningAfterUsefulVisit)
         assertFalse(eligible.actionCompletedInVisit)
         assertEquals(false, eligible.promoteBannerInVisit)
-        assertEquals(2, eligible.bannerVisitsLeft)
+        assertEquals(4, eligible.bannerVisitsLeft)
     }
 
-    @Test fun `banner is chosen once per eligible visit and replaces the third slot`() {
-        val first = AdRemovalPromotionSchedule().enterVisit(firstVisit)
-            .copy(actionCompletedInVisit = true)
-            .enterVisit(firstVisit + gap).chooseBanner()
-        val reopened = first.enterVisit(firstVisit + gap + 1)
-        assertSame(reopened, reopened.chooseBanner())
-        assertEquals(2, reopened.bannerVisitsLeft)
-        val second = reopened.enterVisit(firstVisit + 2 * gap + 1).chooseBanner()
-        assertEquals(false, second.promoteBannerInVisit)
-        assertEquals(1, second.bannerVisitsLeft)
-
-        val third = second.enterVisit(firstVisit + 3 * gap + 1).chooseBanner()
-        assertEquals(true, third.promoteBannerInVisit)
-        assertEquals(3, third.bannerVisitsLeft)
-        assertEquals(AutomaticPaywallGate.BannerScheduled, third.automaticPaywall(firstVisit + 3 * gap + 1))
-        val seen = third.copy(sawPromoBannerInVisit = true)
-        assertEquals(AutomaticPaywallGate.BannerSeen, seen.automaticPaywall(firstVisit + 3 * gap + 1))
-        val afterPromotion = seen.enterVisit(firstVisit + 4 * gap + 1).chooseBanner()
-        assertFalse(afterPromotion.sawPromoBannerInVisit)
-        assertEquals(false, afterPromotion.promoteBannerInVisit)
+    @Test fun everyFifthEligibleVisitReplacesTheNetworkBanner() {
+        var visit = AdRemovalPromotionSchedule().enterVisit(firstVisit).copy(actionCompletedInVisit = true)
+        for (i in 1..11) {
+            visit = visit.enterVisit(firstVisit + i * gap).chooseBanner()
+            assertSame(visit, visit.chooseBanner())
+            assertEquals(i % 5 == 0, visit.promoteBannerInVisit)
+            assertEquals(5 - i % 5, visit.bannerVisitsLeft)
+            assertFalse(visit.sawPromoBannerInVisit)
+            if (i % 5 == 0) {
+                assertEquals(AutomaticPaywallGate.BannerScheduled, visit.automaticPaywall(firstVisit))
+                visit = visit.copy(sawPromoBannerInVisit = true)
+                assertEquals(AutomaticPaywallGate.BannerSeen, visit.automaticPaywall(firstVisit))
+            }
+        }
     }
 
     @Test fun `autopaywall needs a saved action this visit and waits seven days after showing`() {

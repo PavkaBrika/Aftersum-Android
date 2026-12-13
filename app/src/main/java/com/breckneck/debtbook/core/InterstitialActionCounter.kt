@@ -12,6 +12,7 @@ class InterstitialActionCounter @Inject constructor(@ApplicationContext context:
 
     internal val actionCount: Int
         get() = preferences.getInt(ACTION_COUNT, preferences.getInt(LEGACY_SAVE_COUNT, 0))
+            .coerceIn(0, InterstitialPolicy.ACTIONS_REQUIRED)
 
     @Synchronized
     internal fun recordAction() {
