@@ -22,10 +22,29 @@ class FinancePeriodTest {
         }.toMutableList()
         val data = listOf(FinanceCategoryWithFinances(category, financeList = entries))
         repeat(2) {
-            val result = summarizeFinances(data, "RUB", month).getValue(category.state)
+            val result = summarizeFinances(data, "RUB", month).totals.getValue(category.state)
             assertEquals(0, result.total.compareTo("0.030".toBigDecimal()))
             assertEquals(100, result.categories.single().percent)
         }
+    }
+
+    @Test fun feedUsesLedgerDaysAndNewestIdAcrossCategories() {
+        val day = "2026-11-20"
+        val period = FinancePeriod(FinanceInterval.MONTH, day)
+        fun group(id: Int, type: FinanceCategoryState, vararg ids: Int) = FinanceCategoryWithFinances(
+            FinanceCategory(id, "Test", type, "#ffffff", 65),
+            financeList = ids.map {
+                Finance(it, it.toBigDecimal(), Date(0), null, id, if (it == 5) "USD" else "RUB",
+                    when (it) { 4 -> "2026-11-01"; 6 -> "2026-10-31"; else -> day })
+            }.toMutableList(),
+        )
+        val data = listOf(group(1, FinanceCategoryState.EXPENSE, 1, 3, 4, 6), group(2, FinanceCategoryState.INCOME, 2, 5))
+        val result = summarizeFinances(data, "RUB", period)
+        assertEquals(listOf(3, 2, 1, 4), result.days.values.flatten().map { it.entry.id })
+        assertEquals(FinanceCategoryState.EXPENSE, result.analyticsDirection)
+        assertEquals(8.toBigDecimal(), result.totals.getValue(FinanceCategoryState.EXPENSE).total)
+        assertEquals(FinanceCategoryState.INCOME, summarizeFinances(data, "USD", period).analyticsDirection)
+        assertTrue(summarizeFinances(data, "EUR", period).days.isEmpty())
     }
 
     @Test fun aCalendarPeriodIsCurrentWhenItContainsToday() {
