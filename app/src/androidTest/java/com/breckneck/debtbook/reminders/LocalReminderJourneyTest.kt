@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
+import android.text.format.DateFormat
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,27 +22,31 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.AuthSession
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
+import com.breckneck.debtbook.testing.onResumedLauncherActivity
 import com.breckneck.debtbook.testing.onboardingAction
 import com.breckneck.debtbook.testing.startFirstEntry
 import com.breckneck.deptbook.domain.reminders.ReminderCadence
 import com.breckneck.deptbook.domain.reminders.ReminderCalendar
 import com.breckneck.deptbook.domain.reminders.ReminderKind
+import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.FinanceCategoryData
+import java.text.SimpleDateFormat
+import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
-import java.util.TimeZone
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney offer|visits|currency|allow|deny|goals|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+/** Run with -e localReminderJourney offer|visits|currency|allow|deny|goals|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -56,8 +61,9 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("currency", "visits", "offer", "allow", "deny", "goals", "debts", "goal-copy", "expense-pause", "income-pause"))
-        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "visits", "offer", "goals", "goal-copy", "allow"))
+        assumeTrue(mode in listOf("currency", "visits", "offer", "allow", "deny", "goals", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "visits", "offer", "goals", "goal-due", "goal-copy", "allow"))
+        if (mode == "goal-due") assumeTrue(context.resources.configuration.screenWidthDp < 380)
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
         }
@@ -89,6 +95,7 @@ class LocalReminderJourneyTest {
             "visits" -> financeOfferJourney(checkVisits = true)
             "offer" -> financeOfferJourney()
             "goals" -> goalsOnly()
+            "goal-due" -> goalDeadline()
             "debts" -> debtsOnly()
             "goal-copy" -> scheduledGoalCopy()
             "expense-pause" -> financePauseCopy(FinanceCategoryStateData.EXPENSE)
@@ -181,13 +188,23 @@ class LocalReminderJourneyTest {
         addGoal()
         val id = dao.getAllGoals().single().id
         openGoalEditor()
-        act(R.string.reminder_frequency)
+        compose.offerCapture("week")
+        compose.awaitTag("weekday5").assertIsSelected()
+        compose.awaitTag("weekday7").performClick().assertIsSelected()
+        compose.awaitTag("weekday5").assertIsNotSelected()
         act(R.string.reminder_monthly)
+        compose.awaitTag("monthDay31").performScrollTo().performClick().assertIsSelected()
+        compose.offerCapture("month")
+        act(R.string.reminder_weekly)
+        compose.awaitTag("weekday7").assertIsSelected()
+        act(R.string.reminder_monthly)
+        compose.awaitTag("monthDay31").assertIsSelected()
         act(R.string.reminder_enable)
         respondToPermission(allow = true)
         compose.awaitRoute("GoalDetails")
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.cadence == ReminderCadence.MONTHLY && ui.state.armed != null }
         assertEquals(ReminderKind.GOAL, ui.state.armed?.slot?.target?.kind)
+        assertEquals(31, ui.state.goalRule(id)?.dayOfPeriod)
         // Ordinary top-up records the local reason for the pause. Disable the explicit rule independently.
         act(R.string.goal_top_up)
         enter(R.string.sum, "10")
@@ -195,7 +212,8 @@ class LocalReminderJourneyTest {
         compose.waitUntil(12_000) { dao.getGoal(id)?.savedSum?.toInt() == 10 }
         compose.waitUntil(12_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes(false).isEmpty() }
         openGoalEditor()
-        act(R.string.reminder_disable)
+        compose.awaitTag("monthDay31").assertIsSelected()
+        action(context.getString(R.string.reminder_disable)).performScrollTo().performClick()
         compose.awaitRoute("GoalDetails")
         openSettings()
         assertDeadlineSwitches()
@@ -290,6 +308,7 @@ class LocalReminderJourneyTest {
         addFinance(if (checkVisits) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE)
         compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
         compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
+        compose.offerCapture("finance")
         if (checkVisits) {
             compose.waitUntil(5000) { ui.state.visitsShown == 1 }
             inst.runOnMainSync {
@@ -311,7 +330,7 @@ class LocalReminderJourneyTest {
             compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
             addGoal()
             val id = dao.getAllGoals().single().id
-            val label = context.getString(R.string.reminder_configure) + " · " + context.getString(R.string.reminder_goal)
+            val label = context.getString(R.string.top_up_offer_title)
             compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("GoalDetails")))
                 .performScrollToNode(hasText(label))
             compose.onNodeWithText(label).assertIsDisplayed()
@@ -326,13 +345,27 @@ class LocalReminderJourneyTest {
             compose.onNodeWithText(label).assertDoesNotExist()
             openSettings()
             act(R.string.reminder_finance)
-        } else act(R.string.reminder_configure)
+        } else {
+            val configure = action(context.getString(R.string.reminder_configure))
+            val button = compose.awaitTag("addFinanceButton").fetchSemanticsNode().boundsInWindow
+            assertFalse(button.overlaps(configure.fetchSemanticsNode().boundsInWindow))
+            configure.performTouchInput { click() }
+        }
         compose.awaitTag("financeReminderTime").assertIsDisplayed()
+        for (day in 1..7) compose.awaitTag("weekday$day").assertIsDisplayed().assertIsOn()
+        if (!checkVisits) {
+            for (day in 2..7) compose.awaitTag("weekday$day").performClick().assertIsOff()
+            compose.awaitTag("weekday1").assertIsOn().assertIsNotEnabled()
+            compose.awaitTag("weekday3").performClick()
+            compose.awaitTag("weekday5").performClick().assertIsOn()
+            compose.onNodeWithText(context.getString(R.string.reminder_days_selected, 3)).assertIsDisplayed()
+        }
+        compose.offerCapture("sheet")
         configureTime(19, 25)
         act(R.string.reminder_enable)
         respondToPermission(allow = true)
         compose.waitUntil(12_000) { ui.state.financeRule?.minute == 1165 && ui.allowed }
-        assertEquals(127, ui.state.financeRule?.weekdays)
+        assertEquals(if (checkVisits) 127 else 21, ui.state.financeRule?.weekdays)
         compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
     }
 
@@ -378,12 +411,50 @@ class LocalReminderJourneyTest {
         compose.awaitRoute("Debts")
     }
 
-    private fun addGoal() {
+    private fun goalDeadline() {
+        fillGoalForm()
+        action(context.getString(R.string.goal_choose_date)).performScrollTo().performClick()
+        var digits = ""
+        onResumedLauncherActivity { activity ->
+            val locale = activity.regionalDateLocale()
+            val pattern = DateFormat.getBestDateTimePattern(locale, "yyyyMMdd").filter { it in "yMd" }
+            digits = SimpleDateFormat(pattern, locale).format(requireNotNull(LedgerDate.localDate("2099-12-29")))
+        }
+        val input = hasSetTextAction() and hasAnyAncestor(isDialog())
+        compose.waitUntil(5000) { compose.onAllNodes(input).fetchSemanticsNodes(false).isNotEmpty() }
+        compose.onNode(input).performTextReplacement(digits)
+        action(context.getString(android.R.string.ok)).assertIsEnabled().performClick()
+        val offer = compose.awaitTag("deadlineOffer").assertIsDisplayed()
+        val save = action(context.getString(R.string.goal_create))
+        compose.waitUntil(5_000) {
+            offer.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top
+        }
+        compose.offerCapture("goalDue")
+        action(context.getString(R.string.reminder_not_now)).performTouchInput { click() }
+        text(R.string.reminder_off).assertIsDisplayed()
+        act(R.string.edit)
+        action(context.getString(R.string.reminder_enable)).performTouchInput { click() }
+        text(R.string.reminder_after_save).assertIsDisplayed()
+        assertNull(ui.state.goalDue)
+        assertQuiet()
+        save.performClick()
+        respondToPermission(allow = true)
+        compose.awaitRoute("GoalDetails")
+        compose.waitUntil(12_000) { ui.state.goalDue != null }
+        assertNull(ui.state.debtDue)
+        assertNull(ui.state.goalRule(dao.getAllGoals().single().id))
+    }
+
+    private fun fillGoalForm() {
         tab("goals", "Goals")
         compose.awaitTag("addGoalButton").performClick()
         compose.awaitRoute("GoalForm")
         enter(R.string.name, "Test savings")
         enter(R.string.goal_target_amount, "250")
+    }
+
+    private fun addGoal() {
+        fillGoalForm()
         act(R.string.goal_create)
         compose.awaitRoute("GoalDetails")
         assertQuiet()
@@ -391,8 +462,12 @@ class LocalReminderJourneyTest {
 
     private fun openGoalEditor() {
         compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("GoalDetails")))
-            .performScrollToNode(hasText(context.getString(R.string.reminder_goal)))
-        act(R.string.reminder_goal)
+            .performScrollToNode(hasText(context.getString(R.string.reminder_goal)) or hasTestTag("goalReminderOffer"))
+        if (compose.onAllNodesWithTag("goalReminderOffer").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText(context.getString(R.string.reminder_off)).assertDoesNotExist()
+            compose.offerCapture("goal")
+            act(R.string.reminder_configure)
+        } else act(R.string.reminder_goal)
         compose.awaitRoute("ReminderEditor")
     }
 
@@ -435,10 +510,15 @@ class LocalReminderJourneyTest {
     private fun enterPin(code: String) = code.forEach { action(it.toString()).performClick() }
 
     private fun configureTime(hour: Int, minute: Int) {
-        compose.awaitTag("financeReminderTime")
-        val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("financeReminderTime")))
+        compose.awaitTag("financeReminderTime").performClick()
+        compose.awaitTag("timeDial").assertIsDisplayed()
+        compose.offerCapture("dial")
+        compose.awaitTag("timeMode").performClick()
+        compose.awaitTag("timeInput").assertIsDisplayed()
+        val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("timeInput")))
         fields[0].performTextReplacement("%02d".format(java.util.Locale.ROOT, hour))
         fields[1].performTextReplacement("%02d".format(java.util.Locale.ROOT, minute))
+        compose.awaitTag("timeConfirm").performClick()
     }
 
     private fun fireArmed() {
