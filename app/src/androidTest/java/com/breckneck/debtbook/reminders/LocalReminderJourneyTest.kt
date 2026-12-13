@@ -515,6 +515,12 @@ class LocalReminderJourneyTest {
         compose.offerCapture("dial")
         compose.awaitTag("timeMode").performClick()
         compose.awaitTag("timeInput").assertIsDisplayed()
+        compose.offerCapture("manualTime")
+        val label = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNode(hasText(context.getString(R.string.due_apply)) and hasAnyAncestor(hasTestTag("timeConfirm")),
+            useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(label) }
+        assertEquals(1, label.single().lineCount)
+        assertFalse(label.single().hasVisualOverflow)
         val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("timeInput")))
         fields[0].performTextReplacement("%02d".format(java.util.Locale.ROOT, hour))
         fields[1].performTextReplacement("%02d".format(java.util.Locale.ROOT, minute))

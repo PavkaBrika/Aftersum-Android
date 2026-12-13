@@ -189,18 +189,26 @@ internal fun ReminderTimeDialog(
     TimePickerDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.paper,
-        title = { TimePickerDialogDefaults.Title(mode) },
-        modeToggleButton = {
-            TimePickerDialogDefaults.DisplayModeToggle({ dial = !dial }, mode, Modifier.testTag("timeMode"))
-        },
-        confirmButton = {
-            TextButton({ onSelect(time.hour * 60 + time.minute) }, Modifier.testTag("timeConfirm")) {
-                Text(stringResource(R.string.due_apply), color = colors.action)
+        title = {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { TimePickerDialogDefaults.Title(mode) }
+                TimePickerDialogDefaults.DisplayModeToggle({ dial = !dial }, mode, Modifier.testTag("timeMode"))
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = colors.action) } },
+        confirmButton = {
+            // Material measures the action row against the clock/input, not the window.
+            // Let whole buttons wrap on narrow screens or at large font scales.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = colors.action) }
+                TextButton({ onSelect(time.hour * 60 + time.minute) }, Modifier.testTag("timeConfirm")) {
+                    Text(stringResource(R.string.due_apply), color = colors.action)
+                }
+            }
+        },
     ) {
         if (dial) TimePicker(time, Modifier.testTag("timeDial"), colors = palette)
-        else TimeInput(time, Modifier.testTag("timeInput"), colors = palette)
+        else Box(Modifier.widthIn(min = 256.dp), contentAlignment = Alignment.Center) {
+            TimeInput(time, Modifier.testTag("timeInput"), colors = palette)
+        }
     }
 }
