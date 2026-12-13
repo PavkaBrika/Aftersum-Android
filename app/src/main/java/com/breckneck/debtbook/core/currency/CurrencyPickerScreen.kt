@@ -50,7 +50,7 @@ internal fun CurrencyPickerScreen(
     onBack: () -> Unit,
     onCurrencySelected: (String) -> Unit,
     availableCodes: List<String>? = null,
-    notice: (@Composable (regionalCurrency: String) -> Unit)? = null,
+    notice: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     val focusManager = LocalFocusManager.current
@@ -122,7 +122,7 @@ internal fun CurrencyPickerScreen(
         ) {
             if (notice != null) {
                 item(key = "notice") {
-                    Box(Modifier.padding(bottom = 10.dp)) { notice(regionalCurrency) }
+                    Box(Modifier.padding(bottom = 10.dp)) { notice() }
                 }
             }
             if (results.isEmpty()) {

@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -134,7 +133,7 @@ internal fun DebtUpgradeHint(
             val enabled = transition.targetState != null
             BubbleNoticeCard(
                 title = stringResource(title),
-                description = AnnotatedString(stringResource(description)),
+                description = stringResource(description),
                 modifier = modifier,
                 trailing = {
                     IconButton(onDismiss, Modifier.size(48.dp), enabled = enabled) {

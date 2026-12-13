@@ -201,9 +201,7 @@
     <string name="goal_target_caption">sur %1$s</string>
     <string name="goal_target_amount">Montant cible</string>
     <string name="goal_currency_picker_title">Les montants ne sont pas convertis</string>
-    <string name="goal_currency_picker_notice">La nouvelle devise s’applique à toute votre épargne, à vos dépôts et à vos retraits. Par exemple, &lt;b>%1$s&lt;/b> deviennent &lt;b>%2$s&lt;/b>.</string>
-    <string name="goal_currency_change_title">Passage de %1$s à %2$s</string>
-    <string name="goal_currency_change_notice">Après enregistrement, votre épargne sera de &lt;b>%2$s&lt;/b> au lieu de &lt;b>%1$s&lt;/b>. Les montants de vos dépôts et retraits resteront également inchangés.</string>
+    <string name="goal_currency_picker_notice">La nouvelle devise s’appliquera à votre objectif, à votre épargne et à tout l’historique des opérations.</string>
     <string name="goal_save">Enregistrer l’objectif</string>
     <string name="goal_add_money">Alimenter l’objectif</string>
     <string name="goal_withdraw_money">Retirer de l’argent</string>

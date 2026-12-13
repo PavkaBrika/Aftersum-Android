@@ -1,8 +1,8 @@
 package com.breckneck.debtbook.goal.create.screen
 
-import androidx.annotation.StringRes
+import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -50,22 +50,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.core.text.htmlEncode
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.common.regionalDate
-import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleAmountField
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleFormScroll
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
-import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubblePhotoPickerRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -78,11 +72,9 @@ import com.breckneck.debtbook.goal.create.CreateGoalsAction
 import com.breckneck.debtbook.goal.create.CreateGoalsFormValidation
 import com.breckneck.debtbook.goal.create.CreateGoalsState
 import com.breckneck.debtbook.goal.create.CreateGoalsViewModel
-import com.breckneck.debtbook.goal.create.GoalSavings
 import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.SavedSumError
 import com.breckneck.debtbook.goal.create.model.SumError
-import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDatePickerDialog
 import com.breckneck.debtbook.goal.ui.goalListCardContentPadding
@@ -90,32 +82,6 @@ import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.util.concurrent.TimeUnit
 import org.orbitmvi.orbit.compose.collectAsState
-
-@Composable
-internal fun GoalCurrencyExample(regionalCurrency: String) {
-    GoalCurrencyNotice(
-        title = stringResource(R.string.goal_currency_picker_title),
-        description = R.string.goal_currency_picker_notice,
-        savings = GoalSavings(1000.toBigDecimal(), regionalCurrency),
-        newCurrency = if (regionalCurrency == "EUR") "USD" else "EUR",
-    )
-}
-
-@Composable
-private fun GoalCurrencyNotice(
-    title: String,
-    @StringRes description: Int,
-    savings: GoalSavings,
-    newCurrency: String,
-    modifier: Modifier = Modifier,
-) {
-    val message = stringResource(
-        description,
-        savings.amount.formatGoalMoney(savings.currency, exact = true).htmlEncode(),
-        savings.amount.formatGoalMoney(newCurrency, exact = true).htmlEncode(),
-    )
-    BubbleNoticeCard(title, AnnotatedString.fromHtml(message), modifier)
-}
 
 @Composable
 internal fun CreateGoalsScreen(vm: CreateGoalsViewModel, hostInsets: PaddingValues, onCurrencyClick: (String) -> Unit) {
@@ -227,17 +193,6 @@ internal fun CreateGoalsContent(
                         color = colors.danger,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                }
-                state.originalSavings?.let { savings ->
-                    AnimatedVisibility(visible = savings.currency != goal.currency) {
-                        GoalCurrencyNotice(
-                            title = stringResource(R.string.goal_currency_change_title, savings.currency, goal.currency),
-                            description = R.string.goal_currency_change_notice,
-                            savings = savings,
-                            newCurrency = goal.currency,
-                            modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
                 }
             }
             BubbleGroup {

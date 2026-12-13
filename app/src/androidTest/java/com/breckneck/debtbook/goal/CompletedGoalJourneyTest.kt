@@ -8,12 +8,9 @@ import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,7 +29,6 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import util.DeviceCurrency
 
 class CompletedGoalJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -272,27 +268,17 @@ class CompletedGoalJourneyTest {
         dao.addGoalDeposit(GoalDepositData(0, deposit, Date(2_000), id))
         dao.addGoalDeposit(GoalDepositData(0, withdrawal, Date(3_000), id))
         val history = dao.getGoalDepositsByGoalId(id)
-        val before = 3800.toBigDecimal().formatGoalMoney("RUB")
-        val after = 3800.toBigDecimal().formatGoalMoney("EUR")
-        val notice = compose.onNodeWithText(
-            AnnotatedString.fromHtml(str(R.string.goal_currency_change_notice, before, after)).text,
-        )
-
         openGoals(name)
         compose.onNodeWithText(name).performClick()
         compose.awaitRoute("GoalDetails")
         chooseGoalAction(R.string.goal_edit)
         compose.awaitRoute("GoalForm")
         waitText(str(R.string.goal_target_amount))
-        notice.assertDoesNotExist()
 
         chooseCurrency(R.string.rub, R.string.eur)
-        notice.assertIsDisplayed()
         assertEquals("RUB", dao.getGoal(id)?.currency)
         chooseCurrency(R.string.eur, R.string.rub)
-        notice.assertDoesNotExist()
         chooseCurrency(R.string.rub, R.string.eur)
-        notice.assertIsDisplayed()
         backTo("GoalDetails")
         waitText(3800.toBigDecimal().formatGoalMoney("RUB"))
         assertEquals("RUB", dao.getGoal(id)?.currency)
@@ -301,12 +287,8 @@ class CompletedGoalJourneyTest {
         chooseGoalAction(R.string.goal_edit)
         compose.awaitRoute("GoalForm")
         waitText(str(R.string.goal_target_amount))
-        notice.assertDoesNotExist()
         chooseCurrency(R.string.rub, R.string.eur)
-        notice.assertIsDisplayed()
-        compose.onNodeWithText(str(R.string.goal_currency_change_title, "RUB", "EUR")).assertIsDisplayed()
-        assertEquals(setOf(before, after), notice.boldAmounts())
-        capture("currency-notice")
+        capture("currency-editor")
         text(R.string.goal_save).performClick()
         compose.awaitRoute("GoalDetails")
         waitText(3800.toBigDecimal().formatGoalMoney("EUR"))
@@ -321,26 +303,17 @@ class CompletedGoalJourneyTest {
         capture("currency-history")
     }
 
-    private fun SemanticsNodeInteraction.boldAmounts(): Set<String> {
-        val text = fetchSemanticsNode().config[SemanticsProperties.Text].single()
-        return text.spanStyles.filter { it.item.fontWeight == FontWeight.Bold }
-            .map { text.text.substring(it.start, it.end) }.toSet()
-    }
-
     private fun chooseCurrency(from: Int, to: Int) {
         compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(from))).performClick()
         compose.awaitRoute("Currencies")
         text(R.string.goal_currency_picker_title).assertIsDisplayed()
-        val regional = DeviceCurrency.get(context)
-        val before = 1000.toBigDecimal().formatGoalMoney(regional)
-        val after = 1000.toBigDecimal().formatGoalMoney(if (regional == "EUR") "USD" else "EUR")
-        val example = AnnotatedString.fromHtml(str(R.string.goal_currency_picker_notice, before, after))
-        val amounts = compose.onNodeWithText(example.text).assertIsDisplayed().boldAmounts()
-        assertEquals(setOf(before, after), amounts)
+        text(R.string.goal_currency_picker_notice).assertIsDisplayed()
         capture("currency-picker")
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(to)))
         text(to).performClick()
         compose.awaitRoute("GoalForm")
+        text(R.string.goal_currency_picker_notice).assertDoesNotExist()
+        compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(to))).assertIsDisplayed()
     }
 
     @Test fun withdrawingBelowTargetReopensTheGoalAndKeepsItsHistory() {
