@@ -864,6 +864,7 @@ class GoalsFlowTest {
     private fun selectYen() {
         compose.onNodeWithText("RUB").performScrollTo().performClick()
         compose.awaitRoute("Currencies")
+        node(R.string.goal_currency_change_notice).assertDoesNotExist()
         val search = hasContentDescription(context.getString(R.string.search_currency))
         compose.waitUntil(8000) { compose.onAllNodes(search).fetchSemanticsNodes(false).isNotEmpty() }
         compose.onNode(search).performClick()

@@ -296,6 +296,7 @@ class CompletedGoalJourneyTest {
         notice.assertDoesNotExist()
         chooseCurrency(R.string.rub, R.string.eur)
         notice.assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.goal_currency_change_title, "RUB", "EUR")).assertIsDisplayed()
         capture("currency-notice")
         text(R.string.goal_save).performClick()
         compose.awaitRoute("GoalDetails")
@@ -314,6 +315,9 @@ class CompletedGoalJourneyTest {
     private fun chooseCurrency(from: Int, to: Int) {
         compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(from))).performClick()
         compose.awaitRoute("Currencies")
+        text(R.string.goal_currency_picker_title).assertIsDisplayed()
+        text(R.string.goal_currency_change_notice).assertIsDisplayed()
+        capture("currency-picker")
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(to)))
         text(to).performClick()
         compose.awaitRoute("GoalForm")

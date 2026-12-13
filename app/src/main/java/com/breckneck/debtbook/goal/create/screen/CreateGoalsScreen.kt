@@ -1,7 +1,5 @@
 package com.breckneck.debtbook.goal.create.screen
 
-import com.breckneck.debtbook.common.regionalDate
-import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -56,11 +54,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleAmountField
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleFormScroll
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubblePhotoPickerRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -196,11 +197,10 @@ internal fun CreateGoalsContent(
                     )
                 }
                 AnimatedVisibility(visible = state.originalCurrency != null && goal.currency != state.originalCurrency) {
-                    Text(
-                        stringResource(R.string.goal_currency_change_notice),
-                        Modifier.padding(horizontal = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                        color = colors.muted,
-                        style = MaterialTheme.typography.bodySmall,
+                    BubbleNoticeCard(
+                        title = stringResource(R.string.goal_currency_change_title, state.originalCurrency.orEmpty(), goal.currency),
+                        description = stringResource(R.string.goal_currency_change_notice),
+                        modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
