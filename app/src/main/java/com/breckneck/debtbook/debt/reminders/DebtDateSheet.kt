@@ -274,6 +274,10 @@ internal fun DebtDateSheet(
                 }
                 AnimatedVisibility(visible = showReminder, enter = inlineEnter(), exit = inlineExit) {
                     BubbleGroup(Modifier.padding(horizontal = 16.dp).testTag("dueReminderFields")) {
+                        if (debtId != null && ReminderSection.DEBTS.name !in ui.state.dueAsked) {
+                            DeadlineOffer(ReminderSection.DEBTS, choice, interactive) { choice = it }
+                            HorizontalDivider(color = colors.border)
+                        }
                         DebtReminderControl(
                             custom = enabled,
                             off = off,
@@ -305,9 +309,6 @@ internal fun DebtDateSheet(
                                 onEdit = { pickingTime = true },
                                 onReset = { enabled = false; overrideOff = false },
                             )
-                        }
-                        if (debtId != null && ReminderSection.DEBTS.name !in ui.state.dueAsked) {
-                            DeadlineOffer(ReminderSection.DEBTS, choice, interactive) { choice = it }
                         }
                         if (!allowed && (showTime || ui.state.permissionRequested)) {
                             Text(stringResource(R.string.due_permission_denied),

@@ -78,7 +78,7 @@ internal fun DebtReminderTime(
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(color = colors.border)
         BubbleFieldRow(
-            Icons.Outlined.Schedule, stringResource(R.string.this_debt_time),
+            Icons.Outlined.Schedule, stringResource(if (inherited == null) R.string.debt_time else R.string.this_debt_time),
             modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = stringResource(R.string.edit), onClick = onEdit),
             trailing = { Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp), tint = colors.action) },
         ) { Text(formatMinute(effective), color = colors.action) }

@@ -123,6 +123,12 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
     val habits = HabitReminders.get(context)
     val rules by habits.ui.collectAsState()
     var choice by rememberSaveable { mutableStateOf(vm.deadlineChoice) }
+    val showOffer = schedulable && ReminderSection.DEBTS.name !in rules.state.dueAsked &&
+        (!calendarOpen || choice != DeadlineChoice.UNSEEN)
+    DeadlineFormOffer(ReminderSection.DEBTS, showOffer, choice, !saving, revealFormEnd) {
+        choice = it
+        vm.deadlineChoice = it
+    }
     HorizontalDivider(color = colors.border)
     var off by rememberSaveable { mutableStateOf(vm.overrideOff ?: (vm.existingId in rules.state.dueOff)) }
     val inherited = rules.state.inheritedMinute(due, choice)
@@ -179,12 +185,6 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
             )
         }
     }
-    val showOffer = schedulable && ReminderSection.DEBTS.name !in rules.state.dueAsked &&
-        (!calendarOpen || choice != DeadlineChoice.UNSEEN)
-    DeadlineFormOffer(ReminderSection.DEBTS, showOffer, choice, !saving, revealFormEnd) {
-        choice = it
-        vm.deadlineChoice = it
-    }
     if (!allowed && (requestedPermission || showTime && rules.state.permissionRequested)) {
         Text(
             stringResource(R.string.due_permission_denied),
@@ -204,7 +204,7 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
             minDay = date?.let(LedgerDate::canonical),
             clearable = true,
             confirmText = stringResource(R.string.due_apply),
-            onDismiss = { calendarOpen = false; keyboard?.hide() },
+            onDismiss = { calendarOpen = false; focus.clearFocus(); keyboard?.hide() },
         ) { day, _ ->
             val retainedMinute = minute.takeIf { reminder && day?.let(DebtReminderPolicy::canSchedule) == true }
             vm.setDueDraft(day, retainedMinute)
