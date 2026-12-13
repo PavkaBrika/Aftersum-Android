@@ -12,6 +12,8 @@
     <string name="dev_no_schedule">Нет запланированных сигналов</string>
     <string name="dev_empty_day">Финансы · за сегодня нет записей</string>
     <string name="dev_recorded_day">Финансы · уже есть записи</string>
+    <string name="dev_goal_week">Цель · за неделю до срока</string>
+    <string name="dev_goal_due">Цель · в день срока</string>
     <string name="dev_group">Группа из двух целей</string>
     <string name="dev_pause_expense">После перерыва · расходы</string>
     <string name="dev_pause_income">После перерыва · доходы</string>

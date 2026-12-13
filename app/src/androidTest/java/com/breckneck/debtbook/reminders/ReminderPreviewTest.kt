@@ -46,14 +46,21 @@ class ReminderPreviewTest {
             val store = HabitReminderStore(app)
             val before = store.load()
             assertEquals(HabitReminderCopy.entries.toSet(), PreviewCase.entries.mapNotNull { it.copy }.toSet())
+            val published = mutableSetOf<Pair<String, String>>()
             for (case in PreviewCase.entries) for (alternate in case.variants) {
                 val copy = case.text(alternate)
                 action(copy.body).performScrollTo().assertIsDisplayed().performClick()
                 val posted = awaitNotification(copy)
-                assertEquals(app.getString(copy.title), posted.extras.getString(Notification.EXTRA_TITLE))
+                val title = posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+                val body = posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+                assertEquals(app.getString(copy.title), title)
+                assertEquals(app.getString(copy.body), body)
+                assertTrue("Duplicate preview for $case", published.add(title to body))
+                android.util.Log.i("ReminderPreviewTest", "$case|$alternate|$title|$body")
                 assertEquals(if (case.pause) 0 else 1, posted.actions?.size ?: 0)
                 if (Build.VERSION.SDK_INT >= 26) assertEquals(case.channel, posted.channelId)
             }
+            assertEquals(18, published.size)
             action(R.string.dev_clear_previews).performScrollTo().performClick()
             compose.waitUntil(5_000) { previews().isEmpty() }
             action(R.string.goal_group_detail).performScrollTo().performClick()
@@ -71,8 +78,10 @@ class ReminderPreviewTest {
             assertEquals(before.claims, after.claims)
             assertEquals(before.deliveries, after.deliveries)
             assertEquals(before.history, after.history)
+            assertEquals(before.lastCopyAlternates, after.lastCopyAlternates)
             group.contentIntent.send()
             compose.awaitRoute("ReminderGoals")
+            compose.onNodeWithText(app.getString(R.string.goal_group)).assertIsDisplayed()
             compose.onNodeWithText("Preview 1").assertIsDisplayed()
             compose.onNodeWithText("Preview 2").assertIsDisplayed()
         } finally {

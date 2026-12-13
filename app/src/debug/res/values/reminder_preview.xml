@@ -12,6 +12,8 @@
     <string name="dev_no_schedule">No alarms scheduled</string>
     <string name="dev_empty_day">Finances · no entries today</string>
     <string name="dev_recorded_day">Finances · entries today</string>
+    <string name="dev_goal_week">Goal · one week before the deadline</string>
+    <string name="dev_goal_due">Goal · on the deadline</string>
     <string name="dev_group">Two goals together</string>
     <string name="dev_pause_expense">After a break · expenses</string>
     <string name="dev_pause_income">After a break · income</string>
