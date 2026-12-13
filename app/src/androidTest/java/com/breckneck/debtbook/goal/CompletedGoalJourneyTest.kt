@@ -9,6 +9,9 @@ import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
@@ -268,7 +271,11 @@ class CompletedGoalJourneyTest {
         dao.addGoalDeposit(GoalDepositData(0, deposit, Date(2_000), id))
         dao.addGoalDeposit(GoalDepositData(0, withdrawal, Date(3_000), id))
         val history = dao.getGoalDepositsByGoalId(id)
-        val notice = text(R.string.goal_currency_change_notice)
+        val before = 3800.toBigDecimal().formatGoalMoney("RUB")
+        val after = 3800.toBigDecimal().formatGoalMoney("EUR")
+        val notice = compose.onNodeWithText(
+            AnnotatedString.fromHtml(str(R.string.goal_currency_change_notice, before, after)).text,
+        )
 
         openGoals(name)
         compose.onNodeWithText(name).performClick()
@@ -297,6 +304,7 @@ class CompletedGoalJourneyTest {
         chooseCurrency(R.string.rub, R.string.eur)
         notice.assertIsDisplayed()
         compose.onNodeWithText(str(R.string.goal_currency_change_title, "RUB", "EUR")).assertIsDisplayed()
+        assertEquals(setOf(before, after), notice.boldAmounts())
         capture("currency-notice")
         text(R.string.goal_save).performClick()
         compose.awaitRoute("GoalDetails")
@@ -312,11 +320,19 @@ class CompletedGoalJourneyTest {
         capture("currency-history")
     }
 
+    private fun SemanticsNodeInteraction.boldAmounts(): Set<String> {
+        val text = fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        return text.spanStyles.filter { it.item.fontWeight == FontWeight.Bold }
+            .map { text.text.substring(it.start, it.end) }.toSet()
+    }
+
     private fun chooseCurrency(from: Int, to: Int) {
         compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(from))).performClick()
         compose.awaitRoute("Currencies")
         text(R.string.goal_currency_picker_title).assertIsDisplayed()
-        text(R.string.goal_currency_change_notice).assertIsDisplayed()
+        val example = AnnotatedString.fromHtml(str(R.string.goal_currency_picker_notice))
+        val amounts = compose.onNodeWithText(example.text).assertIsDisplayed().boldAmounts()
+        assertEquals(setOf("₽", "€"), amounts.map { it.takeLast(1) }.toSet())
         capture("currency-picker")
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(to)))
         text(to).performClick()

@@ -41,6 +41,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -53,7 +55,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.core.text.htmlEncode
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleAmountField
@@ -196,12 +200,19 @@ internal fun CreateGoalsContent(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                AnimatedVisibility(visible = state.originalCurrency != null && goal.currency != state.originalCurrency) {
-                    BubbleNoticeCard(
-                        title = stringResource(R.string.goal_currency_change_title, state.originalCurrency.orEmpty(), goal.currency),
-                        description = stringResource(R.string.goal_currency_change_notice),
-                        modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                state.originalSavings?.let { savings ->
+                    AnimatedVisibility(visible = savings.currency != goal.currency) {
+                        val description = stringResource(
+                            R.string.goal_currency_change_notice,
+                            savings.amount.formatGoalMoney(savings.currency, exact = true).htmlEncode(),
+                            savings.amount.formatGoalMoney(goal.currency, exact = true).htmlEncode(),
+                        )
+                        BubbleNoticeCard(
+                            title = stringResource(R.string.goal_currency_change_title, savings.currency, goal.currency),
+                            description = AnnotatedString.fromHtml(description),
+                            modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
             }
             BubbleGroup {

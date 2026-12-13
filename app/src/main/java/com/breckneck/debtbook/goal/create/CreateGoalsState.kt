@@ -5,6 +5,9 @@ import com.breckneck.debtbook.goal.create.model.CreateGoalUi
 import com.breckneck.debtbook.goal.create.model.NameError
 import com.breckneck.debtbook.goal.create.model.SavedSumError
 import com.breckneck.debtbook.goal.create.model.SumError
+import java.math.BigDecimal
+
+data class GoalSavings(val amount: BigDecimal, val currency: String)
 
 data class CreateGoalsState(
     val goal: CreateGoalUi,
@@ -19,7 +22,7 @@ data class CreateGoalsState(
     val saveFailed: Boolean = false,
     val photoFailed: Boolean = false,
     val dateInvalid: Boolean = false,
-    val originalCurrency: String? = null,
+    val originalSavings: GoalSavings? = null,
 ) {
     companion object {
         fun initial() = CreateGoalsState(

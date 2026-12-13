@@ -199,9 +199,10 @@
     <string name="goal_due_overdue">Frist abgelaufen · %1$s</string>
     <string name="goal_target_caption">von %1$s</string>
     <string name="goal_target_amount">Zielbetrag</string>
-    <string name="goal_currency_picker_title">Keine Umrechnung</string>
-    <string name="goal_currency_change_title">Währungswechsel %1$s → %2$s</string>
-    <string name="goal_currency_change_notice">Nach dem Speichern gilt die neue Währung für das Ersparte und den gesamten Verlauf des Ziels. Die Beträge bleiben gleich.</string>
+    <string name="goal_currency_picker_title">Beträge werden nicht umgerechnet</string>
+    <string name="goal_currency_picker_notice">Die neue Währung gilt für das gesamte Guthaben und alle Ein- und Auszahlungen. Aus &lt;b>1.000 ₽&lt;/b> werden zum Beispiel &lt;b>1.000 €&lt;/b>.</string>
+    <string name="goal_currency_change_title">Wechsel von %1$s zu %2$s</string>
+    <string name="goal_currency_change_notice">Nach dem Speichern beträgt dein Guthaben &lt;b>%2$s&lt;/b> statt &lt;b>%1$s&lt;/b>. Die Beträge aller Ein- und Auszahlungen bleiben ebenfalls gleich.</string>
     <string name="goal_save">Sparziel speichern</string>
     <string name="goal_add_money">Auf das Sparziel einzahlen</string>
     <string name="goal_withdraw_money">Vom Sparziel abheben</string>

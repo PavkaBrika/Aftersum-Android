@@ -126,7 +126,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
                 isEditMode = true,
                 isInitialized = true,
                 loadFailed = false,
-                originalCurrency = goal.currency,
+                originalSavings = GoalSavings(goal.savedSum, goal.currency),
             )
         }
     }
