@@ -161,7 +161,9 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         if (state.isInitialized || state.isSaving) {
-            CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), activity) }
+            CreateGoalsScreen(vm, insets()) {
+                openFromUser(Currencies(it, editingGoal = state.isEditMode), activity)
+            }
         } else {
             RouteLoadingScreen(insets(), if (route.goalId > 0) R.string.goal_edit else R.string.goal_new,
                 ::back, state.loadFailed, vm::retry)

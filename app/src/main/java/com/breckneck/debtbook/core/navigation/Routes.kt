@@ -72,7 +72,11 @@ internal data class FinanceHistory(
 @Serializable internal data class GoalDetails(val goalId: Int)
 
 @Serializable
-internal data class Currencies(val selected: String, val available: List<String>? = null)
+internal data class Currencies(
+    val selected: String,
+    val available: List<String>? = null,
+    val editingGoal: Boolean = false,
+)
 
 @Serializable internal data object DefaultCurrency
 @Serializable internal data object Appearance

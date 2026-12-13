@@ -199,6 +199,8 @@
     <string name="goal_due_overdue">Frist abgelaufen · %1$s</string>
     <string name="goal_target_caption">von %1$s</string>
     <string name="goal_target_amount">Zielbetrag</string>
+    <string name="goal_currency_picker_title">Beträge werden nicht umgerechnet</string>
+    <string name="goal_currency_picker_notice">Die neue Währung gilt für das Sparziel, das Guthaben und alle bisherigen Transaktionen.</string>
     <string name="goal_save">Sparziel speichern</string>
     <string name="goal_add_money">Auf das Sparziel einzahlen</string>
     <string name="goal_withdraw_money">Vom Sparziel abheben</string>
