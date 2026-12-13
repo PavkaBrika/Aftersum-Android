@@ -27,6 +27,11 @@ internal class ReminderAnalytics(private val send: (String, Map<String, String>)
     private data class Open(val scenario: Scenario, val section: ReminderSection, val ids: Set<Int>)
     private var open: Open? = null
 
+    fun ruleChanged(scenario: Scenario, source: Origin, wasEnabled: Boolean, enabled: Boolean) {
+        if (wasEnabled == enabled) return
+        event(if (enabled) ReminderEvent.ENABLE else ReminderEvent.DISABLE, scenario, source)
+    }
+
     fun event(event: ReminderEvent, scenario: Scenario, source: Origin = Origin.NOTIFICATION,
               section: ReminderSection? = null, alternate: Boolean? = null,
               repeat: Boolean? = null, outcome: Outcome? = null) {

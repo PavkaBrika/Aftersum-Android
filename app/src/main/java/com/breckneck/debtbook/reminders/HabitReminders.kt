@@ -158,11 +158,12 @@ internal class HabitReminders private constructor(private val context: Context) 
     fun goalSeen(id: Int) = update { copy(newGoals = newGoals - id) }
 
     fun deadline(section: ReminderSection, enabled: Boolean, minute: Int? = null, origin: Origin = Origin.SETTINGS) = update {
-        reminderAnalytics.event(if (enabled) ReminderEvent.ENABLE else ReminderEvent.DISABLE,
-            if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, origin)
+        val goal = section == ReminderSection.GOALS
+        reminderAnalytics.ruleChanged(if (goal) Scenario.GOAL_DUE else Scenario.DEBT_DUE, origin,
+            wasEnabled = if (goal) goalDue != null else debtDue != null, enabled = enabled)
         val at = if (enabled) clock() else null
         val asked = dueAsked + section.name
-        if (section == ReminderSection.GOALS) copy(goalDue = at, dueAsked = asked)
+        if (goal) copy(goalDue = at, dueAsked = asked)
         else copy(debtDue = at, debtMinute = minute ?: debtMinute, dueAsked = asked)
     }
 
@@ -184,14 +185,17 @@ internal class HabitReminders private constructor(private val context: Context) 
         if (old?.target == next.target && old.cadence == cadence && old.dayMask == dayMask && old.minute == minute) {
             return@update this
         }
-        reminderAnalytics.event(ReminderEvent.ENABLE, if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP, Origin.FORM)
+        reminderAnalytics.ruleChanged(if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP,
+            Origin.FORM, wasEnabled = old != null, enabled = true)
         copy(rules = rules.filterNot { affected(it.target) } + next,
             financeReminderConfigured = financeReminderConfigured || target.kind.isFinance)
     }
 
     fun removeRule(target: ReminderTarget) = update {
-        reminderAnalytics.event(ReminderEvent.DISABLE, if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP, Origin.FORM)
-        withoutRule(target)
+        val next = withoutRule(target)
+        reminderAnalytics.ruleChanged(if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP,
+            Origin.FORM, wasEnabled = next.rules.size != rules.size, enabled = false)
+        next
     }
 
     private fun calendar() = ReminderCalendar(TimeZone.getDefault())
