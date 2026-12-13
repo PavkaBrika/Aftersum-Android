@@ -7,7 +7,7 @@ import androidx.core.app.NotificationCompat
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.debt.reminders.DebtReminders
 
-internal val debtDueCopy = ReminderCopy(R.string.due_notification_title, R.string.due_notification_text)
+internal val debtDueCopy = ReminderCopy(R.string.due_today_notification_title, R.string.due_notification_text)
 
 internal fun Context.reminderNotification(
     channel: String,

@@ -8,12 +8,13 @@ import kotlin.random.Random
 internal data class ReminderCopy(@param:StringRes val title: Int, @param:StringRes val body: Int)
 
 internal enum class HabitReminderCopy(private val first: ReminderCopy, private val second: ReminderCopy? = null) {
-    GROUP(ReminderCopy(R.string.goal_group, R.string.goal_group_detail)),
-    DEADLINE(ReminderCopy(R.string.goal_deadlines, R.string.goal_due_message)),
-    FINANCE(ReminderCopy(R.string.finance_today, R.string.finance_log),
-        ReminderCopy(R.string.reminder_finance, R.string.finance_log_alt)),
-    CHECK(ReminderCopy(R.string.finance_today, R.string.finance_check),
-        ReminderCopy(R.string.reminder_finance, R.string.finance_check_alt)),
+    GROUP(ReminderCopy(R.string.goal_group_title, R.string.goal_group_detail)),
+    WEEK_BEFORE_DEADLINE(ReminderCopy(R.string.goal_week_title, R.string.goal_week_message)),
+    DEADLINE(ReminderCopy(R.string.goal_due_title, R.string.goal_due_message)),
+    FINANCE(ReminderCopy(R.string.finance_log_title, R.string.finance_log),
+        ReminderCopy(R.string.finance_log_alt_title, R.string.finance_log_alt)),
+    CHECK(ReminderCopy(R.string.finance_check_title, R.string.finance_check),
+        ReminderCopy(R.string.finance_check_alt_title, R.string.finance_check_alt)),
     SCHEDULED_GOAL(
         ReminderCopy(R.string.reminder_goal_notification_title, R.string.reminder_goal_notification),
         ReminderCopy(R.string.reminder_goal_notification_alt_title, R.string.reminder_goal_notification_alt),

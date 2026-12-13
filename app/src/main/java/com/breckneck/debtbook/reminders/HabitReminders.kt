@@ -359,16 +359,6 @@ internal class HabitReminders private constructor(private val context: Context) 
                 else state.lastCopyAlternates))
     }
 
-    private fun scenario(slots: List<HabitOccurrence>, facts: ReminderFacts): HabitReminderCopy {
-        val slot = slots.first()
-        return when {
-            slots.map { it.target }.distinct().size > 1 -> HabitReminderCopy.GROUP
-            slots.any { it.deadline != null } -> HabitReminderCopy.DEADLINE
-            !slot.afterPause && slot.target.kind.isFinance && facts.financeRecordedToday.isNotEmpty() -> HabitReminderCopy.CHECK
-            else -> checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
-        }
-    }
-
     private fun action(line: Delivery, name: String) = PendingIntent.getBroadcast(context, ID,
         Intent(context, HabitReminderReceiver::class.java).apply {
             action = name
@@ -475,6 +465,19 @@ internal class HabitReminders private constructor(private val context: Context) 
         const val EXTRA_KIND = "reminderKind"
         const val EXTRA_GOAL = "reminderGoalId"
         const val EXTRA_PAUSE = "reminderAfterPause"
+
+        fun scenario(slots: List<HabitOccurrence>, facts: ReminderFacts): HabitReminderCopy {
+            val slot = slots.first()
+            return when {
+                slots.map { it.target }.distinct().size > 1 -> HabitReminderCopy.GROUP
+                // A snooze can cross midnight. Use the scheduled day of the deadline occurrence.
+                slots.any { it.day + 7 == it.deadline } -> HabitReminderCopy.WEEK_BEFORE_DEADLINE
+                slots.any { it.day == it.deadline } -> HabitReminderCopy.DEADLINE
+                !slot.afterPause && slot.target.kind.isFinance && facts.financeRecordedToday.isNotEmpty() -> HabitReminderCopy.CHECK
+                else -> checkNotNull(HabitReminderCopy.forScenario(slot.target.kind, slot.afterPause))
+            }
+        }
+
         @Volatile private var instance: HabitReminders? = null
         fun get(context: Context): HabitReminders = instance ?: synchronized(this) {
             instance ?: HabitReminders(context.applicationContext).also { instance = it }

@@ -10,7 +10,8 @@
     <string name="due_off">Erinnerung deaktiviert</string>
     <string name="due_channel">Erinnerungen an Schulden</string>
     <string name="due_notification_title">Eine Rückzahlung ist fällig</string>
-    <string name="due_notification_text">Tippen Sie, um die Details zur Schuld zu sehen.</string>
+    <string name="due_today_notification_title">Heute ist die Rückzahlung fällig</string>
+    <string name="due_notification_text">Schon quitt? Dann können Sie die Schuld als beglichen markieren</string>
     <string name="due_missing">Diese Schuld wurde gelöscht</string>
     <string name="due_apply">Übernehmen</string>
     <string name="due_save_failed">Das Fälligkeitsdatum konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
