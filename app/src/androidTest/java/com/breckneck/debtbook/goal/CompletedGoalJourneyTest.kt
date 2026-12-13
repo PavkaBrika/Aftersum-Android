@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.goal
 
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -18,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import database.AppDataBase
 import entity.GoalData
@@ -257,6 +257,63 @@ class CompletedGoalJourneyTest {
         assertEquals(0, updated.sum.compareTo(125.toBigDecimal()))
         assertEquals(0, updated.savedSum.compareTo(100.toBigDecimal()))
         assertEquals(history, dao.getGoalDepositsByGoalId(id))
+    }
+
+    @Test fun explainsCurrencyChangeBeforeSavingAndKeepsHistoryAmounts() {
+        val name = "December Bike"
+        dao.createGoal(GoalData(0, name, 10_000.toBigDecimal(), 2300.toBigDecimal(), "RUB", null, Date(), null))
+        val id = dao.getAllGoals().single { it.name == name }.id.also { goalIds.add(it) }
+        val deposit = "1625.25".toBigDecimal()
+        val withdrawal = "-125.25".toBigDecimal()
+        dao.addGoalDeposit(GoalDepositData(0, deposit, Date(2_000), id))
+        dao.addGoalDeposit(GoalDepositData(0, withdrawal, Date(3_000), id))
+        val history = dao.getGoalDepositsByGoalId(id)
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        waitText(str(R.string.goal_target_amount))
+
+        chooseCurrency(R.string.rub, R.string.eur)
+        assertEquals("RUB", dao.getGoal(id)?.currency)
+        chooseCurrency(R.string.eur, R.string.rub)
+        chooseCurrency(R.string.rub, R.string.eur)
+        backTo("GoalDetails")
+        waitText(3800.toBigDecimal().formatGoalMoney("RUB"))
+        assertEquals("RUB", dao.getGoal(id)?.currency)
+        assertEquals(history, dao.getGoalDepositsByGoalId(id))
+
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        waitText(str(R.string.goal_target_amount))
+        chooseCurrency(R.string.rub, R.string.eur)
+        capture("currency-editor")
+        text(R.string.goal_save).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(3800.toBigDecimal().formatGoalMoney("EUR"))
+        val list = compose.onNode(hasScrollToIndexAction())
+        for (amount in listOf(deposit, withdrawal)) {
+            val label = amount.formatGoalMoney("EUR", showPlus = true, exact = true)
+            list.performScrollToNode(hasText(label))
+            compose.onNodeWithText(label).assertIsDisplayed()
+        }
+        assertEquals("EUR", dao.getGoal(id)?.currency)
+        assertEquals(history, dao.getGoalDepositsByGoalId(id))
+        capture("currency-history")
+    }
+
+    private fun chooseCurrency(from: Int, to: Int) {
+        compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(from))).performClick()
+        compose.awaitRoute("Currencies")
+        text(R.string.goal_currency_picker_title).assertIsDisplayed()
+        text(R.string.goal_currency_picker_notice).assertIsDisplayed()
+        capture("currency-picker")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(to)))
+        text(to).performClick()
+        compose.awaitRoute("GoalForm")
+        text(R.string.goal_currency_picker_notice).assertDoesNotExist()
+        compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(to))).assertIsDisplayed()
     }
 
     @Test fun withdrawingBelowTargetReopensTheGoalAndKeepsItsHistory() {

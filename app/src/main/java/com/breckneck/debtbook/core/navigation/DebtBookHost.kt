@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -61,17 +62,19 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.core.screenAnimationsEnabled
-import com.breckneck.debtbook.debt.main.DebtViewModel
-import com.breckneck.debtbook.debt.main.debtDestinations
 import com.breckneck.debtbook.core.ui.components.BubbleBottomBar
+import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
 import com.breckneck.debtbook.core.ui.components.LocalHostedTabBarHeight
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.debt.main.DebtViewModel
+import com.breckneck.debtbook.debt.main.debtDestinations
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
@@ -315,9 +318,17 @@ private fun NavGraphBuilder.currencyDestination(nav: NavHostController, insets: 
     destination<Currencies>(nav) {
         val route = entry.toRoute<Currencies>()
         com.breckneck.debtbook.core.currency.CurrencyPickerScreen(
-            title = androidx.compose.ui.res.stringResource(com.breckneck.debtbook.R.string.select_currency),
+            title = stringResource(R.string.select_currency),
             selectedCode = route.selected,
             availableCodes = route.available,
+            notice = if (route.editingGoal) {
+                {
+                    BubbleNoticeCard(
+                        title = stringResource(R.string.goal_currency_picker_title),
+                        description = stringResource(R.string.goal_currency_picker_notice),
+                    )
+                }
+            } else null,
             hostInsets = insets(),
             onBack = ::back,
             onCurrencySelected = { returnResult(CURRENCY_RESULT, it) },
