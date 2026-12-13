@@ -14,8 +14,8 @@
     <string name="reminder_daily">Täglich</string>
     <string name="reminder_weekly">Wöchentlich</string>
     <string name="reminder_monthly">Monatlich</string>
-    <string name="reminder_weekday">Wochentag</string>
-    <string name="reminder_monthday">Tag des Monats</string>
+    <string name="reminder_weekday">Wochentage</string>
+    <string name="reminder_monthday">Tage im Monat</string>
     <string name="reminder_frequency">Häufigkeit</string>
     <string name="reminder_time">Uhrzeit</string>
     <string name="reminder_notifications_off">Android-Benachrichtigungen sind aus. Deine Einstellungen bleiben gespeichert.</string>
@@ -76,7 +76,7 @@
     <string name="snooze_hour">In einer Stunde erinnern</string>
     <string name="pause_channel">Nach einer Pause</string>
     <string name="top_up_offer_title">Sparziel auffüllen</string>
-    <string name="top_up_offer_detail">Lass dich wöchentlich oder monatlich ans Sparen erinnern.</string>
+    <string name="top_up_offer_detail">Wählen Sie die Tage und die Uhrzeit für Ihre Sparerinnerung.</string>
     <string name="all_debt_deadlines">Alle fälligen Schulden</string>
     <string name="all_goal_deadlines">Alle Zieltermine</string>
     <string name="debt_due_offer">Für bestehende und neue Schulden am Fälligkeitstag um %1$s erinnern? Nur du wirst benachrichtigt.</string>
@@ -84,7 +84,6 @@
     <string name="reminder_after_save">Nach dem Speichern aktiv</string>
     <string name="this_debt">Erinnerung für diese Schuld</string>
     <string name="reset_debt_reminder">Standardeinstellung nutzen</string>
-    <string name="reminder_days_selected">%1$d von 7 Tagen</string>
     <string name="reminder_repeat">Wiederholen</string>
-    <string name="reminder_short_month">In kürzeren Monaten erinnern wir am letzten Tag.</string>
+    <string name="reminder_short_month">Fehlende Tage fallen auf den letzten Tag des Monats. Sie erhalten an dem Tag nur eine Erinnerung.</string>
 </resources>

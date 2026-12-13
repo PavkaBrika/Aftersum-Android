@@ -29,7 +29,7 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit)
     val ui by reminders.ui.collectAsStateWithLifecycle()
     val original = ui.state.financeRule
     var askPermissionOnDismiss by rememberSaveable { mutableStateOf(false) }
-    var days by rememberSaveable { mutableIntStateOf(original?.weekdays ?: 127) }
+    var days by rememberSaveable { mutableIntStateOf(original?.dayMask ?: 127) }
     var minute by rememberSaveable { mutableIntStateOf(original?.minute ?: 20 * 60) }
     BubbleBottomSheet(
         onDismiss = {
@@ -45,10 +45,7 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit)
         )
         ReminderTime(minute, { minute = it }, Modifier.testTag("financeReminderTime"), enabled)
         BubbleGroup {
-            WeekdayPicker(days, multiple = true, enabled = enabled, onSelect = { day ->
-                val selection = days xor (1 shl (day - 1))
-                if (selection != 0) days = selection
-            })
+            WeekdayPicker(days, { days = it }, heading = R.string.reminder_repeat, enabled = enabled)
         }
         if (!ui.allowed && (ui.state.permissionRequested || original != null || !reminders.needsPermission())) {
             NotificationSettings(activity, R.string.reminder_notifications_off)
@@ -56,7 +53,7 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit)
         BubbleButton(
             onClick = {
                 if (!activity.canAccessApp()) return@BubbleButton
-                reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 1, minute, days)
+                reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, days, minute)
                 askPermissionOnDismiss = true
                 close()
             },

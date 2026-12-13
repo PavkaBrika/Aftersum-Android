@@ -154,7 +154,7 @@ class LocalReminderJourneyTest {
         act(R.string.reminder_enable)
         respondToPermission(allow)
         compose.awaitRoute("Reminders")
-        compose.waitUntil(12_000) { ui.state.financeRule?.weekdays == 127 && ui.allowed == allow }
+        compose.waitUntil(12_000) { ui.state.financeRule?.dayMask == 127 && ui.allowed == allow }
         assertEquals(1, ui.state.rules.size)
         if (!allow) {
             assertEquals(null, ui.state.armed)
@@ -189,22 +189,26 @@ class LocalReminderJourneyTest {
         val id = dao.getAllGoals().single().id
         openGoalEditor()
         compose.offerCapture("week")
-        compose.awaitTag("weekday5").assertIsSelected()
-        compose.awaitTag("weekday7").performClick().assertIsSelected()
-        compose.awaitTag("weekday5").assertIsNotSelected()
+        compose.awaitTag("weekday5").assertIsOn()
+        compose.awaitTag("weekday7").performClick().assertIsOn()
+        compose.awaitTag("weekday5").assertIsOn()
         act(R.string.reminder_monthly)
-        compose.awaitTag("monthDay31").performScrollTo().performClick().assertIsSelected()
+        compose.awaitTag("monthDay31").performScrollTo().performClick().assertIsOn()
+        compose.awaitTag("monthDay1").assertIsOn()
+        compose.awaitTag("monthDay15").performClick().assertIsOn()
+        compose.awaitTag("monthDay1").performClick().assertIsOff()
         compose.offerCapture("month")
         act(R.string.reminder_weekly)
-        compose.awaitTag("weekday7").assertIsSelected()
+        compose.awaitTag("weekday7").assertIsOn()
         act(R.string.reminder_monthly)
-        compose.awaitTag("monthDay31").assertIsSelected()
-        act(R.string.reminder_enable)
+        compose.awaitTag("monthDay31").assertIsOn()
+        compose.awaitTag("monthDay15").assertIsOn()
+        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
         respondToPermission(allow = true)
         compose.awaitRoute("GoalDetails")
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.cadence == ReminderCadence.MONTHLY && ui.state.armed != null }
         assertEquals(ReminderKind.GOAL, ui.state.armed?.slot?.target?.kind)
-        assertEquals(31, ui.state.goalRule(id)?.dayOfPeriod)
+        assertEquals(listOf(15, 31), ui.state.goalRule(id)?.selectedDays)
         // Ordinary top-up records the local reason for the pause. Disable the explicit rule independently.
         act(R.string.goal_top_up)
         enter(R.string.sum, "10")
@@ -212,7 +216,8 @@ class LocalReminderJourneyTest {
         compose.waitUntil(12_000) { dao.getGoal(id)?.savedSum?.toInt() == 10 }
         compose.waitUntil(12_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes(false).isEmpty() }
         openGoalEditor()
-        compose.awaitTag("monthDay31").assertIsSelected()
+        compose.awaitTag("monthDay31").assertIsOn()
+        compose.awaitTag("monthDay15").assertIsOn()
         action(context.getString(R.string.reminder_disable)).performScrollTo().performClick()
         compose.awaitRoute("GoalDetails")
         openSettings()
@@ -250,7 +255,7 @@ class LocalReminderJourneyTest {
     private fun scheduledGoalCopy() {
         addGoal()
         openGoalEditor()
-        act(R.string.reminder_enable)
+        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
         respondToPermission(allow = true)
         compose.awaitRoute("GoalDetails")
         compose.waitUntil(12_000) { ui.state.armed?.slot?.afterPause == false }
@@ -358,14 +363,13 @@ class LocalReminderJourneyTest {
             compose.awaitTag("weekday1").assertIsOn().assertIsNotEnabled()
             compose.awaitTag("weekday3").performClick()
             compose.awaitTag("weekday5").performClick().assertIsOn()
-            compose.onNodeWithText(context.getString(R.string.reminder_days_selected, 3)).assertIsDisplayed()
         }
         compose.offerCapture("sheet")
         configureTime(19, 25)
         act(R.string.reminder_enable)
         respondToPermission(allow = true)
         compose.waitUntil(12_000) { ui.state.financeRule?.minute == 1165 && ui.allowed }
-        assertEquals(if (checkVisits) 127 else 21, ui.state.financeRule?.weekdays)
+        assertEquals(if (checkVisits) 127 else 21, ui.state.financeRule?.dayMask)
         compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
     }
 
@@ -468,7 +472,7 @@ class LocalReminderJourneyTest {
             compose.offerCapture("goal")
             act(R.string.reminder_configure)
         } else act(R.string.reminder_goal)
-        compose.awaitRoute("ReminderEditor")
+        compose.awaitTag("goalReminderSheet").assertIsDisplayed()
     }
 
     private fun openSettings() {

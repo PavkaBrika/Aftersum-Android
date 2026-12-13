@@ -37,7 +37,6 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.reminders.GoalReminderEditorScreen
 import com.breckneck.debtbook.reminders.RemindersScreen
 import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
 import com.breckneck.debtbook.settings.ads.CheckoutScreen
@@ -101,7 +100,6 @@ internal fun NavGraphBuilder.settingsDestinations(
 
     destination<Reminders>(nav) {
         RemindersScreen(activity, insets(), ::back,
-            onEditGoal = { id -> open(ReminderEditor("GOAL", id)) },
             onDue = { row ->
                 if (isCurrent && activity.canAccessApp()) {
                     nav.selectTab(MainTab.DEBTS)
@@ -113,13 +111,8 @@ internal fun NavGraphBuilder.settingsDestinations(
     }
 
     destination<ReminderEditor>(nav) {
-        val route = entry.toRoute<ReminderEditor>()
-        if (route.kind != "GOAL" || route.goalId <= 0) {
-            // A restored navigation stack can still contain a retired editor.
-            WhileResumed { back() }
-        } else {
-            GoalReminderEditorScreen(activity, route.goalId, insets(), ::back)
-        }
+        // Older saved back stacks can still contain the full-screen editor.
+        WhileResumed { back() }
     }
 
     destination<RemoveAdsPaywall>(nav) {

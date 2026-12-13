@@ -9,8 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -71,58 +69,45 @@ internal fun ReminderTime(minute: Int, onChange: (Int) -> Unit, modifier: Modifi
 @Composable
 internal fun WeekdayPicker(
     selectedDays: Int,
-    multiple: Boolean,
-    onSelect: (Int) -> Unit,
+    onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    heading: Int = R.string.reminder_weekday,
     enabled: Boolean = true,
 ) {
     val locale = reminderLocale()
     val names = remember(locale) { DateFormatSymbols(locale) }
-    val selected = (1..7).filter { selectedDays and (1 shl (it - 1)) != 0 }
-    val summary = when {
-        selected.size == 7 -> stringResource(R.string.reminder_daily)
-        selected.size == 1 -> weekday(selected.single()).replaceFirstChar { it.titlecase(locale) }
-        else -> stringResource(R.string.reminder_days_selected, selected.size)
-    }
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
-        DayHeading(stringResource(if (multiple) R.string.reminder_repeat else R.string.reminder_weekday), summary)
-        Row(if (multiple) Modifier else Modifier.selectableGroup()) {
+        DayHeading(stringResource(heading))
+        Row {
             for (day in 1..7) {
-                val bit = 1 shl (day - 1)
-                val active = day in selected
                 val index = day % 7 + 1
                 val shortName = names.shortWeekdays[index].trimEnd('.').replaceFirstChar { it.titlecase(locale) }
-                val selection = if (multiple) Modifier.toggleable(active, enabled && selectedDays != bit, Role.Checkbox) {
-                    onSelect(day)
-                } else Modifier.selectable(active, enabled, Role.RadioButton) { onSelect(day) }
-                DayCell(shortName, active, outlined = true, modifier = Modifier.weight(1f)
-                    .clip(CircleShape).testTag("weekday$day")
-                    .semantics { contentDescription = names.weekdays[index] }
-                    .then(selection))
+                DayCell(shortName, day, selectedDays, onChange, enabled, outlined = true,
+                    modifier = Modifier.weight(1f).testTag("weekday$day")
+                        .semantics { contentDescription = names.weekdays[index] })
             }
         }
     }
 }
 
 @Composable
-internal fun MonthDayPicker(day: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp).selectableGroup()) {
-        DayHeading(stringResource(R.string.reminder_monthday), localNumber(day))
+internal fun MonthDayPicker(selectedDays: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp)) {
+        DayHeading(stringResource(R.string.reminder_monthday))
         for (row in 0..4) {
             Row {
                 for (column in 1..7) {
                     val number = row * 7 + column
                     if (number <= 31) {
-                        DayCell(localNumber(number), day == number, outlined = false, modifier = Modifier.weight(1f)
-                            .clip(CircleShape).testTag("monthDay$number")
-                            .selectable(day == number, role = Role.RadioButton) { onSelect(number) })
+                        DayCell(localNumber(number), number, selectedDays, onChange, enabled, outlined = false,
+                            modifier = Modifier.weight(1f).testTag("monthDay$number"))
                     } else Spacer(Modifier.weight(1f))
                 }
             }
         }
         val hint = remember { MutableTransitionState(false) }
         val requester = remember { BringIntoViewRequester() }
-        hint.targetState = day > 28
+        hint.targetState = selectedDays ushr 28 != 0
         LaunchedEffect(hint.isIdle, hint.currentState) {
             if (hint.isIdle && hint.currentState) requester.bringIntoView()
         }
@@ -136,20 +121,31 @@ internal fun MonthDayPicker(day: Int, onSelect: (Int) -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun DayHeading(label: String, summary: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(summary, style = MaterialTheme.typography.bodyMedium, color = bubbleColors().action, fontWeight = FontWeight.Bold)
-    }
+private fun DayHeading(label: String) {
+    Text(label, Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
-private fun DayCell(label: String, selected: Boolean, outlined: Boolean, modifier: Modifier = Modifier) {
+private fun DayCell(
+    label: String,
+    day: Int,
+    selectedDays: Int,
+    onChange: (Int) -> Unit,
+    enabled: Boolean,
+    outlined: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val bit = 1 shl (day - 1)
+    val selected = selectedDays and bit != 0
     val colors = bubbleColors()
     val background by animateColorAsState(if (selected) colors.action else colors.paper, label = "Day fill")
     val ink by animateColorAsState(if (selected) colors.onAction else colors.ink, label = "Day label")
-    BoxWithConstraints(modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(
+        modifier.heightIn(min = 48.dp).clip(CircleShape)
+            .toggleable(selected, enabled && selectedDays != bit, Role.Checkbox) { onChange(selectedDays xor bit) },
+        contentAlignment = Alignment.Center,
+    ) {
         val diameter = (maxWidth - 4.dp).coerceAtMost(44.dp)
         val size = if (outlined) 13.sp else 16.sp
         val limit = with(LocalDensity.current) { (diameter / (label.length * .68f + .4f)).toSp() }

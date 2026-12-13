@@ -14,8 +14,8 @@
     <string name="reminder_daily">Ежедневно</string>
     <string name="reminder_weekly">Еженедельно</string>
     <string name="reminder_monthly">Ежемесячно</string>
-    <string name="reminder_weekday">День недели</string>
-    <string name="reminder_monthday">День месяца</string>
+    <string name="reminder_weekday">Дни недели</string>
+    <string name="reminder_monthday">Числа месяца</string>
     <string name="reminder_frequency">Периодичность</string>
     <string name="reminder_time">Время</string>
     <string name="reminder_notifications_off">Уведомления Android выключены. Настройки напоминаний сохранены.</string>
@@ -76,7 +76,7 @@
     <string name="snooze_hour">Напомнить через час</string>
     <string name="pause_channel">После перерыва</string>
     <string name="top_up_offer_title">Пополнение цели</string>
-    <string name="top_up_offer_detail">Напомним отложить деньги раз в неделю или раз в месяц.</string>
+    <string name="top_up_offer_detail">Выберите дни и время, когда напомнить отложить деньги.</string>
     <string name="all_debt_deadlines">Все долги со сроком</string>
     <string name="all_goal_deadlines">Сроки всех целей</string>
     <string name="debt_due_offer">Напоминать в день возврата в %1$s по текущим и новым долгам? Уведомление получите только вы.</string>
@@ -84,7 +84,6 @@
     <string name="reminder_after_save">Включится при сохранении</string>
     <string name="this_debt">Напоминание об этом долге</string>
     <string name="reset_debt_reminder">Вернуть общее правило</string>
-    <string name="reminder_days_selected">%1$d из 7 дней</string>
     <string name="reminder_repeat">Повтор</string>
-    <string name="reminder_short_month">Если такого числа нет, напомним в последний день месяца.</string>
+    <string name="reminder_short_month">Если выбранного числа нет, напомним в последний день месяца. Совпавшие напоминания объединим.</string>
 </resources>

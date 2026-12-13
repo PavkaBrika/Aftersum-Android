@@ -90,8 +90,25 @@ internal class HabitReminderStore(context: Context) {
 
     fun load() = HabitReminderState(
         rules = prefs.getStringSet("rules", null).orEmpty().mapNotNull { raw ->
-            // Old finance/goal records have an extra trailing field. New rules reject the retired debt schedule.
-            decode(raw) { HabitRule(target(), ReminderCadence.valueOf(next()), next().toInt(), next().toInt(), next().toLong(), if (prefs.contains("v2")) next().toInt() else 127) }
+            decode(raw) {
+                val target = target()
+                val cadence = ReminderCadence.valueOf(next())
+                val first = next().toInt()
+                val minute = next().toInt()
+                val enabledAt = next().toLong()
+                // The pre-v2 trailing field was not a selection. V2 stored a single day for goals.
+                val v2 = prefs.contains("v2")
+                val weekdays = if (v2) next().toInt() else 127
+                val mask = when {
+                    cadence == ReminderCadence.DAILY -> weekdays
+                    v2 && hasNext() -> next().toInt()
+                    else -> {
+                        require(first in 1..31)
+                        1 shl (first - 1)
+                    }
+                }
+                HabitRule(target, cadence, mask, minute, enabledAt)
+            }
         }.map { rule ->
             if (rule.target.kind.isFinance) rule.copy(target = ReminderTarget(ReminderKind.FINANCE)) else rule
         }.distinctBy { it.target }.sortedWith(compareBy({ it.target.kind }, { it.target.goalId })),
@@ -137,7 +154,10 @@ internal class HabitReminderStore(context: Context) {
 
     fun save(state: HabitReminderState): Boolean = prefs.edit().apply {
         putStringSet("rules", state.rules.map { rule ->
-            with(rule) { encode(target, cadence, dayOfPeriod, minute, enabledAt, weekdays) }
+            with(rule) {
+                if (cadence == ReminderCadence.DAILY) encode(target, cadence, 1, minute, enabledAt, dayMask)
+                else encode(target, cadence, selectedDays.first(), minute, enabledAt, 127, dayMask)
+            }
         }.toSet())
         putDays("visits", state.history.visitDays)
         nullableLong("firstPause", state.history.firstPause)

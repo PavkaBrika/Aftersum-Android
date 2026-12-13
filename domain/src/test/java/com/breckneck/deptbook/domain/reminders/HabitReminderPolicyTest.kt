@@ -20,7 +20,7 @@ class HabitReminderPolicyTest {
 
     private fun rule(target: ReminderTarget, cadence: ReminderCadence, day: Int = 1, minute: Int = 1200,
                      enabledAt: Long = cal.at(sunday, 600)) =
-        HabitRule(target, cadence, day, minute, enabledAt)
+        HabitRule(target, cadence, if (cadence == ReminderCadence.DAILY) 127 else 1 shl (day - 1), minute, enabledAt)
 
     private fun policy(day: Long, minute: Int = 0, rules: List<HabitRule> = emptyList(),
                        history: ReminderHistory = this.history, facts: ReminderFacts = this.facts) =
@@ -102,6 +102,32 @@ class HabitReminderPolicyTest {
         assertTrue(policy(day, rules = rules, facts = funded).candidates(day).isEmpty())
         assertEquals(day + 7, policy(day, rules = rules, facts = funded).next()?.day)
         assertNull(policy(day, rules = rules, facts = ReminderFacts()).next())
+    }
+
+    @Test fun `a Monday top up does not silence Friday but a later top up does`() {
+        val days = rule(goal, ReminderCadence.WEEKLY).copy(dayMask = 17)
+        val monday = sunday + 1
+        val friday = monday + 4
+        val schedule = policy(monday, rules = listOf(days), facts = facts.copy(openGoals = mapOf(42 to monday)))
+        assertTrue(schedule.explicitOn(monday).isEmpty())
+        assertEquals(friday, schedule.next()?.day)
+        assertTrue(schedule.explicitOn(monday + 1).isEmpty())
+        val later = policy(friday, rules = listOf(days), facts = facts.copy(openGoals = mapOf(42 to friday - 1)))
+        assertEquals(monday + 7, later.next()?.day)
+    }
+
+    @Test fun `monthly selections clamp once and reset at the calendar boundary`() {
+        val days = rule(goal, ReminderCadence.MONTHLY).copy(dayMask = 1 or (1 shl 28) or (1 shl 30))
+        for (last in listOf("2027-02-28", "2028-02-29", "2027-04-30")) {
+            val end = cal.day(last)
+            val start = cal.monthStart(end)
+            val schedule = policy(start, rules = listOf(days), facts = facts.copy(openGoals = mapOf(42 to start)))
+            assertTrue(schedule.explicitOn(start).isEmpty())
+            assertEquals(goal, schedule.explicitOn(end).single().target)
+            assertEquals(goal, schedule.explicitOn(end + 1).single().target)
+        }
+        assertThrows(IllegalArgumentException::class.java) { days.copy(dayMask = 0) }
+        assertThrows(IllegalArgumentException::class.java) { days.copy(cadence = ReminderCadence.WEEKLY) }
     }
 
     @Test fun `monthly day clamps and an elapsed slot is not replayed`() {

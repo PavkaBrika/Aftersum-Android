@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -111,11 +114,15 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         val route = entry.toRoute<GoalDetails>()
+        var configuringReminder by rememberSaveable { mutableStateOf(false) }
         GoalDetailsScreen(vm, insets(), ::back,
             reminder = {
-                GoalReminderRow(activity, route.goalId) { open(ReminderEditor("GOAL", route.goalId)) }
+                GoalReminderRow(activity, route.goalId) { configuringReminder = true }
             },
         ) { openFromUser(GoalForm(route.goalId), activity) }
+        if (configuringReminder && LocalRouteActive.current && activity.canAccessApp()) {
+            GoalReminderSheet(activity, route.goalId) { configuringReminder = false }
+        }
     }
 
     destination<GoalForm>(nav) {

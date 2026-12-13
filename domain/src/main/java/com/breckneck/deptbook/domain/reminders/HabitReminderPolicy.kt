@@ -35,26 +35,23 @@ data class ReminderTarget(val kind: ReminderKind, val goalId: Int = 0) {
 data class HabitRule(
     val target: ReminderTarget,
     val cadence: ReminderCadence,
-    val dayOfPeriod: Int,
+    /** Bit zero is Monday for weekly schedules and the first of the month for monthly ones. */
+    val dayMask: Int,
     val minute: Int,
     val enabledAt: Long,
-    val weekdays: Int = 127,
 ) {
     init {
         require(target.kind != ReminderKind.DEBT_REVIEW) { "Debt review is only a reason for a pause reminder" }
-        require(weekdays in 1..127)
+        require(dayMask > 0 && (cadence == ReminderCadence.MONTHLY || dayMask <= 127))
         require(minute in 0..1439)
         when (target.kind) {
             ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> require(cadence == ReminderCadence.DAILY)
             ReminderKind.DEBT_REVIEW -> Unit // Rejected above.
             ReminderKind.GOAL -> require(cadence in setOf(ReminderCadence.WEEKLY, ReminderCadence.MONTHLY))
         }
-        require(dayOfPeriod in when (cadence) {
-            ReminderCadence.DAILY -> 1..1
-            ReminderCadence.WEEKLY -> 1..7
-            ReminderCadence.MONTHLY -> 1..31
-        })
     }
+
+    val selectedDays = (1..31).filter { dayMask and (1 shl (it - 1)) != 0 }
 }
 
 data class ReminderFacts(
@@ -190,11 +187,10 @@ class HabitReminderPolicy(
     }
 
     fun explicitOn(day: Long): List<HabitOccurrence> = (deadlinesOn(day) + rules.mapNotNull { rule ->
-        val scheduled = when (rule.cadence) {
-            ReminderCadence.DAILY -> rule.weekdays and (1 shl (calendar.weekday(day) - 1)) != 0
-            ReminderCadence.WEEKLY -> calendar.weekday(day) == rule.dayOfPeriod
-            ReminderCadence.MONTHLY -> calendar.monthDay(day) == minOf(rule.dayOfPeriod, calendar.monthLength(day))
-        }
+        val monthly = rule.cadence == ReminderCadence.MONTHLY
+        val index = if (monthly) calendar.monthDay(day) else calendar.weekday(day)
+        val scheduled = index in rule.selectedDays ||
+            (monthly && rule.selectedDays.last() > index && index == calendar.monthLength(day))
         if (!scheduled) return@mapNotNull null
         val at = calendar.at(day, rule.minute)
         if (at <= rule.enabledAt || calendar.day(at) != day) return@mapNotNull null
@@ -203,8 +199,9 @@ class HabitReminderPolicy(
             ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> true
             ReminderKind.DEBT_REVIEW -> false
             ReminderKind.GOAL -> {
-                val periodStart = if (rule.cadence == ReminderCadence.MONTHLY) calendar.monthStart(day)
-                    else day - calendar.weekday(day) + 1
+                // A top-up covers this slot only. A single selection keeps the whole calendar period.
+                val previous = rule.selectedDays.lastOrNull { it < index } ?: 0
+                val periodStart = day - index + 1 + previous
                 target.goalId in facts.openGoals && facts.openGoals[target.goalId]?.let { it in periodStart..day } != true
             }
         }

@@ -93,8 +93,8 @@ class ReminderBatchTest {
             }
             await { reminders.refresh(true, it) }
             for (id in 1..3) reminders.saveRule(ReminderTarget(ReminderKind.GOAL, id),
-                ReminderCadence.WEEKLY, cal.weekday(day), if (id == 3) 1381 else 1380)
-            reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 1, 1380)
+                ReminderCadence.WEEKLY, 1 shl (cal.weekday(day) - 1), if (id == 3) 1381 else 1380)
+            reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 127, 1380)
             await { reminders.refresh(done = it) }
             val token = checkNotNull(state().armed).token
             now = cal.at(day, 1385)

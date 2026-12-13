@@ -35,6 +35,34 @@ class ReminderBookTest {
         }
     }
 
+    @Test fun migrateSingleDaysAndRoundTripMultipleSelections() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = app.getSharedPreferences("day-migration-test", Context.MODE_PRIVATE)
+        val store = HabitReminderStore(object : ContextWrapper(app) {
+            override fun getSharedPreferences(name: String, mode: Int) = prefs
+        })
+        try {
+            for (v2 in listOf(false, true)) {
+                prefs.edit().clear().apply {
+                    if (v2) putBoolean("v2", true)
+                    putStringSet("rules", setOf("GOAL|1|WEEKLY|5|1080|50|127", "GOAL|2|MONTHLY|31|540|51|127",
+                        "FINANCE|0|DAILY|1|1140|52|21"))
+                }.commit()
+                val old = store.load()
+                assertEquals(listOf(5), old.goalRule(1)?.selectedDays)
+                assertEquals(listOf(31), old.goalRule(2)?.selectedDays)
+                assertEquals(if (v2) 21 else 127, old.financeRule?.dayMask)
+                val updated = old.rules.map { rule ->
+                    if (rule.target.kind == ReminderKind.GOAL) rule.copy(dayMask = rule.dayMask or 1) else rule
+                }
+                store.save(old.copy(rules = updated))
+                assertEquals(updated, store.load().rules)
+            }
+        } finally {
+            prefs.edit().clear().commit()
+        }
+    }
+
     @Test fun financeInvalidationDoesNotRereadLedgerHistories() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val reads = mutableListOf<String>()
@@ -53,8 +81,8 @@ class ReminderBookTest {
             val cal = ReminderCalendar(TimeZone.getDefault())
             val now = System.currentTimeMillis()
             val state = HabitReminderState(financeKind = ReminderKind.INCOME,
-                rules = listOf(HabitRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 1, 1020, now),
-                    HabitRule(ReminderTarget(ReminderKind.GOAL, 1), ReminderCadence.WEEKLY, 5, 1080, now)))
+                rules = listOf(HabitRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 127, 1020, now),
+                    HabitRule(ReminderTarget(ReminderKind.GOAL, 1), ReminderCadence.WEEKLY, 16, 1080, now)))
             val book = ReminderBook(db)
             reads.clear()
             val cold = book.snapshot(state, cal, now, true)

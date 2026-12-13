@@ -14,8 +14,8 @@
     <string name="reminder_daily">Tous les jours</string>
     <string name="reminder_weekly">Chaque semaine</string>
     <string name="reminder_monthly">Chaque mois</string>
-    <string name="reminder_weekday">Jour de la semaine</string>
-    <string name="reminder_monthday">Jour du mois</string>
+    <string name="reminder_weekday">Jours de la semaine</string>
+    <string name="reminder_monthday">Jours du mois</string>
     <string name="reminder_frequency">Fréquence</string>
     <string name="reminder_time">Heure</string>
     <string name="reminder_notifications_off">Les notifications Android sont désactivées. Vos choix sont enregistrés.</string>
@@ -76,7 +76,7 @@
     <string name="snooze_hour">Rappeler dans une heure</string>
     <string name="pause_channel">Après une pause</string>
     <string name="top_up_offer_title">Versements</string>
-    <string name="top_up_offer_detail">Recevez un rappel chaque semaine ou chaque mois pour mettre de côté.</string>
+    <string name="top_up_offer_detail">Choisissez les jours et l’heure du rappel pour mettre de côté.</string>
     <string name="all_debt_deadlines">Toutes les dettes à échéance</string>
     <string name="all_goal_deadlines">Échéances de tous les objectifs</string>
     <string name="debt_due_offer">Recevoir un rappel à %1$s le jour de l’échéance des dettes actuelles et futures ? Vous seul recevrez le rappel.</string>
@@ -84,7 +84,6 @@
     <string name="reminder_after_save">Activé à l’enregistrement</string>
     <string name="this_debt">Rappel pour cette dette</string>
     <string name="reset_debt_reminder">Rétablir la règle générale</string>
-    <string name="reminder_days_selected">%1$d jours sur 7</string>
     <string name="reminder_repeat">Répétition</string>
-    <string name="reminder_short_month">Si ce jour n’existe pas, le rappel arrive le dernier jour du mois.</string>
+    <string name="reminder_short_month">Les dates manquantes sont reportées au dernier jour du mois. Vous ne recevrez qu’un seul rappel ce jour-là.</string>
 </resources>

@@ -14,8 +14,8 @@
     <string name="reminder_daily">Daily</string>
     <string name="reminder_weekly">Weekly</string>
     <string name="reminder_monthly">Monthly</string>
-    <string name="reminder_weekday">Day of the week</string>
-    <string name="reminder_monthday">Day of the month</string>
+    <string name="reminder_weekday">Days of the week</string>
+    <string name="reminder_monthday">Days of the month</string>
     <string name="reminder_frequency">Frequency</string>
     <string name="reminder_time">Time</string>
     <string name="reminder_notifications_off">Android notifications are off. Your reminder choices are saved.</string>
@@ -76,7 +76,7 @@
     <string name="snooze_hour">Remind me in an hour</string>
     <string name="pause_channel">After a break</string>
     <string name="top_up_offer_title">Top up your goal</string>
-    <string name="top_up_offer_detail">Get a reminder to set money aside weekly or monthly.</string>
+    <string name="top_up_offer_detail">Choose when to be reminded to set money aside.</string>
     <string name="all_debt_deadlines">All debts with a due date</string>
     <string name="all_goal_deadlines">All goal deadlines</string>
     <string name="debt_due_offer">Remind me at %1$s on the due date for current and future debts. Only you get the reminder.</string>
@@ -84,7 +84,6 @@
     <string name="reminder_after_save">On when you save</string>
     <string name="this_debt">Reminder for this debt</string>
     <string name="reset_debt_reminder">Use default settings</string>
-    <string name="reminder_days_selected">%1$d of 7 days</string>
     <string name="reminder_repeat">Repeat</string>
-    <string name="reminder_short_month">In shorter months, the reminder comes on the last day.</string>
+    <string name="reminder_short_month">Missing dates move to the last day of the month. You’ll get just one reminder that day.</string>
 </resources>

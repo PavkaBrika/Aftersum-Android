@@ -171,16 +171,16 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     fun markPermissionRequested() = update { copy(permissionRequested = true) }
 
-    fun saveRule(target: ReminderTarget, cadence: ReminderCadence, dayOfPeriod: Int, minute: Int, weekdays: Int = 127) = update {
+    fun saveRule(target: ReminderTarget, cadence: ReminderCadence, dayMask: Int, minute: Int) = update {
         if (target.kind == ReminderKind.GOAL) {
             val goal = db.appDao().getGoal(target.goalId)
             if (goal == null || goal.savedSum >= goal.sum) return@update this
         }
         val next = HabitRule(if (target.kind.isFinance) ReminderTarget(ReminderKind.FINANCE) else target,
-            cadence, dayOfPeriod, minute, clock(), weekdays)
+            cadence, dayMask, minute, clock())
         val affected: (ReminderTarget) -> Boolean = { it == target || (target.kind.isFinance && it.kind.isFinance) }
         val old = rules.firstOrNull { affected(it.target) }
-        if (old?.target == next.target && old.cadence == cadence && old.dayOfPeriod == dayOfPeriod && old.minute == minute && old.weekdays == weekdays) {
+        if (old?.target == next.target && old.cadence == cadence && old.dayMask == dayMask && old.minute == minute) {
             return@update this
         }
         reminderAnalytics.event(ReminderEvent.ENABLE, if (target.kind.isFinance) Scenario.FINANCE else Scenario.TOP_UP, Origin.FORM)

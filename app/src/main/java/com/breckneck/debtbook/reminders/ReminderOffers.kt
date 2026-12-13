@@ -101,6 +101,7 @@ internal fun GoalReminderRow(activity: MainActivity, id: Int, configure: () -> U
                 },
                 configure = {
                     reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.TOP_UP, Origin.CARD)
+                    seenHere = false
                     configure()
                 },
             )
