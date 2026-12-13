@@ -1,0 +1,84 @@
+.studio-head { max-width:920px; padding:12px 18px }
+.board { display:block; max-width:414px; padding:14px 12px 0 }
+.panel:not(:first-child),.board .panel .panel-heading { display:none }
+.phone { height:clamp(410px,calc(100dvh - 118px),804px) }
+footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
+
+[data-route=finance] .finance-header { padding-top:6px }
+[data-route=finance] .finance-header .apphead { margin-bottom:0 }
+[data-route=finance] .summary-card { margin-top:8px }
+[data-route=finance] .screen-body > .period-line { padding:0; border:none }
+[data-route=finance] .screen-body > .period-line button {
+  min-width:48px; min-height:48px; border:1px solid var(--edge);
+  background:var(--paper); color:var(--ink); border-radius:24px
+}
+[data-route=finance] .screen-body > .period-line .period-current { font-size:15px; font-weight:550 }
+[data-route=finance] .screen-body > .finance-direction {
+  position:sticky; top:0; z-index:1; margin:0; padding:8px 0 4px;
+  background:var(--bg)
+}
+[data-route=finance] .scroll {
+  mask-image:linear-gradient(to bottom,transparent var(--screen-top-inset),black var(--content-top),
+    black calc(100% - var(--screen-bottom-inset)),transparent calc(100% - var(--screen-bottom-inset) + 32px))
+}
+[data-route=finance] .scroll:has(.screen-body > .finance-direction) { scroll-padding-top:calc(var(--content-top) + 72px) }
+[data-route=finance] .finance-direction + .section-title { min-height:48px; margin:0 0 2px 2px }
+.chart-toggle {
+  display:flex; min-height:48px; align-items:center; gap:7px; padding:0 8px;
+  font-size:15px; font-weight:550; border-radius:24px; color:var(--forest)
+}
+.chart-toggle:hover,.chart-toggle[aria-expanded="true"] { background:var(--fill) }
+.chart-toggle[aria-expanded="true"] > svg:last-child { transform:rotate(180deg) }
+.chart-toggle .distribution { width:30px; height:30px; pointer-events:none }
+.chart-toggle circle { stroke-width:22; pointer-events:none }
+.chart-toggle text { display:none }
+.chart {
+  position:relative; width:min(100%,228px); margin:0 auto 8px;
+  aspect-ratio:1; display:grid; place-items:center
+}
+.chart .distribution { width:100%; height:100% }
+.chart circle { cursor:pointer; pointer-events:visibleStroke }
+.distribution text { fill:#192e22; text-anchor:middle; dominant-baseline:central; font-size:6px; font-weight:650; pointer-events:none }
+.chart-value {
+  position:absolute; display:grid; justify-items:center; align-content:center; gap:2px;
+  max-width:57%; font-size:15px; text-align:center; overflow-wrap:anywhere; font-weight:500
+}
+.chart-value > span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.chart-value strong { font-size:29px; line-height:1.12; letter-spacing:-1px }
+.chart-value button { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; margin-top:4px; background:var(--fill) }
+@media (prefers-reduced-motion:no-preference) {
+  .chart-toggle[aria-expanded="true"] > svg:last-child { animation:turn .2s ease-out }
+  @keyframes turn { from { transform:rotate(0deg) } }
+}
+@media (max-width:720px) {
+  .studio-head { padding:8px; gap:6px; flex-wrap:wrap }
+  .identity { display:none }
+  .view-switch { margin:0 }
+  .view-switch button { padding:8px; font-size:12px }
+  .tools { gap:4px }
+  .tool-button { width:32px; height:32px }
+  .board { padding:6px 4px 0 }
+  .phone { height:clamp(360px,calc(100dvh - 68px),804px) }
+}
+@media (max-width:350px) {
+  .view-switch button { padding:8px 5px; font-size:11px }
+}
+@media (max-height:670px) {
+  [data-route=finance] .finance-header .apphead { min-height:36px }
+  [data-route=finance] .finance-header .apphead h2 { font-size:28px }
+  .chart { max-width:222px }
+  [data-route=finance] .screen-body > .finance-direction { padding:4px 0 }
+  [data-route=finance] .finance-direction .segment button { min-height:40px }
+  [data-route=finance] .finance-direction + .section-title { margin-bottom:0 }
+  [data-route=finance] .finance-header { padding-top:0 }
+  [data-route=finance] .finance-header .apphead h2 { line-height:34px }
+  [data-route=finance] .fab-dock { padding-bottom:8px }
+  [data-route=finance] .screen-body > .summary-card { margin-top:4px }
+  .panel[data-route=finance] .person-row { padding-block:8px; min-height:56px }
+  [data-route=finance] .scroll { --content-top:calc(var(--screen-top-inset) + 4px) }
+  .chart-value { font-size:14px }
+  .chart-value strong { font-size:27px }
+}
+.capture .studio-head,.capture footer { display:none }
+.capture .board { max-width:none; padding:0 }
+.capture .phone { height:100dvh; border:0; border-radius:0; box-shadow:none }
