@@ -252,7 +252,7 @@ private fun DebtSheets(
                 onRemove = { sheet = DebtSheet.REMOVE }
             )
             DebtSheet.DUE -> DebtDateSheet(
-                title = stringResource(R.string.due_settings), initialDay = debt.dueDay,
+                title = stringResource(R.string.due_settings), debtId = debt.id, initialDay = debt.dueDay,
                 minDay = LedgerDate.canonical(debt.date), clearable = true,
                 initialMinute = debt.reminderMinute ?: DebtReminderPolicy.DEFAULT_MINUTE,
                 initialReminder = (debt.reminderMinute != null && !debt.reminderDelivered).takeIf { rest.signum() > 0 },

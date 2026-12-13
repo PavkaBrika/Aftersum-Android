@@ -24,6 +24,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.reminders.ReminderSection
+import com.breckneck.debtbook.reminders.offerCapture
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
@@ -103,6 +106,69 @@ class DueDateScreenTest {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         bitmap.recycle()
+    }
+
+    @Test fun individualChoicesSurviveDefaultTimeChanges() {
+        val habits = HabitReminders.get(context)
+        val state = habits.ui.value.state
+        val section = ReminderSection.DEBTS
+        check(state.debtDue == null && dao.getAllDebts().isEmpty()) { "Use a clean test profile" }
+        fun setDefault(minute: Int) {
+            habits.deadline(section, true, minute)
+            await("default time") { habits.ui.value.state.debtMinute == minute && habits.ui.value.state.debtDue != null }
+        }
+        try {
+            dao.insertHuman(Human(id, "Due screen", BigDecimal.ZERO, "EUR"))
+            dao.saveDebt(Debt(id, BigDecimal.TEN, id, null, "2026-11-16"))
+            dao.setDebtDueDate(id, "2099-12-31", null, null, System.currentTimeMillis())
+            setDefault(615)
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.openDebts()
+                compose.waitUntil(12000) { compose.onNodeWithText("Due screen").isDisplayed() }
+                compose.onNodeWithText("Due screen").performClick()
+                openDue()
+                compose.awaitTag("dueReminderSwitch").assertIsOn()
+                compose.awaitTag("dueTimeButton").performScrollTo().assertTextContains("10:15")
+                compose.offerCapture("inherited")
+                compose.onNodeWithTag("dueTimeButton").performClick()
+                compose.awaitTag("timeConfirm").performClick()
+                applyDate()
+                assertNull(row().reminderToken)
+                await("effective default") { habits.ui.value.dues.any { it.debtId == id && it.minute == 615 && !it.custom } }
+                openDue()
+                compose.awaitTag("dueTimeButton").performScrollTo().performClick()
+                val inputs = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("timeInput")))
+                inputs[0].performTextReplacement("17")
+                inputs[1].performTextReplacement("30")
+                compose.awaitTag("timeConfirm").performClick()
+                compose.awaitTag("resetDebtTime").performScrollTo()
+                compose.offerCapture("custom")
+                applyDate()
+                await("individual time") { row().reminderMinute == 1050 }
+                setDefault(660)
+                openDue()
+                compose.awaitTag("dueTimeButton").assertTextContains("17:30")
+                compose.awaitTag("resetDebtTime").performScrollTo().performClick()
+                compose.awaitTag("dueTimeButton").assertTextContains("11:00")
+                applyDate()
+                await("follow default") { row().reminderMinute == null }
+                openDue()
+                compose.awaitTag("dueReminderSwitch").performScrollTo().performClick().assertIsOff()
+                applyDate()
+                await("exception") { id in habits.ui.value.state.dueOff }
+                setDefault(720)
+                openDue()
+                compose.awaitTag("dueReminderSwitch").assertIsOff().performScrollTo().performClick().assertIsOn()
+                compose.awaitTag("dueTimeButton").assertTextContains("12:00")
+                applyDate()
+                await("default restored") { id !in habits.ui.value.state.dueOff }
+                assertNull(row().reminderMinute)
+                assertEquals(720, habits.ui.value.state.debtMinute)
+            }
+        } finally {
+            habits.exception(id, false)
+            habits.deadline(section, false, state.debtMinute)
+        }
     }
 
     @Test fun changeAndClearReminderFromDetailsInBothDirections() {

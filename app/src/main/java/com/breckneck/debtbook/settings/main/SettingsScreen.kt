@@ -66,6 +66,7 @@ internal fun SettingsScreen(
     theme: AppTheme,
     pinEnabled: Boolean,
     adRemovalPurchased: Boolean,
+    onReminders: () -> Unit,
     onBackup: () -> Unit,
     onRate: () -> Unit,
     onAppSecurity: () -> Unit,
@@ -96,7 +97,7 @@ internal fun SettingsScreen(
                     val adManagement = onRemoveAds?.takeIf { adRemovalPurchased }
                     Row(
                         Modifier.fillMaxWidth()
-                            .padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)
+                            .padding(start = SectionInset, end = SectionInset, bottom = 10.dp)
                             .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -120,6 +121,14 @@ internal fun SettingsScreen(
                                 R.drawable.settings_currency,
                             )
                         }
+                    }
+                    Box(Modifier.padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)) {
+                        WideSettingsTile(
+                            stringResource(R.string.reminders_title),
+                            stringResource(R.string.settings_reminders_detail),
+                            R.drawable.settings_reminders,
+                            onReminders,
+                        )
                     }
                     if (adManagement != null) {
                         HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)

@@ -2,17 +2,12 @@ package com.breckneck.debtbook.debt
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,16 +16,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +39,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
+import com.breckneck.debtbook.core.ui.components.BubbleHint
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import kotlinx.coroutines.delay
 
@@ -88,7 +83,7 @@ internal fun DebtUpgradeNotice(topics: DebtUpgradeTopics, onDismiss: () -> Unit)
                 if (topics.earlyEntries) {
                     DebtUpgradeTopic(R.string.debt_upgrade_history_topic, R.string.debt_upgrade_history_notice)
                 }
-                BubbleButton(onDismiss, Modifier.fillMaxWidth(), enabled = canDismiss) {
+                BubbleButton(onDismiss, Modifier.align(Alignment.End), enabled = canDismiss) {
                     Text(stringResource(R.string.debt_upgrade_got_it), fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -121,38 +116,26 @@ internal fun DebtUpgradeHint(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = bubbleColors()
     transition.AnimatedContent(
         modifier = Modifier.fillMaxWidth(),
         transitionSpec = {
-            (fadeIn(tween(220)) togetherWith fadeOut(tween(180))).using(SizeTransform { _, _ -> tween(220) })
+            (inlineEnter() togetherWith inlineExit).using(null)
         },
         contentKey = { it != null },
     ) { action ->
         if (action != null) {
-            val enabled = transition.targetState != null
-            BubbleNoticeCard(
-                title = stringResource(title),
-                description = stringResource(description),
+            BubbleHint(
+                icon = Icons.Outlined.ErrorOutline,
+                title = title,
+                description = description,
+                dismissLabel = dismissLabel,
+                action = action,
+                onAction = onAction,
+                onDismiss = onDismiss,
                 modifier = modifier,
-                trailing = {
-                    IconButton(onDismiss, Modifier.size(48.dp), enabled = enabled) {
-                        Icon(Icons.Outlined.Close, stringResource(dismissLabel), tint = colors.onMint)
-                    }
-                },
-            ) {
-                TextButton(
-                    onClick = onAction,
-                    enabled = enabled,
-                    contentPadding = PaddingValues(0.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onMint),
-                ) {
-                    Text(stringResource(action), Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold)
-                    if (action == R.string.debt_upgrade_open_currencies || action == R.string.debt_upgrade_open_journal) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp))
-                    }
-                }
-            }
+                enabled = transition.targetState != null,
+                opensDestination = action != R.string.debt_upgrade_got_it,
+            )
         } else {
             Spacer(Modifier.fillMaxWidth())
         }

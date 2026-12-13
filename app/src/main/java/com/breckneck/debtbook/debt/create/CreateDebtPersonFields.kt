@@ -178,7 +178,7 @@ internal fun CreateDebtPersonFields(
             }
         }
     }
-    AnimatedVisibility(canAddPhoto) {
+    AnimatedVisibility(canAddPhoto, enter = inlineEnter(), exit = inlineExit) {
         Column {
             HorizontalDivider(color = colors.border)
             BubblePhotoPickerRow(

@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.finance.main
 
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,6 +63,7 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
+    reminderOffer: @Composable (suspend () -> Unit) -> Unit,
 ) {
     val state by vm.summary.collectAsState()
     val colors = bubbleColors()
@@ -188,6 +191,17 @@ internal fun FinanceScreen(
                         }
                     }
                     state.hasEntries && state.hasTotals -> {
+                        if (page == pager.settledPage) item("reminderOffer") {
+                            reminderOffer {
+                                val layout = list.layoutInfo
+                                val card = layout.visibleItemsInfo.firstOrNull { it.key == "reminderOffer" }
+                                if (card != null && !list.isScrollInProgress) {
+                                    val bottom = layout.viewportEndOffset - layout.afterContentPadding
+                                    val covered = card.offset + card.size - bottom
+                                    if (covered > 0) list.animateScrollBy(covered.toFloat(), tween(220))
+                                }
+                            }
+                        }
                         item("entries") {
                             BubbleSectionTitle(stringResource(R.string.finance_entries), Modifier.padding(top = 6.dp)) {
                                 TextButton({ onAnalytics(direction ?: state.selection.analyticsDirection) }) {

@@ -34,7 +34,11 @@ A fresh install opens **Finances → Expenses** for today. On later launches, Af
 - Set a target and currency, enter any money already saved, and optionally add a deadline or photo.
 - Record deposits and withdrawals. Open a goal to see how much you have saved, how much remains, and how the opening balance and later transactions add up.
 
-### Settings and data
+### Reminders, settings and data
+
+- After you manually add two expenses or income entries, even on the same day, **Finances** offers to remind you to log transactions. Pick the weekdays and time there or under **Settings → Reminders**. It opens today’s finances and keeps your selected currency. Turn on reminders for all debt due dates or goal deadlines independently. You can change the time or opt out for individual debts.
+- Set weekly or monthly top-up reminders from a goal. A deposit skips that period’s top-up reminder. Deadlines still apply. Goals due in the same minute share a notification. Choose **Remind me in an hour** to postpone a notification without changing the schedule.
+- After an unusually long break, Android may show a reminder and one follow-up three days later. Returning to the app ends the sequence. You can mute these in the Android notification channel settings.
 
 - Choose a default currency and a light, dark or system theme. The interface is available in English, Russian, German and French.
 - Protect access with a PIN and optionally enable biometric unlock.
@@ -64,6 +68,8 @@ bash ./gradlew :app:assembleDebug
 
 The debug APK is written to `app/build/outputs/apk/debug/`. Run the `app` configuration from Android Studio or use `bash ./gradlew :app:installDebug` with a connected device. On Windows, use `gradlew.bat`.
 
+In debug builds, open **Settings → Dev menu → Test notifications**. Allow notifications in Android, then tap a message to post it immediately or turn on the 15-second delay first. Test repeats also take 15 seconds. These timers stop if the process exits. To test grouped navigation, keep two unfinished goals in the ledger. **Clear test notifications and timers** leaves regular reminders alone.
+
 Release builds require the existing release or upload signing key and an AppMetrica SDK key. [Release build and signing](docs/release-build.md)
 
 ## Tests and documentation
@@ -78,4 +84,5 @@ bash ./gradlew :app:assembleDebug :domain:test :data:test :app:testDebugUnitTest
 - [Publish an in-app emergency notice](docs/emergency-notices.md)
 - [Repayments and balance calculations](docs/r2-partial-repayments.md)
 - [Due dates and reminder delivery](docs/r2-due-dates-reminders.md)
+- [Local reminders implementation and verification](docs/plans/local-reminders-v2.md)
 - [Google Play descriptions](docs/google-play-descriptions.md) and [screenshot galleries](design/google-play/screenshots/README.md)

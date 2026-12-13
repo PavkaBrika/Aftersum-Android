@@ -180,6 +180,19 @@ class FinanceViewModel @Inject constructor(
 
     internal fun defaultCurrency(): String = getDefaultCurrency.execute()
 
+    internal fun showReminderDirection(request: FinanceCategoryState?) {
+        val direction = request ?: current.value.direction
+        val day = LedgerDate.today()
+        val version = current.value.resultVersion + 1
+        rememberPeriod(FinancePeriod(FinanceInterval.DAY, day))
+        saved["direction"] = direction
+        saved[FINANCE_RESULT_VERSION] = version
+        current.value = current.value.copy(
+            direction = direction, resultVersion = version, period = requestedPeriod, selection = FinanceSelection(),
+        )
+        updateSummaries()
+    }
+
     internal fun applyEntryResult(result: FinanceEntryResult) {
         val period = requestedPeriod.including(result.day)
         val version = current.value.resultVersion + 1
