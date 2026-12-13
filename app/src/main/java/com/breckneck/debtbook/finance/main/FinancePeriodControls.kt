@@ -75,7 +75,7 @@ internal fun FinancePeriodControls(
             OutlinedButton(
                 onClick = onSelectPeriod,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(24.dp),
                 border = BorderStroke(1.dp, palette.border),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = palette.container,

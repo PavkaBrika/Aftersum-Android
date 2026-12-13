@@ -51,4 +51,8 @@
     <string name="finance_previous_month">Предыдущий месяц</string>
     <string name="finance_next_month">Следующий месяц</string>
     <string name="finance_category_not_selected">Категория не выбрана</string>
+    <string name="finance_all">Все</string>
+    <string name="finance_analytics">Аналитика</string>
+    <string name="finance_today">Сегодня</string>
+    <string name="finance_history">За всё время</string>
 </resources>

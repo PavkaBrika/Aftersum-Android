@@ -12,6 +12,7 @@ internal enum class MainTab(val key: String, val route: Any, val persisted: Bool
 }
 
 @Serializable internal data object Debts
+@Serializable internal data class FinanceAnalytics(val direction: String)
 @Serializable internal data object Finances
 @Serializable internal data class FinanceCsvPreview(val uri: String)
 @Serializable internal data object Goals
@@ -66,6 +67,8 @@ internal data class FinanceHistory(
     val categoryState: String,
     val currency: String,
     val day: String,
+    val interval: String? = null,
+    val endDay: String = day,
 )
 
 @Serializable internal data class GoalForm(val goalId: Int = -1)

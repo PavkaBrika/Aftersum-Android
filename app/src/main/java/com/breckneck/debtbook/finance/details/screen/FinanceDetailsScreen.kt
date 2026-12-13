@@ -21,12 +21,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.main.FinancePeriodCaption
+import com.breckneck.debtbook.finance.main.financeDays
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.*
@@ -36,6 +38,7 @@ internal fun FinanceDetailsScreen(
     vm: FinanceDetailsViewModel,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
+    allTime: () -> Unit,
     addEnabled: Boolean,
     edit: (Finance) -> Unit,
     add: () -> Unit,
@@ -56,7 +59,7 @@ internal fun FinanceDetailsScreen(
             BubbleTopBar(title, onBack, hostInsets)
         },
         bottomAction = {
-            if (history.canAddEntry) {
+            if (vm.period == null && history.canAddEntry) {
                 BubbleButton(add, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), enabled = canAdd) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                     Text(stringResource(R.string.finance_add_entry), Modifier.padding(start = 8.dp))
@@ -65,20 +68,33 @@ internal fun FinanceDetailsScreen(
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.Top) {
-            item {
-                Column(Modifier.fillMaxWidth().background(colors.mint, RoundedCornerShape(26.dp)).padding(16.dp)) {
-                    Text(stringResource(R.string.finance_all_time, direction), color = colors.onMint)
-                    Text(if (history.loading || history.loadFailed) "…" else total.financeMoney(vm.currency),
-                        color = colors.onMint, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+            val period = vm.period
+            if (period != null) {
+                item {
+                    FinancePeriodCaption(period, vm.currency)
+                    BubbleSectionTitle(if (history.loading || history.loadFailed) "…" else total.financeMoney(vm.currency)) {
+                        BubbleOutlinedButton(allTime) { Text(stringResource(R.string.finance_history)) }
+                    }
                 }
+            } else {
+                item {
+                    Column(Modifier.fillMaxWidth().background(colors.mint, RoundedCornerShape(26.dp)).padding(16.dp)) {
+                        Text(stringResource(R.string.finance_all_time, direction), color = colors.onMint)
+                        Text(if (history.loading || history.loadFailed) "…" else total.financeMoney(vm.currency),
+                            color = colors.onMint, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                item { BubbleSectionTitle(stringResource(R.string.finance_entries), Modifier.padding(top = 16.dp, bottom = 8.dp)) { Text(history.entries.size.toString(), color = colors.muted) } }
             }
-            item { BubbleSectionTitle(stringResource(R.string.finance_entries), Modifier.padding(top = 16.dp, bottom = 8.dp)) { Text(history.entries.size.toString(), color = colors.muted) } }
             when {
                 history.loadFailed -> item { BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) } }
                 history.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 history.entries.isEmpty() -> item {
                     Text(stringResource(if (vm.direction == FinanceCategoryState.EXPENSE) R.string.there_are_no_expenses_yet
                         else R.string.there_are_no_incomes_yet), color = colors.muted)
+                }
+                period != null -> financeDays(history.rows.groupBy { it.day }, LedgerDate.today(), showCategory = false) {
+                    actionId = it.entry.id
                 }
                 else -> itemsIndexed(history.entries, key = { _, entry -> entry.id }) { index, entry ->
                     BubbleGroupedRow(index, history.entries.size, Modifier.animateItem()) {

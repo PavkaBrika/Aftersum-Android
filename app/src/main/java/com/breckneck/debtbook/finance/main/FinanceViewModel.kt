@@ -10,6 +10,7 @@ import com.breckneck.debtbook.finance.csv.CsvImportedPeriod
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
+import com.breckneck.deptbook.domain.usecase.Finance.DeleteFinance
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency
@@ -19,6 +20,9 @@ import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.math.BigDecimal
+import java.math.RoundingMode
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,9 +30,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.math.BigDecimal
-import java.math.RoundingMode
-import javax.inject.Inject
 
 internal const val LAST_FINANCE_ENTRY_DIRECTION = "last_finance_entry_direction"
 internal const val LAST_FINANCE_ENTRY_DAY = "last_finance_entry_day"
@@ -47,6 +48,13 @@ internal data class FinanceSelection(
     val totals: Map<FinanceCategoryState, FinanceTotals> = emptyMap(),
     val days: Map<String, List<FinanceRow>> = emptyMap(),
 ) {
+    private val filtered = FinanceCategoryState.entries.associateWith { direction ->
+        days.mapValues { (_, rows) -> rows.filter { it.category.state == direction } }
+            .filterValues { it.isNotEmpty() }
+    }
+
+    fun daysFor(direction: FinanceCategoryState?) = if (direction == null) days else filtered.getValue(direction)
+
     val analyticsDirection get() = if (totals[FinanceCategoryState.EXPENSE]?.categories.isNullOrEmpty() &&
         !totals[FinanceCategoryState.INCOME]?.categories.isNullOrEmpty()
     ) FinanceCategoryState.INCOME else FinanceCategoryState.EXPENSE
@@ -54,9 +62,11 @@ internal data class FinanceSelection(
 
 internal data class FinanceSummary(
     val currency: String,
-    val direction: FinanceCategoryState,
+    val direction: FinanceCategoryState?,
     val period: FinancePeriod,
     val selection: FinanceSelection = FinanceSelection(),
+    val deleting: Boolean = false,
+    val deleteFailed: Boolean = false,
     val failed: Boolean = false,
     val availableCurrencies: List<String> = emptyList(),
     val resultVersion: Int = 0,
@@ -119,19 +129,16 @@ class FinanceViewModel @Inject constructor(
     private val getCurrency: GetFinanceCurrency,
     private val getDefaultCurrency: GetDefaultCurrency,
     private val saveCurrency: SetFinanceCurrency,
+    private val deleteFinance: DeleteFinance,
     private val getEntries: GetAllCategoriesWithFinances,
 ) : ViewModel() {
     private val preferences = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
     private val savedDay = saved.get<String>("day")
         ?: preferences.getString(LAST_FINANCE_ENTRY_DAY, null)
         ?: LedgerDate.today()
-    private val savedDirection = saved.get<FinanceCategoryState>("direction")
-        ?: FinanceCategoryState.entries.firstOrNull {
-            it.name == preferences.getString(LAST_FINANCE_ENTRY_DIRECTION, null)
-        } ?: FinanceCategoryState.EXPENSE
     private val current = MutableStateFlow(FinanceSummary(
         currency = getCurrency.execute(getDefaultCurrency::execute),
-        direction = savedDirection,
+        direction = saved["direction"],
         period = FinancePeriod(
             interval = saved["interval"] ?: FinanceInterval.DAY,
             day = savedDay,
@@ -152,7 +159,7 @@ class FinanceViewModel @Inject constructor(
         updateSummaries()
     }
 
-    internal fun setDirection(direction: FinanceCategoryState, resultVersion: Int) {
+    internal fun setDirection(direction: FinanceCategoryState?, resultVersion: Int) {
         // The outgoing pager can still emit a settled page while a saved entry opens.
         if (resultVersion != current.value.resultVersion || direction == current.value.direction) return
         saved["direction"] = direction
@@ -179,7 +186,8 @@ class FinanceViewModel @Inject constructor(
         saveCurrency.execute(result.currency)
         requestedCurrency = result.currency
         rememberPeriod(period)
-        saved["direction"] = result.direction
+        val filter = current.value.direction?.let { result.direction }
+        saved["direction"] = filter
         saved[FINANCE_RESULT_VERSION] = version
         preferences.edit {
             putString(LAST_FINANCE_ENTRY_DAY, result.day)
@@ -187,7 +195,7 @@ class FinanceViewModel @Inject constructor(
         }
         calculation?.cancel()
         current.value = current.value.copy(
-            direction = result.direction,
+            direction = filter,
             period = period,
             currency = result.currency,
             resultVersion = version,
@@ -213,6 +221,28 @@ class FinanceViewModel @Inject constructor(
 
     internal fun stepPeriod(count: Int) {
         setPeriod(requestedPeriod.shifted(count))
+    }
+
+    internal fun clearDeleteError() {
+        current.value = current.value.copy(deleteFailed = false)
+    }
+
+    internal fun delete(entry: Finance) {
+        if (current.value.deleting) return
+        current.value = current.value.copy(deleting = true, deleteFailed = false)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { deleteFinance.execute(entry) }
+                calculation?.cancel()
+                entries = null
+                current.value = current.value.copy(deleting = false, selection = FinanceSelection())
+                refresh()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                current.value = current.value.copy(deleting = false, deleteFailed = true)
+            }
+        }
     }
 
     fun refresh() {

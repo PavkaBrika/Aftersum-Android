@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.badgeColor
 import com.breckneck.debtbook.finance.localizedName
 import java.math.MathContext
@@ -87,6 +88,7 @@ internal fun FinanceSummaryChart(
     expansion: Float,
     onToggle: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    currency: String? = null,
 ) {
     val sectors = remember(totals) { totals.categorySectors() }
     var selectedId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -173,6 +175,7 @@ internal fun FinanceSummaryChart(
                 if (showDetails && selected != null) {
                     SectorDetails(
                         selected = selected,
+                        currency = currency,
                         percent = formatter.format(selected.row.percent / 100.0),
                         palette = palette,
                         onNext = selectNext,
@@ -187,6 +190,7 @@ internal fun FinanceSummaryChart(
 @Composable
 private fun SectorDetails(
     selected: CategorySector,
+    currency: String?,
     percent: String,
     palette: BubbleBalancePalette,
     onNext: (() -> Unit)?,
@@ -206,7 +210,10 @@ private fun SectorDetails(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(percent, color = palette.muted, style = MaterialTheme.typography.labelSmall)
+            Text(percent, color = palette.content, style = MaterialTheme.typography.titleMedium)
+            if (currency != null) Text(selected.row.amount.financeMoney(currency), color = palette.muted,
+                style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp))
         }
         if (onNext != null) {
             IconButton(onNext, Modifier.size(32.dp)) {

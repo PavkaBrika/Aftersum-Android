@@ -33,8 +33,10 @@ import com.breckneck.debtbook.finance.csv.FinanceCsvScreen
 import com.breckneck.debtbook.finance.csv.FinanceCsvViewModel
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
+import com.breckneck.debtbook.finance.main.FinanceAnalyticsScreen
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.flow.first
 
@@ -65,9 +67,11 @@ internal fun NavGraphBuilder.financeDestinations(
             onAdd = { direction, day, currency ->
                 openFromUser(FinanceForm(direction.name, currency, day), activity)
             },
-            onCategory = { name, id, direction, currency, day ->
-                openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
+            onEdit = { row ->
+                openFromUser(FinanceForm(row.category.state.name, row.entry.currency, row.day,
+                    row.category.id, row.entry.id), activity)
             },
+            onAnalytics = { openFromUser(FinanceAnalytics(it.name), activity) },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
@@ -93,6 +97,18 @@ internal fun NavGraphBuilder.financeDestinations(
         FinanceCsvScreen(vm, insets(), ::back) { returnResult(CSV_IMPORT_RESULT, it) }
     }
 
+    destination<FinanceAnalytics>(nav) {
+        val parent = remember(entry) { nav.getBackStackEntry<Finances>() }
+        val vm = hiltViewModel<FinanceViewModel>(parent)
+        val summary by vm.summary.collectAsState()
+        val route = remember(entry) { entry.toRoute<FinanceAnalytics>() }
+        WhileResumed { vm.refresh() }
+        FinanceAnalyticsScreen(summary, FinanceCategoryState.valueOf(route.direction), insets(), ::back, vm::refresh) {
+            openFromUser(FinanceHistory(it.id, it.name, it.state.name, summary.currency,
+                summary.period.day, summary.period.interval.name, summary.period.endDay), activity)
+        }
+    }
+
     destination<FinanceHistory>(nav) {
         val vm = hiltViewModel<FinanceDetailsViewModel>(entry)
         LaunchedEffect(vm) { vm.refresh() }
@@ -103,6 +119,10 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceDetailsScreen(
             vm, insets(), ::back,
+            allTime = {
+                openFromUser(FinanceHistory(vm.categoryId, vm.name, vm.direction.name, vm.currency,
+                    requireNotNull(vm.period).entryDay(LedgerDate.today())), activity)
+            },
             addEnabled = isResumed(),
             edit = { finance ->
                 openFromUser(FinanceForm(
