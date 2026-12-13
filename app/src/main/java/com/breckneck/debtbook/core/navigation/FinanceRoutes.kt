@@ -52,7 +52,7 @@ internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
-    visit: () -> String,
+    visit: String,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
@@ -82,7 +82,7 @@ internal fun NavGraphBuilder.financeDestinations(
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
             reminderOffer = { reveal ->
-                FinanceReminderOffer(activity, isResumed(), visit(), reveal) { configuringReminder = true }
+                FinanceReminderOffer(activity, isResumed(), visit, reveal) { configuringReminder = true }
             },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )

@@ -370,15 +370,25 @@ class LocalReminderJourneyTest {
             compose.awaitRoute("Finances")
             compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
             assertEquals(1, ui.state.visitsShown)
-            for (count in 2..3) {
+            val session = checkNotNull(ui.state.lastVisitShown)
+            repeat(4) {
                 tab("goals", "Goals")
                 tab("finances", "Finances")
                 compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
-                compose.waitUntil(5000) { ui.state.visitsShown == count }
+                assertEquals(1, ui.state.visitsShown)
+                assertEquals(session, ui.state.lastVisitShown)
             }
+            act(R.string.reminder_configure)
+            compose.awaitTag("financeReminderSheet").assertIsDisplayed()
+            pressBack()
+            compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes(false).isEmpty() }
+            compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+            compose.onNodeWithContentDescription(context.getString(R.string.reminder_dismiss)).performClick()
+            compose.waitUntil(5_000) { ui.state.financeOfferCardDismissed }
             tab("goals", "Goals")
             tab("finances", "Finances")
             compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+            assertEquals(1, ui.state.visitsShown)
             addGoal()
             val id = dao.getAllGoals().single().id
             val label = context.getString(R.string.top_up_offer_title)

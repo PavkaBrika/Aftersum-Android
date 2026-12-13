@@ -44,14 +44,17 @@ import com.breckneck.debtbook.debt.reminders.formatMinute
 internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, reveal: suspend () -> Unit, onConfigure: () -> Unit) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
-    if (!ready || !LocalRouteActive.current || !activity.canAccessApp()) return
+    val active = ready && LocalRouteActive.current
+    val alreadyShown = ui.state.lastVisitShown == visit
+    // Keep the outgoing screen intact. Only the first appearance waits for resume.
+    if ((!active && !alreadyShown) || !activity.canAccessApp()) return
     val show = ui.state.showFinanceOfferCard(visit)
-    val visibility = remember(visit) { MutableTransitionState(show && ui.state.lastVisitShown == visit) }
+    val visibility = remember(visit) { MutableTransitionState(show && alreadyShown) }
     visibility.targetState = show
     var inWindow by remember { mutableStateOf(false) }
-    LaunchedEffect(visibility.isIdle, visibility.currentState, show, inWindow) {
-        if (inWindow && show && visibility.isIdle && visibility.currentState) {
-            if (ui.state.lastVisitShown != visit) reminders.shown(visit)
+    LaunchedEffect(visibility.isIdle, visibility.currentState, show, inWindow, active) {
+        if (active && !alreadyShown && inWindow && show && visibility.isIdle && visibility.currentState) {
+            reminders.shown(visit)
             withFrameNanos { }
             reveal()
         }
