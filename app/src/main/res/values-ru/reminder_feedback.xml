@@ -2,4 +2,5 @@
 <resources>
     <string name="reminder_every_day">Каждый день</string>
     <string name="reminder_month_selection">Выбрано %1$d из 31</string>
+    <string name="reminder_settings_hint">Напоминания можно включить позже в настройках</string>
 </resources>

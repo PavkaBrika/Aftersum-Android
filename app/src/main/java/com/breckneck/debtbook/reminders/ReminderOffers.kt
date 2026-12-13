@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.navigation.LocalShowSnackbar
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -59,6 +60,8 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit:
             reveal()
         }
     }
+    val showSnackbar = LocalShowSnackbar.current
+    val settingsHint = stringResource(R.string.reminder_settings_hint)
     AnimatedVisibility(visibility, enter = inlineEnter(delayMillis = 260), exit = inlineExit) {
         BubbleHint(
             icon = Icons.Outlined.NotificationsNone,
@@ -66,7 +69,10 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit:
             description = R.string.reminder_finance_offer_detail,
             dismissLabel = R.string.reminder_dismiss,
             action = R.string.reminder_configure,
-            onDismiss = reminders::dismissFinanceOfferCard,
+            onDismiss = {
+                reminders.dismissFinanceOfferCard()
+                showSnackbar(settingsHint)
+            },
             onAction = {
                 reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.FINANCE, Origin.CARD)
                 onConfigure()

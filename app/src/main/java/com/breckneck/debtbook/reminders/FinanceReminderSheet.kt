@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.navigation.LocalShowSnackbar
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -31,9 +32,13 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit)
     var askPermissionOnDismiss by rememberSaveable { mutableStateOf(false) }
     var days by rememberSaveable { mutableIntStateOf(original?.dayMask ?: 127) }
     var minute by rememberSaveable { mutableIntStateOf(original?.minute ?: 20 * 60) }
+    var disabling by rememberSaveable { mutableStateOf(false) }
+    val showSnackbar = LocalShowSnackbar.current
+    val settingsHint = stringResource(R.string.reminder_settings_hint)
     BubbleBottomSheet(
         onDismiss = {
             onDismiss()
+            if (disabling) showSnackbar(settingsHint)
             if (askPermissionOnDismiss) activity.requestReminderPermission()
         },
         modifier = Modifier.testTag("financeReminderSheet"),
@@ -61,8 +66,15 @@ internal fun FinanceReminderSheet(activity: MainActivity, onDismiss: () -> Unit)
             enabled = enabled,
         ) { Text(stringResource(if (original == null) R.string.reminder_enable else R.string.due_apply)) }
         if (original != null) {
-            TextButton(onClick = { reminders.removeRule(original.target); close() },
-                modifier = Modifier.fillMaxWidth(), enabled = enabled) {
+            TextButton(
+                onClick = {
+                    reminders.removeRule(original.target)
+                    disabling = true
+                    close()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+            ) {
                 Text(stringResource(R.string.reminder_disable))
             }
         }

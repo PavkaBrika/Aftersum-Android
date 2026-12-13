@@ -2,4 +2,5 @@
 <resources>
     <string name="reminder_every_day">Every day</string>
     <string name="reminder_month_selection">%1$d of 31 selected</string>
+    <string name="reminder_settings_hint">You can turn reminders on later in Settings</string>
 </resources>

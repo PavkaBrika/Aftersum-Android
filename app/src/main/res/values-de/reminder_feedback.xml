@@ -2,4 +2,5 @@
 <resources>
     <string name="reminder_every_day">Jeden Tag</string>
     <string name="reminder_month_selection">%1$d von 31 ausgewählt</string>
+    <string name="reminder_settings_hint">Sie können Erinnerungen später in den Einstellungen aktivieren</string>
 </resources>

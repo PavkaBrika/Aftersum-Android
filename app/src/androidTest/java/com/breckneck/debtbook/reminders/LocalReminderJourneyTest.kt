@@ -383,9 +383,14 @@ class LocalReminderJourneyTest {
             pressBack()
             compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes(false).isEmpty() }
             compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
+            text(R.string.reminder_settings_hint).assertDoesNotExist()
             compose.onNodeWithContentDescription(context.getString(R.string.reminder_dismiss)).performClick()
             compose.waitUntil(5_000) { ui.state.financeOfferCardDismissed }
+            text(R.string.reminder_settings_hint).assertIsDisplayed()
+            compose.offerCapture("dismissHint")
             tab("goals", "Goals")
+            text(R.string.reminder_settings_hint).assertIsDisplayed()
+            compose.offerCapture("hintOnGoals")
             tab("finances", "Finances")
             compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
             assertEquals(1, ui.state.visitsShown)
@@ -430,6 +435,19 @@ class LocalReminderJourneyTest {
         compose.waitUntil(12_000) { ui.state.financeRule?.minute == 1165 && ui.allowed }
         assertEquals(if (checkVisits) 127 else 21, ui.state.financeRule?.dayMask)
         compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+        text(R.string.reminder_settings_hint).assertDoesNotExist()
+        if (!checkVisits) {
+            openSettings()
+            act(R.string.reminder_finance)
+            compose.awaitTag("financeReminderSheet").assertIsDisplayed()
+            action(context.getString(R.string.reminder_disable)).performScrollTo().performClick()
+            compose.waitUntil(12_000) { ui.state.financeRule == null && text(R.string.reminder_settings_hint).isDisplayed() }
+            compose.offerCapture("disabledHint")
+            pressBack()
+            compose.awaitRoute("Settings")
+            tab("finances", "Finances")
+            compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
+        }
     }
 
     private fun addFinance(kind: FinanceCategoryStateData) {
