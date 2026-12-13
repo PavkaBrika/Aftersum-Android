@@ -928,6 +928,7 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("addHumanButton")
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
         returnFromForm()
@@ -959,6 +960,7 @@ class BubbleDebtJourneyTest {
     @Test fun repeatedFinanceTapDuringFormEntryOpensOneForm() {
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         val center = compose.awaitTag("addFinanceButton").assertIsDisplayed().fetchSemanticsNode().boundsInWindow.center
         onActivity { activity ->
             val decor = activity.window.decorView
@@ -1015,6 +1017,7 @@ class BubbleDebtJourneyTest {
         compose.awaitRoute("Debts")
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         checkForm("FinanceForm", "Finances") { compose.awaitTag("addFinanceButton").performClick() }
     }
 

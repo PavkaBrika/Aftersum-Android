@@ -267,11 +267,18 @@ class DevMenuJourneyTest {
                     action(tab).performClick()
                     await(hasText(app.getString(tab)) and isSelected()).assertIsDisplayed()
                     val category = categories.single { it.state == direction && it.name.startsWith("EDGE · 8 · ") }
+                    action(R.string.finance_analytics).performClick()
+                    compose.awaitRoute("FinanceAnalytics")
                     await(hasTestTag("financeCategories-${direction.name}")).performScrollToNode(hasText(category.name))
                     await(hasText(category.name) and hasClickAction()).assertIsDisplayed()
                         .performSemanticsAction(SemanticsActions.OnClick)
                     compose.awaitRoute("FinanceHistory")
+                    action(R.string.finance_history).performClick()
                     scrollThroughHistory(verticalList, 25)
+                    activityBack()
+                    compose.awaitRoute("FinanceHistory")
+                    activityBack()
+                    compose.awaitRoute("FinanceAnalytics")
                     activityBack()
                     compose.awaitRoute("Finances")
                 }
