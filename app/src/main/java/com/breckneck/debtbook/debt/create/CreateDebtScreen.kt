@@ -144,7 +144,6 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
             BubbleButton({
                 showFieldErrors = true
                 focus.clearFocus()
-                val remindersAllowed = DebtReminders.get(context).allowed()
                 when {
                     amountError != null -> scope.launch {
                         withFrameNanos {}
@@ -154,12 +153,9 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                         withFrameNanos {}
                         nameRequester.bringIntoView()
                     }
-                    invalidDueDay || (!journalEntry && vm.hasPastReminder() && remindersAllowed) ->
+                    invalidDueDay || (!journalEntry && vm.hasPastReminder()) ->
                         scope.launch { scroll.animateScrollTo(scroll.maxValue) }
                     parsed != null -> {
-                        if (!journalEntry && vm.remind.value == true && vm.hasDueChange && !remindersAllowed) {
-                            vm.dueDay.value?.let { vm.setDueDraft(it, null) }
-                        }
                         feedback()
                         vm.saveDebt(ownerId, debtId, draftName, if (positive) parsed else -parsed,
                             entryDay, note.text.toString(), journalEntry = journalEntry)
@@ -240,7 +236,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 val noteHint = if (journalEntry) R.string.journal_optional_comment else R.string.debt_note_hint
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), note, stringResource(noteHint), !busy, null,
                     { true }, {}, Modifier.testTag("debtInfoEditText"))
-                AnimatedVisibility(existingJournal) {
+                AnimatedVisibility(existingJournal, enter = inlineEnter(), exit = inlineExit) {
                     Column {
                         HorizontalDivider(color = colors.border)
                         BubbleDirectionTabs(
@@ -260,7 +256,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 HorizontalDivider(color = colors.border)
                 DebtEntryDate(vm, journalEntry)
             }
-            AnimatedVisibility(!journalEntry) {
+            AnimatedVisibility(!journalEntry, enter = inlineEnter(), exit = inlineExit) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BubbleSectionTitle(stringResource(R.string.debt_return_section))
                     BubbleGroup { DebtDueFields(vm) { scroll.animateScrollTo(scroll.maxValue) } }

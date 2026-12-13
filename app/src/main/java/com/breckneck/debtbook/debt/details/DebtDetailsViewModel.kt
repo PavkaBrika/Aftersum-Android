@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.reminders.*
 import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -407,6 +408,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     val repayment = withContext(Dispatchers.IO) {
                         val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
                         if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) {
+                            reminderAnalytics.saved(ReminderSection.DEBTS, debt.id)
                             savedOperationAnalytics.debtRepaymentSaved()
                             interstitialActions.recordAction()
                             ratingPrompt.recordSave()

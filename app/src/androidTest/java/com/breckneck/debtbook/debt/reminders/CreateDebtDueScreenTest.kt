@@ -1,25 +1,24 @@
 package com.breckneck.debtbook.debt.reminders
 
-import com.breckneck.debtbook.debt.openDebts
-import com.breckneck.debtbook.debt.awaitTag
-import androidx.compose.ui.test.*
 import android.content.Context
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.debt.awaitTag
+import com.breckneck.debtbook.debt.openDebts
+import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.reminders.ReminderSection
+import com.breckneck.debtbook.reminders.offerCapture
+import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import com.breckneck.deptbook.domain.util.LedgerDate
 
 class CreateDebtDueScreenTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -97,9 +96,35 @@ class CreateDebtDueScreenTest {
                 compose.onNodeWithTag("dueSaveButton").assertIsNotEnabled()
                 compose.enterDebtDate(scenario, "2099-11-29")
                 compose.onNodeWithTag("dueSaveButton").performClick()
-                compose.onNodeWithTag("dueDatePicker").assertDoesNotExist()
+                compose.waitUntil(12_000) {
+                    compose.onAllNodesWithTag("debtDueSheet").fetchSemanticsNodes(false).isEmpty()
+                }
+                val reminders = HabitReminders.get(context)
+                if (ReminderSection.DEBTS.name !in reminders.ui.value.state.dueAsked) {
+                    fun choose(label: Int) = compose.onNode(
+                        hasText(scenario.screenString(label)) and hasAnyAncestor(hasTestTag("deadlineOffer"))
+                    ).assertIsDisplayed().performTouchInput { click() }
+                    val offer = compose.awaitTag("deadlineOffer").assertIsDisplayed()
+                    val saveButton = compose.awaitTag("setFinanceButton")
+                    compose.offerCapture("debt")
+                    compose.waitUntil(5_000) {
+                        offer.fetchSemanticsNode().boundsInWindow.bottom <= saveButton.fetchSemanticsNode().boundsInWindow.top
+                    }
+                    choose(R.string.reminder_enable)
+                    compose.onNodeWithTag("createDebtReminder").assertIsOn()
+                    compose.onNodeWithTag("createDebtReminderTime").assertTextContains("09:00")
+                    compose.onNodeWithTag("resetDebtTime").assertDoesNotExist()
+                    compose.onNodeWithText(scenario.screenString(R.string.reminder_after_save)).assertIsDisplayed()
+                    compose.offerCapture("debtOn")
+                    choose(R.string.edit)
+                    choose(R.string.reminder_not_now)
+                    compose.onNodeWithTag("createDebtReminder").assertIsOff()
+                    assertTrue(reminders.ui.value.state.debtDue == null)
+                    assertTrue(ReminderSection.DEBTS.name !in reminders.ui.value.state.dueAsked)
+                }
                 compose.clickDebtFormAction("createDebtReminder")
                 val time = compose.awaitTag("createDebtReminderTime").assertIsDisplayed()
+                compose.onNodeWithTag("resetDebtTime").assertDoesNotExist()
                 assertTrue(time.fetchSemanticsNode().boundsInWindow.bottom <=
                     compose.awaitTag("setFinanceButton").fetchSemanticsNode().boundsInWindow.top)
                 compose.openDueCalendarInForm()
@@ -139,6 +164,10 @@ class CreateDebtDueScreenTest {
                 compose.onNodeWithTag("dueSaveButton").assertIsNotEnabled()
                 compose.enterDebtDate(scenario, "2099-12-01")
                 compose.onNodeWithTag("dueSaveButton").performClick()
+                compose.waitUntil(12_000) {
+                    compose.onAllNodesWithTag("debtDueSheet").fetchSemanticsNodes(false).isEmpty()
+                }
+                compose.onNodeWithTag("createDebtReminder").assertIsEnabled().assertIsOff()
                 compose.awaitTag("setFinanceButton").performClick()
                 compose.waitUntil(15_000) { dao.getAllDebtsById(person.id).size == 2 }
                 val second = dao.getAllDebtsById(person.id).single { it.id != first.id }

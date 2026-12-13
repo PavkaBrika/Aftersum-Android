@@ -10,4 +10,5 @@
     <string name="settings_rating">Rate %1$d/5</string>
     <string name="settings_no_handler">No app is available for this action.</string>
     <string name="backup_formats">Drive / File</string>
+    <string name="settings_reminders_detail">Finances, debts and goals</string>
 </resources>

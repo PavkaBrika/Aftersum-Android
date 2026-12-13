@@ -51,6 +51,7 @@ internal fun DevMenuScreen(
     hostInsets: PaddingValues,
     onBack: () -> Unit,
     readAdPromotionStatus: () -> AdPromotionStatus,
+    onPreviewReminders: () -> Unit,
     onShowPaywall: () -> Unit,
     onShowPurchaseScreen: () -> Unit,
     onReplay: () -> Unit,
@@ -113,6 +114,9 @@ internal fun DevMenuScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            BubbleGroup {
+                SettingsRow(stringResource(R.string.dev_preview), enabled = !changingData, onClick = onPreviewReminders)
+            }
             BubbleSectionTitle(stringResource(R.string.dev_ads_section))
             BubbleGroup {
                 SettingsRow(

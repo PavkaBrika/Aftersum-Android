@@ -17,7 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -27,6 +30,7 @@ internal fun BubbleNoticeCard(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Outlined.ErrorOutline,
     trailing: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -34,7 +38,7 @@ internal fun BubbleNoticeCard(
     val titleStyle = MaterialTheme.typography.titleMedium
     val titleLineHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.mint, contentColor = colors.onMint) {
-        Row(
+        Column(
             Modifier.padding(
                 start = 16.dp,
                 top = 4.dp,
@@ -42,17 +46,19 @@ internal fun BubbleNoticeCard(
                 bottom = if (action == null) 12.dp else 4.dp,
             ),
         ) {
-            Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.heightIn(min = titleLineHeight), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(20.dp))
+            Row {
+                Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.heightIn(min = titleLineHeight), contentAlignment = Alignment.Center) {
+                            Icon(icon, null, Modifier.size(20.dp))
+                        }
+                        Text(title, Modifier.semantics { heading() }, style = titleStyle, fontWeight = FontWeight.Bold)
                     }
-                    Text(title, style = titleStyle, fontWeight = FontWeight.Bold)
+                    Text(description, style = MaterialTheme.typography.bodyMedium)
                 }
-                Text(description, style = MaterialTheme.typography.bodyMedium)
-                action?.invoke()
+                trailing?.invoke()
             }
-            trailing?.invoke()
+            if (action != null) Box(Modifier.align(Alignment.End)) { action() }
         }
     }
 }

@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.AuthSession
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.deptbook.domain.usecase.Settings.GetPINCodeEnabled
 import com.breckneck.deptbook.domain.usecase.Settings.GetPinLockDelay
 import dagger.hilt.android.AndroidEntryPoint
@@ -32,10 +33,24 @@ class ReminderEntryActivity : AppCompatActivity() {
         super.onResume()
         if (!forwarded && AuthSession.canAccess(pinEnabled.execute(), SystemClock.elapsedRealtime(), lockDelay.execute().millis)) {
             forwarded = true
+            if (intent.data?.pathSegments?.firstOrNull() != HabitReminders.get(this).bookId) {
+                finish()
+                return
+            }
             startActivity(Intent(this, MainActivity::class.java).apply {
-                action = DebtReminders.ACTION_OPEN
+                action = intent.action
+                putExtra("reminderBook", intent.data?.pathSegments?.firstOrNull())
+                putExtra(DebtReminders.EXTRA_TOKEN, intent.getStringExtra(DebtReminders.EXTRA_TOKEN))
                 putExtra(MainActivity.REMINDER_REQUEST, UUID.randomUUID().toString())
-                putExtra(DebtReminders.EXTRA_DEBT, intent.getIntExtra(DebtReminders.EXTRA_DEBT, -1))
+                if (action == HabitReminders.OPEN) {
+                    putExtra("delivery", intent.data?.lastPathSegment)
+                    putExtra(HabitReminders.EXTRA_KIND, intent.getStringExtra(HabitReminders.EXTRA_KIND))
+                    putExtra(HabitReminders.EXTRA_GOAL, intent.getIntExtra(HabitReminders.EXTRA_GOAL, 0))
+                    putExtra(HabitReminders.EXTRA_PAUSE, intent.getBooleanExtra(HabitReminders.EXTRA_PAUSE, false))
+                } else {
+                    action = DebtReminders.ACTION_OPEN
+                    putExtra(DebtReminders.EXTRA_DEBT, intent.getIntExtra(DebtReminders.EXTRA_DEBT, -1))
+                }
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             })
             finish()

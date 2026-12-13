@@ -297,6 +297,19 @@ interface AppDao {
     @Update
     fun updateDebt(debt: Debt)
 
+    @Query("""SELECT DISTINCT category.state FROM FinanceCategoryData category
+        JOIN FinanceData entry ON entry.financeCategoryId = category.id""")
+    fun reminderFinanceKinds(): List<FinanceCategoryStateData>
+
+    @Query("""SELECT DISTINCT category.state FROM FinanceCategoryData category
+        JOIN FinanceData entry ON entry.financeCategoryId = category.id
+        WHERE entry.calendarDay = :day OR (entry.calendarDay IS NULL AND entry.date >= :start AND entry.date < :end)""")
+    fun reminderFinanceKindsOn(day: String, start: Long, end: Long): List<FinanceCategoryStateData>
+
+    @Query("""SELECT goalId, MAX(date) AS date FROM GoalDepositData
+        WHERE isInitial = 0 AND CAST(sum AS NUMERIC) > 0 AND date <= :now GROUP BY goalId""")
+    fun reminderLatestTopUps(now: Long): List<LatestGoalTopUp>
+
     //Finance
     @Query("SELECT * from financedata")
     fun getAllFinances(): List<FinanceData>
@@ -464,20 +477,21 @@ interface AppDao {
     }
 
     @Transaction
-    fun updateGoalDetails(goal: GoalData) {
+    fun updateGoalDetails(goal: GoalData): Boolean {
         val current = requireNotNull(getGoal(goal.id))
         updateGoal(goal.copy(
             savedSum = current.savedSum,
             openingAdjustment = current.openingAdjustment,
             creationDate = current.creationDate,
         ))
+        return current.savedSum >= goal.sum
     }
 
     @Query("SELECT * FROM GoalData WHERE id = :id")
     fun getGoal(id: Int): GoalData?
 
     @Transaction
-    fun addGoalDeposit(deposit: GoalDepositData) {
+    fun addGoalDeposit(deposit: GoalDepositData): Boolean {
         val goal = requireNotNull(getGoal(deposit.goalId))
         val balance = getGoalDepositsByGoalId(goal.id).fold(goal.openingAdjustment) { total, row -> total + row.sum }
         val updatedBalance = balance + deposit.sum
@@ -485,6 +499,7 @@ interface AppDao {
         insertGoalDeposit(deposit)
         goal.savedSum = updatedBalance
         updateGoal(goal)
+        return updatedBalance >= goal.sum
     }
 
     @Query("SELECT * FROM GoalData")
@@ -560,3 +575,5 @@ interface AppDao {
         insertAllGoalDeposits(goalDeposits)
     }
 }
+
+data class LatestGoalTopUp(val goalId: Int, val date: Long)

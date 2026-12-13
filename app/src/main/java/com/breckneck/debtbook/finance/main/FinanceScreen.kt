@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -60,6 +61,7 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
+    reminderOffer: (@Composable (suspend () -> Unit) -> Unit)? = null,
 ) {
     val state by vm.summary.collectAsState()
     val entryDay = state.period.entryDay(LedgerDate.today())
@@ -84,6 +86,7 @@ internal fun FinanceScreen(
         retry = vm::refresh,
         claimAddTip = claimAddTip,
         hostInsets = hostInsets,
+        reminderOffer = reminderOffer,
     )
 }
 
@@ -100,6 +103,7 @@ private fun FinanceContent(
     onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
     hostInsets: PaddingValues = PaddingValues(0.dp),
+    reminderOffer: (@Composable (suspend () -> Unit) -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     val directions = financeDirections
@@ -225,6 +229,8 @@ private fun FinanceContent(
                 onCurrentPeriod = currentPeriodAction,
                 onCategory = onCategory,
                 retry = retry,
+                // The balance header only takes its final height once the totals arrive.
+                reminderOffer = reminderOffer.takeIf { page == pager.settledPage && state.hasTotals },
             )
         }
     }
@@ -252,6 +258,7 @@ private fun FinancePage(
     onCurrentPeriod: (() -> Unit)?,
     onCategory: (FinanceCategory) -> Unit,
     retry: () -> Unit,
+    reminderOffer: (@Composable (suspend () -> Unit) -> Unit)?,
 ) {
     val colors = bubbleColors()
     val totals = state.totalsFor(direction)
@@ -346,6 +353,17 @@ private fun FinancePage(
                         onCurrentPeriod = onCurrentPeriod,
                         compact = compactPeriodControls,
                     )
+                }
+            }
+        }
+        if (reminderOffer != null) item(key = "reminderOffer") {
+            reminderOffer {
+                val layout = listState.layoutInfo
+                val card = layout.visibleItemsInfo.firstOrNull { it.key == "reminderOffer" }
+                if (card != null && !listState.isScrollInProgress) {
+                    // The FAB occupies the trailing edge inside the list's bottom padding.
+                    val covered = card.offset + card.size - (layout.viewportEndOffset - layout.afterContentPadding)
+                    if (covered > 0) listState.animateScrollBy(covered.toFloat(), tween(220))
                 }
             }
         }
