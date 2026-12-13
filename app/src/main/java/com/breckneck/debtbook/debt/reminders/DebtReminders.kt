@@ -80,14 +80,14 @@ class DebtReminders private constructor(private val context: Context) {
 
     private fun forget(id: Int) {
         prefs.getString("repeatToken-$id", null)?.let { alarms.cancel(repeatIntent(id, it, REPEAT)) }
-        prefs.edit().remove("repeatToken-$id").remove("repeatAt-$id").remove("visible-$id").commit()
+        prefs.edit().remove("token-$id").remove("repeatToken-$id")
+            .remove("repeatAt-$id").remove("visible-$id").commit()
     }
 
     internal fun scheduledToken(id: Int): String? = prefs.getString("token-$id", null)
 
     private fun cancel(id: Int) {
         forget(id)
-        prefs.edit().remove("token-$id").apply()
         val pending = alarm(id)
         alarms.cancel(pending)
         pending.cancel()
