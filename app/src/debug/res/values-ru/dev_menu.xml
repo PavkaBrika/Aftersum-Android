@@ -90,4 +90,5 @@
     <string name="dev_clear_records_done">Все записи удалены</string>
     <string name="dev_clear_records_failed">Не удалось удалить записи</string>
     <string name="dev_show_purchase_screen">Открыть экран покупки</string>
+    <string name="dev_ads_interstitial_retry">Ожидаем следующей попытки загрузки.</string>
 </resources>

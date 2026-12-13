@@ -41,10 +41,13 @@ class AdProgressTest {
             for (count in listOf(0, 9, 10, 19, 20)) {
                 values.clear()
                 values[key] = count
-                val counter = InterstitialActionCounter(context)
+                val events = mutableListOf<String>()
+                val counter = InterstitialActionCounter(context, AdAnalytics { name, _ -> events.add(name) })
                 assertEquals(minOf(count, 10), counter.actionCount)
                 counter.recordAction()
                 assertEquals(minOf(count + 1, 10), InterstitialActionCounter(context).actionCount)
+                if (count >= 9) counter.recordAction()
+                assertEquals(if (count == 9) listOf("ad_threshold_reached") else emptyList(), events)
                 counter.recordShow()
                 assertEquals(0, InterstitialActionCounter(context).actionCount)
                 assertFalse("saved_records" in values)

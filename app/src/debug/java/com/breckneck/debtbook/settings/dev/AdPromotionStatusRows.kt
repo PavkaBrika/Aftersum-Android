@@ -105,6 +105,7 @@ private fun interstitialStatus(status: AdPromotionStatus, paywallPreview: Boolea
         when {
             paywallPreview -> R.string.dev_ads_interstitial_paywall_ready
             status.interstitialLoaded -> R.string.dev_ads_interstitial_ready
+            status.retryPending -> R.string.dev_ads_interstitial_retry
             else -> R.string.dev_ads_interstitial_pending
         },
     )

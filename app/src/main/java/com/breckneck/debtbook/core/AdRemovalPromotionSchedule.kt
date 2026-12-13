@@ -105,6 +105,7 @@ internal data class AdPromotionStatus(
     val interstitialLoaded: Boolean,
     val interstitialGate: InterstitialGate,
     val now: Long,
+    val retryPending: Boolean = false,
 )
 
 internal enum class AdPromotionAvailability { Ready, AdsOff, Purchased, CheckoutUnavailable, CheckingCheckout }

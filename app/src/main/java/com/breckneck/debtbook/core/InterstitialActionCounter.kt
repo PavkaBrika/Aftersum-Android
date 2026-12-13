@@ -7,7 +7,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class InterstitialActionCounter @Inject constructor(@ApplicationContext context: Context) {
+class InterstitialActionCounter internal constructor(context: Context, private val analytics: AdAnalytics) {
+    @Inject constructor(@ApplicationContext context: Context) : this(context, AdAnalytics())
+
     private val preferences = context.getSharedPreferences("interstitial_ads", Context.MODE_PRIVATE)
 
     internal val actionCount: Int
@@ -22,6 +24,7 @@ class InterstitialActionCounter @Inject constructor(@ApplicationContext context:
                 putInt(ACTION_COUNT, count + 1)
                 remove(LEGACY_SAVE_COUNT)
             }
+            if (count + 1 == InterstitialPolicy.ACTIONS_REQUIRED) analytics.threshold()
         }
     }
 
