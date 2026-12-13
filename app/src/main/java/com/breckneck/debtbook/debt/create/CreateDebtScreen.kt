@@ -236,7 +236,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 val noteHint = if (journalEntry) R.string.journal_optional_comment else R.string.debt_note_hint
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), note, stringResource(noteHint), !busy, null,
                     { true }, {}, Modifier.testTag("debtInfoEditText"))
-                AnimatedVisibility(existingJournal) {
+                AnimatedVisibility(existingJournal, enter = inlineEnter(), exit = inlineExit) {
                     Column {
                         HorizontalDivider(color = colors.border)
                         BubbleDirectionTabs(
@@ -256,7 +256,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 HorizontalDivider(color = colors.border)
                 DebtEntryDate(vm, journalEntry)
             }
-            AnimatedVisibility(!journalEntry) {
+            AnimatedVisibility(!journalEntry, enter = inlineEnter(), exit = inlineExit) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BubbleSectionTitle(stringResource(R.string.debt_return_section))
                     BubbleGroup { DebtDueFields(vm) { scroll.animateScrollTo(scroll.maxValue) } }

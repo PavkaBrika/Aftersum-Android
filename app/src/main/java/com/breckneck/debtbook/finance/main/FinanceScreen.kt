@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
@@ -60,7 +61,7 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
-    reminderOffer: (@Composable () -> Unit)? = null,
+    reminderOffer: (@Composable (Dp) -> Unit)? = null,
 ) {
     val state by vm.summary.collectAsState()
     val entryDay = state.period.entryDay(LedgerDate.today())
@@ -102,7 +103,7 @@ private fun FinanceContent(
     onImportCsv: () -> Unit = {},
     claimAddTip: () -> Boolean = { false },
     hostInsets: PaddingValues = PaddingValues(0.dp),
-    reminderOffer: (@Composable () -> Unit)? = null,
+    reminderOffer: (@Composable (Dp) -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     val directions = financeDirections
@@ -256,7 +257,7 @@ private fun FinancePage(
     onCurrentPeriod: (() -> Unit)?,
     onCategory: (FinanceCategory) -> Unit,
     retry: () -> Unit,
-    reminderOffer: (@Composable () -> Unit)?,
+    reminderOffer: (@Composable (Dp) -> Unit)?,
 ) {
     val colors = bubbleColors()
     val totals = state.totalsFor(direction)
@@ -354,7 +355,7 @@ private fun FinancePage(
                 }
             }
         }
-        if (reminderOffer != null) item(key = "reminderOffer", content = { reminderOffer() })
+        if (reminderOffer != null) item(key = "reminderOffer", content = { reminderOffer(padding.calculateBottomPadding()) })
         item(key = "categories") {
             BubbleSectionTitle(
                 stringResource(R.string.finance_categories),

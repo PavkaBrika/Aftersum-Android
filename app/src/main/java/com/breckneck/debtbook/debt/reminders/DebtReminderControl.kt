@@ -13,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.bubbleSwitchColors
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -57,7 +59,7 @@ internal fun DebtReminderControl(
         )
     }
     val hasOverride = custom || off
-    AnimatedVisibility(enabled && (hasOverride || inherited != null)) {
+    AnimatedVisibility(enabled && (hasOverride || inherited != null), enter = inlineEnter(), exit = inlineExit) {
         TextButton(if (hasOverride) onReset else onEditTime, Modifier.padding(start = 48.dp), enabled = enabled) {
             Text(stringResource(if (hasOverride) R.string.reset_debt_reminder else R.string.custom_time),
                 color = colors.action)

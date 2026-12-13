@@ -31,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.formatMinute
@@ -125,7 +127,7 @@ internal fun MonthDayPicker(day: Int, onSelect: (Int) -> Unit, modifier: Modifie
             if (hint.isIdle && hint.currentState) requester.bringIntoView()
         }
         Column(Modifier.bringIntoViewRequester(requester).padding(bottom = 12.dp)) {
-            AnimatedVisibility(visibleState = hint) {
+            AnimatedVisibility(visibleState = hint, enter = inlineEnter(), exit = inlineExit) {
                 Text(stringResource(R.string.reminder_short_month), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
             }

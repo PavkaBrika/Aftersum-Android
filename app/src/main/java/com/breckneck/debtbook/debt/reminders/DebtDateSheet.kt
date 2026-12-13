@@ -13,11 +13,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,6 +76,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -276,7 +273,7 @@ internal fun DebtDateSheet(
                         }
                     }
                 }
-                AnimatedVisibility(visible = showReminder) {
+                AnimatedVisibility(visible = showReminder, enter = inlineEnter(), exit = inlineExit) {
                     BubbleGroup(Modifier.padding(horizontal = 16.dp).testTag("dueReminderFields")) {
                         if (debtId != null && ReminderSection.DEBTS.name !in ui.state.dueAsked) {
                             DeadlineOffer(ReminderSection.DEBTS, choice, interactive) { choice = it }
@@ -306,8 +303,8 @@ internal fun DebtDateSheet(
                         )
                         AnimatedVisibility(
                             visibleState = timeVisibility,
-                            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
-                            exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
+                            enter = inlineEnter(),
+                            exit = inlineExit,
                         ) {
                             Column {
                                 HorizontalDivider(color = colors.border)

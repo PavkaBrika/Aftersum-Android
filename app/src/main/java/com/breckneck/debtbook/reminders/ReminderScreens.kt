@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -91,7 +93,7 @@ internal fun RemindersScreen(
                 reminders.deadline(ReminderSection.DEBTS, !debtsOn)
                 if (!debtsOn) activity.requestReminderPermission()
             }
-            androidx.compose.animation.AnimatedVisibility(debtsOn) {
+            androidx.compose.animation.AnimatedVisibility(debtsOn, enter = inlineEnter(), exit = inlineExit) {
                 SettingsRow(stringResource(R.string.debt_time), value = formatMinute(ui.state.debtMinute)) { picking = true }
             }
         }

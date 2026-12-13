@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
@@ -41,25 +43,43 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.formatMinute
 
 @Composable
-internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, onConfigure: () -> Unit) {
+internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, bottomInset: Dp, onConfigure: () -> Unit) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
     if (!ready || !LocalRouteActive.current || !activity.canAccessApp()) return
-    AnimatedVisibility(ui.state.showFinanceOfferCard(visit)) {
-        BubbleGroup(Modifier.padding(top = 12.dp).testTag("financeReminderOfferCard").onGloballyPositioned {
-            if (ui.state.lastVisitShown != visit && !it.boundsInWindow().isEmpty) reminders.shown(visit)
-        }) {
-            ScheduleOffer(
-                title = stringResource(R.string.reminder_finance_offer_title),
-                detail = stringResource(R.string.reminder_finance_offer_detail),
-                compact = true,
-                dismiss = reminders::dismissFinanceOfferCard,
-                configure = {
-                    reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.FINANCE, Origin.CARD)
-                    onConfigure()
-                },
-            )
+    val show = ui.state.showFinanceOfferCard(visit)
+    val visibility = remember(visit) { MutableTransitionState(show && ui.state.lastVisitShown == visit) }
+    visibility.targetState = show
+    val requester = remember { BringIntoViewRequester() }
+    val inset = with(LocalDensity.current) { bottomInset.toPx() }
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    LaunchedEffect(visibility.isIdle, show, bounds) {
+        val card = bounds ?: return@LaunchedEffect
+        if (show && visibility.isIdle && ui.state.lastVisitShown != visit) {
+            reminders.shown(visit)
+            // Keep the trailing action above the floating add button on short screens.
+            requester.bringIntoView(card.copy(bottom = card.bottom + inset))
         }
+    }
+    AnimatedVisibility(visibility, enter = inlineEnter(delayMillis = 260), exit = inlineExit) {
+        BubbleHint(
+            icon = Icons.Outlined.NotificationsNone,
+            title = R.string.reminder_finance_offer_title,
+            description = R.string.reminder_finance_offer_detail,
+            dismissLabel = R.string.reminder_dismiss,
+            action = R.string.reminder_configure,
+            onDismiss = reminders::dismissFinanceOfferCard,
+            onAction = {
+                reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.FINANCE, Origin.CARD)
+                onConfigure()
+            },
+            modifier = Modifier.padding(top = 10.dp).testTag("financeReminderOfferCard")
+                .bringIntoViewRequester(requester).onGloballyPositioned {
+                    bounds = if (it.boundsInWindow().isEmpty) null
+                        else Rect(0f, 0f, it.size.width.toFloat(), it.size.height.toFloat())
+                },
+            enabled = show,
+        )
     }
 }
 
@@ -106,25 +126,22 @@ private fun ScheduleOffer(
     dismiss: () -> Unit,
     configure: () -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
 ) {
     val colors = bubbleColors()
-    Column(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ReminderIcon()
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(title, Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (compact) Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             }
             BubbleIconButton(dismiss, diameter = 32.dp, containerColor = colors.fill) {
                 Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss), Modifier.size(18.dp))
             }
         }
-        if (!compact) Text(detail, Modifier.padding(bottom = 12.dp),
+        Text(detail, Modifier.padding(bottom = 12.dp),
             style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-        // The finance FAB sits over the trailing edge of short screens.
-        BubbleButton(configure, if (compact) Modifier.padding(top = 4.dp) else Modifier.fillMaxWidth()) {
+        BubbleButton(configure, Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.reminder_configure))
         }
     }
@@ -173,7 +190,7 @@ internal fun DeadlineFormOffer(
             reveal = false
         }
     }
-    AnimatedVisibility(visibleState = visibility, modifier = Modifier.bringIntoViewRequester(requester)) {
+    AnimatedVisibility(visibleState = visibility, enter = inlineEnter(), exit = inlineExit, modifier = Modifier.bringIntoViewRequester(requester)) {
         DeadlineOffer(section, choice, enabled, change)
     }
 }

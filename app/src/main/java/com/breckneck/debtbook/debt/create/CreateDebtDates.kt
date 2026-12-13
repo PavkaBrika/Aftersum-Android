@@ -32,6 +32,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -174,7 +176,7 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
             revealTime = false
         }
     }
-    AnimatedVisibility(visibleState = timeVisibility) {
+    AnimatedVisibility(visibleState = timeVisibility, enter = inlineEnter(), exit = inlineExit) {
         Column {
             HorizontalDivider(color = colors.border)
             BubbleFieldRow(
