@@ -52,6 +52,7 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit:
     LaunchedEffect(visibility.isIdle, visibility.currentState, show, inWindow) {
         if (inWindow && show && visibility.isIdle && visibility.currentState) {
             if (ui.state.lastVisitShown != visit) reminders.shown(visit)
+            withFrameNanos { }
             reveal()
         }
     }

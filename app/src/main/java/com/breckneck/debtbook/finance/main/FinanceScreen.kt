@@ -229,7 +229,8 @@ private fun FinanceContent(
                 onCurrentPeriod = currentPeriodAction,
                 onCategory = onCategory,
                 retry = retry,
-                reminderOffer = reminderOffer.takeIf { page == pager.settledPage },
+                // The balance header only takes its final height once the totals arrive.
+                reminderOffer = reminderOffer.takeIf { page == pager.settledPage && state.hasTotals },
             )
         }
     }

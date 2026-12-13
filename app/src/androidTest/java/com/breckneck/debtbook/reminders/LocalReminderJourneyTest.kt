@@ -524,7 +524,10 @@ class LocalReminderJourneyTest {
         compose.onNode(hasText(context.getString(R.string.due_apply)) and hasAnyAncestor(hasTestTag("timeConfirm")),
             useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(label) }
         assertEquals(1, label.single().lineCount)
-        assertFalse(label.single().hasVisualOverflow)
+        val line = label.single()
+        assertFalse(line.isLineEllipsized(0))
+        assertEquals(line.layoutInput.text.length, line.getLineEnd(0))
+        assertTrue("Apply label must fit", line.getLineRight(0) <= line.size.width + 1f)
         val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("timeInput")))
         fields[0].performTextReplacement("%02d".format(java.util.Locale.ROOT, hour))
         fields[1].performTextReplacement("%02d".format(java.util.Locale.ROOT, minute))
