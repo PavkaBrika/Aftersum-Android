@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_every_day">Каждый день</string>
+    <string name="reminder_month_selection">Выбрано %1$d из 31</string>
+</resources>

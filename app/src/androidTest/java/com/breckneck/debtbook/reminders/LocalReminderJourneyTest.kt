@@ -198,7 +198,12 @@ class LocalReminderJourneyTest {
         compose.awaitTag("monthDay1").assertIsOn()
         compose.awaitTag("monthDay15").performClick().assertIsOn()
         compose.awaitTag("monthDay1").performClick().assertIsOff()
+        compose.awaitTag("reminderDaySummary").assertTextEquals("15, 31")
         compose.offerCapture("month")
+        for (day in 1..3) compose.awaitTag("monthDay$day").performClick()
+        compose.awaitTag("reminderDaySummary").assertTextEquals(context.getString(R.string.reminder_month_selection, 5))
+        for (day in 1..3) compose.awaitTag("monthDay$day").performClick()
+        compose.awaitTag("reminderDaySummary").assertTextEquals("15, 31")
         act(R.string.reminder_weekly)
         compose.awaitTag("weekday7").assertIsOn()
         act(R.string.reminder_monthly)
@@ -240,6 +245,7 @@ class LocalReminderJourneyTest {
         openGoalEditor()
         compose.awaitTag("weekday1").performClick().assertIsOn()
         compose.awaitTag("weekday5").assertIsOn()
+        assertWeekSummary(1, 5)
         compose.offerCapture("weeklyPair")
         action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
         respondToPermission(allow = true)
@@ -330,6 +336,15 @@ class LocalReminderJourneyTest {
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertCountEquals(2)
     }
 
+    private fun assertWeekSummary(vararg days: Int) {
+        val locale = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: java.util.Locale.getDefault()
+        val names = java.text.DateFormatSymbols(locale).shortWeekdays
+        val expected = days.joinToString(", ") { day ->
+            names[day % 7 + 1].trimEnd('.').replaceFirstChar { it.titlecase(locale) }
+        }
+        compose.awaitTag("reminderDaySummary").assertTextEquals(expected)
+    }
+
     private fun financeOfferJourney(checkVisits: Boolean = false) {
         val now = System.currentTimeMillis()
         reminders.clock = { if (checkVisits) cal.at(cal.day(now) - 1, 12 * 60) else now }
@@ -389,11 +404,14 @@ class LocalReminderJourneyTest {
         }
         compose.awaitTag("financeReminderTime").assertIsDisplayed()
         for (day in 1..7) compose.awaitTag("weekday$day").assertIsDisplayed().assertIsOn()
+        compose.awaitTag("reminderDaySummary").assertTextEquals(context.getString(R.string.reminder_every_day))
+        compose.offerCapture("allDays")
         if (!checkVisits) {
             for (day in 2..7) compose.awaitTag("weekday$day").performClick().assertIsOff()
             compose.awaitTag("weekday1").assertIsOn().assertIsNotEnabled()
             compose.awaitTag("weekday3").performClick()
             compose.awaitTag("weekday5").performClick().assertIsOn()
+            assertWeekSummary(1, 3, 5)
         }
         compose.offerCapture("sheet")
         configureTime(19, 25)

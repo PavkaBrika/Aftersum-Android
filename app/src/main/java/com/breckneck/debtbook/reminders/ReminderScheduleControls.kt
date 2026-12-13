@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
@@ -76,13 +77,23 @@ internal fun WeekdayPicker(
 ) {
     val locale = reminderLocale()
     val names = remember(locale) { DateFormatSymbols(locale) }
+    val labels = remember(locale) {
+        (1..7).map { day ->
+            names.shortWeekdays[day % 7 + 1].trimEnd('.').replaceFirstChar { it.titlecase(locale) }
+        }
+    }
+    val selected = labels.filterIndexed { i, _ -> selectedDays and (1 shl i) != 0 }
+    val summary = when (selected.size) {
+        7 -> stringResource(R.string.reminder_every_day)
+        1 -> weekday(selectedDays.countTrailingZeroBits() + 1).replaceFirstChar { it.titlecase(locale) }
+        else -> selected.joinToString(", ")
+    }
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
-        DayHeading(stringResource(heading))
+        DayHeading(stringResource(heading), summary)
         Row {
             for (day in 1..7) {
                 val index = day % 7 + 1
-                val shortName = names.shortWeekdays[index].trimEnd('.').replaceFirstChar { it.titlecase(locale) }
-                DayCell(shortName, day, selectedDays, onChange, enabled, outlined = true,
+                DayCell(labels[day - 1], day, selectedDays, onChange, enabled, outlined = true,
                     modifier = Modifier.weight(1f).testTag("weekday$day")
                         .semantics { contentDescription = names.weekdays[index] })
             }
@@ -93,7 +104,13 @@ internal fun WeekdayPicker(
 @Composable
 internal fun MonthDayPicker(selectedDays: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp)) {
-        DayHeading(stringResource(R.string.reminder_monthday))
+        val days = (1..31).filter { selectedDays and (1 shl (it - 1)) != 0 }
+        val summary = when {
+            days.size == 31 -> stringResource(R.string.reminder_every_day)
+            days.size > 4 -> stringResource(R.string.reminder_month_selection, days.size)
+            else -> days.map { localNumber(it) }.joinToString(", ")
+        }
+        DayHeading(stringResource(R.string.reminder_monthday), summary)
         for (row in 0..4) {
             Row {
                 for (column in 1..7) {
@@ -121,9 +138,18 @@ internal fun MonthDayPicker(selectedDays: Int, onChange: (Int) -> Unit, modifier
 }
 
 @Composable
-private fun DayHeading(label: String) {
-    Text(label, Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+private fun DayHeading(label: String, summary: String) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            summary, Modifier.weight(1f).align(Alignment.CenterVertically).testTag("reminderDaySummary"),
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+            color = bubbleColors().action, textAlign = TextAlign.End,
+        )
+    }
 }
 
 @Composable

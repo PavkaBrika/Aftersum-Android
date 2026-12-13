@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_every_day">Every day</string>
+    <string name="reminder_month_selection">%1$d of 31 selected</string>
+</resources>
