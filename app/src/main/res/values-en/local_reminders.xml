@@ -3,9 +3,8 @@
     <string name="reminders_title">Reminders</string>
     <string name="reminder_finance">Finance reminder</string>
     <string name="reminder_goal">Top-up reminder</string>
-    <string name="reminder_finance_offer">Set a reminder to log expenses and income?</string>
-    <string name="reminder_finance_offer_title">Want a reminder to add entries?</string>
-    <string name="reminder_finance_offer_detail">Once a day, at a time that suits you.</string>
+    <string name="reminder_finance_offer_title">Log your finances?</string>
+    <string name="reminder_finance_offer_detail">Pick days and a time.</string>
     <string name="reminder_enable">Turn on</string>
     <string name="reminder_configure">Set up</string>
     <string name="reminder_dismiss">Dismiss suggestion</string>
@@ -69,4 +68,16 @@
     <string name="goal_group_detail">Several goals need your attention.</string>
     <string name="snooze_hour">Remind me in an hour</string>
     <string name="pause_channel">After a break</string>
+    <string name="top_up_offer_title">Top up your goal</string>
+    <string name="top_up_offer_detail">Get a reminder to set money aside weekly or monthly.</string>
+    <string name="all_debt_deadlines">All debts with a due date</string>
+    <string name="all_goal_deadlines">All goal deadlines</string>
+    <string name="debt_due_offer">Remind me at %1$s on the due date for current and future debts. Only you get the reminder.</string>
+    <string name="goal_due_offer">Get a reminder at 09:00 one week before and on the deadline for current and future goals.</string>
+    <string name="reminder_after_save">On when you save</string>
+    <string name="this_debt">Reminder for this debt</string>
+    <string name="reset_debt_reminder">Use default settings</string>
+    <string name="reminder_days_selected">%1$d of 7 days</string>
+    <string name="reminder_repeat">Repeat</string>
+    <string name="reminder_short_month">In shorter months, the reminder comes on the last day.</string>
 </resources>

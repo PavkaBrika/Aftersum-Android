@@ -3,9 +3,8 @@
     <string name="reminders_title">Напоминания</string>
     <string name="reminder_finance">Напоминание о финансах</string>
     <string name="reminder_goal">Напоминание о пополнении</string>
-    <string name="reminder_finance_offer">Напоминать о записи расходов и доходов?</string>
-    <string name="reminder_finance_offer_title">Напоминать вам добавлять записи?</string>
-    <string name="reminder_finance_offer_detail">Раз в день, в удобное для вас время.</string>
+    <string name="reminder_finance_offer_title">Напоминать о записях?</string>
+    <string name="reminder_finance_offer_detail">Выберите дни и время.</string>
     <string name="reminder_enable">Включить</string>
     <string name="reminder_configure">Настроить</string>
     <string name="reminder_dismiss">Закрыть подсказку</string>
@@ -69,4 +68,16 @@
     <string name="goal_group_detail">Есть напоминания по нескольким целям.</string>
     <string name="snooze_hour">Напомнить через час</string>
     <string name="pause_channel">После перерыва</string>
+    <string name="top_up_offer_title">Пополнение цели</string>
+    <string name="top_up_offer_detail">Напомним отложить деньги раз в неделю или раз в месяц.</string>
+    <string name="all_debt_deadlines">Все долги со сроком</string>
+    <string name="all_goal_deadlines">Сроки всех целей</string>
+    <string name="debt_due_offer">Напоминать в день возврата в %1$s по текущим и новым долгам? Уведомление получите только вы.</string>
+    <string name="goal_due_offer">Напоминать о текущих и новых целях в 09:00 за неделю до срока и в день срока?</string>
+    <string name="reminder_after_save">Включится при сохранении</string>
+    <string name="this_debt">Напоминание об этом долге</string>
+    <string name="reset_debt_reminder">Вернуть общее правило</string>
+    <string name="reminder_days_selected">%1$d из 7 дней</string>
+    <string name="reminder_repeat">Повтор</string>
+    <string name="reminder_short_month">Если такого числа нет, напомним в последний день месяца.</string>
 </resources>

@@ -3,9 +3,8 @@
     <string name="reminders_title">Erinnerungen</string>
     <string name="reminder_finance">Finanzerinnerung</string>
     <string name="reminder_goal">Sparerinnerung</string>
-    <string name="reminder_finance_offer">An Ausgaben und Einnahmen erinnern?</string>
-    <string name="reminder_finance_offer_title">Möchtest du ans Eintragen erinnert werden?</string>
-    <string name="reminder_finance_offer_detail">Einmal am Tag, zu einer Zeit, die dir passt.</string>
+    <string name="reminder_finance_offer_title">Ans Eintragen erinnern?</string>
+    <string name="reminder_finance_offer_detail">Tage und Uhrzeit wählen.</string>
     <string name="reminder_enable">Aktivieren</string>
     <string name="reminder_configure">Einrichten</string>
     <string name="reminder_dismiss">Vorschlag ausblenden</string>
@@ -69,4 +68,16 @@
     <string name="goal_group_detail">Mehrere Ziele erfordern deine Aufmerksamkeit.</string>
     <string name="snooze_hour">In einer Stunde erinnern</string>
     <string name="pause_channel">Nach einer Pause</string>
+    <string name="top_up_offer_title">Sparziel auffüllen</string>
+    <string name="top_up_offer_detail">Lass dich wöchentlich oder monatlich ans Sparen erinnern.</string>
+    <string name="all_debt_deadlines">Alle fälligen Schulden</string>
+    <string name="all_goal_deadlines">Alle Zieltermine</string>
+    <string name="debt_due_offer">Für bestehende und neue Schulden am Fälligkeitstag um %1$s erinnern? Nur du wirst benachrichtigt.</string>
+    <string name="goal_due_offer">Für bestehende und neue Ziele um 09:00 Uhr eine Woche vor dem Zieltermin und am Zieltermin erinnern?</string>
+    <string name="reminder_after_save">Nach dem Speichern aktiv</string>
+    <string name="this_debt">Erinnerung für diese Schuld</string>
+    <string name="reset_debt_reminder">Standardeinstellung nutzen</string>
+    <string name="reminder_days_selected">%1$d von 7 Tagen</string>
+    <string name="reminder_repeat">Wiederholen</string>
+    <string name="reminder_short_month">In kürzeren Monaten erinnern wir am letzten Tag.</string>
 </resources>

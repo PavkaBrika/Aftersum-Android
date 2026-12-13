@@ -3,9 +3,8 @@
     <string name="reminders_title">Rappels</string>
     <string name="reminder_finance">Rappel pour les finances</string>
     <string name="reminder_goal">Rappel de versement</string>
-    <string name="reminder_finance_offer">Activer un rappel pour les dépenses et revenus ?</string>
-    <string name="reminder_finance_offer_title">Vous rappeler d’ajouter des écritures ?</string>
-    <string name="reminder_finance_offer_detail">Une fois par jour, à l’heure qui vous convient.</string>
+    <string name="reminder_finance_offer_title">Un rappel de saisie ?</string>
+    <string name="reminder_finance_offer_detail">Choisissez les jours et l’heure.</string>
     <string name="reminder_enable">Activer</string>
     <string name="reminder_configure">Configurer</string>
     <string name="reminder_dismiss">Masquer la suggestion</string>
@@ -69,4 +68,16 @@
     <string name="goal_group_detail">Plusieurs objectifs demandent votre attention.</string>
     <string name="snooze_hour">Rappeler dans une heure</string>
     <string name="pause_channel">Après une pause</string>
+    <string name="top_up_offer_title">Versements</string>
+    <string name="top_up_offer_detail">Recevez un rappel chaque semaine ou chaque mois pour mettre de côté.</string>
+    <string name="all_debt_deadlines">Toutes les dettes à échéance</string>
+    <string name="all_goal_deadlines">Échéances de tous les objectifs</string>
+    <string name="debt_due_offer">Recevoir un rappel à %1$s le jour de l’échéance des dettes actuelles et futures ? Vous seul recevrez le rappel.</string>
+    <string name="goal_due_offer">Recevoir un rappel à 09:00 une semaine avant et le jour de l’échéance des objectifs actuels et futurs ?</string>
+    <string name="reminder_after_save">Activé à l’enregistrement</string>
+    <string name="this_debt">Rappel pour cette dette</string>
+    <string name="reset_debt_reminder">Rétablir la règle générale</string>
+    <string name="reminder_days_selected">%1$d jours sur 7</string>
+    <string name="reminder_repeat">Répétition</string>
+    <string name="reminder_short_month">Si ce jour n’existe pas, le rappel arrive le dernier jour du mois.</string>
 </resources>

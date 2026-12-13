@@ -4,7 +4,6 @@
     <string name="due_date">Срок: %1$s</string>
     <string name="due_overdue">Срок прошёл: %1$s</string>
     <string name="due_today">Срок сегодня · %1$s</string>
-    <string name="due_enable">Напомнить мне</string>
     <string name="due_permission_denied">Разрешите уведомления, чтобы получать напоминания.</string>
     <string name="due_notification_settings">Настройки уведомлений</string>
     <string name="due_future_required">Для напоминания выберите сегодня или более позднюю дату.</string>

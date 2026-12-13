@@ -4,7 +4,6 @@
     <string name="due_date">Échéance : %1$s</string>
     <string name="due_overdue">En retard depuis le %1$s</string>
     <string name="due_today">Échéance aujourd’hui · %1$s</string>
-    <string name="due_enable">Me le rappeler</string>
     <string name="due_permission_denied">Autorisez les notifications pour recevoir les rappels.</string>
     <string name="due_notification_settings">Paramètres des notifications</string>
     <string name="due_future_required">Choisissez aujourd’hui ou une date ultérieure pour activer le rappel.</string>

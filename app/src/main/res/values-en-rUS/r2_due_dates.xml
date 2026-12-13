@@ -4,7 +4,6 @@
     <string name="due_date">Due: %1$s</string>
     <string name="due_overdue">Overdue since %1$s</string>
     <string name="due_today">Due today · %1$s</string>
-    <string name="due_enable">Remind me</string>
     <string name="due_permission_denied">Allow notifications to get reminders.</string>
     <string name="due_notification_settings">Notification settings</string>
     <string name="due_future_required">Choose today or a future date to turn on the reminder.</string>

@@ -4,7 +4,6 @@
     <string name="due_date">Fällig: %1$s</string>
     <string name="due_overdue">Überfällig seit %1$s</string>
     <string name="due_today">Heute fällig · %1$s</string>
-    <string name="due_enable">Mich erinnern</string>
     <string name="due_permission_denied">Erlauben Sie Benachrichtigungen, damit die App Sie erinnern kann.</string>
     <string name="due_notification_settings">Benachrichtigungseinstellungen</string>
     <string name="due_future_required">Wählen Sie für die Erinnerung den heutigen Tag oder ein späteres Datum.</string>

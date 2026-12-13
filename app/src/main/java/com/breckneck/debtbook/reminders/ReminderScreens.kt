@@ -1,42 +1,38 @@
 package com.breckneck.debtbook.reminders
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,12 +40,14 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
+import com.breckneck.debtbook.core.ui.components.BubbleFormScroll
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.debt.reminders.DebtReminderTimeDialog
 import com.breckneck.debtbook.debt.reminders.formatMinute
 import com.breckneck.debtbook.debt.reminders.openNotificationSettings
 import com.breckneck.debtbook.settings.SettingsRow
@@ -61,33 +59,6 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import java.text.DateFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
-
-@Composable
-internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, onConfigure: () -> Unit) {
-    val reminders = activity.habitReminders
-    val ui by reminders.ui.collectAsStateWithLifecycle()
-    if (!ready || !LocalRouteActive.current || !activity.canAccessApp() || !ui.state.showFinanceOfferCard(visit)) return
-    BubbleGroup(Modifier.padding(top = 12.dp).testTag("financeReminderOfferCard").onGloballyPositioned {
-        if (ui.state.lastVisitShown != visit && !it.boundsInWindow().isEmpty) reminders.shown(visit)
-    }) {
-        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.NotificationsNone, null, tint = bubbleColors().action)
-                Text(
-                    stringResource(R.string.reminder_finance_offer),
-                    Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium,
-                )
-                IconButton(onClick = reminders::dismissFinanceOfferCard, Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss))
-                }
-            }
-            TextButton(onClick = {
-                reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.FINANCE, Origin.CARD)
-                onConfigure()
-            }) { Text(stringResource(R.string.reminder_configure)) }
-        }
-    }
-}
 
 @Composable
 internal fun RemindersScreen(
@@ -124,7 +95,7 @@ internal fun RemindersScreen(
                 SettingsRow(stringResource(R.string.debt_time), value = formatMinute(ui.state.debtMinute)) { picking = true }
             }
         }
-        if (picking) DebtReminderTimeDialog(ui.state.debtMinute, { picking = false }) {
+        if (picking) ReminderTimeDialog(ui.state.debtMinute, { picking = false }) {
             reminders.deadline(ReminderSection.DEBTS, true, it)
             picking = false
         }
@@ -175,36 +146,65 @@ internal fun GoalReminderEditorScreen(
     var weekDay by rememberSaveable { mutableIntStateOf(original?.takeUnless { it.cadence == ReminderCadence.MONTHLY }?.dayOfPeriod ?: 5) }
     var monthDay by rememberSaveable { mutableIntStateOf(original?.takeIf { it.cadence == ReminderCadence.MONTHLY }?.dayOfPeriod ?: 1) }
     var minute by rememberSaveable { mutableIntStateOf(original?.minute ?: 18 * 60) }
-    var timePicker by rememberSaveable { mutableStateOf(false) }
-    ReminderPage(R.string.reminder_goal, hostInsets, onBack) {
-        if (!ui.allowed) NotificationSettings(activity, R.string.reminder_notifications_off)
-        BubbleGroup {
-            ChoiceRow(R.string.reminder_frequency, cadence, cadences, label = { stringResource(it.label()) }) { cadence = it }
-            ReminderDivider()
-            if (cadence == ReminderCadence.MONTHLY) {
-                ChoiceRow(R.string.reminder_monthday, monthDay, (1..31).toList(), label = { localNumber(it) }) { monthDay = it }
-            } else {
-                ChoiceRow(R.string.reminder_weekday, weekDay, (1..7).toList(), label = { weekday(it) }) { weekDay = it }
+    val colors = bubbleColors()
+    BubbleScaffold(
+        hostInsets = hostInsets,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        topBar = { BubbleTopBar(stringResource(R.string.reminder_goal), onBack, hostInsets) },
+        bottomAction = {
+            BubbleButton(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), onClick = {
+                if (!activity.canAccessApp()) return@BubbleButton
+                val target = ReminderTarget(ReminderKind.GOAL, goalId)
+                val day = if (cadence == ReminderCadence.MONTHLY) monthDay else weekDay
+                reminders.saveRule(target, cadence, day, minute)
+                activity.requestReminderPermission()
+                onBack()
+            }) { Text(stringResource(if (original == null) R.string.reminder_enable else R.string.due_apply)) }
+        },
+    ) { padding ->
+        val direction = LocalLayoutDirection.current
+        BubbleFormScroll(
+            padding = PaddingValues(
+                start = padding.calculateStartPadding(direction),
+                end = padding.calculateEndPadding(direction),
+                top = padding.calculateTopPadding(),
+            ),
+            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ReminderTime(minute, { minute = it }, Modifier.testTag("goalReminderTime"))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val compact = maxWidth < 290.dp * LocalDensity.current.fontScale
+                val frequency = stringResource(R.string.reminder_frequency)
+                BubbleDirectionTabs(
+                    modifier = Modifier.semantics { contentDescription = frequency },
+                    directions = cadences, selected = cadence, indicatorColor = colors.action, enabled = true,
+                    orientation = if (compact) Orientation.Vertical else Orientation.Horizontal,
+                    onSelect = { cadence = it },
+                ) { option, selected ->
+                    Text(stringResource(option.label()), Modifier.padding(horizontal = 6.dp),
+                        color = if (selected) colors.onAction else colors.ink, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
             }
-            ReminderDivider()
-            SettingsRow(stringResource(R.string.reminder_time), value = formatMinute(minute)) { timePicker = true }
-        }
-        BubbleButton(modifier = Modifier.fillMaxWidth(), onClick = {
-            if (!activity.canAccessApp()) return@BubbleButton
-            val target = ReminderTarget(ReminderKind.GOAL, goalId)
-            val day = if (cadence == ReminderCadence.MONTHLY) monthDay else weekDay
-            reminders.saveRule(target, cadence, day, minute)
-            activity.requestReminderPermission()
-            onBack()
-        }) { Text(stringResource(if (original == null) R.string.reminder_enable else R.string.due_apply)) }
-        if (original != null) {
-            TextButton(onClick = { reminders.removeRule(original.target); onBack() }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.reminder_disable))
+            BubbleGroup {
+                AnimatedContent(cadence, label = "Goal reminder frequency") { frequency ->
+                    if (frequency == ReminderCadence.MONTHLY) {
+                        MonthDayPicker(monthDay, { monthDay = it })
+                    } else {
+                        WeekdayPicker(1 shl (weekDay - 1), multiple = false, onSelect = { weekDay = it })
+                    }
+                }
+            }
+            if (!ui.allowed && (ui.state.permissionRequested || original != null || !reminders.needsPermission())) {
+                NotificationSettings(activity, R.string.reminder_notifications_off)
+            }
+            if (original != null) {
+                BubbleOutlinedButton({ reminders.removeRule(original.target); onBack() }, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.reminder_disable), color = colors.danger)
+                }
             }
         }
-    }
-    if (timePicker && LocalRouteActive.current) {
-        DebtReminderTimeDialog(minute, onDismiss = { timePicker = false }) { minute = it; timePicker = false }
     }
 }
 
@@ -223,20 +223,6 @@ internal fun ScheduleRow(title: String, rule: HabitRule?, onClick: () -> Unit) {
     }
     SettingsRow(title, detail = detail, value = stringResource(if (rule == null) R.string.reminder_off else R.string.reminder_on),
         onClick = onClick)
-}
-
-@Composable
-private fun <T> ChoiceRow(@StringRes title: Int, selected: T, values: List<T>, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        SettingsRow(stringResource(title), value = label(selected)) { expanded = true }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            values.forEach { value -> DropdownMenuItem(text = { Text(label(value)) }, onClick = {
-                expanded = false
-                onSelect(value)
-            }) }
-        }
-    }
 }
 
 @Composable
@@ -259,65 +245,11 @@ internal fun NotificationSettings(activity: MainActivity, @StringRes description
 }
 
 @Composable private fun ReminderDivider() = HorizontalDivider(color = bubbleColors().border)
-@Composable private fun reminderLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
-@Composable private fun localNumber(n: Int): String = NumberFormat.getIntegerInstance(reminderLocale()).format(n)
-@Composable private fun weekday(n: Int): String = DateFormatSymbols(reminderLocale()).weekdays[n % 7 + 1]
+@Composable internal fun reminderLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+@Composable internal fun localNumber(n: Int): String = NumberFormat.getIntegerInstance(reminderLocale()).format(n)
+@Composable internal fun weekday(n: Int): String = DateFormatSymbols(reminderLocale()).weekdays[n % 7 + 1]
 private fun ReminderCadence.label() = when (this) {
     ReminderCadence.DAILY -> R.string.reminder_daily
     ReminderCadence.WEEKLY -> R.string.reminder_weekly
     ReminderCadence.MONTHLY -> R.string.reminder_monthly
-}
-
-@Composable
-internal fun DeadlineOffer(section: ReminderSection, choice: Int, change: (Int) -> Unit) {
-    val reminders = HabitReminders.get(androidx.compose.ui.platform.LocalContext.current)
-    val ui by reminders.ui.collectAsStateWithLifecycle()
-    if (section.name in ui.state.dueAsked) return
-    Column(Modifier.padding(12.dp).onGloballyPositioned {
-        if (!it.boundsInWindow().isEmpty && choice == 0) {
-            reminderAnalytics.event(ReminderEvent.SHOWN, if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, Origin.FORM)
-            change(1)
-        }
-    }) {
-        Text(stringResource(if (section == ReminderSection.GOALS) R.string.goal_deadlines_detail
-            else R.string.debt_deadlines_detail))
-        Row {
-            TextButton(onClick = { change(2) }, enabled = choice != 2) { Text(stringResource(R.string.reminder_enable)) }
-            TextButton(onClick = {
-                reminderAnalytics.event(ReminderEvent.CLOSED,
-                    if (section == ReminderSection.GOALS) Scenario.GOAL_DUE else Scenario.DEBT_DUE, Origin.FORM)
-                change(3)
-            }, enabled = choice != 3) { Text(stringResource(R.string.reminder_not_now)) }
-        }
-    }
-}
-
-internal fun MainActivity.commitDeadline(section: ReminderSection, choice: Int) {
-    if (choice == 0 || section.name in habitReminders.ui.value.state.dueAsked) return
-    habitReminders.deadline(section, choice == 2, origin = Origin.FORM)
-    if (choice == 2) requestReminderPermission()
-}
-
-@Composable
-internal fun GoalOffer(activity: MainActivity, id: Int, configure: () -> Unit) {
-    val reminders = activity.habitReminders
-    val ui by reminders.ui.collectAsStateWithLifecycle()
-    var visible by rememberSaveable(id) { mutableStateOf(false) }
-    val active = LocalRouteActive.current
-    androidx.compose.runtime.LaunchedEffect(active) { if (!active) visible = false }
-    if (!active || ui.state.goalRule(id) != null || (!visible && id !in ui.state.newGoals)) return
-    Row(Modifier.fillMaxWidth().onGloballyPositioned {
-        if (!visible && !it.boundsInWindow().isEmpty) {
-            visible = true
-            reminderAnalytics.event(ReminderEvent.SHOWN, Scenario.TOP_UP, Origin.CARD)
-            reminders.goalSeen(id)
-        }
-    }, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { visible = false; reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.TOP_UP, Origin.CARD); configure() }, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.reminder_configure) + " · " + stringResource(R.string.reminder_goal))
-        }
-        IconButton(onClick = { visible = false; reminderAnalytics.event(ReminderEvent.CLOSED, Scenario.TOP_UP, Origin.CARD) }) {
-            Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss))
-        }
-    }
 }

@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.debt.create
 
-import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,10 +9,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,10 +19,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -33,16 +31,17 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.DebtDateSheet
-import com.breckneck.debtbook.debt.reminders.DebtReminderTimeDialog
+import com.breckneck.debtbook.debt.reminders.DebtReminderControl
 import com.breckneck.debtbook.debt.reminders.DebtReminders
-import com.breckneck.debtbook.debt.reminders.openNotificationSettings
 import com.breckneck.debtbook.debt.reminders.formatMinute
+import com.breckneck.debtbook.debt.reminders.inheritedMinute
+import com.breckneck.debtbook.debt.reminders.openNotificationSettings
+import com.breckneck.debtbook.reminders.*
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
 
@@ -68,7 +67,7 @@ internal fun DebtEntryDate(vm: CreateDebtViewModel, journalEntry: Boolean = fals
 }
 
 @Composable
-internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () -> Unit) {
+internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () -> Unit) {
     val due by vm.dueDay.observeAsState()
     if (!vm.canRemind) {
         BubbleFieldRow(Icons.Outlined.DateRange, stringResource(R.string.debt_deadline), Modifier.testTag("createDebtDue")) {
@@ -88,6 +87,7 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val keyboard = LocalSoftwareKeyboardController.current
     val reminders = remember(context) { DebtReminders.get(context) }
     var allowed by remember { mutableStateOf(reminders.allowed()) }
     val schedulable = due?.let(DebtReminderPolicy::canSchedule) == true
@@ -119,29 +119,31 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
         Modifier.testTag("createDebtDue").clickable(enabled = !saving, role = Role.Button) { focus.clearFocus(); calendarOpen = true },
     ) { Text(due?.let { regionalDate(it) } ?: stringResource(R.string.debt_no_due)) }
 
-    HorizontalDivider(color = colors.border)
-    if (schedulable) {
-        var choice by rememberSaveable { mutableStateOf(vm.deadlineChoice) }
-        DeadlineOffer(ReminderSection.DEBTS, choice) { choice = it; vm.deadlineChoice = it }
-    }
     val habits = HabitReminders.get(context)
     val rules by habits.ui.collectAsState()
-    var off by rememberSaveable { mutableStateOf(vm.overrideOff ?: (vm.existingId in rules.state.dueOff)) }
-    if (schedulable && !reminder) {
-        Row(Modifier.padding(horizontal = 12.dp)) {
-            TextButton(onClick = { off = false; vm.overrideOff = false }, enabled = !saving && off) {
-                Text(stringResource(R.string.follow_default))
-            }
-            TextButton(onClick = { off = true; vm.overrideOff = true }, enabled = !saving && !off) {
-                Text(stringResource(R.string.reminder_disable))
-            }
-        }
+    var choice by rememberSaveable { mutableStateOf(vm.deadlineChoice) }
+    val showOffer = schedulable && ReminderSection.DEBTS.name !in rules.state.dueAsked &&
+        (!calendarOpen || choice != DeadlineChoice.UNSEEN)
+    DeadlineFormOffer(ReminderSection.DEBTS, showOffer, choice, !saving, revealFormEnd) {
+        choice = it
+        vm.deadlineChoice = it
     }
-    val enabled = !saving && (schedulable || reminder)
-    BubbleFieldRow(
-        Icons.Outlined.Notifications,
-        stringResource(R.string.due_enable),
-        Modifier.testTag("createDebtReminder").toggleable(reminder, enabled = enabled, role = Role.Switch) { checked ->
+    HorizontalDivider(color = colors.border)
+    var off by rememberSaveable { mutableStateOf(vm.overrideOff ?: (vm.existingId in rules.state.dueOff)) }
+    val inherited = rules.state.inheritedMinute(due, choice)
+    DebtReminderControl(
+        custom = reminder,
+        off = off,
+        inherited = inherited,
+        onEditTime = { focus.clearFocus(); timeOpen = true },
+        modifier = Modifier.testTag("createDebtReminder"),
+        enabled = !saving && (schedulable || reminder),
+        onReset = {
+            off = false
+            vm.overrideOff = false
+            vm.setDueDraft(due, null)
+        },
+        onToggle = { checked ->
             off = !checked
             vm.overrideOff = !checked
             if (!checked) {
@@ -152,24 +154,23 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
                 enableReminder()
                 if (!allowed) {
                     requestedPermission = true
-                    if (!HabitReminders.get(context).ui.value.state.permissionRequested && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                    if (!rules.state.permissionRequested && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                             context, Manifest.permission.POST_NOTIFICATIONS,
                         ) != PackageManager.PERMISSION_GRANTED
                     ) {
-                        HabitReminders.get(context).markPermissionRequested()
+                        habits.markPermissionRequested()
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
             }
         },
-        trailing = { Switch(reminder, onCheckedChange = null, enabled = enabled) },
-    ) {}
+    )
     val timeVisibility = remember { MutableTransitionState(reminder) }
     timeVisibility.targetState = reminder
     LaunchedEffect(revealTime, timeVisibility.isIdle, timeVisibility.currentState) {
         if (revealTime && timeVisibility.isIdle && timeVisibility.currentState) {
             withFrameNanos {}
-            revealTimeRow()
+            revealFormEnd()
             revealTime = false
         }
     }
@@ -212,14 +213,16 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealTimeRow: suspend () ->
             minDay = date?.let(LedgerDate::canonical),
             clearable = true,
             confirmText = stringResource(R.string.due_apply),
-            onDismiss = { calendarOpen = false },
+            onDismiss = { calendarOpen = false; keyboard?.hide() },
         ) { day, _ ->
             val retainedMinute = minute.takeIf { reminder && day?.let(DebtReminderPolicy::canSchedule) == true }
             vm.setDueDraft(day, retainedMinute)
         }
     }
     if (timeOpen) {
-        DebtReminderTimeDialog(minute, { timeOpen = false }) {
+        ReminderTimeDialog(if (reminder) minute else inherited ?: minute, { timeOpen = false }) {
+            off = false
+            vm.overrideOff = false
             vm.setDueDraft(due, it)
             timeOpen = false
         }
