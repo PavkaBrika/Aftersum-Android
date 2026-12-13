@@ -559,6 +559,12 @@ class FinanceFlowTest {
         node(incomeTab).performClick()
         awaitText(str(R.string.finance_new_income))
         node(incomeTab).assertIsSelected()
+        input(R.string.sum, "35")
+        pickCategory(str(R.string.salary))
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("35")
+        node(incomeTab and isSelected()).assertIsDisplayed()
     }
 
     @Test fun customDateRangeIncludesBothEndsAndStepsByItsLength() {
@@ -1043,13 +1049,21 @@ class FinanceFlowTest {
         val firstContext = context.getString(R.string.finance_duplicate_last_expense, "18.65".toBigDecimal().financeMoney("USD"), LedgerDate.display(date))
         val secondContext = context.getString(R.string.finance_duplicate_last_expense, "12.34".toBigDecimal().financeMoney("USD"), LedgerDate.display(date))
         val actionsLabel = context.getString(R.string.finance_duplicate_category_actions, name, firstContext)
+        fun assertBothRides() {
+            for (ride in listOf("First ride", "Second ride")) {
+                val match = hasText(name) and hasText(ride) and hasClickAction()
+                summaryList().performScrollToNode(match)
+                node(match).assertIsDisplayed()
+            }
+            summaryList().performScrollToIndex(0)
+        }
         fun sourceActions() = node(hasContentDescription(actionsLabel) and hasClickAction()).performScrollTo().performClick()
 
         act(R.string.debts)
         act(R.string.finances)
         currency("RUB", R.string.usd)
         total("30.99", "USD")
-        assertEquals(2, compose.onAllNodesWithText(name).fetchSemanticsNodes().size)
+        assertBothRides()
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
         input(R.string.sum, "5")
@@ -1088,7 +1102,7 @@ class FinanceFlowTest {
         desc(R.string.back)
         compose.awaitRoute("Finances")
         total("30.99", "USD")
-        assertEquals(2, compose.onAllNodesWithText(name).fetchSemanticsNodes().size)
+        assertBothRides()
         assertEquals(original.map { it.copy(financeCategoryId = target) },
             dao.getAllFinances().filter { it.financeCategoryId == target }.sortedBy { it.id })
         openPeriod(name)

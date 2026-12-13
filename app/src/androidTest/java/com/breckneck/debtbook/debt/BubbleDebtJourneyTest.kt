@@ -51,6 +51,7 @@ class BubbleDebtJourneyTest {
     private val dao = AppDataBase(context).appDao()
     private val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
     private val old = prefs.all.toMap()
+    private var fixtureCategory: Int? = null
     private val anna = 921001
     private val other = 921002
     private val euro = 921003
@@ -87,6 +88,9 @@ class BubbleDebtJourneyTest {
 
     @After fun clean() {
         if (::main.isInitialized) onActivity { it.finish() }
+        fixtureCategory?.let { id ->
+            dao.getAllFinanceCategories().firstOrNull { it.id == id }?.let(dao::deleteFinanceCategory)
+        }
         for (id in listOf(anna, other, euro)) { dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id) }
         prefs.edit().apply {
             for (key in listOf("app_theme", "ads_disabled", "default_currency", "pin_code_is_enabled",
@@ -806,6 +810,13 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun rootTabIndicatorSlidesAndActionsKeepTheirBottomEndAnchor() {
+        if (dao.getAllFinances().isEmpty()) {
+            val id = dao.insertFinanceCategory(entity.FinanceCategoryData(
+                0, "Tab alignment", util.FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+            )).toInt()
+            fixtureCategory = id
+            dao.insertFinance(entity.FinanceData(0, BigDecimal.TEN, java.util.Date(), null, id, "RUB", today))
+        }
         fun indicator(destination: String) = compose.onNode(
             hasTestTag("bottomTabIndicator") and hasAnyAncestor(hasTestTag("bubbleBottomBar-$destination")),
             useUnmergedTree = true,

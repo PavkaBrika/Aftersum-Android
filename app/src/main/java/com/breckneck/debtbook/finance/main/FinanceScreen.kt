@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -71,8 +71,11 @@ internal fun FinanceScreen(
     val window = LocalWindowInfo.current.containerSize
     val compact = with(LocalDensity.current) { window.height.toDp() < 680.dp || fontScale >= 1.3f }
     val wide = with(LocalDensity.current) { window.height.toDp() < 550.dp && window.width.toDp() >= 680.dp }
-    val pager = key(state.resultVersion) {
-        rememberPagerState(filters.indexOf(state.direction)) { filters.size }
+    // SavedStateHandle owns the filter. Restoring the pager separately can replace
+    // the direction returned by the form with the page that opened it.
+    val version = state.resultVersion
+    val pager = remember(version) {
+        PagerState(currentPage = filters.indexOf(state.direction)) { filters.size }
     }
     val scope = rememberCoroutineScope()
     val selected = filters[pager.targetPage]
@@ -86,7 +89,7 @@ internal fun FinanceScreen(
     }
 
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], state.resultVersion) }
+        snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
     }
     val overview: @Composable () -> Unit = {
         FinanceOverview(state, { onCurrencyClick(state.currency, state.availableCurrencies) }, true)
@@ -131,6 +134,10 @@ internal fun FinanceScreen(
     }
     BubbleScaffold(
         hostInsets = hostInsets,
+        // The feed has no text input. Older devices may retain the currency search IME
+        // inset after the picker closes. Sheets own their keyboard insets.
+        modifier = Modifier.consumeWindowInsets(WindowInsets.ime),
+        scrollBehindBarsWithIme = true,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = if (compact) bubbleRootBalanceSpacing else 0.dp),
         topBar = {
             Column(Modifier.background(Brush.verticalGradient(listOf(colors.background, colors.background.copy(alpha = .94f))))) {
