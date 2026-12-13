@@ -94,7 +94,11 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     val settledMessage = stringResource(R.string.repayment_settled_confirmation)
     val revealLabel = stringResource(R.string.repayment_reveal)
     LaunchedEffect(active, settledRepayment?.id) {
-        if (!active || settledRepayment == null) return@LaunchedEffect
+        if (settledRepayment == null) return@LaunchedEffect
+        if (!active) {
+            vm.finishSettledRepayment(settledRepayment, reveal = false)
+            return@LaunchedEffect
+        }
         snapshotFlow { repaymentDebtId }.first { it == null }
         val result = snackbar.showSnackbar(settledMessage, revealLabel, duration = SnackbarDuration.Long)
         vm.finishSettledRepayment(settledRepayment, reveal = result == SnackbarResult.ActionPerformed)

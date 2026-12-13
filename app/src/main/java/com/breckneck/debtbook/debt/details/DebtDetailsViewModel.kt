@@ -311,7 +311,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         if (!reveal) return
 
         val history = _loans.value ?: return
-        val loan = repayment.repaymentOfId?.let(history::loan) ?: return
+        val loan = repayment.repaymentOfId?.let(history::loan)?.takeIf { it.remaining.signum() == 0 } ?: return
         val filter = _debtFilter.value ?: Filter.ALL
         if (!history.includesEntry(loan.original, filter)) {
             _debtFilter.value = Filter.ALL
@@ -353,6 +353,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
 
     internal fun onDebtSectionClick(section: DebtSection) {
         if (section != _section.value) {
+            _settledRepaymentRequest.value = null
             _repaymentToReveal.value = null
             clearPreferredDebt()
         }
