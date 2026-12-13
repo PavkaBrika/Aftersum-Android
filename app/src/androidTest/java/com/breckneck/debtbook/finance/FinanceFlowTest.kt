@@ -460,14 +460,18 @@ class FinanceFlowTest {
         assertEquals(pinnedBounds, overviewTitle.fetchSemanticsNode().boundsInRoot)
         list.performScrollToIndex(0)
         val date = node(hasText(LedgerDate.display(previous)) and hasClickAction())
-        val currentPeriod = hasText(str(R.string.finance_current_period)) and hasClickAction()
+        val currentPeriod = (hasText(str(R.string.finance_current_period)) or
+            hasContentDescription(str(R.string.finance_current_period))) and hasClickAction()
         val currentPeriodAction = node(currentPeriod).assertIsDisplayed()
         val returnBounds = currentPeriodAction.fetchSemanticsNode().boundsInRoot
         val previousArrow = node(hasContentDescription(str(R.string.finance_previous))).fetchSemanticsNode().boundsInRoot
         val nextArrow = node(hasContentDescription(str(R.string.finance_next))).fetchSemanticsNode().boundsInRoot
-        assertTrue(returnBounds.top >= date.fetchSemanticsNode().boundsInRoot.bottom)
-        assertTrue(returnBounds.left <= previousArrow.left)
-        assertTrue(returnBounds.right >= nextArrow.right)
+        if (returnBounds.top >= date.fetchSemanticsNode().boundsInRoot.bottom) {
+            assertTrue(returnBounds.left <= previousArrow.left)
+            assertTrue(returnBounds.right >= nextArrow.right)
+        } else {
+            assertTrue(returnBounds.left >= nextArrow.right)
+        }
         capture("current-period")
         currentPeriodAction.performTouchInput { click(Offset(8.dp.toPx(), center.y)) }
         awaitText(LedgerDate.display(today))

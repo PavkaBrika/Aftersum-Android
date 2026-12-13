@@ -44,6 +44,7 @@ import com.breckneck.debtbook.finance.*
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.launch
 
@@ -63,6 +64,7 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
+    showingReminder: Boolean,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
 ) {
     val state by vm.summary.collectAsState()
@@ -100,7 +102,7 @@ internal fun FinanceScreen(
                 state.period, BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border),
                 { vm.stepPeriod(-1) }, { vm.stepPeriod(1) }, { choosingPeriod = true },
                 if (state.period.isCurrent(today)) null else ({ vm.setPeriod(state.period.atToday(today)) }),
-                compact = compact,
+                compact = compact || showingReminder,
             )
             val active = selected?.let { financeOverviewTabColors(it) } ?: ButtonDefaults.buttonColors(
                 containerColor = colors.action, contentColor = colors.onAction,
@@ -219,7 +221,10 @@ internal fun FinanceScreen(
                             }
                         }
                         if (days.isEmpty()) item { EmptyFinancePeriod() }
-                        financeDays(days, today, onClick = { actionId = it.entry.id })
+                        // A single day already has its date in the period control.
+                        financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY) {
+                            actionId = it.entry.id
+                        }
                     }
                 }
             }
@@ -266,10 +271,11 @@ internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
     showCategory: Boolean = true,
+    showDates: Boolean = true,
     onClick: (FinanceRow) -> Unit,
 ) {
     days.forEach { (day, rows) ->
-        item(day, contentType = "day") {
+        if (showDates) item(day, contentType = "day") {
             Text(if (day == today) stringResource(R.string.finance_today) else regionalDate(day),
                 Modifier.padding(top = 8.dp, bottom = 6.dp), color = bubbleColors().muted,
                 style = MaterialTheme.typography.labelLarge)

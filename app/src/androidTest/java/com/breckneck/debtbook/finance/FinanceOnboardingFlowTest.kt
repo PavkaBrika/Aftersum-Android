@@ -334,7 +334,7 @@ class FinanceOnboardingFlowTest {
         val fab = node(hasTestTag("addFinanceButton")).assertIsDisplayed()
         val rowBounds = row.fetchSemanticsNode().boundsInRoot
         val fabBounds = fab.fetchSemanticsNode().boundsInRoot
-        assertTrue("Category and amount must sit above the add button", rowBounds.bottom <= fabBounds.top + 1f)
+        assertTrue("Category and amount must sit above the add button $rowBounds $fabBounds", rowBounds.bottom <= fabBounds.top + 1f)
     }
 
     private fun capture(name: String) {
