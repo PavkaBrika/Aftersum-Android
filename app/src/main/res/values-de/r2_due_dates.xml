@@ -10,7 +10,7 @@
     <string name="due_off">Erinnerung deaktiviert</string>
     <string name="due_channel">Erinnerungen an Schulden</string>
     <string name="due_notification_title">Eine Rückzahlung ist fällig</string>
-    <string name="due_today_notification_title">Rückzahlung heute fällig</string>
+    <string name="due_today_notification_title">Rückzahlung heute</string>
     <string name="due_notification_text">Schon quitt? Dann haken wir das ab</string>
     <string name="due_missing">Diese Schuld wurde gelöscht</string>
     <string name="due_apply">Übernehmen</string>

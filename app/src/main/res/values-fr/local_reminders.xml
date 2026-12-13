@@ -60,7 +60,7 @@
     <string name="finance_log_title">Tant que c’est frais</string>
     <string name="finance_log">On note vos achats du jour ?</string>
     <string name="finance_log_alt_title">Une minute ?</string>
-    <string name="finance_log_alt">Café, loyer, salaire… On commence par quoi ?</string>
+    <string name="finance_log_alt">Café, loyer, paie… On note quoi ?</string>
     <string name="goal_deadlines">Échéances des objectifs</string>
     <string name="goal_deadlines_detail">Pour tous les objectifs actuels et futurs, une semaine avant et le jour prévu.</string>
     <string name="debt_deadlines_detail">Vous seul recevez un rappel à l’échéance des dettes actuelles et à venir. Les réglages individuels restent en place.</string>

@@ -43,7 +43,7 @@
     <string name="reminder_pause_expense_title">Fangen wir klein an</string>
     <string name="reminder_pause_expense">Was haben Sie zuletzt gekauft?</string>
     <string name="reminder_pause_expense_alt_title">Kassenbon zur Hand?</string>
-    <string name="reminder_pause_expense_alt">Notieren wir die Summe. Der Rest kann warten</string>
+    <string name="reminder_pause_expense_alt">Die Summe reicht erst mal</string>
     <string name="reminder_pause_income_title">Geld bekommen?</string>
     <string name="reminder_pause_income">Notieren wir erst mal den letzten Betrag</string>
     <string name="reminder_pause_income_alt_title">Nicht nur das Gehalt</string>
@@ -60,7 +60,7 @@
     <string name="finance_log_title">Noch alles im Kopf?</string>
     <string name="finance_log">Halten wir die Einkäufe von heute kurz fest</string>
     <string name="finance_log_alt_title">Kurz Zeit?</string>
-    <string name="finance_log_alt">Einkauf, Miete, Gehalt… Womit fangen wir an?</string>
+    <string name="finance_log_alt">Einkauf, Gehalt… Was zuerst?</string>
     <string name="goal_deadlines">Zielfristen</string>
     <string name="goal_deadlines_detail">Für alle bestehenden und künftigen Ziele, eine Woche vorher und am Stichtag.</string>
     <string name="debt_deadlines_detail">Nur Sie erhalten am Fälligkeitstag eine Erinnerung für bestehende und neue Schulden. Eigene Einstellungen bleiben erhalten.</string>
@@ -69,7 +69,7 @@
     <string name="goal_week_title">Noch eine Woche</string>
     <string name="goal_week_message">Wie viel fehlt noch bis zum Sparziel?</string>
     <string name="goal_due_title">Heute ist es so weit</string>
-    <string name="goal_due_message">Mehr Zeit zum Sparen? Das Datum ist flexibel</string>
+    <string name="goal_due_message">Noch etwas Zeit fürs Sparziel?</string>
     <string name="goal_group">Ziele prüfen</string>
     <string name="goal_group_title">Welches Ziel zuerst?</string>
     <string name="goal_group_detail">An diese Ziele sollte ich Sie erinnern</string>

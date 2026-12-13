@@ -39,7 +39,7 @@
     <string name="reminder_pause_debt_title">All settled up?</string>
     <string name="reminder_pause_debt">Let’s see which debts you can cross off</string>
     <string name="reminder_pause_debt_alt_title">Part of a debt paid off?</string>
-    <string name="reminder_pause_debt_alt">Log the amount. I’ll work out what’s left</string>
+    <string name="reminder_pause_debt_alt">Log the amount. I’ll do the math</string>
     <string name="reminder_pause_expense_title">Let’s start small</string>
     <string name="reminder_pause_expense">What was the last thing you bought?</string>
     <string name="reminder_pause_expense_alt_title">Got a receipt?</string>
@@ -69,7 +69,7 @@
     <string name="goal_week_title">One week to go</string>
     <string name="goal_week_message">Let’s see how close you are to your goal</string>
     <string name="goal_due_title">Today’s the day</string>
-    <string name="goal_due_message">Let’s check your goal. Need to move the date?</string>
+    <string name="goal_due_message">Need to move your goal date?</string>
     <string name="goal_group">Review your goals</string>
     <string name="goal_group_title">Which goal first?</string>
     <string name="goal_group_detail">Your goal reminders, all in one place</string>
