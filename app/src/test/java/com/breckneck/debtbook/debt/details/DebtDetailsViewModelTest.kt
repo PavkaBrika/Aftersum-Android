@@ -27,6 +27,7 @@ import com.breckneck.deptbook.domain.usecase.Settings.GetDebtOrder
 import com.breckneck.deptbook.domain.usecase.Settings.SetDebtOrder
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,7 @@ import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DebtDetailsViewModelTest {
+    private val models = mutableListOf<DebtDetailsViewModel>()
     @get:Rule val instantTaskRule = InstantTaskExecutorRule()
     private val debts: GetAllDebtsByIdUseCase = mock()
     private val latestId: GetLastHumanIdUseCase = mock()
@@ -80,7 +82,12 @@ class DebtDetailsViewModelTest {
         whenever(people.getHuman(7)).thenReturn(person)
         whenever(upgradeGuidance.progress).thenReturn(MutableStateFlow(null))
     }
-    @After fun teardown() = Dispatchers.resetMain()
+    @After fun teardown() {
+        runBlocking {
+            models.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
+        }
+        Dispatchers.resetMain()
+    }
 
     private fun vm(state: SavedStateHandle = SavedStateHandle(mapOf("idHuman" to 7))) =
         DebtDetailsViewModel(debts, latestId, people, deleteHuman, deleteHumanDebts, deleteDebt,
@@ -91,7 +98,7 @@ class DebtDetailsViewModelTest {
                 currency = state["currency"],
                 newHuman = state["newHuman"] ?: false,
                 openDebtId = state["openDebtId"] ?: -1,
-            ))
+            )).also { models += it }
 
     @Test fun `journal draft validates amount and recognizes an already committed request`() {
         val state = SavedStateHandle(mapOf("idHuman" to 7))
