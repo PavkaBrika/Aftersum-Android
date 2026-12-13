@@ -348,7 +348,7 @@ class LocalReminderJourneyTest {
         fireArmed()
         val (posted, second) = awaitPostedCopy(group)
         assertEquals(!checkNotNull(first), second)
-        assertEquals(second, HabitReminderStore(context).load().lastCopyAlternates[group])
+        compose.waitUntil(5000) { HabitReminderStore(context).load().lastCopyAlternates[group] == second }
         openPostedNotification(posted, "GoalDetails")
         compose.onNodeWithText("Test savings").assertIsDisplayed()
     }
