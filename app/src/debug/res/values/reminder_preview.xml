@@ -1,0 +1,28 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="dev_preview">Test notifications</string>
+    <string name="dev_delay">Send after 15 seconds</string>
+    <string name="dev_preview_hint">Tap a message to send it. Timers run while the app process is alive. Links open the first available records or their section.</string>
+    <string name="dev_clear_previews">Clear test notifications and timers</string>
+    <string name="dev_pending">Pending — %1$d</string>
+    <string name="dev_blocked">Android blocks this type of notification</string>
+    <string name="dev_queued">Test notification in 15 seconds</string>
+    <string name="dev_snooze">Repeat in 15 seconds</string>
+    <string name="dev_preview_failed">Could not send test notification</string>
+    <string name="dev_real_schedule">Next app alarms</string>
+    <string name="dev_no_schedule">No alarms scheduled</string>
+    <string name="dev_empty_day">Finances · no entries today</string>
+    <string name="dev_recorded_day">Finances · entries today</string>
+    <string name="dev_group">Two goals together</string>
+    <string name="dev_pause_expense">After a break · expenses</string>
+    <string name="dev_pause_income">After a break · income</string>
+    <string name="dev_pause_debts">After a break · debts</string>
+    <string name="dev_pause_goal">After a break · goal</string>
+    <string name="dev_day7">Day 7 · first notification</string>
+    <string name="dev_day10">Day 10 · follow-up</string>
+    <string name="dev_repeat_debt">Debt reminder repeat</string>
+    <string name="dev_rules_off">Schedules and deadlines are off. No return reminder is due.</string>
+    <string name="dev_no_eligible">No eligible deadlines or active reminders.</string>
+    <string name="dev_disabled_debts">Disabled for individual debts — %1$d</string>
+    <string name="dev_goal_cancel">Repeat cancelled. Goals completed or deleted.</string>
+    <string name="dev_debt_cancel">Repeat cancelled. Debt repaid or deleted.</string>
+</resources>

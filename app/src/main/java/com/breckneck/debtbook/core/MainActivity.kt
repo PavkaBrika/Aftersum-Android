@@ -427,7 +427,9 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     nav.popBackStack<Debts>(inclusive = false)
                     nav.selectTab(MainTab.DEBTS)
-                    reminderAnalytics.opened(Scenario.DEBT_DUE, ReminderSection.DEBTS, setOf(id))
+                    if (!BuildConfig.DEBUG || request.getStringExtra(DebtReminders.EXTRA_TOKEN) != null) {
+                        reminderAnalytics.opened(Scenario.DEBT_DUE, ReminderSection.DEBTS, setOf(id))
+                    }
                     nav.navigate(DebtPerson(result.id, result.currency, result.name, openDebtId = id))
                 }
             } catch (cancelled: CancellationException) {
@@ -448,8 +450,11 @@ class MainActivity : AppCompatActivity() {
     private suspend fun openHabitReminder(request: Intent, nav: NavHostController, token: String?) {
         val kind = request.reminderKind()
         val afterPause = request.getBooleanExtra(HabitReminders.EXTRA_PAUSE, false)
-        val delivery = withContext(Dispatchers.IO) { habitReminders.resolve(request.getStringExtra("delivery")) }
-        val goalIds = delivery?.slots?.map { it.target.goalId }?.distinct().orEmpty()
+        val key = request.getStringExtra("delivery")
+        val (delivery, goalIds) = withContext(Dispatchers.IO) {
+            val line = habitReminders.resolve(key)
+            line to (line?.slots?.map { it.target.goalId }?.distinct() ?: previewGoalIds(key))
+        }
         if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
         handledReminder = token
         request.action = null

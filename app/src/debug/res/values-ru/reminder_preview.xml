@@ -1,0 +1,28 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="dev_preview">Тестирование пушей</string>
+    <string name="dev_delay">Отправлять через 15 секунд</string>
+    <string name="dev_preview_hint">Нажмите на текст, чтобы получить пуш. Таймер работает, пока жив процесс. Переход откроет первые доступные записи или сам раздел.</string>
+    <string name="dev_clear_previews">Убрать тестовые пуши и таймеры</string>
+    <string name="dev_pending">Ожидают отправки — %1$d</string>
+    <string name="dev_blocked">Android блокирует уведомления этого типа</string>
+    <string name="dev_queued">Тестовый пуш через 15 секунд</string>
+    <string name="dev_snooze">Повторить через 15 секунд</string>
+    <string name="dev_preview_failed">Не удалось отправить тестовый пуш</string>
+    <string name="dev_real_schedule">Ближайшие сигналы приложения</string>
+    <string name="dev_no_schedule">Нет запланированных сигналов</string>
+    <string name="dev_empty_day">Финансы · за сегодня нет записей</string>
+    <string name="dev_recorded_day">Финансы · уже есть записи</string>
+    <string name="dev_group">Группа из двух целей</string>
+    <string name="dev_pause_expense">После перерыва · расходы</string>
+    <string name="dev_pause_income">После перерыва · доходы</string>
+    <string name="dev_pause_debts">После перерыва · долги</string>
+    <string name="dev_pause_goal">После перерыва · цель</string>
+    <string name="dev_day7">День 7 · первое уведомление</string>
+    <string name="dev_day10">День 10 · повтор</string>
+    <string name="dev_repeat_debt">Повтор о сроке долга</string>
+    <string name="dev_rules_off">Расписания и сроки выключены. Для возврата после паузы пока нет повода.</string>
+    <string name="dev_no_eligible">Нет подходящих сроков или активных правил для отправки.</string>
+    <string name="dev_disabled_debts">Отключены для отдельных долгов — %1$d</string>
+    <string name="dev_goal_cancel">Повтор отменён. Цели закрыты или удалены.</string>
+    <string name="dev_debt_cancel">Повтор отменён. Долг погашен или удалён.</string>
+</resources>

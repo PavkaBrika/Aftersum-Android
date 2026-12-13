@@ -191,10 +191,13 @@ class DebtReminders private constructor(private val context: Context) {
         }
     }
 
-    internal fun repeatDays(cal: com.breckneck.deptbook.domain.reminders.ReminderCalendar) =
+    internal fun repeatTimes() =
         prefs.getStringSet("ids", null).orEmpty().mapNotNull { id ->
-            prefs.getLong("repeatAt-$id", 0).takeIf { it > 0 }?.let(cal::day)
-        }.toSet()
+            prefs.getLong("repeatAt-$id", 0).takeIf { it > 0 }
+        }
+
+    internal fun repeatDays(cal: com.breckneck.deptbook.domain.reminders.ReminderCalendar) =
+        repeatTimes().mapTo(mutableSetOf(), cal::day)
 
     private fun publish(id: Int, token: String, now: Long) {
         db.runInTransaction {
