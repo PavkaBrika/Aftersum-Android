@@ -12,6 +12,7 @@ import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.text.format.DateFormat
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -562,7 +563,12 @@ class LocalReminderJourneyTest {
         compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("Settings"))).performTouchInput {
             swipeUp(startY = height * .68f, endY = height * .48f)
         }
-        action(context.getString(R.string.reminders_title)).performScrollTo().performClick()
+        val tile = action(context.getString(R.string.reminders_title)).performScrollTo().assertIsDisplayed()
+        tile.assertTextContains(context.getString(R.string.settings_reminders_detail))
+        val backup = action(context.getString(R.string.synchronization))
+        assertEquals(backup.fetchSemanticsNode().size.width, tile.fetchSemanticsNode().size.width)
+        compose.offerCapture("remindersTile")
+        tile.performTouchInput { click(Offset(width * .85f, centerY)) }
         compose.awaitRoute("Reminders")
     }
 

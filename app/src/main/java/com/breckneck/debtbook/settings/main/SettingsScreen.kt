@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.HorizontalDivider
@@ -98,7 +97,7 @@ internal fun SettingsScreen(
                     val adManagement = onRemoveAds?.takeIf { adRemovalPurchased }
                     Row(
                         Modifier.fillMaxWidth()
-                            .padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)
+                            .padding(start = SectionInset, end = SectionInset, bottom = 10.dp)
                             .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -123,11 +122,14 @@ internal fun SettingsScreen(
                             )
                         }
                     }
-                    SettingsRow(
-                        stringResource(R.string.reminders_title),
-                        leadingContent = { SettingsIcon(Icons.Outlined.NotificationsNone) },
-                        onClick = onReminders,
-                    )
+                    Box(Modifier.padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)) {
+                        WideSettingsTile(
+                            stringResource(R.string.reminders_title),
+                            stringResource(R.string.settings_reminders_detail),
+                            R.drawable.settings_reminders,
+                            onReminders,
+                        )
+                    }
                     if (adManagement != null) {
                         HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
                         SettingsRow(
