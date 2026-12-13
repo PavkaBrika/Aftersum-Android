@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.reminders
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +20,55 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class ReminderBatchTest {
+    @Test fun goalCopyFollowsTheScheduledWeekDayAndGroup() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("localReminderJourney") == "deadline-copy")
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val reminders = HabitReminders.get(context)
+        val dao = AppDataBase(context).appDao()
+        check(!reminders.needsPermission())
+        check(dao.getAllGoals().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllFinances().isEmpty())
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val calendar = ReminderCalendar(TimeZone.getDefault())
+        val start = calendar.day(System.currentTimeMillis())
+        var now = calendar.at(start, 600)
+        reminders.clock = { now }
+        fun await(call: (() -> Unit) -> Unit) {
+            val latch = CountDownLatch(1)
+            call(latch::countDown)
+            assertTrue(latch.await(12, TimeUnit.SECONDS))
+        }
+        fun deliver(day: Long, expected: HabitReminderCopy) {
+            val store = HabitReminderStore(context)
+            val alarm = checkNotNull(store.load().armed)
+            assertEquals(day, alarm.slot.day)
+            now = alarm.slot.at + 1000
+            await { reminders.deliver(alarm.token, it) }
+            val delivery = store.load().deliveries.single()
+            assertNull(delivery.alternate)
+            fun posted() = manager.activeNotifications.firstOrNull { it.tag == delivery.tag }?.notification
+            val end = System.currentTimeMillis() + 5000
+            while (posted() == null && System.currentTimeMillis() < end) Thread.sleep(50)
+            val extras = checkNotNull(posted()).extras
+            val copy = expected.text(null)
+            assertEquals(context.getString(copy.title), extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            assertEquals(context.getString(copy.body), extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        }
+        try {
+            for (id in 1..3) {
+                val deadline = start + if (id == 1) 8 else 16
+                dao.insertGoal(GoalData(id, "Private $id", BigDecimal.TEN, BigDecimal.ZERO, "EUR", null,
+                    Date(), null, goalDay = calendar.iso(deadline)))
+            }
+            reminders.deadline(ReminderSection.GOALS, true)
+            await { reminders.refresh(true, it) }
+            deliver(start + 1, HabitReminderCopy.WEEK_BEFORE_DEADLINE)
+            deliver(start + 8, HabitReminderCopy.DEADLINE)
+            deliver(start + 9, HabitReminderCopy.GROUP)
+        } finally {
+            reminders.clock = System::currentTimeMillis
+        }
+    }
+
     @Test fun delayedAlarmAndSnoozedGroupAcrossMidnight() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("localReminderJourney") == "batch")
         val context = ApplicationProvider.getApplicationContext<Context>()
