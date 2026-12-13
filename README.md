@@ -68,6 +68,8 @@ bash ./gradlew :app:assembleDebug
 
 The debug APK is written to `app/build/outputs/apk/debug/`. Run the `app` configuration from Android Studio or use `bash ./gradlew :app:installDebug` with a connected device. On Windows, use `gradlew.bat`.
 
+In debug builds, open **Settings → Dev menu → Test notifications**. Allow notifications in Android, then tap a message to post it immediately or turn on the 15-second delay first. Test repeats also take 15 seconds. These timers stop if the process exits. To test grouped navigation, keep two unfinished goals in the ledger. **Clear test notifications and timers** leaves regular reminders alone.
+
 Release builds require the existing release or upload signing key and an AppMetrica SDK key. [Release build and signing](docs/release-build.md)
 
 ## Tests and documentation
