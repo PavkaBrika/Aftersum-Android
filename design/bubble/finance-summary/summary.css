@@ -82,3 +82,67 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
 .capture .studio-head,.capture footer { display:none }
 .capture .board { max-width:none; padding:0 }
 .capture .phone { height:100dvh; border:0; border-radius:0; box-shadow:none }
+
+/* Keep the title and balance aligned with the Debts tab. */
+[data-route=finance]:has(.timeline-filters) .finance-header { padding-top:12px }
+[data-route=finance]:has(.timeline-filters) .summary-card { margin-top:0 }
+[data-route=finance]:has(.timeline-filters) .period-line { margin-top:8px }
+[data-route=finance] .timeline-filters .segment { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.timeline-filters .segment::before {
+  width:calc((100% - 8px) / 3);
+  --previous-x:var(--slide-from,0%);
+}
+.timeline-filters .segment:has(> :nth-child(2).active)::before {
+  left:calc((100% - 8px) / 3 + 4px); background:var(--expense-tab); --previous-x:var(--slide-from,0%)
+}
+.timeline-filters .segment:has(> :nth-child(3).active)::before { left:calc((100% - 8px) * 2 / 3 + 4px) }
+.timeline-filters .segment button.active { color:var(--on-cta) }
+.timeline-filters .segment button:nth-child(2).active { color:var(--on-expense-tab) }
+.open-analytics {
+  display:flex; align-items:center; justify-content:center; min-height:48px; gap:7px;
+  padding:0 4px 0 10px; color:var(--forest); font-size:15px; font-weight:600; border-radius:24px
+}
+.open-analytics svg { width:21px; height:21px }
+.open-analytics:hover { background:var(--fill) }
+.entry-day + .entry-day { margin-top:16px }
+.entry-day h4 { margin:0 0 6px 3px; font-size:14px; color:var(--soft); font-weight:500 }
+.entry-day .money { max-width:44%; font-size:16px; font-weight:600 }
+.entry-day .money.pos { color:var(--cta) }
+.entry-day .person-text small { overflow-wrap:anywhere }
+.entry-choices .event-icon { background:var(--coral-tint); color:var(--coral) }
+.entry-choices button + button .event-icon { background:var(--mint); color:var(--mint-ink) }
+.report-period {
+  display:flex; align-items:center; justify-content:center; gap:6px; color:var(--soft);
+  font-size:14px; font-weight:500; min-height:28px; text-align:center
+}
+[data-route=analytics] .finance-direction { margin-bottom:12px }
+[data-route=analytics] .section-title { margin:12px 2px }
+[data-route=analytics] .section-title small { font-size:16px; font-weight:600; color:var(--ink) }
+[data-route=analytics] .chart { width:min(100%,240px) }
+[data-route=analytics] .person-row { min-height:58px; padding-block:9px }
+.category-result { margin-top:12px }
+.category-result h3 { overflow-wrap:anywhere }
+.category-result .chip { flex-shrink:0 }
+@media (max-height:670px) {
+  [data-route=finance]:has(.timeline-filters) .period-line { margin-top:4px }
+  [data-route=finance]:has(.timeline-filters) .apphead { min-height:48px }
+  [data-route=finance]:has(.timeline-filters) .apphead h2 { font-size:36px; line-height:42px }
+  [data-route=finance]:has(.timeline-filters) .scroll { --content-top:calc(var(--screen-top-inset) + 8px) }
+  [data-route=finance]:has(.timeline-filters) .add-fab { height:48px }
+  [data-route=finance] .screen-body > .timeline-filters { padding:4px 0 0 }
+  .timeline-filters + .section-title:has(+ .entry-day) { float:right }
+  .timeline-filters + .section-title:has(+ .entry-day) h3 { display:none }
+  .timeline-filters + .section-title + .entry-day h4 { line-height:48px; margin-bottom:0 }
+  .timeline-filters ~ .entry-day .people { clear:both }
+  .panel[data-route=finance] .entry-day .person-row { min-height:53px; padding-block:7px }
+  [data-route=analytics] .chart { max-width:210px }
+}
+@media (max-width:480px) {
+  .studio-head { flex-wrap:nowrap }
+  .view-switch { display:none }
+  .variant-picker {
+    display:block; min-width:0; padding:8px 12px; background:var(--bg); color:var(--ink);
+    border:1px solid var(--desk-edge); border-radius:24px; font-size:14px; font-weight:550
+  }
+}
+@media (min-width:481px) { .variant-picker { display:none } }

@@ -2,14 +2,14 @@
 
 // This page loads between the Bubble feature scripts and studio.js. Use only
 // in-memory fixtures, even if the normal studio is open on the same origin.
-let variant = 'categories';
+let variant = 'timeline';
 const query = new URLSearchParams(location.search);
 if (query.has('capture')) document.body.classList.add('capture');
-if (['entries', 'original'].includes(query.get('variant'))) variant = query.get('variant');
+if (['categories', 'entries', 'original'].includes(query.get('variant'))) variant = query.get('variant');
 const studioFab = addFab;
 addFab = (action, label, options) => studioFab(action, label, action === 'record-new' ? { showLabel: true } : options);
 const bubbleFrame = featureFrame;
-featureFrame = () => ({ ...bubbleFrame(), period: 'Месяц', financeCur: 'RUB' });
+featureFrame = () => ({ ...bubbleFrame(), period: 'Месяц', financeCur: 'RUB', timelineFilter: 'Все' });
 loadDemo = () => {
   categoryById(9).color = categoryColors[3];
   const rows = [
@@ -17,8 +17,8 @@ loadDemo = () => {
     ['10-09', 6, 5000, 'Коммунальные услуги'], ['10-15', 3, 3600, 'Обед'],
     ['11-01', 10, 42000, 'Зарплата'], ['11-03', 6, 4500, 'Коммунальные услуги'],
     ['11-05', 1, 4380, 'Закупка на неделю'], ['11-07', 3, 2340, 'Ужин с друзьями'],
-    ['11-12', 12, 6000, 'Дивиденды'], ['11-18', 9, 180, ''],
-    ['11-19', 2, 2520, 'Проездной'], ['11-20', 1, 2820, 'Рынок'],
+    ['11-18', 9, 180, ''], ['11-19', 2, 2520, 'Проездной'],
+    ['11-20', 1, 2820, 'Рынок'], ['11-20', 12, 6000, 'Дивиденды'],
     ['11-20', 3, 1260, 'Обед'], ['11-20', 1, 35, 'Фрукты', 'USD'],
   ];
   ledger.entries = rows.map(([day, category, units, note, cur = 'RUB'], i) => ({
@@ -29,11 +29,16 @@ persistDemo = () => true;
 saveCopies = () => {};
 resetDemo = () => location.reload();
 
-document.querySelectorAll('[data-variant]').forEach(control => {
+const variantPicker = document.querySelector('.variant-picker');
+const variantButtons = document.querySelectorAll('[data-variant]');
+variantPicker.onchange = () => document.querySelector('[data-variant="' + variantPicker.value + '"]').click();
+variantButtons.forEach(control => {
+  variantPicker.add(new Option(control.textContent, control.dataset.variant, false, control.dataset.variant === variant));
   control.setAttribute('aria-pressed', String(control.dataset.variant === variant));
   control.onclick = () => {
     variant = control.dataset.variant;
-    for (const button of document.querySelectorAll('[data-variant]')) {
+    variantPicker.value = variant;
+    for (const button of variantButtons) {
       button.setAttribute('aria-pressed', String(button === control));
     }
     const f = frames[0];
@@ -86,14 +91,10 @@ flowActions['period-step'] = (i, value) => {
   render(i, true);
 };
 
-const newEntry = flowActions['record-new'];
 flowActions['record-new'] = i => {
   const f = frames[i];
-  if (f.period !== rangeLabel) return newEntry(i);
-  const [start, end] = periodRange(f);
-  newEntry(i);
-  f.record.date = start <= TODAY && TODAY <= end ? TODAY : start;
-  sections[i].querySelector('[data-field="record.date"]').value = f.record.date;
+  if (f.route === 'finance' && variant === 'timeline') return startTimelineRecord(i);
+  beginRecord(i, f.financeDir);
 };
 
 // Keep the range when saving inside it. Outside, move only far enough
@@ -101,12 +102,15 @@ flowActions['record-new'] = i => {
 const saveEntry = flowActions['record-save'];
 flowActions['record-save'] = i => {
   const f = frames[i];
-  if (f.period !== rangeLabel) return saveEntry(i);
   const [start, end] = periodRange(f);
+  const record = f.record;
   saveEntry(i);
-  if (f.route === 'financeForm' || f.day >= end) return;
-  f.day = f.day < start ? addDays(f.day, f.rangeDays - 1) : end;
-  render(i, true);
+  if (f.route === 'financeForm') return;
+  if (f.period === rangeLabel && f.day < end) {
+    f.day = f.day < start ? addDays(f.day, f.rangeDays - 1) : end;
+    render(i, true);
+  }
+  if (variant === 'timeline' && f.route === 'finance') revealSavedRecord(i, record);
 };
 
 function periodControls(f, start, end) {
@@ -157,10 +161,10 @@ function shareRing(rows, selectedId) {
   return svg(slices.join(''), '0 0 120 120', 'class="distribution"');
 }
 
-function chart(f, rows) {
+function chart(f, rows, direction = f.financeDir) {
   const selected = rows.find(row => row.category.id === f.selectedId) || rows[0];
   const next = rows[(rows.indexOf(selected) + 1) % rows.length];
-  return `<div class="chart" role="group" aria-label="${f.financeDir} по категориям">
+  return `<div class="chart" role="group" aria-label="${direction} по категориям">
     ${shareRing(rows, selected.category.id)}
     <div class="chart-value" aria-live="polite" aria-atomic="true">
       <span>${escapeHtml(selected.category.name)}</span>
@@ -212,22 +216,39 @@ flowActions['toggle-chart'] = i => {
   }
 };
 
-const studioFinance = flowViews.finance;
-flowViews.finance = f => {
+function financePeriodData(f) {
   const [start, end] = periodRange(f);
   const entries = ledger.entries.filter(e => e.cur === f.financeCur && start <= e.date && e.date <= end);
-  const sum = items => items.reduce((total, e) => total + e.cents, 0);
   const byDirection = dir => entries.filter(e => categoryById(e.category).dir === dir);
-  const active = byDirection(f.financeDir);
-  const total = sum(active);
+  return { start, end, entries, byDirection };
+}
+
+function entrySum(items) {
+  return items.reduce((total, e) => total + e.cents, 0);
+}
+
+function categoryTotals(active, formatPercent = Math.round) {
+  const total = entrySum(active);
   const amounts = new Map();
   for (const e of active) amounts.set(e.category, (amounts.get(e.category) || 0) + e.cents);
-  const rows = Array.from(amounts, ([id, cents]) => {
+  return Array.from(amounts, ([id, cents]) => {
     const category = categoryById(id);
     const share = cents / total;
-    return { category, cents, share, percent: Math.round(cents * 100 / total) };
+    return { category, cents, share, percent: formatPercent(cents * 100 / total) };
   }).sort((a, b) => b.cents - a.cents);
+}
 
+const studioFinance = flowViews.finance;
+flowViews.finance = f => {
+  const period = financePeriodData(f);
+  const { start, end, byDirection } = period;
+  const currency = picker('frame.financeCur', currencyCodes, f.financeCur, 'Валюта финансов');
+  const summary = balanceSummary('Баланс за период', f.financeCur, currency,
+    entrySum(byDirection('Доходы')), entrySum(byDirection('Расходы')), 'Доходы', 'Расходы');
+  if (variant === 'timeline') return timelineView(f, period, summary);
+
+  const active = byDirection(f.financeDir);
+  const rows = categoryTotals(active);
   const key = [start, end, f.financeDir, f.financeCur].join('/');
   if (key !== f.chartKey || !rows.length) {
     f.chartKey = key;
@@ -236,9 +257,6 @@ flowViews.finance = f => {
   }
   if (variant === 'original') return studioFinance(f);
 
-  const currency = picker('frame.financeCur', currencyCodes, f.financeCur, 'Валюта финансов');
-  const summary = balanceSummary('Баланс за период', f.financeCur, currency,
-    sum(byDirection('Доходы')), sum(byDirection('Расходы')), 'Доходы', 'Расходы');
   const expense = f.financeDir === 'Расходы';
   const tabs = `<div class="finance-direction ${expense ? 'expense' : 'income'}">
     ${segment('finance-dir', directions, f.financeDir)}</div>`;
