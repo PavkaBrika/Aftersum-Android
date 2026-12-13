@@ -36,7 +36,7 @@ A fresh install opens **Finances → Expenses** for today. On later launches, Af
 
 ### Reminders, settings and data
 
-- Under **Settings → Reminders**, pick the weekdays and time for one finance reminder. It opens today’s finances and keeps your selected currency. Turn on reminders for all debt due dates or goal deadlines independently. You can change the time or opt out for individual debts.
+- After you manually add two expenses or income entries, even on the same day, **Finances** offers to remind you to log transactions. Pick the weekdays and time there or under **Settings → Reminders**. It opens today’s finances and keeps your selected currency. Turn on reminders for all debt due dates or goal deadlines independently. You can change the time or opt out for individual debts.
 - Set weekly or monthly top-up reminders from a goal. A deposit skips that period’s top-up reminder. Deadlines still apply. Goals due in the same minute share a notification. Choose **Remind me in an hour** to postpone a notification without changing the schedule.
 - After an unusually long break, Android may show a reminder and one follow-up three days later. Returning to the app ends the sequence. You can mute these in the Android notification channel settings.
 
