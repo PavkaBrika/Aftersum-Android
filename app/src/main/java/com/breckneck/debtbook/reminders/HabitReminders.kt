@@ -11,7 +11,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -451,7 +450,6 @@ internal class HabitReminders private constructor(private val context: Context) 
     private fun post(line: Delivery, copy: ReminderCopy) {
         val slot = line.first
         check(allowed(slot.afterPause))
-        val body = context.getString(copy.body)
         val intent = Intent(context, ReminderEntryActivity::class.java).apply {
             action = OPEN
             data = "aftersum://habit/${state.book}/${line.token}".toUri()
@@ -460,18 +458,11 @@ internal class HabitReminders private constructor(private val context: Context) 
             putExtra(EXTRA_PAUSE, slot.afterPause)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        notifications.notify(line.tag, ID, NotificationCompat.Builder(context, if (slot.afterPause) PAUSE else CHANNEL)
-            .setOnlyAlertOnce(true)
-            .apply {
-                if (!slot.afterPause) addAction(R.drawable.ic_reminder, context.getString(R.string.snooze_hour), action(line, SNOOZE))
-            }
-            .setSmallIcon(R.drawable.ic_reminder)
-            .setContentTitle(context.getString(copy.title))
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(context, ID, intent, PendingIntent.FLAG_IMMUTABLE))
-            .build())
+        notifications.notify(line.tag, ID, context.reminderNotification(
+            if (slot.afterPause) PAUSE else CHANNEL, copy,
+            PendingIntent.getActivity(context, ID, intent, PendingIntent.FLAG_IMMUTABLE),
+            if (slot.afterPause) null else action(line, SNOOZE),
+        ))
     }
 
     companion object {

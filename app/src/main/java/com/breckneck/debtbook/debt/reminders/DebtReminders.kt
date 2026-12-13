@@ -13,7 +13,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.room.InvalidationTracker
@@ -204,13 +203,9 @@ class DebtReminders private constructor(private val context: Context) {
             if (row != null && row.reminderToken == token && row.reminderDelivered &&
                 RepaymentPolicy.remaining(row, history).signum() > 0 && allowed()) {
                 val key = java.util.UUID.randomUUID().toString()
-                notifications.notify(TAG, id, NotificationCompat.Builder(context, CHANNEL)
-                    .addAction(R.drawable.ic_reminder, context.getString(R.string.snooze_hour), repeatIntent(id, key, SNOOZE))
-                    .setSmallIcon(R.drawable.ic_reminder)
-                    .setContentTitle(context.getString(R.string.due_notification_title))
-                    .setContentText(context.getString(R.string.due_notification_text))
-                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                    .setContentIntent(openDebt(id, token)).setAutoCancel(true).build())
+                notifications.notify(TAG, id, context.reminderNotification(
+                    CHANNEL, debtDueCopy, openDebt(id, token), repeatIntent(id, key, SNOOZE),
+                ))
                 reminderAnalytics.event(ReminderEvent.PUBLISHED, Scenario.DEBT_DUE, section = ReminderSection.DEBTS)
                 val day = com.breckneck.deptbook.domain.reminders.ReminderCalendar(java.util.TimeZone.getDefault()).day(now)
                 prefs.edit().putString("visible-$id", key).putString("repeatToken-$id", token).putStringSet("days", (publishedDays() + day).sorted().takeLast(36).map { it.toString() }.toSet()).commit()
