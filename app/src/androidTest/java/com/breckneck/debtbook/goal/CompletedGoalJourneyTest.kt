@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.goal
 
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -10,17 +9,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import database.AppDataBase
 import entity.GoalData
@@ -32,6 +32,7 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import util.DeviceCurrency
 
 class CompletedGoalJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -330,9 +331,12 @@ class CompletedGoalJourneyTest {
         compose.onNodeWithContentDescription(str(R.string.a11y_currency_picker, str(from))).performClick()
         compose.awaitRoute("Currencies")
         text(R.string.goal_currency_picker_title).assertIsDisplayed()
-        val example = AnnotatedString.fromHtml(str(R.string.goal_currency_picker_notice))
+        val regional = DeviceCurrency.get(context)
+        val before = 1000.toBigDecimal().formatGoalMoney(regional)
+        val after = 1000.toBigDecimal().formatGoalMoney(if (regional == "EUR") "USD" else "EUR")
+        val example = AnnotatedString.fromHtml(str(R.string.goal_currency_picker_notice, before, after))
         val amounts = compose.onNodeWithText(example.text).assertIsDisplayed().boldAmounts()
-        assertEquals(setOf("₽", "€"), amounts.map { it.takeLast(1) }.toSet())
+        assertEquals(setOf(before, after), amounts)
         capture("currency-picker")
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(to)))
         text(to).performClick()

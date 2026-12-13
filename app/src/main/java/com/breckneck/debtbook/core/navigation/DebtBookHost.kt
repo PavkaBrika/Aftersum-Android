@@ -40,8 +40,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -69,12 +67,12 @@ import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.components.BubbleBottomBar
-import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
 import com.breckneck.debtbook.core.ui.components.LocalHostedTabBarHeight
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.main.DebtViewModel
 import com.breckneck.debtbook.debt.main.debtDestinations
+import com.breckneck.debtbook.goal.create.screen.GoalCurrencyExample
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
@@ -317,12 +315,7 @@ private fun NavGraphBuilder.currencyDestination(nav: NavHostController, insets: 
             selectedCode = route.selected,
             availableCodes = route.available,
             notice = if (route.editingGoal) {
-                {
-                    BubbleNoticeCard(
-                        title = stringResource(R.string.goal_currency_picker_title),
-                        description = AnnotatedString.fromHtml(stringResource(R.string.goal_currency_picker_notice)),
-                    )
-                }
+                { regionalCurrency -> GoalCurrencyExample(regionalCurrency) }
             } else null,
             hostInsets = insets(),
             onBack = ::back,

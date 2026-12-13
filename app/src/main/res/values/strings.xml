@@ -230,7 +230,7 @@
     <string name="goal_target_caption">of %1$s</string>
     <string name="goal_target_amount">Target amount</string>
     <string name="goal_currency_picker_title">Amounts stay the same</string>
-    <string name="goal_currency_picker_notice">The new currency applies to all your savings, deposits and withdrawals. For example, &lt;b>1,000 ₽&lt;/b> becomes &lt;b>1,000 €&lt;/b>.</string>
+    <string name="goal_currency_picker_notice">The new currency applies to all your savings, deposits and withdrawals. For example, &lt;b>%1$s&lt;/b> becomes &lt;b>%2$s&lt;/b>.</string>
     <string name="goal_currency_change_title">Changing from %1$s to %2$s</string>
     <string name="goal_currency_change_notice">After you save, your balance will be &lt;b>%2$s&lt;/b> instead of &lt;b>%1$s&lt;/b>. All deposit and withdrawal amounts will also stay the same.</string>
     <string name="goal_save">Save goal</string>
