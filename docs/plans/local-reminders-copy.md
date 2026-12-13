@@ -1,5 +1,9 @@
 # Aftersum · план замены текстов локальных уведомлений
 
+**Текущая задача — [этап 2. Локализация EN, DE и FR](#этап-2-локализация-en-de-и-fr).** Выполнять только этот этап. Все 18 русских пар утверждены и остаются без изменений.
+
+## Этап 1. Замена текстов и проверка сценариев
+
 **13 декабря 2026 · Реализация и локальная приёмка завершены. PR открыт, слияние оставлено владельцу.** Основа — [PR #138](https://github.com/PavkaBrika/Aftersum-Android/pull/138), ревизия `aedcd7b8`. [Основной план напоминаний](local-reminders-v2.md) описывает действующее поведение.
 
 **Задача исполнителю** — заменить только заголовки и описания локальных пушей. Перенести русские тексты из таблицы дословно. Номер обозначает пару «заголовок + описание». Буквы А и Б различают варианты одного сценария, порядок показа определяет существующее чередование.
@@ -83,3 +87,100 @@ adb -s "$SERIAL" logcat -d -v raw -s ReminderPreviewTest:I
 ```
 
 Для проверки дат вместо класса предпросмотра указать `com.breckneck.debtbook.reminders.ReminderBatchTest#goalCopyFollowsTheScheduledWeekDayAndGroup`, вместо `preview` — `deadline-copy`.
+
+## Этап 2. Локализация EN, DE и FR
+
+**Статус на 13 декабря 2026 года** — 54 пары согласованы. Перенос в приложение и проверка предстоят. Исходная ревизия — `4af4a6d9` в [PR #138](https://github.com/PavkaBrika/Aftersum-Android/pull/138). Результаты этапа 1 относятся к предыдущим переводам.
+
+**Задача исполнителю** — перенести эти 54 пары дословно. Каждая строка содержит заголовок и описание одного уведомления. Номер совпадает с [русской таблицей сценариев](#18-согласованных-текстов). Сохранить варианты А и Б на своих местах. Русские строки и таблицу этапа 1 оставить без изменений.
+
+### Правила локализации
+
+- **Голос Aftersum.** Помогаем человеку вести дела с деньгами и возвращаться к привычке без чувства вины. Один пуш — одна мысль и одно простое действие. Лёгкая самоирония уместна в № 3. В напоминаниях о сроках важнее ясность.
+- **Естественная речь.** Сохраняем смысл, повод и настроение. При подготовке новых переводов можно менять конструкцию фразы и бытовые примеры. Не пытаемся охватить все ситуации сразу. Избегаем канцелярита, лишних вежливых оборотов и назиданий. Согласованные ниже формулировки при переносе не редактируем.
+- **Обращение.** В английском используем разговорные сокращения, в немецком сохраняем уважительное `Sie`, во французском — `vous` и разговорное `on` для совместного действия.
+- **Длина.** Цель — до 25 символов в заголовке и до 45 в описании с пробелами и пунктуацией. Ориентировочные максимумы для будущих переводов — 32 и 60. Для всех 54 строк ниже выполнена цель 25/45. Эти ориентиры не применяем задним числом к русским текстам.
+- **Пунктуация.** В конце описания нет точки. Сохраняем точки между предложениями, вопросы, символ многоточия `…`, апостроф `’`, диакритику и французские пробелы перед `?`. Сверяем итоговый текст после обработки Android.
+- **Шторка и приватность.** Проверяем читаемость в свёрнутом виде. Число символов не гарантирует, что текст поместится на экране. Не подставляем реальные суммы, имена, названия целей или заметки.
+
+### EN · Английский
+
+| № | Заголовок | Описание |
+|---|---|---|
+| 1 | While it’s still fresh | Let’s jot down what you bought today |
+| 2 | Got a sec? | Lunch, rent, a paycheck… What’s first? |
+| 3 | All caught up? | Go on, swipe me away |
+| 4 | A coffee, a bus ride… | Easy to forget those. Anything to add? |
+| 5 | Time to save a little | Want to round up your savings? |
+| 6 | Put some money aside? | Log it and I’ll show you what’s left to save |
+| 7 | A debt is due today | All square? You can mark it as paid |
+| 8 | One week to go | Let’s see how close you are to your goal |
+| 9 | Today’s the day | Let’s check your goal. Need to move the date? |
+| 10 | Which goal first? | Your goal reminders, all in one place |
+| 11 | Let’s start small | What was the last thing you bought? |
+| 12 | Got a receipt? | Let’s jot down the total. The rest can wait |
+| 13 | Got paid recently? | How much did you get? Let’s jot it down |
+| 14 | Not just your paycheck | Got paid for a side gig? Let’s log that too |
+| 15 | All settled up? | Let’s see which debts you can cross off |
+| 16 | Part of a debt paid off? | Log the amount. I’ll work out what’s left |
+| 17 | How’s the piggy bank? | Let’s take a peek at what you’ve saved |
+| 18 | Plans changed? | You can adjust your goal amount and date |
+
+### DE · Немецкий
+
+| № | Заголовок | Описание |
+|---|---|---|
+| 1 | Noch alles im Kopf? | Halten wir die Einkäufe von heute kurz fest |
+| 2 | Kurz Zeit? | Einkauf, Miete, Gehalt… Womit fangen wir an? |
+| 3 | Alles eingetragen? | Dann einfach wegwischen |
+| 4 | Kaffee, Busticket… | So was vergisst man leicht. Fehlt noch was? |
+| 5 | Zeit fürs Sparschwein | Wie wär’s, wenn wir aufrunden? |
+| 6 | Schon was zurückgelegt? | Wie viel? Ich rechne aus, was noch fehlt |
+| 7 | Rückzahlung heute fällig | Schon quitt? Dann haken wir das ab |
+| 8 | Noch eine Woche | Wie viel fehlt noch bis zum Sparziel? |
+| 9 | Heute ist es so weit | Mehr Zeit zum Sparen? Das Datum ist flexibel |
+| 10 | Welches Ziel zuerst? | An diese Ziele sollte ich Sie erinnern |
+| 11 | Fangen wir klein an | Was haben Sie zuletzt gekauft? |
+| 12 | Kassenbon zur Hand? | Notieren wir die Summe. Der Rest kann warten |
+| 13 | Geld bekommen? | Notieren wir erst mal den letzten Betrag |
+| 14 | Nicht nur das Gehalt | Etwas dazuverdient? Notieren wir das auch |
+| 15 | Wieder quitt? | Welche Schulden können wir abhaken? |
+| 16 | Schon ein Teil bezahlt? | Wie viel war’s? Den Rest rechne ich aus |
+| 17 | Was macht die Spardose? | Mal sehen, wie viel schon drin ist |
+| 18 | Andere Pläne? | Sie können Summe und Datum fürs Ziel ändern |
+
+### FR · Французский
+
+| № | Заголовок | Описание |
+|---|---|---|
+| 1 | Tant que c’est frais | On note vos achats du jour ? |
+| 2 | Une minute ? | Café, loyer, salaire… On commence par quoi ? |
+| 3 | Déjà tout noté ? | Un geste du doigt et hop, je disparais |
+| 4 | Un café, un croissant… | On les oublie vite. On les note ? |
+| 5 | Un peu pour la tirelire | Et si on arrondissait le total ? |
+| 6 | Déjà mis de côté ? | Notez le montant, je calcule le reste |
+| 7 | Remboursement aujourd’hui | Déjà réglé ? On peut solder la dette |
+| 8 | Encore une semaine | Il reste combien à mettre de côté ? |
+| 9 | C’est le jour J | Encore un peu à épargner ? On peut décaler |
+| 10 | Quel objectif d’abord ? | J’ai regroupé vos rappels ici |
+| 11 | On reprend en douceur | Quel était votre dernier achat ? |
+| 12 | Un ticket sous la main ? | On note le total. Le reste peut attendre |
+| 13 | Une rentrée d’argent ? | On note la dernière somme reçue ? |
+| 14 | Pas que le salaire | Un petit boulot payé ? On le note aussi |
+| 15 | Vous êtes quittes ? | Voyons quelles dettes on peut solder |
+| 16 | Une partie remboursée ? | Notez la somme. Je calcule le solde |
+| 17 | Et la tirelire ? | On regarde combien il y a dedans ? |
+| 18 | Vos plans ont changé ? | On peut ajuster le montant et la date |
+
+### Задачи исполнителя и приёмка этапа 2
+
+- [ ] **Перенести переводы.** В `app/src/main/res` для № 1–6 и 8–18 обновить только существующие пары в `local_reminders.xml` в каталогах `values`, `values-en`, `values-de`, `values-fr`. Для № 7 в `r2_due_dates.xml` обновить `due_today_notification_title` и `due_notification_text` в `values`, `values-en-rUS`, `values-de`, `values-fr`. В обеих базовых версиях `values` использовать те же английские строки, что и в соответствующих английских переопределениях. Сохранить нейтральную подпись будущего сигнала.
+- [ ] **Проверить границы.** В приложении меняются только эти переводы. Не трогать `values-ru`, другие подписи, Kotlin, экраны, выбор сценариев, расписания, группировку, повторы, чередование, действия и аналитику. Не менять ключи ресурсов. Из документации обновлять только статус и журнал выполнения этого этапа.
+- [ ] **Сверить тексты.** Сопоставить 54 пары с таблицами по номеру и варианту, проверить 108 строк посимвольно, совпадение базового английского с EN, длины и пунктуацию. Отдельно подтвердить неизменность всех 36 русских строк относительно исходной ревизии. Проверить отсутствие посторонних изменений в своём коммите и выполнить `git diff --check`.
+- [ ] **Проверить доставку.** Выполнить `:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug`. На выделенном тестовом профиле запустить `ReminderPreviewTest` в режиме `preview` по [команде первого этапа](#13-декабря--проверка-сборки-и-опубликованных-уведомлений) отдельно для EN, DE и FR. Для каждого языка сравнить все 18 пар из `NotificationManager` с соответствующей таблицей. Проверить № 7 на английском США и ещё одном варианте английского, например британском.
+- [ ] **Проверить отображение.** Через «Настройки → Dev меню → Тестирование пушей» посмотреть в свёрнутой шторке самые длинные заголовки и описания каждого языка. Зафиксировать ширину экрана, масштаб шрифта и случаи обрезки. Если требуется новая редакция, приложить её для отдельного согласования, сохранив утверждённый текст.
+- [ ] **Передать результат.** В журнале указать коммит, ссылку на PR, устройства, локали, пройденные и пропущенные проверки, причины пропусков. Слияние оставить владельцу.
+
+### Журнал этапа 2
+
+13 декабря 2026 — утверждены три таблицы. Проверены длины согласованных текстов. Максимумы заголовка и описания составили 24 и 45 символов для EN, 24 и 44 для DE, 25 и 44 для FR. Проверки приложения с этими переводами остаются исполнителю.
