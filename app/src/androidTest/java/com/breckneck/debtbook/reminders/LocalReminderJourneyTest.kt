@@ -278,16 +278,16 @@ class LocalReminderJourneyTest {
 
     private fun financeOfferJourney(checkVisits: Boolean = false) {
         val now = System.currentTimeMillis()
-        reminders.clock = { cal.at(cal.day(now) - 1, 12 * 60) }
+        reminders.clock = { if (checkVisits) cal.at(cal.day(now) - 1, 12 * 60) else now }
         addFinance(FinanceCategoryStateData.EXPENSE)
-        compose.waitUntil(12_000) { ui.state.financeDays.size == 1 }
+        compose.waitUntil(12_000) { ui.state.financeOfferEntries == 1 }
         compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
         compose.onNodeWithTag("financeReminderOfferCard").assertDoesNotExist()
         assertQuiet()
 
         reminders.clock = { now }
-        act(R.string.revenues)
-        addFinance(FinanceCategoryStateData.INCOME)
+        if (checkVisits) act(R.string.revenues)
+        addFinance(if (checkVisits) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE)
         compose.awaitTag("financeReminderOfferCard").assertIsDisplayed()
         compose.onNodeWithTag("financeReminderSheet").assertDoesNotExist()
         if (checkVisits) {

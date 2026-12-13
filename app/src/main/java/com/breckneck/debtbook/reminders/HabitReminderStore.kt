@@ -27,7 +27,7 @@ internal data class DueReminderRow(val debtId: Int, val day: String, val person:
 internal data class HabitReminderState(
     val rules: List<HabitRule> = emptyList(),
     val history: ReminderHistory = ReminderHistory(),
-    val financeDays: Set<Long> = emptySet(),
+    val financeOfferEntries: Int = 0,
     val actions: Map<ReminderSection, Long> = emptyMap(),
     val financeActions: Map<ReminderKind, Long> = emptyMap(),
     val financeKind: ReminderKind? = null,
@@ -64,7 +64,7 @@ internal data class HabitReminderState(
     val financeRule get() = rules.firstOrNull { it.target.kind.isFinance }
     fun goalRule(id: Int) = rules.firstOrNull { it.target == ReminderTarget(ReminderKind.GOAL, id) }
     fun showFinanceOfferCard(visit: String) = (visitsShown < 3 || lastVisitShown == visit) &&
-        !financeOfferCardDismissed && !financeReminderConfigured && financeRule == null && financeDays.size >= 2
+        !financeOfferCardDismissed && !financeReminderConfigured && financeRule == null && financeOfferEntries >= 2
 
 }
 
@@ -102,7 +102,8 @@ internal class HabitReminderStore(context: Context) {
             lastExplicitDay = long("lastExplicitDay"),
             notificationDays = days("sentDays"),
         ),
-        financeDays = days("financeDays"),
+        // Earlier installs kept only distinct saving dates, one guaranteed manual entry per date.
+        financeOfferEntries = prefs.getInt("financeOfferEntries", days("financeDays").size).coerceIn(0, 2),
         actions = ReminderSection.entries.mapNotNull { section -> long("action_$section")?.let { section to it } }.toMap(),
         financeActions = ReminderKind.entries.filter { it.isFinance }.mapNotNull { kind ->
             long("finance_$kind")?.let { kind to it }
@@ -144,7 +145,8 @@ internal class HabitReminderStore(context: Context) {
         putBoolean("pauseSent", state.history.pauseSent)
         nullableLong("lastExplicitDay", state.history.lastExplicitDay)
         putDays("sentDays", state.history.notificationDays)
-        putDays("financeDays", state.financeDays)
+        putInt("financeOfferEntries", state.financeOfferEntries)
+        remove("financeDays")
         ReminderSection.entries.forEach { nullableLong("action_$it", state.actions[it]) }
         putString("financeKind", state.financeKind?.name)
         putBoolean("seen_FINANCE", state.financeOfferCardDismissed)

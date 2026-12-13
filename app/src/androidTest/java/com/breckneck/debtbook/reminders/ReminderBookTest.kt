@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.reminders
 
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +16,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ReminderBookTest {
+    @Test fun migrateKnownManualEntryCountOnce() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = app.getSharedPreferences("offer-migration-test", Context.MODE_PRIVATE)
+        val store = HabitReminderStore(object : ContextWrapper(app) {
+            override fun getSharedPreferences(name: String, mode: Int) = prefs
+        })
+        try {
+            for (count in 0..2) {
+                prefs.edit().clear().putStringSet("financeDays", (1..count).map(Int::toString).toSet()).commit()
+                assertEquals(count, store.load().financeOfferEntries)
+                store.save(store.load().copy(financeOfferEntries = 2))
+                assertEquals(2, store.load().financeOfferEntries)
+                assertEquals(false, prefs.contains("financeDays"))
+            }
+        } finally {
+            prefs.edit().clear().commit()
+        }
+    }
+
     @Test fun financeInvalidationDoesNotRereadLedgerHistories() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val reads = mutableListOf<String>()

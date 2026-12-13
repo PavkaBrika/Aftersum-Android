@@ -128,12 +128,11 @@ internal class HabitReminders private constructor(private val context: Context) 
         newFinanceEntry: Boolean = false,
     ) = update {
         if (newFinanceEntry) reminderAnalytics.saved(ReminderSection.FINANCE)
-        val day = calendar().day(at)
         val remove = if (newFinanceEntry) deliveries.filter { !it.first.afterPause && it.first.target.kind.isFinance }
             else emptyList()
         remove.forEach(::discard)
         copy(
-            financeDays = if (newFinanceEntry) (financeDays + day).latestTwo() else financeDays,
+            financeOfferEntries = if (newFinanceEntry) (financeOfferEntries + 1).coerceAtMost(2) else financeOfferEntries,
             actions = actions + (section to at),
             financeActions = if (finance == null) financeActions else financeActions + (finance to at),
             financeKind = finance ?: financeKind,
@@ -194,7 +193,6 @@ internal class HabitReminders private constructor(private val context: Context) 
         withoutRule(target)
     }
 
-    private fun Set<Long>.latestTwo() = sorted().takeLast(2).toSet()
     private fun calendar() = ReminderCalendar(TimeZone.getDefault())
     private fun clearPosted() = notifications.cancel(TAG, ID)
 
@@ -217,7 +215,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         state.deliveries.forEach(::discard)
         persist(state.copy(
             rules = state.rules.filterNot { it.target.kind == ReminderKind.GOAL },
-            dueOff = emptySet(), newGoals = emptySet(), actions = emptyMap(), financeActions = emptyMap(), financeKind = null, financeDays = emptySet(), armed = null,
+            dueOff = emptySet(), newGoals = emptySet(), actions = emptyMap(), financeActions = emptyMap(), financeKind = null, financeOfferEntries = 0, armed = null,
             deliveries = emptyList(), claims = emptyMap(), history = state.history.copy(visitDays = emptyList()), book = java.util.UUID.randomUUID().toString(),
         ))
         reconcile(rebase = true)

@@ -6,8 +6,8 @@ import org.junit.Test
 
 class FinanceOfferPolicyTest {
     @Test fun countOnlyDistinctVisibleVisits() {
-        val state = HabitReminderState(financeDays = setOf(20, 21))
-        assertFalse(state.copy(financeDays = setOf(20)).showFinanceOfferCard("a"))
+        val state = HabitReminderState(financeOfferEntries = 2)
+        assertFalse(state.copy(financeOfferEntries = 1).showFinanceOfferCard("a"))
         assertTrue(state.showFinanceOfferCard("a"))
         val third = state.copy(visitsShown = 3, lastVisitShown = "c")
         assertTrue(third.showFinanceOfferCard("c"))
