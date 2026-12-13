@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -40,7 +39,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.DebtDateSheet
 import com.breckneck.debtbook.debt.reminders.DebtReminderControl
 import com.breckneck.debtbook.debt.reminders.DebtReminders
-import com.breckneck.debtbook.debt.reminders.formatMinute
+import com.breckneck.debtbook.debt.reminders.DebtReminderTime
 import com.breckneck.debtbook.debt.reminders.inheritedMinute
 import com.breckneck.debtbook.debt.reminders.openNotificationSettings
 import com.breckneck.debtbook.reminders.*
@@ -124,12 +123,6 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
     val habits = HabitReminders.get(context)
     val rules by habits.ui.collectAsState()
     var choice by rememberSaveable { mutableStateOf(vm.deadlineChoice) }
-    val showOffer = schedulable && ReminderSection.DEBTS.name !in rules.state.dueAsked &&
-        (!calendarOpen || choice != DeadlineChoice.UNSEEN)
-    DeadlineFormOffer(ReminderSection.DEBTS, showOffer, choice, !saving, revealFormEnd) {
-        choice = it
-        vm.deadlineChoice = it
-    }
     HorizontalDivider(color = colors.border)
     var off by rememberSaveable { mutableStateOf(vm.overrideOff ?: (vm.existingId in rules.state.dueOff)) }
     val inherited = rules.state.inheritedMinute(due, choice)
@@ -137,19 +130,13 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
         custom = reminder,
         off = off,
         inherited = inherited,
-        onEditTime = { focus.clearFocus(); timeOpen = true },
         modifier = Modifier.testTag("createDebtReminder"),
         enabled = !saving && (schedulable || reminder),
-        onReset = {
-            off = false
-            vm.overrideOff = false
-            vm.setDueDraft(due, null)
-        },
         onToggle = { checked ->
-            off = !checked
-            vm.overrideOff = !checked
-            if (!checked) {
-                revealTime = false
+            off = !checked && inherited != null
+            vm.overrideOff = off
+            if (!checked || inherited != null) {
+                revealTime = checked
                 vm.setDueDraft(due, null)
             } else {
                 allowed = reminders.allowed()
@@ -167,8 +154,9 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
             }
         },
     )
-    val timeVisibility = remember { MutableTransitionState(reminder) }
-    timeVisibility.targetState = reminder
+    val showTime = reminder || (!off && inherited != null)
+    val timeVisibility = remember { MutableTransitionState(showTime) }
+    timeVisibility.targetState = showTime
     LaunchedEffect(revealTime, timeVisibility.isIdle, timeVisibility.currentState) {
         if (revealTime && timeVisibility.isIdle && timeVisibility.currentState) {
             withFrameNanos {}
@@ -177,26 +165,27 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
         }
     }
     AnimatedVisibility(visibleState = timeVisibility, enter = inlineEnter(), exit = inlineExit) {
-        Column {
-            HorizontalDivider(color = colors.border)
-            BubbleFieldRow(
-                Icons.Outlined.Schedule,
-                stringResource(R.string.debt_time),
-                Modifier.testTag("createDebtReminderTime").clickable(enabled = !saving, role = Role.Button) {
-                    focus.clearFocus()
-                    timeOpen = true
-                },
-            ) { Text(formatMinute(minute)) }
+        DebtReminderTime(
+            minute = minute, inherited = inherited, custom = reminder, enabled = !saving,
+            modifier = Modifier.testTag("createDebtReminderTime"),
+            onEdit = { focus.clearFocus(); timeOpen = true },
+            onReset = { off = false; vm.overrideOff = false; vm.setDueDraft(due, null) },
+        ) {
             if (vm.hasPastReminder()) Text(
                 stringResource(R.string.debt_future_time),
                 Modifier.padding(horizontal = 14.dp, vertical = 6.dp).testTag("debtReminderTimeError")
                     .semantics { liveRegion = LiveRegionMode.Polite },
-                color = colors.danger,
-                style = MaterialTheme.typography.bodySmall,
+                color = colors.danger, style = MaterialTheme.typography.bodySmall,
             )
         }
     }
-    if (requestedPermission && !allowed) {
+    val showOffer = schedulable && ReminderSection.DEBTS.name !in rules.state.dueAsked &&
+        (!calendarOpen || choice != DeadlineChoice.UNSEEN)
+    DeadlineFormOffer(ReminderSection.DEBTS, showOffer, choice, !saving, revealFormEnd) {
+        choice = it
+        vm.deadlineChoice = it
+    }
+    if (!allowed && (requestedPermission || showTime && rules.state.permissionRequested)) {
         Text(
             stringResource(R.string.due_permission_denied),
             Modifier.padding(horizontal = 14.dp, vertical = 6.dp).testTag("duePermissionStatus"),
@@ -225,7 +214,7 @@ internal fun DebtDueFields(vm: CreateDebtViewModel, revealFormEnd: suspend () ->
         ReminderTimeDialog(if (reminder) minute else inherited ?: minute, { timeOpen = false }) {
             off = false
             vm.overrideOff = false
-            vm.setDueDraft(due, it)
+            vm.setDueDraft(due, it.takeUnless { !reminder && it == inherited })
             timeOpen = false
         }
     }

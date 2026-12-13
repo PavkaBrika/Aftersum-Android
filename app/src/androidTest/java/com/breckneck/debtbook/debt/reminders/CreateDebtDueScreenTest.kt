@@ -112,7 +112,8 @@ class CreateDebtDueScreenTest {
                     }
                     choose(R.string.reminder_enable)
                     compose.onNodeWithTag("createDebtReminder").assertIsOn()
-                    compose.onNodeWithTag("createDebtReminderTime").assertDoesNotExist()
+                    compose.onNodeWithTag("createDebtReminderTime").assertTextContains("09:00")
+                    compose.onNodeWithTag("resetDebtTime").assertDoesNotExist()
                     compose.onNodeWithText(scenario.screenString(R.string.reminder_after_save)).assertIsDisplayed()
                     compose.offerCapture("debtOn")
                     choose(R.string.edit)
@@ -123,6 +124,7 @@ class CreateDebtDueScreenTest {
                 }
                 compose.clickDebtFormAction("createDebtReminder")
                 val time = compose.awaitTag("createDebtReminderTime").assertIsDisplayed()
+                compose.onNodeWithTag("resetDebtTime").assertDoesNotExist()
                 assertTrue(time.fetchSemanticsNode().boundsInWindow.bottom <=
                     compose.awaitTag("setFinanceButton").fetchSemanticsNode().boundsInWindow.top)
                 compose.openDueCalendarInForm()

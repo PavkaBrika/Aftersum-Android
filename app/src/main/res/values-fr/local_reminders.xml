@@ -63,7 +63,7 @@
     <string name="finance_log_alt">Un achat, un virement, un salaire… Par quoi on commence ?</string>
     <string name="goal_deadlines">Échéances des objectifs</string>
     <string name="goal_deadlines_detail">Pour tous les objectifs actuels et futurs, une semaine avant et le jour prévu.</string>
-    <string name="debt_deadlines_detail">Vous seul recevez un rappel à l’échéance de toutes les dettes actuelles et futures.</string>
+    <string name="debt_deadlines_detail">Vous seul recevez un rappel à l’échéance des dettes actuelles et à venir. Les réglages individuels restent en place.</string>
     <string name="follow_default">Règle générale</string>
     <string name="custom_time">Heure personnalisée</string>
     <string name="goal_week_title">Encore une semaine devant vous</string>
@@ -79,11 +79,13 @@
     <string name="top_up_offer_detail">Choisissez les jours et l’heure du rappel pour mettre de côté.</string>
     <string name="all_debt_deadlines">Toutes les dettes à échéance</string>
     <string name="all_goal_deadlines">Échéances de tous les objectifs</string>
-    <string name="debt_due_offer">Recevoir un rappel à %1$s le jour de l’échéance des dettes actuelles et futures ? Vous seul recevrez le rappel.</string>
+    <string name="debt_due_offer">Vous rappeler à %1$s les dettes actuelles et à venir le jour de leur échéance ? Vous seul recevez ces rappels. L’heure est modifiable pour chaque dette.</string>
     <string name="goal_due_offer">Recevoir un rappel à 09:00 une semaine avant et le jour de l’échéance des objectifs actuels et futurs ?</string>
     <string name="reminder_after_save">Activé à l’enregistrement</string>
     <string name="this_debt">Rappel pour cette dette</string>
-    <string name="reset_debt_reminder">Rétablir la règle générale</string>
+    <string name="default_debt_time">Heure par défaut</string>
+    <string name="this_debt_time">Heure pour cette dette</string>
+    <string name="reset_debt_reminder">Rétablir l’heure par défaut · %1$s</string>
     <string name="reminder_repeat">Répétition</string>
-    <string name="reminder_short_month">Les dates manquantes sont reportées au dernier jour du mois. Vous ne recevrez qu’un seul rappel ce jour-là.</string>
+    <string name="reminder_short_month">Les dates absentes donnent lieu à un seul rappel le dernier jour du mois.</string>
 </resources>

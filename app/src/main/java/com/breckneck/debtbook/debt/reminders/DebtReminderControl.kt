@@ -1,14 +1,18 @@
 package com.breckneck.debtbook.debt.reminders
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -36,8 +40,6 @@ internal fun DebtReminderControl(
     inherited: Int?,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
-    onReset: () -> Unit,
-    onEditTime: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val checked = custom || (!off && inherited != null)
@@ -48,21 +50,44 @@ internal fun DebtReminderControl(
         trailing = { Switch(checked, null, enabled = enabled, colors = bubbleSwitchColors()) },
     ) {
         Text(
-            when {
-                custom -> stringResource(R.string.custom_time)
-                off || inherited == null -> stringResource(R.string.reminder_off)
-                else -> stringResource(R.string.reminder_schedule_detail, stringResource(R.string.follow_default),
-                    formatMinute(inherited))
-            },
-            Modifier.animateContentSize(), style = MaterialTheme.typography.bodyMedium,
+            stringResource(when {
+                !checked -> R.string.reminder_off
+                !custom -> R.string.follow_default
+                inherited != null -> R.string.custom_time
+                else -> R.string.reminder_on
+            }),
+            style = MaterialTheme.typography.bodyMedium,
             color = if (checked) colors.action else colors.ink,
         )
     }
-    val hasOverride = custom || off
-    AnimatedVisibility(enabled && (hasOverride || inherited != null), enter = inlineEnter(), exit = inlineExit) {
-        TextButton(if (hasOverride) onReset else onEditTime, Modifier.padding(start = 48.dp), enabled = enabled) {
-            Text(stringResource(if (hasOverride) R.string.reset_debt_reminder else R.string.custom_time),
-                color = colors.action)
+}
+
+@Composable
+internal fun DebtReminderTime(
+    minute: Int,
+    inherited: Int?,
+    custom: Boolean,
+    enabled: Boolean,
+    onEdit: () -> Unit,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+    error: (@Composable () -> Unit)? = null,
+) {
+    val colors = bubbleColors()
+    val effective = if (custom) minute else inherited ?: minute
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = colors.border)
+        BubbleFieldRow(
+            Icons.Outlined.Schedule, stringResource(R.string.this_debt_time),
+            modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = stringResource(R.string.edit), onClick = onEdit),
+            trailing = { Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp), tint = colors.action) },
+        ) { Text(formatMinute(effective), color = colors.action) }
+        error?.invoke()
+        AnimatedVisibility(custom && inherited != null, modifier = Modifier.align(Alignment.End),
+            enter = inlineEnter(), exit = inlineExit) {
+            TextButton(onReset, Modifier.testTag("resetDebtTime").padding(end = 4.dp), enabled = enabled) {
+                Text(stringResource(R.string.reset_debt_reminder, formatMinute(inherited ?: effective)), color = colors.action)
+            }
         }
     }
 }

@@ -92,7 +92,7 @@ internal fun RemindersScreen(
                 if (!debtsOn) activity.requestReminderPermission()
             }
             androidx.compose.animation.AnimatedVisibility(debtsOn, enter = inlineEnter(), exit = inlineExit) {
-                SettingsRow(stringResource(R.string.debt_time), value = formatMinute(ui.state.debtMinute)) { picking = true }
+                SettingsRow(stringResource(R.string.default_debt_time), value = formatMinute(ui.state.debtMinute)) { picking = true }
             }
         }
         if (picking) ReminderTimeDialog(ui.state.debtMinute, { picking = false }) {

@@ -13,7 +13,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerFormatter
@@ -81,7 +79,6 @@ import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
@@ -149,8 +146,12 @@ internal fun DebtDateSheet(
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var revealTime by remember { mutableStateOf(false) }
     val timeRequester = remember { BringIntoViewRequester() }
-    val timeVisibility = remember { MutableTransitionState(enabled) }
-    timeVisibility.targetState = enabled
+    val ui by habits.ui.collectAsStateWithLifecycle()
+    val inherited = ui.state.inheritedMinute(day, choice)
+    val off = overrideOff ?: (debtId in ui.state.dueOff)
+    val showTime = enabled || (!off && inherited != null)
+    val timeVisibility = remember { MutableTransitionState(showTime) }
+    timeVisibility.targetState = showTime
     LaunchedEffect(revealTime, timeVisibility.isIdle, timeVisibility.currentState) {
         if (revealTime && timeVisibility.isIdle && timeVisibility.currentState) {
             withFrameNanos {}
@@ -207,12 +208,10 @@ internal fun DebtDateSheet(
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    val ui by habits.ui.collectAsStateWithLifecycle()
-    val inherited = ui.state.inheritedMinute(day, choice)
     if (pickingTime) {
         ReminderTimeDialog(if (enabled) minute else inherited ?: minute, { pickingTime = false }) {
             overrideOff = false
-            enabled = true
+            enabled = enabled || it != inherited
             revealTime = true
             minute = it
             pickingTime = false
@@ -275,24 +274,18 @@ internal fun DebtDateSheet(
                 }
                 AnimatedVisibility(visible = showReminder, enter = inlineEnter(), exit = inlineExit) {
                     BubbleGroup(Modifier.padding(horizontal = 16.dp).testTag("dueReminderFields")) {
-                        if (debtId != null && ReminderSection.DEBTS.name !in ui.state.dueAsked) {
-                            DeadlineOffer(ReminderSection.DEBTS, choice, interactive) { choice = it }
-                            HorizontalDivider(color = colors.border)
-                        }
                         DebtReminderControl(
                             custom = enabled,
-                            off = overrideOff ?: (debtId in ui.state.dueOff),
+                            off = off,
                             inherited = inherited,
-                            onEditTime = { pickingTime = true },
                             enabled = interactive && showReminder,
                             modifier = Modifier.testTag("dueReminderSwitch"),
-                            onReset = { enabled = false; overrideOff = false },
                             onToggle = { checked ->
                                 allowed = reminders.allowed()
-                                enabled = checked
-                                overrideOff = !checked
-                                revealTime = enabled
-                                if (checked && !allowed && !ui.state.permissionRequested && Build.VERSION.SDK_INT >= 33 &&
+                                enabled = checked && inherited == null
+                                overrideOff = !checked && inherited != null
+                                revealTime = checked
+                                if (enabled && !allowed && !ui.state.permissionRequested && Build.VERSION.SDK_INT >= 33 &&
                                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                                     PackageManager.PERMISSION_GRANTED
                                 ) {
@@ -306,16 +299,17 @@ internal fun DebtDateSheet(
                             enter = inlineEnter(),
                             exit = inlineExit,
                         ) {
-                            Column {
-                                HorizontalDivider(color = colors.border)
-                                BubbleFieldRow(
-                                    Icons.Outlined.Schedule, stringResource(R.string.debt_time),
-                                    Modifier.testTag("dueTimeButton").bringIntoViewRequester(timeRequester)
-                                        .clickable(enabled = interactive && enabled) { pickingTime = true },
-                                ) { Text(formatMinute(minute)) }
-                            }
+                            DebtReminderTime(
+                                minute = minute, inherited = inherited, custom = enabled, enabled = interactive,
+                                modifier = Modifier.testTag("dueTimeButton").bringIntoViewRequester(timeRequester),
+                                onEdit = { pickingTime = true },
+                                onReset = { enabled = false; overrideOff = false },
+                            )
                         }
-                        if (!allowed && (enabled || ui.state.permissionRequested)) {
+                        if (debtId != null && ReminderSection.DEBTS.name !in ui.state.dueAsked) {
+                            DeadlineOffer(ReminderSection.DEBTS, choice, interactive) { choice = it }
+                        }
+                        if (!allowed && (showTime || ui.state.permissionRequested)) {
                             Text(stringResource(R.string.due_permission_denied),
                                 Modifier.padding(horizontal = 14.dp).testTag("duePermissionStatus"),
                                 color = colors.muted, style = MaterialTheme.typography.bodySmall)

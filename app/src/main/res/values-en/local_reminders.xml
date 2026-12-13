@@ -63,7 +63,7 @@
     <string name="finance_log_alt">A purchase, a transfer, a paycheck… Where shall we start?</string>
     <string name="goal_deadlines">Goal deadlines</string>
     <string name="goal_deadlines_detail">For all current and future goals, a week before and on the deadline.</string>
-    <string name="debt_deadlines_detail">Only you get a reminder on the due date of all current and future debts.</string>
+    <string name="debt_deadlines_detail">Only you get reminders for current and future debts on their due dates. Individual choices stay in place.</string>
     <string name="follow_default">Use general rule</string>
     <string name="custom_time">Custom time</string>
     <string name="goal_week_title">A week to go</string>
@@ -79,11 +79,13 @@
     <string name="top_up_offer_detail">Choose when to be reminded to set money aside.</string>
     <string name="all_debt_deadlines">All debts with a due date</string>
     <string name="all_goal_deadlines">All goal deadlines</string>
-    <string name="debt_due_offer">Remind me at %1$s on the due date for current and future debts. Only you get the reminder.</string>
+    <string name="debt_due_offer">Remind you at %1$s on the due date of current and future debts? Only you get these reminders. You can change the time for each debt.</string>
     <string name="goal_due_offer">Get a reminder at 09:00 one week before and on the deadline for current and future goals.</string>
     <string name="reminder_after_save">On when you save</string>
     <string name="this_debt">Reminder for this debt</string>
-    <string name="reset_debt_reminder">Use default settings</string>
+    <string name="default_debt_time">Default time</string>
+    <string name="this_debt_time">Time for this debt</string>
+    <string name="reset_debt_reminder">Use default time · %1$s</string>
     <string name="reminder_repeat">Repeat</string>
-    <string name="reminder_short_month">Missing dates move to the last day of the month. You’ll get just one reminder that day.</string>
+    <string name="reminder_short_month">Missing dates share one reminder on the last day of the month.</string>
 </resources>
