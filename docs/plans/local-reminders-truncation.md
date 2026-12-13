@@ -1,6 +1,6 @@
 # Aftersum · короткие тексты для свёрнутых уведомлений
 
-**Статус на 13 декабря 2026 года** — восемь замен внесены. Выполнены все 16 визуальных проверок. Полностью читаются 15 карточек. Для завершения приёмки нужно согласовать и повторно проверить заголовок FR № 7 на Android 17.
+**Статус на 13 декабря 2026 года** — все восемь пар читаются целиком на Android 6 и 17. Визуальная проверка пройдена в 16 из 16 случаев.
 
 [PR #138](https://github.com/PavkaBrika/Aftersum-Android/pull/138) · `codex/local-habit-reminders` → `develop_main` · исходная ревизия `274f7ab8`.
 
@@ -17,7 +17,7 @@
 | DE | 9 | Описание | `goal_due_message` | Noch etwas Zeit fürs Sparziel? | 44 → 30 | Android 6 и 17 |
 | DE | 12 | Описание | `reminder_pause_expense_alt` | Die Summe reicht erst mal | 44 → 25 | Android 6 и 17 |
 | FR | 2 | Описание | `finance_log_alt` | Café, loyer, paie… On note quoi ? | 44 → 33 | Android 6 и 17 |
-| FR | 7 | Заголовок | `due_today_notification_title` | Échéance aujourd’hui | 25 → 20 | Android 17 |
+| FR | 7 | Заголовок | `due_today_notification_title` | Échéance du jour | 25 → 16 | Android 17 |
 
 **Границы.** У каждой пары меняется только указанное поле. Сохранить вторую строку каждой пары, остальные 46 иностранных пар и все 18 русских пар. Сохранить ключи, нейтральную подпись будущего сигнала, настройки, кнопки, код приложения, логику доставки и группировку. Не сокращать другие строки по длине. В предыдущем этапе визуально проверяли выборку самых длинных текстов.
 
@@ -68,15 +68,13 @@
 | DE 9 | [целиком](local-reminders-truncation-screenshots/de-09-api23.png) | [целиком](local-reminders-truncation-screenshots/de-09-api37.png) |
 | DE 12 | [целиком](local-reminders-truncation-screenshots/de-12-api23.png) | [целиком](local-reminders-truncation-screenshots/de-12-api37.png) |
 | FR 2 | [целиком](local-reminders-truncation-screenshots/fr-02-api23.png) | [целиком](local-reminders-truncation-screenshots/fr-02-api37.png) |
-| FR 7 | [целиком](local-reminders-truncation-screenshots/fr-07-api23.png) | [обрезан заголовок](local-reminders-truncation-screenshots/fr-07-api37.png) |
+| FR 7 | [целиком](local-reminders-truncation-screenshots/fr-07-api23.png) | [целиком](local-reminders-truncation-screenshots/fr-07-api37.png) |
 
-Каждая ссылка открывает оригинальный снимок шторки. На Android 6 полностью читаются 8 из 8 карточек, на Android 17 — 7 из 8. Приёмка завершена, когда все 16 карточек читаются целиком.
+Каждая ссылка открывает оригинальный снимок свёрнутого уведомления в системной шторке.
 
-### На согласование
+### Повторная проверка FR № 7
 
-[FR № 7 · Android 17](local-reminders-truncation-screenshots/fr-07-api37.png) · fr-FR, API 37, 720 × 1440 px, 320 dpi, 360 dp, шрифт 100%. В одиночном уведомлении о возврате долга заголовок «Échéance aujourd’hui» отображается как «Échéance aujou…» перед системной отметкой «Maintenant». Описание «Déjà réglé ? On peut solder la dette» видно полностью. На Android 6 видны обе строки.
-
-Предлагаемый заголовок — **«Échéance du jour»** (16 символов вместо 20). Этот вариант не внесён в ресурсы и не проверялся на устройстве. После согласования повторить проверку FR № 7 на обоих API с одиночным уведомлением.
+На Android 17 система [обрезала «Échéance aujourd’hui»](https://github.com/PavkaBrika/Aftersum-Android/blob/cb57e19b/docs/plans/local-reminders-truncation-screenshots/fr-07-api37.png) до «Échéance aujou…» перед отметкой «Maintenant». Владелец согласовал **«Échéance du jour»**. В одиночном уведомлении на обеих версиях Android новый заголовок и прежнее описание «Déjà réglé ? On peut solder la dette» видны целиком.
 
 ## Журнал
 
@@ -93,6 +91,12 @@
 - Сначала проверены имеющиеся AVD. Для повторения условий использованы два временных Google APIs arm64 из установленных образов, Android 6 (API 23) и 17 (API 37). На обоих экранах 720 × 1440 px, 320 dpi, ширина 360 dp, шрифт 100%. На обоих совпали SHA-256 установленных APK с локальными сборками. SHA-256 приложения — `662d99e73d45b308b0b456fad3dcbfb08d3cc2cba3ebe1925b682c4fcc108b38`.
 - В `ReminderPreviewTest` с параметром `-e localReminderJourney preview` на каждом API пройдены en-US, de-DE и fr-FR. Для каждой локали 18 пар из `NotificationManager` сопоставлены по сценарию и варианту с таблицами этапа 2 и восемью заменами. Все 108 публикаций (216 строк) совпали. В первые попытки на API 37 при запуске в en-US и de-DE произошёл ANR, на API 23 в en-US при проверке очистки произошла ошибка `getActiveNotifications()`. Повторные запуски на чистых профилях прошли на тех же APK.
 - Для визуальной проверки каждый пуш отправляли отдельно из «Настройки → Dev меню → Тестирование пушей». Перед следующим сообщением предыдущее смахивали. Если Android раскрывал верхнее уведомление, сворачивали его жестом двумя пальцами на API 23 и системной кнопкой на API 37. Для оценки брали только снимки свёрнутых карточек. На обоих API в № 2 DE и FR видны слова после предусмотренного многоточия. № 7 DE проверен вне группы.
-- Проверены 16 отдельных снимков по 720 × 1440 px. Результаты внесены в таблицу выше. Полный заголовок в данных Android у FR № 7 сохранился даже при визуальной обрезке. Временные AVD остановлены и удалены. Проверка ограничена указанными локалями, версиями Android и параметрами экрана. [Статус CI](https://github.com/PavkaBrika/Aftersum-Android/pull/138/checks) указан в [PR #138](https://github.com/PavkaBrika/Aftersum-Android/pull/138). PR открыт, слияние оставлено владельцу.
+- Проверены 16 отдельных снимков по 720 × 1440 px. Первый результат — 15 из 16 ([снимки и таблица](https://github.com/PavkaBrika/Aftersum-Android/blob/cb57e19b/docs/plans/local-reminders-truncation.md#проверка-в-свёрнутой-шторке)). Полный заголовок в данных Android у FR № 7 сохранился даже при визуальной обрезке. Временные AVD остановлены и удалены. Проверка ограничена указанными локалями, версиями Android и параметрами экрана. [Статус CI](https://github.com/PavkaBrika/Aftersum-Android/pull/138/checks) указан в [PR #138](https://github.com/PavkaBrika/Aftersum-Android/pull/138). PR открыт, слияние оставлено владельцу.
 
 - [x] После реализации обновить статус, матрицу и журнал этого плана. Указать коммит, ссылку на PR, фактические проверки и ограничения. Отметить слияние только после мерджа владельцем.
+
+**13 декабря 2026 · [Согласованный заголовок FR № 7](https://github.com/PavkaBrika/Aftersum-Android/commit/f96e19e0)**
+
+- Заменён только французский `due_today_notification_title`. Собраны `:app:assembleDebug` и `:app:assembleDebugAndroidTest`. В XML и APK с таблицами совпали все 108 иностранных строк, 36 базовых и 36 русских. В выводе `aapt2 dump resources` изменилось только указанное значение. Проверка `git diff --check` прошла.
+- На обоих временных AVD установлены одинаковые APK, SHA-256 приложения — `88ec21c1615c876cee427d64e083ab8d6c79c1dbef728dc4e75a0b0c789d560a`. В `ReminderPreviewTest` для fr-FR проверены все 18 пар из `NotificationManager` на каждом API. Совпали 36 из 36 публикаций. На API 37 первый тест прошёл с пустым журналом публикаций, поэтому для сверки повторили запуск с записью logcat во время теста.
+- На Android 6 и 17 отправили FR № 7 отдельно из Dev меню. В свёрнутой шторке при 720 × 1440 px, 320 dpi, ширине 360 dp и шрифте 100% обе строки видны полностью. В таблице заменены два снимка FR № 7, остальные 14 проверок относятся к предыдущей сборке. Временные AVD остановлены и удалены.
