@@ -12,6 +12,8 @@
     <string name="repayment_invalid">Saisissez un montant supérieur à zéro. Respectez le nombre de décimales autorisé pour cette devise.</string>
     <string name="repayment_over">Le remboursement dépasse le montant restant de %1$s %2$s. Saisissez un montant inférieur.</string>
     <string name="repayment_save_failed">Impossible d’enregistrer le remboursement. Veuillez réessayer.</string>
+    <string name="repayment_settled_confirmation">Dette remboursée</string>
+    <string name="repayment_reveal">Voir le remboursement</string>
     <string name="repayment_closed">Entièrement remboursé</string>
     <string name="repayment_amount">Montant du remboursement</string>
     <string name="repayment_delete">Supprimer le remboursement</string>

@@ -12,6 +12,8 @@
     <string name="repayment_invalid">Enter an amount greater than zero. Use the number of decimal places allowed for the currency.</string>
     <string name="repayment_over">The repayment is more than the outstanding amount of %1$s %2$s. Enter a smaller amount.</string>
     <string name="repayment_save_failed">Could not save the repayment. Please retry.</string>
+    <string name="repayment_settled_confirmation">Debt repaid</string>
+    <string name="repayment_reveal">View repayment</string>
     <string name="repayment_closed">Fully repaid</string>
     <string name="repayment_amount">Repayment amount</string>
     <string name="repayment_delete">Delete repayment record</string>

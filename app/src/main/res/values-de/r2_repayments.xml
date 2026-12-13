@@ -12,6 +12,8 @@
     <string name="repayment_invalid">Geben Sie einen Betrag größer als null ein. Beachten Sie die für die Währung zulässigen Nachkommastellen.</string>
     <string name="repayment_over">Die Rückzahlung übersteigt den Restbetrag von %1$s %2$s. Geben Sie einen kleineren Betrag ein.</string>
     <string name="repayment_save_failed">Die Rückzahlung konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="repayment_settled_confirmation">Schuld beglichen</string>
+    <string name="repayment_reveal">Rückzahlung ansehen</string>
     <string name="repayment_closed">Vollständig zurückgezahlt</string>
     <string name="repayment_amount">Rückzahlungsbetrag</string>
     <string name="repayment_delete">Rückzahlung löschen</string>

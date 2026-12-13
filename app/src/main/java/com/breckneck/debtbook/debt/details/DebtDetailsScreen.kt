@@ -120,6 +120,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val state = if (enteringWithLoader) DebtDetailsState.LOADING else loadState
     val busy by vm.isDeleting.observeAsState(false)
     val rows by vm.visibleDebtRows.observeAsState(emptyList())
+    val repaymentToReveal by vm.repaymentToReveal.observeAsState()
     val journalRows by vm.visibleJournalRows.observeAsState(emptyList())
     val hasJournalTab = journal?.journalEntries?.isNotEmpty() == true
     val loans by vm.loans.observeAsState()
@@ -156,6 +157,16 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             lifecycle.withResumed { enteringWithLoader = false }
         }
     }
+    val repaymentIndex = repaymentToReveal?.let { id -> rows.indexOfFirst { it.id == id } } ?: -1
+    // Balance, hint and section controls precede the debt rows, with an optional retry item.
+    val historyHeaderCount = (if (sum != null) 3 else 0) + (if (refreshFailed) 1 else 0)
+    LaunchedEffect(section, repaymentToReveal, repaymentIndex, historyHeaderCount) {
+        val id = repaymentToReveal ?: return@LaunchedEffect
+        if (section == DebtSection.SETTLED && repaymentIndex >= 0) {
+            debtScroll.requestScrollToItem(historyHeaderCount + repaymentIndex)
+            vm.onRepaymentRevealed(id)
+        }
+    }
     val colors = bubbleColors()
     val placement = if (state != DebtDetailsState.LOADING || showLoading) {
         Modifier.onPlaced { reportPlacement() }
@@ -188,7 +199,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         BubbleActionItem(stringResource(R.string.newdebt), Icons.Outlined.Add,
                             { dismiss(); vm.humanId?.let { onAdd(it, currency, name) } })
                         BubbleActionItem(stringResource(R.string.settled_debts), Icons.Outlined.Check,
-                            { dismiss(); vm.showSettledFromJournal() })
+                            { dismiss(); vm.showSettledDebts() })
                     } else {
                         BubbleActionItem(stringResource(R.string.card_switch_to_journal), Icons.AutoMirrored.Outlined.MenuBook,
                             { dismiss(); vm.changeCardMode(CardMode.JOURNAL) })
