@@ -116,6 +116,31 @@ class HabitReminderPolicyTest {
         assertEquals(monday + 7, later.next()?.day)
     }
 
+    @Test fun `a top up after midnight cancels a snooze only within its original period`() {
+        fun remains(day: Long, cadence: ReminderCadence, mask: Int): Boolean {
+            val alarm = rule(goal, cadence, minute = 1425).copy(dayMask = mask)
+            val paid = facts.copy(openGoals = mapOf(42 to day + 1))
+            return policy(day + 1, 45, listOf(alarm), facts = paid).explicitOn(day).isNotEmpty()
+        }
+        assertFalse(remains(sunday + 1, ReminderCadence.WEEKLY, 1))
+        assertFalse(remains(cal.day("2027-02-01"), ReminderCadence.MONTHLY, 1))
+        assertTrue(remains(sunday + 7, ReminderCadence.WEEKLY, 1 shl 6))
+        assertTrue(remains(cal.day("2027-02-28"), ReminderCadence.MONTHLY, 1 shl 30))
+        assertTrue(remains(sunday + 1, ReminderCadence.WEEKLY, 1 or 2))
+        assertTrue(remains(cal.day("2027-02-01"), ReminderCadence.MONTHLY, 1 or 2))
+    }
+
+    @Test fun `after midnight only the funded goal leaves a group and its deadline stays`() {
+        val day = sunday + 1
+        val second = ReminderTarget(ReminderKind.GOAL, 43)
+        val rules = listOf(goal, second).map { rule(it, ReminderCadence.WEEKLY, minute = 1425) }
+        val paid = facts.copy(openGoals = mapOf(42 to day + 1, 43 to null),
+            deadlines = mapOf(42 to day + 7), deadlineEnabledAt = cal.at(sunday, 0))
+        val slots = policy(day + 1, 45, rules, facts = paid).explicitOn(day)
+        assertEquals(second, slots.single { it.deadline == null }.target)
+        assertEquals(goal, slots.single { it.deadline != null }.target)
+    }
+
     @Test fun `monthly selections clamp once and reset at the calendar boundary`() {
         val days = rule(goal, ReminderCadence.MONTHLY).copy(dayMask = 1 or (1 shl 28) or (1 shl 30))
         for (last in listOf("2027-02-28", "2028-02-29", "2027-04-30")) {

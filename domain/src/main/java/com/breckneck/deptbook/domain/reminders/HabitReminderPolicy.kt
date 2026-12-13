@@ -202,7 +202,12 @@ class HabitReminderPolicy(
                 // A top-up covers this slot only. A single selection keeps the whole calendar period.
                 val previous = rule.selectedDays.lastOrNull { it < index } ?: 0
                 val periodStart = day - index + 1 + previous
-                target.goalId in facts.openGoals && facts.openGoals[target.goalId]?.let { it in periodStart..day } != true
+                // A snooze may still be pending after midnight in the same calendar period.
+                val periodEnd = if (rule.selectedDays.size == 1 && day < today) {
+                    val length = if (monthly) calendar.monthLength(day) else 7
+                    minOf(today, periodStart + length - 1)
+                } else day
+                target.goalId in facts.openGoals && facts.openGoals[target.goalId]?.let { it in periodStart..periodEnd } != true
             }
         }
         if (eligible) HabitOccurrence(target, day, at, version = rule.enabledAt, minute = rule.minute) else null

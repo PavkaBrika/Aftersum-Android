@@ -69,6 +69,51 @@ class ReminderBatchTest {
         }
     }
 
+    @Test fun topUpAfterMidnightCancelsSnoozeInTheSameWeek() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("localReminderJourney") == "top-up-snooze")
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val reminders = HabitReminders.get(context)
+        val store = HabitReminderStore(context)
+        val dao = AppDataBase(context).appDao()
+        check(!reminders.needsPermission() && dao.getAllGoals().isEmpty())
+        val cal = ReminderCalendar(TimeZone.getDefault())
+        val today = cal.day(System.currentTimeMillis())
+        val monday = today + 8 - cal.weekday(today)
+        var now = cal.at(monday, 1320)
+        fun await(call: (() -> Unit) -> Unit) {
+            val latch = CountDownLatch(1)
+            call(latch::countDown)
+            assertTrue(latch.await(12, TimeUnit.SECONDS))
+        }
+        reminders.clock = { now }
+        try {
+            dao.insertGoal(GoalData(1, "Test goal", BigDecimal.TEN, BigDecimal.ZERO, "EUR", null, Date(), null))
+            await { reminders.refresh(true, it) }
+            reminders.saveRule(ReminderTarget(ReminderKind.GOAL, 1), ReminderCadence.WEEKLY, 1, 1425)
+            await { reminders.refresh(true, it) }
+            val alarm = checkNotNull(store.load().armed)
+            now = cal.at(monday, 1425)
+            await { reminders.deliver(alarm.token, it) }
+            val first = store.load().deliveries.single()
+            await { reminders.respond(first.token, HabitReminders.SNOOZE, it) }
+            val repeat = checkNotNull(store.load().deliveries.single().snooze)
+            assertEquals(cal.at(monday + 1, 45), repeat)
+            now = cal.at(monday + 1, 5)
+            dao.addGoalDeposit(entity.GoalDepositData(0, BigDecimal.ONE, Date(now), 1))
+            await { reminders.refresh(true, it) }
+            assertEquals(1, dao.getGoal(1)?.savedSum?.toInt())
+            assertTrue(store.load().deliveries.isEmpty())
+            now = repeat
+            await { reminders.respond(first.token, HabitReminders.REPEAT, it) }
+            val manager = context.getSystemService(NotificationManager::class.java)
+            assertFalse(manager.activeNotifications.any { it.tag?.startsWith(HabitReminders.TAG) == true })
+            assertTrue(store.load().deliveries.isEmpty())
+            assertEquals(monday + 7, store.load().armed?.slot?.day)
+        } finally {
+            reminders.clock = System::currentTimeMillis
+        }
+    }
+
     @Test fun delayedAlarmAndSnoozedGroupAcrossMidnight() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("localReminderJourney") == "batch")
         val context = ApplicationProvider.getApplicationContext<Context>()
