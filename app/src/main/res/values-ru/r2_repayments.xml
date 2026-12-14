@@ -13,7 +13,7 @@
     <string name="repayment_over">Возврат превышает остаток %1$s %2$s. Укажите меньшую сумму.</string>
     <string name="repayment_save_failed">Не удалось сохранить возврат. Повторите попытку.</string>
     <string name="repayment_settled_confirmation">Долг погашен</string>
-    <string name="repayment_reveal">К возврату</string>
+    <string name="repayment_reveal">Открыть историю</string>
     <string name="repayment_closed">Погашено</string>
     <string name="repayment_amount">Сумма возврата</string>
     <string name="repayment_delete">Удалить запись о возврате</string>
