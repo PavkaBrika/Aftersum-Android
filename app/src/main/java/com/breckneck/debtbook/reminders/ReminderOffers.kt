@@ -77,7 +77,7 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit:
                 reminderAnalytics.event(ReminderEvent.CONFIGURE, Scenario.FINANCE, Origin.CARD)
                 onConfigure()
             },
-            modifier = Modifier.padding(top = 10.dp).testTag("financeReminderOfferCard")
+            modifier = Modifier.testTag("financeReminderOfferCard")
                 .onGloballyPositioned { inWindow = !it.boundsInWindow().isEmpty },
             enabled = show,
         )
