@@ -37,14 +37,14 @@ internal fun FinanceAnalyticsScreen(
     var choosingPeriod by rememberSaveable { mutableStateOf(false) }
     BubbleScaffold(
         hostInsets = hostInsets,
-        topBar = { BubbleTopBar(stringResource(R.string.finance_analytics), onBack, hostInsets) },
+        topBar = { BubbleTopBar(stringResource(R.string.finance_analytics), onBack, hostInsets, subtitle = state.currency) },
     ) { padding ->
         val layout = LocalLayoutDirection.current
         Column(Modifier.fillMaxSize().padding(
             start = padding.calculateStartPadding(layout), end = padding.calculateEndPadding(layout),
             top = padding.calculateTopPadding(),
         )) {
-            FinancePeriodControls(state.period, onStep, { choosingPeriod = true }, onPeriod, state.currency)
+            FinancePeriodControls(state.period, onStep, { choosingPeriod = true }, onPeriod)
             Spacer(Modifier.height(8.dp))
             FinanceDirection(financeDirections[pager.targetPage]) {
                 scope.launch { pager.animateScrollToPage(financeDirections.indexOf(it)) }

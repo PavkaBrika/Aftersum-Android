@@ -63,7 +63,7 @@ internal fun FinanceDetailsScreen(
         topBar = {
             val layout = LocalLayoutDirection.current
             Column {
-                BubbleTopBar(title, onBack, hostInsets)
+                BubbleTopBar(title, onBack, hostInsets, subtitle = vm.currency)
                 Box(Modifier.padding(
                     top = 16.dp,
                     start = hostInsets.calculateStartPadding(layout) + 16.dp,
@@ -74,7 +74,6 @@ internal fun FinanceDetailsScreen(
                         onStep = { select(history.period.shifted(it)) },
                         onSelectPeriod = { choosingPeriod = true },
                         onReset = ::select,
-                        currency = vm.currency,
                     )
                 }
             }

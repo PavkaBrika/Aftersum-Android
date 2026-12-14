@@ -56,7 +56,6 @@ internal fun FinancePeriodControls(
     onStep: (Int) -> Unit,
     onSelectPeriod: () -> Unit,
     onReset: (FinancePeriod) -> Unit,
-    currency: String? = null,
 ) {
     val colors = bubbleColors()
     val today = LedgerDate.today()
@@ -83,7 +82,7 @@ internal fun FinancePeriodControls(
                         Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp), tint = colors.muted)
                     Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
                         contentAlignment = Alignment.Center) {
-                        PeriodLabel(period, currency)
+                        PeriodLabel(period)
                     }
                 }
                 if (reset) {
@@ -103,9 +102,9 @@ internal fun FinancePeriodControls(
 }
 
 @Composable
-private fun PeriodLabel(period: FinancePeriod, currency: String?) {
+private fun PeriodLabel(period: FinancePeriod) {
     val locale = regionalDateLocale()
-    val label = remember(period, locale, currency) {
+    val label = remember(period, locale) {
         val days = period.days()
         val full = period.label(locale)
         val visible = when {
@@ -120,8 +119,7 @@ private fun PeriodLabel(period: FinancePeriod, currency: String?) {
                 full.removeSuffix(" г.").replaceFirstChar { it.titlecase(locale) }
             else -> full
         }
-        val suffix = currency?.let { " · $it" }.orEmpty()
-        PeriodLabelContent(full + suffix, visible + suffix, days.start, days.endInclusive)
+        PeriodLabelContent(full, visible, days.start, days.endInclusive)
     }
     val slideDistance = with(LocalDensity.current) { 12.dp.roundToPx() }
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) slideDistance else -slideDistance

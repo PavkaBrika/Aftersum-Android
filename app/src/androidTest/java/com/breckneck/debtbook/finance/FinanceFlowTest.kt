@@ -199,8 +199,9 @@ class FinanceFlowTest {
         act(R.string.finance_analytics)
         compose.awaitRoute("FinanceAnalytics")
         desc(R.string.finance_previous)
-        val label = october.label(locale) + " · RUB"
-        node(hasText(label) and hasClickAction()).assertIsDisplayed()
+        val label = october.label(locale)
+        node(hasText(str(R.string.finance_analytics)) and hasText("RUB")).assertIsDisplayed()
+        val reportDate = node(hasText(label) and hasClickAction()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val cafeRow = hasText("Кафе") and hasClickAction()
         awaitText(14800.toBigDecimal().financeMoney("RUB"))
         summaryList().performScrollToNode(cafeRow)
@@ -228,6 +229,9 @@ class FinanceFlowTest {
         summaryList().performTouchInput { swipeRight() }
         node(cafeRow).performClick()
         compose.awaitRoute("FinanceHistory")
+        node(hasText("Кафе") and hasText("RUB")).assertIsDisplayed()
+        val historyDate = node(hasText(label) and hasClickAction()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(reportDate.top, historyDate.top, 1f)
         total("3600")
         desc(R.string.finance_previous)
         awaitText(str(R.string.finance_empty_period))
@@ -242,11 +246,11 @@ class FinanceFlowTest {
         total("1200")
         node(verticalList).performScrollToNode(hasText("Чек 0"))
         node(hasText("Чек 0") and hasClickAction()).assertIsDisplayed()
-        node(hasText(november.label(locale) + " · RUB") and hasClickAction()).assertIsDisplayed()
+        node(hasText(november.label(locale)) and hasClickAction()).assertIsDisplayed()
         node(verticalList).performScrollToIndex(0)
         node(hasTestTag("dayTotal-2026-11-12") and hasText("−" + 1200.toBigDecimal().financeMoney("RUB")))
             .assertIsDisplayed()
-        act(november.label(locale) + " · RUB")
+        act(november.label(locale))
         act(R.string.finance_date_range)
         act(R.string.finance_range_start)
         chooseCalendarDay("2026-10-15")
@@ -936,7 +940,7 @@ class FinanceFlowTest {
         total("1530")
         compose.onNodeWithTag("dayTotal-${yesterday.day}").assertDoesNotExist()
         val range = FinancePeriod(FinanceInterval.DATE_RANGE, yesterday.day, today.day)
-        act(range.label(context.regionalDateLocale()) + " · RUB")
+        act(range.label(context.regionalDateLocale()))
         act(R.string.day)
         act(R.string.finance_apply_period)
         desc(R.string.finance_previous)
@@ -993,6 +997,7 @@ class FinanceFlowTest {
         act(R.string.finance_save_entry)
         total("17.5", "EUR")
         openPeriod(str(R.string.salary))
+        node(hasText(str(R.string.salary)) and hasText("EUR")).assertIsDisplayed()
         node(hasTestTag("dayTotal-$today") and hasText("+" + "17.50".toBigDecimal().financeMoney("EUR")))
         editEntry(str(R.string.salary))
         awaitText(str(R.string.salary))
@@ -1872,7 +1877,7 @@ class FinanceFlowTest {
     }
     private fun showLastTwoDays() {
         val today = FinancePeriod(FinanceInterval.DAY, LedgerDate.today())
-        act(today.label(context.regionalDateLocale()) + " · RUB")
+        act(today.label(context.regionalDateLocale()))
         act(R.string.finance_date_range)
         act(R.string.finance_range_start)
         chooseCalendarDay(today.shifted(-1).day)
