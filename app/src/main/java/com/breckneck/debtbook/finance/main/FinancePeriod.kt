@@ -93,5 +93,5 @@ internal fun feedPeriod(
 ): FinancePeriod {
     if (interval != null && day != null) return FinancePeriod(interval, day, endDay ?: day)
     val preferred = FinanceInterval.entries.find { it.name == preference && it != FinanceInterval.DATE_RANGE }
-    return FinancePeriod(preferred ?: FinanceInterval.DAY, today)
+    return FinancePeriod(preferred ?: FinanceInterval.MONTH, today)
 }

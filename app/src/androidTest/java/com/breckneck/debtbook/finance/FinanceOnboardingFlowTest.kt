@@ -32,6 +32,7 @@ import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.label
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
@@ -118,6 +119,7 @@ class FinanceOnboardingFlowTest {
             tap(R.string.finance_add_income)
             compose.awaitRoute("Finances")
             node(hasText(str(R.string.first_entry_add_tip))).assertIsDisplayed()
+            assertMonth(LedgerDate.today())
             assertFinanceRow(salary, "50000")
             node(hasText(str(R.string.finance_all)) and isSelected()).assertIsDisplayed()
             node(hasTestTag("addFinanceButton") and hasText(str(R.string.finance_add_expense))).assertIsDisplayed()
@@ -127,6 +129,7 @@ class FinanceOnboardingFlowTest {
         runFromLauncher {
             compose.awaitRoute("Finances")
             val salary = str(R.string.salary)
+            assertMonth(LedgerDate.today())
             assertFinanceRow(salary, "50000")
             compose.onNode(hasText(str(R.string.first_entry_add_tip))).assertDoesNotExist()
             tap(R.string.revenues)
@@ -178,7 +181,7 @@ class FinanceOnboardingFlowTest {
             tap(R.string.finance_add_expense)
             compose.awaitRoute("Finances")
             assertFinanceRow(cafe, "250", currency = "EUR")
-            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            assertMonth(yesterday)
 
             tap(R.string.expenses)
             tap(R.string.finance_add_expense)
@@ -191,7 +194,8 @@ class FinanceOnboardingFlowTest {
         }
         val saved = dao.getAllFinances()
         assertEquals(listOf("250", "50"), saved.map { it.sum.toPlainString() }.sorted())
-        assertEquals(setOf(yesterday), saved.map { it.calendarDay }.toSet())
+        val nextDay = FinancePeriod(FinanceInterval.MONTH, yesterday).entryDay(LedgerDate.today())
+        assertEquals(setOf(yesterday, nextDay), saved.map { it.calendarDay }.toSet())
         assertEquals(setOf("EUR"), saved.map { it.currency }.toSet())
     }
 
@@ -234,8 +238,7 @@ class FinanceOnboardingFlowTest {
             compose.awaitRoute("Finances")
             node(incomeHint).assertIsDisplayed()
             node(hasContentDescription(str(R.string.finance_previous)) and hasClickAction()).performClick()
-            val yesterday = FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day
-            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            assertMonth(FinancePeriod(FinanceInterval.MONTH, LedgerDate.today()).shifted(-1).day)
             node(incomeHint).assertIsDisplayed()
             compose.onNode(hasTestTag("financeBalance")).assertDoesNotExist()
             compose.onNode(hasText("EUR") and hasClickAction()).assertDoesNotExist()
@@ -302,6 +305,11 @@ class FinanceOnboardingFlowTest {
     private fun str(id: Int) = context.getString(id)
 
     private fun tap(id: Int) = node(hasText(str(id)) and hasClickAction()).performClick()
+
+    private fun assertMonth(day: String) {
+        val label = FinancePeriod(FinanceInterval.MONTH, day).label(context.regionalDateLocale())
+        node(hasText(label) and hasClickAction()).assertIsDisplayed()
+    }
 
     private fun dayLabel(day: String) = LedgerDate.display(day, context.regionalDateLocale())
 

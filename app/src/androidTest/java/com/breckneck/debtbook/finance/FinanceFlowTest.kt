@@ -84,7 +84,7 @@ class FinanceFlowTest {
         val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putString("app_theme", theme).putString("finance_currency", "RUB")
-            .remove(FINANCE_FEED_INTERVAL).remove(LAST_FINANCE_ENTRY_DIRECTION)
+            .putString(FINANCE_FEED_INTERVAL, FinanceInterval.DAY.name).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
         val tab = hasText(str(R.string.finances)) and hasClickAction()

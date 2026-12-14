@@ -12,7 +12,9 @@ class FinancePeriodTest {
     @Test fun freshLaunchUsesOnlyThePreferredCalendarUnit() {
         val today = "2026-12-14"
         fun launch(choice: String?) = feedPeriod(null, null, null, choice, today)
-        assertEquals(FinancePeriod(FinanceInterval.DAY, today), launch(null))
+        assertEquals(FinancePeriod(FinanceInterval.MONTH, today), launch(null))
+        assertEquals(FinancePeriod(FinanceInterval.DAY, today), launch("DAY"))
+        assertEquals(launch(null), launch("invalid"))
         assertEquals(launch(null), launch("DATE_RANGE"))
         assertEquals(launch(null), launch("2026-12-12"))
         assertEquals("2026-12-14".."2026-12-20", launch("WEEK").days())
