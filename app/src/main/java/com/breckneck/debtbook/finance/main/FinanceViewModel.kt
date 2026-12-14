@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal const val LAST_FINANCE_ENTRY_DIRECTION = "last_finance_entry_direction"
-internal const val LAST_FINANCE_ENTRY_DAY = "last_finance_entry_day"
+internal const val FINANCE_FEED_INTERVAL = "finance_feed_interval"
 private const val FINANCE_RESULT_VERSION = "finance_result_version"
 
 internal data class CategoryTotal(val category: FinanceCategory, val amount: BigDecimal, val percent: Int = 0)
@@ -133,17 +133,14 @@ class FinanceViewModel @Inject constructor(
     private val getEntries: GetAllCategoriesWithFinances,
 ) : ViewModel() {
     private val preferences = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
-    private val savedDay = saved.get<String>("day")
-        ?: preferences.getString(LAST_FINANCE_ENTRY_DAY, null)
-        ?: LedgerDate.today()
+    private val initialPeriod = feedPeriod(
+        saved["interval"], saved["day"], saved["endDay"],
+        preferences.getString(FINANCE_FEED_INTERVAL, null), LedgerDate.today(),
+    )
     private val current = MutableStateFlow(FinanceSummary(
         currency = getCurrency.execute(getDefaultCurrency::execute),
         direction = saved["direction"],
-        period = FinancePeriod(
-            interval = saved["interval"] ?: FinanceInterval.DAY,
-            day = savedDay,
-            endDay = saved.get<String>("endDay") ?: savedDay,
-        ),
+        period = initialPeriod,
         resultVersion = saved[FINANCE_RESULT_VERSION] ?: 0,
     ))
     internal val summary = current.asStateFlow()
@@ -164,6 +161,17 @@ class FinanceViewModel @Inject constructor(
         if (resultVersion != current.value.resultVersion || direction == current.value.direction) return
         saved["direction"] = direction
         current.value = current.value.copy(direction = direction)
+    }
+
+    init {
+        rememberPeriod(initialPeriod)
+    }
+
+    internal fun choosePeriod(period: FinancePeriod) {
+        if (period.interval != FinanceInterval.DATE_RANGE) {
+            preferences.edit { putString(FINANCE_FEED_INTERVAL, period.interval.name) }
+        }
+        setPeriod(period)
     }
 
     internal fun setPeriod(period: FinancePeriod) {
@@ -203,7 +211,6 @@ class FinanceViewModel @Inject constructor(
         saved["direction"] = filter
         saved[FINANCE_RESULT_VERSION] = version
         preferences.edit {
-            putString(LAST_FINANCE_ENTRY_DAY, result.day)
             putString(LAST_FINANCE_ENTRY_DIRECTION, result.direction.name)
         }
         calculation?.cancel()

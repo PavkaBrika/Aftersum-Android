@@ -32,7 +32,7 @@ import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.main.FinancePeriod
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.testing.resetFirstRun
@@ -61,7 +61,7 @@ class FinanceOnboardingFlowTest {
     private val prefsBefore = preferences.all
     private val keys = listOf(
         "ads_disabled", "pin_code_is_enabled", "default_currency", "finance_currency",
-        "debts_quantity_for_app_rate_dialog_show", LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION,
+        "debts_quantity_for_app_rate_dialog_show", FINANCE_FEED_INTERVAL, LAST_FINANCE_ENTRY_DIRECTION,
     )
     private var prepared = false
     private var cafeId: Int? = null
@@ -75,7 +75,7 @@ class FinanceOnboardingFlowTest {
             .putBoolean("pin_code_is_enabled", false)
             .putString("default_currency", "RUB")
             .putString("finance_currency", "USD")
-            .remove(LAST_FINANCE_ENTRY_DAY)
+            .remove(FINANCE_FEED_INTERVAL)
             .remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE)
             .commit()

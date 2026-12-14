@@ -37,7 +37,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.main.FinancePeriod
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.finance.main.weekPickerLabel
 import com.breckneck.debtbook.settings.edgeSwipe
@@ -82,7 +82,7 @@ class FinanceFlowTest {
         val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putString("app_theme", theme).putString("finance_currency", "RUB")
-            .remove(LAST_FINANCE_ENTRY_DAY).remove(LAST_FINANCE_ENTRY_DIRECTION)
+            .remove(FINANCE_FEED_INTERVAL).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
         act(R.string.finances)
@@ -100,7 +100,7 @@ class FinanceFlowTest {
         val editor = prefs.edit()
         for (key in listOf(
             "ads_disabled", "pin_code_is_enabled", "app_theme", "finance_currency", "debts_quantity_for_app_rate_dialog_show",
-            LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION,
+            FINANCE_FEED_INTERVAL, LAST_FINANCE_ENTRY_DIRECTION,
         )) {
             when (val old = prefsBefore[key]) {
                 is String -> editor.putString(key, old)

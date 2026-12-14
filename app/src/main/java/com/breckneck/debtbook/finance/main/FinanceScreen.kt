@@ -232,7 +232,7 @@ internal fun FinanceScreen(
     }
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
-            vm.setPeriod(it)
+            vm.choosePeriod(it)
             choosingPeriod = false
         }, onDismiss = { choosingPeriod = false })
     }

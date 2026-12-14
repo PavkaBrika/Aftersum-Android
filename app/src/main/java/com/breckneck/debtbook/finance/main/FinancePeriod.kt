@@ -55,7 +55,7 @@ internal data class FinancePeriod(
     }
 
     fun entryDay(today: String): String =
-        if (interval == FinanceInterval.DATE_RANGE && today in day..endDay) today else day
+        days().let { if (today in it) today else it.start }
 
     fun days(): ClosedRange<String> {
         if (interval == FinanceInterval.DATE_RANGE) return day..endDay
@@ -82,4 +82,16 @@ internal data class FinancePeriod(
 
     private fun daysBetween(start: String, end: String): Long =
         TimeUnit.MILLISECONDS.toDays(LedgerDate.pickerMillis(end) - LedgerDate.pickerMillis(start))
+}
+
+internal fun feedPeriod(
+    interval: FinanceInterval?,
+    day: String?,
+    endDay: String?,
+    preference: String?,
+    today: String,
+): FinancePeriod {
+    if (interval != null && day != null) return FinancePeriod(interval, day, endDay ?: day)
+    val preferred = FinanceInterval.entries.find { it.name == preference && it != FinanceInterval.DATE_RANGE }
+    return FinancePeriod(preferred ?: FinanceInterval.DAY, today)
 }

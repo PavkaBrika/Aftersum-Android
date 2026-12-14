@@ -35,7 +35,7 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -109,14 +109,14 @@ class DevMenuJourneyTest {
         val settings = SharedPrefsSettingsStorageImpl(app)
         val currency = settings.getDefaultCurrency()
         val alternateCurrency = if (currency == "EUR") "RUB" else "EUR"
-        val financeKeys = listOf(LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION, "finance_currency")
+        val financeKeys = listOf(FINANCE_FEED_INTERVAL, LAST_FINANCE_ENTRY_DIRECTION, "finance_currency")
         val preferences = settings.sharedPreferences
         val previousFinance = financeKeys.associateWith { preferences.getString(it, null) }
         val usedSections = FirstEntryHistory(finances = true, debts = true, goals = true)
         app.onboarding.mergeRestored(usedSections)
         FirstEntrySection.entries.forEach { app.onboarding.claimAddTip(it) }
         preferences.edit {
-            putString(LAST_FINANCE_ENTRY_DAY, "2025-11-01")
+            putString(FINANCE_FEED_INTERVAL, "WEEK")
             putString(LAST_FINANCE_ENTRY_DIRECTION, FinanceCategoryState.INCOME.name)
             putString("finance_currency", alternateCurrency)
         }

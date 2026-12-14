@@ -9,6 +9,24 @@ import org.junit.Test
 import java.util.Date
 
 class FinancePeriodTest {
+    @Test fun freshLaunchUsesOnlyThePreferredCalendarUnit() {
+        val today = "2026-12-14"
+        fun launch(choice: String?) = feedPeriod(null, null, null, choice, today)
+        assertEquals(FinancePeriod(FinanceInterval.DAY, today), launch(null))
+        assertEquals(launch(null), launch("DATE_RANGE"))
+        assertEquals(launch(null), launch("2026-12-12"))
+        assertEquals("2026-12-14".."2026-12-20", launch("WEEK").days())
+        assertEquals(FinancePeriod(FinanceInterval.DATE_RANGE, "2026-11-28", "2026-12-12"),
+            feedPeriod(FinanceInterval.DATE_RANGE, "2026-11-28", "2026-12-12", "WEEK", today))
+    }
+
+    @Test fun newEntryUsesTodayWithinThePeriodAndItsStartOtherwise() {
+        val month = FinancePeriod(FinanceInterval.MONTH, "2026-12-12")
+        assertEquals("2026-12-14", month.entryDay("2026-12-14"))
+        assertEquals("2026-12-01", month.entryDay("2027-01-01"))
+        assertEquals("2026-12-14", month.shifted(-1).shifted(1).entryDay("2026-12-14"))
+    }
+
     @Test fun weekCrossesYearAndMonthStopsBeforeNextMidnight() {
         val week = FinancePeriod(FinanceInterval.WEEK, "2027-01-01")
         assertEquals("2026-12-28".."2027-01-03", week.days())
