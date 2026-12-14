@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.main
 
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +24,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -59,14 +61,19 @@ import kotlin.math.sqrt
 
 @Composable
 internal fun AnalyticsChart(totals: FinanceTotals, currency: String, modifier: Modifier = Modifier) {
-    val sectors = remember(totals) { totals.categorySectors() }
+    val sectors = remember(totals) { totals.categorySectors().distinguishNeighbours() }
     if (sectors.isEmpty()) return
     val colors = bubbleColors()
     val formatter = remember(LocalConfiguration.current) {
         NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
     }
     val names = sectors.map { it.row.category.localizedName() }
-    val shares = remember(sectors, formatter) { sectors.map { formatter.format(it.row.percent.movePointLeft(2)) } }
+    val shares = remember(sectors, formatter) {
+        sectors.map {
+            if (it.row.percent.signum() == 0) "<" + formatter.format(.001)
+            else formatter.format(it.row.percent.movePointLeft(2))
+        }
+    }
     var selectedId by rememberSaveable { mutableIntStateOf(sectors.first().row.category.id) }
     val index = sectors.indexOfFirst { it.row.category.id == selectedId }.coerceAtLeast(0)
     val selected = sectors[index].row
@@ -157,6 +164,25 @@ internal fun AnalyticsChart(totals: FinanceTotals, currency: String, modifier: M
     }
 }
 
+// The first and last sectors are neighbours, too. Keep the saved colours outside this chart.
+internal fun List<CategorySector>.distinguishNeighbours(): List<CategorySector> {
+    if (size < 2) return this
+    val result = mutableListOf<CategorySector>()
+    forEachIndexed { index, sector ->
+        val previous = result.lastOrNull()?.color
+        val next = if (index == lastIndex) result.first().color else null
+        val color = sector.color
+        val darker = color.luminance() > .35f
+        val alternate = lerp(color, if (darker) Color.Black else Color.White, .18f)
+        result += when {
+            color != previous && color != next -> sector
+            alternate != previous && alternate != next -> sector.copy(color = alternate)
+            else -> sector.copy(color = lerp(color, if (darker) Color.Black else Color.White, .36f))
+        }
+    }
+    return result
+}
+
 private data class RingLabel(
     val sector: CategorySector,
     val name: TextLayoutResult,
@@ -180,6 +206,7 @@ private fun ringLabels(
     halfHeight: Float,
     gap: Float,
 ): List<RingLabel> {
+    val glyphs by lazy(LazyThreadSafetyMode.NONE) { Paint() }
     val shareStyle = style.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium)
     fun measure(text: String, textStyle: TextStyle, maxWidth: Int = Constraints.Infinity) = measurer.measure(
         text, textStyle, overflow = TextOverflow.Ellipsis, maxLines = 1, softWrap = false,
@@ -189,7 +216,7 @@ private fun ringLabels(
         val title = measure(names[i], style, width)
         val name = if (title.isLineEllipsized(0)) {
             val symbol = String(Character.toChars(sectors[i].row.category.image))
-            measure(symbol, style, width)
+            if (glyphs.hasGlyph(symbol)) measure(symbol, style, width) else title
         } else title
         val percent = measure(shares[i], shareStyle)
         val share = if (percent.size.width > width) {
