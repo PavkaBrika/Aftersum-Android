@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.LinearProgressIndicator
@@ -15,8 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
@@ -83,7 +84,7 @@ internal fun FinanceAnalyticsScreen(
                             }
                             item {
                                 BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(vertical = 8.dp)) {
-                                    Text(totals.total.financeMoney(state.currency))
+                                    Text(totals.total.financeMoney(state.currency), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             itemsIndexed(totals.categories, key = { _, row -> row.category.id }) { index, row ->

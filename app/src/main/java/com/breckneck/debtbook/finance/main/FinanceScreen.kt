@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.main
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,8 +33,6 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
-import android.text.format.DateFormat
-import java.text.SimpleDateFormat
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
@@ -46,6 +45,7 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
+import java.text.SimpleDateFormat
 import kotlinx.coroutines.launch
 
 private val filters = listOf(null) + financeDirections
@@ -97,7 +97,7 @@ internal fun FinanceScreen(
         // inset after the picker closes. Sheets own their keyboard insets.
         modifier = Modifier.consumeWindowInsets(WindowInsets.ime),
         scrollBehindBarsWithIme = true,
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp),
         floatingActionButton = {
             FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->
                 BubbleAddFab(
@@ -151,7 +151,7 @@ internal fun FinanceScreen(
                         }
                     }
                 }
-                val active = selected?.let { financeOverviewTabColors(it) } ?: ButtonDefaults.buttonColors(
+                val active = selected?.let { financeActionColors(it) } ?: ButtonDefaults.buttonColors(
                     containerColor = colors.action, contentColor = colors.onAction,
                 )
                 BubbleDirectionTabs(filters, selected, active.containerColor, true, { filter ->
@@ -169,6 +169,9 @@ internal fun FinanceScreen(
                     val direction = filters[page]
                     val days = state.selection.daysFor(direction)
                     val list = key(state.currency, state.period, version) { rememberLazyListState() }
+                    LaunchedEffect(pager.settledPage, list) {
+                        if (page != pager.settledPage) list.scrollToItem(0)
+                    }
                     val bottom = padding.calculateBottomPadding()
                     val lastRowEnd by remember(list) {
                         derivedStateOf {
@@ -267,13 +270,14 @@ internal fun LazyListScope.financeDays(
     inCard: Boolean = false,
     onClick: (FinanceRow) -> Unit,
 ) {
+    val firstDay = days.keys.firstOrNull()
     days.forEach { (day, rows) ->
         if (showDates) item(day, contentType = "day") {
             val colors = bubbleColors()
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp),
+            Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
-                    style = MaterialTheme.typography.labelLarge)
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 if (inCard) {
                     val total = remember(rows) { rows.signedTotal() }
                     val sign = when (total.signum()) {
@@ -284,7 +288,7 @@ internal fun LazyListScope.financeDays(
                     Text(sign + total.abs().financeMoney(rows.first().entry.currency),
                         Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
                         style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
-                        color = colors.muted, textAlign = TextAlign.End)
+                        color = colors.muted.copy(alpha = .87f), textAlign = TextAlign.End)
                 }
             }
         }

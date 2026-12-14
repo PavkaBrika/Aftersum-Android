@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -47,7 +48,7 @@ internal class FinanceFeedHeader {
 @Composable
 internal fun rememberFeedHeader(): FinanceFeedHeader {
     val saver = remember {
-        androidx.compose.runtime.saveable.Saver<FinanceFeedHeader, Float>(
+        Saver<FinanceFeedHeader, Float>(
             save = { it.offset }, restore = { FinanceFeedHeader().apply { offset = it } },
         )
     }

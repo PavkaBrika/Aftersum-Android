@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,8 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
-import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.badgeColor
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.localizedName
 import java.math.MathContext
 import java.text.NumberFormat
@@ -211,7 +212,7 @@ private fun SectorDetails(
                 style = MaterialTheme.typography.titleSmall, maxLines = 1,
                 autoSize = TextAutoSize.StepBased(8.sp, 14.sp))
             if (onNext != null) {
-                IconButton(onNext, Modifier.size(48.dp), colors = androidx.compose.material3.IconButtonDefaults
+                IconButton(onNext, Modifier.size(48.dp), colors = IconButtonDefaults
                     .iconButtonColors(containerColor = palette.border, contentColor = palette.content)) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next_sector))
                 }
