@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,7 +50,7 @@ internal fun FinanceAnalyticsScreen(
         hostInsets = hostInsets,
         topBar = { BubbleTopBar(stringResource(R.string.finance_analytics), onBack, hostInsets) },
     ) { padding ->
-        val layout = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val layout = LocalLayoutDirection.current
         Column(Modifier.fillMaxSize().padding(
             start = padding.calculateStartPadding(layout), end = padding.calculateEndPadding(layout),
             top = padding.calculateTopPadding(),
@@ -64,7 +66,7 @@ internal fun FinanceAnalyticsScreen(
                 LazyColumn(
                     Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize()
                         .testTag("financeCategories-${direction.name}"),
-                    state = key(state.period) { androidx.compose.foundation.lazy.rememberLazyListState() },
+                    state = key(state.period) { rememberLazyListState() },
                     contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
                 ) {
                     if (state.failed) item {
@@ -112,7 +114,7 @@ internal fun AnalyticsChart(totals: FinanceTotals, currency: String) {
         FinanceSummaryChart(
             totals, BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border),
             expanded, progress, { expanded = !expanded },
-            Modifier.size(84.dp + 164.dp * progress), currency,
+            Modifier.size(84.dp + 148.dp * progress), currency,
         )
     }
 }

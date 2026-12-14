@@ -39,7 +39,7 @@ class FinanceChartExpansionTest {
         val shares = compose.onNode(hasText(context.getString(R.string.finance_category_shares)) and hasClickAction())
         compose.setContent { DebtBookTheme { AnalyticsChart(totals, "RUB") } }
         val open = shares.fetchSemanticsNode().boundsInRoot
-        assertEquals(with(compose.density) { 248.dp.toPx() }, open.width, 1f)
+        assertEquals(with(compose.density) { 232.dp.toPx() }, open.width, 1f)
         compose.mainClock.autoAdvance = false
         try {
             shares.performClick()
@@ -58,6 +58,30 @@ class FinanceChartExpansionTest {
         } finally {
             compose.mainClock.autoAdvance = true
         }
+    }
+
+    @Test fun reportStartsWithTheLargestSectorAndReplacesSelectionForNewDates() {
+        fun row(id: Int, value: String) = CategoryTotal(
+            FinanceCategory(id, "Category $id", FinanceCategoryState.INCOME, "#C5E1A5", 65),
+            value.toBigDecimal(), value.toBigDecimal(),
+        )
+        val sets = listOf(listOf(row(1, "87.5"), row(2, "12.5")), listOf(row(3, "90"), row(2, "10")))
+        val month = androidx.compose.runtime.mutableIntStateOf(0)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.setContent {
+            DebtBookTheme {
+                androidx.compose.runtime.key(month.intValue) {
+                    AnalyticsChart(FinanceTotals(sets[month.intValue], 100.toBigDecimal()), "RUB")
+                }
+            }
+        }
+        fun sector(id: Int) = compose.onNode(hasText("Category $id") and hasClickAction())
+        sector(1).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.finance_next_sector)).performClick()
+        sector(2).assertIsDisplayed()
+        compose.runOnIdle { month.intValue = 1 }
+        sector(3).assertIsDisplayed()
+        sector(2).assertDoesNotExist()
     }
 
     @Test fun tapInspectsTheSectorAndNextCanReachANarrowSector() {
