@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.regionalDateLocale
+import android.text.format.DateFormat
+import java.text.SimpleDateFormat
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
@@ -239,6 +242,19 @@ internal fun EmptyFinancePeriod() {
         textAlign = TextAlign.Center, color = bubbleColors().muted)
 }
 
+@Composable
+private fun dayHeading(day: String, today: String): String {
+    if (day == today) return stringResource(R.string.finance_today)
+    val yesterday = remember(today) { FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day }
+    if (day == yesterday) return stringResource(R.string.finance_yesterday)
+    if (day.take(4) != today.take(4)) return regionalDate(day)
+    val locale = regionalDateLocale()
+    return remember(day, locale) {
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "MMMMd"), locale)
+            .format(requireNotNull(LedgerDate.localDate(day)))
+    }
+}
+
 internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
@@ -249,9 +265,24 @@ internal fun LazyListScope.financeDays(
 ) {
     days.forEach { (day, rows) ->
         if (showDates) item(day, contentType = "day") {
-            Text(if (day == today) stringResource(R.string.finance_today) else regionalDate(day),
-                Modifier.padding(top = 8.dp, bottom = 6.dp), color = bubbleColors().muted,
-                style = MaterialTheme.typography.labelLarge)
+            val colors = bubbleColors()
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
+                    style = MaterialTheme.typography.labelLarge)
+                if (inCard) {
+                    val total = remember(rows) { rows.signedTotal() }
+                    val sign = when (total.signum()) {
+                        1 -> "+"
+                        -1 -> "−"
+                        else -> ""
+                    }
+                    Text(sign + total.abs().financeMoney(rows.first().entry.currency),
+                        Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
+                        style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
+                        color = colors.muted, textAlign = TextAlign.End)
+                }
+            }
         }
         itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
             val colors = bubbleColors()

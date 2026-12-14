@@ -31,7 +31,7 @@
     <string name="finance_color">Цвет %1$d</string>
     <string name="finance_all_time">За всё время · %1$s</string>
     <string name="finance_entries">Операции</string>
-    <string name="finance_add_entry">Добавить операцию</string>
+    <string name="finance_add_entry">Добавить запись</string>
     <string name="finance_delete_entry">Удалить операцию</string>
     <string name="finance_delete_entry_message">Сумма категории будет пересчитана.</string>
     <string name="finance_share_of_total">%1$d%% от суммы</string>
@@ -53,6 +53,7 @@
     <string name="finance_category_not_selected">Категория не выбрана</string>
     <string name="finance_all">Все</string>
     <string name="finance_analytics">Аналитика</string>
+    <string name="finance_yesterday">Вчера</string>
     <string name="finance_today">Сегодня</string>
     <string name="finance_history">За всё время</string>
 </resources>

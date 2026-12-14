@@ -68,6 +68,30 @@ class FinancePeriodTest {
         assertTrue(summarizeFinances(data, "EUR", period).days.isEmpty())
     }
 
+    @Test fun dailyTotalsFollowEditsDeletionsCurrencyAndDirection() {
+        val day = "2026-11-20"
+        fun group(id: Int, state: FinanceCategoryState, vararg amounts: String) =
+            FinanceCategoryWithFinances(FinanceCategory(id, "Cafe", state, "#ffffff", 65),
+                financeList = amounts.mapIndexed { index, amount ->
+                    Finance(10 * id + index, amount.toBigDecimal(), Date(), null, id,
+                        if (index == 3) "USD" else "RUB", if (index == 2) "2026-11-07" else day)
+                }.toMutableList())
+        val food = group(1, FinanceCategoryState.EXPENSE, "1260", "2820", "2340.055", "35")
+        val income = group(2, FinanceCategoryState.INCOME, "6000")
+        fun selection() = summarizeFinances(listOf(food, income), "RUB", FinancePeriod(FinanceInterval.MONTH, day))
+        fun today(direction: FinanceCategoryState? = null) = selection().daysFor(direction).getValue(day).signedTotal()
+        assertEquals(1920.toBigDecimal(), today())
+        assertEquals((-4080).toBigDecimal(), today(FinanceCategoryState.EXPENSE))
+        assertEquals(6000.toBigDecimal(), today(FinanceCategoryState.INCOME))
+        val result = selection()
+        assertEquals(result.totals.getValue(FinanceCategoryState.INCOME).total -
+            result.totals.getValue(FinanceCategoryState.EXPENSE).total, result.days.values.sumOf { it.signedTotal() })
+        food.financeList[0] = food.financeList[0].copy(sum = 3180.toBigDecimal())
+        assertEquals(0, today().signum())
+        food.financeList.removeAt(0)
+        assertEquals(3180.toBigDecimal(), today())
+    }
+
     @Test fun aCalendarPeriodIsCurrentWhenItContainsToday() {
         val week = FinancePeriod(FinanceInterval.WEEK, "2026-12-31")
         assertTrue(week.isCurrent("2027-01-03"))

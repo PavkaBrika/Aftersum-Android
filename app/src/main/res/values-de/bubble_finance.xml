@@ -53,6 +53,7 @@
     <string name="finance_category_not_selected">Keine Kategorie ausgewählt</string>
     <string name="finance_all">Alle</string>
     <string name="finance_analytics">Analyse</string>
+    <string name="finance_yesterday">Gestern</string>
     <string name="finance_today">Heute</string>
     <string name="finance_history">Gesamter Zeitraum</string>
 </resources>

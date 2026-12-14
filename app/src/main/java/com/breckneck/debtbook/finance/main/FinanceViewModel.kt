@@ -44,6 +44,10 @@ internal data class FinanceTotals(
 
 internal data class FinanceRow(val entry: Finance, val category: FinanceCategory, val day: String)
 
+internal fun List<FinanceRow>.signedTotal(): BigDecimal = sumOf {
+    if (it.category.state == FinanceCategoryState.EXPENSE) -it.entry.sum else it.entry.sum
+}
+
 internal data class FinanceSelection(
     val totals: Map<FinanceCategoryState, FinanceTotals> = emptyMap(),
     val days: Map<String, List<FinanceRow>> = emptyMap(),
