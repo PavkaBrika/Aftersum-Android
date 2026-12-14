@@ -29,7 +29,6 @@
     <string name="finance_restore_category">Wiederherstellen</string>
     <string name="finance_restore_category_named">„%1$s“ wiederherstellen</string>
     <string name="finance_color">Farbe %1$d</string>
-    <string name="finance_all_time">Gesamter Zeitraum · %1$s</string>
     <string name="finance_entries">Buchungen</string>
     <string name="finance_add_entry">Buchung hinzufügen</string>
     <string name="finance_delete_entry">Buchung löschen</string>
@@ -55,5 +54,4 @@
     <string name="finance_analytics">Analyse</string>
     <string name="finance_yesterday">Gestern</string>
     <string name="finance_today">Heute</string>
-    <string name="finance_history">Gesamter Zeitraum</string>
 </resources>

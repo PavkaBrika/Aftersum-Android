@@ -31,7 +31,6 @@ class CategoryOperationsTest {
         assertEquals("-12.15".toBigDecimal(), history.days.getValue(day).signedTotal())
         assertEquals(3, history.count)
         assertEquals("24.20".toBigDecimal(), history.total)
-        assertEquals(operations.during(null).total, history.total)
         assertTrue(operations.during(range.shifted(-1)).days.isEmpty())
     }
 
@@ -41,7 +40,7 @@ class CategoryOperationsTest {
         assertEquals(first.sum, remaining.during(today).total)
         val earlier = remaining.without(first)
         assertTrue(earlier.during(today).days.isEmpty())
-        assertEquals(listOf(yesterday), earlier.during(null).days.keys.toList())
+        assertEquals(listOf(yesterday), earlier.days.keys.toList())
         assertEquals(legacy.sum, earlier.total)
         assertEquals(0, earlier.without(legacy).count)
     }

@@ -75,7 +75,7 @@ internal data class FinanceHistory(
     val categoryState: String,
     val currency: String,
     val day: String,
-    val interval: String? = null,
+    val interval: String,
     val endDay: String = day,
 )
 

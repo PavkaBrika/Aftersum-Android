@@ -351,18 +351,12 @@ class FinanceFlowTest {
         compose.onNodeWithText("Прошлый месяц").assertDoesNotExist()
         if (today != first) checkDay("−" + 1260.toBigDecimal().financeMoney("RUB"))
         shot("cafe")
-        act(R.string.finance_history)
-        total("4500")
-        node(verticalList).performScrollToNode(hasText("Прошлый месяц"))
-        node(verticalList).performScrollToIndex(0)
-        shot("cafe-all")
-        act(context.getString(R.string.finance_all_time, "RUB"))
-        act(R.string.month)
-        act(R.string.finance_apply_period)
+        desc(R.string.finance_previous)
+        total("900")
+        awaitText("Прошлый месяц")
+        act(R.string.finance_current_period)
         total("3600")
         compose.onNodeWithText("Прошлый месяц").assertDoesNotExist()
-        act(R.string.finance_history)
-        total("4500")
         back()
         compose.awaitRoute("FinanceAnalytics")
         back()
@@ -855,8 +849,6 @@ class FinanceFlowTest {
         act(R.string.delete)
         act(R.string.delete)
         awaitText(str(R.string.finance_empty_period))
-        act(R.string.finance_history)
-        awaitText(str(R.string.there_are_no_expenses_yet))
         returnToFeed()
         assertCurrencyUnavailable("RUB", "JPY")
     }
@@ -912,11 +904,28 @@ class FinanceFlowTest {
         node(hasTestTag("dayTotal-${today.day}") and hasText("−" + 1530.toBigDecimal().financeMoney("RUB")))
         instrumentation.uiAutomation.waitForIdle(400, 4000)
         capture("category-today")
-        desc(R.string.finance_previous)
+        val previous = node(hasContentDescription(str(R.string.finance_previous)))
+        compose.mainClock.autoAdvance = false
+        try {
+            previous.performClick()
+            compose.mainClock.advanceTimeBy(128)
+            if (android.provider.Settings.Global.getFloat(context.contentResolver,
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f) {
+                val old = 1530.toBigDecimal().financeMoney("RUB").substringBeforeLast('\u00a0')
+                val new = 2340.toBigDecimal().financeMoney("RUB").substringBeforeLast('\u00a0')
+                val layers = compose.onAllNodes(hasText(old) or hasText(new), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                assertTrue(layers.any { it.config[SemanticsProperties.Text].first().text == old })
+                assertTrue(layers.any { it.config[SemanticsProperties.Text].first().text == new })
+                capture("category-amount-motion")
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         total("2340")
         act(R.string.finance_current_period)
         total("1530")
-        act(R.string.finance_history)
+        showLastTwoDays()
         total("3870")
         compose.onNodeWithText("Другая валюта").assertDoesNotExist()
         instrumentation.uiAutomation.waitForIdle(400, 4000)
@@ -927,7 +936,9 @@ class FinanceFlowTest {
         act(R.string.delete)
         total("1530")
         compose.onNodeWithTag("dayTotal-${yesterday.day}").assertDoesNotExist()
-        act(context.getString(R.string.finance_all_time, "RUB"))
+        val range = FinancePeriod(FinanceInterval.DATE_RANGE, yesterday.day, today.day)
+        act(range.label(context.regionalDateLocale()) + " · RUB")
+        act(R.string.day)
         act(R.string.finance_apply_period)
         desc(R.string.finance_previous)
         awaitText(str(R.string.finance_empty_period))
@@ -955,7 +966,7 @@ class FinanceFlowTest {
         act(R.string.finance_current_period)
         total("3")
         openPeriod(books)
-        act(R.string.finance_history)
+        showLastTwoDays()
         awaitText("Yesterday")
         total("5")
         val today = LedgerDate.today()
@@ -1006,7 +1017,6 @@ class FinanceFlowTest {
         act(R.string.finances)
         currency("RUB", R.string.usd)
         openPeriod(category)
-        act(R.string.finance_history)
         act(R.string.finance_add_entry)
         categoryField(category)
 
@@ -1109,7 +1119,6 @@ class FinanceFlowTest {
         total("4")
 
         openPeriod(books)
-        act(R.string.finance_history)
         awaitText(retainedNote)
         compose.onNodeWithText(str(R.string.finance_add_entry)).assertDoesNotExist()
         editEntry(retainedNote)
@@ -1757,7 +1766,6 @@ class FinanceFlowTest {
             val day = requireNotNull(dao.getAllFinances().single { it.info == note }.calendarDay)
             changeZone("America/Adak")
             openPeriod(str(R.string.food))
-            act(R.string.finance_history)
             node(hasTestTag("dayTotal-$day")).assertIsDisplayed()
             editEntry(note)
             awaitText(LedgerDate.display(day))
@@ -1863,6 +1871,15 @@ class FinanceFlowTest {
     private fun input(label: Int, value: String) {
         node(hasSetTextAction() and hasText(str(label))).performScrollTo().performTextReplacement(value)
     }
+    private fun showLastTwoDays() {
+        val today = FinancePeriod(FinanceInterval.DAY, LedgerDate.today())
+        act(today.label(context.regionalDateLocale()) + " · RUB")
+        act(R.string.finance_date_range)
+        act(R.string.finance_range_start)
+        chooseCalendarDay(today.shifted(-1).day)
+        act(R.string.finance_apply_period)
+    }
+
     private fun openPeriod(category: String) {
         act(R.string.finance_analytics)
         compose.awaitRoute("FinanceAnalytics")

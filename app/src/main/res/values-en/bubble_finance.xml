@@ -5,5 +5,4 @@
     <string name="finance_analytics">Analytics</string>
     <string name="finance_yesterday">Yesterday</string>
     <string name="finance_today">Today</string>
-    <string name="finance_history">All time</string>
 </resources>

@@ -29,7 +29,6 @@
     <string name="finance_restore_category">Restaurer</string>
     <string name="finance_restore_category_named">Restaurer « %1$s »</string>
     <string name="finance_color">Couleur %1$d</string>
-    <string name="finance_all_time">Depuis le début · %1$s</string>
     <string name="finance_entries">Opérations</string>
     <string name="finance_add_entry">Ajouter une opération</string>
     <string name="finance_delete_entry">Supprimer l’opération</string>
@@ -55,5 +54,4 @@
     <string name="finance_analytics">Analyse</string>
     <string name="finance_yesterday">Hier</string>
     <string name="finance_today">Aujourd’hui</string>
-    <string name="finance_history">Depuis le début</string>
 </resources>

@@ -30,8 +30,8 @@ internal class CategoryOperations(val days: Map<String, List<FinanceRow>> = empt
     val count = days.values.sumOf { it.size }
     val total = days.values.sumOf { rows -> rows.sumOf { it.entry.sum } }
 
-    fun during(period: FinancePeriod?): CategoryOperations {
-        val range = period?.days() ?: return this
+    fun during(period: FinancePeriod): CategoryOperations {
+        val range = period.days()
         return CategoryOperations(days.filterKeys { it in range })
     }
 
@@ -55,7 +55,6 @@ internal fun categoryOperations(
 
 internal data class FinanceHistory(
     val period: FinancePeriod,
-    val allTime: Boolean,
     val operations: CategoryOperations = CategoryOperations(),
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
@@ -63,9 +62,7 @@ internal data class FinanceHistory(
     val deleting: Boolean = false,
     val categoryDeleted: Boolean = false,
     val canAddEntry: Boolean = false,
-) {
-    val selectedPeriod get() = period.takeUnless { allTime }
-}
+)
 
 @HiltViewModel
 class FinanceDetailsViewModel @Inject constructor(
@@ -80,25 +77,17 @@ class FinanceDetailsViewModel @Inject constructor(
     val currency = route.currency
     val direction = FinanceCategoryState.valueOf(route.categoryState)
     private val current = MutableStateFlow(FinanceHistory(
-        period = FinancePeriod(route.interval?.let(FinanceInterval::valueOf) ?: FinanceInterval.MONTH, route.day, route.endDay),
-        allTime = saved["allTime"] ?: (route.interval == null),
+        period = FinancePeriod(FinanceInterval.valueOf(route.interval), route.day, route.endDay),
     ))
     internal val history = current.asStateFlow()
     private var allOperations = CategoryOperations()
     private var load: Job? = null
 
-    internal fun select(period: FinancePeriod?) {
-        if (period != null) {
-            saved["interval"] = period.interval.name
-            saved["day"] = period.day
-            saved["endDay"] = period.endDay
-        }
-        saved["allTime"] = period == null
-        current.value = current.value.copy(
-            period = period ?: current.value.period,
-            allTime = period == null,
-            operations = allOperations.during(period),
-        )
+    internal fun select(period: FinancePeriod) {
+        saved["interval"] = period.interval.name
+        saved["day"] = period.day
+        saved["endDay"] = period.endDay
+        current.value = current.value.copy(period = period, operations = allOperations.during(period))
     }
 
     fun refresh() {
@@ -115,7 +104,7 @@ class FinanceDetailsViewModel @Inject constructor(
                 allOperations = operations
                 val state = current.value
                 current.value = state.copy(
-                    operations = operations.during(state.selectedPeriod),
+                    operations = operations.during(state.period),
                     loading = false,
                     loadFailed = false,
                     categoryDeleted = category == null,
@@ -140,7 +129,7 @@ class FinanceDetailsViewModel @Inject constructor(
                     allOperations.without(entry)
                 }
                 current.value = current.value.copy(
-                    operations = allOperations.during(current.value.selectedPeriod),
+                    operations = allOperations.during(current.value.period),
                     deleting = false,
                 )
             } catch (cancelled: CancellationException) {

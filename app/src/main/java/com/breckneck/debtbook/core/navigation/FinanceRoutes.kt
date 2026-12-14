@@ -159,7 +159,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 val history = vm.history.value
                 if (history.canAddEntry) {
                     val today = LedgerDate.today()
-                    val day = history.selectedPeriod?.entryDay(today) ?: today
+                    val day = history.period.entryDay(today)
                     openFromUser(FinanceForm(vm.direction.name, vm.currency, day, vm.categoryId), activity)
                 }
             },
