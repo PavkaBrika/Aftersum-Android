@@ -1,15 +1,28 @@
 'use strict';
 
-// This page loads between the Bubble feature scripts and studio.js. Use only
-// in-memory fixtures, even if the normal studio is open on the same origin.
+// Keep the example ledger in memory and its one preference separate from Bubble.
 let variant = 'timeline';
 const query = new URLSearchParams(location.search);
 if (query.has('capture')) document.body.classList.add('capture');
-if (['categories', 'entries', 'original'].includes(query.get('variant'))) variant = query.get('variant');
+const variantButtons = document.querySelectorAll('[data-variant]');
+if ([...variantButtons].some(b => b.dataset.variant === query.get('variant'))) variant = query.get('variant');
+const hasTimeline = () => variant === 'timeline' || variant === 'classic';
+const periodKey = 'aftersum.finance-summary.feed-period';
+function preferredPeriod() {
+  try {
+    const saved = localStorage.getItem(periodKey);
+    if (periods.includes(saved)) return saved;
+  } catch { /* Storage may be disabled for local previews. */ }
+  return 'Месяц';
+}
+
 const studioFab = addFab;
 addFab = (action, label, options) => studioFab(action, label, action === 'record-new' ? { showLabel: true } : options);
 const bubbleFrame = featureFrame;
-featureFrame = () => ({ ...bubbleFrame(), period: 'Месяц', financeCur: 'RUB', timelineFilter: 'Все' });
+featureFrame = () => ({
+  ...bubbleFrame(), period: variant === 'timeline' ? preferredPeriod() : 'Месяц',
+  financeCur: 'RUB', timelineFilter: 'Все',
+});
 loadDemo = () => {
   categoryById(9).color = categoryColors[3];
   const rows = [
@@ -27,10 +40,12 @@ loadDemo = () => {
 };
 persistDemo = () => true;
 saveCopies = () => {};
-resetDemo = () => location.reload();
+resetDemo = () => {
+  try { localStorage.removeItem(periodKey); } catch { /* No stored preference. */ }
+  location.reload();
+};
 
 const variantPicker = document.querySelector('.variant-picker');
-const variantButtons = document.querySelectorAll('[data-variant]');
 variantPicker.onchange = () => document.querySelector('[data-variant="' + variantPicker.value + '"]').click();
 variantButtons.forEach(control => {
   variantPicker.add(new Option(control.textContent, control.dataset.variant, false, control.dataset.variant === variant));
@@ -62,8 +77,14 @@ periodText = (f, start, end) => {
   const label = standardText(f, start, end);
   return label[0].toUpperCase() + label.slice(1);
 };
+// A report starts from the feed's range, then owns its dates until Back.
+function periodTarget(frame) {
+  return frame.route === 'analytics' ? frame.report : frame;
+}
+
 flowActions['period-pick'] = (i, value, trigger) => {
-  const f = frames[i];
+  const frame = frames[i];
+  const f = periodTarget(frame);
   showDialog(i, 'Период', s => {
     const range = s.period === rangeLabel;
     return '<div class="group">' +
@@ -79,21 +100,37 @@ flowActions['period-pick'] = (i, value, trigger) => {
     f.period = s.period;
     f.day = s.period === rangeLabel ? s.endDay : s.day;
     if (s.period === rangeLabel) f.rangeDays = (dateUTC(s.endDay) - dateUTC(s.day)) / 86400000 + 1;
+    else if (frame.route === 'finance' && variant === 'timeline') {
+      try { localStorage.setItem(periodKey, s.period); } catch { /* Continue in memory. */ }
+    }
+    frame.selectedId = null;
     closeSheet(i);
+    resetFeedOffset(i);
   }, 'Показать', { period: f.period, day: f.period === rangeLabel ? periodRange(f)[0] : f.day, endDay: periodRange(f)[1] });
 };
 
-const stepStandard = flowActions['period-step'];
-flowActions['period-step'] = (i, value) => {
-  const f = frames[i];
-  if (f.period !== rangeLabel) return stepStandard(i, value);
-  f.day = addDays(f.day, f.rangeDays * Number(value));
+function changePeriod(i, step) {
+  const f = periodTarget(frames[i]);
+  if (!step) f.day = TODAY;
+  else if (f.period === 'Месяц' || f.period === 'Год') {
+    const anchor = dateUTC(f.day);
+    anchor.setUTCDate(1);
+    anchor.setUTCMonth(anchor.getUTCMonth() + step * (f.period === 'Год' ? 12 : 1));
+    f.day = isoDay(anchor);
+  } else {
+    const days = f.period === rangeLabel ? f.rangeDays : f.period === 'Неделя' ? 7 : 1;
+    f.day = addDays(f.day, step * days);
+  }
+  frames[i].selectedId = null;
   render(i, true);
-};
+  resetFeedOffset(i);
+}
+flowActions['period-step'] = (i, value) => changePeriod(i, Number(value));
+flowActions['period-today'] = i => changePeriod(i, 0);
 
 flowActions['record-new'] = i => {
   const f = frames[i];
-  if (f.route === 'finance' && variant === 'timeline') return startTimelineRecord(i);
+  if (f.route === 'finance' && hasTimeline()) return startTimelineRecord(i);
   beginRecord(i, f.financeDir);
 };
 
@@ -104,20 +141,28 @@ flowActions['record-save'] = i => {
   const f = frames[i];
   const [start, end] = periodRange(f);
   const record = f.record;
+  const fromReport = f.trail.includes('analytics');
+  const feed = { day: f.day, financeCur: f.financeCur, financeDir: f.financeDir };
   saveEntry(i);
   if (f.route === 'financeForm') return;
+  if (fromReport) {
+    Object.assign(f, feed);
+    render(i, true);
+    return;
+  }
   if (f.period === rangeLabel && f.day < end) {
     f.day = f.day < start ? addDays(f.day, f.rangeDays - 1) : end;
     render(i, true);
   }
-  if (variant === 'timeline' && f.route === 'finance') revealSavedRecord(i, record);
+  if (hasTimeline() && f.route === 'finance') revealSavedRecord(i, record);
 };
 
-function periodControls(f, start, end) {
+function periodControls(f, start, end, currency = '') {
   const current = f.period === rangeLabel ? end === TODAY : start <= TODAY && TODAY <= end;
+  const label = periodText(f, start, end) + (currency ? ' · ' + currency : '');
   return `<div class="period-line" data-range="${start}/${end}">
     <button class="period-step previous" data-act="period-step" data-value="-1" aria-label="Предыдущий период">${icon('chevron')}</button>
-    ${button('period-pick', periodText(f, start, end), '', 'period-current', 'date')}
+    ${button('period-pick', label, '', 'period-current', 'date')}
     <button class="period-step" data-act="period-step" data-value="1" aria-label="Следующий период">${icon('chevron')}</button>
     ${current ? '' : iconButton('period-today', 'К текущему периоду', 'reset')}
   </div>`;
@@ -245,7 +290,7 @@ flowViews.finance = f => {
   const currency = picker('frame.financeCur', currencyCodes, f.financeCur, 'Валюта финансов');
   const summary = balanceSummary('Баланс за период', f.financeCur, currency,
     entrySum(byDirection('Доходы')), entrySum(byDirection('Расходы')), 'Доходы', 'Расходы');
-  if (variant === 'timeline') return timelineView(f, period, summary);
+  if (hasTimeline()) return timelineView(f, period, summary);
 
   const active = byDirection(f.financeDir);
   const rows = categoryTotals(active);

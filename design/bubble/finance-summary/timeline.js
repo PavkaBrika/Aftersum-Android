@@ -44,10 +44,28 @@ function timelineView(f, period, summary) {
   const title = `<div class="section-title"><h3>Операции</h3>
     ${button('analytics', 'Аналитика', '', 'open-analytics', 'pie')}
   </div>`;
-  return layout(summary + periodControls(f, period.start, period.end) + filters + title + timelineRows(entries), {
-    topBar: '<div class="finance-header">' + heading('Финансы') + '</div>',
-    fab: addFab('record-new', action), navigation: nav('finance'),
-  });
+  const top = summary + periodControls(f, period.start, period.end);
+  const rows = timelineRows(entries);
+  const dock = { fab: addFab('record-new', action), navigation: nav('finance') };
+  if (variant === 'classic') {
+    return layout(top + filters + title + rows, {
+      ...dock, topBar: '<div class="finance-header">' + heading('Финансы') + '</div>',
+    });
+  }
+  const card = `<div class="timeline-space">
+    <section class="pref-group timeline-card">${title}${filters}${rows}</section>
+  </div>`;
+  return layout(heading('Финансы') + top + card, dock);
+}
+
+// Start a new selection at its first row without expanding a collapsed header.
+function resetFeedOffset(i) {
+  const card = sections[i].querySelector('.timeline-card');
+  if (!card) return;
+  const title = card.querySelector('.section-title');
+  const tabs = card.querySelector('.timeline-filters');
+  const hidden = tabs.getBoundingClientRect().top - title.getBoundingClientRect().bottom;
+  if (hidden > 0) card.closest('.scroll').scrollTop -= hidden;
 }
 
 flowActions['timeline-filter'] = (i, value) => {
@@ -56,6 +74,7 @@ flowActions['timeline-filter'] = (i, value) => {
   f.timelineFilter = value;
   if (value !== 'Все') f.financeDir = value;
   render(i, true);
+  resetFeedOffset(i);
   const segment = sections[i].querySelector('.timeline-filters .segment');
   segment.style.setProperty('--slide-from', (from - timelineFilters.indexOf(value)) * 100 + '%');
 };
@@ -77,7 +96,7 @@ function beginRecord(i, direction) {
   const f = frames[i];
   const [start, end] = periodRange(f);
   newFinanceRecord(i, direction);
-  if (f.period !== rangeLabel && variant !== 'timeline') return;
+  if (f.period !== rangeLabel && !hasTimeline()) return;
   f.record.date = start <= TODAY && TODAY <= end ? TODAY : start;
   sections[i].querySelector('[data-field="record.date"]').value = f.record.date;
 }
@@ -94,11 +113,12 @@ function revealSavedRecord(i, record) {
   row?.scrollIntoView({block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth'});
 }
 
-// The report has its own direction. Going back should never filter the feed.
+// Drill-downs read the same period as the report, even after several steps.
 flowRoots.analytics = 'finance';
 flowNames.analytics = 'Аналитика';
 flowActions.analytics = i => {
   const f = frames[i];
+  f.report = { period: f.period, day: f.day, rangeDays: f.rangeDays, financeCur: f.financeCur };
   const { entries, byDirection } = financePeriodData(f);
   const incomeOnly = entries.length && !byDirection('Расходы').length;
   f.analyticsDir = f.timelineFilter === 'Все' ? (incomeOnly ? 'Доходы' : 'Расходы') : f.timelineFilter;
@@ -118,7 +138,7 @@ function reportPeriod(f, { start, end }) {
 
 const reportPercent = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 flowViews.analytics = f => {
-  const period = financePeriodData(f);
+  const period = financePeriodData(f.report);
   const active = period.byDirection(f.analyticsDir);
   const rows = categoryTotals(active, reportPercent.format);
   const tabs = `<div class="finance-direction ${f.analyticsDir === 'Расходы' ? 'expense' : 'income'}">
@@ -128,7 +148,9 @@ flowViews.analytics = f => {
     ? chart(f, rows, f.analyticsDir) + titleRow('Категории', amount(entrySum(active), f.financeCur)) +
       `<div class="people">${categoryList(rows, f.financeCur)}</div>`
     : empty('За этот период записей нет.');
-  return layout(reportPeriod(f, period) + tabs + detail, { topBar: backbar('Аналитика', { pillTitle: true }) });
+  const dates = variant === 'classic' ? reportPeriod(f.report, period)
+    : periodControls(f.report, period.start, period.end, f.report.financeCur);
+  return layout(dates + tabs + detail, { topBar: backbar('Аналитика', { pillTitle: true }) });
 };
 
 // Keep the all-time history reachable without mixing it into period totals.
@@ -145,11 +167,11 @@ flowActions['all-time'] = i => allTimeHistory(i, frames[i].categoryId);
 flowViews.periodCategory = f => {
   const category = categoryById(f.categoryId);
   if (!category) return layout(empty('Категория удалена.'), { topBar: backbar('Операции', { pillTitle: true }) });
-  const period = financePeriodData(f);
+  const period = financePeriodData(f.report);
   const entries = period.entries.filter(e => e.category === category.id);
   const header = `<div class="section-title category-result"><h3>${amount(entrySum(entries), f.financeCur)}</h3>
     ${button('all-time', 'За всё время', '', 'chip', 'history')}</div>`;
-  return layout(reportPeriod(f, period) + header + timelineRows(entries, false), {
+  return layout(reportPeriod(f.report, period) + header + timelineRows(entries, false), {
     topBar: backbar(category.name, { pillTitle: true }),
   });
 };

@@ -1,4 +1,4 @@
-.studio-head { max-width:920px; padding:12px 18px }
+.studio-head { max-width:1040px; padding:12px 18px }
 .board { display:block; max-width:414px; padding:14px 12px 0 }
 .panel:not(:first-child),.board .panel .panel-heading { display:none }
 .phone { height:clamp(410px,calc(100dvh - 118px),804px) }
@@ -7,12 +7,12 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
 [data-route=finance] .finance-header { padding-top:6px }
 [data-route=finance] .finance-header .apphead { margin-bottom:0 }
 [data-route=finance] .summary-card { margin-top:8px }
-[data-route=finance] .screen-body > .period-line { padding:0; border:none }
-[data-route=finance] .screen-body > .period-line button {
+:is([data-route=finance],[data-route=analytics]) .screen-body > .period-line { padding:0; border:none }
+:is([data-route=finance],[data-route=analytics]) .screen-body > .period-line button {
   min-width:48px; min-height:48px; border:1px solid var(--edge);
   background:var(--paper); color:var(--ink); border-radius:24px
 }
-[data-route=finance] .screen-body > .period-line .period-current { font-size:15px; font-weight:550 }
+:is([data-route=finance],[data-route=analytics]) .screen-body > .period-line .period-current { font-size:15px; font-weight:550 }
 [data-route=finance] .screen-body > .finance-direction {
   position:sticky; top:0; z-index:1; margin:0; padding:8px 0 4px;
   background:var(--bg)
@@ -123,6 +123,73 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
 .category-result { margin-top:12px }
 .category-result h3 { overflow-wrap:anywhere }
 .category-result .chip { flex-shrink:0 }
+
+/* The status strip stays above the scrolling title. The date and the tabs
+   stick in sequence as their shared section heading rolls out of view. */
+.panel[data-route=finance] .scroll:has(.timeline-card) {
+  container-type:size;
+  padding-top:0;
+  --date-gap:8px;
+  --date-height:calc(48px + 2 * var(--date-gap));
+  --title-height:48px;
+  --tabs-height:64px;
+  scroll-padding-top:var(--screen-top-inset);
+  overflow-anchor:none
+}
+.screen-body:has(.timeline-card) { padding-top:var(--content-top) }
+.panel[data-route=finance] .screen-body:has(.timeline-card) > .apphead { margin:4px 0 8px }
+.panel[data-route=finance] .screen-body:has(.timeline-card) > .period-line {
+  position:sticky; top:var(--screen-top-inset); z-index:2;
+  margin:0; padding:var(--date-gap) 16px; margin-inline:-16px; background:var(--bg)
+}
+.panel[data-route=finance] .screen-body:has(.timeline-card) .period-current,
+.panel[data-route=analytics] .screen-body > .period-line .period-current {
+  padding:3px 6px; line-height:18px; text-wrap:balance
+}
+/* Retain enough scroll travel even if the new filter only has one row.
+   The extra space belongs to the page, outside the elevated surface. */
+.timeline-space { min-height:calc(100cqh - var(--screen-top-inset) - var(--date-height) + var(--title-height)) }
+.pref-group.timeline-card { padding:0 0 6px; margin:0 }
+.panel[data-route=finance] .timeline-card .section-title {
+  margin:0; padding:0 10px 0 14px; min-height:var(--title-height)
+}
+.timeline-card .section-title h3 { margin:0; font-size:21px; letter-spacing:-.55px }
+.timeline-card .timeline-filters {
+  position:sticky; z-index:1; top:calc(var(--screen-top-inset) + var(--date-height));
+  margin:0; padding:4px 14px; background:var(--paper)
+}
+.timeline-card .timeline-filters::after {
+  content:""; position:absolute; inset:100% 0 auto; height:6px; pointer-events:none;
+  background:linear-gradient(var(--paper),transparent)
+}
+.timeline-card .open-analytics { scroll-margin-top:var(--date-height) }
+.timeline-card .person-row { scroll-margin-top:calc(var(--date-height) + var(--tabs-height)) }
+.timeline-card .entry-day h4 { margin:0; padding:8px 14px 2px; font-weight:550; line-height:18px }
+.timeline-card .entry-day + .entry-day { margin-top:6px }
+.timeline-card .entry-day .people,.timeline-card .empty {
+  background:transparent; border:0; border-radius:0
+}
+.panel[data-route=finance] .timeline-card .person-row {
+  position:relative; padding:10px 14px; border:0
+}
+.timeline-card .person-row + .person-row::before {
+  position:absolute; content:""; inset:0 14px auto 62px; height:1px; background:var(--edge); opacity:.75
+}
+.timeline-card .entry-day:last-child .person-row:last-child { border-radius:0 0 18px 18px }
+.timeline-card .person-row:hover { background:color-mix(in srgb, var(--fill) 55%, transparent) }
+.timeline-card .person-row:focus-visible { outline-offset:-3px }
+.panel[data-route=analytics]:has(.period-line) .chart { width:min(100%,224px) }
+@container (max-width:355px) {
+  .panel[data-route=finance] .screen-body:has(.timeline-card) .period-current,
+  .panel[data-route=analytics] .screen-body > .period-line .period-current { font-size:13px; line-height:15px }
+}
+@media (max-width:960px) {
+  .studio-head .identity { display:none }
+  .studio-head { justify-content:center }
+}
+@media (max-width:720px) {
+  .studio-head .view-switch button { padding:7px 6px }
+}
 @media (max-height:670px) {
   [data-route=finance]:has(.timeline-filters) .period-line { margin-top:4px }
   [data-route=finance]:has(.timeline-filters) .apphead { min-height:48px }
@@ -136,8 +203,17 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
   .timeline-filters ~ .entry-day .people { clear:both }
   .panel[data-route=finance] .entry-day .person-row { min-height:53px; padding-block:7px }
   [data-route=analytics] .chart { max-width:210px }
+  .panel[data-route=finance] .scroll:has(.timeline-card) {
+    --date-gap:4px; --title-height:40px; --tabs-height:48px
+  }
+  .timeline-card .open-analytics { position:relative; min-height:var(--title-height); font-size:14px }
+  .timeline-card .open-analytics::after { content:""; position:absolute; inset:-4px 0 }
+  .timeline-card .timeline-filters { padding:0 10px }
+  .timeline-card .entry-day h4 { padding-block:3px 0; line-height:16px }
+  .timeline-card .section-title h3 { font-size:19px }
+  .panel[data-route=finance] .timeline-card .entry-day .person-row { min-height:48px; padding-block:5px }
 }
-@media (max-width:480px) {
+@media (max-width:560px) {
   .studio-head { flex-wrap:nowrap }
   .view-switch { display:none }
   .variant-picker {
@@ -145,4 +221,14 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
     border:1px solid var(--desk-edge); border-radius:24px; font-size:14px; font-weight:550
   }
 }
-@media (min-width:481px) { .variant-picker { display:none } }
+@media (min-width:561px) { .variant-picker { display:none } }
+
+/* In a very small browser window the preview toolbar replaces the simulated
+   system bars. Full-screen captures always include the device chrome. */
+@media (max-width:480px) and (max-height:635px) {
+  body:not(.capture) .studio-head { padding-block:4px }
+  body:not(.capture) .board { padding:0 }
+  body:not(.capture) .phone { height:calc(100dvh - 44px); border:0; border-radius:0 }
+  body:not(.capture) .status { visibility:hidden; height:4px }
+  body:not(.capture) .gesture { display:none }
+}
