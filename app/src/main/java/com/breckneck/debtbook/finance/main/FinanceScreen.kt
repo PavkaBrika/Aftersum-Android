@@ -19,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -101,7 +100,7 @@ internal fun FinanceScreen(
         modifier = Modifier.consumeWindowInsets(WindowInsets.ime),
         scrollBehindBarsWithIme = true,
         // In short landscape windows even the section title can sit underneath the FAB.
-        contentPadding = PaddingValues(start = 16.dp, end = if (landscape) 88.dp else 16.dp, bottom = 12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = if (landscape) 88.dp else 16.dp, bottom = 16.dp),
         floatingActionButton = {
             FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->
                 BubbleAddFab(
@@ -114,49 +113,46 @@ internal fun FinanceScreen(
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
     ) { padding ->
         val header = rememberFeedHeader()
-        Column(
-            Modifier.fillMaxSize().consumeWindowInsets(padding).padding(
-                start = padding.calculateStartPadding(layout), end = padding.calculateEndPadding(layout),
-                top = padding.calculateTopPadding(),
-            ).feedScroll(header),
-        ) {
-            Column(Modifier.collapsingBlock(header, overview = true)) {
-                val title: @Composable () -> Unit = {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
-                        BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
-                            BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
-                                dismiss()
-                                onImportCsv()
-                            })
+        val start = padding.calculateStartPadding(layout)
+        val end = padding.calculateEndPadding(layout)
+        Column(Modifier.fillMaxSize().consumeWindowInsets(padding).feedScroll(header)) {
+            Column(Modifier.padding(start = start, end = end, top = padding.calculateTopPadding())) {
+                Column(Modifier.collapsingBlock(header, overview = true)) {
+                    val title: @Composable () -> Unit = {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
+                            BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
+                                BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
+                                    dismiss()
+                                    onImportCsv()
+                                })
+                            }
                         }
                     }
-                }
-                val overview: @Composable () -> Unit = {
-                    FinanceOverview(state, { onCurrencyClick(state.currency, state.availableCurrencies) }, true)
-                }
-                val hasBalance = state.hasEntries && state.hasTotals
-                if (landscape && hasBalance) {
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(.38f)) { title() }
-                        Box(Modifier.weight(.62f)) { overview() }
+                    val overview: @Composable () -> Unit = {
+                        FinanceOverview(state, { onCurrencyClick(state.currency, state.availableCurrencies) }, true)
                     }
-                } else {
-                    Spacer(Modifier.height(bubbleRootTitleTopPadding))
-                    title()
-                    if (hasBalance) {
-                        Spacer(Modifier.height(bubbleRootBalanceSpacing))
-                        overview()
+                    val hasBalance = state.hasEntries && state.hasTotals
+                    if (landscape && hasBalance) {
+                        Row(Modifier.fillMaxWidth().padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(.38f)) { title() }
+                            Box(Modifier.weight(.62f)) { overview() }
+                        }
+                    } else {
+                        Spacer(Modifier.height(bubbleRootTitleTopPadding))
+                        title()
+                        if (hasBalance) {
+                            Spacer(Modifier.height(bubbleRootBalanceSpacing))
+                            overview()
+                        }
                     }
+                    Spacer(Modifier.height(8.dp))
                 }
+                FinancePeriodControls(state.period, vm::stepPeriod, { choosingPeriod = true }, vm::setPeriod)
                 Spacer(Modifier.height(8.dp))
-            }
-            FinancePeriodControls(state.period, vm::stepPeriod, { choosingPeriod = true }, vm::setPeriod)
-            Spacer(Modifier.height(8.dp))
-            BubbleGroup {
-                Column(Modifier.collapsingBlock(header, overview = false).padding(horizontal = 14.dp)) {
+                Column(Modifier.collapsingBlock(header, overview = false)) {
                     if (state.hasEntries && state.hasTotals) {
                         reminderOffer {
                             if (compact && !landscape) header.revealOffer()
@@ -179,7 +175,7 @@ internal fun FinanceScreen(
                 )
                 BubbleDirectionTabs(filters, selected, active.containerColor, true, { filter ->
                     scope.launch { pager.animateScrollToPage(filters.indexOf(filter)) }
-                }, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp), raised = false) { filter, checked ->
+                }, modifier = Modifier.padding(vertical = 4.dp)) { filter, checked ->
                     val label = when (filter) {
                         null -> R.string.finance_all
                         FinanceCategoryState.EXPENSE -> R.string.expenses
@@ -190,48 +186,33 @@ internal fun FinanceScreen(
                         color = if (checked) active.contentColor else colors.ink,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 }
-                HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) { page ->
-                    val direction = filters[page]
-                    val days = state.selection.daysFor(direction)
-                    val list = key(state.currency, state.period, version) { rememberLazyListState() }
-                    LaunchedEffect(pager.settledPage, list) {
-                        if (page != pager.settledPage) list.scrollToItem(0)
+            }
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
+                val direction = filters[page]
+                val days = state.selection.daysFor(direction)
+                val list = key(state.currency, state.period, version) { rememberLazyListState() }
+                LaunchedEffect(pager.settledPage, list) {
+                    if (page != pager.settledPage) list.scrollToItem(0)
+                }
+                LazyColumn(
+                    Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize()
+                        .testTag("financeFeed-${direction?.name ?: "ALL"}"),
+                    state = list,
+                    contentPadding = PaddingValues(start = start, end = end, bottom = padding.calculateBottomPadding()),
+                ) {
+                    if (state.failed) item {
+                        BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
                     }
-                    val bottom = padding.calculateBottomPadding()
-                    val lastRowEnd by remember(list) {
-                        derivedStateOf {
-                            val info = list.layoutInfo
-                            info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
-                                ?.let { it.offset + it.size }
-                        }
-                    }
-                    LazyColumn(
-                        Modifier.activeFinancePage(page == pager.currentPage).fillMaxWidth()
-                            .testTag("financeFeed-${direction?.name ?: "ALL"}")
-                            .layout { measurable, constraints ->
-                                val child = measurable.measure(constraints)
-                                // Keep the FAB clearance scrollable, outside the painted card.
-                                val height = lastRowEnd?.let { (it + 8.dp.roundToPx()).coerceIn(0, child.height) }
-                                    ?: child.height
-                                layout(child.width, height) { child.placeRelative(0, 0) }
-                            },
-                        state = list,
-                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = bottom),
-                    ) {
-                        if (state.failed) item {
-                            BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
-                        }
-                        when {
-                            state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                            empty -> item {
-                                Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                                    FirstEntryHint(FirstEntrySection.FINANCES, income = direction == FinanceCategoryState.INCOME)
-                                }
+                    when {
+                        state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                        empty -> item {
+                            Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                                FirstEntryHint(FirstEntrySection.FINANCES, income = direction == FinanceCategoryState.INCOME)
                             }
-                            days.isEmpty() -> item { EmptyFinancePeriod() }
-                            else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY,
-                                inCard = true) { actionId = it.entry.id }
                         }
+                        days.isEmpty() -> item { EmptyFinancePeriod() }
+                        else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY,
+                            showDayTotals = true) { actionId = it.entry.id }
                     }
                 }
             }
@@ -292,7 +273,7 @@ internal fun LazyListScope.financeDays(
     today: String,
     showCategory: Boolean = true,
     showDates: Boolean = true,
-    inCard: Boolean = false,
+    showDayTotals: Boolean = false,
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
@@ -303,7 +284,7 @@ internal fun LazyListScope.financeDays(
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                if (inCard) {
+                if (showDayTotals) {
                     val total = remember(rows) { rows.signedTotal() }
                     val sign = when (total.signum()) {
                         1 -> "+"
@@ -331,9 +312,9 @@ internal fun LazyListScope.financeDays(
                     autoSize = TextAutoSize.StepBased(10.sp, 16.sp),
                     color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
             }
-            val content: @Composable () -> Unit = {
+            BubbleGroupedRow(index, rows.size, Modifier.animateItem()) {
                 BubbleListRow(
-                    Modifier.clickable { onClick(row) }.padding(horizontal = if (inCard) 0.dp else 12.dp, vertical = 11.dp),
+                    Modifier.clickable { onClick(row) }.padding(12.dp),
                     leading = { CategoryBadge(row.category) },
                     trailing = if (stackAmount) null else ({ amount() }),
                 ) {
@@ -342,12 +323,6 @@ internal fun LazyListScope.financeDays(
                     if (stackAmount) amount()
                 }
             }
-            if (inCard) {
-                Column(Modifier.animateItem()) {
-                    content()
-                    if (index < rows.lastIndex) HorizontalDivider(Modifier.padding(start = 48.dp), color = colors.border)
-                }
-            } else BubbleGroupedRow(index, rows.size, Modifier.animateItem(), content)
         }
     }
 }

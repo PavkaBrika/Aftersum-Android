@@ -288,6 +288,14 @@ class FinanceFlowTest {
             node(hasTestTag("dayTotal-$today") and hasText(sum)).assertIsDisplayed()
         }
         if (today != first) checkDay("+" + 1920.toBigDecimal().financeMoney("RUB"))
+        fun assertFeedReachesEdges() {
+            val window = feedWindow().fetchSemanticsNode().boundsInRoot
+            val feed = summaryList().fetchSemanticsNode().boundsInRoot
+            assertEquals(window.left, feed.left, 1f)
+            assertEquals(window.right, feed.right, 1f)
+            assertEquals(window.bottom, feed.bottom, 1f)
+        }
+        assertFeedReachesEdges()
         shot("feed")
         direction(R.string.expenses)
         if (today != first) checkDay("−" + 4080.toBigDecimal().financeMoney("RUB"))
@@ -345,10 +353,12 @@ class FinanceFlowTest {
         val incomes = node(hasText(str(R.string.revenues)) and isSelected())
         assertEquals(tabsTop, incomes.fetchSemanticsNode().boundsInRoot.top, 1f)
         node(hasText("Дивиденды")).assertIsDisplayed()
+        assertFeedReachesEdges()
         shot("short")
         desc(R.string.finance_previous)
         node(hasText(str(R.string.finance_empty_period))).assertIsDisplayed()
         assertEquals(tabsTop, incomes.fetchSemanticsNode().boundsInRoot.top, 1f)
+        assertFeedReachesEdges()
         shot("empty")
         act(R.string.finance_current_period)
         summaryList().performTouchInput { swipeRight() }
@@ -389,7 +399,7 @@ class FinanceFlowTest {
         }
         val last = hasText("Заказ №0") and hasClickAction()
         // A large reminder can occupy the entire first viewport.
-        compose.onRoot().performTouchInput { swipeUp() }
+        feedWindow().performTouchInput { swipeUp() }
         list.performScrollToNode(last)
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
         val row = node(last).assertIsDisplayed()
@@ -1787,6 +1797,8 @@ class FinanceFlowTest {
         desc(R.string.search_currency)
         node(hasSetTextAction()).performTextReplacement(code)
     }
+    // The first-add hint can have a separate popup root.
+    private fun feedWindow() = compose.onNode(isRoot() and hasAnyDescendant(hasTestTag("addFinanceButton")))
     private fun summaryList() = node(verticalList)
     private fun total(amount: String, currency: String = "RUB") {
         val lists = compose.onAllNodes(verticalList)
