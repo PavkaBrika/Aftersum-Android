@@ -316,8 +316,16 @@ flowViews.finance = f => {
   const period = financePeriodData(f);
   const { start, end, byDirection } = period;
   const currency = picker('frame.financeCur', currencyCodes, f.financeCur, 'Валюта финансов');
-  const summary = balanceSummary('Баланс за период', f.financeCur, currency,
-    entrySum(byDirection('Доходы')), entrySum(byDirection('Расходы')), 'Доходы', 'Расходы');
+  const income = entrySum(byDirection('Доходы'));
+  const spending = entrySum(byDirection('Расходы'));
+  let summary = balanceSummary('Баланс за период', f.financeCur, currency,
+    income, spending, 'Доходы', 'Расходы');
+  if (variant === 'timeline') {
+    // Long balances must not move the period controls down by a line.
+    const netChars = amount(income - spending, f.financeCur, true).length;
+    const flowChars = Math.max(amount(income, f.financeCur).length, amount(spending, f.financeCur).length);
+    summary = `<div class="feed-balance" style="--net-chars:${netChars};--flow-chars:${flowChars}">${summary}</div>`;
+  }
   if (hasTimeline()) return timelineView(f, period, summary);
 
   const active = byDirection(f.financeDir);

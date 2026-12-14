@@ -137,6 +137,13 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
   overflow-anchor:none
 }
 .screen-body:has(.timeline-card) { padding-top:var(--content-top) }
+.feed-balance .summary-heading > div { flex:1; min-width:0 }
+.feed-balance .summary-amount,.feed-balance .balance-flow strong { container-type:inline-size }
+.feed-balance .summary-amount > span,.feed-balance .balance-flow strong > span {
+  display:block; font-size:min(1em,calc(180cqi / var(--chars)))
+}
+.feed-balance .summary-amount { --chars:var(--net-chars) }
+.feed-balance .balance-flow { --chars:var(--flow-chars) }
 .panel[data-route=finance] .screen-body:has(.timeline-card) > .apphead { margin:4px 0 8px }
 .panel[data-route=finance] .screen-body:has(.timeline-card) > .period-line {
   position:sticky; top:var(--screen-top-inset); z-index:2;
@@ -183,6 +190,7 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
   margin:0; padding:8px 14px 2px; font-weight:550; line-height:18px
 }
 .day-total { margin-inline-start:auto; text-align:right; overflow-wrap:anywhere; font-weight:600 }
+.timeline-card .entry-day .money { max-width:60% }
 .timeline-card .entry-day + .entry-day { margin-top:6px }
 .timeline-card .entry-day .people,.timeline-card .empty {
   background:transparent; border:0; border-radius:0
