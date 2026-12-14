@@ -75,6 +75,7 @@ internal data class JournalDraft(
 ) : Serializable
 
 internal enum class JournalSaveError { AMOUNT, FAILED }
+internal enum class DebtSave { JOURNAL_ENTRY, PARTIAL_REPAYMENT, FINAL_REPAYMENT }
 
 @HiltViewModel(assistedFactory = DebtDetailsViewModel.Factory::class)
 class DebtDetailsViewModel @AssistedInject internal constructor(
@@ -189,7 +190,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         }
     }
 
-    internal fun showSettledFromJournal() {
+    internal fun showSettledDebts() {
         showTargetDebt = true
         savedStateHandle["showTargetDebt"] = true
         selectDebtSection(DebtSection.SETTLED)
@@ -238,33 +239,56 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         }
         val amount = magnitude?.let { if (draft.positive) it else -it }
         val comment = draft.comment.trim().takeIf { it.isNotEmpty() }
+        mutateJournal(isSave = true) {
+            val changed = if (early) transaction.run {
+                val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
+                val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
+                val day = if (draft.day == draft.originalDay) original.date else draft.day
+                val sum = if (unchangedAmount) original.sum else requireNotNull(amount)
+                editDebt.execute(original.id, sum, id, comment, day)
+                original.sum.compareTo(sum) != 0 || original.info.orEmpty() != comment.orEmpty() ||
+                    original.date != day
+            } else {
+                people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
+            }
+            if (changed) {
+                interstitialActions.recordAction()
+                ratingPrompt.recordSave()
+            }
+        }
+    }
+
+    internal fun deleteJournalEntry() {
+        val id = humanId ?: return
+        val draft = _journalDraft.value ?: return
+        if (draft.id == 0 || _isDeleting.value == true || _journal.value == null) return
+        mutateJournal(isSave = false) {
+            when (draft.kind) {
+                JournalKind.ENTRY -> check(people.deleteJournalEntry(id, draft.id, draft.requestId))
+                JournalKind.EARLY -> transaction.run {
+                    val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
+                    val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
+                    deleteDebtUseCase.execute(original)
+                }
+                else -> error("Only journal entries can be deleted here")
+            }
+        }
+    }
+
+    private fun mutateJournal(isSave: Boolean, change: () -> Unit) {
         _isDeleting.value = true
         _journalError.value = null
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val changed = if (early) transaction.run {
-                        val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
-                        val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
-                        val day = if (draft.day == draft.originalDay) original.date else draft.day
-                        val sum = if (unchangedAmount) original.sum else requireNotNull(amount)
-                        editDebt.execute(original.id, sum, id, comment, day)
-                        original.sum.compareTo(sum) != 0 || original.info.orEmpty() != comment.orEmpty() ||
-                            original.date != day
-                    } else {
-                        people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
-                    }
-                    if (changed) {
-                        interstitialActions.recordAction()
-                        ratingPrompt.recordSave()
-                    }
+                    change()
                 }
                 _journalDraft.value = null
-                usefulAction.tryEmit(Unit)
+                if (isSave) usefulAction.tryEmit(DebtSave.JOURNAL_ENTRY)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                Log.e("DebtDetails", "Could not save journal entry", failure)
+                Log.e("DebtDetails", "Could not change journal entry", failure)
                 _journalError.value = JournalSaveError.FAILED
                 return@launch
             } finally {
@@ -299,6 +323,32 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     private val _operationFailed = MutableLiveData(false)
     val operationFailed: LiveData<Boolean> = _operationFailed
 
+    private val _settledRepaymentRequest = MutableLiveData<String?>()
+    internal val settledRepaymentRequest: LiveData<String?> get() = _settledRepaymentRequest
+    private val _repaymentToReveal = MutableLiveData<Int?>()
+    internal val repaymentToReveal: LiveData<Int?> get() = _repaymentToReveal
+
+    internal fun finishSettledRepayment(repayment: DebtDomain, reveal: Boolean) {
+        if (_settledRepaymentRequest.value != repayment.operationId) return
+        _settledRepaymentRequest.value = null
+        if (!reveal) return
+
+        val history = _loans.value ?: return
+        val loan = repayment.repaymentOfId?.let(history::loan)?.takeIf { it.remaining.signum() == 0 } ?: return
+        val filter = _debtFilter.value ?: Filter.ALL
+        if (!history.includesEntry(loan.original, filter)) {
+            _debtFilter.value = Filter.ALL
+            savedStateHandle["historyFilter"] = Filter.ALL.name
+            applySort()
+        }
+        showSettledDebts()
+        _repaymentToReveal.value = repayment.id
+    }
+
+    internal fun onRepaymentRevealed(id: Int) {
+        if (_repaymentToReveal.value == id) _repaymentToReveal.value = null
+    }
+
     private val _repaymentToRestore = MutableLiveData<Int?>(null)
     internal val repaymentToRestore: LiveData<Int?> = _repaymentToRestore
 
@@ -309,7 +359,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val repaymentSaved: LiveData<Boolean> = _repaymentSaved
     private val feedback = MutableSharedFlow<RepaymentFeedback>(extraBufferCapacity = 1)
     val repaymentFeedback = feedback.asSharedFlow()
-    private val usefulAction = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val usefulAction = MutableSharedFlow<DebtSave>(extraBufferCapacity = 1)
     internal val usefulActionSaved = usefulAction.asSharedFlow()
     val repaymentRemaining = MutableLiveData<BigDecimal>()
 
@@ -325,7 +375,11 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     }
 
     internal fun onDebtSectionClick(section: DebtSection) {
-        if (section != _section.value) clearPreferredDebt()
+        if (section != _section.value) {
+            _settledRepaymentRequest.value = null
+            _repaymentToReveal.value = null
+            clearPreferredDebt()
+        }
         if (section == DebtSection.EARLY && _section.value != DebtSection.EARLY) {
             completeEarlyEntriesHint()
         }
@@ -344,6 +398,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
 
     fun openRepayment(debt: DebtDomain) {
         if (_isDeleting.value == true || debt.repaymentOfId != null || remaining(debt).signum() <= 0) return
+        _settledRepaymentRequest.value = null
         savedStateHandle["repaymentRequestId"] = UUID.randomUUID().toString()
         savedStateHandle["repaymentDay"] = LedgerDate.today()
         repaymentAmount.value = ""
@@ -416,8 +471,13 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                         }
                         result
                     }
-                    if (repayment == RecordRepaymentUseCase.Result.SETTLED) feedback.tryEmit(RepaymentFeedback.SETTLED)
-                    if (repayment != RecordRepaymentUseCase.Result.ALREADY_RECORDED) usefulAction.tryEmit(Unit)
+                    if (repayment == RecordRepaymentUseCase.Result.SETTLED) {
+                        _settledRepaymentRequest.value = request
+                        feedback.tryEmit(RepaymentFeedback.SETTLED)
+                        usefulAction.tryEmit(DebtSave.FINAL_REPAYMENT)
+                    } else if (repayment == RecordRepaymentUseCase.Result.RECORDED) {
+                        usefulAction.tryEmit(DebtSave.PARTIAL_REPAYMENT)
+                    }
                 }
                 _repaymentSaved.value = true
                 _debtDeleted.value = Unit

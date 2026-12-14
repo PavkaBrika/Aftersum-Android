@@ -1417,6 +1417,28 @@ class FinanceFlowTest {
         total("0")
     }
 
+    @Test fun fractionalExpenseAndIncomeWarnBeforeSavingInYen() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        input(R.string.sum, "9.25")
+        currency("RUB", R.string.jpy, returnRoute = "FinanceForm")
+        val message = context.getString(R.string.currency_precision_amount, "JPY")
+        val save = node(hasText(str(R.string.finance_save_entry)))
+        node(hasText(message)).assertIsDisplayed()
+        save.assertIsNotEnabled()
+        capture("expense-currency-warning")
+
+        direction(R.string.revenues)
+        awaitText(str(R.string.finance_new_income))
+        node(hasText(message)).assertIsDisplayed()
+        save.assertIsNotEnabled()
+        capture("income-currency-warning")
+        currency("JPY", R.string.usd, returnRoute = "FinanceForm")
+        compose.onNodeWithText(message).assertDoesNotExist()
+        node(hasSetTextAction() and hasText("9.25")).assertIsDisplayed()
+        save.assertIsEnabled()
+    }
+
     @Test fun fractionalYenCannotBeSaved() {
         direction(R.string.expenses)
         act(R.string.finance_add_expense)

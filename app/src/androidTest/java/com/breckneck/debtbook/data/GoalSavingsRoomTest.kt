@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import com.google.gson.JsonParser
 import database.AppDataBase
 import database.DatabaseMigrations
@@ -12,6 +13,7 @@ import entity.GoalData
 import entity.GoalDepositData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.math.BigDecimal
 import java.util.Date
@@ -34,6 +36,44 @@ class GoalSavingsRoomTest {
             val goalWithoutSavings = dao.createGoal(draft.copy(savedSum = BigDecimal.ZERO))
             assertEquals("Trip", checkNotNull(dao.getGoal(goalWithoutSavings)).name)
             assertEquals(emptyList<GoalDepositData>(), dao.getGoalDepositsByGoalId(goalWithoutSavings))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun currencyChangeChecksTargetAndCurrentHistoryEvenWhenBalanceIsWhole() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
+            val dao = db.appDao()
+            val id = dao.createGoal(GoalData(0, "Trip", BigDecimal.TEN, BigDecimal.ONE, "USD", null, Date(), null))
+            val draft = checkNotNull(dao.getGoal(id)).copy(currency = "JPY")
+            assertThrows(GoalCurrencyPrecisionMismatch::class.java) {
+                dao.updateGoalDetails(draft.copy(sum = "10.01".toBigDecimal()))
+            }
+            dao.addGoalDeposit(GoalDepositData(0, "0.49".toBigDecimal(), Date(), id))
+            dao.addGoalDeposit(GoalDepositData(0, "-0.49".toBigDecimal(), Date(), id))
+            assertThrows(GoalCurrencyPrecisionMismatch::class.java) { dao.updateGoalDetails(draft) }
+            val unchanged = checkNotNull(dao.getGoal(id))
+            assertEquals("USD", unchanged.currency)
+            assertAmount("1", unchanged.savedSum)
+            assertEquals(3, dao.getGoalDepositsByGoalId(id).size)
+            dao.updateGoalDetails(draft.copy(currency = "EUR"))
+            assertEquals("EUR", checkNotNull(dao.getGoal(id)).currency)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun legacyFractionalYenCanBeChangedBackToDollarsAndWithdrawn() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
+            val dao = db.appDao()
+            val id = dao.createGoal(GoalData(0, "Trip", BigDecimal.TEN, "0.47".toBigDecimal(), "JPY", null, Date(), null))
+            val goal = checkNotNull(dao.getGoal(id))
+            dao.updateGoalDetails(goal.copy(name = "Renamed"))
+            dao.updateGoalDetails(goal.copy(currency = "USD"))
+            dao.addGoalDeposit(GoalDepositData(0, "-0.47".toBigDecimal(), Date(), id))
+            assertAmount("0", checkNotNull(dao.getGoal(id)).savedSum)
         } finally {
             db.close()
         }

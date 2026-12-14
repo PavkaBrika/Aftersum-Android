@@ -119,6 +119,80 @@ class PartialRepaymentScreenTest {
         bitmap.recycle()
     }
 
+    @Test fun finalRepaymentRevealsExactRowWhenOpenHistoryBecomesEmpty() {
+        checkSettlementShortcut(otherOpenLoan = false)
+    }
+
+    @Test fun finalRepaymentRevealsExactRowWithOtherOpenAndSettledLoans() {
+        checkSettlementShortcut(otherOpenLoan = true)
+    }
+
+    private fun checkSettlementShortcut(otherOpenLoan: Boolean) {
+        val otherId = originalId + 1
+        prefs.edit().putString("default_currency", "RUB").commit()
+        dao.insertHuman(Human(humanId, "Mira", BigDecimal.ZERO, "RUB"))
+        dao.saveDebt(Debt(originalId, 1000.toBigDecimal(), humanId, null, "2026-11-16", recordedAsLoan = true))
+        if (otherOpenLoan) {
+            dao.saveDebt(Debt(otherId, 200.toBigDecimal(), humanId, null, "2026-11-17", recordedAsLoan = true))
+            // Newer settled loans put the target offscreen when the tab first opens.
+            repeat(5) { index ->
+                val id = originalId + 10 + index * 2
+                dao.saveDebt(Debt(id, 600.toBigDecimal(), humanId, null, "2026-11-18", recordedAsLoan = true))
+                dao.saveDebt(Debt(
+                    0, (-600).toBigDecimal(), humanId, null, "2026-11-18",
+                    repaymentOfId = id, operationId = "settled-loan-fixture-$id",
+                ))
+            }
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            open("Mira")
+            if (otherOpenLoan) {
+                // Use newest first so the older original is below the other settled loans.
+                compose.awaitTag("personHistory").performScrollToNode(hasTestTag("sortButton"))
+                compose.awaitTag("sortButton").performClick()
+                compose.onNodeWithText(context.getString(R.string.debt_order_date_newest)).performClick()
+            }
+            val message = compose.onNodeWithText(context.getString(R.string.repayment_settled_confirmation))
+            val shortcut = compose.onNodeWithText(context.getString(R.string.repayment_reveal))
+            fun targetPayments() = dao.getAllDebtsById(humanId).filter { it.repaymentOfId == originalId }
+
+            openPayment()
+            compose.awaitTag("repaymentAmountInput").performTextReplacement("400")
+            compose.awaitTag("repaymentSaveButton").performClick()
+            await("partial payment was not stored") { targetPayments().size == 1 }
+            compose.waitUntil(10_000) { !compose.onNodeWithTag("repaymentSaveButton").isDisplayed() }
+            val partial = targetPayments().single()
+            compose.record(partial.id).assertTextContains((-400).toBigDecimal().financeMoney("RUB"))
+            assertAmount(if (otherOpenLoan) 800 else 600)
+            message.assertDoesNotExist()
+
+            openPayment()
+            compose.awaitTag("repaymentFullButton").performClick()
+            compose.awaitTag("repaymentSaveButton").performClick()
+            compose.waitUntil(10_000) { shortcut.isDisplayed() }
+            compose.onNodeWithTag("repaymentSaveButton").assertDoesNotExist()
+            message.assertIsDisplayed()
+            assertAmount(if (otherOpenLoan) 200 else 0)
+            val last = targetPayments().single { it.id != partial.id }
+            assertEquals(-600, last.sum.intValueExact())
+            if (!otherOpenLoan) compose.awaitTag("emptyDebtsLayout").assertIsDisplayed()
+            screenshot("settled-confirmation-$otherOpenLoan")
+
+            shortcut.performTouchInput { click() }
+            val row = compose.onNodeWithTag("record-${last.id}")
+            compose.waitUntil(10_000) { row.isDisplayed() }
+            row.assertTextContains((-600).toBigDecimal().financeMoney("RUB"))
+            screenshot("settled-history-$otherOpenLoan")
+
+            compose.awaitTag("personHistory").performScrollToIndex(0)
+            compose.awaitTag("settledDebtsTab").assertIsSelected()
+            compose.awaitTag("openDebtsTab").performClick().assertIsSelected()
+            if (otherOpenLoan) compose.record(otherId).assertIsDisplayed()
+            else compose.awaitTag("emptyDebtsLayout").assertIsDisplayed()
+        }
+    }
+
     @Test fun editDeleteAndRestoreRepaymentsInBothDirections() {
         for (sign in listOf(1, -1)) {
             seed(sign)

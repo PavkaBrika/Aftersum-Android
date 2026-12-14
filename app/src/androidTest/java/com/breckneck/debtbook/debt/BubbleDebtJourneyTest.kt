@@ -200,6 +200,32 @@ class BubbleDebtJourneyTest {
         }
     }
 
+    @Test fun fractionalDebtWarnsBeforeSavingInYen() {
+        compose.awaitTag("addHumanButton").performClick()
+        compose.awaitRoute("DebtForm")
+        val amount = compose.awaitTag("debtSumEditText")
+        amount.performTextReplacement("9,25")
+        compose.onNodeWithContentDescription(context.getString(R.string.select_currency)).performClick()
+        compose.awaitRoute("Currencies")
+        awaitCurrencyScreen()
+        compose.onNodeWithContentDescription(context.getString(R.string.search_currency)).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("JPY")
+        text(context.getString(R.string.jpy)).performClick()
+        compose.awaitRoute("DebtForm")
+        val warning = text(context.getString(R.string.currency_precision_amount, "JPY"))
+        warning.assertIsDisplayed()
+        val save = compose.awaitTag("setFinanceButton")
+        save.assertIsNotEnabled()
+        amount.assertTextContains("9,25")
+        capture("currency-warning")
+        amount.performTextReplacement("9,2")
+        amount.assertTextContains("9,2")
+        save.assertIsNotEnabled()
+        amount.performTextReplacement("9")
+        warning.assertDoesNotExist()
+        save.assertIsEnabled()
+    }
+
     @Test fun currencyScreenFiltersDebtsAndPreservesTheNewDebtDraft() {
         balance("+18 300")
         compose.onNode(hasText("RUB") and hasClickAction()).performClick()

@@ -70,11 +70,26 @@ class PersonDebtStatementTest {
 
             Операции:
             ${LedgerDate.display(loan.date, Locale.forLanguageTag("ru"))} · Я одолжил вам 16 000 RUB
+            Original note
             ${LedgerDate.display(first.date, Locale.forLanguageTag("ru"))} · Возврат — 3 600 RUB
             ${LedgerDate.display(second.date, Locale.forLanguageTag("ru"))} · Возврат — 2 400 RUB
             Возвращено — 6 000 RUB
             Остаток — 10 000 RUB
         """.trimIndent(), statement(rows, "ru"))
+    }
+
+    @Test fun identicalLoansKeepCommentsWithTheirOwnPaymentsAndBalances() {
+        val equipment = old.copy(sum = 155.toBigDecimal(), info = "Equipment", recordedAsLoan = true)
+        val rent = equipment.copy(id = 2, info = "StudioRent")
+        val payment = old.copy(id = 3, sum = "-51.75".toBigDecimal(), repaymentOfId = equipment.id)
+        val text = statement(listOf(equipment, rent, payment), "en")
+        assertTrue(text, "You owe me 258.25 RUB" in text)
+        val loans = text.split("\n\n").filter { "I lent you 155 RUB" in it }
+        assertEquals(2, loans.size)
+        val paid = loans.single { "Equipment" in it }
+        assertTrue(paid, "Repayment — 51.75 RUB" in paid && "Remaining — 103.25 RUB" in paid)
+        val unpaid = loans.single { "StudioRent" in it }
+        assertTrue(unpaid, "Repayment" !in unpaid && "Remaining — 155 RUB" in unpaid)
     }
 
     @Test fun oldFractionsSurviveCancellationAndOpeningAdjustment() {

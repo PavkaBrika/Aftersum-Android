@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
@@ -31,13 +32,14 @@ internal fun BubbleNoticeCard(
     description: String,
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Outlined.ErrorOutline,
+    containerColor: Color = bubbleColors().mint,
+    contentColor: Color = bubbleColors().onMint,
     trailing: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val colors = bubbleColors()
     val titleStyle = MaterialTheme.typography.titleMedium
     val titleLineHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
-    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.mint, contentColor = colors.onMint) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = containerColor, contentColor = contentColor) {
         Column(
             Modifier.padding(
                 start = 16.dp,
