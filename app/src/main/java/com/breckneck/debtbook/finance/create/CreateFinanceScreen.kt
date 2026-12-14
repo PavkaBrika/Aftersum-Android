@@ -42,6 +42,7 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
 private const val CategoryPickerStateKey = "categoryPicker"
@@ -87,8 +88,9 @@ internal fun CreateFinanceScreen(
     val title = if (vm.editing) R.string.finance_edit_entry else if (expense)
         R.string.finance_new_expense else R.string.finance_new_income
     val invalidAmount = amount.text.isEmpty() || vm.parsedAmount() == null
+    val precisionError = vm.canChangeCurrency && invalidAmount && DecimalInput.exceedsPrecision(amount.text.toString(), currency)
     val missingCategory = selected == null && id != vm.originalCategoryId
-    val amountError = if (attempted && invalidAmount) stringResource(R.string.repayment_invalid) else null
+    val amountError = if (attempted && invalidAmount && !precisionError) stringResource(R.string.repayment_invalid) else null
     val categoryError = attempted && missingCategory
     val amountRequester = remember { BringIntoViewRequester() }
     val categoryRequester = remember { BringIntoViewRequester() }
@@ -127,7 +129,7 @@ internal fun CreateFinanceScreen(
                     }
                 },
                 Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp, vertical = 4.dp),
-                enabled = enabled,
+                enabled = enabled && !precisionError,
                 colors = financeActionColors(direction),
             ) {
                 Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
@@ -187,6 +189,7 @@ internal fun CreateFinanceScreen(
                         Text(currency, color = accentContent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                BubbleCurrencyWarning(if (precisionError) stringResource(R.string.currency_precision_amount, currency) else null)
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
             }
 

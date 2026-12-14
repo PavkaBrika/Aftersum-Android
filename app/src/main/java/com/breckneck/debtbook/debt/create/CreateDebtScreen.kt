@@ -22,6 +22,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -91,6 +92,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     val amountRequester = remember { BringIntoViewRequester() }
     val amountText = amount.text.toString()
     val parsed = remember(amountText, currency, previous) { DecimalInput.parse(amountText, currency, previous?.abs()) }
+    val precisionError = fromList && parsed == null && DecimalInput.exceedsPrecision(amountText, currency)
     val amountError = when {
         amountText.isBlank() -> R.string.debt_amount_required
         parsed == null || parsed.signum() < 0 -> R.string.invalid_decimal_amount
@@ -162,8 +164,14 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                     }
                 }
             }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("setFinanceButton"),
-                enabled = !busy && !loadingPhoto && savedOwner == null && (selectedPersonId == null || selectedPerson != null),
-                colors = directionColors.copy(containerColor = saveFill, contentColor = saveInk)) {
+                enabled = !busy && !loadingPhoto && !precisionError && savedOwner == null &&
+                    (selectedPersonId == null || selectedPerson != null),
+                colors = directionColors.copy(
+                    containerColor = saveFill,
+                    contentColor = saveInk,
+                    disabledContainerColor = directionColors.disabledContainerColor.compositeOver(colors.background),
+                ),
+            ) {
                 Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
                 Text(stringResource(if (journalEntry) R.string.journal_save_entry else R.string.debt_save),
                     Modifier.padding(start = 8.dp))
@@ -203,7 +211,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                     BubbleValueRow(stringResource(R.string.sum), "${amount.text} $currency",
                     Modifier.testTag("lockedAmount")) }
             } else {
-                val errorMessage = amountError?.takeIf { showFieldErrors }?.let { stringResource(it) }
+                val errorMessage = amountError?.takeIf { showFieldErrors && !precisionError }?.let { stringResource(it) }
                 Column(Modifier.bringIntoViewRequester(amountRequester), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BubbleAmountField(
                         amount, currency, {}, Modifier.testTag("debtSumEditText"),
@@ -222,6 +230,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.select_currency), Modifier.size(16.dp))
                         }
                     }
+                    BubbleCurrencyWarning(if (precisionError) stringResource(R.string.currency_precision_amount, currency) else null)
                     if (errorMessage != null) Text(
                         errorMessage,
                         Modifier.padding(horizontal = 18.dp).testTag("debtAmountError")

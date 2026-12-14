@@ -188,18 +188,17 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private fun CreateGoalsState.withAmounts(draft: CreateGoalUi): CreateGoalsState {
         val scale = MoneyPolicy.scale(draft.currency)
-        fun tooPrecise(text: String) = (DecimalInput.parse(text, currency = null)?.scale() ?: 0) > scale
         val error = when {
             originalGoal?.currency == draft.currency -> null
-            tooPrecise(draft.sum) -> SumError.TARGET_PRECISION
-            savingsScale > scale || tooPrecise(draft.savedSum) -> SumError.SAVINGS_PRECISION
+            DecimalInput.exceedsPrecision(draft.sum, draft.currency) -> SumError.TARGET_PRECISION
+            savingsScale > scale || DecimalInput.exceedsPrecision(draft.savedSum, draft.currency) -> SumError.SAVINGS_PRECISION
             else -> null
         }
         return copy(goal = draft, sumError = error)
     }
 
     private fun onSumChanged(value: String) = intent {
-        if (DecimalInput.isEditable(value, state.goal.currency)) {
+        if (DecimalInput.isEditable(value, state.goal.currency, previous = state.goal.sum)) {
             reduce { state.withAmounts(state.goal.copy(sum = value)) }
         }
         persistDraft(state.goal)
@@ -207,7 +206,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private fun onSavedSumChanged(value: String) = intent {
         if (state.isEditMode) return@intent
-        if (DecimalInput.isEditable(value, state.goal.currency)) {
+        if (DecimalInput.isEditable(value, state.goal.currency, previous = state.goal.savedSum)) {
             reduce { state.withAmounts(state.goal.copy(savedSum = value)).copy(savedSumError = null) }
         }
         persistDraft(state.goal)

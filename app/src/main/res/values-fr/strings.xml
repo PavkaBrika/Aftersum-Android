@@ -208,6 +208,8 @@
     <string name="goal_withdraw">Retirer</string>
     <string name="goal_balance">Épargné : %1$s</string>
     <string name="goal_overdrawn">Le montant dépasse la somme épargnée pour cet objectif.</string>
+    <string name="currency_precision_title">Vérifiez le montant</string>
+    <string name="currency_precision_amount">Le montant comporte trop de décimales pour %1$s. Modifiez le montant ou la devise.</string>
     <string name="goal_currency_warning">Vérifiez la devise de l’objectif</string>
     <string name="goal_target_precision">Le montant cible comporte trop de décimales pour %1$s. Modifiez le montant ou la devise.</string>
     <string name="goal_currency_precision">Le solde ou une opération comporte trop de décimales pour %1$s. Choisissez une autre devise.</string>

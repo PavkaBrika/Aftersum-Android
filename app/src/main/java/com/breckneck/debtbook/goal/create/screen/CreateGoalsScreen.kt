@@ -63,10 +63,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleFormScroll
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
-import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
+import com.breckneck.debtbook.core.ui.components.BubbleCurrencyWarning
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
-import com.breckneck.debtbook.core.ui.components.inlineEnter
-import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.ui.components.BubblePhotoPickerRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
@@ -200,22 +198,7 @@ internal fun CreateGoalsContent(
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
                     }
                 }
-                AnimatedContent(
-                    targetState = warning,
-                    transitionSpec = { (inlineEnter() togetherWith inlineExit).using(null) },
-                    label = "Goal currency warning",
-                ) { message ->
-                    if (message != null) {
-                        BubbleNoticeCard(
-                            title = stringResource(R.string.goal_currency_warning),
-                            description = message,
-                            containerColor = colors.dangerContainer,
-                            contentColor = colors.danger,
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
-                }
+                BubbleCurrencyWarning(warning, title = stringResource(R.string.goal_currency_warning))
                 if (amountError != null) {
                     Text(
                         amountError,
@@ -250,7 +233,7 @@ internal fun CreateGoalsContent(
                             SavedSumError.INVALID, SavedSumError.NEGATIVE -> stringResource(R.string.goal_amount_invalid)
                             null -> null
                         },
-                        accepts = { DecimalInput.isEditable(it, goal.currency) },
+                        accepts = { DecimalInput.isEditable(it, goal.currency, previous = goal.savedSum) },
                         onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
                     )
                 }
