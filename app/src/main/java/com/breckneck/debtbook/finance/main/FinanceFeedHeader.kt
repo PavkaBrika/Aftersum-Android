@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.finance.main
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -31,19 +33,31 @@ internal class FinanceFeedHeader {
         return old - offset
     }
 
+    suspend fun revealOffer() {
+        // The offer is immediately below the date. Keep the date visible above it.
+        if (offset < overviewHeight) {
+            animate(offset, overviewHeight.toFloat(), animationSpec = tween(220)) { value, _ -> offset = value }
+        }
+    }
+
     val connection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
             if (available.y < 0) Offset(0f, scroll(available.y)) else Offset.Zero
     }
 
-    fun block(overview: Boolean): Modifier = Modifier.clipToBounds().layout { measurable, constraints ->
-        val child = measurable.measure(constraints.copy(minHeight = 0))
-        if (overview) overviewHeight = child.height else titleHeight = child.height
+    fun hiddenHeight(overview: Boolean, height: Int): Int {
+        if (overview) overviewHeight = height else titleHeight = height
         val start = if (overview) 0 else overviewHeight
-        val hidden = (offset.roundToInt() - start).coerceIn(0, child.height)
-        layout(child.width, child.height - hidden) { child.placeRelative(0, -hidden) }
+        return (offset.roundToInt() - start).coerceIn(0, height)
     }
 }
+
+internal fun Modifier.collapsingBlock(header: FinanceFeedHeader, overview: Boolean): Modifier =
+    clipToBounds().layout { measurable, constraints ->
+        val child = measurable.measure(constraints.copy(minHeight = 0))
+        val hidden = header.hiddenHeight(overview, child.height)
+        layout(child.width, child.height - hidden) { child.placeRelative(0, -hidden) }
+    }
 
 @Composable
 internal fun rememberFeedHeader(): FinanceFeedHeader {

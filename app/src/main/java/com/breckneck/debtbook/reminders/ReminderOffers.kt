@@ -42,7 +42,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.reminders.formatMinute
 
 @Composable
-internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, onConfigure: () -> Unit) {
+internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit: String, reveal: suspend () -> Unit, onConfigure: () -> Unit) {
     val reminders = activity.habitReminders
     val ui by reminders.ui.collectAsStateWithLifecycle()
     val active = ready && LocalRouteActive.current
@@ -56,6 +56,8 @@ internal fun FinanceReminderOffer(activity: MainActivity, ready: Boolean, visit:
     LaunchedEffect(visibility.isIdle, visibility.currentState, show, inWindow, active) {
         if (active && !alreadyShown && inWindow && show && visibility.isIdle && visibility.currentState) {
             reminders.shown(visit)
+            withFrameNanos { }
+            reveal()
         }
     }
     val showSnackbar = LocalShowSnackbar.current

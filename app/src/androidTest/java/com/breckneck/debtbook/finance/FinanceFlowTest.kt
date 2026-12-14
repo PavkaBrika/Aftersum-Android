@@ -205,10 +205,23 @@ class FinanceFlowTest {
         node(cafeRow).assertIsDisplayed()
         instrumentation.uiAutomation.waitForIdle(400, 4000)
         capture("october")
-        val tabs = node(hasText(str(R.string.expenses)) and isSelected()).fetchSemanticsNode().boundsInRoot
-        summaryList().performTouchInput { swipeLeft() }
+        val expenseTab = node(hasText(str(R.string.expenses)) and hasClickAction())
+        val initial = expenseTab.fetchSemanticsNode()
+        fun assertSameTab() {
+            val tab = expenseTab.fetchSemanticsNode()
+            assertEquals(initial.id, tab.id)
+            assertEquals(initial.boundsInRoot, tab.boundsInRoot)
+        }
+        compose.mainClock.autoAdvance = false
+        try {
+            summaryList().performTouchInput { swipeLeft() }
+            compose.mainClock.advanceTimeBy(64)
+            assertSameTab()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         node(hasText(str(R.string.revenues)) and isSelected())
-        assertEquals(tabs, node(hasText(str(R.string.expenses)) and hasClickAction()).fetchSemanticsNode().boundsInRoot)
+        assertSameTab()
         node(hasText(str(R.string.finance_empty_period))).assertIsDisplayed()
         summaryList().performTouchInput { swipeRight() }
         node(cafeRow).performClick()
@@ -367,7 +380,14 @@ class FinanceFlowTest {
         val list = summaryList()
         instrumentation.uiAutomation.waitForIdle(400, 4000)
         capture("large")
+        if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            val action = node(hasText(str(R.string.finance_analytics)) and hasClickAction())
+            val add = compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot
+            assertFalse(add.overlaps(action.fetchSemanticsNode().boundsInRoot))
+        }
         val last = hasText("Заказ №0") and hasClickAction()
+        // A large reminder can occupy the entire first viewport.
+        compose.onRoot().performTouchInput { swipeUp() }
         list.performScrollToNode(last)
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
         val row = node(last).assertIsDisplayed()

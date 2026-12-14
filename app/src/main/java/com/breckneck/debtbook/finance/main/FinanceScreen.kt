@@ -64,13 +64,16 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
-    reminderOffer: @Composable () -> Unit,
+    reminderOffer: @Composable (suspend () -> Unit) -> Unit,
 ) {
     val state by vm.summary.collectAsState()
     val colors = bubbleColors()
     val today = LedgerDate.today()
     val window = LocalWindowInfo.current.containerSize
     val compact = with(LocalDensity.current) { window.height.toDp() < 680.dp || fontScale >= 1.3f }
+    val landscape = with(LocalDensity.current) {
+        window.width.toDp() >= 600.dp && window.height.toDp() < 500.dp
+    }
     // SavedStateHandle owns the filter. Restoring the pager separately can replace
     // the direction returned by the form with the page that opened it.
     val version = state.resultVersion
@@ -97,13 +100,14 @@ internal fun FinanceScreen(
         // inset after the picker closes. Sheets own their keyboard insets.
         modifier = Modifier.consumeWindowInsets(WindowInsets.ime),
         scrollBehindBarsWithIme = true,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        // In short landscape windows even the section title can sit underneath the FAB.
+        contentPadding = PaddingValues(start = 16.dp, end = if (landscape) 88.dp else 16.dp, bottom = 12.dp),
         floatingActionButton = {
             FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->
                 BubbleAddFab(
                     stringResource(selected?.let(::financeRecordLabel) ?: R.string.finance_add_entry),
                     { if (selected == null) choosingType = true else add(selected) },
-                    Modifier.testTag("addFinanceButton"), showLabel = true, pulse = empty || tip,
+                    Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
                 )
             }
         },
@@ -116,7 +120,7 @@ internal fun FinanceScreen(
                 top = padding.calculateTopPadding(),
             ).feedScroll(header),
         ) {
-            Column(header.block(overview = true)) {
+            Column(Modifier.collapsingBlock(header, overview = true)) {
                 Row(Modifier.fillMaxWidth().padding(top = bubbleRootTitleTopPadding),
                     verticalAlignment = Alignment.CenterVertically) {
                     BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
@@ -136,9 +140,11 @@ internal fun FinanceScreen(
             FinancePeriodControls(state.period, vm::stepPeriod, { choosingPeriod = true }, vm::setPeriod)
             Spacer(Modifier.height(8.dp))
             BubbleGroup {
-                Column(header.block(overview = false).padding(horizontal = 14.dp)) {
+                Column(Modifier.collapsingBlock(header, overview = false).padding(horizontal = 14.dp)) {
                     if (state.hasEntries && state.hasTotals) {
-                        reminderOffer()
+                        reminderOffer {
+                            if (compact && !landscape) header.revealOffer()
+                        }
                         BubbleSectionTitle(stringResource(R.string.finance_entries)) {
                             TextButton(
                                 { onAnalytics(selected ?: state.selection.analyticsDirection) },
