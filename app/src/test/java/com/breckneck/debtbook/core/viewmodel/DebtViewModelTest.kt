@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.Observer
 import androidx.lifecycle.SavedStateHandle
 import com.breckneck.deptbook.domain.model.DebtDomain
@@ -22,7 +23,10 @@ import com.breckneck.deptbook.domain.usecase.Settings.GetHumanOrder
 import com.breckneck.deptbook.domain.usecase.Settings.SetHumanOrder
 import com.breckneck.deptbook.domain.util.HumanOrderAttribute
 import com.breckneck.deptbook.domain.util.ScreenState
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,6 +44,7 @@ import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DebtViewModelTest {
+    private val models = mutableListOf<DebtViewModel>()
 
     @get:Rule
     val instantTaskRule = InstantTaskExecutorRule()
@@ -76,10 +81,13 @@ class DebtViewModelTest {
         getHumanOrder = getHumanOrder,
         setHumanOrder = setHumanOrder,
         upgradeGuidance = upgradeGuidance,
-    )
+    ).also { models += it }
 
     @After
     fun tearDown() {
+        runBlocking {
+            models.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
+        }
         Mockito.reset(
             getAllHumansUseCase,
             getDefaultCurrency,
