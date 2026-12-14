@@ -161,11 +161,6 @@ flowActions['record-save'] = i => {
   if (hasTimeline() && f.route === 'finance') revealSavedRecord(i, record);
 };
 
-const currentPeriodLabels = {
-  'День': 'Сегодня', 'Неделя': 'Эта неделя', 'Месяц': 'Этот месяц',
-  'Год': 'Этот год', [rangeLabel]: 'Сегодня',
-};
-
 function compactPeriodLabel(f, start, end) {
   if (f.period !== rangeLabel && f.period !== 'Неделя') return periodText(f, start, end).replace(/ г\.$/, '');
   // Keep the year unambiguous even for a week that crosses New Year.
@@ -186,14 +181,15 @@ function periodControls(f, start, end, currency = '') {
     return `<div class="period-line" data-range="${start}/${end}">${prev}${date}${next}${reset}</div>`;
   }
 
-  // The shortcut shares the centre with the date. The outer buttons never move.
-  const date = `<button class="period-current" data-act="period-pick" aria-label="Выбрать период, ${label}">
-    ${icon('date', 16)}<span>${current ? label : compactPeriodLabel(f, start, end) + suffix}</span>
+  const date = `<button class="period-select" data-act="period-pick" aria-label="Выбрать период, ${label}">
+    ${icon('date', 17)}<span class="period-current">${compactPeriodLabel(f, start, end) + suffix}</span>
   </button>`;
   const destination = f.period === rangeLabel ? 'Закончить диапазон сегодня, сохранив его длину' : 'Вернуться к текущему периоду';
   const reset = current ? '' : `<button class="period-return" data-act="period-today"
-    title="${destination}">${currentPeriodLabels[f.period]}</button>`;
-  return `<div class="period-line period-nav" data-range="${start}/${end}">${prev}${date}${reset}${next}</div>`;
+    aria-label="${destination}" title="${destination}">${icon('reset', 20)}</button>`;
+  return `<div class="period-line period-nav" data-range="${start}/${end}">
+    ${prev}<div class="period-field">${date}${reset}</div>${next}
+  </div>`;
 }
 
 function categoryList(rows, currency) {
