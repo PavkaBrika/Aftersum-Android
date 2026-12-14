@@ -1,12 +1,8 @@
 package com.breckneck.debtbook.finance
 
-import com.breckneck.debtbook.core.ui.routeIsVisible
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.LocaleManager
 import android.app.UiAutomation
-import android.view.accessibility.AccessibilityManager
-import android.view.accessibility.AccessibilityNodeInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -15,9 +11,11 @@ import android.graphics.Bitmap
 import android.os.LocaleList
 import android.os.SystemClock
 import android.view.KeyEvent
-import androidx.compose.ui.geometry.Offset
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -27,35 +25,37 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
-import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
-import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
+import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
-import com.breckneck.debtbook.finance.main.weekPickerLabel
 import com.breckneck.debtbook.finance.main.label
-import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.finance.main.weekPickerLabel
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceInterval
+import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.FinanceCategoryData
 import entity.FinanceData
-import org.junit.*
-import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import java.io.File
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import util.FinanceCategoryStateData
 
 class FinanceFlowTest {
@@ -87,9 +87,11 @@ class FinanceFlowTest {
             .remove(FINANCE_FEED_INTERVAL).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        compose.waitUntil(20000) { compose.routeIsVisible("Finances") ||
-            compose.onAllNodes(hasText(str(R.string.finances)) and hasClickAction())
-                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+        val tab = hasText(str(R.string.finances)) and hasClickAction()
+        compose.waitUntil(20000) {
+            compose.onAllNodes(hasTestTag("Finances") or tab)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
         if (!compose.routeIsVisible("Finances")) act(R.string.finances)
         compose.awaitRoute("Finances")
         awaitText("0".toBigDecimal().financeMoney("RUB"))
@@ -115,6 +117,33 @@ class FinanceFlowTest {
             }
         }
         editor.commit()
+    }
+
+    @Test fun dayTotalReflectsEditingToZeroAndDeletingAnExpense() {
+        val day = LedgerDate.today()
+        fun add(type: FinanceCategoryStateData, name: String, amount: Int) {
+            val id = dao.insertFinanceCategory(FinanceCategoryData(0, name, type, "#C5E1A5", 65)).toInt()
+            dao.insertFinance(FinanceData(0, amount.toBigDecimal(), Date(), name, id, "RUB", day))
+        }
+        add(FinanceCategoryStateData.INCOME, "Dividend", 6000)
+        add(FinanceCategoryStateData.EXPENSE, "Market", 2820)
+        add(FinanceCategoryStateData.EXPENSE, "Lunch", 1260)
+        act(R.string.debts)
+        act(R.string.finances)
+        act(LedgerDate.display(day))
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        fun checkDay(label: String) = node(hasTestTag("dayTotal-$day") and hasText(label)).assertIsDisplayed()
+        checkDay("+" + 1920.toBigDecimal().financeMoney("RUB"))
+        editEntry("Lunch")
+        input(R.string.sum, "3180")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        checkDay(0.toBigDecimal().financeMoney("RUB"))
+        act("Lunch")
+        act(R.string.delete)
+        act(R.string.delete)
+        checkDay("+" + 3180.toBigDecimal().financeMoney("RUB"))
     }
 
     @Test fun relaunchUsesTheCurrentWeekButRecreationKeepsThePreviousWeek() {
@@ -992,6 +1021,9 @@ class FinanceFlowTest {
             }
         }
 
+        desc(R.string.finance_previous)
+        focus(str(R.string.finance_current_period))
+        act(R.string.finance_current_period)
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
         focus(str(R.string.finance_save_entry))
