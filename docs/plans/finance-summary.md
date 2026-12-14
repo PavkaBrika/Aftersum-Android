@@ -170,6 +170,17 @@
 | --- | --- | --- |
 | <img width="210" alt="Лента под датой и фильтрами, API 23" src="finance-summary-android/timeline/under-header-23.png"> | <img width="210" alt="Лента под датой и фильтрами, API 37" src="finance-summary-android/timeline/under-header.png"> | <img width="210" alt="Тёмная лента под датой и фильтрами, API 37" src="finance-summary-android/timeline/under-header-dark.png"> |
 
+### Сравнение с «Долгами» в начале прокрутки
+
+В `fcebb584` убрано обрезание сводки по верхнему системному отступу. Заголовок «Финансы» и баланс прокручиваются за строкой состояния с тем же градиентом, что и в «Долгах». После закрепления даты карточка продолжает уходить вверх. Когда фильтры поднялись до даты, заголовок «Операции» полностью скрыт, в том числе при переходе к короткой и пустой ленте.
+
+На данных из дев-меню `DevMenuJourneyTest` начинает жест на карточке, останавливает его без инерции и делает снимок каждого экрана. До прокрутки положение карточек совпадает с допуском 2 px. После частичного свайпа верх видимой области обеих карточек совпадает с краем окна с допуском 1 px. На API 23 и 37 проверены продолжение прокрутки за датой и фильтрами и возврат к сводке.
+
+| Контрольный экран | API 23 | API 37 | API 37 в тёмной теме |
+| --- | --- | --- | --- |
+| Долги | <img width="198" alt="Долги, сводка при прокрутке" src="finance-summary-android/timeline/debt-balance-scroll-23.png"> | <img width="198" alt="Долги, сводка при прокрутке" src="finance-summary-android/timeline/debt-balance-scroll.png"> | <img width="198" alt="Долги, сводка при прокрутке" src="finance-summary-android/timeline/debt-balance-scroll-dark.png"> |
+| Финансы | <img width="198" alt="Финансы, сводка при прокрутке" src="finance-summary-android/timeline/finance-balance-scroll-23.png"> | <img width="198" alt="Финансы, сводка при прокрутке" src="finance-summary-android/timeline/finance-balance-scroll.png"> | <img width="198" alt="Финансы, сводка при прокрутке" src="finance-summary-android/timeline/finance-balance-scroll-dark.png"> |
+
 ### Визуальное сравнение с вариантом «Лента»
 
 Слева Chrome с прототипом `0aca088c`, справа снимки debug-приложения на API 37. Размер окна 390 × 804 dp. Для прокрученной и короткой ленты снимки HTML получены в режиме `?capture=1`. Остальные эталоны хранятся рядом с прототипом.
