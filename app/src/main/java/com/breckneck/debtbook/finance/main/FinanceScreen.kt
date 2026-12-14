@@ -87,7 +87,7 @@ internal fun FinanceScreen(
     val empty = !state.hasEntries && state.hasTotals && !state.failed
     val layout = LocalLayoutDirection.current
     fun add(type: FinanceCategoryState) {
-        onAdd(type, state.period.entryDay(today), if (state.hasEntries) state.currency else vm.defaultCurrency())
+        onAdd(type, state.period.entryDay(LedgerDate.today()), if (state.hasEntries) state.currency else vm.defaultCurrency())
     }
 
     LaunchedEffect(pager) {
@@ -99,10 +99,7 @@ internal fun FinanceScreen(
     val periodAndFilters: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FinancePeriodControls(
-                state.period, BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border),
-                { vm.stepPeriod(-1) }, { vm.stepPeriod(1) }, { choosingPeriod = true },
-                if (state.period.isCurrent(today)) null else ({ vm.setPeriod(state.period.atToday(today)) }),
-                compact = compact || showingReminder,
+                state.period, vm::stepPeriod, { choosingPeriod = true }, vm::setPeriod,
             )
             val active = selected?.let { financeOverviewTabColors(it) } ?: ButtonDefaults.buttonColors(
                 containerColor = colors.action, contentColor = colors.onAction,

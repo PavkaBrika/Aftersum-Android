@@ -45,5 +45,6 @@ internal fun FinanceOverview(
         onCurrencyClick = onCurrencyClick,
         modifier = Modifier.testTag("financeBalance"),
         showBreakdown = showBreakdown,
+        singleLineAmounts = true,
     )
 }
