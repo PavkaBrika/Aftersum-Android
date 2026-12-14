@@ -231,6 +231,11 @@
     <string name="goal_contribution_record_hint">Erfassen Sie die Einzahlung anschließend über „Einzahlen“.</string>
     <string name="goal_created">Erstellt am</string>
     <string name="goal_deposit">Einzahlung</string>
+    <string name="goal_delete_deposit">Einzahlung löschen</string>
+    <string name="goal_delete_deposit_title">Einzahlung löschen?</string>
+    <string name="goal_delete_deposit_message">Die Einzahlung über %1$s vom %2$s wird aus dem Verlauf gelöscht. Danach sind noch %3$s angespart.</string>
+    <string name="goal_deposit_blocked">Einzahlung kann nicht gelöscht werden</string>
+    <string name="goal_deposit_needed">Ohne diese Einzahlung hätte das Guthaben für eine spätere Auszahlung nicht ausgereicht.</string>
     <string name="goal_withdrawal">Entnahme</string>
     <string name="goal_empty_history">Einzahlungen und Entnahmen werden hier angezeigt.</string>
     <string name="goal_empty_list">Noch keine Sparziele.</string>

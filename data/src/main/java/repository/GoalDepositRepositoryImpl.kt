@@ -1,6 +1,7 @@
 package repository
 
 
+import com.breckneck.deptbook.domain.model.DepositRemoval
 import com.breckneck.deptbook.data.storage.GoalDepositStorage
 import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.repository.GoalDepositRepository
@@ -13,6 +14,9 @@ class GoalDepositRepositoryImpl(private val goalDepositStorage: GoalDepositStora
     override fun setGoalDeposit(goalDeposit: GoalDeposit) {
         goalDepositStorage.setGoalDepositData(goalDeposit.toEntity())
     }
+
+    override fun deleteGoalDeposit(removal: DepositRemoval) =
+        goalDepositStorage.deleteGoalDeposit(removal)
 
     override fun getGoalDepositsByGoalId(goalId: Int): List<GoalDeposit> {
         return goalDepositStorage.getGoalDepositsDataByGoalId(goalId = goalId)

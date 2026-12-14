@@ -233,6 +233,11 @@
     <string name="goal_contribution_record_hint">Une fois le versement effectué, enregistrez-le via « Verser ».</string>
     <string name="goal_created">Création</string>
     <string name="goal_deposit">Versement</string>
+    <string name="goal_delete_deposit">Supprimer le versement</string>
+    <string name="goal_delete_deposit_title">Supprimer ce versement ?</string>
+    <string name="goal_delete_deposit_message">Le versement de %1$s du %2$s sera supprimé de l’historique. Il restera %3$s sur cet objectif.</string>
+    <string name="goal_deposit_blocked">Suppression impossible</string>
+    <string name="goal_deposit_needed">Sans ce versement, le solde aurait été insuffisant pour un retrait ultérieur.</string>
     <string name="goal_withdrawal">Retrait</string>
     <string name="goal_empty_history">Les versements et les retraits apparaîtront ici.</string>
     <string name="goal_empty_list">Aucun objectif pour le moment.</string>

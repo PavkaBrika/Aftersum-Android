@@ -17,6 +17,8 @@ import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.usecase.Goal.DeleteGoal
+import com.breckneck.deptbook.domain.model.DepositRemoval
+import com.breckneck.deptbook.domain.usecase.GoalDeposit.DeleteGoalDeposit
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetGoalDepositsByGoalId
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.SetGoalDeposit
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -39,6 +41,13 @@ data class GoalDetailsState(
     val adjustment: GoalAdjustment? = null,
     val withdraw: Boolean = false,
     val deletion: GoalDeletion? = null,
+    val depositDeletion: DepositDeletion? = null,
+)
+
+data class DepositDeletion(
+    val preview: DepositRemoval?,
+    val phase: GoalSheetPhase = GoalSheetPhase.READY,
+    val failed: Boolean = false,
 )
 
 enum class GoalMovementType { INITIAL_SAVINGS, DEPOSIT, WITHDRAWAL, OPENING_ADJUSTMENT }
@@ -56,6 +65,7 @@ sealed interface GoalDetailsEffect {
 class GoalDetailsViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val getGoals: GetAllGoals,
+    private val deleteGoalDeposit: DeleteGoalDeposit,
     private val setGoalDeposit: SetGoalDeposit,
     private val getGoalDepositsByGoalId: GetGoalDepositsByGoalId,
     private val ratingPrompt: AppRatingPrompt,
@@ -66,6 +76,7 @@ class GoalDetailsViewModel @Inject constructor(
 
     private val goalId = savedState.toRoute<GoalDetails>().goalId
     private lateinit var currentGoal: Goal
+    private var deposits = emptyList<GoalDeposit>()
     private var historyLoad = 0
 
     override val container = container<GoalDetailsState, GoalDetailsEffect>(
@@ -135,6 +146,42 @@ class GoalDetailsViewModel @Inject constructor(
         postSideEffect(GoalDetailsEffect.BalanceChanged(updated))
     }
 
+    fun openDepositDeletion(id: Int) = intent {
+        if (state.isLoading || state.loadFailed || state.depositDeletion != null) return@intent
+        val deposit = deposits.singleOrNull { it.id == id && !it.isInitial && it.sum.signum() > 0 } ?: return@intent
+        val preview = DepositRemoval.preview(deposit, currentGoal.currency, currentGoal.openingAdjustment, deposits)
+        reduce { state.copy(depositDeletion = DepositDeletion(preview)) }
+    }
+
+    fun confirmDepositDeletion() = intent {
+        val deletion = state.depositDeletion?.takeIf { it.phase == GoalSheetPhase.READY } ?: return@intent
+        val preview = deletion.preview ?: return@intent
+        reduce { state.copy(depositDeletion = deletion.copy(phase = GoalSheetPhase.SAVING, failed = false)) }
+        try {
+            withContext(Dispatchers.IO) { deleteGoalDeposit.execute(preview) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            reduce { state.copy(depositDeletion = deletion.copy(failed = true)) }
+            return@intent
+        }
+        reduce { state.copy(depositDeletion = deletion.copy(phase = GoalSheetPhase.SAVED, failed = false)) }
+    }
+
+    fun dismissDepositDeletion() = intent {
+        val deletion = state.depositDeletion ?: return@intent
+        if (deletion.phase == GoalSheetPhase.SAVING) return@intent
+        if (deletion.phase == GoalSheetPhase.SAVED) {
+            val removal = checkNotNull(deletion.preview)
+            currentGoal = currentGoal.copy(savedSum = removal.balanceAfter)
+            deposits = deposits.filterNot { it.id == removal.deposit.id }
+            reduce { state.copy(goal = currentGoal, history = formatHistory(currentGoal, deposits), depositDeletion = null) }
+        } else {
+            reduce { state.copy(depositDeletion = null) }
+        }
+        if (deletion.failed) loadHistory()
+    }
+
     fun openDelete() = intent { reduce { state.copy(deletion = GoalDeletion(currentGoal.id)) } }
 
     fun dismissDelete() = intent {
@@ -173,6 +220,7 @@ class GoalDetailsViewModel @Inject constructor(
             }
             val (goal, rows) = records
             currentGoal = goal
+            deposits = rows
             val history = formatHistory(goal, rows)
             reduce { state.copy(goal = goal, history = history, isLoading = false) }
         } catch (cancelled: CancellationException) {

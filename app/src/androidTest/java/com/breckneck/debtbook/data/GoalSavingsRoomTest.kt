@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.deptbook.domain.model.DepositRemoval
 import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import com.google.gson.JsonParser
 import database.AppDataBase
@@ -36,6 +37,35 @@ class GoalSavingsRoomTest {
             val goalWithoutSavings = dao.createGoal(draft.copy(savedSum = BigDecimal.ZERO))
             assertEquals("Trip", checkNotNull(dao.getGoal(goalWithoutSavings)).name)
             assertEquals(emptyList<GoalDepositData>(), dao.getGoalDepositsByGoalId(goalWithoutSavings))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun deletingOneOfTwoMatchingDepositsPreservesOpeningAdjustmentAndRejectsStaleConfirmation() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
+            val dao = db.appDao()
+            val opening = "12.25".toBigDecimal()
+            val id = dao.insertGoal(GoalData(0, "Kit", BigDecimal.TEN, opening, "USD", null, Date(), null)).toInt()
+            val deposit = GoalDepositData(0, "0.75".toBigDecimal(), Date(1000), id)
+            repeat(2) { dao.addGoalDeposit(deposit.copy()) }
+            val rows = dao.getGoalDepositsByGoalId(id).sortedBy { it.id }
+            val removal = DepositRemoval(rows.last().toDomain(), "USD", "13.00".toBigDecimal())
+            assertThrows(IllegalArgumentException::class.java) {
+                dao.removeGoalDeposit(removal.copy(currency = "EUR"))
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                dao.removeGoalDeposit(removal.copy(balanceAfter = opening))
+            }
+            assertAmount("13.75", dao.getGoal(id)!!.savedSum)
+            assertEquals(rows, dao.getGoalDepositsByGoalId(id).sortedBy { it.id })
+
+            dao.removeGoalDeposit(removal)
+            assertThrows(IllegalArgumentException::class.java) { dao.removeGoalDeposit(removal) }
+            assertEquals(rows.first(), dao.getGoalDepositsByGoalId(id).single())
+            assertAmount("13", dao.getGoal(id)!!.savedSum)
+            assertAmount("12.25", dao.getGoal(id)!!.openingAdjustment)
         } finally {
             db.close()
         }

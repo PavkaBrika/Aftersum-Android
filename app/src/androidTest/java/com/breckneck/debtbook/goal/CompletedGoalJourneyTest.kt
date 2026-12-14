@@ -66,6 +66,39 @@ class CompletedGoalJourneyTest {
         editor.commit()
     }
 
+    @Test fun removingLastDepositReopensGoalButEarlierWithdrawalStillNeedsItsDeposit() {
+        val name = "Travel fund"
+        val id = seed(name, "100", "0", "EUR")
+        listOf(70, -50, 80).forEachIndexed { index, amount ->
+            dao.addGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), Date(1000L + index), id))
+        }
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_reached))
+        fun tapDeposit(amount: Int) {
+            val label = amount.toBigDecimal().formatGoalMoney("EUR", showPlus = true)
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
+            compose.onNodeWithText(label).performClick()
+        }
+        tapDeposit(70)
+        waitText(str(R.string.goal_deposit_needed))
+        text(R.string.delete).assertDoesNotExist()
+        compose.onNodeWithContentDescription(str(R.string.cancel)).performClick()
+        compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        assertEquals(3, dao.getGoalDepositsByGoalId(id).size)
+
+        tapDeposit(80)
+        waitText(str(R.string.goal_delete_deposit_title))
+        text(R.string.delete).performClick()
+        compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(R.string.goal_top_up)))
+        text(R.string.goal_top_up).assertIsEnabled()
+        assertEquals(listOf(-50, 70), dao.getGoalDepositsByGoalId(id).map { it.sum.intValueExact() }.sorted())
+        backTo("Goals")
+        waitText(20.toBigDecimal().formatGoalMoney("EUR"))
+    }
+
     @Test fun reachesTargetAndOpensTheSameConfirmationFromListAndHistory() {
         val name = "Наушники"
         val file = File.createTempFile("cover", ".png", context.cacheDir).also { cover = it }
