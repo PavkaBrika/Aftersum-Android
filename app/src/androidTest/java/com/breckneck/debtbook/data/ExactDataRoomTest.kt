@@ -122,6 +122,9 @@ class ExactDataRoomTest {
                     } catch (_: IllegalArgumentException) { }
                     dao.saveJournalEntry(saved.copy(comment = "Edited"))
                     assertEquals("Edited", dao.getJournalEntries(31).single().comment)
+                    assertEquals(0, dao.deleteJournalEntry(32, saved.id, saved.requestId))
+                    assertEquals(0, dao.deleteJournalEntry(31, saved.id, other.requestId))
+                    assertEquals(1, dao.getJournalEntries(31).size)
                     dao.deleteHumanById(31)
                     assertTrue(dao.getJournalEntries(31).isEmpty())
                     assertEquals(other.requestId, dao.getJournalEntries(32).single().requestId)

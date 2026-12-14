@@ -490,7 +490,11 @@ class CardJournalJourneyTest {
             history.performScrollToNode(hasTestTag("journalTab"))
             compose.onNodeWithTag("journalTab").assertIsSelected()
             history.performScrollToNode(hasTestTag(tag))
-            compose.onNodeWithTag(tag).assertTextContains(note)
+            compose.onNodeWithTag(tag).assertTextContains(note).performClick()
+            confirmJournalDelete(scenario)
+            history.performScrollToNode(hasTestTag("debtHistoryTabs"))
+            compose.onNodeWithTag("journalTab").assertDoesNotExist()
+            assertTrue(dao.getJournalEntries(other).isEmpty())
         }
     }
 
@@ -553,6 +557,54 @@ class CardJournalJourneyTest {
             openPerson(store)
             compose.awaitTag("cardJournal").assertIsDisplayed()
             assertEquals("12.5".toBigDecimal(), dao.getJournalEntries(store).single().amount)
+        }
+    }
+
+    @Test fun deletingJournalRowsKeepsMatchingIdsSeparateAndRecalculatesBalance() {
+        dao.insertJournalEntry(JournalEntryData(early, store, (-9).toBigDecimal(), "2026-11-20",
+            "DuplicateMemo", UUID.randomUUID().toString()))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            openPerson(store)
+            switchMode(scenario, R.string.card_switch_to_journal)
+            compose.awaitTag("cardJournal")
+            balance(22191)
+            compose.awaitTag("addJournalEntry").performClick()
+            compose.awaitTag("journalSave")
+            compose.onNodeWithTag("journalDelete").assertDoesNotExist()
+            compose.onNodeWithContentDescription(scenario.screenString(R.string.cancel)).performClick()
+
+            row("entry-$early").performClick()
+            compose.awaitTag("journalDelete").performScrollTo().performClick()
+            compose.awaitTag("journalDeleteConfirmation")
+            compose.onNodeWithText(scenario.screenString(R.string.cancel)).performClick()
+            compose.waitUntil(8_000) {
+                compose.onAllNodesWithTag("journalDeleteConfirmation").fetchSemanticsNodes().isEmpty()
+            }
+            compose.awaitTag("journalComment").assertTextContains("DuplicateMemo")
+            assertEquals(1, dao.getJournalEntries(store).size)
+            confirmJournalDelete(scenario)
+            balance(22200)
+            compose.onNodeWithTag("journal-entry-$early").assertDoesNotExist()
+            assertTrue(dao.getJournalEntries(store).isEmpty())
+
+            row("debt-$early").performClick()
+            confirmJournalDelete(scenario)
+            compose.awaitTag("cardJournal").performScrollToIndex(0)
+            balance(4200)
+            assertTrue(dao.getAllDebtsById(store).none { it.id == early })
+            assertEquals(4200.toBigDecimal(), dao.getHuman(store)?.sumDebt)
+        }
+    }
+
+    private fun confirmJournalDelete(scenario: ActivityScenario<MainActivity>) {
+        compose.awaitTag("journalDelete").performScrollTo().performClick()
+        compose.awaitTag("journalDeleteConfirmation")
+        compose.onNodeWithText(scenario.screenString(R.string.journal_entry_delete_question)).assertIsDisplayed()
+        compose.onNode(hasText(scenario.screenString(R.string.delete)) and
+            hasAnyAncestor(hasTestTag("journalDeleteConfirmation"))).performClick()
+        compose.waitUntil(8_000) {
+            compose.onAllNodesWithTag("journalEntrySheet").fetchSemanticsNodes().isEmpty()
         }
     }
 
