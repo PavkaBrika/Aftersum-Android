@@ -145,7 +145,8 @@ internal fun FinanceScreen(
                         reminderOffer {
                             if (compact && !landscape) header.revealOffer()
                         }
-                        BubbleSectionTitle(stringResource(R.string.finance_entries)) {
+                        BubbleSectionTitle(stringResource(R.string.finance_entries),
+                            autoSize = TextAutoSize.StepBased(12.sp, 21.sp)) {
                             TextButton(
                                 { onAnalytics(selected ?: state.selection.analyticsDirection) },
                                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -168,7 +169,9 @@ internal fun FinanceScreen(
                         FinanceCategoryState.EXPENSE -> R.string.expenses
                         FinanceCategoryState.INCOME -> R.string.revenues
                     }
-                    Text(stringResource(label), color = if (checked) active.contentColor else colors.ink,
+                    Text(stringResource(label), modifier = Modifier.padding(horizontal = 3.dp),
+                        maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 14.sp),
+                        color = if (checked) active.contentColor else colors.ink,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 }
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) { page ->
@@ -303,19 +306,24 @@ internal fun LazyListScope.financeDays(
             val expense = row.category.state == FinanceCategoryState.EXPENSE
             val name = row.category.localizedName()
             val note = row.entry.info?.takeIf { it.isNotBlank() }
+            val stackAmount = with(LocalDensity.current) {
+                fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
+            }
+            val amount: @Composable () -> Unit = {
+                Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
+                    if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
+                    autoSize = TextAutoSize.StepBased(10.sp, 16.sp),
+                    color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
+            }
             val content: @Composable () -> Unit = {
                 BubbleListRow(
                     Modifier.clickable { onClick(row) }.padding(horizontal = if (inCard) 0.dp else 12.dp, vertical = 11.dp),
                     leading = { CategoryBadge(row.category) },
-                    trailing = {
-                        Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
-                            Modifier.widthIn(max = 162.dp), maxLines = 2,
-                            autoSize = TextAutoSize.StepBased(10.sp, 16.sp),
-                            color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
-                    },
+                    trailing = if (stackAmount) null else ({ amount() }),
                 ) {
                     Text(note ?: name, fontWeight = FontWeight.SemiBold)
                     if (showCategory && note != null) Text(name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                    if (stackAmount) amount()
                 }
             }
             if (inCard) {
