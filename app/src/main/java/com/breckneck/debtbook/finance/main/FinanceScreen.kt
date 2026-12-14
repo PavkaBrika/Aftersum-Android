@@ -170,17 +170,21 @@ internal fun FinanceScreen(
                     val days = state.selection.daysFor(direction)
                     val list = key(state.currency, state.period, version) { rememberLazyListState() }
                     val bottom = padding.calculateBottomPadding()
+                    val lastRowEnd by remember(list) {
+                        derivedStateOf {
+                            val info = list.layoutInfo
+                            info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
+                                ?.let { it.offset + it.size }
+                        }
+                    }
                     LazyColumn(
                         Modifier.activeFinancePage(page == pager.currentPage).fillMaxWidth()
                             .testTag("financeFeed-${direction?.name ?: "ALL"}")
                             .layout { measurable, constraints ->
                                 val child = measurable.measure(constraints)
                                 // Keep the FAB clearance scrollable, outside the painted card.
-                                val info = list.layoutInfo
-                                val last = info.visibleItemsInfo.lastOrNull()
-                                val height = if (last != null && last.index == info.totalItemsCount - 1) {
-                                    (last.offset + last.size + 8.dp.roundToPx()).coerceIn(0, child.height)
-                                } else child.height
+                                val height = lastRowEnd?.let { (it + 8.dp.roundToPx()).coerceIn(0, child.height) }
+                                    ?: child.height
                                 layout(child.width, height) { child.placeRelative(0, 0) }
                             },
                         state = list,
