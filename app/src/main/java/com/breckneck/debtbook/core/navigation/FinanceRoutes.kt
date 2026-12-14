@@ -34,6 +34,7 @@ import com.breckneck.debtbook.finance.csv.FinanceCsvViewModel
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
 import com.breckneck.debtbook.finance.main.FinanceAnalyticsScreen
+import com.breckneck.debtbook.finance.main.FinanceAnalyticsViewModel
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
 import com.breckneck.debtbook.reminders.FinanceReminderOffer
@@ -85,7 +86,12 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceForm(row.category.state.name, row.entry.currency, row.day,
                     row.category.id, row.entry.id), activity)
             },
-            onAnalytics = { openFromUser(FinanceAnalytics(it.name), activity) },
+            onAnalytics = { direction ->
+                val summary = vm.summary.value
+                val period = summary.period
+                openFromUser(FinanceAnalytics(direction.name, summary.currency, period.interval.name,
+                    period.day, period.endDay), activity)
+            },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
             reminderOffer = {
@@ -124,12 +130,10 @@ internal fun NavGraphBuilder.financeDestinations(
     }
 
     destination<FinanceAnalytics>(nav) {
-        val parent = remember(entry) { nav.getBackStackEntry<Finances>() }
-        val vm = hiltViewModel<FinanceViewModel>(parent)
+        val vm = hiltViewModel<FinanceAnalyticsViewModel>(entry)
         val summary by vm.summary.collectAsState()
-        val route = remember(entry) { entry.toRoute<FinanceAnalytics>() }
         WhileResumed { vm.refresh() }
-        FinanceAnalyticsScreen(summary, FinanceCategoryState.valueOf(route.direction), insets(), ::back, vm::refresh) {
+        FinanceAnalyticsScreen(summary, insets(), ::back, vm::refresh, vm::step, vm::select) {
             openFromUser(FinanceHistory(it.id, it.name, it.state.name, summary.currency,
                 summary.period.day, summary.period.interval.name, summary.period.endDay), activity)
         }

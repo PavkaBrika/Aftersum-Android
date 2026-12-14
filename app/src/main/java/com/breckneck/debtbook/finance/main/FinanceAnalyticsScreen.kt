@@ -23,7 +23,6 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
-import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import kotlinx.coroutines.launch
 
 @Composable
@@ -35,54 +34,72 @@ internal fun FinancePeriodCaption(period: FinancePeriod, currency: String) {
 @Composable
 internal fun FinanceAnalyticsScreen(
     state: FinanceSummary,
-    initial: FinanceCategoryState,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
     retry: () -> Unit,
+    onStep: (Int) -> Unit,
+    onPeriod: (FinancePeriod) -> Unit,
     onCategory: (FinanceCategory) -> Unit,
 ) {
-    val pager = rememberPagerState(financeDirections.indexOf(initial)) { financeDirections.size }
+    val pager = rememberPagerState(financeDirections.indexOf(requireNotNull(state.direction))) { financeDirections.size }
     val scope = rememberCoroutineScope()
+    var choosingPeriod by rememberSaveable { mutableStateOf(false) }
     BubbleScaffold(
         hostInsets = hostInsets,
         topBar = { BubbleTopBar(stringResource(R.string.finance_analytics), onBack, hostInsets) },
     ) { padding ->
-        HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-            val direction = financeDirections[page]
-            val totals = state.totalsFor(direction)
-            LazyColumn(Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize().testTag("financeCategories-${direction.name}"), contentPadding = padding) {
-                item {
-                    FinancePeriodCaption(state.period, state.currency)
-                    FinanceDirection(financeDirections[pager.targetPage]) {
-                        scope.launch { pager.animateScrollToPage(financeDirections.indexOf(it)) }
+        val layout = androidx.compose.ui.platform.LocalLayoutDirection.current
+        Column(Modifier.fillMaxSize().padding(
+            start = padding.calculateStartPadding(layout), end = padding.calculateEndPadding(layout),
+            top = padding.calculateTopPadding(),
+        )) {
+            FinancePeriodControls(state.period, onStep, { choosingPeriod = true }, onPeriod, state.currency)
+            Spacer(Modifier.height(8.dp))
+            FinanceDirection(financeDirections[pager.targetPage]) {
+                scope.launch { pager.animateScrollToPage(financeDirections.indexOf(it)) }
+            }
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                val direction = financeDirections[page]
+                val totals = state.totalsFor(direction)
+                LazyColumn(
+                    Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize()
+                        .testTag("financeCategories-${direction.name}"),
+                    state = key(state.period) { androidx.compose.foundation.lazy.rememberLazyListState() },
+                    contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                ) {
+                    if (state.failed) item {
+                        BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
                     }
-                }
-                if (state.failed) item {
-                    BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
-                }
-                when {
-                    state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    totals.categories.isEmpty() -> item { EmptyFinancePeriod() }
-                    else -> {
-                        if (totals.total.signum() > 0) item("chart") {
-                            key(state.period, state.currency, direction, totals) {
-                                AnalyticsChart(totals, state.currency)
+                    when {
+                        state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                        totals.categories.isEmpty() -> item { EmptyFinancePeriod() }
+                        else -> {
+                            if (totals.total.signum() > 0) item("chart") {
+                                key(state.period, state.currency, direction, totals) {
+                                    AnalyticsChart(totals, state.currency)
+                                }
                             }
-                        }
-                        item {
-                            BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(vertical = 8.dp)) {
-                                Text(totals.total.financeMoney(state.currency))
+                            item {
+                                BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(vertical = 8.dp)) {
+                                    Text(totals.total.financeMoney(state.currency))
+                                }
                             }
-                        }
-                        itemsIndexed(totals.categories, key = { _, row -> row.category.id }) { index, row ->
-                            BubbleGroupedRow(index, totals.categories.size) {
-                                FinanceCategoryRow(row, state.currency, compact = true, onClick = { onCategory(row.category) })
+                            itemsIndexed(totals.categories, key = { _, row -> row.category.id }) { index, row ->
+                                BubbleGroupedRow(index, totals.categories.size) {
+                                    FinanceCategoryRow(row, state.currency, compact = true, onClick = { onCategory(row.category) })
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+    if (choosingPeriod) {
+        FinancePeriodSheet(state.period, onApply = {
+            onPeriod(it)
+            choosingPeriod = false
+        }, onDismiss = { choosingPeriod = false })
     }
 }
 
