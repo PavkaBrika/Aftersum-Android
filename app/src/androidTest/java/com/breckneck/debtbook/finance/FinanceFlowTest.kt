@@ -406,7 +406,7 @@ class FinanceFlowTest {
         awaitText("+" + 45.toBigDecimal().financeMoney("RUB"))
         act(R.string.finance_analytics)
         compose.awaitRoute("FinanceAnalytics")
-        val incomeCategory = hasText("Income today") and hasText(context.getString(R.string.finance_share_of_total, 67))
+        val incomeCategory = hasText("Income today") and hasText(context.getString(R.string.finance_share_of_total, java.text.NumberFormat.getInstance().format(66.7)))
         val shares = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
         val expandedWidth = shares.fetchSemanticsNode().boundsInRoot.width
         shares.performClick()

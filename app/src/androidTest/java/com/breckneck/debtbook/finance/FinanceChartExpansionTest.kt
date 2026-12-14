@@ -34,7 +34,7 @@ class FinanceChartExpansionTest {
     @Test fun analyticsRingShrinksAndReopensAroundTheSameCenter() {
         val amount = 60.toBigDecimal()
         val category = FinanceCategory(name = "Salary QA", state = FinanceCategoryState.INCOME, color = "#C5E1A5", image = 0x1F4B5)
-        val totals = FinanceTotals(listOf(CategoryTotal(category, amount, 100)), amount)
+        val totals = FinanceTotals(listOf(CategoryTotal(category, amount, 100.toBigDecimal())), amount)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val shares = compose.onNode(hasText(context.getString(R.string.finance_category_shares)) and hasClickAction())
         compose.setContent { DebtBookTheme { AnalyticsChart(totals, "RUB") } }
@@ -64,7 +64,7 @@ class FinanceChartExpansionTest {
         fun row(id: Int, name: String, amount: Int) = CategoryTotal(
             FinanceCategory(id, name, FinanceCategoryState.INCOME, "#C5E1A5", 0x1F4B5),
             amount.toBigDecimal(),
-            amount,
+            amount.toBigDecimal(),
         )
         val totals = FinanceTotals(listOf(row(1, "Salary QA", 66), row(2, "Gifts QA", 33), row(3, "Interest QA", 1)), 100.toBigDecimal())
         val context = InstrumentationRegistry.getInstrumentation().targetContext

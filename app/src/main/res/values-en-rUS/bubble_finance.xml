@@ -33,7 +33,7 @@
     <string name="finance_add_entry">Add transaction</string>
     <string name="finance_delete_entry">Delete transaction</string>
     <string name="finance_delete_entry_message">The category total will be recalculated.</string>
-    <string name="finance_share_of_total">%1$d%% of total</string>
+    <string name="finance_share_of_total">%1$s%% of total</string>
     <string name="finance_icon_set">Icon set</string>
     <string name="finance_period">Period</string>
     <string name="finance_period_day">Date</string>

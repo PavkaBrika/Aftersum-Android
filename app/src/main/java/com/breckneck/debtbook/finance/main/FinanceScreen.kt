@@ -341,7 +341,9 @@ internal fun FinanceCategoryRow(
         },
     ) {
         Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
-        val share = stringResource(R.string.finance_share_of_total, row.percent)
+        val locale = regionalDateLocale()
+        val percent = remember(locale, row.percent) { java.text.NumberFormat.getInstance(locale).format(row.percent) }
+        val share = stringResource(R.string.finance_share_of_total, percent)
         Text(
             if (status == null) share else "$share · $status",
             color = colors.muted, style = MaterialTheme.typography.bodySmall,

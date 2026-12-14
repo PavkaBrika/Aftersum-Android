@@ -34,7 +34,7 @@
     <string name="finance_add_entry">Ajouter une opération</string>
     <string name="finance_delete_entry">Supprimer l’opération</string>
     <string name="finance_delete_entry_message">Le total de la catégorie sera recalculé.</string>
-    <string name="finance_share_of_total">%1$d %% du total</string>
+    <string name="finance_share_of_total">%1$s %% du total</string>
     <string name="finance_icon_set">Jeu d’icônes</string>
     <string name="finance_period">Période</string>
     <string name="finance_period_day">Date</string>

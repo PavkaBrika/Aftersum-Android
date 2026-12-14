@@ -42,7 +42,7 @@ class FinancePeriodTest {
         repeat(2) {
             val result = summarizeFinances(data, "RUB", month).totals.getValue(category.state)
             assertEquals(0, result.total.compareTo("0.030".toBigDecimal()))
-            assertEquals(100, result.categories.single().percent)
+            assertEquals(0, 100.toBigDecimal().compareTo(result.categories.single().percent))
         }
     }
 

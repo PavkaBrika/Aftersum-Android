@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -92,11 +94,12 @@ internal fun FinanceSummaryChart(
 ) {
     val sectors = remember(totals) { totals.categorySectors() }
     var selectedId by rememberSaveable { mutableStateOf<Int?>(null) }
-    val selected = sectors.firstOrNull { it.row.category.id == selectedId }
+    val report = currency != null
+    val selected = sectors.firstOrNull { it.row.category.id == selectedId } ?: sectors.firstOrNull()?.takeIf { report }
     val showDetails = expanded && expansion >= .86f && sectors.isNotEmpty()
     val selectNext = if (showDetails && sectors.size > 1) {
         {
-            val next = (sectors.indexOfFirst { it.row.category.id == selectedId } + 1) % sectors.size
+            val next = (sectors.indexOfFirst { it == selected } + 1) % sectors.size
             selectedId = sectors[next].row.category.id
         }
     } else null
@@ -106,23 +109,25 @@ internal fun FinanceSummaryChart(
     }
 
     val configuration = LocalConfiguration.current
-    val formatter = remember(configuration) { NumberFormat.getPercentInstance() }
+    val formatter = remember(configuration) { NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 } }
     val textMeasurer = rememberTextMeasurer()
     val sectorStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold)
     val labels = if (expansion > .65f) {
-        remember(sectors, textMeasurer, sectorStyle, formatter) {
+        remember(sectors, textMeasurer, sectorStyle, formatter, report) {
             sectors.map { sector ->
-                if (sector.sweep < 24f) null else {
+                if (sector.sweep < (if (report) 36f else 24f)) null else {
                     val symbol = String(Character.toChars(sector.row.category.image))
-                    val percent = formatter.format(sector.row.percent / 100.0)
-                    textMeasurer.measure("$symbol $percent", sectorStyle, softWrap = false, maxLines = 1)
+                    val percent = formatter.format(sector.row.percent.movePointLeft(2))
+                    textMeasurer.measure(if (report) percent else "$symbol $percent", sectorStyle, softWrap = false, maxLines = 1)
                 }
             }
         }
     } else null
 
+    val shares = stringResource(R.string.finance_category_shares)
     val toggle = if (onToggle == null) Modifier else Modifier
         .clip(CircleShape)
+        .semantics { if (report && showDetails) text = AnnotatedString(shares) }
         .clickable(
             role = Role.Button,
             onClickLabel = stringResource(
@@ -166,7 +171,7 @@ internal fun FinanceSummaryChart(
                 drawArc(sector.color, sector.start - 90f + gap / 2f, sector.sweep - gap, false, origin, bounds, style = Stroke(emphasizedStroke))
                 val label = labels?.get(index)
                 if (label != null && labelAlpha > 0f) {
-                    drawSectorLabel(sector, label, bounds.minDimension / 2f, stroke, labelAlpha)
+                    drawSectorLabel(sector, label, bounds.minDimension / 2f, stroke, labelAlpha, report)
                 }
             }
         }
@@ -176,12 +181,12 @@ internal fun FinanceSummaryChart(
                     SectorDetails(
                         selected = selected,
                         currency = currency,
-                        percent = formatter.format(selected.row.percent / 100.0),
+                        percent = formatter.format(selected.row.percent.movePointLeft(2)),
                         palette = palette,
                         onNext = selectNext,
                     )
                 }
-                SharesLabel(palette, expansion, compact)
+                if (!report || !showDetails) SharesLabel(palette, expansion, compact)
             }
         }
     }
@@ -195,6 +200,25 @@ private fun SectorDetails(
     palette: BubbleBalancePalette,
     onNext: (() -> Unit)?,
 ) {
+    if (currency != null) {
+        Column(Modifier.fillMaxWidth(.64f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(selected.row.category.localizedName(), color = palette.content,
+                style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(percent, color = palette.content, style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold, maxLines = 1, autoSize = TextAutoSize.StepBased(15.sp, 32.sp))
+            Text(selected.row.amount.financeMoney(currency), color = palette.content,
+                style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                autoSize = TextAutoSize.StepBased(8.sp, 14.sp))
+            if (onNext != null) {
+                IconButton(onNext, Modifier.size(48.dp), colors = androidx.compose.material3.IconButtonDefaults
+                    .iconButtonColors(containerColor = palette.border, contentColor = palette.content)) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next_sector))
+                }
+            }
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth(.64f).padding(bottom = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -211,9 +235,6 @@ private fun SectorDetails(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(percent, color = palette.content, style = MaterialTheme.typography.titleMedium)
-            if (currency != null) Text(selected.row.amount.financeMoney(currency), color = palette.muted,
-                style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp))
         }
         if (onNext != null) {
             IconButton(onNext, Modifier.size(32.dp)) {
@@ -256,7 +277,7 @@ private fun SharesLabel(palette: BubbleBalancePalette, expansion: Float, compact
     }
 }
 
-private fun DrawScope.drawSectorLabel(sector: CategorySector, label: TextLayoutResult, radius: Float, stroke: Float, alpha: Float) {
+private fun DrawScope.drawSectorLabel(sector: CategorySector, label: TextLayoutResult, radius: Float, stroke: Float, alpha: Float, horizontal: Boolean) {
     val radians = PI.toFloat() / 180f
     if (label.size.height > stroke || sector.sweep * radians * radius < label.size.width + 8.dp.toPx()) return
 
@@ -269,7 +290,7 @@ private fun DrawScope.drawSectorLabel(sector: CategorySector, label: TextLayoutR
         else -> middle
     }
     val ink = if (sector.color.luminance() > .18f) Color.Black else Color.White
-    rotate(rotation, pivot) {
+    rotate(if (horizontal) 0f else rotation, pivot) {
         drawText(label, color = ink, topLeft = pivot - Offset(label.size.width / 2f, label.size.height / 2f), alpha = alpha)
     }
 }
