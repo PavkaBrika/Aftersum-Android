@@ -205,6 +205,11 @@
     <string name="goal_withdraw">Withdraw</string>
     <string name="goal_balance">Saved: %1$s</string>
     <string name="goal_overdrawn">The amount exceeds the savings for this goal.</string>
+    <string name="currency_precision_title">Check the amount</string>
+    <string name="currency_precision_amount">The amount has too many decimal places for %1$s. Change the amount or currency.</string>
+    <string name="goal_currency_warning">Check the goal currency</string>
+    <string name="goal_target_precision">The target amount has too many decimal places for %1$s. Change the amount or currency.</string>
+    <string name="goal_currency_precision">The balance or a transaction has too many decimal places for %1$s. Choose another currency.</string>
     <string name="goal_amount_invalid">Enter a positive amount in the goal’s currency.</string>
     <string name="goal_date_optional">Deadline · optional</string>
     <string name="goal_clear_date">Clear deadline</string>

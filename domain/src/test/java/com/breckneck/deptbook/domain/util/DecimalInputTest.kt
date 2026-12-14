@@ -7,6 +7,19 @@ import org.junit.jupiter.api.Test
 import java.util.Locale
 
 class DecimalInputTest {
+    @Test fun `currency changes allow deleting excess decimals without allowing new ones`() {
+        assertTrue(DecimalInput.exceedsPrecision("9,25", "JPY"))
+        assertTrue(DecimalInput.isEditable("9,2", "JPY", previous = "9,25"))
+        assertTrue(DecimalInput.exceedsPrecision("9,2", "JPY"))
+        assertFalse(DecimalInput.isEditable("9,25", "JPY", previous = "9,2"))
+        assertFalse(DecimalInput.isEditable("9,3", "JPY", previous = "9,25"))
+        assertNull(DecimalInput.parse("9,2", "JPY"))
+        assertFalse(DecimalInput.exceedsPrecision("9.00", "JPY"))
+        assertFalse(DecimalInput.exceedsPrecision("9.125", "KWD"))
+        assertTrue(DecimalInput.exceedsPrecision("9.125", "USD"))
+        assertFalse(DecimalInput.exceedsPrecision("9,", "USD"))
+    }
+
     @Test fun `decimal dot and comma consume the entire amount`() {
         for (input in listOf("12.34", "12,34", " 12,34 ")) {
             assertEquals(0, ("12.34".toBigDecimal().stripTrailingZeros()).compareTo(DecimalInput.parse(input)!!))

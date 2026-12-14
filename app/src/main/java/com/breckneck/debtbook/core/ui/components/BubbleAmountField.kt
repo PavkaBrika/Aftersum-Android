@@ -61,7 +61,8 @@ internal fun BubbleAmountField(
             .semantics { if (errorMessage != null) error(errorMessage) },
         // Keep the input connection alive until the modal leaves the window, also when a save is pending.
         inputTransformation = validatedInput({
-            acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) && DecimalInput.isEditable(it, currency)
+            acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) &&
+                DecimalInput.isEditable(it, currency, previous = state.text)
         }, onValueChange),
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = amountStyle,

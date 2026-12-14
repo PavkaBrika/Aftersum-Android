@@ -63,6 +63,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleFormScroll
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleCurrencyWarning
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubblePhotoPickerRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -146,7 +147,7 @@ internal fun CreateGoalsContent(
                         onAction(CreateGoalsAction.SaveClick)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = enabled,
+                    enabled = enabled && !state.hasPrecisionError,
                 ) {
                     if (state.isSaving) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -163,9 +164,14 @@ internal fun CreateGoalsContent(
     ) { padding ->
         if (!state.isInitialized) return@BubbleScaffold
         BubbleFormScroll(padding, scroll = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val amountError = when (state.sumError) {
-                SumError.BELOW_SAVINGS -> stringResource(R.string.goal_target_above_savings)
-                null -> null
+            val warning = when (state.sumError) {
+                SumError.TARGET_PRECISION -> stringResource(R.string.goal_target_precision, goal.currency)
+                SumError.SAVINGS_PRECISION -> stringResource(R.string.goal_currency_precision, goal.currency)
+                else -> null
+            }
+            val amountError = when {
+                state.sumError == null || warning != null -> null
+                state.sumError == SumError.BELOW_SAVINGS -> stringResource(R.string.goal_target_above_savings)
                 else -> stringResource(R.string.goal_amount_invalid)
             }
             val currencyDescription = stringResource(R.string.a11y_currency_picker, currencyLabel(goal.currency))
@@ -192,6 +198,7 @@ internal fun CreateGoalsContent(
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
                     }
                 }
+                BubbleCurrencyWarning(warning, title = stringResource(R.string.goal_currency_warning))
                 if (amountError != null) {
                     Text(
                         amountError,
@@ -226,7 +233,7 @@ internal fun CreateGoalsContent(
                             SavedSumError.INVALID, SavedSumError.NEGATIVE -> stringResource(R.string.goal_amount_invalid)
                             null -> null
                         },
-                        accepts = { DecimalInput.isEditable(it, goal.currency) },
+                        accepts = { DecimalInput.isEditable(it, goal.currency, previous = goal.savedSum) },
                         onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
                     )
                 }

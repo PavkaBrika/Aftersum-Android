@@ -207,6 +207,11 @@
     <string name="goal_withdraw">Abheben</string>
     <string name="goal_balance">Gespart: %1$s</string>
     <string name="goal_overdrawn">Der Betrag übersteigt das Guthaben für dieses Sparziel.</string>
+    <string name="currency_precision_title">Betrag prüfen</string>
+    <string name="currency_precision_amount">Der Betrag hat zu viele Nachkommastellen für %1$s. Ändern Sie den Betrag oder die Währung.</string>
+    <string name="goal_currency_warning">Währung des Sparziels prüfen</string>
+    <string name="goal_target_precision">Der Zielbetrag hat zu viele Nachkommastellen für %1$s. Ändern Sie den Betrag oder die Währung.</string>
+    <string name="goal_currency_precision">Das Guthaben oder eine Buchung hat zu viele Nachkommastellen für %1$s. Wählen Sie eine andere Währung.</string>
     <string name="goal_amount_invalid">Geben Sie einen positiven Betrag in der Währung des Sparziels ein.</string>
     <string name="goal_date_optional">Frist · optional</string>
     <string name="goal_clear_date">Frist entfernen</string>
