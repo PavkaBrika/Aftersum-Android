@@ -37,4 +37,6 @@ interface HumanStorage  {
     fun getJournalTotals(): Map<Int, BigDecimal>
 
     fun saveJournalEntry(entry: JournalEntryData): Boolean
+
+    fun deleteJournalEntry(humanId: Int, id: Int, requestId: String): Boolean
 }

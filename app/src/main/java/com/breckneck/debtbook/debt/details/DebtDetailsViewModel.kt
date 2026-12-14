@@ -238,33 +238,56 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         }
         val amount = magnitude?.let { if (draft.positive) it else -it }
         val comment = draft.comment.trim().takeIf { it.isNotEmpty() }
+        mutateJournal(isSave = true) {
+            val changed = if (early) transaction.run {
+                val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
+                val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
+                val day = if (draft.day == draft.originalDay) original.date else draft.day
+                val sum = if (unchangedAmount) original.sum else requireNotNull(amount)
+                editDebt.execute(original.id, sum, id, comment, day)
+                original.sum.compareTo(sum) != 0 || original.info.orEmpty() != comment.orEmpty() ||
+                    original.date != day
+            } else {
+                people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
+            }
+            if (changed) {
+                interstitialActions.recordAction()
+                ratingPrompt.recordSave()
+            }
+        }
+    }
+
+    internal fun deleteJournalEntry() {
+        val id = humanId ?: return
+        val draft = _journalDraft.value ?: return
+        if (draft.id == 0 || _isDeleting.value == true || _journal.value == null) return
+        mutateJournal(isSave = false) {
+            when (draft.kind) {
+                JournalKind.ENTRY -> check(people.deleteJournalEntry(id, draft.id, draft.requestId))
+                JournalKind.EARLY -> transaction.run {
+                    val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
+                    val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
+                    deleteDebtUseCase.execute(original)
+                }
+                else -> error("Only journal entries can be deleted here")
+            }
+        }
+    }
+
+    private fun mutateJournal(isSave: Boolean, change: () -> Unit) {
         _isDeleting.value = true
         _journalError.value = null
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val changed = if (early) transaction.run {
-                        val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
-                        val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
-                        val day = if (draft.day == draft.originalDay) original.date else draft.day
-                        val sum = if (unchangedAmount) original.sum else requireNotNull(amount)
-                        editDebt.execute(original.id, sum, id, comment, day)
-                        original.sum.compareTo(sum) != 0 || original.info.orEmpty() != comment.orEmpty() ||
-                            original.date != day
-                    } else {
-                        people.saveJournalEntry(JournalEntry(draft.id, id, requireNotNull(amount), draft.day, comment, draft.requestId))
-                    }
-                    if (changed) {
-                        interstitialActions.recordAction()
-                        ratingPrompt.recordSave()
-                    }
+                    change()
                 }
                 _journalDraft.value = null
-                usefulAction.tryEmit(Unit)
+                if (isSave) usefulAction.tryEmit(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                Log.e("DebtDetails", "Could not save journal entry", failure)
+                Log.e("DebtDetails", "Could not change journal entry", failure)
                 _journalError.value = JournalSaveError.FAILED
                 return@launch
             } finally {
