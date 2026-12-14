@@ -68,4 +68,7 @@ class DataBaseHumanStorageImpl(context: Context) : HumanStorage {
             .fold(BigDecimal.ZERO) { total, row -> total + row.amount }
 
     override fun saveJournalEntry(entry: JournalEntryData) = db.appDao().saveJournalEntry(entry)
+
+    override fun deleteJournalEntry(humanId: Int, id: Int, requestId: String): Boolean =
+        db.appDao().deleteJournalEntry(humanId, id, requestId) == 1
 }

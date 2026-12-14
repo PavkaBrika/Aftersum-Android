@@ -113,6 +113,9 @@ interface AppDao {
     """)
     fun updateJournalEntry(humanId: Int, id: Int, requestId: String, amount: BigDecimal, day: String, comment: String?): Int
 
+    @Query("DELETE FROM JournalEntry WHERE humanId = :humanId AND id = :id AND requestId = :requestId")
+    fun deleteJournalEntry(humanId: Int, id: Int, requestId: String): Int
+
     @Transaction
     fun saveJournalEntry(entry: JournalEntryData): Boolean {
         val owner = requireNotNull(getHuman(entry.humanId))

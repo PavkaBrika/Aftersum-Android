@@ -39,5 +39,7 @@ interface HumanRepository {
 
     fun saveJournalEntry(entry: JournalEntry): Boolean
 
+    fun deleteJournalEntry(humanId: Int, id: Int, requestId: String): Boolean
+
 
 }

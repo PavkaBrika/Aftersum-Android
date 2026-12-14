@@ -41,7 +41,9 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
+import com.breckneck.debtbook.core.ui.components.ConfirmationBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -66,6 +68,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
     val amount = rememberTextFieldState(draft.amount)
     val comment = rememberTextFieldState(draft.comment)
     var pickingDay by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     val amountError = if (error == JournalSaveError.AMOUNT) stringResource(R.string.repayment_invalid) else null
     val title = stringResource(if (draft.id == 0) R.string.journal_new_entry else R.string.journal_edit_entry)
     val amountFill by animateColorAsState(
@@ -131,6 +134,18 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                         }.testTag("journalDate"),
                     ) { Text(regionalDate(draft.day)) }
                 }
+                if (draft.id != 0) {
+                    BubbleOutlinedButton(
+                        onClick = {
+                            focus.clearFocus()
+                            confirmingDelete = true
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("journalDelete"),
+                        enabled = !busy,
+                    ) {
+                        Text(stringResource(R.string.delete), color = colors.danger)
+                    }
+                }
             }
             if (error == JournalSaveError.FAILED) {
                 Text(stringResource(R.string.history_change_failed), color = colors.danger, style = MaterialTheme.typography.bodySmall)
@@ -142,6 +157,21 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                 Text(stringResource(R.string.journal_save_entry))
             }
         }
+    }
+    if (confirmingDelete) {
+        ConfirmationBottomSheet(
+            modifier = Modifier.testTag("journalDeleteConfirmation"),
+            title = stringResource(R.string.journal_entry),
+            message = stringResource(R.string.journal_entry_delete_question),
+            confirmText = stringResource(R.string.delete),
+            dismissText = stringResource(R.string.cancel),
+            enabled = !busy,
+            onConfirm = {
+                confirmingDelete = false
+                vm.deleteJournalEntry()
+            },
+            onDismiss = { confirmingDelete = false },
+        )
     }
     if (pickingDay) {
         DebtDateSheet(
