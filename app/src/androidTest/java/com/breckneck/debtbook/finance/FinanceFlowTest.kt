@@ -202,6 +202,8 @@ class FinanceFlowTest {
         val label = october.label(locale) + " · RUB"
         node(hasText(label) and hasClickAction()).assertIsDisplayed()
         val cafeRow = hasText("Кафе") and hasClickAction()
+        awaitText(14800.toBigDecimal().financeMoney("RUB"))
+        summaryList().performScrollToNode(cafeRow)
         node(cafeRow).assertIsDisplayed()
         instrumentation.uiAutomation.waitForIdle(400, 4000)
         capture("october")
@@ -570,7 +572,8 @@ class FinanceFlowTest {
         awaitText("+" + 45.toBigDecimal().financeMoney("RUB"))
         act(R.string.finance_analytics)
         compose.awaitRoute("FinanceAnalytics")
-        val incomeCategory = hasText("Income today") and hasText(context.getString(R.string.finance_share_of_total, java.text.NumberFormat.getInstance().format(66.7)))
+        val share = java.text.NumberFormat.getInstance(context.regionalDateLocale()).format(66.7)
+        val incomeCategory = hasText("Income today") and hasText(context.getString(R.string.finance_share_of_total, share))
         val shares = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
         val expandedWidth = shares.fetchSemanticsNode().boundsInRoot.width
         shares.performClick()
@@ -578,6 +581,7 @@ class FinanceFlowTest {
         shares.performClick()
         shares.performTouchInput { click(Offset(width * .92f, center.y)) }
         node(hasText(str(R.string.finance_category_shares)) and hasText("Income today")).assertIsDisplayed()
+        summaryList().performScrollToNode(incomeCategory)
         node(incomeCategory).performClick()
         compose.awaitRoute("FinanceHistory")
         awaitText("Income today")

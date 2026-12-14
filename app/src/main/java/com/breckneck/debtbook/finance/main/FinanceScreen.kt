@@ -121,19 +121,35 @@ internal fun FinanceScreen(
             ).feedScroll(header),
         ) {
             Column(Modifier.collapsingBlock(header, overview = true)) {
-                Row(Modifier.fillMaxWidth().padding(top = bubbleRootTitleTopPadding),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
-                    BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
-                        BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
-                            dismiss()
-                            onImportCsv()
-                        })
+                val title: @Composable () -> Unit = {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
+                        BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
+                            BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
+                                dismiss()
+                                onImportCsv()
+                            })
+                        }
                     }
                 }
-                if (state.hasEntries && state.hasTotals) {
-                    Spacer(Modifier.height(bubbleRootBalanceSpacing))
+                val overview: @Composable () -> Unit = {
                     FinanceOverview(state, { onCurrencyClick(state.currency, state.availableCurrencies) }, true)
+                }
+                val hasBalance = state.hasEntries && state.hasTotals
+                if (landscape && hasBalance) {
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(.38f)) { title() }
+                        Box(Modifier.weight(.62f)) { overview() }
+                    }
+                } else {
+                    Spacer(Modifier.height(bubbleRootTitleTopPadding))
+                    title()
+                    if (hasBalance) {
+                        Spacer(Modifier.height(bubbleRootBalanceSpacing))
+                        overview()
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
             }
