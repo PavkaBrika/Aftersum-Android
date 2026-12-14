@@ -119,7 +119,7 @@ class FinanceOnboardingFlowTest {
             node(hasText(str(R.string.first_entry_add_tip))).assertIsDisplayed()
             assertFinanceRow(salary, "50000")
             node(hasText(str(R.string.finance_all)) and isSelected()).assertIsDisplayed()
-            node(hasText(str(R.string.finance_add_entry)) and hasClickAction()).assertIsDisplayed()
+            node(hasTestTag("addFinanceButton") and hasText(str(R.string.finance_add_expense))).assertIsDisplayed()
             capture("finance-income-after")
         }
 

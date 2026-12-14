@@ -82,13 +82,10 @@ internal fun FinanceScreen(
     val scope = rememberCoroutineScope()
     val selected = filters[pager.targetPage]
     var choosingPeriod by rememberSaveable { mutableStateOf(false) }
-    var choosingType by rememberSaveable { mutableStateOf(false) }
     var actionId by rememberSaveable { mutableStateOf<Int?>(null) }
     val empty = !state.hasEntries && state.hasTotals && !state.failed
     val layout = LocalLayoutDirection.current
-    fun add(type: FinanceCategoryState) {
-        onAdd(type, state.period.entryDay(LedgerDate.today()), if (state.hasEntries) state.currency else vm.defaultCurrency())
-    }
+    val addDirection = selected ?: FinanceCategoryState.EXPENSE
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
@@ -104,8 +101,11 @@ internal fun FinanceScreen(
         floatingActionButton = {
             FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->
                 BubbleAddFab(
-                    stringResource(selected?.let(::financeRecordLabel) ?: R.string.finance_add_entry),
-                    { if (selected == null) choosingType = true else add(selected) },
+                    stringResource(financeRecordLabel(addDirection)),
+                    {
+                        val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
+                        onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
+                    },
                     Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
                 )
             }
@@ -223,19 +223,6 @@ internal fun FinanceScreen(
             vm.choosePeriod(it)
             choosingPeriod = false
         }, onDismiss = { choosingPeriod = false })
-    }
-    if (choosingType) {
-        var pending by rememberSaveable { mutableStateOf<FinanceCategoryState?>(null) }
-        BubbleBottomSheet(onDismiss = {
-            choosingType = false
-            pending?.let(::add)
-        }) { enabled, close ->
-            BubbleSheetHeader(stringResource(R.string.finance_add_entry), close, enabled = enabled)
-            for (type in financeDirections) {
-                BubbleButton({ pending = type; close() }, Modifier.fillMaxWidth(), enabled = enabled,
-                    colors = financeActionColors(type)) { Text(stringResource(financeRecordLabel(type))) }
-            }
-        }
     }
     actionId?.let { id ->
         val row = remember(state.selection, id) {
