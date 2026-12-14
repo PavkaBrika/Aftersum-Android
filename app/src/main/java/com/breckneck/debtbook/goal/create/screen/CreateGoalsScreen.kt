@@ -164,6 +164,8 @@ internal fun CreateGoalsContent(
         if (!state.isInitialized) return@BubbleScaffold
         BubbleFormScroll(padding, scroll = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val amountError = when (state.sumError) {
+                SumError.TARGET_PRECISION -> stringResource(R.string.goal_target_precision, goal.currency)
+                SumError.SAVINGS_PRECISION -> stringResource(R.string.goal_currency_precision, goal.currency)
                 SumError.BELOW_SAVINGS -> stringResource(R.string.goal_target_above_savings)
                 null -> null
                 else -> stringResource(R.string.goal_amount_invalid)

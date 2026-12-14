@@ -251,6 +251,39 @@ class GoalsFlowTest {
         assertTrue(dao.getAllGoals().none { it.name == finalName })
     }
 
+    @Test fun changingToYenKeepsFractionalSavingsInDollars() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        addGoalButton().performClick()
+        compose.awaitRoute("GoalForm")
+        textField(R.string.name).performTextReplacement(initialName)
+        textField(R.string.goal_target_amount).performTextReplacement("10")
+        textField(R.string.already_saved_sum).performTextReplacement("0.49")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        val goalId = dao.getAllGoals().single { it.name == initialName }.id
+        repeat(2) { index ->
+            click(R.string.goal_top_up)
+            textField(R.string.sum).performTextReplacement("0.49")
+            compose.onNodeWithTag("goal_adjustment_confirm").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntil(8000) {
+                dao.getGoalDepositsByGoalId(goalId).size == index + 2 &&
+                    compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
+            }
+        }
+        assertBalance(initialName, "1.47", 3)
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        awaitGoal("USD")
+        selectYen(from = "USD")
+        awaitGoal("JPY")
+        click(R.string.goal_save)
+        val error = context.getString(R.string.goal_currency_precision, "JPY")
+        awaitGoal(error)
+        compose.onNodeWithText(error).assertIsDisplayed()
+        assertEquals("USD", dao.getAllGoals().single { it.name == initialName }.currency)
+        assertBalance(initialName, "1.47", 3)
+    }
+
     @Test fun editingGoalKeepsSavingsAndHistory() {
         prefs.edit().putString("default_currency", "USD").commit()
         addGoalButton().performClick()
@@ -861,8 +894,8 @@ class GoalsFlowTest {
     private fun awaitGoal(name: String) = compose.waitUntil(8000) {
         compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
     }
-    private fun selectYen() {
-        compose.onNodeWithText("RUB").performScrollTo().performClick()
+    private fun selectYen(from: String = "RUB") {
+        compose.onNodeWithText(from).performScrollTo().performClick()
         compose.awaitRoute("Currencies")
         node(R.string.goal_currency_picker_title).assertDoesNotExist()
         val search = hasContentDescription(context.getString(R.string.search_currency))

@@ -7,6 +7,7 @@ import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import com.breckneck.deptbook.domain.usecase.Debt.RepaymentExceedsRemaining
+import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import java.util.UUID
 import androidx.room.*
 import entity.Debt
@@ -479,6 +480,17 @@ interface AppDao {
     @Transaction
     fun updateGoalDetails(goal: GoalData): Boolean {
         val current = requireNotNull(getGoal(goal.id))
+        if (current.currency != goal.currency) {
+            val scale = MoneyPolicy.scale(goal.currency)
+            fun exceedsPrecision(amount: BigDecimal) = amount.stripTrailingZeros().scale() > scale
+
+            if (exceedsPrecision(goal.sum) || exceedsPrecision(current.savedSum) ||
+                exceedsPrecision(current.openingAdjustment) ||
+                getGoalDepositsByGoalId(goal.id).any { exceedsPrecision(it.sum) }
+            ) {
+                throw GoalCurrencyPrecisionMismatch()
+            }
+        }
         updateGoal(goal.copy(
             savedSum = current.savedSum,
             openingAdjustment = current.openingAdjustment,

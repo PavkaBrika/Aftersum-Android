@@ -96,6 +96,31 @@ class CreateGoalsViewModelTest {
     }
 
     @Test
+    fun `changing currency rejects fractional target and allows retry in dollars`() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val existing = Goal(
+                id = 7, name = "Trip", sum = "10.49".toBigDecimal(), savedSum = "1".toBigDecimal(),
+                currency = "USD", photoPath = null, creationDate = Date(1000), goalDate = null,
+            )
+            val updateGoal = mock(UpdateGoal::class.java)
+            val vm = viewModel(updateGoal = updateGoal, goal = existing)
+            withTimeout(5000) { vm.container.stateFlow.first { it.isInitialized } }
+            vm.onAction(CreateGoalsAction.CurrencySelected("JPY")).join()
+            vm.onAction(CreateGoalsAction.SaveClick).join()
+            assertEquals(SumError.TARGET_PRECISION, vm.container.stateFlow.value.sumError)
+            verify(updateGoal, times(0)).execute(any())
+
+            vm.onAction(CreateGoalsAction.CurrencySelected("USD")).join()
+            assertEquals(null, vm.container.stateFlow.value.sumError)
+            vm.onAction(CreateGoalsAction.SaveClick).join()
+            verify(updateGoal).execute(existing)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun `edit ignores saved amount from restored draft and actions`() = runBlocking {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         try {

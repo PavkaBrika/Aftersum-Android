@@ -23,6 +23,7 @@ import com.breckneck.debtbook.goal.create.mapper.toDomain
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.model.Goal
+import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
 import com.breckneck.deptbook.domain.usecase.Goal.UpdateGoal
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
@@ -189,7 +190,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
     private fun onCurrencySelected(code: String) = intent {
-        reduce { state.copy(goal = state.goal.copy(currency = code)) }
+        reduce { state.copy(goal = state.goal.copy(currency = code), sumError = null, savedSumError = null) }
         persistDraft(state.goal)
     }
 
@@ -271,6 +272,8 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         val previousTarget = original?.takeIf { it.currency == goal.currency }?.sum
         val (target, parsedSumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, previousTarget)
         val sumError = when {
+            parsedSumError == SumError.INVALID && original != null && original.currency != goal.currency &&
+                DecimalInput.parse(sumText, currency = null) != null -> SumError.TARGET_PRECISION
             parsedSumError != null -> parsedSumError
             original != null && target != null && target.compareTo(original.sum) != 0 &&
                 target <= original.savedSum -> SumError.BELOW_SAVINGS
@@ -342,6 +345,8 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         } catch (cancelled: CancellationException) {
             reduce { state.copy(isSaving = false) }
             throw cancelled
+        } catch (_: GoalCurrencyPrecisionMismatch) {
+            reduce { state.copy(isSaving = false, sumError = SumError.SAVINGS_PRECISION) }
         } catch (_: GoalPhotoException) {
             reduce { state.copy(isSaving = false, photoFailed = true) }
         } catch (_: Exception) {
