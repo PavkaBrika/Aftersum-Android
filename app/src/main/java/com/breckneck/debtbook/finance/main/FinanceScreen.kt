@@ -184,7 +184,10 @@ internal fun FinanceScreen(
             BubbleStatusBarScrim(hostInsets)
         },
         floatingActionButton = {
-            FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->
+            FirstAddTip(
+                claimAddTip, sectionReady = !state.loading,
+                besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
+            ) { tip ->
                 BubbleAddFab(
                     stringResource(financeRecordLabel(addDirection)),
                     {
