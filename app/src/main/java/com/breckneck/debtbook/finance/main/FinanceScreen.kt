@@ -85,6 +85,8 @@ internal fun FinanceScreen(
     var actionId by rememberSaveable { mutableStateOf<Int?>(null) }
     val empty = !state.hasEntries && state.hasTotals && !state.failed
     val layout = LocalLayoutDirection.current
+    val header = rememberFeedHeader()
+    val end = if (landscape) 88.dp else 16.dp
     val addDirection = selected ?: FinanceCategoryState.EXPENSE
 
     LaunchedEffect(pager) {
@@ -94,29 +96,19 @@ internal fun FinanceScreen(
         hostInsets = hostInsets,
         // The feed has no text input. Older devices may retain the currency search IME
         // inset after the picker closes. Sheets own their keyboard insets.
-        modifier = Modifier.consumeWindowInsets(WindowInsets.ime),
+        modifier = Modifier.consumeWindowInsets(WindowInsets.ime).feedScroll(header),
         scrollBehindBarsWithIme = true,
         // In short landscape windows even the section title can sit underneath the FAB.
-        contentPadding = PaddingValues(start = 16.dp, end = if (landscape) 88.dp else 16.dp, bottom = 16.dp),
-        floatingActionButton = {
-            FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->
-                BubbleAddFab(
-                    stringResource(financeRecordLabel(addDirection)),
-                    {
-                        val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
-                        onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
-                    },
-                    Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
-                )
-            }
-        },
-        tabs = { BubbleScreenTabs(MainTab.FINANCES) },
-    ) { padding ->
-        val header = rememberFeedHeader()
-        val start = padding.calculateStartPadding(layout)
-        val end = padding.calculateEndPadding(layout)
-        Column(Modifier.fillMaxSize().consumeWindowInsets(padding).feedScroll(header)) {
-            Column(Modifier.padding(start = start, end = end, top = padding.calculateTopPadding())) {
+        contentPadding = PaddingValues(start = 16.dp, end = end, bottom = 16.dp),
+        statusBarScrim = true,
+        // Scaffold measures the collapsing header and passes its height as scrollable
+        // padding. The feed can draw through the gaps between the pinned controls.
+        topBar = {
+            Column(Modifier.padding(
+                start = hostInsets.calculateStartPadding(layout) + 16.dp,
+                end = hostInsets.calculateEndPadding(layout) + end,
+                top = hostInsets.calculateTopPadding(),
+            )) {
                 Column(Modifier.collapsingBlock(header, overview = true)) {
                     val title: @Composable () -> Unit = {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -187,33 +179,50 @@ internal fun FinanceScreen(
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 }
             }
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
-                val direction = filters[page]
-                val days = state.selection.daysFor(direction)
-                val list = key(state.currency, state.period, version) { rememberLazyListState() }
-                LaunchedEffect(pager.settledPage, list) {
-                    if (page != pager.settledPage) list.scrollToItem(0)
+        },
+        floatingActionButton = {
+            FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->
+                BubbleAddFab(
+                    stringResource(financeRecordLabel(addDirection)),
+                    {
+                        val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
+                        onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
+                    },
+                    Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
+                )
+            }
+        },
+        tabs = { BubbleScreenTabs(MainTab.FINANCES) },
+    ) { padding ->
+        HorizontalPager(
+            state = pager, modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
+            verticalAlignment = Alignment.Top,
+        ) { page ->
+            val direction = filters[page]
+            val days = state.selection.daysFor(direction)
+            val list = key(state.currency, state.period, version) { rememberLazyListState() }
+            LaunchedEffect(pager.settledPage, list) {
+                if (page != pager.settledPage) list.scrollToItem(0)
+            }
+            LazyColumn(
+                Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize()
+                    .testTag("financeFeed-${direction?.name ?: "ALL"}"),
+                state = list,
+                contentPadding = padding,
+            ) {
+                if (state.failed) item {
+                    BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
                 }
-                LazyColumn(
-                    Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize()
-                        .testTag("financeFeed-${direction?.name ?: "ALL"}"),
-                    state = list,
-                    contentPadding = PaddingValues(start = start, end = end, bottom = padding.calculateBottomPadding()),
-                ) {
-                    if (state.failed) item {
-                        BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
-                    }
-                    when {
-                        state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                        empty -> item {
-                            Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                                FirstEntryHint(FirstEntrySection.FINANCES, income = direction == FinanceCategoryState.INCOME)
-                            }
+                when {
+                    state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    empty -> item {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                            FirstEntryHint(FirstEntrySection.FINANCES, income = direction == FinanceCategoryState.INCOME)
                         }
-                        days.isEmpty() -> item { EmptyFinancePeriod() }
-                        else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY,
-                            showDayTotals = true) { actionId = it.entry.id }
                     }
+                    days.isEmpty() -> item { EmptyFinancePeriod() }
+                    else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY,
+                        showDayTotals = true) { actionId = it.entry.id }
                 }
             }
         }

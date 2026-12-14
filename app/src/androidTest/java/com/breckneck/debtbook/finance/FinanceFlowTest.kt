@@ -291,6 +291,7 @@ class FinanceFlowTest {
         fun assertFeedReachesEdges() {
             val window = feedWindow().fetchSemanticsNode().boundsInRoot
             val feed = summaryList().fetchSemanticsNode().boundsInRoot
+            assertEquals(window.top, feed.top, 1f)
             assertEquals(window.left, feed.left, 1f)
             assertEquals(window.right, feed.right, 1f)
             assertEquals(window.bottom, feed.bottom, 1f)

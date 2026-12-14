@@ -2,6 +2,7 @@ package com.breckneck.debtbook.settings
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.core.content.edit
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -25,6 +27,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -50,6 +55,7 @@ import entity.FinanceCategoryData
 import entity.FinanceData
 import entity.GoalData
 import entity.Human
+import java.io.File
 import java.math.BigDecimal
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -291,6 +297,59 @@ class DevMenuJourneyTest {
                     .performSemanticsAction(SemanticsActions.OnClick)
                 compose.awaitRoute("GoalDetails")
                 scrollThroughHistory(verticalList, 24)
+            }
+        } finally {
+            repository.replaceAllAppData(previous)
+        }
+    }
+
+    @Test fun financeRowsScrollBehindBothPinnedControls() {
+        val repository = AppDataRepositoryImpl(app)
+        val previous = repository.getAllAppData()
+        markIntroComplete(app)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                openDevMenu()
+                action(R.string.dev_edge_data).performScrollTo().performClick()
+                await(hasText(app.getString(R.string.dev_edge_data_added)) or
+                    hasText(app.getString(R.string.dev_edge_data_already_added)))
+                activityBack()
+                compose.awaitRoute("Settings")
+                action(R.string.finances).performClick()
+                compose.awaitRoute("Finances")
+                action(R.string.finance_all).performClick()
+                val feed = await(hasTestTag("financeFeed-ALL"))
+                val sample = hasText(app.getString(R.string.dev_edge_data_note)) and hasClickAction()
+                compose.waitUntil(10_000) { compose.onAllNodes(sample).fetchSemanticsNodes().isNotEmpty() }
+                // Start above the bottom navigation and fling through the pinned controls.
+                repeat(2) {
+                    feed.performTouchInput { swipeUp(startY = height * .70f, endY = height * .15f) }
+                }
+                val date = hasContentDescription(app.getString(R.string.finance_previous))
+                val tabs = hasText(app.getString(R.string.finance_all)) and isSelected()
+                val rows = compose.onAllNodes(sample).fetchSemanticsNodes().map { it.boundsInRoot }
+                for (control in listOf(date, tabs)) {
+                    val bounds = await(control).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    assertTrue("No row behind $bounds in $rows", rows.any { it.overlaps(bounds) })
+                }
+                val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+                automation.waitForIdle(400, 4000)
+                val image = automation.takeScreenshot()
+                try {
+                    File(app.getExternalFilesDir(null), "finance-under-header.png").outputStream().use { output ->
+                        image.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    }
+                } finally {
+                    image.recycle()
+                }
+                action(R.string.expenses).performTouchInput { click() }
+                await(hasText(app.getString(R.string.expenses)) and isSelected()).assertIsDisplayed()
+                await(date).performTouchInput { click() }
+                await(hasContentDescription(app.getString(R.string.finance_current_period))).performTouchInput { click() }
+                await(hasTestTag("financeFeed-EXPENSE")).performTouchInput {
+                    swipeDown(startY = height * .35f, endY = height * .85f)
+                }
+                action(R.string.finance_analytics).assertIsDisplayed()
             }
         } finally {
             repository.replaceAllAppData(previous)
