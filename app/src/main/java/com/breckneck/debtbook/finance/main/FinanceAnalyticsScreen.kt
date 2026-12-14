@@ -18,21 +18,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import kotlinx.coroutines.launch
-
-@Composable
-internal fun FinancePeriodCaption(period: FinancePeriod, currency: String) {
-    Text("${period.label(regionalDateLocale())} · $currency", Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        textAlign = TextAlign.Center, color = bubbleColors().muted)
-}
 
 @Composable
 internal fun FinanceAnalyticsScreen(

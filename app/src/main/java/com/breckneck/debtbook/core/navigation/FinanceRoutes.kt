@@ -141,7 +141,6 @@ internal fun NavGraphBuilder.financeDestinations(
 
     destination<FinanceHistory>(nav) {
         val vm = hiltViewModel<FinanceDetailsViewModel>(entry)
-        LaunchedEffect(vm) { vm.refresh() }
         WhileResumed {
             vm.refresh()
             vm.history.first { it.categoryDeleted }
@@ -149,10 +148,6 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceDetailsScreen(
             vm, insets(), ::back,
-            allTime = {
-                openFromUser(FinanceHistory(vm.categoryId, vm.name, vm.direction.name, vm.currency,
-                    requireNotNull(vm.period).entryDay(LedgerDate.today())), activity)
-            },
             addEnabled = isResumed(),
             edit = { finance ->
                 openFromUser(FinanceForm(
@@ -161,8 +156,11 @@ internal fun NavGraphBuilder.financeDestinations(
                 ), activity)
             },
             add = {
-                if (vm.history.value.canAddEntry) {
-                    openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
+                val history = vm.history.value
+                if (history.canAddEntry) {
+                    val today = LedgerDate.today()
+                    val day = history.selectedPeriod?.entryDay(today) ?: today
+                    openFromUser(FinanceForm(vm.direction.name, vm.currency, day, vm.categoryId), activity)
                 }
             },
         )

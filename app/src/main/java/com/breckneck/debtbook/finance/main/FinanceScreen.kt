@@ -224,8 +224,7 @@ internal fun FinanceScreen(
                         }
                     }
                     days.isEmpty() -> item { EmptyFinancePeriod() }
-                    else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY,
-                        showDayTotals = true) { actionId = it.entry.id }
+                    else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY) { actionId = it.entry.id }
                 }
             }
         }
@@ -270,9 +269,7 @@ private fun dayHeading(day: String, today: String): String {
 internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
-    showCategory: Boolean = true,
     showDates: Boolean = true,
-    showDayTotals: Boolean = false,
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
@@ -283,18 +280,16 @@ internal fun LazyListScope.financeDays(
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                if (showDayTotals) {
-                    val total = remember(rows) { rows.signedTotal() }
-                    val sign = when (total.signum()) {
-                        1 -> "+"
-                        -1 -> "−"
-                        else -> ""
-                    }
-                    Text(sign + total.abs().financeMoney(rows.first().entry.currency),
-                        Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
-                        style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
-                        color = colors.muted.copy(alpha = .87f), textAlign = TextAlign.End)
+                val total = remember(rows) { rows.signedTotal() }
+                val sign = when (total.signum()) {
+                    1 -> "+"
+                    -1 -> "−"
+                    else -> ""
                 }
+                Text(sign + total.abs().financeMoney(rows.first().entry.currency),
+                    Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
+                    style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
+                    color = colors.muted.copy(alpha = .87f), textAlign = TextAlign.End)
             }
         }
         itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
@@ -318,7 +313,7 @@ internal fun LazyListScope.financeDays(
                     trailing = if (stackAmount) null else ({ amount() }),
                 ) {
                     Text(note ?: name, fontWeight = FontWeight.SemiBold)
-                    if (showCategory && note != null) Text(name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                    if (note != null) Text(name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
                     if (stackAmount) amount()
                 }
             }

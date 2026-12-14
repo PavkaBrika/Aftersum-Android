@@ -44,6 +44,11 @@ internal data class FinanceTotals(
 
 internal data class FinanceRow(val entry: Finance, val category: FinanceCategory, val day: String)
 
+internal fun MutableList<FinanceRow>.groupByDay(): Map<String, List<FinanceRow>> {
+    sortWith(compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id })
+    return groupBy { it.day }
+}
+
 internal fun List<FinanceRow>.signedTotal(): BigDecimal = sumOf {
     if (it.category.state == FinanceCategoryState.EXPENSE) -it.entry.sum else it.entry.sum
 }
@@ -112,8 +117,7 @@ internal fun summarizeFinances(
     val totals = FinanceCategoryState.entries.associateWith { direction ->
         summarizeCategoryAmounts(byDirection[direction].orEmpty(), decimals = 1)
     }
-    rows.sortWith(compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id })
-    return FinanceSelection(totals, rows.groupBy { it.day })
+    return FinanceSelection(totals, rows.groupByDay())
 }
 
 internal fun summarizeCategoryAmounts(amounts: List<CategoryTotal>, decimals: Int = 0): FinanceTotals {

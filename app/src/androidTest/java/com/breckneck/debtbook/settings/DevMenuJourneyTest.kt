@@ -283,8 +283,6 @@ class DevMenuJourneyTest {
                     action(R.string.finance_history).performClick()
                     scrollThroughHistory(verticalList, 25)
                     activityBack()
-                    compose.awaitRoute("FinanceHistory")
-                    activityBack()
                     compose.awaitRoute("FinanceAnalytics")
                     activityBack()
                     compose.awaitRoute("Finances")
