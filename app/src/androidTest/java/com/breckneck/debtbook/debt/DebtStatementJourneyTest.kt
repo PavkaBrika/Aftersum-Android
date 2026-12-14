@@ -361,7 +361,8 @@ class DebtStatementJourneyTest {
                 assertFalse(withEarly.contains(line(R.string.statement_borrowed, "500 RUB")))
                 assertTrue(open.contains(line(R.string.statement_remaining, "10 000 RUB")))
                 assertFalse(open.contains(line(R.string.statement_borrowed, "500 RUB")))
-                assertFalse(open.contains("Original loan"))
+                assertEquals(1, open.lines().count { it == "Original loan" })
+                assertFalse(open.contains("Settled loan"))
                 assertFalse(open.contains("First payment"))
                 val payments = listOf(
                     line(R.string.statement_payment, "3 600 RUB"),
@@ -386,6 +387,7 @@ class DebtStatementJourneyTest {
                     line(R.string.statement_payment, "500 RUB"), line(R.string.statement_remaining, "0 RUB")
                 )) assertTrue(expected, all.contains(expected))
                 assertTrue(all.contains(earlyNote))
+                assertEquals(1, all.lines().count { it == "Settled loan" })
                 screen.recreate()
                 compose.awaitTag("includeJournalEntries").assertIsOn()
                 includeSettled.assertIsOn()
