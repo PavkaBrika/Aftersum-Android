@@ -142,7 +142,13 @@ class LocalReminderJourneyTest {
             compose.waitUntil(12_000) { ui.state.armed?.slot?.minute == minute }
             fireArmed()
             awaitPostedCopy(HabitReminderCopy.CHECK).first.contentIntent.send()
-            compose.waitUntil(12_000) { compose.routeIsVisible("Finances") && !viewingPastDay() }
+            // The notification trampoline can temporarily leave instrumentation without a Compose root.
+            val currentFeed = hasTestTag("Finances") and
+                hasAnyDescendant(hasContentDescription(context.getString(R.string.finance_previous))) and
+                !hasAnyDescendant(hasContentDescription(backToToday) or hasText(backToToday))
+            compose.waitUntil(12_000) {
+                compose.onAllNodes(currentFeed).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
             compose.awaitRoute("Finances")
         }
         saveExpenseAndCheckDay(today)
@@ -155,6 +161,7 @@ class LocalReminderJourneyTest {
     }
 
     private fun saveExpenseAndCheckDay(today: Long) {
+        act(R.string.expenses)
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
         enter(R.string.sum, "105")
@@ -487,6 +494,7 @@ class LocalReminderJourneyTest {
     }
 
     private fun addFinance(kind: FinanceCategoryStateData) {
+        act(if (kind == FinanceCategoryStateData.EXPENSE) R.string.expenses else R.string.revenues)
         val name = "Journey category ${kind.name}"
         if (dao.getAllFinanceCategories().none { it.name == name }) {
             dao.insertFinanceCategory(FinanceCategoryData(0, name, kind, "#E6B772", 0x1F4DA))

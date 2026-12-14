@@ -116,8 +116,6 @@
     <string name="month">Monat</string>
     <string name="year_full">Jahr</string>
     <string name="delete_category">Kategorie löschen</string>
-    <string name="there_are_no_incomes_yet">Noch keine Einnahmen</string>
-    <string name="there_are_no_expenses_yet">Noch keine Ausgaben</string>
     <string name="salary">Gehalt</string>
     <string name="investments">Investitionen</string>
     <string name="this_action_will_delete_the_category_and_all_data_associated_with_it">Die Kategorie und alle zugehörigen Daten werden gelöscht.</string>

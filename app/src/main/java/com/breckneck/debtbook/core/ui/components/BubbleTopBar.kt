@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
@@ -51,6 +53,7 @@ internal fun BubbleTopBar(
     backEnabled: Boolean = true,
     leadingTitle: (@Composable () -> Unit)? = null,
     titleContent: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
     action: @Composable (Dp) -> Unit = { Spacer(Modifier.size(it)) },
 ) {
     val colors = bubbleColors()
@@ -92,6 +95,19 @@ internal fun BubbleTopBar(
             ) {
                 if (titleContent != null) {
                     titleContent()
+                } else if (subtitle != null) {
+                    leadingTitle?.invoke()
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            title, color = colors.ink, style = titleStyle,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            autoSize = TextAutoSize.StepBased(12.sp, titleStyle.fontSize),
+                        )
+                        Text(
+                            subtitle, color = colors.muted, style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 } else {
                     leadingTitle?.invoke()
                     Text(

@@ -116,8 +116,6 @@
     <string name="month">Месяц</string>
     <string name="year_full">Год</string>
     <string name="delete_category">Удалить категорию</string>
-    <string name="there_are_no_incomes_yet">Доходов пока нет</string>
-    <string name="there_are_no_expenses_yet">Расходов пока нет</string>
     <string name="salary">Зарплата</string>
     <string name="investments">Инвестиции</string>
     <string name="this_action_will_delete_the_category_and_all_data_associated_with_it">Категория и все связанные с ней данные будут удалены.</string>

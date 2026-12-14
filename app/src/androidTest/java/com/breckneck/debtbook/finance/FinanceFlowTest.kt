@@ -1,12 +1,8 @@
 package com.breckneck.debtbook.finance
 
-import com.breckneck.debtbook.core.ui.routeIsVisible
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.LocaleManager
 import android.app.UiAutomation
-import android.view.accessibility.AccessibilityManager
-import android.view.accessibility.AccessibilityNodeInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -15,9 +11,11 @@ import android.graphics.Bitmap
 import android.os.LocaleList
 import android.os.SystemClock
 import android.view.KeyEvent
-import androidx.compose.ui.geometry.Offset
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -27,33 +25,37 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
-import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
+import com.breckneck.debtbook.core.ui.routeIsVisible
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.FinancePeriod
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
+import com.breckneck.debtbook.finance.main.label
 import com.breckneck.debtbook.finance.main.weekPickerLabel
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceInterval
+import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.FinanceCategoryData
 import entity.FinanceData
-import org.junit.*
-import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import java.io.File
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import util.FinanceCategoryStateData
 
 class FinanceFlowTest {
@@ -82,15 +84,22 @@ class FinanceFlowTest {
         val theme = if (InstrumentationRegistry.getArguments().getString("theme") == "dark") "DARK" else "LIGHT"
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putString("app_theme", theme).putString("finance_currency", "RUB")
-            .remove(LAST_FINANCE_ENTRY_DAY).remove(LAST_FINANCE_ENTRY_DIRECTION)
+            .putString(FINANCE_FEED_INTERVAL, FinanceInterval.DAY.name).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        act(R.string.finances)
+        val tab = hasText(str(R.string.finances)) and hasClickAction()
+        compose.waitUntil(20000) {
+            compose.onAllNodes(hasTestTag("Finances") or tab)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        if (!compose.routeIsVisible("Finances")) act(R.string.finances)
         compose.awaitRoute("Finances")
         awaitText("0".toBigDecimal().financeMoney("RUB"))
+        node(hasText(str(R.string.finance_all)) and isSelected())
     }
 
     @After fun cleanup() {
+        com.breckneck.debtbook.testing.finishLauncherActivities()
         dao.getAllFinanceCategories().filter { it.id !in existingCategories }.forEach(dao::deleteFinanceCategory)
         kotlinx.coroutines.runBlocking {
             dao.getAllFinances().filter { it.id !in originalEntries }.forEach { dao.deleteFinance(it) }
@@ -98,7 +107,7 @@ class FinanceFlowTest {
         val editor = prefs.edit()
         for (key in listOf(
             "ads_disabled", "pin_code_is_enabled", "app_theme", "finance_currency", "debts_quantity_for_app_rate_dialog_show",
-            LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION,
+            FINANCE_FEED_INTERVAL, LAST_FINANCE_ENTRY_DIRECTION,
         )) {
             when (val old = prefsBefore[key]) {
                 is String -> editor.putString(key, old)
@@ -110,8 +119,352 @@ class FinanceFlowTest {
         editor.commit()
     }
 
+    @Test fun dayTotalReflectsEditingToZeroAndDeletingAnExpense() {
+        val day = LedgerDate.today()
+        fun add(type: FinanceCategoryStateData, name: String, amount: Int) {
+            val id = dao.insertFinanceCategory(FinanceCategoryData(0, name, type, "#C5E1A5", 65)).toInt()
+            dao.insertFinance(FinanceData(0, amount.toBigDecimal(), Date(), name, id, "RUB", day))
+        }
+        add(FinanceCategoryStateData.INCOME, "Dividend", 6000)
+        add(FinanceCategoryStateData.EXPENSE, "Market", 2820)
+        add(FinanceCategoryStateData.EXPENSE, "Lunch", 1260)
+        act(R.string.debts)
+        act(R.string.finances)
+        act(LedgerDate.display(day))
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        fun checkDay(label: String) = node(hasTestTag("dayTotal-$day") and hasText(label)).assertIsDisplayed()
+        checkDay("+" + 1920.toBigDecimal().financeMoney("RUB"))
+        editEntry("Lunch")
+        input(R.string.sum, "3180")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        checkDay(0.toBigDecimal().financeMoney("RUB"))
+        act("Lunch")
+        act(R.string.delete)
+        act(R.string.delete)
+        checkDay("+" + 3180.toBigDecimal().financeMoney("RUB"))
+    }
+
+    @Test fun relaunchUsesTheCurrentWeekButRecreationKeepsThePreviousWeek() {
+        val today = LedgerDate.today()
+        val week = FinancePeriod(FinanceInterval.WEEK, today)
+        act(LedgerDate.display(today))
+        act(R.string.week)
+        act(R.string.finance_apply_period)
+        desc(R.string.finance_previous)
+        direction(R.string.revenues)
+        awaitText(periodLabel(week.shifted(-1)))
+        val before = activity { it.also { screen -> screen.recreate() } }
+        compose.waitUntil(15000) { onActivity { it !== before } == true }
+        compose.awaitRoute("Finances")
+        node(hasText(periodLabel(week.shifted(-1))) and hasClickAction()).assertIsDisplayed()
+        node(hasText(str(R.string.revenues)) and isSelected())
+        assertEquals("WEEK", prefs.getString(FINANCE_FEED_INTERVAL, null))
+        activity { it.finishAndRemoveTask() }
+        compose.waitUntil(15000) { onActivity { true } == null }
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        compose.awaitRoute("Finances")
+        node(hasText(periodLabel(week)) and hasClickAction()).assertIsDisplayed()
+        node(hasText(str(R.string.finance_all)) and isSelected())
+        compose.onNodeWithContentDescription(str(R.string.finance_current_period)).assertDoesNotExist()
+    }
+
+    @Test fun octoberReportEditsStaySeparateFromNovemberFeed() {
+        fun category(name: String, color: String, emoji: Int) = dao.insertFinanceCategory(
+            FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, color, emoji)).toInt()
+        fun add(id: Int, sum: Int, day: String, note: String) {
+            dao.insertFinance(FinanceData(0, sum.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                note, id, "RUB", day))
+        }
+        val cafe = category("Кафе", "#D5E7F0", 0x2615)
+        add(cafe, 3600, "2026-10-15", "Обед")
+        add(category("Продукты", "#F3D4BA", 0x1F37D), 6200, "2026-10-05", "Супермаркет")
+        add(category("Дом", "#BFE4D7", 0x1F3E0), 5000, "2026-10-09", "Коммунальные услуги")
+        repeat(12) { add(cafe, 100, "2026-11-12", "Чек $it") }
+        act(R.string.debts)
+        act(R.string.finances)
+        act(LedgerDate.display(LedgerDate.today()))
+        act(R.string.month)
+        act(R.string.finance_period_month_day)
+        chooseCalendarDay("2026-11-20")
+        act(R.string.finance_apply_period)
+        direction(R.string.expenses)
+        val november = FinancePeriod(FinanceInterval.MONTH, "2026-11-20")
+        val october = november.shifted(-1)
+        val locale = context.regionalDateLocale()
+        val row = node(hasText("Чек 11") and hasClickAction()).assertIsDisplayed()
+        val before = row.fetchSemanticsNode().boundsInRoot
+        act(R.string.finance_analytics)
+        compose.awaitRoute("FinanceAnalytics")
+        desc(R.string.finance_previous)
+        val label = october.label(locale)
+        node(hasText(str(R.string.finance_analytics)) and hasText("RUB")).assertIsDisplayed()
+        val reportDate = node(hasText(label) and hasClickAction()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val cafeRow = hasText("Кафе") and hasClickAction()
+        awaitText(14800.toBigDecimal().financeMoney("RUB"))
+        summaryList().performScrollToNode(cafeRow)
+        node(cafeRow).assertIsDisplayed()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("october")
+        val expenseTab = node(hasText(str(R.string.expenses)) and hasClickAction())
+        val initial = expenseTab.fetchSemanticsNode()
+        fun assertSameTab() {
+            val tab = expenseTab.fetchSemanticsNode()
+            assertEquals(initial.id, tab.id)
+            assertEquals(initial.boundsInRoot, tab.boundsInRoot)
+        }
+        compose.mainClock.autoAdvance = false
+        try {
+            summaryList().performTouchInput { swipeLeft() }
+            compose.mainClock.advanceTimeBy(64)
+            assertSameTab()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        node(hasText(str(R.string.revenues)) and isSelected())
+        assertSameTab()
+        node(hasText(str(R.string.finance_empty_period))).assertIsDisplayed()
+        summaryList().performTouchInput { swipeRight() }
+        node(cafeRow).performClick()
+        compose.awaitRoute("FinanceHistory")
+        node(hasText("Кафе") and hasText("RUB")).assertIsDisplayed()
+        val historyDate = node(hasText(label) and hasClickAction()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(reportDate.top, historyDate.top, 1f)
+        total("3600")
+        desc(R.string.finance_previous)
+        awaitText(str(R.string.finance_empty_period))
+        total("0")
+        desc(R.string.finance_next)
+        total("3600")
+        editEntry("Обед")
+        input(R.string.sum, "3700")
+        act(R.string.finance_save_entry)
+        total("3700")
+        desc(R.string.finance_next)
+        total("1200")
+        node(verticalList).performScrollToNode(hasText("Чек 0"))
+        node(hasText("Чек 0") and hasClickAction()).assertIsDisplayed()
+        node(hasText(november.label(locale)) and hasClickAction()).assertIsDisplayed()
+        node(verticalList).performScrollToIndex(0)
+        node(hasTestTag("dayTotal-2026-11-12") and hasText("−" + 1200.toBigDecimal().financeMoney("RUB")))
+            .assertIsDisplayed()
+        act(november.label(locale))
+        act(R.string.finance_date_range)
+        act(R.string.finance_range_start)
+        chooseCalendarDay("2026-10-15")
+        act(R.string.finance_range_end)
+        chooseCalendarDay("2026-11-12")
+        act(R.string.finance_apply_period)
+        total("4900")
+        val previous = activity { it.also { screen -> screen.recreate() } }
+        compose.waitUntil(15000) { onActivity { it !== previous } == true }
+        compose.awaitRoute("FinanceHistory")
+        total("4900")
+        act(R.string.finance_add_entry)
+        compose.awaitRoute("FinanceForm")
+        val today = LedgerDate.today()
+        awaitText(LedgerDate.display(if (today in "2026-10-15".."2026-11-12") today else "2026-10-15"))
+        back()
+        compose.awaitRoute("FinanceHistory")
+        back()
+        compose.awaitRoute("FinanceAnalytics")
+        awaitText(label)
+        awaitText(14900.toBigDecimal().financeMoney("RUB"))
+        back()
+        compose.awaitRoute("Finances")
+        node(hasText(november.label(locale)) and hasClickAction()).assertIsDisplayed()
+        node(hasText(str(R.string.expenses)) and isSelected())
+        assertEquals(before, row.fetchSemanticsNode().boundsInRoot)
+        assertEquals("MONTH", prefs.getString(FINANCE_FEED_INTERVAL, null))
+    }
+
+    @Test fun mixedFeedMatchesThePeriodAndCategoryHistory() {
+        val today = LedgerDate.today()
+        val month = FinancePeriod(FinanceInterval.MONTH, today)
+        val first = month.days().start
+        val previous = month.shifted(-1).day
+        fun category(name: String, color: String, emoji: Int, income: Boolean = false) =
+            dao.insertFinanceCategory(FinanceCategoryData(0, name,
+                if (income) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE, color, emoji)).toInt()
+        fun add(id: Int, sum: Int, day: String, label: String? = null, currency: String = "RUB") {
+            dao.insertFinance(FinanceData(0, sum.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                label, id, currency, day))
+        }
+        val cafe = category("Кафе", "#D5E7F0", 0x2615)
+        val food = category("Продукты", "#F3D4BA", 0x1F6D2)
+        add(cafe, 900, previous, "Прошлый месяц")
+        add(food, 100, today, currency = "USD")
+        add(category("Оклад", "#C1E2CD", 0x1F4B5, true), 42000, first)
+        fun earlier(days: Int) = FinancePeriod(FinanceInterval.DAY, today).shifted(-days).day.coerceAtLeast(first)
+        add(cafe, 2340, earlier(7), "Ужин с друзьями")
+        add(category("Другое", "#E4D5EF", 0x1F4E6), 180, earlier(2))
+        add(category("Транспорт", "#D6E8BE", 0x1F68C), 2520, earlier(1))
+        add(category("Дом", "#BFE4D7", 0x1F3E0), 4500, earlier(11))
+        add(food, 4380, earlier(9))
+        add(food, 2820, today, "Рынок")
+        add(category("Инвестиции", "#E4D5EF", 0x1F4BC, true), 6000, today, "Дивиденды")
+        add(cafe, 1260, today, "Обед")
+        act(R.string.debts)
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        act(LedgerDate.display(today))
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        val net = "+" + 30000.toBigDecimal().financeMoney("RUB")
+        awaitText(net)
+        node(hasText(str(R.string.finance_all)) and isSelected())
+        fun shot(name: String) {
+            instrumentation.uiAutomation.waitForIdle(400, 4000)
+            capture(name)
+        }
+        fun checkDay(sum: String) {
+            node(hasTestTag("dayTotal-$today") and hasText(sum)).assertIsDisplayed()
+        }
+        if (today != first) checkDay("+" + 1920.toBigDecimal().financeMoney("RUB"))
+        fun assertFeedReachesEdges() {
+            val window = feedWindow().fetchSemanticsNode().boundsInRoot
+            val feed = summaryList().fetchSemanticsNode().boundsInRoot
+            assertEquals(window.top, feed.top, 1f)
+            assertEquals(window.left, feed.left, 1f)
+            assertEquals(window.right, feed.right, 1f)
+            assertEquals(window.bottom, feed.bottom, 1f)
+        }
+        assertFeedReachesEdges()
+        shot("feed")
+        direction(R.string.expenses)
+        if (today != first) checkDay("−" + 4080.toBigDecimal().financeMoney("RUB"))
+        direction(R.string.revenues)
+        if (today != first) checkDay("+" + 6000.toBigDecimal().financeMoney("RUB"))
+        direction(R.string.finance_all)
+        val analytics = hasText(str(R.string.finance_analytics)) and hasClickAction()
+        node(analytics).performClick()
+        compose.awaitRoute("FinanceAnalytics")
+        val chart = node(hasText(str(R.string.finance_category_shares)))
+        chart.performTouchInput { click(Offset(center.x - height * .35f, center.y)) }
+        node(hasText(str(R.string.finance_category_shares)) and hasText("Кафе"))
+        shot("analytics")
+        val cafeRow = hasText("Кафе") and hasText(context.getString(R.string.finance_share_of_total, 20))
+        summaryList().performScrollToNode(cafeRow)
+        node(cafeRow).performClick()
+        compose.awaitRoute("FinanceHistory")
+        total("3600")
+        awaitText("Обед")
+        awaitText("Ужин с друзьями")
+        compose.onNodeWithText("Прошлый месяц").assertDoesNotExist()
+        if (today != first) checkDay("−" + 1260.toBigDecimal().financeMoney("RUB"))
+        shot("cafe")
+        desc(R.string.finance_previous)
+        total("900")
+        awaitText("Прошлый месяц")
+        act(R.string.finance_current_period)
+        total("3600")
+        compose.onNodeWithText("Прошлый месяц").assertDoesNotExist()
+        back()
+        compose.awaitRoute("FinanceAnalytics")
+        back()
+        compose.awaitRoute("Finances")
+        summaryList().performScrollToIndex(0)
+        node(hasText(str(R.string.finance_all)) and isSelected())
+        direction(R.string.revenues)
+        awaitText(net)
+        node(analytics).performClick()
+        compose.awaitRoute("FinanceAnalytics")
+        node(hasText(str(R.string.revenues)) and isSelected())
+        back()
+        compose.awaitRoute("Finances")
+        node(hasText(str(R.string.revenues)) and isSelected())
+        direction(R.string.finance_all)
+        val last = hasText("Оклад") and hasClickAction()
+        summaryList().performScrollToNode(last).performTouchInput { swipeUp() }
+        val row = node(last).assertIsDisplayed()
+        assertTrue(row.fetchSemanticsNode().boundsInRoot.bottom <=
+            compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot.top + 1f)
+        shot("pinned")
+        val tabsTop = node(hasText(str(R.string.finance_all)) and isSelected()).fetchSemanticsNode().boundsInRoot.top
+        node(hasTestTag("financeBalance")).assertIsNotDisplayed()
+        row.performTouchInput { click() }
+        awaitText(str(R.string.finance_edit_entry))
+        back()
+        direction(R.string.revenues)
+        val incomes = node(hasText(str(R.string.revenues)) and isSelected())
+        assertEquals(tabsTop, incomes.fetchSemanticsNode().boundsInRoot.top, 1f)
+        node(hasText("Дивиденды")).assertIsDisplayed()
+        assertFeedReachesEdges()
+        compose.onNode(analytics).assertIsNotDisplayed()
+        shot("short")
+        desc(R.string.finance_previous)
+        node(hasText(str(R.string.finance_empty_period))).assertIsDisplayed()
+        assertEquals(tabsTop, incomes.fetchSemanticsNode().boundsInRoot.top, 1f)
+        assertFeedReachesEdges()
+        compose.onNode(analytics).assertIsNotDisplayed()
+        shot("empty")
+        act(R.string.finance_current_period)
+        summaryList().performTouchInput { swipeRight() }
+        node(hasText(str(R.string.expenses)) and isSelected())
+        direction(R.string.finance_all)
+        val addFromAll = hasTestTag("addFinanceButton") and hasText(str(R.string.finance_add_expense))
+        node(addFromAll).performClick()
+        compose.awaitRoute("FinanceForm")
+        node(hasText(str(R.string.expenses)) and isSelected())
+        direction(R.string.revenues)
+        node(hasText(str(R.string.revenues)) and isSelected())
+        input(R.string.sum, "2500")
+        pickCategory(str(R.string.salary))
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        awaitText("+" + 32500.toBigDecimal().financeMoney("RUB"))
+        node(hasText(str(R.string.finance_all)) and isSelected())
+        // Even after recording income, All defaults to expense.
+        node(addFromAll).performClick()
+        compose.awaitRoute("FinanceForm")
+        node(hasText(str(R.string.expenses)) and isSelected())
+        input(R.string.sum, "500")
+        pickCategory("Кафе")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        awaitText("+" + 32000.toBigDecimal().financeMoney("RUB"))
+        node(hasText(str(R.string.finance_all)) and isSelected())
+    }
+
+    @Test fun longFeedKeepsLargeAmountsAndLastOperationAccessible() {
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, "Покупки", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4E6,
+        )).toInt()
+        val amount = "123456789.12".toBigDecimal()
+        repeat(12) {
+            dao.insertFinance(FinanceData(0, amount, Date(), "Заказ №$it", category, "RUB", LedgerDate.today()))
+        }
+        act(R.string.debts)
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        val inBalance = hasAnyAncestor(hasTestTag("financeBalance"))
+        node(hasText((amount * 12.toBigDecimal()).financeMoney("RUB")) and inBalance)
+        node(hasText(0.toBigDecimal().financeMoney("RUB")) and inBalance)
+        val list = summaryList()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("large")
+        if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            val action = node(hasText(str(R.string.finance_analytics)) and hasClickAction())
+            val add = compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot
+            assertFalse(add.overlaps(action.fetchSemanticsNode().boundsInRoot))
+        }
+        val last = hasText("Заказ №0") and hasClickAction()
+        // A large reminder can occupy the entire first viewport.
+        feedWindow().performTouchInput { swipeUp() }
+        list.performScrollToNode(last)
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
+        val row = node(last).assertIsDisplayed()
+        assertTrue(row.fetchSemanticsNode().boundsInRoot.bottom <=
+            compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot.top + 1f)
+        capture("last")
+        row.performTouchInput { click() }
+        node(hasText(str(R.string.finance_edit_entry)) and hasClickAction())
+    }
+
     @Test fun expenseRoundTripAndExactPeriodBalances() {
-        node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
+        direction(R.string.expenses)
         act(R.string.finance_add_expense)
         input(R.string.sum, "255,75")
         input(R.string.comment, note)
@@ -154,10 +507,9 @@ class FinanceFlowTest {
         total("255.75")
         capture("summary")
         val id = dao.getAllFinances().single { it.info == note }.id
-        act(books)
         val entryRow = node(hasText(note) and hasClickAction()).assertIsDisplayed()
         instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("history-chevron")
+        capture("feed-entry")
         entryRow.performTouchInput {
             click(Offset(width - 12.dp.toPx(), center.y))
         }
@@ -168,32 +520,28 @@ class FinanceFlowTest {
         act(R.string.finance_save_entry)
         awaitText(note)
         assertEquals(id, dao.getAllFinances().single { it.info == note }.id)
-        back()
         total("300")
-        act(books)
         act(note)
         act(R.string.delete)
         act(R.string.delete)
-        awaitText(str(R.string.there_are_no_expenses_yet))
-        back()
+        awaitText(str(R.string.finance_empty_period))
         total("0")
     }
 
     @Test fun reclassifiesAnExpenseWithoutDuplicatingIt() {
         reclassifyEntry(FinanceCategoryStateData.EXPENSE, R.string.expenses, R.string.finance_add_expense,
-            R.string.there_are_no_expenses_yet, "Taxi", "Groceries", screenshot = true)
+            "Taxi", "Groceries", screenshot = true)
     }
 
     @Test fun reclassifiesAnIncomeWithoutDuplicatingIt() {
         reclassifyEntry(FinanceCategoryStateData.INCOME, R.string.revenues, R.string.finance_add_income,
-            R.string.there_are_no_incomes_yet, "Paycheck", "Bonus", screenshot = false)
+            "Paycheck", "Bonus", screenshot = false)
     }
 
     private fun reclassifyEntry(
         type: FinanceCategoryStateData,
         tab: Int,
         add: Int,
-        emptyHistory: Int,
         source: String,
         destination: String,
         screenshot: Boolean,
@@ -217,7 +565,7 @@ class FinanceFlowTest {
         act(R.string.finance_save_entry)
         total("128")
         val original = dao.getAllFinances().single { it.info == note }
-        act(source)
+        openPeriod(source)
         editEntry(note)
         categoryField(source).assertExists()
         openCategoryPicker()
@@ -240,13 +588,12 @@ class FinanceFlowTest {
         if (screenshot) capture("reclassify-expense")
         save.performClick()
         compose.awaitRoute("FinanceHistory")
-        awaitText(str(emptyHistory))
+        awaitText(str(R.string.finance_empty_period))
         assertEquals(original.copy(financeCategoryId = targetId), dao.getAllFinances().single { it.info == note })
-        back()
-        compose.awaitRoute("Finances")
+        returnToFeed()
         total("128")
         compose.onNodeWithText(source).assertDoesNotExist()
-        act(destination)
+        openPeriod(destination)
         awaitText(note)
     }
 
@@ -264,6 +611,7 @@ class FinanceFlowTest {
         repeat(16) { entry("Earlier expense $it", FinanceCategoryStateData.EXPENSE, previous, 16 - it) }
         act(R.string.debts)
         act(R.string.finances)
+        direction(R.string.expenses)
         val incomeTab = node(hasText(str(R.string.revenues)) and hasClickAction())
         val expenseTab = node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
         val overviewTitle = node(hasText(str(R.string.finance_period_total))).assertIsDisplayed()
@@ -284,47 +632,30 @@ class FinanceFlowTest {
         incomeTab.assertIsSelected()
         total("90")
         awaitText("+" + 45.toBigDecimal().financeMoney("RUB"))
-        val incomeCategory = hasText("Income today") and hasText(context.getString(R.string.finance_share_of_total, 67))
-        val categoryLeft = node(incomeCategory).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.left
-        instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("income-page")
-        val shares = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
-        val collapsedWidth = shares.fetchSemanticsNode().boundsInRoot.width
-        shares.performClick()
-        val addIncome = node(hasText(str(R.string.finance_add_income)) and hasClickAction())
-        val ring = shares.fetchSemanticsNode().boundsInRoot
-        assertTrue(ring.width > collapsedWidth)
-        assertTrue(ring.bottom <= addIncome.fetchSemanticsNode().boundsInRoot.top + 1f)
-        instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("shares-ring")
-        shares.performTouchInput { click(Offset(width * .92f, center.y)) }
-        node(hasText(str(R.string.finance_category_shares)) and hasText("Income today") and hasClickAction()).assertIsDisplayed()
-        instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("shares-expanded")
-        summaryList().performScrollToIndex(2)
-        val expandedCategory = node(incomeCategory).assertIsDisplayed()
-        assertEquals(categoryLeft, expandedCategory.fetchSemanticsNode().boundsInRoot.left, 1f)
-        assertTrue(expandedCategory.fetchSemanticsNode().boundsInRoot.center.y < addIncome.fetchSemanticsNode().boundsInRoot.top)
-        instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("shares-breakdown")
-        expandedCategory.performClick()
+        act(R.string.finance_analytics)
+        compose.awaitRoute("FinanceAnalytics")
+        val share = java.text.NumberFormat.getInstance(context.regionalDateLocale()).format(66.7)
+        val incomeCategory = hasText("Income today") and hasText(context.getString(R.string.finance_share_of_total, share))
+        val shares = node(hasText(str(R.string.finance_category_shares)))
+        val bounds = shares.fetchSemanticsNode().boundsInRoot
+        shares.performTouchInput { click(center) }
+        assertEquals(bounds, shares.fetchSemanticsNode().boundsInRoot)
+        shares.performTouchInput { click(Offset(center.x + height * .35f, center.y)) }
+        node(hasText(str(R.string.finance_category_shares)) and hasText("Income today")).assertIsDisplayed()
+        summaryList().performScrollToNode(incomeCategory)
+        node(incomeCategory).performClick()
         compose.awaitRoute("FinanceHistory")
         awaitText("Income today")
         back()
-        compose.awaitRoute("Finances")
-        summaryList().performScrollToIndex(0)
-        assertTrue(shares.fetchSemanticsNode().boundsInRoot.width > collapsedWidth)
-        shares.performClick()
-        assertEquals(collapsedWidth, shares.fetchSemanticsNode().boundsInRoot.width)
-
+        compose.awaitRoute("FinanceAnalytics")
         summaryList().performTouchInput { swipeRight() }
         node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
-        total("45")
         node(hasText("Expense today") and hasText(context.getString(R.string.finance_share_of_total, 80))).assertIsDisplayed()
-        capture("expense-page")
-        summaryList().performTouchInput { swipeLeft() }
-        incomeTab.assertIsSelected().assertIsDisplayed()
-        act(R.string.expenses)
+        compose.onNodeWithText("Income today").assertDoesNotExist()
+        back()
+        compose.awaitRoute("Finances")
+        incomeTab.assertIsSelected()
+        summaryList().performTouchInput { swipeRight() }
         total("45")
 
         act(LedgerDate.display(today))
@@ -352,25 +683,20 @@ class FinanceFlowTest {
         total("136")
         awaitText((-136).toBigDecimal().financeMoney("RUB"))
         val list = summaryList()
-        val pinnedBounds = overviewTitle.fetchSemanticsNode().boundsInRoot
-        list.performScrollToIndex(5)
-        val row = node(hasText("Earlier expense 3"))
-        val distance = row.fetchSemanticsNode().boundsInRoot.center.y - pinnedBounds.center.y
-        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
-        val scrolledBounds = row.fetchSemanticsNode().boundsInRoot
-        assertTrue(pinnedBounds.center.y in scrolledBounds.top..scrolledBounds.bottom)
-        assertEquals(pinnedBounds, overviewTitle.fetchSemanticsNode().boundsInRoot)
-        list.performScrollToNode(hasText("Earlier expense 15"))
+        list.performScrollToNode(hasText("Earlier expense 0"))
+        overviewTitle.assertIsNotDisplayed()
+        expenseTab.assertIsDisplayed()
         list.performScrollToIndex(0)
         val date = node(hasText(LedgerDate.display(previous)) and hasClickAction())
-        val currentPeriod = hasText(str(R.string.finance_current_period)) and hasClickAction()
-        val currentPeriodAction = node(currentPeriod and hasAnyAncestor(verticalList)).assertIsDisplayed()
+        val currentPeriod = (hasText(str(R.string.finance_current_period)) or
+            hasContentDescription(str(R.string.finance_current_period))) and hasClickAction()
+        val currentPeriodAction = node(currentPeriod).assertIsDisplayed()
         val returnBounds = currentPeriodAction.fetchSemanticsNode().boundsInRoot
         val previousArrow = node(hasContentDescription(str(R.string.finance_previous))).fetchSemanticsNode().boundsInRoot
         val nextArrow = node(hasContentDescription(str(R.string.finance_next))).fetchSemanticsNode().boundsInRoot
-        assertTrue(returnBounds.top >= date.fetchSemanticsNode().boundsInRoot.bottom)
-        assertTrue(returnBounds.left <= previousArrow.left)
-        assertTrue(returnBounds.right >= nextArrow.right)
+        assertTrue(returnBounds.left >= date.fetchSemanticsNode().boundsInRoot.right)
+        assertTrue(returnBounds.right <= nextArrow.left)
+        assertEquals(previousArrow.width, returnBounds.width, 1f)
         capture("current-period")
         currentPeriodAction.performTouchInput { click(Offset(8.dp.toPx(), center.y)) }
         awaitText(LedgerDate.display(today))
@@ -411,29 +737,23 @@ class FinanceFlowTest {
         for ((tab, page) in pages) {
             direction(tab)
             total("12")
-            val inPage = hasAnyAncestor(hasTestTag("financeCategories-${page.name}"))
-            val inOverview = hasAnyAncestor(hasTestTag("financeBalance"))
-            val heading = node(hasText(str(tab)) and inPage and !inOverview)
-            val shares = hasText(str(R.string.finance_category_shares)) and hasClickAction() and inPage
-            val currentPeriod = (hasText(str(R.string.finance_current_period)) or
-                hasContentDescription(str(R.string.finance_current_period))) and hasClickAction() and inPage
-            fun headingHeight(day: String): Float {
-                val date = node(hasText(LedgerDate.display(day)) and hasClickAction() and inPage)
-                return date.fetchSemanticsNode().boundsInRoot.top - heading.fetchSemanticsNode().boundsInRoot.top
-            }
-
-            node(shares).assertIsDisplayed()
-            val populatedHeight = headingHeight(today)
+            val heading = node(hasText(str(tab)) and isSelected())
+            val balance = node(hasTestTag("financeBalance"))
+            val height = balance.fetchSemanticsNode().boundsInRoot.height
             desc(R.string.finance_previous)
             awaitText(str(R.string.finance_empty_period))
-            compose.onNode(shares).assertDoesNotExist()
-            node(currentPeriod).assertIsDisplayed()
-            assertEquals(str(tab), populatedHeight, headingHeight(yesterday), 1f)
-
-            node(currentPeriod).performClick()
-            node(shares).assertIsDisplayed()
-            assertEquals(str(tab), populatedHeight, headingHeight(today), 1f)
-            compose.onNode(currentPeriod).assertDoesNotExist()
+            node(hasText(LedgerDate.display(yesterday)) and hasClickAction()).assertIsDisplayed()
+            assertEquals(height, balance.fetchSemanticsNode().boundsInRoot.height, 1f)
+            heading.assertIsSelected()
+            act(R.string.finance_analytics)
+            compose.awaitRoute("FinanceAnalytics")
+            node(hasText(str(tab)) and isSelected())
+            compose.onNodeWithText(str(R.string.finance_category_shares)).assertDoesNotExist()
+            back()
+            compose.awaitRoute("Finances")
+            act(R.string.finance_current_period)
+            node(hasText("Layout ${page.name}")).assertIsDisplayed()
+            assertEquals(height, balance.fetchSemanticsNode().boundsInRoot.height, 1f)
         }
     }
 
@@ -468,6 +788,12 @@ class FinanceFlowTest {
         node(incomeTab).performClick()
         awaitText(str(R.string.finance_new_income))
         node(incomeTab).assertIsSelected()
+        input(R.string.sum, "35")
+        pickCategory(str(R.string.salary))
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("35")
+        node(incomeTab and isSelected()).assertIsDisplayed()
     }
 
     @Test fun customDateRangeIncludesBothEndsAndStepsByItsLength() {
@@ -509,6 +835,7 @@ class FinanceFlowTest {
 
     @Test fun currencyPickerFollowsAddedAndDeletedRecords() {
         assertCurrencyUnavailable("RUB", "JPY")
+        direction(R.string.expenses)
         act(R.string.finance_add_expense)
         currency("RUB", R.string.jpy, returnRoute = "FinanceForm")
         pickCategory(str(R.string.food))
@@ -520,14 +847,12 @@ class FinanceFlowTest {
 
         currency("JPY", R.string.rub)
         currency("RUB", R.string.jpy)
-        act(R.string.food)
-        compose.awaitRoute("FinanceHistory")
+        openPeriod(str(R.string.food))
         act(note)
         act(R.string.delete)
         act(R.string.delete)
-        awaitText(str(R.string.there_are_no_expenses_yet))
-        back()
-        compose.awaitRoute("Finances")
+        awaitText(str(R.string.finance_empty_period))
+        returnToFeed()
         assertCurrencyUnavailable("RUB", "JPY")
     }
 
@@ -561,6 +886,69 @@ class FinanceFlowTest {
         assertEquals(defaultCurrency, prefs.getString("default_currency", null))
     }
 
+    @Test fun categoryDayTotalsFollowTheSelectedCurrencyAndPeriod() {
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, "Кафе", FinanceCategoryStateData.EXPENSE, "#D5E7F0", 0x2615,
+        )).toInt()
+        val today = FinancePeriod(FinanceInterval.DAY, LedgerDate.today())
+        val yesterday = today.shifted(-1)
+        fun add(day: String, sum: Int, note: String, currency: String = "RUB") {
+            dao.insertFinance(FinanceData(0, sum.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                note, category, currency, day))
+        }
+        add(yesterday.day, 2340, "Ужин с друзьями")
+        add(today.day, 1260, "Обед")
+        add(today.day, 270, "Капучино")
+        add(today.day, 10, "Другая валюта", "USD")
+        act(R.string.debts)
+        act(R.string.finances)
+        openPeriod("Кафе")
+        total("1530")
+        node(hasTestTag("dayTotal-${today.day}") and hasText("−" + 1530.toBigDecimal().financeMoney("RUB")))
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("category-today")
+        val previous = node(hasContentDescription(str(R.string.finance_previous)))
+        compose.mainClock.autoAdvance = false
+        try {
+            previous.performClick()
+            compose.mainClock.advanceTimeBy(128)
+            if (android.provider.Settings.Global.getFloat(context.contentResolver,
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f) {
+                val old = 1530.toBigDecimal().financeMoney("RUB").substringBeforeLast('\u00a0')
+                val new = 2340.toBigDecimal().financeMoney("RUB").substringBeforeLast('\u00a0')
+                val layers = compose.onAllNodes(hasText(old) or hasText(new), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                assertTrue(layers.any { it.config[SemanticsProperties.Text].first().text == old })
+                assertTrue(layers.any { it.config[SemanticsProperties.Text].first().text == new })
+                capture("category-amount-motion")
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        total("2340")
+        act(R.string.finance_current_period)
+        total("1530")
+        showLastTwoDays()
+        total("3870")
+        compose.onNodeWithText("Другая валюта").assertDoesNotExist()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("category-days")
+        node(verticalList).performScrollToNode(hasText("Ужин с друзьями"))
+        node(hasText("Ужин с друзьями") and hasClickAction()).performClick()
+        act(R.string.delete)
+        act(R.string.delete)
+        total("1530")
+        compose.onNodeWithTag("dayTotal-${yesterday.day}").assertDoesNotExist()
+        val range = FinancePeriod(FinanceInterval.DATE_RANGE, yesterday.day, today.day)
+        act(range.label(context.regionalDateLocale()))
+        act(R.string.day)
+        act(R.string.finance_apply_period)
+        desc(R.string.finance_previous)
+        awaitText(str(R.string.finance_empty_period))
+        returnToFeed()
+        total("1530")
+    }
+
     @Test fun outsidePeriodHistoryAndIncomeEditing() {
         direction(R.string.expenses)
         dao.insertFinanceCategory(FinanceCategoryData(0, books,
@@ -580,9 +968,16 @@ class FinanceFlowTest {
         total("2")
         act(R.string.finance_current_period)
         total("3")
-        act(books)
+        openPeriod(books)
+        showLastTwoDays()
         awaitText("Yesterday")
         total("5")
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        node(hasTestTag("dayTotal-$today") and hasText("−" + 3.toBigDecimal().financeMoney("RUB")))
+        node(hasTestTag("dayTotal-$yesterday") and hasText("−" + 2.toBigDecimal().financeMoney("RUB")))
+        awaitText(str(R.string.finance_today))
+        awaitText(str(R.string.finance_yesterday))
         act(R.string.finance_add_entry)
         categoryField(books)
         awaitText("RUB")
@@ -592,7 +987,7 @@ class FinanceFlowTest {
         awaitText("From history")
         total("6.25")
         compose.hideKeyboardBeforeBack(activity { it.window })
-        back()
+        returnToFeed()
         total("4.25")
         direction(R.string.revenues)
         act(R.string.finance_add_income)
@@ -601,13 +996,15 @@ class FinanceFlowTest {
         input(R.string.sum, "17,50")
         act(R.string.finance_save_entry)
         total("17.5", "EUR")
-        act(R.string.salary)
+        openPeriod(str(R.string.salary))
+        node(hasText(str(R.string.salary)) and hasText("EUR")).assertIsDisplayed()
+        node(hasTestTag("dayTotal-$today") and hasText("+" + "17.50".toBigDecimal().financeMoney("EUR")))
         editEntry(str(R.string.salary))
         awaitText(str(R.string.salary))
         input(R.string.sum, "18,75")
         act(R.string.finance_save_entry)
         total("18.75", "EUR")
-        back()
+        returnToFeed()
         total("18.75", "EUR")
     }
 
@@ -623,7 +1020,7 @@ class FinanceFlowTest {
         act(R.string.debts)
         act(R.string.finances)
         currency("RUB", R.string.usd)
-        act(category)
+        openPeriod(category)
         act(R.string.finance_add_entry)
         categoryField(category)
 
@@ -658,7 +1055,7 @@ class FinanceFlowTest {
 
         compose.awaitRoute("FinanceHistory")
         total("34.55", "USD")
-        awaitText("5.55".toBigDecimal().financeMoney("USD"))
+        awaitText("−" + "5.55".toBigDecimal().financeMoney("USD"))
         val entries = dao.getAllFinances().filter { it.financeCategoryId == categoryId }
         assertEquals(2, entries.size)
         assertEquals(1, entries.count { it.sum.compareTo("5.55".toBigDecimal()) == 0 })
@@ -720,10 +1117,12 @@ class FinanceFlowTest {
         categoryField().assertExists()
         node(hasSetTextAction() and hasText("9")).assertExists()
         node(hasSetTextAction() and hasText(note)).assertExists()
+        compose.hideKeyboardBeforeBack(activity { it.window })
         back()
+        compose.awaitRoute("Finances")
         total("4")
 
-        act(books)
+        openPeriod(books)
         awaitText(retainedNote)
         compose.onNodeWithText(str(R.string.finance_add_entry)).assertDoesNotExist()
         editEntry(retainedNote)
@@ -731,7 +1130,7 @@ class FinanceFlowTest {
         act(R.string.finance_save_entry)
         total("6")
         compose.hideKeyboardBeforeBack(activity { it.window })
-        back()
+        returnToFeed()
         total("6")
 
         act(R.string.finance_add_expense)
@@ -776,6 +1175,9 @@ class FinanceFlowTest {
             }
         }
 
+        desc(R.string.finance_previous)
+        focus(str(R.string.finance_current_period))
+        act(R.string.finance_current_period)
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
         focus(str(R.string.finance_save_entry))
@@ -783,7 +1185,6 @@ class FinanceFlowTest {
         pickCategory(str(R.string.food))
         act(R.string.finance_save_entry)
         total("6")
-        act(R.string.food)
         node(hasText(str(R.string.food)) and hasClickAction()).assertIsDisplayed()
         SystemClock.sleep(350)
         focus(str(R.string.food))
@@ -796,6 +1197,7 @@ class FinanceFlowTest {
         dao.insertFinanceCategory(FinanceCategoryData(
             0, category, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
         ))
+        direction(R.string.expenses)
         act(R.string.finance_add_expense)
         input(R.string.sum, "125")
         input(R.string.comment, note)
@@ -819,6 +1221,7 @@ class FinanceFlowTest {
         val id = dao.insertFinanceCategory(FinanceCategoryData(
             0, name, FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
         )).toInt()
+        direction(R.string.expenses)
         act(R.string.finance_add_expense)
         currency("RUB", R.string.usd, returnRoute = "FinanceForm")
         val today = LedgerDate.today()
@@ -861,6 +1264,7 @@ class FinanceFlowTest {
         dao.insertFinance(FinanceData(0, "18.65".toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
             "First ride", id, "USD", day))
         val first = dao.getAllFinances().single { it.financeCategoryId == id }
+        direction(R.string.expenses)
         act(R.string.finance_add_expense)
         input(R.string.sum, "12,34")
         input(R.string.comment, note)
@@ -898,6 +1302,7 @@ class FinanceFlowTest {
             "Existing transaction", categoryId, "RUB", day))
         val original = dao.getAllFinances().single { it.financeCategoryId == categoryId }
 
+        direction(R.string.expenses)
         act(R.string.finance_add_expense)
         input(R.string.sum, "125")
         input(R.string.comment, note)
@@ -945,13 +1350,22 @@ class FinanceFlowTest {
         val firstContext = context.getString(R.string.finance_duplicate_last_expense, "18.65".toBigDecimal().financeMoney("USD"), LedgerDate.display(date))
         val secondContext = context.getString(R.string.finance_duplicate_last_expense, "12.34".toBigDecimal().financeMoney("USD"), LedgerDate.display(date))
         val actionsLabel = context.getString(R.string.finance_duplicate_category_actions, name, firstContext)
+        fun assertBothRides() {
+            for (ride in listOf("First ride", "Second ride")) {
+                val match = hasText(name) and hasText(ride) and hasClickAction()
+                summaryList().performScrollToNode(match)
+                node(match).assertIsDisplayed()
+            }
+            summaryList().performScrollToIndex(0)
+        }
         fun sourceActions() = node(hasContentDescription(actionsLabel) and hasClickAction()).performScrollTo().performClick()
 
         act(R.string.debts)
         act(R.string.finances)
         currency("RUB", R.string.usd)
         total("30.99", "USD")
-        assertEquals(2, compose.onAllNodesWithText(name).fetchSemanticsNodes().size)
+        assertBothRides()
+        direction(R.string.expenses)
         act(R.string.finance_add_expense)
         input(R.string.sum, "5")
         input(R.string.comment, note)
@@ -989,10 +1403,10 @@ class FinanceFlowTest {
         desc(R.string.back)
         compose.awaitRoute("Finances")
         total("30.99", "USD")
-        compose.onNodeWithText(name).assertIsDisplayed()
+        assertBothRides()
         assertEquals(original.map { it.copy(financeCategoryId = target) },
             dao.getAllFinances().filter { it.financeCategoryId == target }.sortedBy { it.id })
-        act(name)
+        openPeriod(name)
         awaitText("First ride")
         awaitText("Second ride")
     }
@@ -1122,6 +1536,7 @@ class FinanceFlowTest {
                 onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
             }
             compose.awaitRoute("Finances")
+            direction(R.string.expenses)
             act(R.string.finance_add_expense)
             act("RUB")
             compose.awaitRoute("Currencies")
@@ -1354,8 +1769,8 @@ class FinanceFlowTest {
             total("5")
             val day = requireNotNull(dao.getAllFinances().single { it.info == note }.calendarDay)
             changeZone("America/Adak")
-            act(R.string.food)
-            awaitText(LedgerDate.display(day))
+            openPeriod(str(R.string.food))
+            node(hasTestTag("dayTotal-$day")).assertIsDisplayed()
             editEntry(note)
             awaitText(LedgerDate.display(day))
             act(R.string.finance_save_entry)
@@ -1383,7 +1798,7 @@ class FinanceFlowTest {
         awaitText("255,75")
         act(R.string.finance_save_entry)
         total("255.75")
-        act(R.string.food)
+        openPeriod(str(R.string.food))
         editEntry(note)
         input(R.string.sum, "301")
         gesture("FinanceForm", "FinanceHistory", note, cancel = true)
@@ -1391,9 +1806,10 @@ class FinanceFlowTest {
         gesture("FinanceForm", "FinanceHistory", note, cancel = false)
         awaitText(note)
         for (cancel in listOf(true, false)) {
-            gesture("FinanceHistory", "Finances", str(R.string.finance_add_expense), cancel)
+            gesture("FinanceHistory", "FinanceAnalytics", str(R.string.finance_categories), cancel)
             if (cancel) awaitText(note)
         }
+        back()
         total("255.75")
     }
 
@@ -1459,6 +1875,31 @@ class FinanceFlowTest {
     private fun input(label: Int, value: String) {
         node(hasSetTextAction() and hasText(str(label))).performScrollTo().performTextReplacement(value)
     }
+    private fun showLastTwoDays() {
+        val today = FinancePeriod(FinanceInterval.DAY, LedgerDate.today())
+        act(today.label(context.regionalDateLocale()))
+        act(R.string.finance_date_range)
+        act(R.string.finance_range_start)
+        chooseCalendarDay(today.shifted(-1).day)
+        act(R.string.finance_apply_period)
+    }
+
+    private fun openPeriod(category: String) {
+        act(R.string.finance_analytics)
+        compose.awaitRoute("FinanceAnalytics")
+        val row = hasText(category) and hasClickAction() and !hasText(str(R.string.finance_category_shares))
+        summaryList().performScrollToNode(row)
+        node(row).performClick()
+        compose.awaitRoute("FinanceHistory")
+    }
+
+    private fun returnToFeed() {
+        back()
+        compose.awaitRoute("FinanceAnalytics")
+        back()
+        compose.awaitRoute("Finances")
+    }
+
     private fun editEntry(label: String) {
         act(label)
         act(R.string.finance_edit_entry)
@@ -1484,6 +1925,8 @@ class FinanceFlowTest {
         desc(R.string.search_currency)
         node(hasSetTextAction()).performTextReplacement(code)
     }
+    // The first-add hint can have a separate popup root.
+    private fun feedWindow() = compose.onNode(isRoot() and hasAnyDescendant(hasTestTag("addFinanceButton")))
     private fun summaryList() = node(verticalList)
     private fun total(amount: String, currency: String = "RUB") {
         val lists = compose.onAllNodes(verticalList)

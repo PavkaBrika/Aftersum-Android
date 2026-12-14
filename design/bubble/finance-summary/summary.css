@@ -1,0 +1,263 @@
+.studio-head { max-width:1040px; padding:12px 18px }
+.board { display:block; max-width:414px; padding:14px 12px 0 }
+.panel:not(:first-child),.board .panel .panel-heading { display:none }
+.phone { height:clamp(410px,calc(100dvh - 118px),804px) }
+footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
+
+[data-route=finance] .finance-header { padding-top:6px }
+[data-route=finance] .finance-header .apphead { margin-bottom:0 }
+[data-route=finance] .summary-card { margin-top:8px }
+:is([data-route=finance],[data-route=analytics]) .screen-body > .period-line { padding:0; border:none }
+:is([data-route=finance],[data-route=analytics]) .screen-body > .period-line button {
+  min-width:48px; min-height:48px; border:1px solid var(--edge);
+  background:var(--paper); color:var(--ink); border-radius:24px
+}
+:is([data-route=finance],[data-route=analytics]) .screen-body > .period-line .period-current { font-size:15px; font-weight:550 }
+[data-route=finance] .screen-body > .finance-direction {
+  position:sticky; top:0; z-index:1; margin:0; padding:8px 0 4px;
+  background:var(--bg)
+}
+[data-route=finance] .scroll {
+  mask-image:linear-gradient(to bottom,transparent var(--screen-top-inset),black var(--content-top),
+    black calc(100% - var(--screen-bottom-inset)),transparent calc(100% - var(--screen-bottom-inset) + 32px))
+}
+[data-route=finance] .scroll:has(.screen-body > .finance-direction) { scroll-padding-top:calc(var(--content-top) + 72px) }
+[data-route=finance] .finance-direction + .section-title { min-height:48px; margin:0 0 2px 2px }
+.chart-toggle {
+  display:flex; min-height:48px; align-items:center; gap:7px; padding:0 8px;
+  font-size:15px; font-weight:550; border-radius:24px; color:var(--forest)
+}
+.chart-toggle:hover,.chart-toggle[aria-expanded="true"] { background:var(--fill) }
+.chart-toggle[aria-expanded="true"] > svg:last-child { transform:rotate(180deg) }
+.chart-toggle .distribution { width:30px; height:30px; pointer-events:none }
+.chart-toggle circle { stroke-width:22; pointer-events:none }
+.chart-toggle text { display:none }
+.chart {
+  position:relative; width:min(100%,228px); margin:0 auto 8px;
+  aspect-ratio:1; display:grid; place-items:center
+}
+.chart .distribution { width:100%; height:100% }
+.chart circle { cursor:pointer; pointer-events:visibleStroke }
+.distribution text { fill:#192e22; text-anchor:middle; dominant-baseline:central; font-size:6px; font-weight:650; pointer-events:none }
+.chart-value {
+  position:absolute; display:grid; justify-items:center; align-content:center; gap:2px;
+  max-width:57%; font-size:15px; text-align:center; overflow-wrap:anywhere; font-weight:500
+}
+.chart-value > span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.chart-value strong { font-size:29px; line-height:1.12; letter-spacing:-1px }
+.chart-value button { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; margin-top:4px; background:var(--fill) }
+@media (prefers-reduced-motion:no-preference) {
+  .chart-toggle[aria-expanded="true"] > svg:last-child { animation:turn .2s ease-out }
+  @keyframes turn { from { transform:rotate(0deg) } }
+}
+@media (max-width:720px) {
+  .studio-head { padding:8px; gap:6px; flex-wrap:wrap }
+  .identity { display:none }
+  .view-switch { margin:0 }
+  .view-switch button { padding:8px; font-size:12px }
+  .tools { gap:4px }
+  .tool-button { width:32px; height:32px }
+  .board { padding:6px 4px 0 }
+  .phone { height:clamp(360px,calc(100dvh - 68px),804px) }
+}
+@media (max-width:350px) {
+  .view-switch button { padding:8px 5px; font-size:11px }
+}
+@media (max-height:670px) {
+  [data-route=finance] .finance-header .apphead { min-height:36px }
+  [data-route=finance] .finance-header .apphead h2 { font-size:28px }
+  .chart { max-width:222px }
+  [data-route=finance] .screen-body > .finance-direction { padding:4px 0 }
+  [data-route=finance] .finance-direction .segment button { min-height:40px }
+  [data-route=finance] .finance-direction + .section-title { margin-bottom:0 }
+  [data-route=finance] .finance-header { padding-top:0 }
+  [data-route=finance] .finance-header .apphead h2 { line-height:34px }
+  [data-route=finance] .fab-dock { padding-bottom:8px }
+  [data-route=finance] .screen-body > .summary-card { margin-top:4px }
+  .panel[data-route=finance] .person-row { padding-block:8px; min-height:56px }
+  [data-route=finance] .scroll { --content-top:calc(var(--screen-top-inset) + 4px) }
+  .chart-value { font-size:14px }
+  .chart-value strong { font-size:27px }
+}
+.capture .studio-head,.capture footer { display:none }
+.capture .board { max-width:none; padding:0 }
+.capture .phone { height:100dvh; border:0; border-radius:0; box-shadow:none }
+
+/* Keep the title and balance aligned with the Debts tab. */
+[data-route=finance]:has(.timeline-filters) .finance-header { padding-top:12px }
+[data-route=finance]:has(.timeline-filters) .summary-card { margin-top:0 }
+[data-route=finance]:has(.timeline-filters) .period-line { margin-top:8px }
+[data-route=finance] .timeline-filters .segment { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.timeline-filters .segment::before {
+  width:calc((100% - 8px) / 3);
+  --previous-x:var(--slide-from,0%);
+}
+.timeline-filters .segment:has(> :nth-child(2).active)::before {
+  left:calc((100% - 8px) / 3 + 4px); background:var(--expense-tab); --previous-x:var(--slide-from,0%)
+}
+.timeline-filters .segment:has(> :nth-child(3).active)::before { left:calc((100% - 8px) * 2 / 3 + 4px) }
+.timeline-filters .segment button.active { color:var(--on-cta) }
+.timeline-filters .segment button:nth-child(2).active { color:var(--on-expense-tab) }
+.open-analytics {
+  display:flex; align-items:center; justify-content:center; min-height:48px; gap:7px;
+  padding:0 4px 0 10px; color:var(--forest); font-size:15px; font-weight:600; border-radius:24px
+}
+.open-analytics svg { width:21px; height:21px }
+.open-analytics:hover { background:var(--fill) }
+.entry-day + .entry-day { margin-top:16px }
+.entry-day h4 { margin:0 0 6px 3px; font-size:14px; color:var(--soft); font-weight:500 }
+.entry-day .money { max-width:44%; font-size:16px; font-weight:600 }
+.entry-day .money.pos { color:var(--cta) }
+.entry-day .person-text small { overflow-wrap:anywhere }
+.entry-choices .event-icon { background:var(--coral-tint); color:var(--coral) }
+.entry-choices button + button .event-icon { background:var(--mint); color:var(--mint-ink) }
+.report-period {
+  display:flex; align-items:center; justify-content:center; gap:6px; color:var(--soft);
+  font-size:14px; font-weight:500; min-height:28px; text-align:center
+}
+[data-route=analytics] .finance-direction { margin-bottom:12px }
+[data-route=analytics] .section-title { margin:12px 2px }
+[data-route=analytics] .section-title small { font-size:16px; font-weight:600; color:var(--ink) }
+[data-route=analytics] .chart { width:min(100%,240px) }
+[data-route=analytics] .person-row { min-height:58px; padding-block:9px }
+.category-result { margin-top:12px }
+.category-result h3 { overflow-wrap:anywhere }
+.category-result .chip { flex-shrink:0 }
+
+/* The status strip stays above the scrolling title. The date and the tabs
+   stick in sequence as their shared section heading rolls out of view. */
+.panel[data-route=finance] .scroll:has(.timeline-card) {
+  container-type:size;
+  padding-top:0;
+  --date-gap:8px;
+  --date-height:calc(48px + 2 * var(--date-gap));
+  --title-height:48px;
+  --tabs-height:64px;
+  scroll-padding-top:var(--screen-top-inset);
+  overflow-anchor:none
+}
+.screen-body:has(.timeline-card) { padding-top:var(--content-top) }
+.feed-balance .summary-heading > div { flex:1; min-width:0 }
+.feed-balance .summary-amount,.feed-balance .balance-flow strong { container-type:inline-size }
+.feed-balance .summary-amount > span,.feed-balance .balance-flow strong > span {
+  display:block; font-size:min(1em,calc(180cqi / var(--chars)))
+}
+.feed-balance .summary-amount { --chars:var(--net-chars) }
+.feed-balance .balance-flow { --chars:var(--flow-chars) }
+.panel[data-route=finance] .screen-body:has(.timeline-card) > .apphead { margin:4px 0 8px }
+.panel[data-route=finance] .screen-body:has(.timeline-card) > .period-line {
+  position:sticky; top:var(--screen-top-inset); z-index:2;
+  margin:0; padding:var(--date-gap) 16px; margin-inline:-16px; background:var(--bg)
+}
+.period-nav .period-step { flex:0 0 48px }
+.period-field {
+  position:relative; flex:1; min-width:0; border-radius:24px;
+  background:var(--paper); outline:1px solid var(--edge); outline-offset:-1px
+}
+/* Only the label slides. Both controls share one surface and keep a 48px hit area. */
+.panel .screen-body > .period-line .period-field button {
+  display:grid; place-items:center; padding:0; border:none; background:transparent
+}
+.period-select { width:100% }
+.period-select > svg { position:absolute; left:15px; color:var(--soft) }
+.period-field .period-current {
+  min-width:0; width:100%; padding:0 40px; border:0; line-height:17px; text-wrap:balance
+}
+.period-field .period-return { position:absolute; top:0; right:0; width:48px }
+.panel .screen-body > .period-line .period-field .period-return { color:var(--forest) }
+.period-return:hover svg { opacity:.72 }
+/* Retain enough scroll travel even if the new filter only has one row.
+   The extra space belongs to the page, outside the elevated surface. */
+.timeline-space { min-height:calc(100cqh - var(--screen-top-inset) - var(--date-height) + var(--title-height)) }
+.pref-group.timeline-card { padding:0 0 6px; margin:0 }
+.panel[data-route=finance] .timeline-card .section-title {
+  margin:0; padding:0 10px 0 14px; min-height:var(--title-height)
+}
+.timeline-card .section-title h3 { margin:0; font-size:21px; letter-spacing:-.55px }
+.timeline-card .timeline-filters {
+  position:sticky; z-index:1; top:calc(var(--screen-top-inset) + var(--date-height));
+  margin:0; padding:4px 14px; background:var(--paper)
+}
+.timeline-card .timeline-filters::after {
+  content:""; position:absolute; inset:100% 0 auto; height:6px; pointer-events:none;
+  background:linear-gradient(var(--paper),transparent)
+}
+.timeline-card .open-analytics { scroll-margin-top:var(--date-height) }
+.timeline-card .person-row { scroll-margin-top:calc(var(--date-height) + var(--tabs-height)) }
+.timeline-card .entry-day h4 {
+  display:flex; justify-content:space-between; align-items:baseline; gap:2px 10px; flex-wrap:wrap;
+  margin:0; padding:8px 14px 7px; font-weight:550; line-height:18px
+}
+.day-total {
+  margin-inline-start:auto; text-align:right; overflow-wrap:anywhere;
+  font-size:12px; font-weight:400; color:color-mix(in srgb, var(--soft) 87%, var(--paper))
+}
+.timeline-card .entry-day .money { max-width:60% }
+.timeline-card .entry-day + .entry-day { margin-top:6px }
+.timeline-card .entry-day .people,.timeline-card .empty {
+  background:transparent; border:0; border-radius:0
+}
+.panel[data-route=finance] .timeline-card .person-row {
+  position:relative; padding:10px 14px; border:0
+}
+.timeline-card .person-row + .person-row::before {
+  position:absolute; content:""; inset:0 14px auto 62px; height:1px; background:var(--edge); opacity:.75
+}
+.timeline-card .entry-day:last-child .person-row:last-child { border-radius:0 0 18px 18px }
+.timeline-card .person-row:hover { background:color-mix(in srgb, var(--fill) 55%, transparent) }
+.timeline-card .person-row:focus-visible { outline-offset:-3px }
+.panel[data-route=analytics]:has(.period-line) .chart { width:min(100%,224px) }
+@container (max-width:355px) {
+  .panel[data-route=finance] .screen-body:has(.timeline-card) .period-current,
+  .panel[data-route=analytics] .screen-body > .period-line .period-current { font-size:13px; line-height:15px }
+}
+@media (max-width:960px) {
+  .studio-head .identity { display:none }
+  .studio-head { justify-content:center }
+}
+@media (max-width:720px) {
+  .studio-head .view-switch button { padding:7px 6px }
+}
+@media (max-height:670px) {
+  [data-route=finance]:has(.timeline-filters) .period-line { margin-top:4px }
+  [data-route=finance]:has(.timeline-filters) .apphead { min-height:48px }
+  [data-route=finance]:has(.timeline-filters) .apphead h2 { font-size:36px; line-height:42px }
+  [data-route=finance]:has(.timeline-filters) .scroll { --content-top:calc(var(--screen-top-inset) + 8px) }
+  [data-route=finance]:has(.timeline-filters) .add-fab { height:48px }
+  [data-route=finance] .screen-body > .timeline-filters { padding:4px 0 0 }
+  .timeline-filters + .section-title:has(+ .entry-day) { float:right }
+  .timeline-filters + .section-title:has(+ .entry-day) h3 { display:none }
+  .timeline-filters + .section-title + .entry-day h4 { line-height:48px; margin-bottom:0 }
+  .timeline-filters ~ .entry-day .people { clear:both }
+  .panel[data-route=finance] .entry-day .person-row { min-height:53px; padding-block:7px }
+  [data-route=analytics] .chart { max-width:210px }
+  .panel[data-route=finance] .scroll:has(.timeline-card) {
+    --date-gap:4px; --title-height:40px; --tabs-height:48px
+  }
+  .timeline-card .open-analytics { position:relative; min-height:var(--title-height); font-size:14px }
+  .timeline-card .open-analytics::after { content:""; position:absolute; inset:-4px 0 }
+  .timeline-card .timeline-filters { padding:0 10px }
+  .timeline-card .entry-day h4 { padding-block:3px 4px; line-height:16px }
+  .panel[data-route=finance]:has(.timeline-card) .fab-dock { padding-bottom:4px }
+  .timeline-card .section-title h3 { font-size:19px }
+  .panel[data-route=finance] .timeline-card .entry-day .person-row { min-height:48px; padding-block:5px }
+}
+@media (max-width:560px) {
+  .studio-head { flex-wrap:nowrap }
+  .view-switch { display:none }
+  .variant-picker {
+    display:block; min-width:0; padding:8px 12px; background:var(--bg); color:var(--ink);
+    border:1px solid var(--desk-edge); border-radius:24px; font-size:14px; font-weight:550
+  }
+}
+@media (min-width:561px) { .variant-picker { display:none } }
+
+/* In a very small browser window the preview toolbar replaces the simulated
+   system bars. Full-screen captures always include the device chrome. */
+@media (max-width:480px) and (max-height:635px) {
+  body:not(.capture) .studio-head { padding-block:4px }
+  body:not(.capture) .board { padding:0 }
+  body:not(.capture) .phone { height:calc(100dvh - 44px); border:0; border-radius:0 }
+  body:not(.capture) .status { visibility:hidden; height:4px }
+  body:not(.capture) .gesture { display:none }
+}

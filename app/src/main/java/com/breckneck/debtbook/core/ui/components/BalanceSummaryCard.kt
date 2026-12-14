@@ -46,6 +46,7 @@ internal fun BalanceSummaryCard(
     onCurrencyClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     showBreakdown: Boolean = true,
+    singleLineAmounts: Boolean = false,
 ) {
     val palette = bubbleBalancePalette()
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 720.dp }
@@ -66,14 +67,14 @@ internal fun BalanceSummaryCard(
             if (balance == null) {
                 Text(formattedBalance, style = balanceStyle)
             } else {
-                key(currency) { AnimatedAmount(balance, formattedBalance, style = balanceStyle) }
+                key(currency) { AnimatedAmount(balance, formattedBalance, style = balanceStyle, singleLine = singleLineAmounts) }
             }
         }
     }
     val breakdown: @Composable RowScope.() -> Unit = {
         for (flow in listOf(first, second)) {
             key(currency, flow.direction) {
-                BalanceFlowValue(flow, palette.muted, Modifier.weight(1f), valueStyle)
+                BalanceFlowValue(flow, palette.muted, Modifier.weight(1f), valueStyle, singleLineAmounts)
             }
         }
     }

@@ -10,6 +10,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.wrapContentSize
@@ -44,10 +46,12 @@ fun AnimatedAmount(
     formattedText: String,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
+    singleLine: Boolean = false,
 ) {
     val amountSemantics = modifier.clearAndSetSemantics { text = AnnotatedString(formattedText) }
     val separator = formattedText.indexOf('\u00a0')
-    if (separator <= 0 || separator == formattedText.lastIndex || !formattedText[separator - 1].isDigit()) {
+    val splitCurrency = separator in 1 until formattedText.lastIndex && formattedText[separator - 1].isDigit()
+    if (!splitCurrency && !singleLine) {
         RollingAmount(value, formattedText, style, amountSemantics)
         return
     }
@@ -60,7 +64,9 @@ fun AnimatedAmount(
             maxLines = 1,
             constraints = Constraints(maxWidth = constraints.maxWidth),
         )
-        if (layout.hasVisualOverflow) {
+        if (singleLine && layout.hasVisualOverflow) {
+            Text(formattedText, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize))
+        } else if (layout.hasVisualOverflow || !splitCurrency) {
             // Allow wrapped amounts to keep the currency with the final group of digits.
             RollingAmount(value, formattedText, style)
         } else {

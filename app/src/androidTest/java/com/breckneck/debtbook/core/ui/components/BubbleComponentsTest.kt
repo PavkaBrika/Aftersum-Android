@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,18 +20,20 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
-import com.breckneck.debtbook.finance.details.screen.FinanceHistoryRow
 import com.breckneck.debtbook.finance.financeMoney
-import androidx.compose.foundation.layout.Column
+import com.breckneck.debtbook.finance.main.FinanceRow
+import com.breckneck.debtbook.finance.main.financeDays
 import com.breckneck.deptbook.domain.model.Finance
+import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.util.Date
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -121,18 +124,19 @@ class BubbleComponentsTest {
     @Test fun financeHistoryRowRetainsItsAmountNoteAndClickTarget() {
         val first = Finance(1, "120".toBigDecimal(), Date(), "Lunch", 1)
         val second = first.copy(id = 2, sum = "36".toBigDecimal(), info = "Coffee")
+        val category = FinanceCategory(1, "Food", FinanceCategoryState.EXPENSE, "#c5e1a5", 0x1F37D)
+        val today = "2026-12-14"
+        val rows = listOf(first, second).map { FinanceRow(it, category, today) }
         var selected: Finance? = null
         compose.setContent {
             DebtBookTheme {
-                Column {
-                    for (entry in listOf(first, second)) {
-                        FinanceHistoryRow(entry, "Food", { selected = entry })
-                    }
+                LazyColumn {
+                    financeDays(mapOf(today to rows), today) { selected = it.entry }
                 }
             }
         }
 
-        compose.onNodeWithText(second.sum.financeMoney("USD")).assertIsDisplayed()
+        compose.onNodeWithText("−" + second.sum.financeMoney("USD")).assertIsDisplayed()
         compose.onNodeWithText("Coffee").assertHasClickAction().performClick()
         compose.runOnIdle { assertEquals(second, selected) }
     }

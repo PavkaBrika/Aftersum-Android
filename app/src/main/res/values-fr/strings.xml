@@ -116,8 +116,6 @@
     <string name="month">Mois</string>
     <string name="year_full">Année</string>
     <string name="delete_category">Supprimer la catégorie</string>
-    <string name="there_are_no_incomes_yet">Aucun revenu pour le moment</string>
-    <string name="there_are_no_expenses_yet">Aucune dépense pour le moment</string>
     <string name="salary">Salaire</string>
     <string name="investments">Investissements</string>
     <string name="this_action_will_delete_the_category_and_all_data_associated_with_it">Cette catégorie et toutes les données qui y sont associées seront supprimées.</string>

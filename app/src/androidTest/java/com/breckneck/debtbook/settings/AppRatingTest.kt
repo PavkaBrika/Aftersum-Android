@@ -258,6 +258,7 @@ class AppRatingTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 action(R.string.finances).performClick()
+                action(R.string.expenses).performClick()
                 awaitNode(hasText(context.getString(R.string.finance_add_expense)) and hasClickAction()).performClick()
                 awaitNode(withInputLabel(R.string.sum)).performScrollTo().performTextReplacement("15")
                 action(R.string.category).performScrollTo().performClick()
