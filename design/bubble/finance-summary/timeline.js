@@ -9,16 +9,18 @@ function timelineDay(day) {
   return day.slice(0, 4) === TODAY.slice(0, 4) ? dayHeading.format(dateUTC(day)) : fullDate(day);
 }
 
-function timelineRows(entries, showCategory = true) {
+function timelineRows(entries, { showCategory = true, totalLabel } = {}) {
   if (!entries.length) return empty('За этот период записей нет.');
   const days = new Map();
   const sorted = entries.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   for (const e of sorted) {
-    if (!days.has(e.date)) days.set(e.date, []);
+    if (!days.has(e.date)) days.set(e.date, { rows: [], cents: 0, currency: e.cur });
+    const day = days.get(e.date);
     const c = categoryById(e.category);
     const income = c.dir === 'Доходы';
     const signed = income ? e.cents : -e.cents;
-    days.get(e.date).push(`<button class="person-row" data-act="record-actions"
+    day.cents += signed;
+    day.rows.push(`<button class="person-row" data-act="record-actions"
       data-value="${e.id}" data-motion-row="record-${e.id}">
       ${badge(c)}
       <span class="person-text"><strong>${escapeHtml(e.note || c.name)}</strong>
@@ -27,10 +29,15 @@ function timelineRows(entries, showCategory = true) {
       <span class="money ${income ? 'pos' : 'neg'}">${motionAmount('record-' + e.id, signed, e.cur, true)}</span>
     </button>`);
   }
-  return Array.from(days, ([day, rows]) => `<section class="entry-day">
-    <h4><time datetime="${day}">${timelineDay(day)}</time></h4>
-    <div class="people">${rows.join('')}</div>
-  </section>`).join('');
+  return Array.from(days, ([day, { rows, cents, currency }]) => {
+    const total = totalLabel ? `<span class="day-total" title="${totalLabel}">
+      ${motionAmount('day-' + day, cents, currency, true)}
+    </span>` : '';
+    return `<section class="entry-day">
+      <h4><time datetime="${day}">${timelineDay(day)}</time>${total}</h4>
+      <div class="people">${rows.join('')}</div>
+    </section>`;
+  }).join('');
 }
 
 function timelineView(f, period, summary) {
@@ -45,13 +52,14 @@ function timelineView(f, period, summary) {
     ${button('analytics', 'Аналитика', '', 'open-analytics', 'pie')}
   </div>`;
   const top = summary + periodControls(f, period.start, period.end);
-  const rows = timelineRows(entries);
   const dock = { fab: addFab('record-new', action), navigation: nav('finance') };
   if (variant === 'classic') {
-    return layout(top + filters + title + rows, {
+    return layout(top + filters + title + timelineRows(entries), {
       ...dock, topBar: '<div class="finance-header">' + heading('Финансы') + '</div>',
     });
   }
+  const totalLabel = all ? 'Доходы минус расходы за день' : filter + ' за день';
+  const rows = timelineRows(entries, { totalLabel });
   const card = `<div class="timeline-space">
     <section class="pref-group timeline-card">${title}${filters}${rows}</section>
   </div>`;
@@ -171,7 +179,7 @@ flowViews.periodCategory = f => {
   const entries = period.entries.filter(e => e.category === category.id);
   const header = `<div class="section-title category-result"><h3>${amount(entrySum(entries), f.financeCur)}</h3>
     ${button('all-time', 'За всё время', '', 'chip', 'history')}</div>`;
-  return layout(reportPeriod(f.report, period) + header + timelineRows(entries, false), {
+  return layout(reportPeriod(f.report, period) + header + timelineRows(entries, { showCategory: false }), {
     topBar: backbar(category.name, { pillTitle: true }),
   });
 };

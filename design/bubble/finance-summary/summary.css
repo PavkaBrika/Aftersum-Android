@@ -146,6 +146,20 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
 .panel[data-route=analytics] .screen-body > .period-line .period-current {
   padding:3px 6px; line-height:18px; text-wrap:balance
 }
+.period-nav .period-step { flex:0 0 48px; position:relative; z-index:1 }
+.panel .screen-body > .period-nav .period-return {
+  position:relative; flex:0 0 100px; padding:0 6px; color:var(--mint-ink);
+  background:var(--mint); border-color:transparent; font-size:14px; font-weight:600
+}
+.period-nav .period-return:hover { filter:brightness(.96) }
+.panel .screen-body > .period-nav .period-current:has(+ .period-return) {
+  font-size:14px; line-height:16px; padding-inline:4px
+}
+@container (max-width:355px) {
+  .period-nav .period-current:has(+ .period-return) svg { display:none }
+  .panel .screen-body > .period-nav .period-return { flex-basis:82px; font-size:12px; padding-inline:3px }
+  .panel .screen-body > .period-nav .period-current:has(+ .period-return) { font-size:13px; line-height:14px }
+}
 /* Retain enough scroll travel even if the new filter only has one row.
    The extra space belongs to the page, outside the elevated surface. */
 .timeline-space { min-height:calc(100cqh - var(--screen-top-inset) - var(--date-height) + var(--title-height)) }
@@ -164,7 +178,11 @@ footer { padding:12px; text-align:center; font-size:13px; color:var(--soft) }
 }
 .timeline-card .open-analytics { scroll-margin-top:var(--date-height) }
 .timeline-card .person-row { scroll-margin-top:calc(var(--date-height) + var(--tabs-height)) }
-.timeline-card .entry-day h4 { margin:0; padding:8px 14px 2px; font-weight:550; line-height:18px }
+.timeline-card .entry-day h4 {
+  display:flex; justify-content:space-between; align-items:baseline; gap:2px 10px; flex-wrap:wrap;
+  margin:0; padding:8px 14px 2px; font-weight:550; line-height:18px
+}
+.day-total { margin-inline-start:auto; text-align:right; overflow-wrap:anywhere; font-weight:600 }
 .timeline-card .entry-day + .entry-day { margin-top:6px }
 .timeline-card .entry-day .people,.timeline-card .empty {
   background:transparent; border:0; border-radius:0

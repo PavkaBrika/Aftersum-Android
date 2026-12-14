@@ -124,6 +124,10 @@ function changePeriod(i, step) {
   frames[i].selectedId = null;
   render(i, true);
   resetFeedOffset(i);
+  if (variant === 'timeline') {
+    if (step) restoreActionFocus(sections[i], 'period-step', String(step));
+    else restoreActionFocus(sections[i], 'period-pick');
+  }
 }
 flowActions['period-step'] = (i, value) => changePeriod(i, Number(value));
 flowActions['period-today'] = i => changePeriod(i, 0);
@@ -157,15 +161,39 @@ flowActions['record-save'] = i => {
   if (hasTimeline() && f.route === 'finance') revealSavedRecord(i, record);
 };
 
+const currentPeriodLabels = {
+  'День': 'Сегодня', 'Неделя': 'Эта неделя', 'Месяц': 'Этот месяц',
+  'Год': 'Этот год', [rangeLabel]: 'Сегодня',
+};
+
+function compactPeriodLabel(f, start, end) {
+  if (f.period !== rangeLabel && f.period !== 'Неделя') return periodText(f, start, end).replace(/ г\.$/, '');
+  // Keep the year unambiguous even for a week that crosses New Year.
+  const short = day => day.slice(8) + '.' + day.slice(5, 7);
+  if (start.slice(0, 4) === end.slice(0, 4)) return short(start) + '–' + short(end) + ' ' + end.slice(0, 4);
+  return short(start) + '.' + start.slice(2, 4) + ' – ' + short(end) + '.' + end.slice(2, 4);
+}
+
 function periodControls(f, start, end, currency = '') {
   const current = f.period === rangeLabel ? end === TODAY : start <= TODAY && TODAY <= end;
-  const label = periodText(f, start, end) + (currency ? ' · ' + currency : '');
-  return `<div class="period-line" data-range="${start}/${end}">
-    <button class="period-step previous" data-act="period-step" data-value="-1" aria-label="Предыдущий период">${icon('chevron')}</button>
-    ${button('period-pick', label, '', 'period-current', 'date')}
-    <button class="period-step" data-act="period-step" data-value="1" aria-label="Следующий период">${icon('chevron')}</button>
-    ${current ? '' : iconButton('period-today', 'К текущему периоду', 'reset')}
-  </div>`;
+  const suffix = currency ? ' · ' + currency : '';
+  const label = periodText(f, start, end) + suffix;
+  const prev = `<button class="period-step previous" data-act="period-step" data-value="-1" aria-label="Предыдущий период">${icon('chevron')}</button>`;
+  const next = `<button class="period-step" data-act="period-step" data-value="1" aria-label="Следующий период">${icon('chevron')}</button>`;
+  if (variant !== 'timeline') {
+    const date = button('period-pick', label, '', 'period-current', 'date');
+    const reset = current ? '' : iconButton('period-today', 'К текущему периоду', 'reset');
+    return `<div class="period-line" data-range="${start}/${end}">${prev}${date}${next}${reset}</div>`;
+  }
+
+  // The shortcut shares the centre with the date. The outer buttons never move.
+  const date = `<button class="period-current" data-act="period-pick" aria-label="Выбрать период, ${label}">
+    ${icon('date', 16)}<span>${current ? label : compactPeriodLabel(f, start, end) + suffix}</span>
+  </button>`;
+  const destination = f.period === rangeLabel ? 'Закончить диапазон сегодня, сохранив его длину' : 'Вернуться к текущему периоду';
+  const reset = current ? '' : `<button class="period-return" data-act="period-today"
+    title="${destination}">${currentPeriodLabels[f.period]}</button>`;
+  return `<div class="period-line period-nav" data-range="${start}/${end}">${prev}${date}${reset}${next}</div>`;
 }
 
 function categoryList(rows, currency) {
