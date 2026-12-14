@@ -3,6 +3,7 @@ package com.breckneck.debtbook.finance
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -24,40 +25,24 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.text.NumberFormat
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 class FinanceChartExpansionTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun analyticsRingShrinksAndReopensAroundTheSameCenter() {
+    @Test fun reportKeepsItsSizeAndHasNoNavigationButton() {
         val amount = 60.toBigDecimal()
         val category = FinanceCategory(name = "Salary QA", state = FinanceCategoryState.INCOME, color = "#C5E1A5", image = 0x1F4B5)
         val totals = FinanceTotals(listOf(CategoryTotal(category, amount, 100.toBigDecimal())), amount)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val shares = compose.onNode(hasText(context.getString(R.string.finance_category_shares)) and hasClickAction())
         compose.setContent { DebtBookTheme { AnalyticsChart(totals, "RUB") } }
-        val open = shares.fetchSemanticsNode().boundsInRoot
-        assertEquals(with(compose.density) { 232.dp.toPx() }, open.width, 1f)
-        compose.mainClock.autoAdvance = false
-        try {
-            shares.performClick()
-            compose.mainClock.advanceTimeBy(144)
-            val closing = shares.fetchSemanticsNode().boundsInRoot
-            compose.mainClock.advanceTimeBy(500)
-            val closed = shares.fetchSemanticsNode().boundsInRoot
-            assertTrue(closing.width > closed.width && closing.width < open.width)
-            assertEquals(open.center.x, closed.center.x, 1f)
-            shares.performClick()
-            compose.mainClock.advanceTimeBy(144)
-            val opening = shares.fetchSemanticsNode().boundsInRoot
-            assertTrue(opening.width > closed.width && opening.width < open.width)
-            compose.mainClock.advanceTimeBy(500)
-            assertEquals(open, shares.fetchSemanticsNode().boundsInRoot)
-        } finally {
-            compose.mainClock.autoAdvance = true
-        }
+        val chart = compose.onNode(hasText(context.getString(R.string.finance_category_shares)))
+        chart.assertHasNoClickAction()
+        val before = chart.fetchSemanticsNode().boundsInRoot
+        chart.performTouchInput { click(center) }
+        assertEquals(before, chart.fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithContentDescription(context.getString(R.string.finance_next_sector)).assertDoesNotExist()
     }
 
     @Test fun reportStartsWithTheLargestSectorAndReplacesSelectionForNewDates() {
@@ -75,13 +60,29 @@ class FinanceChartExpansionTest {
                 }
             }
         }
-        fun sector(id: Int) = compose.onNode(hasText("Category $id") and hasClickAction())
-        sector(1).assertIsDisplayed()
-        compose.onNodeWithContentDescription(context.getString(R.string.finance_next_sector)).performClick()
+        fun sector(id: Int) = compose.onNode(hasText("Category $id") and hasText(context.getString(R.string.finance_category_shares)))
+        sector(1).assertIsDisplayed().performTouchInput {
+            click(Offset(center.x - height * .14f, center.y - height * .32f))
+        }
         sector(2).assertIsDisplayed()
         compose.runOnIdle { month.intValue = 1 }
         sector(3).assertIsDisplayed()
         sector(2).assertDoesNotExist()
+    }
+
+    @Test fun anOutsideLabelSelectsTheOnePercentSector() {
+        fun row(id: Int, name: String, amount: Int) = CategoryTotal(
+            FinanceCategory(id, name, FinanceCategoryState.INCOME, "#C5E1A5", 65),
+            amount.toBigDecimal(), amount.toBigDecimal(),
+        )
+        val totals = FinanceTotals(listOf(row(1, "Salary QA", 99), row(2, "Other QA", 1)), 100.toBigDecimal())
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.setContent { DebtBookTheme { AnalyticsChart(totals, "RUB") } }
+        val shares = hasText(context.getString(R.string.finance_category_shares))
+        compose.onNode(shares and hasText("Salary QA")).performTouchInput {
+            click(Offset(center.x - height * .29f, center.y - height * .43f))
+        }
+        compose.onNode(shares and hasText("Other QA")).assertIsDisplayed()
     }
 
     @Test fun tapInspectsTheSectorAndNextCanReachANarrowSector() {

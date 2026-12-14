@@ -337,8 +337,8 @@ class FinanceFlowTest {
         val analytics = hasText(str(R.string.finance_analytics)) and hasClickAction()
         node(analytics).performClick()
         compose.awaitRoute("FinanceAnalytics")
-        val chart = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
-        chart.performTouchInput { click(Offset(width * .10f, center.y)) }
+        val chart = node(hasText(str(R.string.finance_category_shares)))
+        chart.performTouchInput { click(Offset(center.x - height * .35f, center.y)) }
         node(hasText(str(R.string.finance_category_shares)) and hasText("Кафе"))
         shot("analytics")
         val cafeRow = hasText("Кафе") and hasText(context.getString(R.string.finance_share_of_total, 20))
@@ -632,12 +632,11 @@ class FinanceFlowTest {
         compose.awaitRoute("FinanceAnalytics")
         val share = java.text.NumberFormat.getInstance(context.regionalDateLocale()).format(66.7)
         val incomeCategory = hasText("Income today") and hasText(context.getString(R.string.finance_share_of_total, share))
-        val shares = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
-        val expandedWidth = shares.fetchSemanticsNode().boundsInRoot.width
-        shares.performClick()
-        assertTrue(shares.fetchSemanticsNode().boundsInRoot.width < expandedWidth)
-        shares.performClick()
-        shares.performTouchInput { click(Offset(width * .92f, center.y)) }
+        val shares = node(hasText(str(R.string.finance_category_shares)))
+        val bounds = shares.fetchSemanticsNode().boundsInRoot
+        shares.performTouchInput { click(center) }
+        assertEquals(bounds, shares.fetchSemanticsNode().boundsInRoot)
+        shares.performTouchInput { click(Offset(center.x + height * .35f, center.y)) }
         node(hasText(str(R.string.finance_category_shares)) and hasText("Income today")).assertIsDisplayed()
         summaryList().performScrollToNode(incomeCategory)
         node(incomeCategory).performClick()

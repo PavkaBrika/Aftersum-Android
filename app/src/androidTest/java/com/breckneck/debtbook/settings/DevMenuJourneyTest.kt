@@ -276,6 +276,8 @@ class DevMenuJourneyTest {
                     val category = categories.single { it.state == direction && it.name.startsWith("EDGE · 8 · ") }
                     action(R.string.finance_analytics).performClick()
                     compose.awaitRoute("FinanceAnalytics")
+                    await(hasText(app.getString(R.string.finance_category_shares)))
+                    captureFinanceScroll("finance-ring-${direction.name}")
                     await(hasTestTag("financeCategories-${direction.name}")).performScrollToNode(hasText(category.name))
                     await(hasText(category.name) and hasClickAction()).assertIsDisplayed()
                         .performSemanticsAction(SemanticsActions.OnClick)

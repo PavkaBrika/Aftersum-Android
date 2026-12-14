@@ -1,7 +1,5 @@
 package com.breckneck.debtbook.finance.main
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -12,7 +10,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -21,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
-import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import kotlinx.coroutines.launch
@@ -71,7 +67,7 @@ internal fun FinanceAnalyticsScreen(
                         else -> {
                             if (totals.total.signum() > 0) item("chart") {
                                 key(state.period, state.currency, direction, totals) {
-                                    AnalyticsChart(totals, state.currency)
+                                    AnalyticsChart(totals, state.currency, Modifier.fillMaxWidth().padding(top = 12.dp))
                                 }
                             }
                             item {
@@ -95,19 +91,5 @@ internal fun FinanceAnalyticsScreen(
             onPeriod(it)
             choosingPeriod = false
         }, onDismiss = { choosingPeriod = false })
-    }
-}
-
-@Composable
-internal fun AnalyticsChart(totals: FinanceTotals, currency: String) {
-    val colors = bubbleColors()
-    var expanded by rememberSaveable { mutableStateOf(true) }
-    val progress by animateFloatAsState(if (expanded) 1f else 0f, tween(460), label = "Category shares")
-    Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
-        FinanceSummaryChart(
-            totals, BubbleBalancePalette(colors.paper, colors.ink, colors.muted, colors.border),
-            expanded, progress, { expanded = !expanded },
-            Modifier.size(84.dp + 148.dp * progress), currency,
-        )
     }
 }
