@@ -10,6 +10,15 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven { url = uri('https://ads.maven.yandex.net/') }
+            }
+            filter {
+                includeModule('com.yandex.android', 'mobileads')
+                includeModule('com.yandex.android', 'mobileads-compose')
+            }
+        }
         maven { url 'https://jitpack.io' }
     }
 }
