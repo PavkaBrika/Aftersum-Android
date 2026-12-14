@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -12,8 +13,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Info
@@ -28,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
@@ -37,7 +41,6 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
 import com.breckneck.debtbook.finance.FinanceDirection
-import com.breckneck.debtbook.finance.details.screen.FinanceHistoryRow
 import com.breckneck.debtbook.finance.financeOverviewTabColors
 import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.main.CategoryTotal
@@ -246,11 +249,19 @@ private fun LazyListScope.csvReviewItems(
         val category = resolved[row.category]?.localizedName() ?: row.category.name
         val day = regionalDate(row.day)
         BubbleGroupedRow(index, operations.size) {
-            FinanceHistoryRow(
-                label = row.comment ?: category,
-                detail = if (row.comment == null) day else "$day · $category",
-                amount = row.amount.abs().financeMoney(currency),
-            )
+            val colors = bubbleColors()
+            BubbleListRow(
+                Modifier.padding(12.dp),
+                leading = {
+                    Icon(Icons.AutoMirrored.Outlined.Notes, null,
+                        Modifier.background(colors.fill, CircleShape).padding(6.dp).size(16.dp))
+                },
+                trailing = { Text(row.amount.abs().financeMoney(currency), fontWeight = FontWeight.SemiBold) },
+            ) {
+                Text(row.comment ?: category, fontWeight = FontWeight.Bold)
+                Text(if (row.comment == null) day else "$day · $category",
+                    color = colors.muted, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 'use strict';
 
 const TODAY = firstRun ? new Intl.DateTimeFormat('sv-SE').format(new Date()) : '2026-11-20';
-const startScreens = firstRun ? ['finance'] : ['finance', 'home', 'goals'];
+const startScreens = firstRun ? ['finance'] : new URLSearchParams(location.search).get('demo')==='settings' ? ['settings'] : ['finance', 'home', 'goals'];
 const screenNames = {home:'Список долгов', person:'История долгов', new:'Новый долг', finance:'Финансы', goals:'Цели', settings:'Настройки'};
 const tabs = [['finance','Финансы','pie'],['home','Долги','book'],['goals','Цели','flag'],['settings','Настройки','settings']];
 const currencySigns = {...Object.fromEntries(currencyCodes.map(code=>[code,code])), RUB:'₽', USD:'$', EUR:'€', GBP:'£', JPY:'¥'};

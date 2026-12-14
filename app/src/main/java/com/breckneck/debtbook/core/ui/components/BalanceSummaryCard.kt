@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import java.math.BigDecimal
 
 internal val bubbleRootBalanceSpacing = 8.dp
@@ -45,6 +46,7 @@ internal fun BalanceSummaryCard(
     onCurrencyClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     showBreakdown: Boolean = true,
+    singleLineAmounts: Boolean = false,
 ) {
     val palette = bubbleBalancePalette()
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 720.dp }
@@ -65,14 +67,14 @@ internal fun BalanceSummaryCard(
             if (balance == null) {
                 Text(formattedBalance, style = balanceStyle)
             } else {
-                key(currency) { AnimatedAmount(balance, formattedBalance, style = balanceStyle) }
+                key(currency) { AnimatedAmount(balance, formattedBalance, style = balanceStyle, singleLine = singleLineAmounts) }
             }
         }
     }
     val breakdown: @Composable RowScope.() -> Unit = {
         for (flow in listOf(first, second)) {
             key(currency, flow.direction) {
-                BalanceFlowValue(flow, palette.muted, Modifier.weight(1f), valueStyle)
+                BalanceFlowValue(flow, palette.muted, Modifier.weight(1f), valueStyle, singleLineAmounts)
             }
         }
     }
@@ -87,6 +89,7 @@ internal fun BalanceSummaryCard(
         shape = RoundedCornerShape(if (compact) 20.dp else 28.dp),
         color = palette.container,
         contentColor = palette.content,
+        shadowElevation = BubbleElevation.Balance,
     ) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(

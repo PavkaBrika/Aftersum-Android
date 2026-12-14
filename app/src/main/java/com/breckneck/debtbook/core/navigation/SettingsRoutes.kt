@@ -3,7 +3,6 @@ package com.breckneck.debtbook.core.navigation
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings as DeviceSettings
-import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricPrompt
@@ -23,11 +22,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.auth.AuthorizationViewModel
 import com.breckneck.debtbook.auth.allowedPINAction
 import com.breckneck.debtbook.auth.screen.PinEntryScreen
@@ -35,7 +37,13 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.reminders.RemindersScreen
 import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
+import com.breckneck.debtbook.settings.ads.CheckoutScreen
+import com.breckneck.debtbook.settings.ads.PaywallPlacement
+import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
+import com.breckneck.debtbook.settings.ads.PurchaseSource
+import com.breckneck.debtbook.settings.ads.PurchaseState
 import com.breckneck.debtbook.settings.ads.RemoveAdsScreen
 import com.breckneck.debtbook.settings.ads.RemoveAdsViewModel
 import com.breckneck.debtbook.settings.main.AppTheme
@@ -46,6 +54,7 @@ import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.security.AppSecurityScreen
 import com.breckneck.debtbook.settings.synchronization.BackupRoute
 import com.breckneck.deptbook.domain.util.PINCodeAction
+import kotlinx.coroutines.flow.first
 
 internal fun NavGraphBuilder.settingsDestinations(
     nav: NavHostController,
@@ -53,22 +62,35 @@ internal fun NavGraphBuilder.settingsDestinations(
     activity: MainActivity,
     main: MainViewModel,
 ) {
+    val analytics = (activity.application as App).purchaseAnalytics
     destination<Settings>(nav) {
         val vm = hiltViewModel<SettingsViewModel>(entry)
         WhileResumed {
             vm.refreshDefaultCurrency()
             main.getIsPINCodeEnabled()
         }
+        val defaultCurrency by vm.defaultCurrency.observeAsState("")
+        val theme by main.appTheme.observeAsState()
+        val pinEnabled by main.isPINCodeEnabled.observeAsState(false)
+        val adRemovalPurchased by activity.removeAdsPurchase.owned.collectAsStateWithLifecycle()
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
-                vm, insets(), main,
+                hostInsets = insets(),
+                onReminders = { openFromUser(Reminders, activity) },
+                defaultCurrency = defaultCurrency,
+                theme = AppTheme.fromPreference(theme),
+                pinEnabled = pinEnabled,
+                adRemovalPurchased = adRemovalPurchased,
                 onBackup = { openFromUser(Backup, activity) },
                 onRate = { if (isCurrent) main.showAppRating(fromSettings = true) },
                 onAppSecurity = { openFromUser(AppSecurity, activity) },
                 onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
                 onAppearance = { openFromUser(Appearance, activity) },
                 onRemoveAds = if (activity.removeAdsPurchase.available) ({
-                    open(if (activity.canOfferAdRemoval) RemoveAdsPaywall else RemoveAds())
+                    open(
+                        if (activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
+                        else RemoveAds(placement = PaywallPlacement.Settings),
+                    )
                 }) else null,
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
@@ -76,7 +98,25 @@ internal fun NavGraphBuilder.settingsDestinations(
         }
     }
 
+    destination<Reminders>(nav) {
+        RemindersScreen(activity, insets(), ::back,
+            onDue = { row ->
+                if (isCurrent && activity.canAccessApp()) {
+                    nav.selectTab(MainTab.DEBTS)
+                    nav.popBackStack<Debts>(inclusive = false)
+                    nav.navigate(DebtPerson(row.humanId, row.currency, row.person, openDebtId = row.debtId))
+                }
+            },
+        )
+    }
+
+    destination<ReminderEditor>(nav) {
+        // Older saved back stacks can still contain the full-screen editor.
+        WhileResumed { back() }
+    }
+
     destination<RemoveAdsPaywall>(nav) {
+        val placement = entry.toRoute<RemoveAdsPaywall>().placement
         val vm = hiltViewModel<RemoveAdsViewModel>(entry)
         val replacePaywall: (RemoveAds) -> Unit = { route ->
             open(route) { popUpTo<RemoveAdsPaywall> { inclusive = true } }
@@ -85,7 +125,7 @@ internal fun NavGraphBuilder.settingsDestinations(
             .collectAsStateWithLifecycle()
         val finishCheckoutHandoff = {
             if (isCurrent && entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) == true) {
-                replacePaywall(RemoveAds())
+                replacePaywall(RemoveAds(PurchaseScreenReason.BrowserReturn, placement))
                 true
             } else {
                 false
@@ -102,14 +142,21 @@ internal fun NavGraphBuilder.settingsDestinations(
         WhileResumed {
             // A browser window may only pause the app. The flag also survives process recreation.
             if (finishCheckoutHandoff()) return@WhileResumed
-            vm.checkout.collect { url ->
+            if (isCurrent) analytics.paywallShown(entry.savedStateHandle, placement)
+            vm.checkout.collect { link ->
                 if (isCurrent && activity.canAccessApp() && entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) != true) {
                     entry.savedStateHandle[RETURN_FROM_CHECKOUT] = true
-                    if (!activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))) {
-                        finishCheckoutHandoff()
+                    if (!vm.openCheckout(link) { activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, it.toUri())) }) {
+                        replacePaywall(RemoveAds(PurchaseScreenReason.BrowserError, placement))
                     }
                 }
             }
+        }
+        WhileResumed {
+            if (entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) == true) return@WhileResumed
+            vm.refresh()
+            vm.state.first { it.purchase?.state == PurchaseState.Owned }
+            replacePaywall(RemoveAds(PurchaseScreenReason.StatusCheck, placement))
         }
         if (isResumed() && LocalRouteActive.current) {
             DisposableEffect(activity) {
@@ -122,25 +169,40 @@ internal fun NavGraphBuilder.settingsDestinations(
         AdRemovalPaywall(
             vm,
             openingBrowser = openingBrowser,
-            close = ::back,
-            restore = {
+            close = {
                 if (isCurrent) {
-                    replacePaywall(RemoveAds(openRestore = true))
+                    activity.onAdRemovalBack(entry)
+                    back()
                 }
             },
+            buy = { price ->
+                if (isCurrent) {
+                    analytics.paywallShown(entry.savedStateHandle, placement)
+                    vm.startCheckout(PurchaseSource(CheckoutScreen.Paywall, placement), price)
+                }
+            },
+            restore = { replacePaywall(RemoveAds(PurchaseScreenReason.Restore, placement)) },
+            checkStatus = { replacePaywall(RemoveAds(PurchaseScreenReason.StatusCheck, placement)) },
         )
     }
 
     destination<RemoveAds>(nav) {
+        val route = entry.toRoute<RemoveAds>()
         val vm = hiltViewModel<RemoveAdsViewModel>(entry)
         WhileResumed {
             vm.refresh()
-            vm.checkout.collect { url ->
-                if (isCurrent) activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, url.toUri()))
+            val state = vm.state.first { !it.busy && it.purchase != null }
+            if (isCurrent) analytics.purchaseScreenShown(
+                entry.savedStateHandle, route.reason, route.placement,
+                checkNotNull(state.purchase).state, state.canPay,
+            )
+            vm.checkout.collect { link ->
+                if (isCurrent) vm.openCheckout(link) { activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, it.toUri())) }
             }
         }
         RemoveAdsScreen(
-            vm, insets(), openRestore = entry.toRoute<RemoveAds>().openRestore, onBack = ::back,
+            vm, insets(), openRestore = route.reason == PurchaseScreenReason.Restore, onBack = ::back,
+            onCheckout = { vm.startCheckout(PurchaseSource(CheckoutScreen.PurchaseScreen, route.placement)) },
         )
     }
 
@@ -224,8 +286,8 @@ internal fun NavGraphBuilder.settingsDestinations(
                 }
         }
         DisposableEffect(activity) {
-            activity.window.addFlags(FLAG_SECURE)
-            onDispose { activity.window.clearFlags(FLAG_SECURE) }
+            activity.setPinEntryVisible(true)
+            onDispose { activity.setPinEntryVisible(false) }
         }
         if (action == PINCodeAction.CHECK) {
             WhileResumed { back() }
@@ -248,6 +310,16 @@ internal fun NavGraphBuilder.settingsDestinations(
     }
 
     devMenuDestination(nav, insets, activity)
+}
+
+internal fun MainActivity.onAdRemovalBack(entry: NavBackStackEntry) {
+    if (!entry.destination.hasRoute<RemoveAdsPaywall>() ||
+        entry.savedStateHandle.get<Boolean>(RETURN_FROM_CHECKOUT) == true
+    ) return
+    val placement = entry.toRoute<RemoveAdsPaywall>().placement
+    val analytics = (application as App).purchaseAnalytics
+    analytics.paywallShown(entry.savedStateHandle, placement)
+    analytics.paywallDismissed(entry.savedStateHandle, placement)
 }
 
 private const val RETURN_FROM_CHECKOUT = "remove_ads_return_from_checkout"

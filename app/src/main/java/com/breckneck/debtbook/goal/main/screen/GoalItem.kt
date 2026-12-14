@@ -8,7 +8,6 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -52,6 +52,8 @@ import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
@@ -89,20 +91,23 @@ internal fun GoalItem(
         color = lerp(colors.paper, colors.mint, fold),
         contentColor = colors.ink,
         border = BorderStroke(1.dp, colors.border.copy(alpha = 0.62f)),
+        shadowElevation = BubbleElevation.Card,
     ) {
-        completion.AnimatedContent(
-            contentAlignment = Alignment.TopStart,
-            transitionSpec = {
-                (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
-                    fadeOut(tween(140, FullProgressHoldMillis))).using(
-                    SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
-                )
-            },
-        ) { compact ->
-            if (compact) {
-                CompletedGoalRow(goal, check, onOpen, onDelete)
-            } else {
-                GoalBalanceContent(goal, progress, onOpen, onTopUp = onAdd)
+        RaisedCardContent {
+            completion.AnimatedContent(
+                contentAlignment = Alignment.TopStart,
+                transitionSpec = {
+                    (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
+                        fadeOut(tween(140, FullProgressHoldMillis))).using(
+                        SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
+                    )
+                },
+            ) { compact ->
+                if (compact) {
+                    CompletedGoalRow(goal, check, onOpen, onDelete)
+                } else {
+                    GoalBalanceContent(goal, progress, onOpen, onTopUp = onAdd)
+                }
             }
         }
     }
@@ -139,13 +144,21 @@ private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Un
 @Composable
 internal fun GoalBalanceCard(goal: GoalUi, onTopUp: () -> Unit, modifier: Modifier = Modifier) {
     val colors = bubbleColors()
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = colors.mint, contentColor = colors.onMint) {
-        GoalBalanceContent(
-            goal,
-            rememberAnimatedProgress(goal.progress),
-            onOpen = null,
-            onTopUp = onTopUp.takeUnless { goal.isReached },
-        )
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.mint,
+        contentColor = colors.onMint,
+        shadowElevation = BubbleElevation.Card,
+    ) {
+        RaisedCardContent {
+            GoalBalanceContent(
+                goal,
+                rememberAnimatedProgress(goal.progress),
+                onOpen = null,
+                onTopUp = onTopUp.takeUnless { goal.isReached },
+            )
+        }
     }
 }
 

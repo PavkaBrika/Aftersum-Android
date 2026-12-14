@@ -56,13 +56,18 @@ import com.breckneck.debtbook.goal.main.screen.GoalAdjustmentSheet
 import com.breckneck.debtbook.goal.main.screen.GoalBalanceCard
 import com.breckneck.debtbook.goal.ui.DeleteGoalSheet
 import com.breckneck.debtbook.goal.ui.GoalActionsMenu
-import com.breckneck.debtbook.goal.ui.GoalDeleteButton
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
 import org.orbitmvi.orbit.compose.collectAsState
 
 @Composable
-internal fun GoalDetailsScreen(vm: GoalDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit, onEdit: () -> Unit) {
+internal fun GoalDetailsScreen(
+    vm: GoalDetailsViewModel,
+    hostInsets: PaddingValues,
+    onBack: () -> Unit,
+    reminder: (@Composable () -> Unit)? = null,
+    onEdit: () -> Unit,
+) {
     val state by vm.collectAsState()
     val record = state.goal
     if (record == null) {
@@ -83,6 +88,7 @@ internal fun GoalDetailsScreen(vm: GoalDetailsViewModel, hostInsets: PaddingValu
         onEdit = onEdit,
         onDelete = { vm.openDelete() },
         onRetry = { vm.retryHistory() },
+        reminder = reminder.takeUnless { goal.isReached },
         onCalculateContribution = contribution?.let { { showContribution = true } },
     )
     if (showContribution && contribution != null) {
@@ -120,6 +126,7 @@ private fun GoalDetailsContent(
     onRetry: () -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
     onCalculateContribution: (() -> Unit)? = null,
+    reminder: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     BubbleScaffold(
@@ -131,11 +138,7 @@ private fun GoalDetailsContent(
                 onBack = onBack,
                 hostInsets = hostInsets,
             ) { diameter ->
-                if (goal.isReached) {
-                    GoalDeleteButton(goalName = goal.name, onDelete = onDelete, diameter = diameter)
-                } else {
-                    GoalActionsMenu(onDelete = onDelete, onEdit = onEdit, diameter = diameter)
-                }
+                GoalActionsMenu(onDelete = onDelete, onEdit = onEdit, diameter = diameter)
             }
         },
     ) { padding ->
@@ -144,6 +147,9 @@ private fun GoalDetailsContent(
             contentPadding = padding,
         ) {
             item { GoalBalanceCard(goal, onTopUp = onAdd) }
+            if (reminder != null) item(key = "topUpReminder") {
+                BubbleGroup(Modifier.padding(top = 8.dp), content = reminder)
+            }
             item {
                 BubbleOutlinedButton(
                     onClick = onSubtract,

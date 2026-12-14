@@ -29,12 +29,11 @@
     <string name="finance_restore_category">Restore</string>
     <string name="finance_restore_category_named">Restore “%1$s”</string>
     <string name="finance_color">Color %1$d</string>
-    <string name="finance_all_time">All time · %1$s</string>
     <string name="finance_entries">Transactions</string>
     <string name="finance_add_entry">Add transaction</string>
     <string name="finance_delete_entry">Delete transaction</string>
     <string name="finance_delete_entry_message">The category total will be recalculated.</string>
-    <string name="finance_share_of_total">%1$d%% of total</string>
+    <string name="finance_share_of_total">%1$s%% of total</string>
     <string name="finance_icon_set">Icon set</string>
     <string name="finance_period">Period</string>
     <string name="finance_period_day">Date</string>
@@ -51,4 +50,8 @@
     <string name="finance_previous_month">Previous month</string>
     <string name="finance_next_month">Next month</string>
     <string name="finance_category_not_selected">No category selected</string>
+    <string name="finance_all">All</string>
+    <string name="finance_analytics">Analytics</string>
+    <string name="finance_yesterday">Yesterday</string>
+    <string name="finance_today">Today</string>
 </resources>

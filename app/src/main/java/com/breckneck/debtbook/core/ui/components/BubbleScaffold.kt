@@ -93,17 +93,21 @@ internal fun BubbleScaffold(
                     bottom = contentPadding.calculateBottomPadding() + fabClearance + if (insetContentForIme) 0.dp else bottom,
                 ))
             }
-            if (statusBarScrim) {
-                Spacer(
-                    Modifier.fillMaxWidth().height(hostInsets.calculateTopPadding() + 12.dp).background(
-                        Brush.verticalGradient(
-                            0f to colors.background.copy(alpha = .94f),
-                            .45f to colors.background.copy(alpha = .84f),
-                            1f to colors.background.copy(alpha = 0f),
-                        ),
-                    ),
-                )
-            }
+            if (statusBarScrim) BubbleStatusBarScrim(hostInsets)
         }
     }
+}
+
+@Composable
+internal fun BubbleStatusBarScrim(hostInsets: PaddingValues) {
+    val colors = bubbleColors()
+    Spacer(
+        Modifier.fillMaxWidth().height(hostInsets.calculateTopPadding() + 12.dp).background(
+            Brush.verticalGradient(
+                0f to colors.background.copy(alpha = .94f),
+                .45f to colors.background.copy(alpha = .84f),
+                1f to colors.background.copy(alpha = 0f),
+            ),
+        ),
+    )
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsSelected
@@ -170,8 +171,9 @@ class GoalsFlowTest {
         scrollToGoalContent("1000".toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         ordinaryBack("Goals")
 
+        compose.waitUntil(8000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         compose.onNode(topUp).performTouchInput { click(center) }
-        node(R.string.goal_add_money).assertIsDisplayed()
+        compose.waitUntil(8000) { node(R.string.goal_add_money).isDisplayed() }
         capture("deposit-sheet")
         textField(R.string.sum).performTextReplacement("99")
         compose.onNodeWithContentDescription(context.getString(R.string.cancel))
@@ -224,7 +226,7 @@ class GoalsFlowTest {
         assertBalance(finalName, "20000", 4)
         compose.onAllNodesWithText(context.getString(R.string.goal_top_up)).assertCountEquals(0)
         scrollToGoalContent(R.string.goal_withdraw).assertIsDisplayed().assertIsEnabled()
-        compose.onAllNodesWithText(context.getString(R.string.goal_edit)).assertCountEquals(0)
+        compose.onNodeWithContentDescription(context.getString(R.string.goal_actions)).assertIsDisplayed()
         compose.waitUntil(10000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         ordinaryBack("Goals")
         val total = "20000".toBigDecimal().formatGoalMoney("RUB")
@@ -238,16 +240,58 @@ class GoalsFlowTest {
         click(R.string.cancel)
         openGoal(finalName)
         awaitHistory()
-        deleteButton.assertIsDisplayed().performClick()
+        chooseGoalAction(R.string.goal_delete)
         node(R.string.goal_delete_title).assertIsDisplayed()
         capture("delete-sheet")
         click(R.string.cancel)
         assertBalance(finalName, "20000", 4)
-        deleteButton.performClick()
+        chooseGoalAction(R.string.goal_delete)
         click(R.string.delete)
         compose.awaitRoute("Goals")
         awaitText(R.string.first_entry_goal_title)
         assertTrue(dao.getAllGoals().none { it.name == finalName })
+    }
+
+    @Test fun changingToYenKeepsFractionalSavingsInDollars() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        addGoalButton().performClick()
+        compose.awaitRoute("GoalForm")
+        textField(R.string.name).performTextReplacement(initialName)
+        textField(R.string.goal_target_amount).performTextReplacement("10")
+        textField(R.string.already_saved_sum).performTextReplacement("0.49")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        val goalId = dao.getAllGoals().single { it.name == initialName }.id
+        repeat(2) { index ->
+            click(R.string.goal_top_up)
+            textField(R.string.sum).performTextReplacement("0.49")
+            compose.onNodeWithTag("goal_adjustment_confirm").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntil(8000) {
+                dao.getGoalDepositsByGoalId(goalId).size == index + 2 &&
+                    compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
+            }
+        }
+        assertBalance(initialName, "1.47", 3)
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        awaitGoal("USD")
+        selectGoalCurrency("USD", "JPY", R.string.jpy, editingGoal = true)
+        awaitGoal("JPY")
+        val error = context.getString(R.string.goal_currency_precision, "JPY")
+        awaitGoal(error)
+        node(R.string.goal_currency_warning).assertIsDisplayed()
+        compose.onNodeWithText(error).assertIsDisplayed()
+        node(R.string.goal_save).assertIsNotEnabled()
+        capture("goal-currency-warning")
+        assertEquals("USD", dao.getAllGoals().single { it.name == initialName }.currency)
+        assertBalance(initialName, "1.47", 3)
+
+        selectGoalCurrency("JPY", "USD", R.string.usd, editingGoal = true)
+        awaitGoal("USD")
+        node(R.string.goal_currency_warning).assertDoesNotExist()
+        node(R.string.goal_save).assertIsEnabled().performClick()
+        compose.awaitRoute("GoalDetails")
+        assertBalance(initialName, "1.47", 3)
     }
 
     @Test fun editingGoalKeepsSavingsAndHistory() {
@@ -400,6 +444,44 @@ class GoalsFlowTest {
         val tip = node(R.string.first_entry_add_tip)
         compose.waitUntil(10_000) { tip.isDisplayed() }
         addGoalButton().assertIsDisplayed()
+    }
+
+    @Test fun cancelingPhotoPickerWithKeyboardOpenRestoresGoalList() {
+        val names = scrollGoals.take(3)
+        dao.insertAllGoals(names.map { name ->
+            GoalData(0, name, "20000".toBigDecimal(), "1000".toBigDecimal(), "RUB", null, Date(), null)
+        })
+        launchGoalsFromLauncher()
+
+        val editedGoal = names[1]
+        val addButton = addGoalButton()
+        awaitGoalContent(editedGoal)
+        val initialAddButtonBounds = addButton.fetchSemanticsNode().boundsInRoot
+        val initialGoals = dao.getAllGoals().filter { it.name in names }.sortedBy { it.id }
+
+        openGoal(editedGoal)
+        chooseGoalAction(R.string.goal_edit)
+        compose.awaitRoute("GoalForm")
+        textField(R.string.goal_target_amount).performClick()
+        compose.waitUntil(10_000) { keyboardVisible() }
+        val choosePhoto = node(R.string.goal_photo_choose).performScrollTo()
+        assertTrue("The keyboard should still be open when choosing a photo", keyboardVisible())
+        val automation = instrumentation.uiAutomation
+        choosePhoto.performTouchInput { click(center) }
+        compose.waitUntil(12_000) {
+            automation.rootInActiveWindow?.packageName?.endsWith("documentsui") == true
+        }
+
+        ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("input keyevent KEYCODE_BACK"),
+        ).use { it.readBytes() }
+        compose.waitUntil(10_000) { onMain { it.hasWindowFocus() } == true }
+        compose.awaitRoute("GoalForm")
+        ordinaryBack("GoalDetails")
+        ordinaryBack("Goals")
+
+        assertEquals(initialAddButtonBounds, addButton.fetchSemanticsNode().boundsInRoot)
+        assertEquals(initialGoals, dao.getAllGoals().filter { it.name in names }.sortedBy { it.id })
     }
 
     @Test fun goalListScrollsUnderTheBarsAndClearsTheLastAction() {
@@ -668,7 +750,7 @@ class GoalsFlowTest {
         compose.awaitRoute("GoalForm")
         textField(R.string.name).performTextReplacement(initialName)
         textField(R.string.goal_target_amount).performTextReplacement("20000")
-        selectYen()
+        selectGoalCurrency("RUB", "JPY", R.string.jpy)
         awaitGoal("JPY")
         compose.onNodeWithText(initialName).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("20000").performScrollTo().assertIsDisplayed()
@@ -683,7 +765,7 @@ class GoalsFlowTest {
         compose.waitUntil(10000) { keyboardVisible() }
         ordinaryBack("GoalForm")
         compose.waitUntil(10000) { !keyboardVisible() }
-        selectYen()
+        selectGoalCurrency("RUB", "JPY", R.string.jpy)
         compose.waitUntil(10000) {
             compose.onAllNodesWithText(context.getString(R.string.select_currency)).fetchSemanticsNodes().isEmpty()
         }
@@ -822,17 +904,18 @@ class GoalsFlowTest {
     private fun awaitGoal(name: String) = compose.waitUntil(8000) {
         compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
     }
-    private fun selectYen() {
-        compose.onNodeWithText("RUB").performScrollTo().performClick()
+    private fun selectGoalCurrency(from: String, code: String, label: Int, editingGoal: Boolean = false) {
+        compose.onNodeWithText(from).performScrollTo().performClick()
         compose.awaitRoute("Currencies")
+        val notice = node(R.string.goal_currency_picker_title)
+        if (editingGoal) notice.assertIsDisplayed() else notice.assertDoesNotExist()
         val search = hasContentDescription(context.getString(R.string.search_currency))
         compose.waitUntil(8000) { compose.onAllNodes(search).fetchSemanticsNodes(false).isNotEmpty() }
         compose.onNode(search).performClick()
         compose.waitUntil(8000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes(false).isNotEmpty() }
-        compose.onNode(hasSetTextAction()).performTextReplacement("JPY")
-        val yen = context.getString(R.string.jpy)
-        awaitGoal(yen)
-        compose.onNodeWithText(yen).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement(code)
+        awaitText(label)
+        click(label)
         compose.awaitRoute("GoalForm")
     }
     private fun openGoal(name: String) {
@@ -854,12 +937,14 @@ class GoalsFlowTest {
             scrollToGoalContent(amount.toBigDecimal().formatGoalMoney("RUB", showPlus = true)).assertIsDisplayed()
         }
     }
-    private fun awaitGoalContent(id: Int) {
+    private fun awaitGoalContent(id: Int) = awaitGoalContent(context.getString(id))
+
+    private fun awaitGoalContent(text: String) {
         // A narrow viewport may only compose the heading. Scroll to the actual
         // movement while waiting for the asynchronous history refresh.
         compose.waitUntil(8000) {
             try {
-                scrollToGoalContent(id).assertIsDisplayed()
+                scrollToGoalContent(text).assertIsDisplayed()
                 true
             } catch (_: AssertionError) {
                 false

@@ -1,10 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from robokassa import Robokassa
@@ -55,6 +58,84 @@ class PaymentsTest(unittest.TestCase):
     def issue_recovery_code(self, invoice):
         return self.app.test_cli_runner().invoke(args=["issue-recovery-code", invoice])
 
+    def checkout_with_source(self, screen="paywall", placement="automatic", device="1757762239877245682"):
+        response = self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json={
+            "priceKopecks": PRICE_KOPECKS,
+            "analytics": {"screen": screen, "placement": placement, "appMetricaDeviceId": device},
+        })
+        self.assertEqual(response.status_code, 200)
+        return response.get_json()
+
+    def outbox(self):
+        with closing(sqlite3.connect(self.database)) as db, db:
+            return db.execute("SELECT invoice_id, state FROM appmetrica_revenue_outbox").fetchall()
+
+    def send_revenue(self, app=None):
+        with patch.dict(os.environ, {"APPMETRICA_TEST_APP_ID": "123", "APPMETRICA_TEST_POST_API_KEY": "fixture"}):
+            return (app or self.app).test_cli_runner().invoke(args=["send-appmetrica-revenue"])
+
+    @patch("service.post_revenue", return_value=200)
+    def test_revenue_after_app_is_gone_uses_first_install_and_is_sent_once(self, post):
+        first = self.checkout_with_source()
+        invoice = first["orderNumber"]
+        again = self.checkout_with_source("purchase_screen", "settings", "1757762239877245683")
+        self.assertEqual(again["orderNumber"], invoice)
+        self.assertEqual(again["purchaseSource"], {"screen": "paywall", "placement": "automatic"})
+        self.assertNotIn("appMetricaDeviceId", json.dumps(again))
+        self.assertEqual(self.outbox(), [])
+        self.assertEqual(self.notify(invoice, amount="298.00").status_code, 400)
+        self.assertEqual(self.notify(invoice, password="wrong").status_code, 403)
+        self.assertEqual(self.outbox(), [])
+        self.assertEqual(self.notify(invoice).data, f"OK{invoice}".encode())
+        self.assertEqual(self.notify(invoice).data, f"OK{invoice}".encode())
+        post.assert_not_called()
+        self.assertEqual(self.outbox(), [(int(invoice), "pending")])
+        restarted = create_app(self.database, self.gateway)
+        result = self.send_revenue(restarted)
+        self.assertEqual(result.exit_code, 0, result.output)
+        post.assert_called_once()
+        key, payload = post.call_args.args
+        self.assertEqual(key, "fixture")
+        self.assertEqual(payload["application_id"], "123")
+        self.assertEqual(payload["appmetrica_device_id"], "1757762239877245682")
+        self.assertEqual(payload["revenue_event_type"], "one_time_purchase")
+        self.assertEqual(payload["price"], "299.00")
+        self.assertEqual(payload["currency"], "RUB")
+        self.assertEqual(payload["transaction_id"], int(invoice))
+        self.assertEqual(payload["order_id"], int(invoice))
+        self.assertEqual(json.loads(payload["payload"]), {"screen": "paywall", "placement": "automatic"})
+        with closing(sqlite3.connect(self.database)) as db, db:
+            paid_epoch = db.execute("SELECT strftime('%s', paid_at) FROM robokassa_orders").fetchone()[0]
+        self.assertEqual(payload["event_timestamp"], int(paid_epoch))
+        self.assertEqual(self.status(), "owned")
+        restored = self.issue_recovery_code(invoice)
+        self.assertEqual(restored.exit_code, 0, restored.output)
+        self.assertEqual(self.status(restored.output.strip().replace("-", "")), "owned")
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        self.assertEqual(self.send_revenue().exit_code, 0)
+        self.assertEqual(self.outbox(), [(int(invoice), "sent")])
+        post.assert_called_once()
+
+    @patch("service.post_revenue", return_value=None)
+    def test_ambiguous_delivery_is_not_resent_by_another_worker(self, post):
+        invoice = self.checkout_with_source("purchase_screen", "settings")["orderNumber"]
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        result = self.send_revenue()
+        self.assertIn("uncertain", result.output)
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertEqual(self.status(), "owned")
+        self.assertEqual(self.outbox(), [(int(invoice), "uncertain")])
+        self.assertEqual(self.send_revenue().exit_code, 0)
+        post.assert_called_once()
+
+    def test_legacy_or_invalid_analytics_does_not_block_purchase_or_rewrite_source(self):
+        first = self.checkout_with_source(device={"invalid": CODE})
+        again = self.checkout_with_source(screen="purchase_screen", placement="settings")
+        self.assertEqual(again["purchaseSource"], {"screen": "paywall", "placement": "automatic"})
+        self.assertEqual(again["orderNumber"], first["orderNumber"])
+        self.assertEqual(self.notify(first["orderNumber"]).status_code, 200)
+        self.assertEqual(self.outbox(), [])
+
     def test_checkout_price_signature_and_retries(self):
         self.assertEqual(self.status(), "available")
         self.assertEqual(self.checkout(1), {"state": "available", "priceKopecks": 29900, "mode": "test"})
@@ -95,7 +176,7 @@ class PaymentsTest(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=6) as executor:
             results = list(executor.map(lambda _: self.checkout(client=self.app.test_client()), range(12)))
         self.assertEqual(len({result["checkoutUrl"] for result in results}), 1)
-        with sqlite3.connect(self.database) as connection:
+        with closing(sqlite3.connect(self.database)) as connection, connection:
             count, stored_code = connection.execute(
                 "SELECT COUNT(*), code_hash FROM robokassa_orders",
             ).fetchone()
@@ -160,7 +241,7 @@ class PaymentsTest(unittest.TestCase):
         self.assertEqual(self.refund(invoice, 10000, "partial").exit_code, 0)
 
         # Simulate opening a database that existed before the recovery-code table was added.
-        with sqlite3.connect(self.database) as connection:
+        with closing(sqlite3.connect(self.database)) as connection, connection:
             connection.execute("DROP TABLE robokassa_recovery_codes")
         self.app = create_app(self.database, self.gateway)
         self.client = self.app.test_client()
@@ -184,7 +265,7 @@ class PaymentsTest(unittest.TestCase):
             "state": "owned", "priceKopecks": 29900, "mode": "test",
             "orderNumber": invoice, "orderAmountKopecks": 29900,
         })
-        with sqlite3.connect(self.database) as connection:
+        with closing(sqlite3.connect(self.database)) as connection, connection:
             orders = connection.execute("SELECT invoice_id, code_hash FROM robokassa_orders").fetchall()
             stored = connection.execute("SELECT code_hash, invoice_id FROM robokassa_recovery_codes").fetchall()
         self.assertEqual(orders, [(int(invoice), hashlib.sha256(CODE.encode()).hexdigest())])
@@ -206,7 +287,7 @@ class PaymentsTest(unittest.TestCase):
         result = self.issue_recovery_code(invoice)
         self.assertEqual(result.exit_code, 1)
         self.assertIn("fully refunded", result.output)
-        with sqlite3.connect(self.database) as connection:
+        with closing(sqlite3.connect(self.database)) as connection, connection:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM robokassa_recovery_codes").fetchone(), (0,))
 
     def test_cabinet_refund_is_partial_then_terminal(self):

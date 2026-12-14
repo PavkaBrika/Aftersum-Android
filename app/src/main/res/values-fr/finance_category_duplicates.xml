@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Une catégorie de dépenses porte déjà ce nom</string>
+    <string name="finance_income_name_taken">Une catégorie de revenus porte déjà ce nom</string>
+    <string name="finance_name_match_archived">« %1$s » est archivée</string>
+    <string name="finance_name_matches_archived">Des catégories portant ce nom sont archivées</string>
+    <string name="finance_use_matching_category">Choisir %1$s</string>
+    <string name="finance_restore_and_use_category">Restaurer et choisir</string>
+    <string name="finance_restore_matching_category_named">Restaurer et choisir « %1$s »</string>
+</resources>

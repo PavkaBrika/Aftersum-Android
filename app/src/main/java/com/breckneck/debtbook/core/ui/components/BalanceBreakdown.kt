@@ -77,6 +77,7 @@ internal fun BalanceFlowValue(
     labelColor: Color,
     modifier: Modifier = Modifier,
     valueStyle: TextStyle = MaterialTheme.typography.titleMedium,
+    singleLineAmount: Boolean = false,
 ) {
     Column(modifier) {
         Row(
@@ -91,7 +92,7 @@ internal fun BalanceFlowValue(
         if (amount == null) {
             Text(flow.formattedAmount, style = style)
         } else {
-            AnimatedAmount(amount, flow.formattedAmount, style = style)
+            AnimatedAmount(amount, flow.formattedAmount, style = style, singleLine = singleLineAmount)
         }
     }
 }

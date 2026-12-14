@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.create
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,9 +21,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -38,6 +42,7 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
 private const val CategoryPickerStateKey = "categoryPicker"
@@ -83,8 +88,9 @@ internal fun CreateFinanceScreen(
     val title = if (vm.editing) R.string.finance_edit_entry else if (expense)
         R.string.finance_new_expense else R.string.finance_new_income
     val invalidAmount = amount.text.isEmpty() || vm.parsedAmount() == null
+    val precisionError = vm.canChangeCurrency && invalidAmount && DecimalInput.exceedsPrecision(amount.text.toString(), currency)
     val missingCategory = selected == null && id != vm.originalCategoryId
-    val amountError = if (attempted && invalidAmount) stringResource(R.string.repayment_invalid) else null
+    val amountError = if (attempted && invalidAmount && !precisionError) stringResource(R.string.repayment_invalid) else null
     val categoryError = attempted && missingCategory
     val amountRequester = remember { BringIntoViewRequester() }
     val categoryRequester = remember { BringIntoViewRequester() }
@@ -96,44 +102,56 @@ internal fun CreateFinanceScreen(
         }
     }
 
+    val density = LocalDensity.current
+    val keyboardHeight = WindowInsets.ime.getBottom(density)
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    // In a short landscape viewport, let the bars scroll so the focused field has room above the IME.
+    val scrollBars = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+        keyboardHeight > 0 && with(density) { (windowHeight - keyboardHeight).toDp() < 240.dp }
+    val saveAction: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().background(colors.background)) {
+            if (saveState == CreateFinanceViewModel.SaveState.ERROR) {
+                Text(
+                    stringResource(R.string.save_failed_retry),
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    color = colors.danger,
+                )
+            }
+            BubbleButton(
+                {
+                    attempted = true
+                    if (invalidAmount || missingCategory) {
+                        revealInvalidField++
+                    } else {
+                        focus.clearFocus()
+                        vm.save()
+                    }
+                },
+                Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp, vertical = 4.dp),
+                enabled = enabled && !precisionError,
+                colors = financeActionColors(direction),
+            ) {
+                Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
+                val label = if (fromOnboarding) financeRecordLabel(direction) else R.string.finance_save_entry
+                Text(stringResource(label), Modifier.padding(start = 8.dp))
+            }
+        }
+    }
     BubbleScaffold(
         hostInsets = hostInsets,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (scrollBars) 0.dp else 16.dp),
+        statusBarScrim = false,
         bottomBarScrim = false,
-        topBar = {
-            BubbleTopBar(stringResource(title), onBack, hostInsets, backEnabled = enabled)
+        topBar = if (scrollBars) null else {
+            { BubbleTopBar(stringResource(title), onBack, hostInsets, backEnabled = enabled) }
         },
-        bottomAction = {
-            Column(Modifier.fillMaxWidth().background(colors.background)) {
-                if (saveState == CreateFinanceViewModel.SaveState.ERROR) {
-                    Text(
-                        stringResource(R.string.save_failed_retry),
-                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        color = colors.danger,
-                    )
-                }
-                BubbleButton(
-                    {
-                        attempted = true
-                        if (invalidAmount || missingCategory) {
-                            revealInvalidField++
-                        } else {
-                            focus.clearFocus()
-                            vm.save()
-                        }
-                    },
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    enabled = enabled,
-                    colors = financeActionColors(direction),
-                ) {
-                    Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
-                    val label = if (fromOnboarding) financeRecordLabel(direction) else R.string.finance_save_entry
-                    Text(stringResource(label), Modifier.padding(start = 8.dp))
-                }
-            }
-        },
+        bottomAction = if (scrollBars) null else saveAction,
     ) { padding ->
         BubbleFormScroll(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (scrollBars) {
+                BubbleTopBar(stringResource(title), onBack, PaddingValues(0.dp), backEnabled = enabled)
+            }
             if (!vm.editing) {
                 FinanceDirection(direction, enabled = enabled, select = vm::changeDirection)
             }
@@ -171,6 +189,7 @@ internal fun CreateFinanceScreen(
                         Text(currency, color = accentContent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                BubbleCurrencyWarning(if (precisionError) stringResource(R.string.currency_precision_amount, currency) else null)
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
             }
 
@@ -196,6 +215,7 @@ internal fun CreateFinanceScreen(
                     stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment)
             }
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
+            if (scrollBars) saveAction()
         }
     }
     if (categoryPickerVisible) {

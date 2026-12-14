@@ -51,6 +51,7 @@ class BubbleDebtJourneyTest {
     private val dao = AppDataBase(context).appDao()
     private val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
     private val old = prefs.all.toMap()
+    private var fixtureCategory: Int? = null
     private val anna = 921001
     private val other = 921002
     private val euro = 921003
@@ -87,6 +88,9 @@ class BubbleDebtJourneyTest {
 
     @After fun clean() {
         if (::main.isInitialized) onActivity { it.finish() }
+        fixtureCategory?.let { id ->
+            dao.getAllFinanceCategories().firstOrNull { it.id == id }?.let(dao::deleteFinanceCategory)
+        }
         for (id in listOf(anna, other, euro)) { dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id) }
         prefs.edit().apply {
             for (key in listOf("app_theme", "ads_disabled", "default_currency", "pin_code_is_enabled",
@@ -194,6 +198,32 @@ class BubbleDebtJourneyTest {
             back.performClick()
             compose.awaitRoute("Debts")
         }
+    }
+
+    @Test fun fractionalDebtWarnsBeforeSavingInYen() {
+        compose.awaitTag("addHumanButton").performClick()
+        compose.awaitRoute("DebtForm")
+        val amount = compose.awaitTag("debtSumEditText")
+        amount.performTextReplacement("9,25")
+        compose.onNodeWithContentDescription(context.getString(R.string.select_currency)).performClick()
+        compose.awaitRoute("Currencies")
+        awaitCurrencyScreen()
+        compose.onNodeWithContentDescription(context.getString(R.string.search_currency)).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("JPY")
+        text(context.getString(R.string.jpy)).performClick()
+        compose.awaitRoute("DebtForm")
+        val warning = text(context.getString(R.string.currency_precision_amount, "JPY"))
+        warning.assertIsDisplayed()
+        val save = compose.awaitTag("setFinanceButton")
+        save.assertIsNotEnabled()
+        amount.assertTextContains("9,25")
+        capture("currency-warning")
+        amount.performTextReplacement("9,2")
+        amount.assertTextContains("9,2")
+        save.assertIsNotEnabled()
+        amount.performTextReplacement("9")
+        warning.assertDoesNotExist()
+        save.assertIsEnabled()
     }
 
     @Test fun currencyScreenFiltersDebtsAndPreservesTheNewDebtDraft() {
@@ -806,6 +836,13 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun rootTabIndicatorSlidesAndActionsKeepTheirBottomEndAnchor() {
+        if (dao.getAllFinances().isEmpty()) {
+            val id = dao.insertFinanceCategory(entity.FinanceCategoryData(
+                0, "Tab alignment", util.FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+            )).toInt()
+            fixtureCategory = id
+            dao.insertFinance(entity.FinanceData(0, BigDecimal.TEN, java.util.Date(), null, id, "RUB", today))
+        }
         fun indicator(destination: String) = compose.onNode(
             hasTestTag("bottomTabIndicator") and hasAnyAncestor(hasTestTag("bubbleBottomBar-$destination")),
             useUnmergedTree = true,
@@ -928,6 +965,7 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("addHumanButton")
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
         returnFromForm()
@@ -959,6 +997,7 @@ class BubbleDebtJourneyTest {
     @Test fun repeatedFinanceTapDuringFormEntryOpensOneForm() {
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         val center = compose.awaitTag("addFinanceButton").assertIsDisplayed().fetchSemanticsNode().boundsInWindow.center
         onActivity { activity ->
             val decor = activity.window.decorView
@@ -1015,6 +1054,7 @@ class BubbleDebtJourneyTest {
         compose.awaitRoute("Debts")
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         checkForm("FinanceForm", "Finances") { compose.awaitTag("addFinanceButton").performClick() }
     }
 

@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.core
 
+import com.breckneck.debtbook.reminders.*
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -11,8 +13,10 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.widget.Toast
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -32,8 +36,16 @@ import com.breckneck.debtbook.app.wasUpdated
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.navigation.DebtBookHost
+import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
+import com.breckneck.debtbook.core.navigation.Appearance
+import com.breckneck.debtbook.core.navigation.FinanceHistory
+import com.breckneck.debtbook.core.navigation.Finances
+import com.breckneck.debtbook.core.navigation.GoalDetails
+import com.breckneck.debtbook.core.navigation.GoalForm
+import com.breckneck.debtbook.core.navigation.Goals
+import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
@@ -44,12 +56,16 @@ import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.core.onboarding.consumeDevOnboardingReplay
 import com.breckneck.debtbook.debt.reminders.DebtReminders
+import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.reminders.ReminderSection
+import com.breckneck.deptbook.domain.reminders.ReminderKind
 import com.breckneck.debtbook.settings.ads.PaymentAvailability
+import com.breckneck.debtbook.settings.ads.PaywallPlacement
+import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.rating.appReviewIntent
-import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.yandex.mobile.ads.common.AdError
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
@@ -78,9 +94,10 @@ class MainActivity : AppCompatActivity() {
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
     @Inject internal lateinit var interstitialActions: InterstitialActionCounter
+    @Inject internal lateinit var getDefaultCurrency: com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
+    internal val habitReminders get() = HabitReminders.get(this)
     internal val onboarding get() = (application as App).onboarding
     internal val entryAnalytics get() = (application as App).entryAnalytics
-    @Inject internal lateinit var getDefaultCurrency: GetDefaultCurrency
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
@@ -88,20 +105,27 @@ class MainActivity : AppCompatActivity() {
         AdRemovalPromotionStore(getSharedPreferences("ad_removal_promotions", MODE_PRIVATE))
     }
     private var canPromoteAdRemoval: Boolean? = null
-    internal val canOfferAdRemoval get() = canPromoteAdRemoval == true &&
-        !removeAdsPurchase.owned.value && !removeAdsPurchase.hasPendingOrder
+    private val canPurchaseAdRemoval get() = canPromoteAdRemoval == true && !removeAdsPurchase.owned.value
+    internal val canOfferAdRemoval get() = canPurchaseAdRemoval && !removeAdsPurchase.isAwaitingPaymentConfirmation
     private var adInitializationJob: Job? = null
     private var interstitialAd: InterstitialAd? = null
     private var interstitialAdLoader: InterstitialAdLoader? = null
-    private var interstitialLoading = false
+    internal val adAnalytics = AdAnalytics()
+    private val loads by lazy {
+        AdLoads(lifecycleScope, adAnalytics, AdFormat.Interstitial, allowed = {
+            interstitialAdLoader != null && interstitialAd == null && !adPolicy.atLimit &&
+                adsEnabled() && !interstitialPaywallPreviewEnabled()
+        }, load = ::requestAd)
+    }
+    private var pendingOpportunity = false
     private var interstitialRequestJob: Job? = null
     private var interstitialTarget: NavBackStackEntry? = null
     private var interstitialAttempt: InterstitialPolicy.Attempt? = null
     private var vib: Vibrator? = null
-    private val interstitialTAG = "INTERSTITIAL AD"
 
     private val vm by viewModels<MainViewModel>()
     private val emergencyNotice by viewModels<EmergencyNoticeViewModel>()
+    private var pinEntryVisible = false
     private val authGate = ActivityAuthGate(this,
         pinEnabled = {
             vm.getIsPINCodeEnabled()
@@ -112,6 +136,24 @@ class MainActivity : AppCompatActivity() {
     @get:VisibleForTesting
     internal var navController: NavHostController? = null
         private set
+    private var notificationRequestStarted = false
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        reminderAnalytics.event(ReminderEvent.PERMISSION, Scenario.SYSTEM, Origin.ANDROID,
+            outcome = if (it) Outcome.GRANTED else Outcome.DENIED)
+        habitReminders.refresh()
+        DebtReminders.get(this).refresh()
+    }
+
+    internal fun requestReminderPermission() {
+        if (!notificationRequestStarted && canAccessApp() && habitReminders.needsPermission() &&
+            !habitReminders.ui.value.state.permissionRequested &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            notificationRequestStarted = true
+            habitReminders.markPermissionRequested()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     private var openingReminder = false
     private var handledReminder: String? = null
     private var resumeChecksCompleted = CompletableDeferred<Unit>()
@@ -122,6 +164,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         authGate.onCreate(savedInstanceState)
+        updateWindowPrivacy()
+        vm.isPINCodeEnabled.observe(this) { updateWindowPrivacy() }
         handledReminder = savedInstanceState?.getString(HANDLED_REMINDER)
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -168,7 +212,10 @@ class MainActivity : AppCompatActivity() {
                     launch { app.testAdsEnabled.collect { updateAds() } }
                     launch {
                         app.debugInterstitialPaywallEnabled.collect { preview ->
-                            if (!preview && interstitialAd == null) loadInterstitialAd()
+                            if (preview) {
+                                loads.cancel()
+                                interstitialAdLoader?.cancelLoading()
+                            } else loads.request()
                         }
                     }
                 }
@@ -197,8 +244,16 @@ class MainActivity : AppCompatActivity() {
                 launch { onboarding.load(existingInstallation) }
                 replayOnboarding
             }
-            val launchTab = if (!showOnboarding && !restoreNavigation && fromLauncher) {
-                when {
+            val launchTab = if (showOnboarding || restoreNavigation) null else when (intent.action) {
+                DebtReminders.ACTION_OPEN -> MainTab.DEBTS
+                HabitReminders.OPEN -> when (intent.reminderKind()) {
+                    ReminderKind.DEBT_REVIEW -> MainTab.DEBTS
+                    ReminderKind.GOAL -> MainTab.GOALS
+                    ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> MainTab.FINANCES
+                    null -> null
+                }
+                else -> when {
+                    !fromLauncher -> null
                     lastTab != null -> MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
                         ?: MainTab.FINANCES
                     updated -> hasExistingDebtBook()?.let { hasPeople ->
@@ -206,7 +261,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> MainTab.FINANCES
                 }
-            } else null
+            }
             val decor = window.decorView
             if (showOnboarding && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && decor.isHardwareAccelerated) {
                 decor.viewTreeObserver.registerFrameCommitCallback { welcomeFrameCommitted.complete(Unit) }
@@ -256,6 +311,8 @@ class MainActivity : AppCompatActivity() {
         promotions.update(promotions.schedule.enterVisit(System.currentTimeMillis()))
         super.onStart()
         authGate.onStart()
+        loads.foreground(true)
+        habitReminders.visit()
         updateAds()
         emergencyNotice.refresh()
     }
@@ -263,6 +320,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         DebtReminders.get(this).refresh()
+        habitReminders.refresh()
         if (removeAdsPurchase.available && navController?.currentDestination?.hasRoute<RemoveAds>() != true) {
             lifecycleScope.launch { removeAdsPurchase.refreshSavedPurchase() }
         }
@@ -287,6 +345,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun canAccessApp() = authGate.canAccess()
+
+    internal fun setPinEntryVisible(visible: Boolean) {
+        pinEntryVisible = visible
+        updateWindowPrivacy()
+    }
+
+    private fun updateWindowPrivacy() {
+        val pinEnabled = vm.isPINCodeEnabled.value == true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!pinEnabled)
+        }
+        // Older Android versions need a secure window before the system takes the thumbnail.
+        if (pinEntryVisible || (pinEnabled && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)) {
+            window.addFlags(FLAG_SECURE)
+        } else {
+            window.clearFlags(FLAG_SECURE)
+        }
+    }
 
     internal suspend fun awaitResumeAfterPinCheck() = resumeChecksCompleted.await()
 
@@ -321,24 +397,34 @@ class MainActivity : AppCompatActivity() {
         intent.action = null
         if (!removeAdsPurchase.available || nav.currentDestination?.hasRoute<RemoveAds>() == true) return
         if (!nav.popBackStack<Settings>(inclusive = false)) nav.selectTab(MainTab.SETTINGS)
-        nav.navigate(RemoveAds()) { launchSingleTop = true }
+        nav.navigate(RemoveAds(PurchaseScreenReason.BrowserReturn)) { launchSingleTop = true }
     }
 
     private fun openReminderWhenUnlocked() {
         val nav = navController ?: return
-        if (openingReminder || intent.action != DebtReminders.ACTION_OPEN ||
+        if (openingReminder || intent.action !in setOf(DebtReminders.ACTION_OPEN, HabitReminders.OPEN) ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
 
         val request = intent
+        if (request.getStringExtra("reminderBook") != habitReminders.bookId) {
+            request.action = null
+            return
+        }
         val token = request.getStringExtra(REMINDER_REQUEST)
         if (token != null && token == handledReminder) return
         val id = request.getIntExtra(DebtReminders.EXTRA_DEBT, -1)
+        reminderAnalytics.end()
         openingReminder = true
         lifecycleScope.launch {
             try {
+                if (request.action == HabitReminders.OPEN) {
+                    openHabitReminder(request, nav, token)
+                    return@launch
+                }
                 val result = withContext(Dispatchers.IO) {
                     val dao = AppDataBase(this@MainActivity).appDao()
-                    val row = dao.getAllDebts().firstOrNull { it.id == id && it.repaymentOfId == null }
+                    val row = dao.getAllDebts().firstOrNull { it.id == id && it.repaymentOfId == null &&
+                        (request.getStringExtra(DebtReminders.EXTRA_TOKEN)?.let { token -> token == it.reminderToken } != false) }
                     row?.let { dao.getHuman(it.idHuman) }
                 }
                 if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
@@ -347,10 +433,15 @@ class MainActivity : AppCompatActivity() {
                 request.action = null
                 request.removeExtra(DebtReminders.EXTRA_DEBT)
                 if (result == null) {
+                    nav.selectTab(MainTab.DEBTS)
+                    nav.popBackStack<Debts>(inclusive = false)
                     Toast.makeText(this@MainActivity, R.string.due_missing, Toast.LENGTH_SHORT).show()
                 } else {
                     nav.popBackStack<Debts>(inclusive = false)
                     nav.selectTab(MainTab.DEBTS)
+                    if (!BuildConfig.DEBUG || request.getStringExtra(DebtReminders.EXTRA_TOKEN) != null) {
+                        reminderAnalytics.opened(Scenario.DEBT_DUE, ReminderSection.DEBTS, setOf(id))
+                    }
                     nav.navigate(DebtPerson(result.id, result.currency, result.name, openDebtId = id))
                 }
             } catch (cancelled: CancellationException) {
@@ -364,8 +455,49 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun Intent.reminderKind() = ReminderKind.entries.firstOrNull {
+        it.name == getStringExtra(HabitReminders.EXTRA_KIND)
+    }
+
+    private suspend fun openHabitReminder(request: Intent, nav: NavHostController, token: String?) {
+        val kind = request.reminderKind()
+        val afterPause = request.getBooleanExtra(HabitReminders.EXTRA_PAUSE, false)
+        val key = request.getStringExtra("delivery")
+        val (delivery, goalIds) = withContext(Dispatchers.IO) {
+            val line = habitReminders.resolve(key)
+            line to (line?.slots?.map { it.target.goalId }?.distinct() ?: previewGoalIds(key))
+        }
+        if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
+        handledReminder = token
+        request.action = null
+        if (delivery != null) reminderAnalytics.opened(delivery.scenario, delivery.first.target.kind.section,
+            goalIds.filter { it > 0 }.toSet())
+        when (kind) {
+            ReminderKind.GOAL -> {
+                nav.selectTab(MainTab.GOALS)
+                nav.popBackStack<Goals>(inclusive = false)
+                if (goalIds.size == 1) nav.navigate(GoalDetails(goalIds.single()))
+                else if (goalIds.size > 1) nav.navigate(com.breckneck.debtbook.core.navigation.ReminderGoals(
+                    habitReminders.bookId, goalIds.joinToString(","),
+                ))
+            }
+            ReminderKind.DEBT_REVIEW -> {
+                nav.selectTab(MainTab.DEBTS)
+                nav.popBackStack<Debts>(inclusive = false)
+            }
+            ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> {
+                nav.selectTab(MainTab.FINANCES)
+                nav.popBackStack<Finances>(inclusive = false)
+                nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_REMINDER_DIRECTION, if (afterPause) kind.name else "TODAY")
+            }
+            null -> Unit
+        }
+    }
+
     override fun onStop() {
+        if (!isChangingConfigurations) reminderAnalytics.end()
         promotions.update(promotions.schedule.copy(lastVisitActivityAt = System.currentTimeMillis()))
+        loads.foreground(false)
         authGate.onStop()
         super.onStop()
     }
@@ -394,7 +526,7 @@ class MainActivity : AppCompatActivity() {
             if (!adsEnabled()) return@launch
 
             interstitialAdLoader = InterstitialAdLoader(applicationContext)
-            loadInterstitialAd()
+            loads.request()
             updateBannerPlacement()
         }
     }
@@ -415,7 +547,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun onRecordSaved(entry: NavBackStackEntry, awaitSheetDismissal: (suspend () -> Unit)? = null) {
+    internal fun onRecordSaved(
+        entry: NavBackStackEntry,
+        financeKind: ReminderKind? = null,
+        newFinanceEntry: Boolean = false,
+        awaitSheetDismissal: (suspend () -> Unit)? = null,
+    ) {
+        val section = when {
+            financeKind != null -> ReminderSection.FINANCE
+            entry.destination.hasRoute<GoalDetails>() || entry.destination.hasRoute<GoalForm>() ||
+                entry.destination.hasRoute<Goals>() -> ReminderSection.GOALS
+            entry.destination.hasRoute<DebtForm>() ||
+                entry.destination.hasRoute<DebtPerson>() -> ReminderSection.DEBTS
+            else -> null
+        }
+        section?.let {
+            habitReminders.recordUse(it, financeKind, newFinanceEntry = newFinanceEntry)
+        }
         promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
         requestInterstitial { nav ->
             if (awaitSheetDismissal == null) {
@@ -429,24 +577,53 @@ class MainActivity : AppCompatActivity() {
 
     internal fun onUserNavigation(entry: NavBackStackEntry) {
         interstitialActions.recordAction()
-        if (entry.destination.allowsInterstitial()) requestInterstitial { entry }
+        requestInterstitial { entry }
+    }
+
+    internal fun adScreen(): AdScreen = navController?.currentDestination?.run {
+        when {
+            hasRoute<Debts>() -> AdScreen.Debts
+            hasRoute<DebtPerson>() -> AdScreen.Person
+            hasRoute<Finances>() -> AdScreen.Finances
+            hasRoute<FinanceHistory>() -> AdScreen.History
+            hasRoute<Goals>() -> AdScreen.Goals
+            hasRoute<GoalDetails>() -> AdScreen.Goal
+            hasRoute<Settings>() -> AdScreen.Settings
+            hasRoute<Appearance>() -> AdScreen.Appearance
+            else -> AdScreen.Other
+        }
+    } ?: AdScreen.Other
+
+    private fun blocked(): SkipReason? = when (adPolicy.gate(interstitialActions.actionCount)) {
+        InterstitialGate.SessionLimit -> SkipReason.Limit
+        InterstitialGate.Showing -> SkipReason.Showing
+        InterstitialGate.Cooldown -> SkipReason.Cooldown
+        is InterstitialGate.ActionsRemaining -> SkipReason.Changed
+        InterstitialGate.Ready -> null
+    }
+
+    private fun skip(reason: SkipReason) {
+        if (pendingOpportunity && !interstitialPaywallPreviewEnabled()) adAnalytics.skipped(reason, adScreen())
+        pendingOpportunity = false
     }
 
     private fun requestInterstitial(resolveTarget: suspend (NavHostController) -> NavBackStackEntry) {
-        if ((!interstitialPaywallPreviewEnabled() && !adsEnabled()) ||
-            adPolicy.gate(interstitialActions.actionCount) != InterstitialGate.Ready ||
-            lifecycle.currentState != Lifecycle.State.RESUMED
-        ) return
-
-        val nav = navController ?: return
         cancelInterstitialRequest()
+        if (interstitialActions.actionCount < InterstitialPolicy.ACTIONS_REQUIRED ||
+            (!interstitialPaywallPreviewEnabled() && !adsEnabled())
+        ) return
+        pendingOpportunity = true
+        blocked()?.let { return skip(it) }
+        if (lifecycle.currentState != Lifecycle.State.RESUMED) return skip(SkipReason.Busy)
+        val nav = navController ?: return skip(SkipReason.Busy)
         interstitialRequestJob = lifecycleScope.launch {
             val target = resolveTarget(nav)
-            if (nav.currentBackStackEntry != target) return@launch
-            if (target.awaitVisible() && nav.currentBackStackEntry == target) {
-                interstitialTarget = target
-                if (hasWindowFocus()) showInterstitialIfReady()
+            if (nav.currentBackStackEntry != target || !target.awaitVisible() || nav.currentBackStackEntry != target) {
+                return@launch skip(SkipReason.Changed)
             }
+            if (!target.destination.allowsInterstitial()) return@launch skip(SkipReason.Screen)
+            interstitialTarget = target
+            if (hasWindowFocus()) showInterstitialIfReady()
         }
     }
 
@@ -454,13 +631,15 @@ class MainActivity : AppCompatActivity() {
         interstitialRequestJob?.cancel()
         interstitialRequestJob = null
         interstitialTarget = null
+        skip(SkipReason.Changed)
     }
 
     internal fun recordPromoBannerShown() {
-        if (bannerPlacement.value == BannerPlacement.Promotion && canAccessApp() &&
+        if (!promotions.schedule.sawPromoBannerInVisit && bannerPlacement.value == BannerPlacement.Promotion && canAccessApp() &&
             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         ) {
             promotions.update(promotions.schedule.copy(sawPromoBannerInVisit = true))
+            adAnalytics.ownBanner(adScreen())
         }
     }
 
@@ -469,20 +648,24 @@ class MainActivity : AppCompatActivity() {
         interstitialTarget = null
         val recordScreen = target.destination.isRecordScreen()
         val paywallPreview = interstitialPaywallPreviewEnabled()
-        if (navController?.currentBackStackEntry != target ||
-            !target.destination.allowsInterstitial() ||
+        blocked()?.let { return skip(it) }
+        if (navController?.currentBackStackEntry != target) return skip(SkipReason.Changed)
+        if (!target.destination.allowsInterstitial() ||
             target.lifecycle.currentState != Lifecycle.State.RESUMED ||
             (!paywallPreview && !adsEnabled()) ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             !canAccessApp() || vm.appRating != null || (recordScreen && vm.isAutomaticRatingDue()) ||
             emergencyNotice.current?.isCurrent() == true
-        ) return
+        ) return skip(SkipReason.Busy)
+        val screen = adScreen()
         val ad = interstitialAd
         if (ad == null && !paywallPreview) {
-            loadInterstitialAd()
+            skip(if (loads.busy) SkipReason.Loading else SkipReason.Empty)
+            loads.request()
             return
         }
-        val attempt = adPolicy.tryStart(interstitialActions.actionCount) ?: return
+        val attempt = adPolicy.tryStart(interstitialActions.actionCount) ?: return skip(SkipReason.Changed)
+        pendingOpportunity = false
         interstitialAttempt = attempt
 
         val now = System.currentTimeMillis()
@@ -490,17 +673,21 @@ class MainActivity : AppCompatActivity() {
         val showPaywall = paywallPreview ||
             (canOfferAdRemoval && !previewBanner && bannerPlacement.value != BannerPlacement.Promotion &&
                 promotions.schedule.automaticPaywall(now) == AutomaticPaywallGate.Ready)
-        if (showPaywall && openAdRemovalPaywall(preview = paywallPreview)) {
+        if (showPaywall && openAdRemovalPromotion(preview = paywallPreview)) {
             val paywall = navController?.currentBackStackEntry
             lifecycleScope.launch {
                 try {
-                    if (paywall?.awaitVisible() == true && adPolicy.recordShow(attempt)) {
+                    if (paywall?.awaitVisible() == true && navController?.currentBackStackEntry == paywall &&
+                        adPolicy.recordShow(attempt)
+                    ) {
                         interstitialActions.recordShow()
                         if (!paywallPreview) {
+                            adAnalytics.automatic(screen, attempt.index)
                             promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = System.currentTimeMillis()))
                         }
                     }
                 } finally {
+                    if (!attempt.counted && !paywallPreview) adAnalytics.skipped(SkipReason.Changed, screen)
                     finishInterstitial(attempt)
                 }
             }
@@ -525,90 +712,83 @@ class MainActivity : AppCompatActivity() {
             canPromoteAdRemoval == false || !removeAdsPurchase.available -> AdPromotionAvailability.CheckoutUnavailable
             else -> AdPromotionAvailability.CheckingCheckout
         },
-        checkoutPending = removeAdsPurchase.hasPendingOrder,
+        checkoutPending = removeAdsPurchase.isAwaitingPaymentConfirmation,
         interstitialLoaded = interstitialAd != null,
+        retryPending = loads.waiting,
         interstitialGate = adPolicy.gate(interstitialActions.actionCount),
         now = System.currentTimeMillis(),
     )
 
-    internal fun openAdRemovalPaywall(preview: Boolean = false): Boolean {
+    internal fun openAdRemovalPromotion(preview: Boolean, fromBanner: Boolean = false): Boolean {
         val nav = navController ?: return false
         val debugPreview = BuildConfig.DEBUG && preview
-        if (!debugPreview && (!canOfferAdRemoval || !adsEnabled())) return false
+        if (!debugPreview && (!canPurchaseAdRemoval || !adsEnabled())) return false
         if (!canAccessApp() ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             nav.currentDestination == null || nav.currentDestination?.hasRoute<RemoveAdsPaywall>() == true ||
             nav.currentDestination?.hasRoute<RemoveAds>() == true
         ) return false
-        nav.navigate(RemoveAdsPaywall)
+        val awaitingConfirmation = removeAdsPurchase.isAwaitingPaymentConfirmation
+        val route = when {
+            fromBanner && awaitingConfirmation -> RemoveAds(PurchaseScreenReason.Banner, PaywallPlacement.Banner)
+            debugPreview || !awaitingConfirmation -> RemoveAdsPaywall(
+                if (fromBanner) PaywallPlacement.Banner else PaywallPlacement.Automatic,
+            )
+            else -> return false
+        }
+        nav.navigate(route)
         return true
     }
 
-    private fun loadInterstitialAd() {
-        if (!adsEnabled() || interstitialLoading || interstitialPaywallPreviewEnabled()) return
-        val loader = interstitialAdLoader ?: return
-        val request = AdRequest.Builder(if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2").build()
-        interstitialLoading = true
-        loader.loadAd(request, object : InterstitialAdLoadListener {
+    private fun requestAd(request: AdLoads.Request) {
+        val loader = checkNotNull(interstitialAdLoader)
+        val id = if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2"
+        loader.loadAd(AdRequest.Builder(id).build(), object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
-                if (loader !== interstitialAdLoader) return
-                interstitialLoading = false
-                if (!adsEnabled()) return
-                Log.i(interstitialTAG, "Interstitial ad load success")
-                this@MainActivity.interstitialAd = interstitialAd
+                if (request.loaded()) this@MainActivity.interstitialAd = interstitialAd
             }
 
-            override fun onAdFailedToLoad(error: AdRequestError) {
-                if (loader !== interstitialAdLoader) return
-                interstitialLoading = false
-                Log.e(interstitialTAG, "Interstitial ad load failed: ${error.description}")
-            }
+            override fun onAdFailedToLoad(error: AdRequestError) = request.failed(error.code)
         })
     }
 
     private fun showInterstitialAd(ad: InterstitialAd, attempt: InterstitialPolicy.Attempt) {
-        ad.setAdEventListener(object : InterstitialAdEventListener {
+        val screen = adScreen()
+        fun complete(dismissed: Boolean, exception: Boolean = false) {
+            if (!finishInterstitial(attempt, dismissed)) return
+            if (dismissed) {
+                if (attempt.counted) adAnalytics.dismissed(screen, attempt.index)
+            } else {
+                adAnalytics.showFailed(screen, exception)
+            }
+            destroyInterstitialAd()
+            loads.request()
+        }
+        val listener = object : InterstitialAdEventListener {
             override fun onAdShown() {
-                Log.i(interstitialTAG, "Interstitial ad shown")
-                if (adPolicy.recordShow(attempt)) {
-                    interstitialActions.recordShow()
-                }
+                if (adPolicy.recordShow(attempt)) interstitialActions.recordShow()
             }
 
-            override fun onAdFailedToShow(adError: AdError) {
-                Log.e(interstitialTAG, "Interstitial ad failed to show: ${adError.description}")
-                finishInterstitialAd(attempt)
-            }
-
-            override fun onAdDismissed() {
-                Log.i(interstitialTAG, "Interstitial ad dismissed")
-                finishInterstitialAd(attempt)
-            }
-
-            override fun onAdClicked() {
-                Log.i(interstitialTAG, "Interstitial ad clicked")
-            }
+            override fun onAdFailedToShow(adError: AdError) = complete(dismissed = false)
+            override fun onAdDismissed() = complete(dismissed = true)
+            override fun onAdClicked() = Unit
 
             override fun onAdImpression(impressionData: ImpressionData?) {
-                Log.i(interstitialTAG, "Interstitial ad impression")
+                if (adPolicy.recordImpression(attempt)) {
+                    adAnalytics.impression(AdFormat.Interstitial, screen, attempt.index)
+                }
             }
-        })
+        }
         try {
+            ad.setAdEventListener(listener)
             ad.show(this)
-        } catch (failure: RuntimeException) {
-            Log.e(interstitialTAG, "Interstitial ad failed to show", failure)
-            finishInterstitialAd(attempt)
+        } catch (_: RuntimeException) {
+            complete(dismissed = false, exception = true)
         }
     }
 
-    private fun finishInterstitialAd(attempt: InterstitialPolicy.Attempt) {
-        if (!finishInterstitial(attempt)) return
-        destroyInterstitialAd()
-        loadInterstitialAd()
-    }
-
-    private fun finishInterstitial(attempt: InterstitialPolicy.Attempt): Boolean {
-        if (!adPolicy.finish(attempt)) return false
+    private fun finishInterstitial(attempt: InterstitialPolicy.Attempt, dismissed: Boolean = false): Boolean {
+        if (!adPolicy.finish(attempt, dismissed)) return false
         interstitialAttempt = null
         return true
     }
@@ -656,7 +836,7 @@ class MainActivity : AppCompatActivity() {
     private fun stopLoadingInterstitials() {
         val loader = interstitialAdLoader
         interstitialAdLoader = null
-        interstitialLoading = false
+        loads.cancel()
         loader?.cancelLoading()
         destroyInterstitialAd()
     }

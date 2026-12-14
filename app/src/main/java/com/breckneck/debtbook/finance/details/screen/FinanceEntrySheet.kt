@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
@@ -28,6 +29,7 @@ import com.breckneck.debtbook.finance.financeActionColors
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.LedgerDate
 
 @Composable
 internal fun FinanceEntrySheet(
@@ -61,7 +63,7 @@ internal fun FinanceEntrySheet(
             )
         } else {
             BubbleSheetHeader(entry.sum.financeMoney(entry.currency), close, enabled = enabled)
-            Text("$categoryName · ${entry.displayDate()}", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
+            Text("$categoryName · ${regionalDate(entry.calendarDay ?: LedgerDate.fromDate(entry.date))}", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
             entry.info?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             BubbleButton(
                 onClick = { editRequested = true },

@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityWindowInfo
@@ -116,6 +117,80 @@ class PartialRepaymentScreenTest {
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         File(context.getExternalFilesDir(null), "r2-$label.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
+    }
+
+    @Test fun finalRepaymentRevealsExactRowWhenOpenHistoryBecomesEmpty() {
+        checkSettlementShortcut(otherOpenLoan = false)
+    }
+
+    @Test fun finalRepaymentRevealsExactRowWithOtherOpenAndSettledLoans() {
+        checkSettlementShortcut(otherOpenLoan = true)
+    }
+
+    private fun checkSettlementShortcut(otherOpenLoan: Boolean) {
+        val otherId = originalId + 1
+        prefs.edit().putString("default_currency", "RUB").commit()
+        dao.insertHuman(Human(humanId, "Mira", BigDecimal.ZERO, "RUB"))
+        dao.saveDebt(Debt(originalId, 1000.toBigDecimal(), humanId, null, "2026-11-16", recordedAsLoan = true))
+        if (otherOpenLoan) {
+            dao.saveDebt(Debt(otherId, 200.toBigDecimal(), humanId, null, "2026-11-17", recordedAsLoan = true))
+            // Newer settled loans put the target offscreen when the tab first opens.
+            repeat(5) { index ->
+                val id = originalId + 10 + index * 2
+                dao.saveDebt(Debt(id, 600.toBigDecimal(), humanId, null, "2026-11-18", recordedAsLoan = true))
+                dao.saveDebt(Debt(
+                    0, (-600).toBigDecimal(), humanId, null, "2026-11-18",
+                    repaymentOfId = id, operationId = "settled-loan-fixture-$id",
+                ))
+            }
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            open("Mira")
+            if (otherOpenLoan) {
+                // Use newest first so the older original is below the other settled loans.
+                compose.awaitTag("personHistory").performScrollToNode(hasTestTag("sortButton"))
+                compose.awaitTag("sortButton").performClick()
+                compose.onNodeWithText(context.getString(R.string.debt_order_date_newest)).performClick()
+            }
+            val message = compose.onNodeWithText(context.getString(R.string.repayment_settled_confirmation))
+            val shortcut = compose.onNodeWithText(context.getString(R.string.repayment_reveal))
+            fun targetPayments() = dao.getAllDebtsById(humanId).filter { it.repaymentOfId == originalId }
+
+            openPayment()
+            compose.awaitTag("repaymentAmountInput").performTextReplacement("400")
+            compose.awaitTag("repaymentSaveButton").performClick()
+            await("partial payment was not stored") { targetPayments().size == 1 }
+            compose.waitUntil(10_000) { !compose.onNodeWithTag("repaymentSaveButton").isDisplayed() }
+            val partial = targetPayments().single()
+            compose.record(partial.id).assertTextContains((-400).toBigDecimal().financeMoney("RUB"))
+            assertAmount(if (otherOpenLoan) 800 else 600)
+            message.assertDoesNotExist()
+
+            openPayment()
+            compose.awaitTag("repaymentFullButton").performClick()
+            compose.awaitTag("repaymentSaveButton").performClick()
+            compose.waitUntil(10_000) { shortcut.isDisplayed() }
+            compose.onNodeWithTag("repaymentSaveButton").assertDoesNotExist()
+            message.assertIsDisplayed()
+            assertAmount(if (otherOpenLoan) 200 else 0)
+            val last = targetPayments().single { it.id != partial.id }
+            assertEquals(-600, last.sum.intValueExact())
+            if (!otherOpenLoan) compose.awaitTag("emptyDebtsLayout").assertIsDisplayed()
+            screenshot("settled-confirmation-$otherOpenLoan")
+
+            shortcut.performTouchInput { click() }
+            val row = compose.onNodeWithTag("record-${last.id}")
+            compose.waitUntil(10_000) { row.isDisplayed() }
+            row.assertTextContains((-600).toBigDecimal().financeMoney("RUB"))
+            screenshot("settled-history-$otherOpenLoan")
+
+            compose.awaitTag("personHistory").performScrollToIndex(0)
+            compose.awaitTag("settledDebtsTab").assertIsSelected()
+            compose.awaitTag("openDebtsTab").performClick().assertIsSelected()
+            if (otherOpenLoan) compose.record(otherId).assertIsDisplayed()
+            else compose.awaitTag("emptyDebtsLayout").assertIsDisplayed()
+        }
     }
 
     @Test fun editDeleteAndRestoreRepaymentsInBothDirections() {
@@ -354,6 +429,72 @@ class PartialRepaymentScreenTest {
             await("retry not stored") { dao.getAllDebtsById(humanId).size == 2 }
             ready()
             assertAmount(80)
+        }
+    }
+
+    @Test fun keyboardLeavesRepaymentForecastAndFullAmountActionVisible() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        dao.insertHuman(Human(humanId, "Lena", BigDecimal.ZERO, "USD"))
+        dao.saveDebt(Debt(originalId, 1000.toBigDecimal(), humanId, null, "2026-12-02", recordedAsLoan = true))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            open("Lena")
+            openPayment()
+            val amount = compose.onNodeWithTag("repaymentAmountInput")
+            val full = compose.onNodeWithTag("repaymentFullButton")
+            val save = compose.onNodeWithTag("repaymentSaveButton")
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            automation.serviceInfo = automation.serviceInfo.apply {
+                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            fun keyboardBounds(): Rect? = automation.windows
+                .firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+                ?.let { Rect().also(it::getBoundsInScreen).takeUnless(Rect::isEmpty) }
+            fun assertAboveKeyboard(control: SemanticsNodeInteraction) {
+                val keyboard = checkNotNull(keyboardBounds()) { "The numeric keyboard closed" }
+                val node = control.assertIsDisplayed().fetchSemanticsNode()
+                val bounds = node.boundsInWindow
+                assertTrue("Only ${bounds.height} px of the ${node.size.height} px control are visible",
+                    bounds.height >= node.size.height - 1)
+                assertTrue("Control overlaps the keyboard",
+                    node.positionOnScreen.y + node.size.height <= keyboard.top + 1)
+            }
+            fun forecast(remaining: Int) = compose.onNodeWithText(
+                context.getString(R.string.debt_after_repayment, remaining.toBigDecimal().financeMoney("USD"))
+            )
+
+            amount.performTouchInput { click() }
+            compose.waitUntil(10_000) {
+                val keyboard = keyboardBounds()
+                keyboard != null && save.fetchSemanticsNode().let {
+                    it.positionOnScreen.y + it.size.height <= keyboard.top + 1
+                }
+            }
+            amount.assertIsFocused()
+            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("input text 400"))
+                .use { it.readBytes() }
+            amount.assertTextContains("400")
+            automation.waitForIdle(200, 5_000)
+            screenshot("repayment-forecast-400")
+            assertAboveKeyboard(forecast(600))
+            assertAboveKeyboard(amount)
+            assertAboveKeyboard(full)
+            assertAboveKeyboard(save)
+
+            full.performTouchInput { click() }
+            amount.assertTextContains("1000")
+            automation.waitForIdle(200, 5_000)
+            assertAboveKeyboard(forecast(0))
+            screenshot("repayment-forecast-full")
+            assertEquals(1, dao.getAllDebtsById(humanId).size)
+
+            amount.performTextReplacement("400")
+            save.performTouchInput { click() }
+            await("partial repayment was not saved") { dao.getAllDebtsById(humanId).size == 2 }
+            ready()
+            val payment = dao.getAllDebtsById(humanId).single { it.repaymentOfId == originalId }
+            assertEquals(-400, payment.sum.intValueExact())
+            assertAmount(600)
+            compose.record(payment.id).assertIsDisplayed()
         }
     }
 

@@ -4,14 +4,14 @@
     <string name="due_date">Срок: %1$s</string>
     <string name="due_overdue">Срок прошёл: %1$s</string>
     <string name="due_today">Срок сегодня · %1$s</string>
-    <string name="due_enable">Напомнить мне</string>
     <string name="due_permission_denied">Разрешите уведомления, чтобы получать напоминания.</string>
     <string name="due_notification_settings">Настройки уведомлений</string>
     <string name="due_future_required">Для напоминания выберите сегодня или более позднюю дату.</string>
     <string name="due_off">Напоминание выключено</string>
     <string name="due_channel">Напоминания о долгах</string>
     <string name="due_notification_title">Срок возврата долга</string>
-    <string name="due_notification_text">Нажмите, чтобы открыть долг и посмотреть подробности.</string>
+    <string name="due_today_notification_title">Сегодня день возврата долга</string>
+    <string name="due_notification_text">Уже в расчёте? Тогда можно закрыть долг</string>
     <string name="due_missing">Этот долг удалён</string>
     <string name="due_apply">Применить</string>
     <string name="due_save_failed">Не удалось сохранить срок. Попробуйте ещё раз.</string>

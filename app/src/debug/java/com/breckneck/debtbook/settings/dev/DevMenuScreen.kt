@@ -40,7 +40,6 @@ import kotlinx.coroutines.isActive
 
 @Composable
 internal fun DevMenuRow(onClick: () -> Unit) {
-    HorizontalDivider(color = bubbleColors().border)
     SettingsRow(stringResource(R.string.dev_menu), onClick = onClick)
 }
 
@@ -52,7 +51,9 @@ internal fun DevMenuScreen(
     hostInsets: PaddingValues,
     onBack: () -> Unit,
     readAdPromotionStatus: () -> AdPromotionStatus,
+    onPreviewReminders: () -> Unit,
     onShowPaywall: () -> Unit,
+    onShowPurchaseScreen: () -> Unit,
     onReplay: () -> Unit,
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
@@ -113,6 +114,9 @@ internal fun DevMenuScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            BubbleGroup {
+                SettingsRow(stringResource(R.string.dev_preview), enabled = !changingData, onClick = onPreviewReminders)
+            }
             BubbleSectionTitle(stringResource(R.string.dev_ads_section))
             BubbleGroup {
                 SettingsRow(
@@ -144,6 +148,12 @@ internal fun DevMenuScreen(
                     detail = stringResource(purchaseDetail),
                     enabled = vm.canResetTestPurchase && resetStatus != TestPurchaseResetStatus.RESETTING,
                 ) { confirmReset = true }
+                HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_show_purchase_screen),
+                    enabled = vm.canResetTestPurchase && resetStatus != TestPurchaseResetStatus.RESETTING,
+                    onClick = onShowPurchaseScreen,
+                )
             }
             BubbleSectionTitle(stringResource(R.string.dev_other_section))
             BubbleGroup {

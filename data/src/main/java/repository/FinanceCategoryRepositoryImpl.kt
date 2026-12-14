@@ -3,11 +3,13 @@ package repository
 import com.breckneck.deptbook.data.storage.FinanceCategoryStorage
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.model.FinanceCategoryHistory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
 import com.breckneck.deptbook.domain.repository.FinanceCategoryRepository
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import entity.FinanceCategoryData
+import entity.FinanceData
 import util.FinanceCategoryStateData
 
 class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceCategoryStorage) :
@@ -17,17 +19,7 @@ class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceC
         financeCategoryStorage.getAllCategoriesWithFinances().map { group ->
             FinanceCategoryWithFinances(
                 financeCategory = group.financeCategoryData.toDomain(),
-                financeList = group.financeDataList.map { financeData ->
-                    Finance(
-                        id = financeData.id,
-                        sum = financeData.sum,
-                        info = financeData.info,
-                        financeCategoryId = financeData.financeCategoryId,
-                        date = financeData.date,
-                        currency = financeData.currency,
-                        calendarDay = financeData.calendarDay,
-                    )
-                }.toMutableList(),
+                financeList = group.financeDataList.map(FinanceData::toDomain).toMutableList(),
             )
         }
 
@@ -48,6 +40,14 @@ class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceC
         financeCategoryStorage.listCategoryOptions(state.toEntity()).map {
             FinanceCategoryOption(it.category.toDomain(), it.hasTransactions)
         }
+
+    override fun categoryHistory(id: Int): FinanceCategoryHistory {
+        val (count, latest) = financeCategoryStorage.categoryHistory(id)
+        return FinanceCategoryHistory(count, latest?.toDomain())
+    }
+
+    override fun mergeCategoryHistory(sourceId: Int, targetId: Int, expectedCount: Int): Boolean =
+        financeCategoryStorage.mergeCategoryHistory(sourceId, targetId, expectedCount)
 
     override fun setCategoryArchived(id: Int, archived: Boolean): Boolean =
         financeCategoryStorage.setCategoryArchived(id, archived)
@@ -88,3 +88,8 @@ private fun FinanceCategoryState.toEntity() = when (this) {
     FinanceCategoryState.INCOME -> FinanceCategoryStateData.INCOME
     FinanceCategoryState.EXPENSE -> FinanceCategoryStateData.EXPENSE
 }
+
+private fun FinanceData.toDomain() = Finance(
+    id = id, sum = sum, info = info, financeCategoryId = financeCategoryId,
+    date = date, currency = currency, calendarDay = calendarDay,
+)

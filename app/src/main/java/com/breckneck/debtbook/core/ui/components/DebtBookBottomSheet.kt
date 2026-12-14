@@ -10,6 +10,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.breckneck.debtbook.core.ui.theme.BubbleContainer
+import com.breckneck.debtbook.core.ui.theme.LocalBubbleContainer
 
 /**
  * Project-standard bottom sheet wrapper.
@@ -77,7 +80,9 @@ fun DebtBookBottomSheet(
                     .isAppearanceLightNavigationBars = lightSheet
             }
         }
-        content()
+        CompositionLocalProvider(LocalBubbleContainer provides BubbleContainer.BottomSheet) {
+            content()
+        }
     }
     if (hideRequested) {
         val onHidden by rememberUpdatedState(onDismiss)

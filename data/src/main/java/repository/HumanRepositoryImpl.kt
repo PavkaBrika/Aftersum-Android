@@ -43,4 +43,7 @@ class HumanRepositoryImpl(private val humanStorage: HumanStorage) : HumanReposit
     override fun getJournalTotals() = humanStorage.getJournalTotals()
 
     override fun saveJournalEntry(entry: JournalEntry) = humanStorage.saveJournalEntry(entry.toEntity())
+
+    override fun deleteJournalEntry(humanId: Int, id: Int, requestId: String): Boolean =
+        humanStorage.deleteJournalEntry(humanId, id, requestId)
 }

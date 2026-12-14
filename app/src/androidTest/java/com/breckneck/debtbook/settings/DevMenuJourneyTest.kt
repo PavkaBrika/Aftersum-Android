@@ -2,7 +2,9 @@ package com.breckneck.debtbook.settings
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.core.content.edit
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -25,6 +28,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,7 +41,7 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -50,6 +56,7 @@ import entity.FinanceCategoryData
 import entity.FinanceData
 import entity.GoalData
 import entity.Human
+import java.io.File
 import java.math.BigDecimal
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -109,14 +116,14 @@ class DevMenuJourneyTest {
         val settings = SharedPrefsSettingsStorageImpl(app)
         val currency = settings.getDefaultCurrency()
         val alternateCurrency = if (currency == "EUR") "RUB" else "EUR"
-        val financeKeys = listOf(LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION, "finance_currency")
+        val financeKeys = listOf(FINANCE_FEED_INTERVAL, LAST_FINANCE_ENTRY_DIRECTION, "finance_currency")
         val preferences = settings.sharedPreferences
         val previousFinance = financeKeys.associateWith { preferences.getString(it, null) }
         val usedSections = FirstEntryHistory(finances = true, debts = true, goals = true)
         app.onboarding.mergeRestored(usedSections)
         FirstEntrySection.entries.forEach { app.onboarding.claimAddTip(it) }
         preferences.edit {
-            putString(LAST_FINANCE_ENTRY_DAY, "2025-11-01")
+            putString(FINANCE_FEED_INTERVAL, "WEEK")
             putString(LAST_FINANCE_ENTRY_DIRECTION, FinanceCategoryState.INCOME.name)
             putString("finance_currency", alternateCurrency)
         }
@@ -267,11 +274,17 @@ class DevMenuJourneyTest {
                     action(tab).performClick()
                     await(hasText(app.getString(tab)) and isSelected()).assertIsDisplayed()
                     val category = categories.single { it.state == direction && it.name.startsWith("EDGE · 8 · ") }
+                    action(R.string.finance_analytics).performClick()
+                    compose.awaitRoute("FinanceAnalytics")
+                    await(hasText(app.getString(R.string.finance_category_shares)))
+                    captureFinanceScroll("finance-ring-${direction.name}")
                     await(hasTestTag("financeCategories-${direction.name}")).performScrollToNode(hasText(category.name))
                     await(hasText(category.name) and hasClickAction()).assertIsDisplayed()
                         .performSemanticsAction(SemanticsActions.OnClick)
                     compose.awaitRoute("FinanceHistory")
-                    scrollThroughHistory(verticalList, 25)
+                    scrollThroughHistory(verticalList, 12)
+                    activityBack()
+                    compose.awaitRoute("FinanceAnalytics")
                     activityBack()
                     compose.awaitRoute("Finances")
                 }
@@ -287,6 +300,86 @@ class DevMenuJourneyTest {
             }
         } finally {
             repository.replaceAllAppData(previous)
+        }
+    }
+
+    @Test fun financeRowsScrollBehindBothPinnedControls() {
+        val repository = AppDataRepositoryImpl(app)
+        val previous = repository.getAllAppData()
+        markIntroComplete(app)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                openDevMenu()
+                action(R.string.dev_edge_data).performScrollTo().performClick()
+                await(hasText(app.getString(R.string.dev_edge_data_added)) or
+                    hasText(app.getString(R.string.dev_edge_data_already_added)))
+                activityBack()
+                compose.awaitRoute("Settings")
+                action(R.string.debts).performClick()
+                compose.awaitRoute("Debts")
+                val debtTop = scrollBalanceUnderStatusBar("debtBalance")
+                action(R.string.finances).performClick()
+                compose.awaitRoute("Finances")
+                action(R.string.finance_all).performClick()
+                val feed = await(hasTestTag("financeFeed-ALL"))
+                val sample = hasText(app.getString(R.string.dev_edge_data_note)) and hasClickAction()
+                compose.waitUntil(10_000) { compose.onAllNodes(sample).fetchSemanticsNodes().isNotEmpty() }
+                val financeTop = scrollBalanceUnderStatusBar("financeBalance")
+                assertEquals(debtTop, financeTop, 2f)
+                // Start above the bottom navigation and fling through the pinned controls.
+                repeat(2) {
+                    feed.performTouchInput { swipeUp(startY = height * .70f, endY = height * .15f) }
+                }
+                val date = hasContentDescription(app.getString(R.string.finance_previous))
+                val tabs = hasText(app.getString(R.string.finance_all)) and isSelected()
+                val rows = compose.onAllNodes(sample).fetchSemanticsNodes().map { it.boundsInRoot }
+                for (control in listOf(date, tabs)) {
+                    val bounds = await(control).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    assertTrue("No row behind $bounds in $rows", rows.any { it.overlaps(bounds) })
+                }
+                captureFinanceScroll("finance-under-header")
+                action(R.string.expenses).performTouchInput { click() }
+                await(hasText(app.getString(R.string.expenses)) and isSelected()).assertIsDisplayed()
+                await(date).performTouchInput { click() }
+                await(hasContentDescription(app.getString(R.string.finance_current_period))).performTouchInput { click() }
+                await(hasTestTag("financeFeed-EXPENSE")).performTouchInput {
+                    swipeDown(startY = height * .35f, endY = height * .85f)
+                }
+                action(R.string.finance_analytics).assertIsDisplayed()
+            }
+        } finally {
+            repository.replaceAllAppData(previous)
+        }
+    }
+
+    private fun scrollBalanceUnderStatusBar(balanceTag: String): Float {
+        val balance = await(hasTestTag(balanceTag)).assertIsDisplayed()
+        val before = balance.fetchSemanticsNode().boundsInRoot
+        val distance = before.top + before.height * .4f
+        balance.performTouchInput {
+            down(Offset(center.x, height * .85f))
+            moveBy(Offset(0f, -distance), delayMillis = 300)
+            // Stop the drag here so that a fling cannot carry the card off screen.
+            moveBy(Offset.Zero, delayMillis = 200)
+            up()
+        }
+        val after = balance.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("Expected a partially scrolled card: $before -> $after", after.bottom < before.height)
+        assertEquals("The card must reach the window edge", 0f, after.top, 1f)
+        captureFinanceScroll(balanceTag)
+        return before.top
+    }
+
+    private fun captureFinanceScroll(name: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.waitForIdle(400, 4000)
+        val image = automation.takeScreenshot()
+        try {
+            File(app.getExternalFilesDir(null), "$name.png").outputStream().use { output ->
+                image.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+        } finally {
+            image.recycle()
         }
     }
 

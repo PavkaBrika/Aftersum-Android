@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <base href="../">
+  <title>Финансы · Aftersum</title>
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="finance-summary/summary.css">
+  <script defer src="motion.js"></script>
+  <script defer src="haptics.js"></script>
+  <script defer src="flows.js"></script>
+  <script defer src="finance.js"></script>
+  <script defer src="goals.js"></script>
+  <script defer src="account.js"></script>
+  <script defer src="debt-tools.js"></script>
+  <script defer src="journal.js"></script>
+  <script defer src="onboarding.js"></script>
+  <script defer src="finance-summary/summary.js"></script>
+  <script defer src="finance-summary/timeline.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header class="studio-head">
+    <div class="identity">
+      <span class="book-mark" aria-hidden="true"><i></i><i></i></span>
+      <strong>Aftersum</strong><span class="studio-name">Финансы</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="Сравнить варианты на одних записях">
+      <button data-variant="timeline" aria-pressed="true">Лента</button>
+      <button data-variant="classic" aria-pressed="false">Прежняя лента</button>
+      <button data-variant="categories" aria-pressed="false">Категории</button>
+      <button data-variant="entries" aria-pressed="false">Лента без «Все»</button>
+      <button data-variant="original" aria-pressed="false">Две карточки</button>
+    </div>
+    <select class="variant-picker" aria-label="Вариант прототипа"></select>
+    <div class="tools">
+      <button id="theme" class="tool-button" aria-label="Сменить тему"></button>
+      <button id="reset" class="tool-button" aria-label="Сбросить пример"></button>
+    </div>
+  </header>
+  <main>
+    <div class="board" id="board"></div>
+    <footer>Пример на 20 ноября 2026 года. При перезагрузке сохраняется только тип периода ленты.</footer>
+  </main>
+  <!-- Standard studio controls required by the shared shell, outside the experiment. -->
+  <div hidden>
+    <nav class="mobile-switch"></nav>
+    <div class="haptic-review"><button id="haptics"></button><span id="haptic-readout"></span></div>
+    <button id="before"></button><button id="after"></button>
+  </div>
+</body>
+</html>

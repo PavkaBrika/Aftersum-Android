@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_every_day">Tous les jours</string>
+    <string name="reminder_month_selection">%1$d sur 31 sélectionnés</string>
+    <string name="reminder_settings_hint">Vous pouvez activer les rappels plus tard dans les paramètres</string>
+</resources>

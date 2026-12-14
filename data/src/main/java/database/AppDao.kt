@@ -7,6 +7,7 @@ import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import com.breckneck.deptbook.domain.usecase.Debt.RepaymentExceedsRemaining
+import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import java.util.UUID
 import androidx.room.*
 import entity.Debt
@@ -112,6 +113,9 @@ interface AppDao {
         WHERE humanId = :humanId AND id = :id AND requestId = :requestId
     """)
     fun updateJournalEntry(humanId: Int, id: Int, requestId: String, amount: BigDecimal, day: String, comment: String?): Int
+
+    @Query("DELETE FROM JournalEntry WHERE humanId = :humanId AND id = :id AND requestId = :requestId")
+    fun deleteJournalEntry(humanId: Int, id: Int, requestId: String): Int
 
     @Transaction
     fun saveJournalEntry(entry: JournalEntryData): Boolean {
@@ -297,6 +301,19 @@ interface AppDao {
     @Update
     fun updateDebt(debt: Debt)
 
+    @Query("""SELECT DISTINCT category.state FROM FinanceCategoryData category
+        JOIN FinanceData entry ON entry.financeCategoryId = category.id""")
+    fun reminderFinanceKinds(): List<FinanceCategoryStateData>
+
+    @Query("""SELECT DISTINCT category.state FROM FinanceCategoryData category
+        JOIN FinanceData entry ON entry.financeCategoryId = category.id
+        WHERE entry.calendarDay = :day OR (entry.calendarDay IS NULL AND entry.date >= :start AND entry.date < :end)""")
+    fun reminderFinanceKindsOn(day: String, start: Long, end: Long): List<FinanceCategoryStateData>
+
+    @Query("""SELECT goalId, MAX(date) AS date FROM GoalDepositData
+        WHERE isInitial = 0 AND CAST(sum AS NUMERIC) > 0 AND date <= :now GROUP BY goalId""")
+    fun reminderLatestTopUps(now: Long): List<LatestGoalTopUp>
+
     //Finance
     @Query("SELECT * from financedata")
     fun getAllFinances(): List<FinanceData>
@@ -377,6 +394,39 @@ interface AppDao {
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
 
+    @Query("SELECT COUNT(*) FROM FinanceData WHERE financeCategoryId = :id")
+    fun countFinanceCategoryEntries(id: Int): Int
+
+    @Query("""
+        SELECT * FROM FinanceData WHERE financeCategoryId = :id
+        ORDER BY COALESCE(calendarDay, strftime('%Y-%m-%d', date / 1000, 'unixepoch', 'localtime')) DESC, id DESC
+        LIMIT 1
+    """)
+    fun latestFinanceCategoryEntry(id: Int): FinanceData?
+
+    @Query("SELECT state FROM FinanceCategoryData WHERE id = :id")
+    fun getFinanceCategoryState(id: Int): FinanceCategoryStateData?
+
+    @Query("UPDATE FinanceData SET financeCategoryId = :targetId WHERE financeCategoryId = :sourceId")
+    fun moveFinanceCategoryEntries(sourceId: Int, targetId: Int): Int
+
+    @Query("""
+        DELETE FROM FinanceCategoryData WHERE id = :id
+        AND NOT EXISTS(SELECT 1 FROM FinanceData WHERE financeCategoryId = :id)
+    """)
+    fun deleteMergedFinanceCategory(id: Int): Int
+
+    @Transaction
+    fun mergeFinanceCategoryHistory(sourceId: Int, targetId: Int, expectedCount: Int): Boolean {
+        if (sourceId == targetId) return false
+        val sourceState = getFinanceCategoryState(sourceId) ?: return false
+        if (sourceState != getFinanceCategoryState(targetId)) return false
+        if (countFinanceCategoryEntries(sourceId) != expectedCount) return false
+        check(moveFinanceCategoryEntries(sourceId, targetId) == expectedCount)
+        check(deleteMergedFinanceCategory(sourceId) == 1)
+        return true
+    }
+
     @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
     fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
 
@@ -431,20 +481,32 @@ interface AppDao {
     }
 
     @Transaction
-    fun updateGoalDetails(goal: GoalData) {
+    fun updateGoalDetails(goal: GoalData): Boolean {
         val current = requireNotNull(getGoal(goal.id))
+        if (current.currency != goal.currency) {
+            val scale = MoneyPolicy.scale(goal.currency)
+            fun exceedsPrecision(amount: BigDecimal) = amount.stripTrailingZeros().scale() > scale
+
+            if (exceedsPrecision(goal.sum) || exceedsPrecision(current.savedSum) ||
+                exceedsPrecision(current.openingAdjustment) ||
+                getGoalDepositsByGoalId(goal.id).any { exceedsPrecision(it.sum) }
+            ) {
+                throw GoalCurrencyPrecisionMismatch()
+            }
+        }
         updateGoal(goal.copy(
             savedSum = current.savedSum,
             openingAdjustment = current.openingAdjustment,
             creationDate = current.creationDate,
         ))
+        return current.savedSum >= goal.sum
     }
 
     @Query("SELECT * FROM GoalData WHERE id = :id")
     fun getGoal(id: Int): GoalData?
 
     @Transaction
-    fun addGoalDeposit(deposit: GoalDepositData) {
+    fun addGoalDeposit(deposit: GoalDepositData): Boolean {
         val goal = requireNotNull(getGoal(deposit.goalId))
         val balance = getGoalDepositsByGoalId(goal.id).fold(goal.openingAdjustment) { total, row -> total + row.sum }
         val updatedBalance = balance + deposit.sum
@@ -452,6 +514,7 @@ interface AppDao {
         insertGoalDeposit(deposit)
         goal.savedSum = updatedBalance
         updateGoal(goal)
+        return updatedBalance >= goal.sum
     }
 
     @Query("SELECT * FROM GoalData")
@@ -527,3 +590,5 @@ interface AppDao {
         insertAllGoalDeposits(goalDeposits)
     }
 }
+
+data class LatestGoalTopUp(val goalId: Int, val date: Long)

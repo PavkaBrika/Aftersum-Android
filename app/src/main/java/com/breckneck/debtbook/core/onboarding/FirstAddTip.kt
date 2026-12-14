@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
+import com.breckneck.debtbook.core.navigation.LocalSnackbarVisible
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -37,7 +38,7 @@ internal fun FirstAddTip(
 ) {
     val tooltip = rememberTooltipState(isPersistent = true)
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val active = sectionReady && LocalRouteActive.current && lifecycle == Lifecycle.State.RESUMED
+    val active = sectionReady && LocalRouteActive.current && lifecycle == Lifecycle.State.RESUMED && !LocalSnackbarVisible.current
     val claim by rememberUpdatedState(claimTip)
     val timeout = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
         originalTimeoutMillis = 4_500,
