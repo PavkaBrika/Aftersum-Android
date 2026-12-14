@@ -103,7 +103,6 @@ class FinanceOnboardingFlowTest {
     }
 
     @Test fun firstIncomeShowsTheCategoryAndCanBeFollowedByAnotherIncomeAfterRelaunch() {
-        val salary = str(R.string.salary)
         runFromLauncher {
             compose.startFirstEntry(context)
             capture("choice")
@@ -112,6 +111,8 @@ class FinanceOnboardingFlowTest {
             node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
             node(hasText(str(R.string.finance_new_income))).assertIsDisplayed()
             node(hasText(dayLabel(LedgerDate.today()))).assertIsDisplayed()
+            // The launcher can apply a different app locale from the test process.
+            val salary = str(R.string.salary)
             pickCategory(salary)
             inputAmount("50000")
             tap(R.string.finance_add_income)
@@ -125,6 +126,7 @@ class FinanceOnboardingFlowTest {
 
         runFromLauncher {
             compose.awaitRoute("Finances")
+            val salary = str(R.string.salary)
             assertFinanceRow(salary, "50000")
             compose.onNode(hasText(str(R.string.first_entry_add_tip))).assertDoesNotExist()
             tap(R.string.revenues)
@@ -198,7 +200,6 @@ class FinanceOnboardingFlowTest {
             context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
         )
         assumeTrue("Requires a system animator scale of 1x", animationScale == 1f)
-        val salary = str(R.string.salary)
         runFromLauncher {
             compose.startFirstEntry(context)
             tap(R.string.finance_add_income)
@@ -207,6 +208,7 @@ class FinanceOnboardingFlowTest {
                 node(hasContentDescription(str(R.string.select_currency)) and hasClickAction()).performClick()
             }
             assertRegularTransitionTo("FinanceForm") { tap(R.string.eur) }
+            val salary = str(R.string.salary)
             pickCategory(salary)
             inputAmount("250")
             compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
