@@ -36,6 +36,7 @@ internal fun <T> BubbleDirectionTabs(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     orientation: Orientation = Orientation.Horizontal,
+    raised: Boolean = true,
     tabModifier: (T) -> Modifier = { Modifier },
     content: @Composable (T, Boolean) -> Unit,
 ) {
@@ -59,7 +60,7 @@ internal fun <T> BubbleDirectionTabs(
         val shape = RoundedCornerShape(16.dp)
         Column(
             modifier.fillMaxWidth()
-                .shadow(BubbleElevation.Card, shape, clip = false)
+                .shadow(if (raised) BubbleElevation.Card else 0.dp, shape, clip = false)
                 .clip(shape)
                 .background(colors.fill)
                 .padding(4.dp)
@@ -75,7 +76,7 @@ internal fun <T> BubbleDirectionTabs(
         val indicator by animateColorAsState(indicatorColor, tween(200), label = "Direction color")
         BoxWithConstraints(
             modifier.fillMaxWidth()
-                .shadow(BubbleElevation.Card, CircleShape, clip = false)
+                .shadow(if (raised) BubbleElevation.Card else 0.dp, CircleShape, clip = false)
                 .clip(CircleShape)
                 .background(colors.fill)
                 .padding(4.dp),

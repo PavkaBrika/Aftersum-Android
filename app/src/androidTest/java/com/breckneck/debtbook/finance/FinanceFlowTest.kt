@@ -152,7 +152,6 @@ class FinanceFlowTest {
         }
         shot("feed")
         val analytics = hasText(str(R.string.finance_analytics)) and hasClickAction()
-        summaryList().performScrollToNode(analytics)
         node(analytics).performClick()
         compose.awaitRoute("FinanceAnalytics")
         val chart = node(hasText(str(R.string.finance_category_shares)) and hasClickAction())
@@ -466,12 +465,9 @@ class FinanceFlowTest {
         val returnBounds = currentPeriodAction.fetchSemanticsNode().boundsInRoot
         val previousArrow = node(hasContentDescription(str(R.string.finance_previous))).fetchSemanticsNode().boundsInRoot
         val nextArrow = node(hasContentDescription(str(R.string.finance_next))).fetchSemanticsNode().boundsInRoot
-        if (returnBounds.top >= date.fetchSemanticsNode().boundsInRoot.bottom) {
-            assertTrue(returnBounds.left <= previousArrow.left)
-            assertTrue(returnBounds.right >= nextArrow.right)
-        } else {
-            assertTrue(returnBounds.left >= nextArrow.right)
-        }
+        assertTrue(returnBounds.left >= date.fetchSemanticsNode().boundsInRoot.right)
+        assertTrue(returnBounds.right <= nextArrow.left)
+        assertEquals(previousArrow.width, returnBounds.width, 1f)
         capture("current-period")
         currentPeriodAction.performTouchInput { click(Offset(8.dp.toPx(), center.y)) }
         awaitText(LedgerDate.display(today))

@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -77,7 +76,6 @@ internal fun NavGraphBuilder.financeDestinations(
                 handle[FINANCE_REMINDER_DIRECTION] = null
             }
         }
-        val reminders by activity.habitReminders.ui.collectAsStateWithLifecycle()
         FinanceScreen(
             vm, insets(),
             onAdd = { direction, day, currency ->
@@ -90,9 +88,8 @@ internal fun NavGraphBuilder.financeDestinations(
             onAnalytics = { openFromUser(FinanceAnalytics(it.name), activity) },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
             onImportCsv = { choosingCsv = true },
-            showingReminder = reminders.state.showFinanceOfferCard(visit),
-            reminderOffer = { reveal ->
-                FinanceReminderOffer(activity, isResumed(), visit, reveal) { configuringReminder = true }
+            reminderOffer = {
+                FinanceReminderOffer(activity, isResumed(), visit) { configuringReminder = true }
             },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
