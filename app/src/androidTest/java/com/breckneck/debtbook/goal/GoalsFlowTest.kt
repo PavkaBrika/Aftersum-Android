@@ -274,7 +274,7 @@ class GoalsFlowTest {
         chooseGoalAction(R.string.goal_edit)
         compose.awaitRoute("GoalForm")
         awaitGoal("USD")
-        selectYen(from = "USD")
+        selectYen(from = "USD", editingGoal = true)
         awaitGoal("JPY")
         click(R.string.goal_save)
         val error = context.getString(R.string.goal_currency_precision, "JPY")
@@ -894,10 +894,11 @@ class GoalsFlowTest {
     private fun awaitGoal(name: String) = compose.waitUntil(8000) {
         compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
     }
-    private fun selectYen(from: String = "RUB") {
+    private fun selectYen(from: String = "RUB", editingGoal: Boolean = false) {
         compose.onNodeWithText(from).performScrollTo().performClick()
         compose.awaitRoute("Currencies")
-        node(R.string.goal_currency_picker_title).assertDoesNotExist()
+        val notice = node(R.string.goal_currency_picker_title)
+        if (editingGoal) notice.assertIsDisplayed() else notice.assertDoesNotExist()
         val search = hasContentDescription(context.getString(R.string.search_currency))
         compose.waitUntil(8000) { compose.onAllNodes(search).fetchSemanticsNodes(false).isNotEmpty() }
         compose.onNode(search).performClick()
