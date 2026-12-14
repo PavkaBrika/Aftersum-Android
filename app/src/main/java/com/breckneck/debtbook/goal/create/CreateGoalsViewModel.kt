@@ -22,10 +22,12 @@ import com.breckneck.debtbook.goal.create.mapper.toCreateGoalUi
 import com.breckneck.debtbook.goal.create.mapper.toDomain
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
 import com.breckneck.deptbook.domain.usecase.Goal.UpdateGoal
+import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetGoalDepositsByGoalId
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -49,6 +51,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private val getDefaultCurrency: GetDefaultCurrency,
     private val savedStateHandle: SavedStateHandle,
     private val getGoals: GetAllGoals,
+    private val getDeposits: GetGoalDepositsByGoalId,
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     private val entryAnalytics: EntryAnalytics,
@@ -68,6 +71,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private val TAG = "CreateGoalsViewModel"
 
     private var originalGoal: Goal? = null
+    private var savingsScale = 0
 
     override val container = container<CreateGoalsState, CreateGoalsSideEffect>(
         initialState = CreateGoalsState.initial(),
@@ -112,7 +116,16 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private fun initEditMode(id: Int) = intent {
         val goal = try {
-            withContext(Dispatchers.IO) { getGoals.execute().firstOrNull { it.id == id } }
+            withContext(Dispatchers.IO) {
+                val current = getGoals.execute().firstOrNull { it.id == id } ?: return@withContext null
+                // A whole balance can still contain fractional deposits and withdrawals.
+                savingsScale = maxOf(
+                    current.savedSum.stripTrailingZeros().scale(),
+                    current.openingAdjustment.stripTrailingZeros().scale(),
+                    getDeposits.execute(id).maxOfOrNull { it.sum.stripTrailingZeros().scale() } ?: 0,
+                )
+                current
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -126,7 +139,9 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
         originalGoal = goal
         reduce {
-            state.copy(goal = restoreDraft(goal.toCreateGoalUi()), isEditMode = true, isInitialized = true, loadFailed = false)
+            state.withAmounts(restoreDraft(goal.toCreateGoalUi())).copy(
+                isEditMode = true, isInitialized = true, loadFailed = false,
+            )
         }
     }
 
@@ -139,10 +154,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private fun initCreateMode(defaultCurrency: String) = intent {
         reduce {
-            state.copy(
-                goal = restoreDraft(state.goal.copy(currency = defaultCurrency)),
-                isInitialized = true,
-            )
+            state.withAmounts(restoreDraft(state.goal.copy(currency = defaultCurrency))).copy(isInitialized = true)
         }
     }
 
@@ -174,9 +186,21 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         persistDraft(state.goal)
     }
 
+    private fun CreateGoalsState.withAmounts(draft: CreateGoalUi): CreateGoalsState {
+        val scale = MoneyPolicy.scale(draft.currency)
+        fun tooPrecise(text: String) = (DecimalInput.parse(text, currency = null)?.scale() ?: 0) > scale
+        val error = when {
+            originalGoal?.currency == draft.currency -> null
+            tooPrecise(draft.sum) -> SumError.TARGET_PRECISION
+            savingsScale > scale || tooPrecise(draft.savedSum) -> SumError.SAVINGS_PRECISION
+            else -> null
+        }
+        return copy(goal = draft, sumError = error)
+    }
+
     private fun onSumChanged(value: String) = intent {
         if (DecimalInput.isEditable(value, state.goal.currency)) {
-            reduce { state.copy(goal = state.goal.copy(sum = value), sumError = null) }
+            reduce { state.withAmounts(state.goal.copy(sum = value)) }
         }
         persistDraft(state.goal)
     }
@@ -184,13 +208,13 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private fun onSavedSumChanged(value: String) = intent {
         if (state.isEditMode) return@intent
         if (DecimalInput.isEditable(value, state.goal.currency)) {
-            reduce { state.copy(goal = state.goal.copy(savedSum = value), savedSumError = null) }
+            reduce { state.withAmounts(state.goal.copy(savedSum = value)).copy(savedSumError = null) }
         }
         persistDraft(state.goal)
     }
 
     private fun onCurrencySelected(code: String) = intent {
-        reduce { state.copy(goal = state.goal.copy(currency = code), sumError = null, savedSumError = null) }
+        reduce { state.withAmounts(state.goal.copy(currency = code)).copy(savedSumError = null) }
         persistDraft(state.goal)
     }
 
@@ -262,7 +286,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
     private fun onSaveClick() = intent {
-        if (!state.isInitialized || state.isSaving) return@intent
+        if (!state.isInitialized || state.isSaving || state.hasPrecisionError) return@intent
         val goal = state.goal
         val name = goal.name.trim()
         val sumText = goal.sum.trim()
@@ -272,8 +296,6 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         val previousTarget = original?.takeIf { it.currency == goal.currency }?.sum
         val (target, parsedSumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, previousTarget)
         val sumError = when {
-            parsedSumError == SumError.INVALID && original != null && original.currency != goal.currency &&
-                DecimalInput.parse(sumText, currency = null) != null -> SumError.TARGET_PRECISION
             parsedSumError != null -> parsedSumError
             original != null && target != null && target.compareTo(original.sum) != 0 &&
                 target <= original.savedSum -> SumError.BELOW_SAVINGS
