@@ -36,11 +36,12 @@ internal fun formatPersonDebtStatement(
         if (loan == null) {
             val amount = row.amount.statementMoney(currency, locale, signed = true)
             appendEntry(row.day, resources.getString(R.string.statement_entry, amount))
-            row.comment?.takeIf { it.isNotBlank() }?.let { append('\n').append(it) }
-            continue
+        } else {
+            val principal = if (row.amount.signum() > 0) R.string.statement_lent else R.string.statement_borrowed
+            appendEntry(row.day, resources.getString(principal, row.amount.abs().statementMoney(currency, locale)))
         }
-        val principal = if (row.amount.signum() > 0) R.string.statement_lent else R.string.statement_borrowed
-        appendEntry(row.day, resources.getString(principal, row.amount.abs().statementMoney(currency, locale)))
+        row.comment?.takeIf { it.isNotBlank() }?.let { appendLine().append(it) }
+        if (loan == null) continue
         for (payment in loan.repayments) {
             append('\n')
             appendEntry(payment.date, resources.getString(R.string.statement_payment, payment.sum.abs().statementMoney(currency, locale)))
