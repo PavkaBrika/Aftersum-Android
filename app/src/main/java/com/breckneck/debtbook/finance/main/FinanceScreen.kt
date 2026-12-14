@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
@@ -100,7 +101,6 @@ internal fun FinanceScreen(
         scrollBehindBarsWithIme = true,
         // In short landscape windows even the section title can sit underneath the FAB.
         contentPadding = PaddingValues(start = 16.dp, end = end, bottom = 16.dp),
-        statusBarScrim = true,
         // Scaffold measures the collapsing header and passes its height as scrollable
         // padding. The feed can draw through the gaps between the pinned controls.
         topBar = {
@@ -142,7 +142,9 @@ internal fun FinanceScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                 }
-                FinancePeriodControls(state.period, vm::stepPeriod, { choosingPeriod = true }, vm::setPeriod)
+                Box(Modifier.zIndex(1f)) {
+                    FinancePeriodControls(state.period, vm::stepPeriod, { choosingPeriod = true }, vm::setPeriod)
+                }
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.collapsingBlock(header, overview = false)) {
                     if (state.hasEntries && state.hasTotals) {
@@ -179,6 +181,7 @@ internal fun FinanceScreen(
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 }
             }
+            BubbleStatusBarScrim(hostInsets)
         },
         floatingActionButton = {
             FirstAddTip(claimAddTip, sectionReady = !state.loading, besideButton = compact && state.hasEntries) { tip ->

@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -45,18 +44,24 @@ internal class FinanceFeedHeader {
             if (available.y < 0) Offset(0f, scroll(available.y)) else Offset.Zero
     }
 
-    fun hiddenHeight(overview: Boolean, height: Int): Int {
+    fun travel(overview: Boolean, height: Int): Int {
         if (overview) overviewHeight = height else titleHeight = height
         val start = if (overview) 0 else overviewHeight
-        return (offset.roundToInt() - start).coerceIn(0, height)
+        return (offset.roundToInt() - start).coerceAtLeast(0)
     }
 }
 
 internal fun Modifier.collapsingBlock(header: FinanceFeedHeader, overview: Boolean): Modifier =
-    clipToBounds().layout { measurable, constraints ->
+    layout { measurable, constraints ->
         val child = measurable.measure(constraints.copy(minHeight = 0))
-        val hidden = header.hiddenHeight(overview, child.height)
-        layout(child.width, child.height - hidden) { child.placeRelative(0, -hidden) }
+        val travel = header.travel(overview, child.height)
+        val remaining = (child.height - travel).coerceAtLeast(0)
+        // Shrink the reserved space without clipping at the status bar inset.
+        // The balance keeps moving after the date pins. The section stops being
+        // placed once the date and tabs meet, even on a short or empty page.
+        layout(child.width, remaining) {
+            if (overview || remaining > 0) child.placeRelative(0, -travel)
+        }
     }
 
 @Composable

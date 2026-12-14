@@ -355,11 +355,13 @@ class FinanceFlowTest {
         assertEquals(tabsTop, incomes.fetchSemanticsNode().boundsInRoot.top, 1f)
         node(hasText("Дивиденды")).assertIsDisplayed()
         assertFeedReachesEdges()
+        compose.onNode(analytics).assertIsNotDisplayed()
         shot("short")
         desc(R.string.finance_previous)
         node(hasText(str(R.string.finance_empty_period))).assertIsDisplayed()
         assertEquals(tabsTop, incomes.fetchSemanticsNode().boundsInRoot.top, 1f)
         assertFeedReachesEdges()
+        compose.onNode(analytics).assertIsNotDisplayed()
         shot("empty")
         act(R.string.finance_current_period)
         summaryList().performTouchInput { swipeRight() }

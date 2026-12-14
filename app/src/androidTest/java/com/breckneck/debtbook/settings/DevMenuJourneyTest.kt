@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.core.content.edit
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -315,12 +316,17 @@ class DevMenuJourneyTest {
                     hasText(app.getString(R.string.dev_edge_data_already_added)))
                 activityBack()
                 compose.awaitRoute("Settings")
+                action(R.string.debts).performClick()
+                compose.awaitRoute("Debts")
+                val debtTop = scrollBalanceUnderStatusBar("debtBalance")
                 action(R.string.finances).performClick()
                 compose.awaitRoute("Finances")
                 action(R.string.finance_all).performClick()
                 val feed = await(hasTestTag("financeFeed-ALL"))
                 val sample = hasText(app.getString(R.string.dev_edge_data_note)) and hasClickAction()
                 compose.waitUntil(10_000) { compose.onAllNodes(sample).fetchSemanticsNodes().isNotEmpty() }
+                val financeTop = scrollBalanceUnderStatusBar("financeBalance")
+                assertEquals(debtTop, financeTop, 2f)
                 // Start above the bottom navigation and fling through the pinned controls.
                 repeat(2) {
                     feed.performTouchInput { swipeUp(startY = height * .70f, endY = height * .15f) }
@@ -332,16 +338,7 @@ class DevMenuJourneyTest {
                     val bounds = await(control).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     assertTrue("No row behind $bounds in $rows", rows.any { it.overlaps(bounds) })
                 }
-                val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-                automation.waitForIdle(400, 4000)
-                val image = automation.takeScreenshot()
-                try {
-                    File(app.getExternalFilesDir(null), "finance-under-header.png").outputStream().use { output ->
-                        image.compress(Bitmap.CompressFormat.PNG, 100, output)
-                    }
-                } finally {
-                    image.recycle()
-                }
+                captureFinanceScroll("finance-under-header")
                 action(R.string.expenses).performTouchInput { click() }
                 await(hasText(app.getString(R.string.expenses)) and isSelected()).assertIsDisplayed()
                 await(date).performTouchInput { click() }
@@ -353,6 +350,37 @@ class DevMenuJourneyTest {
             }
         } finally {
             repository.replaceAllAppData(previous)
+        }
+    }
+
+    private fun scrollBalanceUnderStatusBar(balanceTag: String): Float {
+        val balance = await(hasTestTag(balanceTag)).assertIsDisplayed()
+        val before = balance.fetchSemanticsNode().boundsInRoot
+        val distance = before.top + before.height * .4f
+        balance.performTouchInput {
+            down(Offset(center.x, height * .85f))
+            moveBy(Offset(0f, -distance), delayMillis = 300)
+            // Stop the drag here so that a fling cannot carry the card off screen.
+            moveBy(Offset.Zero, delayMillis = 200)
+            up()
+        }
+        val after = balance.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("Expected a partially scrolled card: $before -> $after", after.bottom < before.height)
+        assertEquals("The card must reach the window edge", 0f, after.top, 1f)
+        captureFinanceScroll(balanceTag)
+        return before.top
+    }
+
+    private fun captureFinanceScroll(name: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.waitForIdle(400, 4000)
+        val image = automation.takeScreenshot()
+        try {
+            File(app.getExternalFilesDir(null), "$name.png").outputStream().use { output ->
+                image.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+        } finally {
+            image.recycle()
         }
     }
 
