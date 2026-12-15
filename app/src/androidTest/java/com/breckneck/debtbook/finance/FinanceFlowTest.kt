@@ -2328,8 +2328,14 @@ class FinanceFlowTest {
     private fun pickCategory(label: String) {
         openCategoryPicker()
         val choice = node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
-        if (!choice.isDisplayed()) choice.performScrollTo()
-        choice.performClick()
+        val list = node(hasTestTag("categoryChoices"))
+        if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {
+            // Rows behind either overlay are still inside the scrollable viewport.
+            val row = choice.fetchSemanticsNode()
+            val distance = row.positionInRoot.y + row.size.height / 2f - list.fetchSemanticsNode().boundsInRoot.center.y
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+        }
+        choice.assertIsDisplayed().performClick()
         categoryField(label)
     }
     private fun input(label: Int, value: String) {

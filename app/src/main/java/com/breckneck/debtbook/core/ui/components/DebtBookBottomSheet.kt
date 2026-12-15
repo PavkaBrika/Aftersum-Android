@@ -34,14 +34,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.breckneck.debtbook.core.ui.theme.BubbleContainer
 import com.breckneck.debtbook.core.ui.theme.LocalBubbleContainer
 
 internal val LocalFullHeightSheet = compositionLocalOf { false }
-internal val LocalSheetTopInset = compositionLocalOf { 0.dp }
+internal data class SheetViewport(val heightPx: Int, val topInset: Dp)
+internal val LocalSheetViewport = compositionLocalOf<SheetViewport?> { null }
 
 // Restore the same viewport before measuring a saved scroll position. A shorter first
 // measurement would clamp the list scroll range by the height of the status bar.
@@ -137,7 +138,7 @@ fun DebtBookBottomSheet(
         CompositionLocalProvider(
             LocalBubbleContainer provides BubbleContainer.BottomSheet,
             LocalFullHeightSheet provides fullHeight,
-            LocalSheetTopInset provides if (fullHeight) topInset else 0.dp,
+            LocalSheetViewport provides fullViewport?.let { SheetViewport(it.maxHeight, topInset) },
         ) {
             content()
         }

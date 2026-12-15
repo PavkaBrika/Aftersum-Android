@@ -14,7 +14,8 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 // The enclosing dialog already consumes the IME before the sheet is measured.
 @Composable
 internal fun Modifier.sheetVerticalInsets(): Modifier =
-    padding(top = LocalSheetTopInset.current).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+    padding(top = LocalSheetViewport.current?.topInset ?: 0.dp)
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
 
 private enum class SheetSlot { Header, Footer, List }
 
@@ -29,7 +30,8 @@ internal fun BubbleSheetLayout(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val background = bubbleColors().background
-    val top = LocalSheetTopInset.current
+    val viewport = LocalSheetViewport.current
+    val top = viewport?.topInset ?: 0.dp
     val fade = background.copy(alpha = 0f)
     val shade = background.copy(alpha = .76f)
     SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
@@ -55,7 +57,12 @@ internal fun BubbleSheetLayout(
             start = horizontalPadding, end = horizontalPadding,
             top = headerPlaceable.height.toDp(), bottom = footerPlaceable.height.toDp(),
         )
-        val body = subcompose(SheetSlot.List) { content(padding) }.single().measure(constraints)
+        // Material's inner Column drops the sheet's minimum height. Keep the footer
+        // pinned while rows collapse, but remeasure naturally after a window resize.
+        val listBounds = if (viewport?.heightPx == constraints.maxHeight) {
+            constraints.copy(minHeight = constraints.maxHeight)
+        } else constraints
+        val body = subcompose(SheetSlot.List) { content(padding) }.single().measure(listBounds)
         layout(body.width, body.height) {
             body.placeRelative(0, 0)
             headerPlaceable.placeRelative(0, 0)
