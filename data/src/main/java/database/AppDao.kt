@@ -519,15 +519,16 @@ interface AppDao {
     }
 
     @Transaction
-    fun removeGoalDeposit(removal: DepositRemoval) {
-        val goal = requireNotNull(getGoal(removal.deposit.goalId))
+    fun removeGoalDeposit(removal: DepositRemoval): Boolean {
+        val goal = requireNotNull(getGoal(removal.goalId))
         val rows = getGoalDepositsByGoalId(goal.id)
         val current = DepositRemoval.preview(
-            removal.deposit, goal.currency, goal.openingAdjustment, rows.map(GoalDepositData::toDomain),
+            goal.id, removal.deposit?.id, goal.currency, goal.openingAdjustment, rows.map(GoalDepositData::toDomain),
         )
         require(current == removal) { "Deposit or savings changed since confirmation" }
-        deleteGoalDeposit(rows.single { it.id == removal.deposit.id })
-        updateGoal(goal.copy(savedSum = removal.balanceAfter))
+        removal.deposit?.let { deposit -> deleteGoalDeposit(rows.single { it.id == deposit.id }) }
+        updateGoal(goal.copy(savedSum = removal.balanceAfter, openingAdjustment = removal.openingAfter))
+        return goal.savedSum < goal.sum && removal.balanceAfter >= goal.sum
     }
 
     @Query("SELECT * FROM GoalData")

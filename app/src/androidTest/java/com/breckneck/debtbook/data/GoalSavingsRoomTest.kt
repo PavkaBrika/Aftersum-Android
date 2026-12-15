@@ -51,7 +51,7 @@ class GoalSavingsRoomTest {
             val deposit = GoalDepositData(0, "0.75".toBigDecimal(), Date(1000), id)
             repeat(2) { dao.addGoalDeposit(deposit.copy()) }
             val rows = dao.getGoalDepositsByGoalId(id).sortedBy { it.id }
-            val removal = DepositRemoval(rows.last().toDomain(), "USD", "13.00".toBigDecimal())
+            val removal = DepositRemoval(id, rows.last().toDomain(), opening, "USD", "13.00".toBigDecimal())
             assertThrows(IllegalArgumentException::class.java) {
                 dao.removeGoalDeposit(removal.copy(currency = "EUR"))
             }
@@ -66,6 +66,16 @@ class GoalSavingsRoomTest {
             assertEquals(rows.first(), dao.getGoalDepositsByGoalId(id).single())
             assertAmount("13", dao.getGoal(id)!!.savedSum)
             assertAmount("12.25", dao.getGoal(id)!!.openingAdjustment)
+
+            val adjustment = DepositRemoval(id, null, opening, "USD", deposit.sum)
+            assertThrows(IllegalArgumentException::class.java) {
+                dao.removeGoalDeposit(adjustment.copy(openingAdjustment = BigDecimal.ONE))
+            }
+            dao.removeGoalDeposit(adjustment)
+            assertThrows(IllegalArgumentException::class.java) { dao.removeGoalDeposit(adjustment) }
+            assertEquals(rows.first(), dao.getGoalDepositsByGoalId(id).single())
+            assertAmount("0.75", dao.getGoal(id)!!.savedSum)
+            assertAmount("0", dao.getGoal(id)!!.openingAdjustment)
         } finally {
             db.close()
         }

@@ -20,7 +20,7 @@ class DataBaseGoalDepositStorageImpl(context: Context): GoalDepositStorage {
 
     override fun deleteGoalDeposit(removal: DepositRemoval) {
         synchronized(ReminderRestoreHook.datasetLock) {
-            db.appDao().removeGoalDeposit(removal)
+            if (db.appDao().removeGoalDeposit(removal)) ReminderRestoreHook.goalEnded?.invoke(removal.goalId)
         }
     }
 

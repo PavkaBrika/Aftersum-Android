@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -154,7 +155,10 @@ class GoalsFlowTest {
             awaitGoalContent(R.string.goal_deposit)
             assertDisplayedAmount("725.50")
             val history = dao.getGoalDepositsByGoalId(goal.id)
-            val deposit = scrollToGoalContent(R.string.goal_deposit)
+            val list = compose.onNode(hasScrollToIndexAction())
+            val height = list.fetchSemanticsNode().boundsInRoot.height
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, height) }
+            val deposit = node(R.string.goal_deposit)
             capture("deposit-before")
             deposit.assertIsDisplayed().performClick()
             awaitText(R.string.cancel)
@@ -165,8 +169,8 @@ class GoalsFlowTest {
             assertEquals(history, dao.getGoalDepositsByGoalId(goal.id))
 
             deposit.performClick()
-            awaitText(R.string.delete)
-            click(R.string.delete)
+            awaitText(R.string.goal_delete_deposit)
+            click(R.string.goal_delete_deposit)
             compose.waitUntil(8000) {
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() &&
                     compose.onAllNodesWithText(context.getString(R.string.goal_deposit)).fetchSemanticsNodes().isEmpty()
@@ -184,6 +188,15 @@ class GoalsFlowTest {
             awaitGoalContent(R.string.already_saved_sum)
             node(R.string.goal_deposit).assertDoesNotExist()
             assertDisplayedAmount("300")
+            scrollToGoalContent(R.string.already_saved_sum).performTouchInput {
+                click(Offset(right - 23.dp.toPx(), centerY))
+            }
+            awaitText(R.string.goal_delete_initial)
+            capture("initial-confirm")
+            click(R.string.goal_delete_initial)
+            awaitGoalContent(R.string.goal_empty_history)
+            assertBalance(name, "0", 0)
+            assertDisplayedAmount("4000")
         } finally {
             dao.deleteGoal(goal)
         }

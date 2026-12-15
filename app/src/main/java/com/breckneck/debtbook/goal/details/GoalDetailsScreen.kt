@@ -15,8 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -42,14 +42,12 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
-import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
-import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.components.BubbleValueRow
 import com.breckneck.debtbook.core.ui.components.ConfirmationBottomSheet
@@ -132,23 +130,17 @@ internal fun GoalDetailsScreen(
 
 @Composable
 private fun DeleteDepositSheet(deletion: DepositDeletion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val row = deletion.movement
     val preview = deletion.preview
-    if (preview == null) {
-        BubbleBottomSheet(onDismiss = onDismiss) { enabled, close ->
-            BubbleSheetHeader(stringResource(R.string.goal_deposit_blocked), onClose = close, enabled = enabled)
-            Text(stringResource(R.string.goal_deposit_needed))
-        }
-        return
-    }
+    val balance = preview.balanceAfter.formatGoalMoney(preview.currency, exact = true)
     ConfirmationBottomSheet(
-        title = stringResource(R.string.goal_delete_deposit_title),
-        message = stringResource(
-            R.string.goal_delete_deposit_message,
-            preview.deposit.sum.formatGoalMoney(preview.currency, exact = true),
-            regionalDate(preview.deposit.date),
-            preview.balanceAfter.formatGoalMoney(preview.currency, exact = true),
-        ),
-        confirmText = stringResource(R.string.delete),
+        title = stringResource(row.type.label),
+        message = if (row.date != null) {
+            stringResource(R.string.goal_delete_movement_message, row.amount, regionalDate(row.date), balance)
+        } else {
+            stringResource(R.string.goal_delete_adjustment_message, row.amount, balance)
+        },
+        confirmText = stringResource(row.type.deleteLabel),
         dismissText = stringResource(R.string.cancel),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
@@ -167,7 +159,7 @@ private fun GoalDetailsContent(
     onSubtract: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onDeleteDeposit: (Int) -> Unit,
+    onDeleteDeposit: (GoalMovement) -> Unit,
     onRetry: () -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
     onCalculateContribution: (() -> Unit)? = null,
@@ -240,7 +232,7 @@ private fun GoalDetailsContent(
                     else Text(stringResource(R.string.goal_empty_history), color = colors.muted)
                 }
             }
-            itemsIndexed(state.history, key = { _, row -> row.id }) { index, row ->
+            itemsIndexed(state.history, key = { _, row -> row.id ?: "openingAdjustment" }) { index, row ->
                 GoalHistoryRow(
                     row,
                     first = index == 0,
@@ -258,19 +250,13 @@ private fun GoalHistoryRow(
     row: GoalMovement,
     first: Boolean,
     last: Boolean,
-    onDeleteDeposit: (Int) -> Unit,
+    onDeleteDeposit: (GoalMovement) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = bubbleColors()
     val top = if (first) 24.dp else 0.dp
     val bottom = if (last) 24.dp else 0.dp
     val largeText = LocalDensity.current.fontScale >= 1.3f
-    val isDeposit = row.type == GoalMovementType.DEPOSIT
-    val action = if (isDeposit) {
-        Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.goal_delete_deposit)) {
-            onDeleteDeposit(row.id)
-        }
-    } else Modifier
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.paper,
@@ -279,7 +265,11 @@ private fun GoalHistoryRow(
     ) {
         Column {
             BubbleListRow(
-                modifier = action.padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClickLabel = stringResource(row.type.deleteLabel)) {
+                        onDeleteDeposit(row)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 leading = {
                     val (icon, background, tint) = when (row.type) {
                         GoalMovementType.OPENING_ADJUSTMENT -> Triple(Icons.Outlined.Tune, colors.background, colors.muted)
@@ -292,18 +282,11 @@ private fun GoalHistoryRow(
                     if (!largeText) {
                         Column(Modifier.weight(0.9f), horizontalAlignment = Alignment.End) { GoalMovementAmount(row) }
                     }
-                    if (isDeposit) {
-                        Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(20.dp), tint = colors.muted)
-                    }
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
                 },
             ) {
                 Text(
-                    stringResource(when (row.type) {
-                        GoalMovementType.INITIAL_SAVINGS -> R.string.already_saved_sum
-                        GoalMovementType.DEPOSIT -> R.string.goal_deposit
-                        GoalMovementType.WITHDRAWAL -> R.string.goal_withdrawal
-                        GoalMovementType.OPENING_ADJUSTMENT -> R.string.goal_opening_adjustment
-                    }),
+                    stringResource(row.type.label),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
