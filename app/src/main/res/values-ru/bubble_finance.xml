@@ -6,6 +6,8 @@
     <string name="finance_open_category_shares">Показать доли по категориям</string>
     <string name="finance_collapse_shares">Свернуть доли категорий</string>
     <string name="finance_next_sector">Следующий сектор</string>
+    <string name="finance_previous_day">Предыдущий день</string>
+    <string name="finance_next_day">Следующий день</string>
     <string name="finance_previous">Предыдущий период</string>
     <string name="finance_next">Следующий период</string>
     <string name="finance_current_period">К текущему периоду</string>
