@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.settings.main
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -46,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
@@ -260,7 +259,7 @@ private fun CompactTileContent(title: String, value: String, art: Int) {
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
         TileText(title, value, Modifier.padding(horizontal = sidePadding))
         Spacer(Modifier.weight(1f))
-        Image(painterResource(art), null, Modifier.align(Alignment.End).size(96.dp, 80.dp))
+        AsyncImage(art, null, Modifier.align(Alignment.End).size(96.dp, 80.dp))
     }
 }
 
@@ -270,7 +269,7 @@ private fun WideSettingsTile(title: String, value: String, art: Int, onClick: ()
     SettingsTile(onClick, Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 92.dp), verticalAlignment = Alignment.CenterVertically) {
             TileText(title, value, Modifier.weight(1f).padding(start = 15.dp, top = 14.dp, bottom = 14.dp))
-            Image(painterResource(art), null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))
+            AsyncImage(art, null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))
         }
     }
 }
