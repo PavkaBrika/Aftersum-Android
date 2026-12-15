@@ -54,14 +54,16 @@ internal fun ConfirmationContent(
     errorMessage: String? = null,
 ) {
     val colors = bubbleColors()
-    Text(title, style = MaterialTheme.typography.headlineSmall)
+    val fullHeight = LocalFullHeightSheet.current
+    if (fullHeight) BubbleSheetHeader(title, onDismiss, enabled = enabled)
+    else Text(title, style = MaterialTheme.typography.headlineSmall)
     Text(message)
     if (errorMessage != null) Text(errorMessage, color = colors.danger)
     BubbleButton(
         onClick = onConfirm, enabled = enabled, modifier = Modifier.fillMaxWidth(),
         colors = sheetActionColors(colors.danger, colors.paper),
     ) { Text(confirmText) }
-    BubbleButton(
+    if (!fullHeight) BubbleButton(
         onClick = onDismiss, enabled = enabled, modifier = Modifier.fillMaxWidth(),
         colors = sheetActionColors(colors.mint, colors.onMint),
     ) { Text(dismissText) }

@@ -41,7 +41,9 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
+import com.breckneck.debtbook.core.ui.components.BubbleSheetCloseButton
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 internal data class AppRatingState(
@@ -99,6 +101,7 @@ internal fun AppRatingSheet(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
+                if (LocalFullHeightSheet.current) BubbleSheetCloseButton(onDismiss)
             }
 
             if (state.writingReview) {

@@ -101,6 +101,9 @@ internal fun SortFilterContent(
             .padding(horizontal = spacing.space16)
             .padding(top = spacing.space24, bottom = spacing.space24)
     ) {
+        if (LocalFullHeightSheet.current) {
+            BubbleSheetCloseButton(onDismiss, Modifier.align(Alignment.End))
+        }
         // Sort section
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -231,7 +234,7 @@ internal fun SortFilterContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(
+            if (!LocalFullHeightSheet.current) TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.padding(end = spacing.space8)
             ) {

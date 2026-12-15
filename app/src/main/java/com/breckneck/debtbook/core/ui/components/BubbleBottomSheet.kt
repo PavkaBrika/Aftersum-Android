@@ -65,6 +65,7 @@ internal fun BubbleBottomSheet(
         hideRequested = closing,
         modifier = modifier,
         sheetState = sheetState,
+        gesturesEnabled = dismissEnabled,
         shape = shape,
         containerColor = colors.background,
         contentColor = colors.ink,
@@ -94,9 +95,14 @@ internal fun BubbleSheetHeader(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
         )
-        BubbleIconButton(onClick = onClose, modifier = closeModifier, enabled = enabled, diameter = 42.dp) {
-            Icon(Icons.Outlined.Close, stringResource(R.string.cancel), Modifier.size(20.dp))
-        }
+        BubbleSheetCloseButton(onClose, closeModifier, enabled)
+    }
+}
+
+@Composable
+internal fun BubbleSheetCloseButton(onClose: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    BubbleIconButton(onClick = onClose, modifier = modifier, enabled = enabled, diameter = 42.dp) {
+        Icon(Icons.Outlined.Close, stringResource(R.string.cancel), Modifier.size(20.dp))
     }
 }
 
