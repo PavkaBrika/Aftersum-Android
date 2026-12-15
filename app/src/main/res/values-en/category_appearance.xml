@@ -2,4 +2,8 @@
     <string name="category_appearance">Icon and color</string>
     <string name="emoji_tab_transport">Transport</string>
     <string name="category_appearance_done">Done</string>
+    <string name="emoji_tab_sport">Sports</string>
+    <string name="emoji_tab_tech">Tech</string>
+    <string name="emoji_tab_travel">Travel</string>
+    <string name="emoji_tab_pets">Pets</string>
 </resources>

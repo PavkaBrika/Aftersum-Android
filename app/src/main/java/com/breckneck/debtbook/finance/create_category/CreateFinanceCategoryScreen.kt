@@ -16,17 +16,26 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,19 +45,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,7 +64,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -70,10 +80,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
+import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
+import com.breckneck.debtbook.core.ui.components.BubbleFilterChip
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -90,6 +101,7 @@ import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.categoryColorList
+import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 
 private val errorEnterAnimation: EnterTransition = expandVertically() + fadeIn(tween(200))
@@ -231,62 +243,133 @@ private fun CategoryAppearanceSheet(
     onColorSelected: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var group by rememberSaveable {
-        mutableIntStateOf(emojiGroups.indexOfFirst { image in it.emojis }.coerceAtLeast(0))
-    }
-    var expanded by remember { mutableStateOf(false) }
     var pendingImage by rememberSaveable { mutableStateOf<Int?>(null) }
     var pendingColor by rememberSaveable { mutableStateOf<String?>(null) }
-    BubbleBottomSheet(onDismiss = onDismiss) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.category_appearance), close, enabled = enabled)
-        Box {
-            BubbleGroup {
-                BubbleFieldRow(Icons.Outlined.Edit, stringResource(R.string.finance_icon_set),
-                    Modifier.clickable(enabled = enabled, role = Role.Button) { expanded = true },
-                    trailing = { Icon(Icons.Outlined.ExpandMore, null) }) {
-                    Text(stringResource(emojiGroups[group].labelResId))
+    val selectedImage = pendingImage ?: image
+    val selectedColor = pendingColor ?: color
+    val initial = emojiGroups.indexOfFirst { image in it.emojis }.coerceAtLeast(0)
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = initial)
+    val scope = rememberCoroutineScope()
+    var target by rememberSaveable { mutableStateOf<Int?>(initial) }
+    val dragging by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragging) { if (dragging) target = null }
+    val active by remember {
+        derivedStateOf {
+            target ?: if (!list.canScrollForward && list.canScrollBackward) emojiGroups.lastIndex
+            else list.firstVisibleItemIndex
+        }
+    }
+    BubbleBottomSheet(
+        onDismiss = onDismiss,
+        scrollState = null,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    ) { enabled, close ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = maxHeight < 400.dp
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                BubbleSheetHeader(stringResource(R.string.category_appearance), close, enabled = enabled)
+                EmojiGroupTabs(active, enabled) { index ->
+                    target = index
+                    scope.launch { list.animateScrollToItem(index) }
                 }
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                emojiGroups.forEachIndexed { index, option ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(option.labelResId)) },
-                        modifier = Modifier.semantics { selected = group == index },
-                        onClick = { group = index; expanded = false },
-                        leadingIcon = { Text(String(Character.toChars(option.emojis.first()))) },
-                    )
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("categoryIcons"),
+                    contentPadding = PaddingValues(vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(emojiGroups.size, key = { emojiGroups[it].labelResId }) { index ->
+                        val group = emojiGroups[index]
+                        BubbleSectionTitle(stringResource(group.labelResId))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            group.emojis.forEach { icon ->
+                                CategoryImageItem(icon, selectedImage == icon, { if (enabled) pendingImage = icon })
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = bubbleColors().border)
+                if (!compact) CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CategoryPreview(selectedImage, selectedColor)
+                    if (compact) {
+                        Box(Modifier.weight(1f)) {
+                            CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
+                        }
+                    }
+                    BubbleButton(
+                        onClick = {
+                            pendingImage?.let(onImageSelected)
+                            pendingColor?.let(onColorSelected)
+                            close()
+                        },
+                        modifier = if (compact) Modifier else Modifier.weight(1f),
+                        enabled = enabled,
+                    ) { Text(stringResource(R.string.category_appearance_done)) }
                 }
             }
         }
-        AnimatedContent(targetState = group, transitionSpec = {
-            fadeIn(tween(180)) togetherWith fadeOut(tween(120))
-        }, label = "Icon group") { index ->
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                emojiGroups[index].emojis.forEach { icon ->
-                    CategoryImageItem(icon, (pendingImage ?: image) == icon, { pendingImage = icon })
-                }
-            }
+    }
+}
+
+@Composable
+private fun EmojiGroupTabs(active: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+    val tabs = rememberLazyListState(initialFirstVisibleItemIndex = active)
+    LaunchedEffect(active) {
+        val layout = tabs.layoutInfo
+        val item = layout.visibleItemsInfo.firstOrNull { it.index == active }
+        if (item == null || item.offset < 0 || item.offset + item.size > layout.viewportEndOffset) {
+            tabs.animateScrollToItem(active)
         }
-        BubbleSectionTitle(stringResource(R.string.color))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            categoryColorList.forEachIndexed { index, hex ->
-                CategoryColorItem(
-                    colorHex = hex,
-                    label = stringResource(R.string.finance_color, index + 1),
-                    isSelected = (pendingColor ?: color) == hex,
-                    onClick = { pendingColor = hex },
-                )
-            }
+    }
+    LazyRow(
+        state = tabs,
+        modifier = Modifier.fillMaxWidth().testTag("emojiGroups"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items(emojiGroups.size) { index ->
+            BubbleFilterChip(
+                label = stringResource(emojiGroups[index].labelResId),
+                selected = active == index,
+                enabled = enabled,
+                onClick = { onSelect(index) },
+            )
         }
-        BubbleButton(
-            onClick = {
-                pendingImage?.let(onImageSelected)
-                pendingColor?.let(onColorSelected)
-                close()
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-        ) { Text(stringResource(R.string.category_appearance_done)) }
+    }
+}
+
+@Composable
+private fun CategoryPalette(selectedColor: String?, onSelect: (String) -> Unit) {
+    val gap = 8.dp
+    val diameter = 48.dp
+    val initialIndex = categoryColorList.indexOf(selectedColor).coerceAtLeast(0)
+    val scroll = rememberScrollState(with(LocalDensity.current) { (diameter + gap).roundToPx() * initialIndex })
+    val selected = remember { BringIntoViewRequester() }
+    LaunchedEffect(selectedColor) {
+        if (selectedColor in categoryColorList) selected.bringIntoView()
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(scroll).padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        categoryColorList.forEachIndexed { index, hex ->
+            CategoryColorItem(
+                colorHex = hex,
+                label = stringResource(R.string.finance_color, index + 1),
+                isSelected = selectedColor == hex,
+                onClick = { onSelect(hex) },
+                modifier = Modifier.size(diameter).then(
+                    if (selectedColor == hex) Modifier.bringIntoViewRequester(selected) else Modifier,
+                ),
+            )
+        }
     }
 }
 
@@ -345,7 +428,7 @@ private fun CategoryPreview(selectedImage: Int?, selectedColor: String?) {
         AnimatedContent(targetState = selectedImage, transitionSpec = {
             fadeIn(tween(180)) togetherWith fadeOut(tween(120))
         }, label = "Category icon") { image ->
-            Text(image?.let { String(Character.toChars(it)) } ?: "◇", color = colors.ink)
+            Text(image?.let { categoryGlyph(it) } ?: "◇", color = colors.ink)
         }
     }
 }
@@ -357,7 +440,7 @@ private fun CategoryImageItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val emojiString = remember(image) { String(Character.toChars(image)) }
+    val emojiString = remember(image) { categoryGlyph(image) }
 
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 1.08f else 1f,
@@ -404,7 +487,8 @@ private fun CategoryColorItem(
     colorHex: String,
     label: String,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val parsedColor = remember(colorHex) { Color(colorHex.toColorInt()) }
     val checkTint = remember(parsedColor) {
@@ -419,8 +503,8 @@ private fun CategoryColorItem(
 
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .size(48.dp).semantics { contentDescription = label; selected = isSelected }
+        modifier = modifier
+            .semantics { contentDescription = label; selected = isSelected }
             .scale(scale),
         shape = CircleShape,
         color = parsedColor,

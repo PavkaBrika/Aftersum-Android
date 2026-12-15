@@ -77,7 +77,7 @@ internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLang
 @Composable
 internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modifier) {
     Box(modifier.size(38.dp).background(category.badgeColor, CircleShape), contentAlignment = Alignment.Center) {
-        Text(String(Character.toChars(category.image)), color = Color.Black)
+        Text(categoryGlyph(category.image), color = Color.Black)
     }
 }
 

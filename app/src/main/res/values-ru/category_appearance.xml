@@ -2,4 +2,8 @@
     <string name="category_appearance">Значок и цвет</string>
     <string name="emoji_tab_transport">Транспорт</string>
     <string name="category_appearance_done">Готово</string>
+    <string name="emoji_tab_sport">Спорт</string>
+    <string name="emoji_tab_tech">Техника</string>
+    <string name="emoji_tab_travel">Путешествия</string>
+    <string name="emoji_tab_pets">Питомцы</string>
 </resources>
