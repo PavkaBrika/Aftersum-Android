@@ -120,13 +120,6 @@ internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>)
             rows.groupBy { it.day }
         })
     }
-
-    val currencies = categories.asSequence()
-        .flatMap { it.financeList.asSequence() }
-        .map { it.currency }
-        .distinct()
-        .sorted()
-        .toList()
 }
 
 internal fun summarizeFinances(
@@ -191,12 +184,10 @@ class FinanceViewModel @Inject constructor(
     private val entries = MutableStateFlow<FinanceEntries?>(null)
     internal val ledger = entries.asStateFlow()
     private var load: Job? = null
-    private var calculation: Job? = null
 
     fun setCurrency(currency: String) {
         saveCurrency.execute(currency)
         requestedCurrency = currency
-        updateSummaries()
     }
 
     internal fun setDirection(direction: FinanceCategoryState?, resultVersion: Int) {
@@ -256,7 +247,6 @@ class FinanceViewModel @Inject constructor(
         preferences.edit {
             putString(LAST_FINANCE_ENTRY_DIRECTION, result.direction.name)
         }
-        calculation?.cancel()
         current.value = current.value.copy(
             direction = filter,
             period = period,
@@ -275,7 +265,6 @@ class FinanceViewModel @Inject constructor(
         rememberPeriod(period)
         saved["direction"] = result.direction
         saved[FINANCE_RESULT_VERSION] = version
-        calculation?.cancel()
         current.value = current.value.copy(
             currency = result.currency, direction = result.direction, period = period,
             resultVersion = version, selection = FinanceSelection(), failed = false,
@@ -290,16 +279,15 @@ class FinanceViewModel @Inject constructor(
         current.value = current.value.copy(deleteFailed = false)
     }
 
-    internal fun delete(entry: Finance) {
+    internal fun delete(entry: Finance, fromSearch: Boolean = false) {
         if (current.value.deleting) return
         current.value = current.value.copy(deleting = true, deleteFailed = false)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { deleteFinance.execute(entry) }
-                calculation?.cancel()
                 entries.value = null
                 current.value = current.value.copy(deleting = false, selection = FinanceSelection())
-                refresh()
+                if (fromSearch) refreshSearch() else refresh()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -309,42 +297,47 @@ class FinanceViewModel @Inject constructor(
     }
 
     fun refresh() {
-        val currency = getCurrency.execute(getDefaultCurrency::execute)
-        if (currency != requestedCurrency) {
-            requestedCurrency = currency
-            updateSummaries()
+        requestedCurrency = getCurrency.execute(getDefaultCurrency::execute)
+        updateSummaries()
+    }
+
+    // Only cross-period search needs all comments. Never expose a partial ledger to search.
+    internal fun refreshSearch() = read {
+        entries.value = withContext(Dispatchers.IO) { FinanceEntries(getEntries.execute()) }
+        current.value = current.value.copy(failed = false)
+    }
+
+    internal fun releaseSearch() {
+        entries.value = null
+    }
+
+    private fun updateSummaries() {
+        val period = requestedPeriod
+        val requested = requestedCurrency
+        read {
+            val data = withContext(Dispatchers.IO) { getEntries.forPeriod(period.days()) }
+            val currency = if (requested in data.currencies) requested else {
+                val default = defaultCurrency()
+                if (default in data.currencies) default else data.currencies.firstOrNull() ?: default
+            }
+            val selection = withContext(Dispatchers.Default) { summarizeFinances(data.categories, currency, period) }
+            current.value = current.value.copy(
+                period = period, currency = currency, selection = selection,
+                availableCurrencies = data.currencies, failed = false,
+            )
         }
+    }
+
+    private fun read(block: suspend () -> Unit) {
         load?.cancel()
         load = viewModelScope.launch {
             try {
-                entries.value = withContext(Dispatchers.IO) { FinanceEntries(getEntries.execute()) }
-                current.value = current.value.copy(failed = false)
-                updateSummaries()
+                block()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 current.value = current.value.copy(failed = true)
             }
-        }
-    }
-
-    private fun updateSummaries() {
-        calculation?.cancel()
-        val period = requestedPeriod
-        val data = entries.value
-        if (data == null) {
-            current.value = current.value.copy(period = period, currency = requestedCurrency)
-            return
-        }
-        val currency = if (requestedCurrency in data.currencies) requestedCurrency else {
-            val default = defaultCurrency()
-            if (default in data.currencies) default else data.currencies.firstOrNull() ?: default
-        }
-        calculation = viewModelScope.launch {
-            val selection = withContext(Dispatchers.Default) { summarizeFinances(data.categories, currency, period) }
-            current.value = current.value.copy(
-                period = period, currency = currency, selection = selection, availableCurrencies = data.currencies,
-            )
         }
     }
 }

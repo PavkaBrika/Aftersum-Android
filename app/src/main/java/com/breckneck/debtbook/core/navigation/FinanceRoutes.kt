@@ -123,10 +123,10 @@ internal fun NavGraphBuilder.financeDestinations(
     }
 
     destination<EntrySearch>(nav) {
-        // Share the unfiltered ledger and deletion state with the feed below this screen.
+        // The feed owns deletion state. Only search reads the entire ledger.
         val feed = remember(entry) { nav.getBackStackEntry(Finances) }
         val vm = hiltViewModel<FinanceViewModel>(feed)
-        WhileResumed { vm.refresh() }
+        RefreshOnStart(vm::refreshSearch)
         EntrySearchScreen(vm, insets(), ::back) { row, action ->
             openFromUser(row.entry.form(row.category.state, action), activity)
         }

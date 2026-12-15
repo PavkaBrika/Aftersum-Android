@@ -55,6 +55,7 @@ internal fun EntrySearchScreen(
 ) {
     val state by vm.summary.collectAsState()
     val ledger by vm.ledger.collectAsState()
+    DisposableEffect(vm) { onDispose(vm::releaseSearch) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     var chosenCurrency by rememberSaveable { mutableStateOf<String?>(null) }
@@ -182,7 +183,7 @@ internal fun EntrySearchScreen(
         LazyColumn(Modifier.fillMaxSize().consumeWindowInsets(padding), state = list, contentPadding = padding) {
             when {
                 state.failed -> item {
-                    BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
+                    BubbleOutlinedButton(vm::refreshSearch) { Text(stringResource(R.string.history_retry)) }
                 }
                 term.isEmpty() -> Unit
                 matches == null || currencies.isEmpty() -> item {
@@ -228,7 +229,7 @@ internal fun EntrySearchScreen(
         if (row != null) {
             FinanceEntrySheet(row.entry, row.categoryWithArchiveLabel(), row.category.state, state.deleting, state.deleteFailed,
                 onOpenForm = { action -> selected = null; onOpenForm(row, action) },
-                onDelete = { vm.delete(row.entry) },
+                onDelete = { vm.delete(row.entry, fromSearch = true) },
                 onDismiss = { selected = null; vm.clearDeleteError() })
         } else if (matches != null) LaunchedEffect(id) { selected = null }
     }
