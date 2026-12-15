@@ -48,6 +48,7 @@ import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.util.matchingNames
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
 @Composable
 internal fun FinanceCategoryPicker(
@@ -64,7 +65,13 @@ internal fun FinanceCategoryPicker(
     val changing by vm.categoryChanging.observeAsState(false)
     val failed by vm.categoryChangeFailed.observeAsState(false)
     val pending = options.find { it.category.id == pendingId && !it.category.archived }
-    val (archived, active) = options.partition { it.category.archived }
+    val (archived, active) = remember(options) {
+        val (archive, available) = options.partition { it.category.archived }
+        // Only promote the built-in expense. Preserve the relative order of all other rows.
+        archive to available.sortedByDescending {
+            it.category.state == FinanceCategoryState.EXPENSE && it.category.name == "Food"
+        }
+    }
     val visibleArchive = if (vm.editing) emptyList() else archived
     val listScrollState = rememberScrollState()
     var archiveExpanded by rememberSaveable { mutableStateOf(false) }
