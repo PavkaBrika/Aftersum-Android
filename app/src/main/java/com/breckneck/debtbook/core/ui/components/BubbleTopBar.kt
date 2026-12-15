@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
@@ -101,7 +100,7 @@ internal fun BubbleTopBar(
                         Text(
                             title, color = colors.ink, style = titleStyle,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            autoSize = TextAutoSize.StepBased(12.sp, titleStyle.fontSize),
+                            autoSize = MaxFirstTextAutoSize(12.sp, titleStyle.fontSize),
                         )
                         Text(
                             subtitle, color = colors.muted, style = MaterialTheme.typography.labelMedium,

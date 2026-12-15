@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -139,7 +139,7 @@ private fun PeriodLabel(period: FinancePeriod) {
     ) { shown ->
         Text(shown.visible, textAlign = TextAlign.Center, maxLines = 2,
             style = MaterialTheme.typography.titleSmall,
-            autoSize = TextAutoSize.StepBased(10.sp, 14.sp))
+            autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
     }
 }
 
