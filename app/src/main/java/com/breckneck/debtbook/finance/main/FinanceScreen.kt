@@ -286,7 +286,6 @@ internal fun LazyListScope.financeDays(
     today: String,
     showDates: Boolean = true,
     showEntryType: Boolean = false,
-    inlineCurrency: Boolean = false,
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
@@ -295,9 +294,7 @@ internal fun LazyListScope.financeDays(
             val colors = bubbleColors()
             Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                val date = dayHeading(day, today)
-                val heading = if (inlineCurrency) "${rows.first().entry.currency} · $date" else date
-                Text(heading, Modifier.weight(1f), color = colors.muted,
+                Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 val total = remember(rows) { rows.signedTotal() }
                 val sign = when (total.signum()) {
@@ -312,8 +309,11 @@ internal fun LazyListScope.financeDays(
             }
         }
         itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
-            BubbleGroupedRow(index, rows.size, Modifier.animateItem()) {
-                FinanceEntryRow(row, showEntryType) { onClick(row) }
+            // In a short search viewport keep the date in the row instead of a separate heading.
+            val inlineDate = if (showEntryType && !showDates) dayHeading(day, today) else null
+            val gap = if (inlineDate != null && index == rows.lastIndex) 8.dp else 0.dp
+            BubbleGroupedRow(index, rows.size, Modifier.animateItem().padding(bottom = gap)) {
+                FinanceEntryRow(row, showEntryType, inlineDate) { onClick(row) }
             }
         }
     }
@@ -326,7 +326,7 @@ internal fun FinanceRow.categoryWithArchiveLabel(): String {
 }
 
 @Composable
-private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, onClick: () -> Unit) {
+private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
     val colors = bubbleColors()
     val expense = row.category.state == FinanceCategoryState.EXPENSE
     val name = if (showEntryType) row.categoryWithArchiveLabel() else row.category.localizedName()
@@ -341,7 +341,7 @@ private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, onClick: ()
             color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
     }
     BubbleListRow(
-        Modifier.clickable(onClick = onClick).padding(12.dp),
+        Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = if (inlineDate == null) 12.dp else 5.dp),
         leading = { CategoryBadge(row.category) },
         trailing = if (stackAmount) null else ({ amount() }),
     ) {
@@ -349,7 +349,7 @@ private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, onClick: ()
         if (note != null) {
             val label = if (showEntryType) {
                 val type = stringResource(if (expense) R.string.operation_expense else R.string.operation_income)
-                "$type · $name"
+                if (inlineDate != null) "${row.entry.currency} · $inlineDate · $type · $name" else "$type · $name"
             } else name
             Text(label, color = colors.muted, style = MaterialTheme.typography.bodySmall)
         }

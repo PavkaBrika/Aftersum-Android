@@ -349,6 +349,7 @@ class FinanceFlowTest {
         compose.waitUntil(8000) { compose.onAllNodes(last).fetchSemanticsNodes().isEmpty() }
         node(hasSetTextAction()).performTextReplacement("аванс")
         node(hasText("Аванс") and hasClickAction()).assertIsDisplayed()
+        searchShot("keyboard")
         compose.hideKeyboardBeforeBack(activity { it.window })
         back()
         compose.awaitRoute("Finances")

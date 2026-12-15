@@ -194,8 +194,7 @@ internal fun EntrySearchScreen(
                         if (!tight && visibleCurrencies.size > 1) item("currency-$code", contentType = "currency") {
                             CurrencyHeading(code, Modifier.padding(top = if (index == 0) 8.dp else 20.dp))
                         }
-                        financeDays(matches.byCurrency.getValue(code), today, showEntryType = true,
-                            inlineCurrency = tight && visibleCurrencies.size > 1) {
+                        financeDays(matches.byCurrency.getValue(code), today, showDates = !tight, showEntryType = true) {
                             focus.clearFocus()
                             vm.clearDeleteError()
                             selected = it.entry.id
