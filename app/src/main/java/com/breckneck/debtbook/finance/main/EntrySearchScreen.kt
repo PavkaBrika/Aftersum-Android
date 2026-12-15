@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -24,6 +25,7 @@ import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -48,12 +50,23 @@ internal fun EntrySearchScreen(
         }
     }
 
+    // Restoring a nonempty search should resume browsing, including on legacy IMEs.
+    val window = LocalWindowInfo.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        if (query.isNotEmpty()) {
+            snapshotFlow { window.isWindowFocused }.first { it }
+            focus.clearFocus()
+            keyboard?.hide()
+        }
+    }
+
     fun update(value: String) {
         query = value
         list.requestScrollToItem(0)
     }
 
-    val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 500.dp }
+    val compact = with(LocalDensity.current) { window.containerSize.height.toDp() < 500.dp }
     val field: @Composable () -> Unit = {
         BubbleSearchField(
             label = stringResource(R.string.operation_keyword),
@@ -66,6 +79,7 @@ internal fun EntrySearchScreen(
     }
     BubbleScaffold(
         hostInsets = hostInsets,
+        statusBarScrim = true,
         scrollBehindBarsWithIme = true,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         topBar = {

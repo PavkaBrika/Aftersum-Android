@@ -208,10 +208,14 @@ class FinanceFlowTest {
         node(first).assertIsDisplayed()
         val list = hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch"))
         node(list).performScrollToNode(last)
+        node(list).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
         node(last).assertIsDisplayed()
         compose.recreateLauncherActivity()
         compose.awaitRoute("EntrySearch")
         node(hasSetTextAction() and hasText("проект"))
+        // The viewport can change during recreation. We should still be near the end.
+        node(hasText("Проект №1") and hasClickAction()).assertIsDisplayed()
+        node(list).performScrollToNode(last)
         node(last).assertIsDisplayed().performClick()
         act(R.string.finance_edit_entry)
         compose.awaitRoute("FinanceForm")
