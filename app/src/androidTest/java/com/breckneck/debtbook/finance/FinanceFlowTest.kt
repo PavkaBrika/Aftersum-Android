@@ -710,7 +710,8 @@ class FinanceFlowTest {
         capture("coffee-preview")
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
-        categoryField(name).assertIsDisplayed()
+        val selectedCategory = categoryField(name)
+        compose.waitUntil(5000) { selectedCategory.isDisplayed() }
         val saved = dao.getAllFinanceCategories().single { it.name == name }
         assertEquals(0x2615, saved.image)
         assertEquals("#BCAAA4", saved.color)

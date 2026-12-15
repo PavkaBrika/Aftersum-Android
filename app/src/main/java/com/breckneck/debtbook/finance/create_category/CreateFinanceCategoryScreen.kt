@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -63,6 +64,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -150,7 +152,14 @@ fun CreateFinanceCategoryContent(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 if (state.saveFailed) Text(stringResource(R.string.save_failed_retry), color = bubbleColors().danger)
                 if (!reuse) {
-                    BubbleButton(onSaveClick, Modifier.fillMaxWidth(), enabled = !state.saving && state.matches.isEmpty()) {
+                    BubbleButton(
+                        onClick = {
+                            if (state.categoryName.isNotBlank()) focus.clearFocus()
+                            onSaveClick()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.saving && state.matches.isEmpty(),
+                    ) {
                         Icon(Icons.Default.Check, null, Modifier.size(18.dp))
                         Text(stringResource(R.string.finance_save_category), Modifier.padding(start = 8.dp))
                     }
@@ -166,7 +175,9 @@ fun CreateFinanceCategoryContent(
         ) {
             BubbleGroup(Modifier.padding(spacing.space16)) {
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.name), rememberTextFieldState(state.categoryName),
-                    "", !state.saving, nameError, { it.length <= 60 }, onNameChange)
+                    "", !state.saving, nameError, { it.length <= 60 }, onNameChange,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                )
                 AnimatedVisibility(visible = !reuse, enter = errorEnterAnimation, exit = errorExitAnimation) {
                     Column {
                         HorizontalDivider(color = bubbleColors().border)
