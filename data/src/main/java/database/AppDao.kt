@@ -385,12 +385,15 @@ interface AppDao {
 
     @Query(
         """
-        SELECT category.*, EXISTS(
-            SELECT 1 FROM FinanceData WHERE financeCategoryId = category.id
-        ) AS hasTransactions
+        SELECT category.*, COUNT(entry.id) > 0 AS hasTransactions
         FROM FinanceCategoryData AS category
-        WHERE state = :state
-        ORDER BY category.id
+        LEFT JOIN FinanceData AS entry ON entry.financeCategoryId = category.id
+        WHERE category.state = :state
+        GROUP BY category.id
+        ORDER BY category.archived,
+            CASE WHEN category.archived = 0 THEN COUNT(entry.id) ELSE 0 END DESC,
+            CASE WHEN category.archived = 0 AND category.state = 1 AND category.name = 'Food' THEN 0 ELSE 1 END,
+            category.id
         """,
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>

@@ -792,6 +792,26 @@ class FinanceFlowTest {
         node(hasText(str(R.string.finance_edit_entry)) and hasClickAction())
     }
 
+    @Test fun frequentExpensePrecedesFoodAndLastPresetIsSelectable() {
+        val categories = dao.getAllFinanceCategories().filter { it.preset }
+        val language = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language.orEmpty()
+        val transportLabel = com.breckneck.deptbook.domain.model.ExpensePreset.TRANSPORT.label(language)
+        val communicationsLabel = com.breckneck.deptbook.domain.model.ExpensePreset.COMMUNICATIONS.label(language)
+        val transport = categories.single { it.name == "Transport" }
+        dao.insertFinance(FinanceData(0, 1.toBigDecimal(), Date(), null, transport.id, "EUR", LedgerDate.today()))
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        val first = node(hasText(transportLabel) and hasClickAction()).assertIsDisplayed()
+        val food = node(hasText(str(R.string.food)) and hasClickAction()).assertIsDisplayed()
+        assertTrue(first.fetchSemanticsNode().boundsInWindow.top < food.fetchSemanticsNode().boundsInWindow.top)
+        val last = node(hasText(communicationsLabel) and hasClickAction()).performScrollTo().assertIsDisplayed()
+        val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
+        assertTrue(last.fetchSemanticsNode().boundsInWindow.bottom <= create.fetchSemanticsNode().boundsInWindow.top)
+        last.performClick()
+        categoryField(communicationsLabel)
+    }
+
     @Test fun categoryNeedsOnlyAName() {
         direction(R.string.expenses)
         act(R.string.finance_add_expense)

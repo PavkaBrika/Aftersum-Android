@@ -21,6 +21,74 @@ import util.FinanceCategoryStateData
 class FinanceCategoryRoomTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
+    @Test fun upgradeFillsOnlyMissingExpensesAndNeverReseedsOnOpen() {
+        val name = "finance-presets-24"
+        context.deleteDatabase(name)
+        fun open() = Room.databaseBuilder(context, AppDataBase::class.java, name)
+            .addMigrations(*DatabaseMigrations.ALL).build()
+        try {
+            createSchema(name, 24) {
+                execSQL("""
+                    INSERT INTO FinanceCategoryData VALUES
+                        (12, '  трАНСпорт ', 1, '#123456', 123, 0),
+                        (13, 'Einkäufe', 1, '#ABCDEF', 234, 1),
+                        (14, 'Cafés   et restaurants', 1, '#123456', 345, 0),
+                        (15, 'Communications', 2, '#123456', 456, 0)
+                """.trimIndent())
+            }
+            open().use { db ->
+                val dao = db.appDao()
+                val rows = dao.getAllFinanceCategories().sortedBy { it.id }
+                assertEquals(5, rows.size)
+                assertEquals("  трАНСпорт ", rows[0].name)
+                assertEquals(FinanceCategoryData(13, "Einkäufe", FinanceCategoryStateData.EXPENSE,
+                    "#ABCDEF", 234, archived = true), rows[1])
+                val added = rows.single { it.preset }
+                assertEquals(FinanceCategoryStateData.EXPENSE, added.state)
+                assertEquals("Communications", added.name)
+                assertEquals(0x1F4F1, added.image)
+                dao.updateActiveFinanceCategory(added.id, added.name, "#FFEEDD", 789)
+                assertTrue(dao.getAllFinanceCategories().single { it.id == added.id }.preset)
+                dao.updateActiveFinanceCategory(added.id, "Mobile", "#FFEEDD", 789)
+                assertFalse(dao.getAllFinanceCategories().single { it.id == added.id }.preset)
+                assertEquals(1, dao.deleteEmptyFinanceCategory(added.id))
+            }
+            open().use { assertEquals(4, it.appDao().getAllFinanceCategories().size) }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun orderUsesEntryCountsAcrossCurrenciesAndKeepsArchiveAndTiesStable() {
+        Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build().use { db ->
+            val dao = db.appDao()
+            val expense = FinanceCategoryStateData.EXPENSE
+            val income = FinanceCategoryStateData.INCOME
+            fun add(id: Int, name: String, type: FinanceCategoryStateData = expense, archived: Boolean = false) {
+                dao.insertFinanceCategory(FinanceCategoryData(id, name, type, "#123456", 123, archived))
+            }
+            add(1, "Rare")
+            add(2, "Often")
+            add(3, "Food")
+            add(4, "Old", archived = true)
+            add(5, "Older", archived = true)
+            add(6, "Salary", income)
+            add(7, "Other", income)
+            fun order(type: FinanceCategoryStateData) = dao.listFinanceCategoryOptions(type).map { it.category.id }
+            assertEquals(listOf(3, 1, 2, 4, 5), order(expense))
+            fun entry(id: Int, currency: String = "EUR") =
+                dao.insertFinance(FinanceData(0, (if (id == 1) 1000 else 1).toBigDecimal(), Date(), null, id, currency))
+            entry(1)
+            entry(2)
+            entry(7)
+            repeat(3) { entry(5) }
+            assertEquals(listOf(1, 2, 3, 4, 5), order(expense))
+            entry(2, "USD")
+            assertEquals(listOf(2, 1, 3, 4, 5), order(expense))
+            assertEquals(listOf(7, 6), order(income))
+        }
+    }
+
     @Test
     fun migratingAndArchivingACategoryPreservesItsTransactions() {
         val name = "finance-category-migration-23"
@@ -28,7 +96,7 @@ class FinanceCategoryRoomTest {
         try {
             createVersion23Database(name)
             val db = Room.databaseBuilder(context, AppDataBase::class.java, name)
-                .addMigrations(DatabaseMigrations.MIGRATION_23_24)
+                .addMigrations(*DatabaseMigrations.ALL)
                 .build()
             try {
                 val dao = db.appDao()
@@ -36,9 +104,10 @@ class FinanceCategoryRoomTest {
                 assertEquals(listOf("EUR", "RUB"), original.map { it.currency })
 
                 val categories = dao.listFinanceCategoryOptions(FinanceCategoryStateData.EXPENSE)
-                assertEquals(listOf(71, 72), categories.map { it.category.id })
+                assertEquals(listOf(71, 72), categories.filterNot { it.category.preset }.map { it.category.id })
+                assertEquals(4, categories.count { it.category.preset })
                 assertTrue(categories.none { it.category.archived })
-                assertEquals(listOf(true, false), categories.map { it.hasTransactions })
+                assertEquals(71, categories.single { it.hasTransactions }.category.id)
                 assertEquals(0, dao.deleteEmptyFinanceCategory(71))
                 assertEquals(1, dao.setFinanceCategoryArchived(72, true))
                 assertEquals(0, dao.deleteEmptyFinanceCategory(72))
@@ -57,7 +126,7 @@ class FinanceCategoryRoomTest {
                 assertEquals(1, dao.setFinanceCategoryArchived(71, true))
                 assertEquals(0, dao.updateActiveFinanceCategory(71, "Archived", "#ABCDEF", 456))
                 assertFalse(dao.isFinanceCategoryActive(71))
-                val archived = dao.getAllFinanceCategoriesWithFinances().single()
+                val archived = dao.getAllFinanceCategoriesWithFinances().single { it.financeCategoryData.id == 71 }
                 assertTrue(archived.financeCategoryData.archived)
                 assertEquals(original, archived.financeDataList.sortedBy { it.id })
                 assertThrows(IllegalStateException::class.java) {
@@ -142,9 +211,9 @@ class FinanceCategoryRoomTest {
         }
     }
 
-    private fun createVersion23Database(name: String) {
+    private fun createSchema(name: String, version: Int, seed: SQLiteDatabase.() -> Unit) {
         val schema = InstrumentationRegistry.getInstrumentation().context.assets
-            .open("database.AppDataBase/23.json").bufferedReader().use { JsonParser.parseReader(it) }
+            .open("database.AppDataBase/$version.json").bufferedReader().use { JsonParser.parseReader(it) }
             .asJsonObject.getAsJsonObject("database").getAsJsonArray("entities")
         val path = context.getDatabasePath(name).apply { parentFile!!.mkdirs() }
         SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
@@ -157,17 +226,27 @@ class FinanceCategoryRoomTest {
                     create(index.asJsonObject.get("createSql").asString)
                 }
             }
-            db.execSQL("""
-                INSERT INTO FinanceCategoryData VALUES
-                    (71, 'Used', 1, '#123456', 123),
-                    (72, 'Empty', 1, '#123456', 123)
-            """.trimIndent())
-            db.execSQL("""
-                INSERT INTO FinanceData VALUES
-                    (81, '4.25', 1735689600000, 'Old record', 71, 'EUR', '2025-01-01'),
-                    (82, '6', 1767225600000, NULL, 71, 'RUB', '2026-01-01')
-            """.trimIndent())
-            db.version = 23
+            db.seed()
+            db.version = version
         }
     }
+
+    private fun createVersion23Database(name: String) = createSchema(name, 23) {
+        execSQL("""
+            INSERT INTO FinanceCategoryData VALUES
+                (71, 'Used', 1, '#123456', 123),
+                (72, 'Empty', 1, '#123456', 123)
+        """.trimIndent())
+        execSQL("""
+            INSERT INTO FinanceData VALUES
+                (81, '4.25', 1735689600000, 'Old record', 71, 'EUR', '2025-01-01'),
+                (82, '6', 1767225600000, NULL, 71, 'RUB', '2026-01-01')
+        """.trimIndent())
+    }
+}
+
+private inline fun <T> AppDataBase.use(block: (AppDataBase) -> T): T = try {
+    block(this)
+} finally {
+    close()
 }
