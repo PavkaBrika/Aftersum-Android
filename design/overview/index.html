@@ -27,6 +27,10 @@
     --action-ink: #f6f9df;
     --danger: #984834;
     --danger-bg: #f9e5d9;
+    --late: #af2a33;
+    --late-surface: #ffe3e2;
+    --soon: #8d4906;
+    --soon-surface: #ffedc7;
     --selected: #d6edb4;
     --hero: #164837;
     --hero-ink: #fcffeb;
@@ -55,6 +59,10 @@
     --action-ink: #18321d;
     --danger: #f4b29b;
     --danger-bg: #4b352f;
+    --late: #ffaaa9;
+    --late-surface: #452629;
+    --soon: #ffcb73;
+    --soon-surface: #40311d;
     --selected: #c5e8ac;
     --hero: #123d30;
     --hero-muted: #c4d6b9;
@@ -86,7 +94,14 @@
     background: var(--background);
   }
   main { padding: max(12px, env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom)); }
-  .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .page-heading {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    column-gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .greeting { grid-column: 1 / -1; font-size: 16px; color: var(--muted); text-wrap: pretty; }
   h1 { font-size: 36px; font-weight: 600; letter-spacing: -.9px; line-height: 42px; }
   .page-date { margin-left: auto; margin-right: 6px; text-align: right; color: var(--muted); font-size: 14px; }
   .icon-button {
@@ -153,19 +168,41 @@
   .section-link .icon, .text-button .icon { width: 16px; height: 16px; }
   .section-heading:hover .section-link, .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
+  .attention { display: grid; gap: 16px; margin-bottom: 16px; }
+  .deadline-tier { --accent: var(--soon); --tint: var(--soon-surface); min-width: 0; }
+  .deadline-tier.overdue { --accent: var(--late); --tint: var(--late-surface); }
+  .deadline-tier h2 { margin-bottom: 7px; font-size: 19px; font-weight: 650; letter-spacing: -.4px; }
+  .deadline-groups { display: grid; gap: 7px; align-items: start; }
+  .deadline-group { position: relative; background: var(--tint); border-radius: 21px; color: var(--accent); min-width: 0; }
   .alert {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) fit-content(46%);
+    grid-template-columns: 42px minmax(0, 1fr) fit-content(42%) 14px;
+    grid-template-rows: auto auto;
     align-items: center;
     width: 100%;
-    gap: 2px 10px;
+    gap: 1px 10px;
     padding: 10px 12px;
-    color: var(--mint-ink);
-    background: var(--mint);
-    border-radius: 22px;
+    border-radius: 21px;
     text-align: left;
+    overflow-wrap: anywhere;
   }
-  .alert[data-overdue="true"] { color: var(--danger); background: var(--danger-bg); }
+  .alert + .alert { position: relative; }
+  .alert-progress { grid-column: 1 / -1; display: grid; gap: 6px; margin-top: 7px; font-size: 13px; }
+  .alert-progress .goal-progress { height: 6px; background: color-mix(in srgb, currentColor 17%, transparent); }
+  .alert-progress .goal-fill { background: #ce7111; }
+  .overdue .alert-progress .goal-fill { background: #da4046; }
+  [data-theme="dark"] .alert-progress .goal-fill { background: var(--accent); }
+  .alert-progress .savings { color: var(--ink); }
+  .alert:has(+ .text-button) .savings { padding-right: 96px; }
+  .deadline-group .text-button { position: absolute; right: 12px; bottom: 0; padding-top: 6px; color: var(--accent); }
+  .alert + .alert::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: 12px;
+    height: 1px;
+    background: color-mix(in srgb, currentColor 20%, transparent);
+  }
   .calendar {
     grid-row: 1 / 3;
     display: grid;
@@ -178,13 +215,16 @@
     line-height: 1.05;
     font-weight: 550;
   }
+  .calendar:has(span) { font-size: 11px; }
   .calendar strong { font-size: 19px; font-weight: 650; }
-  .alert-name, .alert-amount { color: var(--ink); font-weight: 650; overflow-wrap: anywhere; }
+  .alert-name, .alert-amount { color: var(--ink); font-weight: 600; }
   .alert-name, .goal-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .alert-amount { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 18px; letter-spacing: -.4px; text-align: right; }
-  .alert-amount .icon { color: var(--muted); width: 16px; }
-  .alert-status { grid-column: 2 / -1; font-size: 13px; font-weight: 500; }
-  .alert-status span { color: var(--ink); font-weight: 400; }
+  .alert-amount { font-size: 17px; letter-spacing: -.3px; text-align: right; }
+  .alert > .icon { grid-area: 1 / 4 / 3 / 5; width: 16px; }
+  .alert-caption, .alert-status { font-size: 13px; font-weight: 500; }
+  .alert-caption { display: flex; align-items: center; gap: 4px; }
+  .alert-caption .icon { width: 15px; height: 15px; }
+  .alert-status { text-align: right; }
   .alert:hover .alert-name, .goal-row:hover .goal-name { text-decoration: underline; text-underline-offset: 3px; }
 
   .month { border-radius: 28px; box-shadow: 0 2px 5px #10211624; }
@@ -320,7 +360,6 @@
   .goal-symbol .icon { width: 25px; height: 25px; }
   .goal-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
   .goal-date, .goal-bottom { display: block; color: var(--muted); font-size: 13px; }
-  .goal-date.overdue { color: var(--danger); }
   .goal-need { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--action); text-align: right; overflow-wrap: anywhere; }
   .goal-fill { border-radius: inherit; background: var(--action); }
   .goal-bottom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; overflow-wrap: anywhere; font-size: 14px; }
@@ -455,22 +494,19 @@
   }
   @media (min-width: 800px) {
     .screen:has(.month:not([hidden])):has(:is(.debt-card, .goal-card):not([hidden])) { max-width: 920px; }
-    .overview-grid:has(.month:not([hidden])):has(:is(.debt-card, .goal-card):not([hidden])) {
+    .screen:has(.month:not([hidden])):has(:is(.debt-card, .goal-card):not([hidden])) .overview-grid {
       grid-template-columns: 1.12fr 1fr;
       gap: 16px;
       align-items: start;
     }
-    .month { grid-area: 1 / 1 / span 3 / 2; }
-    .debt-card, .goal-card { padding-bottom: 18px; }
-    .debt-card { padding-top: 4px; align-self: center; }
-    .goal-card { padding-top: 16px; align-self: end; }
-    .goal-card .text-button { top: 14px; }
+    .deadline-groups { grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); gap: 16px; }
+    .month { grid-area: 1 / 1 / span 2 / 2; }
+    .debt-card { padding-block: 10px 24px; align-self: center; }
+    .overview-grid:has(.goal-card[hidden]) .debt-card { align-self: start; }
+    .goal-card { padding-block: 22px; align-self: end; }
+    .goal-card .text-button { top: 20px; }
     .goal-row { gap: 14px; }
-    .plot { grid-template-rows: 134px 16px; }
-    .overview-grid:has(.attention[hidden]) .month { grid-row: 1 / span 2; }
-    .overview-grid:has(.attention[hidden]) .plot { grid-template-rows: 96px 16px; }
-    .overview-grid:has(.attention[hidden]) .debt-card { padding-block: 10px 24px; }
-    .overview-grid:has(.attention[hidden]) .goal-card { padding-block: 22px; }
+    .plot { grid-template-rows: 96px 16px; }
   }
   @media (max-width: 799px) and (max-height: 905px) {
     .overview-grid { gap: 10px; }
@@ -483,7 +519,7 @@
   }
   @media (max-width: 799px) and (max-height: 820px) {
     .overview-grid { gap: 8px; }
-    .page-heading { margin-bottom: 8px; }
+    .page-heading { margin-bottom: 12px; }
     .plot { grid-template-rows: 70px 15px; }
     .chart-surface { padding-block: 10px 8px; }
     .goal-row { gap: 6px; }
@@ -492,6 +528,9 @@
     main { padding-inline: 12px; }
     .app-nav { width: calc(100% - 20px); }
     .page-date { font-size: 13px; margin-right: 2px; }
+    h1 { font-size: 31px; }
+    .greeting { font-size: 15px; }
+    .alert-caption, .alert-status { font-size: 12px; }
     .goal-name { font-size: 16px; }
     .debt-values strong { font-size: 21px; }
     .goal-heading { gap: 7px; padding-right: 86px; }
@@ -502,7 +541,7 @@
     .chart-amount { font-size: 31px; }
     .currency-row { gap: 3px; font-size: 14px; }
     .flow-label, .currency-row .section-link { font-size: 12px; }
-    .alert { gap: 1px 7px; padding-inline: 10px; }
+    .alert { grid-template-columns: 38px minmax(0, 1fr) fit-content(41%) 12px; gap: 1px 6px; padding-inline: 10px; }
     .alert-name, .alert-amount { font-size: 15px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -514,19 +553,20 @@
 <div class="screen">
 <main id="overview">
   <header class="page-heading">
-    <h1>Обзор</h1>
+    <h1>Привет!</h1>
     <time class="page-date" datetime="2026-11-20">Пятница, 20 ноября</time>
     <button class="demo-button icon-button" data-action="settings" aria-label="Демо-данные" title="Демо-данные"></button>
+    <p class="greeting" id="greeting" aria-live="polite"></p>
   </header>
+  <div class="attention" id="attention" hidden></div>
   <div class="overview-grid" id="overview-grid">
-    <section class="attention" id="attention" aria-labelledby="attention-heading"></section>
     <section class="card month" id="finance" aria-labelledby="finance-heading" hidden></section>
     <button class="card debt-card" id="debts" data-action="debt-currencies" hidden></button>
     <section class="card goal-card" id="goals" aria-labelledby="goals-heading" hidden></section>
   </div>
   <section class="empty" id="empty" hidden>
-    <h2>С чего начать</h2>
-    <p>Добавьте первую запись, и она появится в обзоре.</p>
+    <h2>Первая запись</h2>
+    <p>Здесь появятся ваши суммы и сроки.</p>
     <div class="empty-actions">
       <button class="primary" data-action="add" data-id="loan">Записать долг</button>
       <button class="secondary" data-action="add" data-id="expense">Записать расход</button>
@@ -588,6 +628,11 @@ function money(amount, currency) {
 // Keep the final amount readable while changing only the affected digits.
 function animateSummary(update) {
   if (reducedMotion.matches) return update();
+  const greeting = $('#greeting').textContent;
+  const blocks = '#overview-grid, .deadline-tier';
+  const previousTops = new Map([...document.querySelectorAll(blocks)].map(node =>
+    [node.id, node.getBoundingClientRect().top]
+  ));
   const before = new Map([...document.querySelectorAll('main [data-total]')].map(node =>
     [node.dataset.total, node.textContent]
   ));
@@ -597,6 +642,18 @@ function animateSummary(update) {
   update();
 
   const timing = { duration: 360, easing: 'cubic-bezier(.2,.75,.2,1)' };
+  if (greeting !== $('#greeting').textContent) {
+    $('#greeting').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  }
+  for (const block of document.querySelectorAll(blocks)) {
+    const oldTop = previousTops.get(block.id);
+    const shift = oldTop - block.getBoundingClientRect().top;
+    if (oldTop === undefined) {
+      block.animate([{ opacity: 0, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], timing);
+    } else if (shift) {
+      block.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], timing);
+    }
+  }
   for (const node of document.querySelectorAll('main [data-total]')) {
     const previous = before.get(node.dataset.total);
     const result = node.textContent;
@@ -657,6 +714,7 @@ function example(scenario) {
     { id: 'headphones', name: 'Наушники', currency: 'RUB', target: 18000, saved: 12000, date: scenario === 'calm' ? '2026-12-16' : '2026-11-26' },
     { id: 'travel', name: 'Поездка', currency: 'EUR', target: 500, saved: 320, date: '2027-03-01' }
   ];
+  if (scenario === 'mixed') data.goals[1].date = '2026-11-19';
   if (scenario === 'goals') return data;
   data.loans = [
     { id: 'tickets', person: 'Михаил Орлов', short: 'Михаилу', title: 'Билеты', direction: 'out', currency: 'RUB', amount: 4200, payments: [], date: scenario === 'calm' ? '2026-12-03' : '2026-11-18' },
@@ -664,6 +722,11 @@ function example(scenario) {
     { id: 'course', person: 'Алексей Волков', short: 'от Алексея', title: 'Курс', direction: 'in', currency: 'USD', amount: 80, payments: [], date: '' },
     { id: 'hotel', person: 'Софья Миронова', short: 'Софье', title: 'Отель', direction: 'out', currency: 'EUR', amount: 65, payments: [], date: scenario === 'calm' ? '2026-12-08' : '2026-11-24' }
   ];
+  if (scenario === 'soon') data.loans[0].date = '2026-11-22';
+  if (scenario === 'today') {
+    data.loans[0].date = today;
+    data.goals[0].date = today;
+  }
   const income = { RUB: 74000, USD: 600, EUR: 360 };
   for (const currency of sampleCurrencies) {
     data.entries.push({ day: 5, name: currency === 'RUB' ? 'Зарплата' : 'Подработка', amount: income[currency], currency, kind: 'income' });
@@ -689,8 +752,8 @@ function example(scenario) {
   return data;
 }
 
-let data = example('busy');
-let scenario = 'busy';
+let scenario = 'mixed';
+let data = example(scenario);
 let theme = 'system';
 let chartCurrency = 'RUB';
 let chartData;
@@ -720,7 +783,7 @@ function goalRemaining(goal) {
 }
 
 function goalPercent(goal) {
-  return Math.min(100, Math.round(100 * goal.saved / goal.target));
+  return goalRemaining(goal) ? Math.min(99, Math.round(100 * goal.saved / goal.target)) : 100;
 }
 
 function personDebtBalances() {
@@ -910,6 +973,7 @@ function allDeadlines() {
 }
 
 function eventVerb(loan) {
+  if (!loan.short) return (loan.direction === 'out' ? 'Я должен' : 'Мне должны') + ' · ' + loan.person;
   return (loan.direction === 'out' ? 'Вернуть ' : 'Получить ') + loan.short;
 }
 
@@ -920,31 +984,110 @@ function deadlineStatus(loan) {
   return 'Просрочен на ' + -days + ' ' + pluralDays(-days);
 }
 
-function renderAttention() {
-  const [first] = allDeadlines();
-  const attention = $('#attention');
-  const urgent = Boolean(first && daysUntil(first.date) <= 7);
-  attention.hidden = !urgent;
-  if (!urgent) {
-    attention.replaceChildren();
-    return;
-  }
-  const overdue = first.date < today;
-  const due = new Date(first.date);
+const upcomingDays = 7;
+
+function greetingFor(overdue, dueToday, upcoming) {
+  const has = (items, type) => items.some(item => item.type === type);
+  const byType = (items, both, loans, goals) =>
+    has(items, 'loan') ? (has(items, 'goal') ? both : loans) : goals;
+
+  if (overdue.length) return byType(overdue,
+    'Сверим долги и заглянем в копилку?',
+    'Может, вы уже в расчёте?',
+    'Как там ваша копилка? Срок уже прошёл.');
+  if (dueToday.length) return byType(dueToday,
+    'Сегодня сверим и долги, и накопления?',
+    'Сегодня день возврата. Уже в расчёте?',
+    'Вот и намеченный день! Сверим накопления?');
+  if (upcoming.length) return byType(upcoming,
+    'Скоро день возврата. А как там копилка?',
+    'Скоро день возврата. Сверим суммы?',
+    'До срока совсем чуть-чуть. Как там копилка?');
+  const openLoans = data.loans.some(loan => remaining(loan) > 0);
+  const openGoals = data.goals.some(goal => goalRemaining(goal) > 0);
+  if (openLoans && openGoals) return 'Ну что, запишем сегодня долг или взнос?';
+  if (openLoans) return 'Вернули часть долга? Давайте запишем.';
+  if (openGoals) return 'Как там ваша копилка? Может, пополним?';
+  if (data.entries.length) return 'На что сегодня ушли деньги? Давайте запишем.';
+  if (data.loans.length || data.goals.length) return 'Всё получилось! Что запишем сегодня?';
+  return 'С чего начнём? С долга, покупки или цели?';
+}
+
+function savings(goal) {
+  return `<span class="savings num"><strong data-total="saved-${goal.id}">${money(goal.saved, goal.currency)}</strong> из ${money(goal.target, goal.currency)}</span>`;
+}
+
+function goalTrack(goal) {
+  return `<span class="goal-progress" aria-hidden="true"><span class="goal-fill" data-track="goal-${goal.id}" style="width:${goalPercent(goal)}%"></span></span>`;
+}
+
+const allGoalsButton = `<button class="text-button" data-action="goals">Все цели ${icon('chevron')}</button>`;
+
+function deadlineRow({ type, record, date }, linkGoal) {
+  const loan = type === 'loan';
+  const days = daysUntil(date);
+  const distance = Math.abs(days) + ' ' + pluralDays(Math.abs(days));
+  const status = days < -1 ? distance + ' назад' : days === -1 ? 'Вчера'
+    : days === 0 ? 'Сегодня' : days === 1 ? 'Завтра' : 'Через ' + distance;
+  const due = new Date(date);
   const month = due.toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' }).slice(0, 3);
-  const daysLate = -daysUntil(first.date);
-  const showYear = first.date.slice(0, 4) !== today.slice(0, 4);
-  const status = overdue ? `Просрочка ${daysLate} ${pluralDays(daysLate)}`
-    : daysLate === -1 ? 'Срок завтра' : deadlineStatus(first);
-  attention.innerHTML = `
-    <h2 id="attention-heading" class="visually-hidden">Сроки по займам</h2>
-    <button class="alert" data-overdue="${overdue}" data-action="loan" data-id="${first.id}">
-      <span class="calendar" aria-hidden="true"><strong>${due.getUTCDate()}</strong>${month}</span>
-      <span class="alert-name">${escapeText(eventVerb(first))}</span>
-      <span class="alert-amount num"><span data-total="loan-${first.id}">${money(remaining(first), first.currency)}</span>${icon('chevron')}</span>
-      <span class="alert-status"><span>${escapeText(first.title)} · </span>${status}${showYear ? ' · ' + dateLabel(first.date) : ''}</span>
-      ${!showYear && daysLate >= -1 ? `<span class="visually-hidden">Срок ${dateLabel(first.date)}</span>` : ''}
-    </button>`;
+  const amount = loan ? remaining(record) : goalRemaining(record);
+  const label = loan ? eventVerb(record) : record.name;
+  const caption = loan ? 'Долг · ' + record.title : 'Цель · ' + goalPercent(record) + '%';
+  return `<button class="alert" data-action="${type}" data-id="${record.id}">
+    <time datetime="${date}" class="calendar">
+      <strong>${due.getUTCDate()}</strong>${month}
+      ${date.slice(0, 4) !== today.slice(0, 4) ? `<span>${date.slice(0, 4)}</span>` : ''}
+    </time>
+    <span class="alert-name">${escapeText(label)}</span>
+    <span class="alert-amount num">${loan ? '' : 'Ещё '}<span data-total="${type}-${record.id}">${money(amount, record.currency)}</span></span>
+    <span class="alert-caption">${icon(loan ? 'debts' : 'goals')}${escapeText(caption)}</span>
+    <span class="alert-status">${status}</span>
+    ${icon('chevron')}
+    ${loan ? '' : `<span class="alert-progress">${goalTrack(record)}${savings(record)}</span>`}
+  </button>${record === linkGoal ? allGoalsButton : ''}`;
+}
+
+function deadlineTier(items, tier, title, linkGoal) {
+  if (!items.length) return '';
+  // Keep each type together. The group with the earliest date comes first.
+  const groups = [...new Set(items.map(item => item.type))];
+  return `<section id="deadlines-${tier}" class="deadline-tier ${tier}">
+    <h2>${title}</h2>
+    <div class="deadline-groups">${groups.map(type => `
+      <div class="deadline-group" role="group" aria-label="${type === 'loan' ? 'Долги' : 'Цели'}">
+        ${items.filter(item => item.type === type).map(item => deadlineRow(item, linkGoal)).join('')}
+      </div>`).join('')}
+    </div>
+  </section>`;
+}
+
+function renderAttention() {
+  const deadlines = [
+    ...allDeadlines().map(record => ({ type: 'loan', date: record.date, record })),
+    ...data.goals.filter(goal => goal.date && goalRemaining(goal) > 0)
+      .map(record => ({ type: 'goal', date: record.date, record }))
+  ].filter(item => daysUntil(item.date) <= upcomingDays)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const overdue = deadlines.filter(item => item.date < today);
+  const dueToday = deadlines.filter(item => item.date === today);
+  const upcoming = deadlines.filter(item => item.date > today);
+  const greeting = greetingFor(overdue, dueToday, upcoming);
+  if ($('#greeting').textContent !== greeting) $('#greeting').textContent = greeting;
+  // Keep the remaining goal summary separate from the dated cards.
+  const highlighted = new Set(deadlines.filter(item => item.type === 'goal').map(item => item.record));
+  const active = data.goals.filter(goal => goalRemaining(goal) > 0);
+  const [otherGoal] = active.filter(goal => !highlighted.has(goal)).sort((a, b) =>
+    Number(!a.date) - Number(!b.date) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id)
+  );
+  const summary = active.length ? otherGoal : data.goals[0];
+  const linkGoal = summary ? null : [...highlighted].at(-1);
+  const attention = $('#attention');
+  attention.hidden = !deadlines.length;
+  attention.innerHTML = deadlineTier(overdue, 'overdue', 'Срок прошёл', linkGoal)
+    + deadlineTier(dueToday, 'today', 'Сегодня', linkGoal)
+    + deadlineTier(upcoming, 'upcoming', 'Ближайшие сроки', linkGoal);
+  renderGoals(summary);
 }
 
 function renderDebts() {
@@ -991,43 +1134,39 @@ function openDebtCurrencies() {
     </div>`);
 }
 
-function renderGoals() {
-  $('#goals').hidden = !data.goals.length;
-  if (!data.goals.length) return;
-  const rank = goal => goalRemaining(goal) === 0 ? 3 : !goal.date ? 2 : goal.date < today ? 1 : 0;
-  const [goal] = [...data.goals].sort((left, right) =>
-    rank(left) - rank(right) || left.date.localeCompare(right.date) || left.id.localeCompare(right.id)
-  );
+function renderGoals(goal) {
+  const card = $('#goals');
+  card.hidden = !goal;
+  if (!goal) {
+    card.replaceChildren();
+    return;
+  }
   const left = goalRemaining(goal);
-  const overdue = goal.date && goal.date < today;
-  const date = goal.date ? (overdue ? 'Срок прошёл · ' : 'К ') + dateLabel(goal.date) : 'Без срока';
+  const date = goal.date ? 'К ' + dateLabel(goal.date) : 'Без срока';
   const symbol = ['headphones', 'travel'].includes(goal.id) ? goal.id : 'goals';
-  $('#goals').innerHTML = `
+  card.innerHTML = `
     <h2 class="visually-hidden" id="goals-heading">Цели</h2>
     <button class="goal-row" data-action="goal" data-id="${goal.id}">
       <span class="goal-heading">
         <span class="goal-symbol">${icon(symbol)}</span>
         <span><strong class="goal-name">${escapeText(goal.name)}</strong>
-          <span class="goal-date ${left && overdue ? 'overdue' : ''}">${left ? date : 'Цель достигнута'}</span>
+          <span class="goal-date">${left ? date : 'Цель достигнута'}</span>
         </span>
       </span>
       <span class="goal-bottom num">
-        <span><strong data-total="saved-${goal.id}">${money(goal.saved, goal.currency)}</strong> из ${money(goal.target, goal.currency)}</span>
+        ${savings(goal)}
         ${left ? `<span class="goal-need">Ещё <span data-total="left-${goal.id}">${money(left, goal.currency)}</span></span>` : ''}
       </span>
-      <span class="goal-progress" aria-hidden="true"><span class="goal-fill" data-track="goal-${goal.id}" style="width:${goalPercent(goal)}%"></span></span>
+      ${goalTrack(goal)}
     </button>
-    <button class="text-button" data-action="goals">Все цели ${icon('chevron')}</button>`;
+    ${allGoalsButton}`;
 }
 
 function render(changed) {
   const hasData = Boolean(data.entries.length || data.loans.length || data.goals.length);
   if (!changed || changed === 'expense') renderFinance();
-  if (!changed || changed === 'loan') {
-    renderAttention();
-    renderDebts();
-  }
-  if (!changed || changed === 'goal') renderGoals();
+  renderAttention();
+  if (!changed || changed === 'loan') renderDebts();
   $('#empty').hidden = hasData;
   $('#overview-grid').hidden = !hasData;
 }
@@ -1175,14 +1314,11 @@ function changeAmount(key) {
     const amount = form.amount.valueAsNumber;
     if (isLoan) {
       item.payments.push(amount);
-      animateSummary(() => {
-        renderDebts();
-        renderAttention();
-      });
+      animateSummary(() => render('loan'));
       notify('Возврат учтён');
     } else {
       item.saved = Math.round((item.saved + amount) * 100) / 100;
-      animateSummary(renderGoals);
+      animateSummary(() => render('goal'));
       notify('Цель пополнена');
     }
     detail.close();
@@ -1218,7 +1354,7 @@ function addRecord(type) {
     const id = 'demo-' + ++serial;
     if (isLoan) {
       const direction = fields.get('direction');
-      data.loans.push({ id, person: name, short: '· ' + name, title: 'Личный заём', currency, direction, amount, date, payments: [] });
+      data.loans.push({ id, person: name, title: 'Личный заём', currency, direction, amount, date, payments: [] });
     } else if (isGoal) {
       data.goals.push({ id, name, currency, target: amount, saved: 0, date });
     } else {
@@ -1242,7 +1378,11 @@ function openSettings() {
   ).join('');
   show('Демо-данные', `<p class="dialog-copy">Пример на 20 ноября 2026 года. Смена примера сбрасывает внесённые записи.</p>
     <form class="dialog-form" id="demo-form">
-      <label>Сценарий<select name="scenario">${options([['busy', 'Есть просрочка'], ['currencies', '10 валют'], ['calm', 'Спокойный день'], ['goals', 'Только цели'], ['empty', 'Первый запуск']], scenario)}</select></label>
+      <label>Сценарий<select name="scenario">${options([
+        ['mixed', 'Сроки долгов и целей'], ['busy', 'Просрочен долг'], ['today', 'Срок сегодня'],
+        ['soon', 'Сроки приближаются'], ['currencies', '10 валют'], ['calm', 'Спокойный день'],
+        ['goals', 'Только цели'], ['empty', 'Первый запуск']
+      ], scenario)}</select></label>
       <label>Тема<select name="theme">${options([['system', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']], theme)}</select></label>
     </form>`);
   $('#demo-form').addEventListener('change', event => {
@@ -1299,7 +1439,9 @@ detail.addEventListener('close', () => {
     const replacement = Array.from(document.querySelectorAll('main [data-action]')).find(button =>
       button.dataset.action === action && button.dataset.id === id && button.offsetParent
     );
-    const next = replacement || (action === 'loan' && $('.alert')) || (action === 'goal' && $('.goal-row')) || $('[aria-current="page"]');
+    const next = replacement || (action === 'goal' && $('.alert[data-action="goal"], .goal-row'))
+      || (action === 'loan' && $('.alert[data-action="loan"], #debts:not([hidden])'))
+      || $('[aria-current="page"]');
     next.focus({ preventScroll: true });
   }
 });
