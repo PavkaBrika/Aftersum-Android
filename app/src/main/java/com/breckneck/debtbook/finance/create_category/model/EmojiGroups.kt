@@ -3,42 +3,158 @@ package com.breckneck.debtbook.finance.create_category.model
 import androidx.annotation.StringRes
 import com.breckneck.debtbook.R
 
-data class EmojiGroup(
-    @StringRes val labelResId: Int,
-    val emojis: List<Int>
-)
+internal class EmojiGroup(@StringRes val labelResId: Int, val icons: List<CategoryIcon>) {
+    val emojis = icons.map { it.image }
+}
 
-val emojiGroups = listOf(
+// Keep each icon and its search terms together so every suggestion is also selectable.
+// Commas separate aliases. A trailing * explicitly opts into word-prefix matching.
+internal class CategoryIcon(
+    glyph: String,
+    val color: String,
+    ru: String,
+    en: String,
+    de: String,
+    fr: String,
+) {
+    val image = glyph.codePointAt(0)
+    val aliases = listOf(ru, en, de, fr).flatMap { it.split(',') }
+}
+
+internal val emojiGroups = listOf(
     EmojiGroup(R.string.emoji_tab_food, listOf(
-        0x1F37D, 0x1F354, 0x1F355, 0x2615, 0x1F382,
-        0x1F35C, 0x1F366, 0x1F377, 0x1F37A, 0x1F36A
+        CategoryIcon("☕", "#BCAAA4", "кофе,кофейн*,кофеен,капучино,латте,эспрессо,американо,старбакс", "coffee,espresso,latte,cappuccino,starbucks,coffee shop", "kaffee,kaffeehaus", "café,cafés"),
+        CategoryIcon("🍽", "#FFCC80", "еда,питание,ресторан*,кафе,обед*,ужин*,завтрак*", "food,dining,restaurant*,lunch,dinner,breakfast", "essen,mittagessen,frühstück", "repas,alimentation,déjeuner,dîner"),
+        CategoryIcon("🍔", "#FFAB91", "бургер*,фастфуд,макдональдс", "burger*,fast food,mcdonalds,kfc", "imbiss", "restauration rapide"),
+        CategoryIcon("🍕", "#EF9A9A", "пицц*", "pizza*,pizzeria", "pizzadienst", "pizzéria"),
+        CategoryIcon("🍱", "#FFE082", "доставк*,доставка еды,доставки еды", "delivery,food delivery,uber eats", "lieferdienst,lieferung", "livraison,livraison de repas"),
+        CategoryIcon("🍣", "#F48FB1", "суши,роллы", "sushi,rolls", "sushibar", "sushis"),
+        CategoryIcon("🍜", "#FFCC80", "лапша,рамен,суп", "noodles,ramen,soup", "nudeln,suppe", "nouilles,soupe"),
+        CategoryIcon("🍞", "#BCAAA4", "хлеб,выпечка,пекарн*", "bread,bakery", "brot,bäckerei", "pain,boulangerie"),
+        CategoryIcon("🍎", "#EF9A9A", "фрукт*,овощ*", "fruit*,vegetable*", "obst,gemüse", "légume*,pomme*"),
+        CategoryIcon("🍵", "#C5E1A5", "чай,матча", "tea,matcha", "tee", "thé"),
+        CategoryIcon("💧", "#81D4FA", "вода,воды", "water", "wasser", "eau"),
+        CategoryIcon("🍷", "#CE93D8", "вино,алкоголь,бар,бары", "wine,alcohol,bar,bars", "wein,alkohol", "vin,alcool"),
+        CategoryIcon("🍺", "#FFE082", "пиво,паб", "beer,pub", "bier", "bière"),
+        CategoryIcon("🍰", "#F48FB1", "десерт*,кондитер*", "dessert*,pastry", "konditorei", "pâtisserie"),
+        CategoryIcon("🎂", "#CE93D8", "торт*,день рождения", "cake*,birthday", "kuchen,geburtstag", "gâteau*,anniversaire"),
+        CategoryIcon("🍦", "#80DEEA", "мороженое", "ice cream,gelato", "eis", "glace*"),
+        CategoryIcon("🍪", "#BCAAA4", "печенье,перекус*", "cookies,snack*", "keks*", "biscuit*"),
+        CategoryIcon("🍭", "#F48FB1", "сладости,конфет*", "candy,sweets", "süßigkeiten", "bonbon*,confiserie"),
+        CategoryIcon("🍩", "#FFAB91", "пончик*", "donut*,doughnut*", "krapfen", "beignet*"),
     )),
     EmojiGroup(R.string.emoji_tab_shopping, listOf(
-        0x1F381, 0x1F488, 0x1F6D2, 0x1F455, 0x1F45F,
-        0x1F45C, 0x1F484, 0x1F6CD, 0x1F36D, 0x1F369
+        CategoryIcon("🛒", "#A5D6A7", "продукт*,магазин*,супермаркет*,пятерочка,магнит", "groceries,grocery,supermarket*,walmart", "lebensmittel*,supermarkt,rewe,aldi,lidl", "courses,épicerie,supermarché"),
+        CategoryIcon("🛍", "#CE93D8", "покупки,шопинг,озон,маркетплейс*", "shopping,amazon,ozon,wildberries", "einkauf*,shoppen", "achats,boutique*"),
+        CategoryIcon("🎁", "#F48FB1", "подарок,подарки,подарков", "gift*,presents", "geschenk*", "cadeau*"),
+        CategoryIcon("👕", "#90CAF9", "одежд*,футболк*", "clothes,clothing,shirt*", "kleidung,mode", "vêtement*,habits"),
+        CategoryIcon("👟", "#81D4FA", "обувь,кроссовк*", "shoes,sneakers", "schuhe", "chaussure*,baskets"),
+        CategoryIcon("👜", "#BCAAA4", "сумк*,аксессуары", "bag,bags,accessories", "tasche*,zubehör", "sac,sacs,accessoires"),
+        CategoryIcon("💄", "#F48FB1", "косметик*,макияж", "makeup,cosmetics", "kosmetik", "maquillage,cosmétique*"),
+        CategoryIcon("💈", "#80DEEA", "парикмахер*,стрижк*,барбершоп*", "haircut*,barber*,hairdresser", "friseur*", "coiffeur*,coiffure"),
+        CategoryIcon("💅", "#CE93D8", "маникюр,салон красоты", "nails,manicure,beauty salon", "maniküre,nagelstudio", "manucure,beauté"),
+        CategoryIcon("👶", "#FFF59D", "дети,ребен*,детск*", "baby,kids,children", "kinder*,babybedarf", "bébé,enfant*"),
+        CategoryIcon("🧸", "#FFCC80", "игрушк*", "toy,toys", "spielzeug", "jouet*"),
+        CategoryIcon("📦", "#BCAAA4", "посылк*,почта", "parcel*,postage,shipping", "paket*,porto", "colis,poste"),
+        CategoryIcon("💎", "#80DEEA", "украшени*,ювелир*", "jewelry,jewellery", "schmuck", "bijoux"),
     )),
-    EmojiGroup(R.string.emoji_tab_fun, listOf(
-        0x2764, 0x1F3AC, 0x1F389, 0x1F525, 0x1F3AE,
-        0x1F3B5, 0x1F3B8, 0x1F3A8, 0x2B50, 0x1F942
-    )),
-    EmojiGroup(R.string.emoji_tab_health, listOf(
-        0x1F3CB, 0x26BD, 0x1F3C0, 0x1F3BE, 0x1F48A,
-        0x1FA7A, 0x1F489, 0x1F3C3, 0x1F6B4, 0x1F9D8
-    )),
-    EmojiGroup(R.string.emoji_tab_education, listOf(
-        0x1F393, 0x1F4DA, 0x1F4D6, 0x270F, 0x1F4BB,
-        0x1F4F1, 0x1F4F7, 0x1F52C, 0x1F9EA, 0x1F4DD
-    )),
-    EmojiGroup(R.string.emoji_tab_finance, listOf(
-        0x1F3DB, 0x1F3E6, 0x1F4B0, 0x1F4B3, 0x1F4B8,
-        0x1F4BC, 0x1F4C8, 0x1F4CA, 0x1F514, 0x1F9FE
+    EmojiGroup(R.string.emoji_tab_transport, listOf(
+        CategoryIcon("🚕", "#FFF59D", "такси,яндекс го,убер", "taxi*,uber,lyft,bolt", "taxifahrt*", "vtc"),
+        CategoryIcon("🚌", "#90CAF9", "автобус*,транспорт,проезд*", "bus,buses,transport,transit", "busfahrt*,verkehr,öpnv", "autobus,transports"),
+        CategoryIcon("🚇", "#9FA8DA", "метро", "metro,subway", "u bahn", "métro"),
+        CategoryIcon("🚋", "#80CBC4", "трамвай*,троллейбус*", "tram,trolleybus", "straßenbahn", "tramway"),
+        CategoryIcon("🚆", "#81D4FA", "поезд,поезда,электричк*,ржд", "train*,rail", "bahn,zug,bahnfahrt*", "sncf,tgv"),
+        CategoryIcon("🚗", "#90CAF9", "машин*,авто,автомобил*,каршеринг", "car,cars,carsharing", "auto,wagen", "voiture*"),
+        CategoryIcon("⛽", "#FFAB91", "бензин*,топливо,азс,заправк*,дизель", "gasoline,petrol,fuel,gas station,diesel", "benzin,tanken,tankstelle", "essence,carburant,station service"),
+        CategoryIcon("🅿", "#9FA8DA", "парковк*,паркинг", "parking", "parken,parkplatz", "stationnement"),
+        CategoryIcon("🔧", "#B0BEC5", "ремонт авто,автосервис*,шиномонтаж", "car repair,mechanic", "werkstatt,autowerkstatt", "garage,réparation auto"),
+        CategoryIcon("🚲", "#A5D6A7", "велосипед*,самокат*", "bike*,bicycle*,scooter*", "fahrrad*,rad", "vélo*,trottinette"),
+        CategoryIcon("✈", "#81D4FA", "авиабилеты,перелет*,самолет*,путешеств*,поездк*", "flight*,travel,trip*,airfare", "flug*,reise*", "vol,vols,voyage*"),
+        CategoryIcon("🏨", "#B39DDB", "отел*,гостиниц*", "hotel*,airbnb", "unterkunft", "hôtel*,hébergement"),
+        CategoryIcon("🚢", "#80DEEA", "круиз*,паром", "cruise*,ferry", "kreuzfahrt*,fähre", "croisière*,bateau"),
     )),
     EmojiGroup(R.string.emoji_tab_home, listOf(
-        0x1F3E0, 0x1F3E2, 0x1F3ED, 0x26A1, 0x1F4A1,
-        0x1F527, 0x1F528, 0x1F697, 0x2708, 0x1F511
+        CategoryIcon("🏠", "#80CBC4", "дом,жилье,квартир*,аренда,аренда жилья", "home,housing,rent,apartment", "haus,miete,wohnung", "maison,loyer,logement"),
+        CategoryIcon("🏢", "#B0BEC5", "ипотек*,недвижимость", "mortgage*,real estate", "hypothek*,immobilien", "immobilier,prêt immobilier"),
+        CategoryIcon("⚡", "#FFE082", "электричеств*,свет,энергия", "electricity,power", "strom,energie", "électricité,énergie"),
+        CategoryIcon("💡", "#FFF59D", "жкх,коммунал*,квартплата", "utilities,utility bills", "nebenkosten", "charges,factures"),
+        CategoryIcon("🔥", "#FFAB91", "газ,отопление", "gas,heating", "heizung,heizkosten", "gaz,chauffage"),
+        CategoryIcon("🚿", "#81D4FA", "водоснабжение,счет за воду", "water bill,plumbing", "wasserkosten", "facture d eau"),
+        CategoryIcon("🔨", "#BCAAA4", "ремонт*,стройк*", "repair*,renovation,diy", "reparatur*,renovierung", "travaux,bricolage"),
+        CategoryIcon("🛋", "#B39DDB", "мебель,интерьер", "furniture,ikea", "möbel*", "meubles,mobilier"),
+        CategoryIcon("🔑", "#FFE082", "ключи,залог", "keys,security deposit", "schlüssel,kaution", "clés,caution"),
+        CategoryIcon("🏭", "#B0BEC5", "производство", "factory,manufacturing", "fabrik,produktion", "usine,production"),
+        CategoryIcon("🧹", "#80CBC4", "уборк*,бытовая химия", "cleaning,housekeeping", "reinigung,putzen", "ménage,nettoyage"),
+        CategoryIcon("🕯", "#FFF59D", "свечи,декор", "candle*,decor", "kerzen,deko", "bougie*,décoration"),
+    )),
+    EmojiGroup(R.string.emoji_tab_health, listOf(
+        CategoryIcon("💊", "#EF9A9A", "аптек*,лекарств*,витамин*", "pharmacy,medicine*,drugstore,vitamin*", "apotheke*,medikament*", "pharmacie*,médicament*"),
+        CategoryIcon("🩺", "#80DEEA", "врач*,здоровье,клиник*,медицин*,больниц*", "doctor*,health*,clinic*,hospital*", "arzt,gesundheit,klinik", "médecin*,santé,hôpital"),
+        CategoryIcon("🦷", "#81D4FA", "стоматолог*,зуб*,дантист", "dentist*,dental,teeth", "zahnarzt*,zähne", "dentiste*,dentaire"),
+        CategoryIcon("💉", "#EF9A9A", "анализ*,прививк*,вакцин*", "lab tests,vaccine*", "impfung*,bluttest", "vaccin*,analyses"),
+        CategoryIcon("👓", "#9FA8DA", "очки,линзы,оптика", "glasses,optician", "brille*,optiker", "lunettes,optique"),
+        CategoryIcon("🏋", "#90CAF9", "спорт*,зал,фитнес*,тренажер*", "gym,sport*,fitness,workout*", "fitnessstudio,training", "salle de sport,musculation"),
+        CategoryIcon("⚽", "#A5D6A7", "футбол,футбольный", "football,soccer", "fußball", "foot"),
+        CategoryIcon("🏀", "#FFCC80", "баскетбол*", "basketball", "basketballtraining", "basket"),
+        CategoryIcon("🎾", "#C5E1A5", "теннис*", "tennis", "tennisplatz", "tennis club"),
+        CategoryIcon("🏃", "#80CBC4", "бег,пробежк*", "running,jogging", "laufen", "course à pied"),
+        CategoryIcon("🚴", "#A5D6A7", "велоспорт", "cycling", "radfahren", "cyclisme"),
+        CategoryIcon("🧘", "#B39DDB", "йога,медитац*", "yoga,meditation", "entspannung", "méditation"),
+        CategoryIcon("🏊", "#81D4FA", "бассейн*,плавание", "pool,swimming", "schwimmen,schwimmbad", "piscine,natation"),
+    )),
+    EmojiGroup(R.string.emoji_tab_finance, listOf(
+        CategoryIcon("💰", "#A5D6A7", "зарплат*,оклад,аванс,зп,доход*", "salary,wages,paycheck,income", "gehalt,lohn,einkommen", "salaire*,revenu*"),
+        CategoryIcon("💼", "#BCAAA4", "работа,фриланс*,подработк*,бизнес", "work,freelance*,business", "arbeit,nebenjob", "travail,entreprise"),
+        CategoryIcon("📈", "#80CBC4", "инвестици*,акции,дивиденды", "investment*,stocks,dividend*", "anlage*,aktien,dividende*", "investissement*,actions"),
+        CategoryIcon("📊", "#9FA8DA", "бюджет,отчет*", "budget,report*", "haushaltsplan,berichte", "bilan,rapports"),
+        CategoryIcon("🏦", "#90CAF9", "банк,вклад*,проценты,сбережения", "bank,savings,interest", "sparkonto,zinsen", "banque,épargne,intérêts"),
+        CategoryIcon("🏛", "#B0BEC5", "налог*,госпошлин*", "tax,taxes", "steuer*", "impôt*,taxe*"),
+        CategoryIcon("💳", "#9FA8DA", "кредит*,рассрочк*", "credit*,loan*,installment*", "kredit*,raten", "crédit*,emprunt*"),
+        CategoryIcon("💸", "#FFAB91", "долг,долги,перевод*,комисси*", "debt*,transfer*,fees", "schuld*,überweisung*,gebühr*", "dette*,virement*,frais"),
+        CategoryIcon("🧾", "#B0BEC5", "счет,счета,чеки", "bill*,receipt*", "rechnung*", "facture,reçu*"),
+        CategoryIcon("🔔", "#FFE082", "подписк*,абонемент*", "subscription*,membership*", "abo,abos,abonnement*", "forfait*"),
+        CategoryIcon("💵", "#A5D6A7", "наличные,кэшбэк,кешбэк,возврат*", "cash,cashback,refund*", "bargeld,erstattung*", "espèces,remboursement*"),
+        CategoryIcon("🛡", "#81D4FA", "страхов*,осаго,каско", "insurance", "versicherung*", "assurance*"),
+        CategoryIcon("🏆", "#FFE082", "преми*,бонус*", "bonus*,prize*", "prämie*,gewinn*", "prime*,prix"),
+        CategoryIcon("👴", "#80CBC4", "пенси*", "pension*,retirement", "rente", "retraite"),
+    )),
+    EmojiGroup(R.string.emoji_tab_education, listOf(
+        CategoryIcon("📚", "#B39DDB", "книг*,учебник*,литература", "book,books,textbooks", "bücher,buch", "livre*,bouquins"),
+        CategoryIcon("🎓", "#9FA8DA", "учеба,образование,университет*,обучение", "education,university,college,tuition", "bildung,studium,universität", "éducation,études,université"),
+        CategoryIcon("📖", "#BCAAA4", "курсы,курс,чтение", "course*,reading", "kurs*,lesen", "cours,lecture"),
+        CategoryIcon("✏", "#FFF59D", "школ*,канцеляр*", "school*,stationery", "schule,schulbedarf", "école*,papeterie"),
+        CategoryIcon("💻", "#90CAF9", "интернет*,компьютер*,ноутбук*,техника", "internet,wifi,wi fi,computer*,laptop*,tech", "rechner,technik", "ordinateur*,informatique"),
+        CategoryIcon("📱", "#80DEEA", "телефон*,связь,сотовая связь,мобильн*", "phone*,mobile,cellular", "handy*,telefon*,mobilfunk", "téléphone*,portable"),
+        CategoryIcon("📷", "#B0BEC5", "фото*,камера", "photo*,camera", "kamera,foto*", "appareil photo"),
+        CategoryIcon("🔬", "#81D4FA", "наук*,исследовани*", "science,research", "wissenschaft", "recherche"),
+        CategoryIcon("🧪", "#A5D6A7", "химия,лаборатори*", "chemistry,lab", "chemie,labor", "chimie,laboratoire"),
+        CategoryIcon("📝", "#FFE082", "заметк*,документ*", "notes,document*", "notizen,dokument*", "papiers"),
+        CategoryIcon("🖨", "#B0BEC5", "печать,принтер", "printing,printer", "drucker", "impression,imprimante"),
+    )),
+    EmojiGroup(R.string.emoji_tab_fun, listOf(
+        CategoryIcon("🎬", "#B39DDB", "кино*,фильм*,сериал*", "movie*,cinema,film*,netflix", "kino*,filme", "cinéma,série*"),
+        CategoryIcon("🎮", "#9FA8DA", "игры,игра,видеоигр*", "games,gaming,steam", "spiel*,zocken", "jeux,jeu"),
+        CategoryIcon("🎉", "#F48FB1", "развлечени*,досуг,вечеринк*,праздник*", "fun,entertainment,party", "freizeit,feier*", "loisirs,fête*"),
+        CategoryIcon("🎵", "#CE93D8", "музык*,концерт*", "music,concert*,spotify", "musik,konzert*", "musique"),
+        CategoryIcon("🎸", "#FFAB91", "гитар*", "guitar*", "gitarre*", "guitare*"),
+        CategoryIcon("🎨", "#FFCC80", "хобби,рисовани*,творчеств*", "art,hobby,painting", "kunst,malen", "dessin,peinture"),
+        CategoryIcon("🎭", "#CE93D8", "театр*,музе*", "theater,theatre,museum*", "museen,theaterkarten", "théâtre,musée*"),
+        CategoryIcon("❤", "#EF9A9A", "любовь,свидани*,благотворительн*", "love,date,donation*,charity", "liebe,spende*", "amour,dons"),
+        CategoryIcon("⭐", "#FFF59D", "другое,прочее,разное", "other,misc,miscellaneous", "sonstiges,anderes", "autre*,divers"),
+        CategoryIcon("🥂", "#FFE082", "шампанское,свадьб*", "champagne,wedding*", "hochzeit*", "mariage*"),
+        CategoryIcon("📺", "#90CAF9", "телевизор*,тв", "tv,television", "fernsehen", "télévision"),
     )),
     EmojiGroup(R.string.emoji_tab_nature, listOf(
-        0x1F436, 0x1F431, 0x1F333, 0x1F33B, 0x1F3D6,
-        0x1F30D, 0x1F56F, 0x1F338, 0x1F98B, 0x1F344
+        CategoryIcon("🐶", "#FFCC80", "собак*,пес,щенок", "dog,dogs,puppy", "hund,hunde", "chien*"),
+        CategoryIcon("🐱", "#FFCC80", "кот,коты,кота,кошк*,кошек,котенок", "cat,cats,kitten*", "katze*,kater", "chat,chats,chaton*"),
+        CategoryIcon("🐾", "#BCAAA4", "питом*,животн*,ветеринар*,зоомагазин*", "pet,pets,vet,veterinary", "haustier*,tierarzt", "animaux,vétérinaire"),
+        CategoryIcon("🌳", "#A5D6A7", "сад,дача,парк", "garden*,park", "garten,kleingarten", "jardin*,parc"),
+        CategoryIcon("🌻", "#FFF59D", "цветы,букет*", "flower*,bouquet*", "blume*", "fleur*"),
+        CategoryIcon("🏖", "#81D4FA", "отпуск*,пляж*,отдых", "vacation*,holiday*,beach", "urlaub*,strand", "vacances,plage"),
+        CategoryIcon("🌍", "#80CBC4", "мир,заграница", "world,abroad", "welt,ausland", "monde,étranger"),
+        CategoryIcon("🌸", "#F48FB1", "растени*,орхиде*", "plant*,blossom*", "pflanze*", "fleurs de cerisier,plante*"),
+        CategoryIcon("🦋", "#B39DDB", "природ*,бабочк*", "nature,butterfly", "natur,schmetterling*", "papillon*"),
+        CategoryIcon("🍄", "#EF9A9A", "грибы,гриб*", "mushroom*", "pilz*", "champignon*"),
+        CategoryIcon("⛺", "#C5E1A5", "поход*,кемпинг", "camping,hiking", "wandern,zelt", "randonnée"),
     )),
 )

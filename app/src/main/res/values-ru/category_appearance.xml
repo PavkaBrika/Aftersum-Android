@@ -1,0 +1,5 @@
+<resources>
+    <string name="category_appearance">Значок и цвет</string>
+    <string name="emoji_tab_transport">Транспорт</string>
+    <string name="category_appearance_done">Готово</string>
+</resources>
