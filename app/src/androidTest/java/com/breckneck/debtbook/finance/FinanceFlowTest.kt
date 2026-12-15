@@ -699,6 +699,45 @@ class FinanceFlowTest {
         node(hasText(str(R.string.finance_edit_entry)) and hasClickAction())
     }
 
+    @Test fun categoryNeedsOnlyAName() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        val name = "Утренний кофе"
+        input(R.string.name, name)
+        node(hasText("☕") and hasText(str(R.string.category_appearance))).assertIsDisplayed()
+        capture("coffee-preview")
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        categoryField(name).assertIsDisplayed()
+        val saved = dao.getAllFinanceCategories().single { it.name == name }
+        assertEquals(0x2615, saved.image)
+        assertEquals("#BCAAA4", saved.color)
+    }
+
+    @Test fun manualOverridesSurviveNameChangesIndependently() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        input(R.string.name, "Кофе")
+        act(R.string.category_appearance)
+        node(hasContentDescription(context.getString(R.string.finance_color, 6))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
+        input(R.string.name, "Пицца")
+        act(R.string.category_appearance)
+        node(hasText("🍕") and isSelected()).assertIsDisplayed()
+        node(hasText("🍔") and hasClickAction()).performClick()
+        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
+        input(R.string.name, "Такси")
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        val saved = dao.getAllFinanceCategories().single { it.name == "Такси" }
+        assertEquals(0x1F354, saved.image)
+        assertEquals("#90CAF9", saved.color)
+    }
+
     @Test fun expenseRoundTripAndExactPeriodBalances() {
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
@@ -707,32 +746,16 @@ class FinanceFlowTest {
         openCategoryPicker()
         act(R.string.create_new_category)
         node(hasSetTextAction() and hasText(str(R.string.name))).performTextReplacement(books)
-        val iconSetLabel = str(R.string.finance_icon_set)
-        val foodLabel = str(R.string.emoji_tab_food)
-        val iconSetField = hasText(iconSetLabel) and hasClickAction()
-        val sheetHeader = hasText(iconSetLabel) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        act(iconSetLabel)
-        node(sheetHeader).assertIsDisplayed()
-        node(hasText(foodLabel) and isSelected()).assertIsDisplayed()
-        instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("icon-set")
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
+        act(R.string.finance_icon_set)
+        act(R.string.emoji_tab_food)
+        node(hasText("☕") and hasClickAction()).performClick()
         desc(R.string.cancel)
-        compose.waitUntil(8000) { compose.onAllNodes(sheetHeader).fetchSemanticsNodes().isEmpty() }
-        node(iconSetField and hasText(foodLabel))
-        act(iconSetLabel)
-        act(R.string.emoji_tab_education)
-        node(iconSetField and hasText(str(R.string.emoji_tab_education)))
-        act("📚")
-        val saveCategory = node(hasText(str(R.string.finance_save_category)) and hasClickAction())
-        val color = compose.onNodeWithContentDescription(context.getString(R.string.finance_color, 10)).performScrollTo()
-        val covered = color.fetchSemanticsNode().boundsInWindow.bottom - saveCategory.fetchSemanticsNode().boundsInWindow.top
-        if (covered > 0f) {
-            val formScroll = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-            compose.onNode(formScroll).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + 8f) }
-        }
-        assertTrue("The color must be fully above the save button",
-            color.fetchSemanticsNode().boundsInWindow.bottom <= saveCategory.fetchSemanticsNode().boundsInWindow.top)
-        color.assertIsDisplayed().performClick()
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
+        node(hasContentDescription(context.getString(R.string.finance_color, 10))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         categoryField(books)
@@ -1557,8 +1580,11 @@ class FinanceFlowTest {
         act(R.string.finance_edit_category)
         compose.awaitRoute("FinanceCategoryForm")
         input(R.string.name, newName)
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
         node(hasText("🎓") and hasClickAction()).performScrollTo().performClick()
         node(hasContentDescription(context.getString(R.string.finance_color, 1)) and hasClickAction()).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         node(hasText(newName) and isSelected()).assertIsDisplayed()
