@@ -173,6 +173,40 @@ class CreateFinanceViewModelTest {
         assertEquals(listOf("entry_saved" to mapOf("type" to "income", "source" to "onboarding")), events)
     }
 
+    @Test fun `restoring a repeat keeps draft changes without reading the source again`() {
+        val source = finance.copy(info = "Coffee")
+        val history = mock<GetFinanceByCategoryId> {
+            onBlocking { execute(source.financeCategoryId) } doReturn listOf(source)
+        }
+        val draft = SavedStateHandle()
+        fun open() = CreateFinanceViewModel(
+            draft, setFinance, history, updateFinance, mock(), ratingPrompt, interstitialActions,
+            entryAnalytics, duplicates, newEntry.copy(repeatFromId = source.id), EntrySource.MAIN,
+        )
+        val first = open()
+        val loaded = CountDownLatch(1)
+        val observer = Observer<CreateFinanceViewModel.OriginalState> {
+            if (it == CreateFinanceViewModel.OriginalState.READY) loaded.countDown()
+        }
+        first.originalState.observeForever(observer)
+        try {
+            assertTrue(loaded.await(5, TimeUnit.SECONDS))
+        } finally {
+            first.originalState.removeObserver(observer)
+        }
+        assertEquals(source.sum, first.parsedAmount())
+        assertEquals(source.info, first.comment)
+        first.changeAmount("")
+        first.changeComment("Tea")
+        first.changeCurrency("USD")
+        val restored = open()
+        assertEquals(CreateFinanceViewModel.OriginalState.READY, restored.originalState.value)
+        assertEquals("", restored.amount)
+        assertEquals("Tea", restored.comment)
+        assertEquals("USD", restored.currency)
+        verifyNoInteractions(setFinance, updateFinance)
+    }
+
     @Test fun `failed edit remains retryable and reports success only after retry succeeds`() {
         val loaded = CountDownLatch(1)
         val getFinances = mock<GetFinanceByCategoryId> {

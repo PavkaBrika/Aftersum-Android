@@ -62,9 +62,11 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
 
     private var original: Finance? = null
     val editing = route.financeId > 0
+    private val repeating = route.repeatFromId > 0
+    private val needsSource = editing || (repeating && !saved.contains("amount"))
     internal val originalCategoryId get() = original?.financeCategoryId
     internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
-    internal val canChangeCurrency = !editing && route.categoryId <= 0
+    internal val canChangeCurrency = !editing && (repeating || route.categoryId <= 0)
     private val selectedCurrency = saved.getLiveData("draftCurrency", route.currency)
     internal val draftCurrency: LiveData<String> = selectedCurrency
     val currency get() = original?.currency ?: requireNotNull(selectedCurrency.value)
@@ -76,7 +78,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
 
     enum class OriginalState { LOADING, READY, MISSING, FAILED }
 
-    private val originalStatus = MutableLiveData(if (editing) OriginalState.LOADING else OriginalState.READY)
+    private val originalStatus = MutableLiveData(if (needsSource) OriginalState.LOADING else OriginalState.READY)
     val originalState: LiveData<OriginalState> = originalStatus
     private var originalLoad: Job? = null
     internal val categories = MutableLiveData<List<FinanceCategoryOption>>(emptyList())
@@ -97,7 +99,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private var saveHandled = false
 
     init {
-        if (editing && status.value != SaveState.SAVED) loadOriginal()
+        if (needsSource && status.value != SaveState.SAVED) loadOriginal()
     }
 
     internal fun takeSaveCompletion(): Boolean {
@@ -111,10 +113,21 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         originalStatus.value = OriginalState.LOADING
         originalLoad = viewModelScope.launch {
             try {
-                original = withContext(Dispatchers.IO) {
-                    getFinances.execute(route.categoryId).firstOrNull { it.id == route.financeId }
+                val sourceId = if (editing) route.financeId else route.repeatFromId
+                val source = withContext(Dispatchers.IO) {
+                    getFinances.execute(route.categoryId).firstOrNull { it.id == sourceId }
                 }
-                originalStatus.value = if (original == null) OriginalState.MISSING else OriginalState.READY
+                if (source == null) {
+                    originalStatus.value = OriginalState.MISSING
+                    return@launch
+                }
+                if (editing) {
+                    original = source
+                } else {
+                    changeAmount(DecimalInput.format(source.sum, currency = currency))
+                    changeComment(source.info.orEmpty())
+                }
+                originalStatus.value = OriginalState.READY
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
