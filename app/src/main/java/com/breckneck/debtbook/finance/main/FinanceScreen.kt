@@ -286,15 +286,18 @@ internal fun LazyListScope.financeDays(
     today: String,
     showDates: Boolean = true,
     showEntryType: Boolean = false,
+    inlineCurrency: Boolean = false,
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
     days.forEach { (day, rows) ->
-        if (showDates) item(day, contentType = "day") {
+        if (showDates) item("${rows.first().entry.currency}:$day", contentType = "day") {
             val colors = bubbleColors()
             Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
+                val date = dayHeading(day, today)
+                val heading = if (inlineCurrency) "${rows.first().entry.currency} · $date" else date
+                Text(heading, Modifier.weight(1f), color = colors.muted,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 val total = remember(rows) { rows.signedTotal() }
                 val sign = when (total.signum()) {

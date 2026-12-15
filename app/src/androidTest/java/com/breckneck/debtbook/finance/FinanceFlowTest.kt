@@ -130,8 +130,23 @@ class FinanceFlowTest {
     }
 
     private fun searchShot(name: String) {
+        compose.waitForIdle()
+        instrumentation.waitForIdleSync()
         instrumentation.uiAutomation.waitForIdle(400, 4000)
         capture("search-$name")
+    }
+
+    private val searchList get() = node(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch")))
+    private val allCurrencies get() = hasText(str(R.string.operation_all_currencies))
+    private fun showCount(count: Int) {
+        node(hasText(context.resources.getQuantityString(R.plurals.operation_matches, count, count))).assertIsDisplayed()
+    }
+
+    private fun chooseSearchCurrency(label: String, count: Int) {
+        val option = hasText(label, substring = true) and hasText(count.toString()) and isSelectable()
+        node(hasScrollToIndexAction() and hasAnyDescendant(isSelectable())).performScrollToNode(option)
+        node(option).assertIsDisplayed().performClick()
+        compose.waitUntil(8000) { compose.onAllNodes(option).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test fun searchFromIncomeFindsArchivedExpensesAndKeepsTheQueryAfterChanges() {
@@ -171,14 +186,18 @@ class FinanceFlowTest {
         desc(R.string.clear_currency_search)
         node(hasSetTextAction()).assertTextEquals("").performTextReplacement(keyword)
         compose.hideKeyboardBeforeBack(activity { it.window })
-        val eur = hasText("EUR") and isSelected()
-        val rub = hasText("RUB") and isSelected()
-        node(eur).assertIsDisplayed()
-        node(hasText(filter) and hasText("−" + 12.toBigDecimal().financeMoney("EUR"))).assertIsDisplayed()
-        node(hasTestTag("dayTotal-2026-01-21") and hasText("−" + 12.toBigDecimal().financeMoney("EUR")))
-        compose.onNodeWithText(service).assertDoesNotExist()
+        showCount(2)
+        node(allCurrencies and hasClickAction()).assertIsDisplayed()
         searchShot("results")
-        node(hasText("RUB") and hasClickAction()).performClick()
+        searchList.performScrollToNode(hasText(filter) and hasText("−" + 12.toBigDecimal().financeMoney("EUR")))
+        searchList.performScrollToNode(hasText(service) and hasClickAction())
+        node(hasText(service) and hasClickAction()).assertIsDisplayed()
+        searchList.performScrollToIndex(0)
+        node(allCurrencies and hasClickAction()).performClick()
+        node(allCurrencies and isSelected() and hasText("2")).assertIsDisplayed()
+        chooseSearchCurrency("RUB", 1)
+        showCount(1)
+        val rub = hasText("RUB") and hasClickAction()
         node(rub).assertIsDisplayed()
         node(hasTestTag("dayTotal-2025-04-18") and hasText("−" + 3900.toBigDecimal().financeMoney("RUB")))
         compose.onNodeWithText(filter).assertDoesNotExist()
@@ -203,7 +222,11 @@ class FinanceFlowTest {
         compose.waitUntil(8000) { compose.onAllNodesWithText(revised).fetchSemanticsNodes().isEmpty() }
         node(hasSetTextAction() and hasText(keyword))
         node(hasText(filter) and hasClickAction()).assertIsDisplayed()
-        compose.onNodeWithText("RUB").assertDoesNotExist()
+        showCount(1)
+        compose.onNode(rub).assertDoesNotExist()
+        compose.onNode(allCurrencies).assertDoesNotExist()
+        compose.onNodeWithText("EUR ·", substring = true).assertDoesNotExist()
+        searchShot("single")
         desc(R.string.back)
         compose.awaitRoute("Finances")
         assertIncome()
@@ -235,13 +258,61 @@ class FinanceFlowTest {
             compose.mainClock.autoAdvance = true
         }
         compose.hideKeyboardBeforeBack(activity { it.window })
-        node(hasText("RUB") and isSelected()).assertIsDisplayed()
+        showCount(4)
+        node(allCurrencies and hasClickAction()).assertIsDisplayed()
         node(hasTestTag("dayTotal-$day") and hasText("−" + 450.toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()
         compose.onNodeWithText("Продукты").assertDoesNotExist()
-        compose.onNodeWithText("Поездка в Прагу").assertDoesNotExist()
         searchShot("grouped")
-        node(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch")))
-            .performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 820.toBigDecimal().financeMoney("RUB")))
+        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 820.toBigDecimal().financeMoney("RUB")))
+        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 45.toBigDecimal().financeMoney("EUR")))
+        searchList.performScrollToNode(hasText("Поездка в Прагу"))
+        node(hasText("Поездка в Прагу")).assertIsDisplayed()
+    }
+
+    @Test fun searchFiltersTenCurrenciesOnTheSameDayAndReturnsToAll() {
+        val day = "2026-10-18"
+        val cities = listOf("JPY" to "Токио", "CAD" to "Монреаль", "GBP" to "Лондон", "CHF" to "Цюрих",
+            "CZK" to "Прага", "THB" to "Бангкок", "VND" to "Ханой", "USD" to "Бостон",
+            "EUR" to "Париж", "RUB" to "Москва", "RUB" to "Казань")
+        cities.forEachIndexed { index, (code, city) ->
+            addSearchEntry("Путешествия", 0x1F3E8, day, 1000 + index, code, "Отель · $city")
+        }
+        addSearchEntry("Такси", 0x1F695, day, 120, "CNY", "До вокзала")
+        desc(R.string.operation_search)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement("Отель")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        showCount(11)
+        searchShot("many")
+        val tokyo = hasText("Отель · Токио") and hasClickAction()
+        searchList.performScrollToNode(tokyo)
+        node(tokyo).assertIsDisplayed()
+        searchList.performScrollToIndex(0)
+        node(allCurrencies and hasClickAction()).performClick()
+        node(allCurrencies and isSelected() and hasText("11")).assertIsDisplayed()
+        node(hasText("RUB", substring = true) and hasText("2") and isSelectable()).assertIsDisplayed()
+        compose.onNode(hasText("CNY", substring = true) and isSelectable()).assertDoesNotExist()
+        searchShot("picker")
+        chooseSearchCurrency("JPY", 1)
+        node(hasText("JPY") and hasClickAction()).assertIsDisplayed()
+        showCount(1)
+        node(tokyo).assertIsDisplayed()
+        compose.onNodeWithText("Отель · Казань").assertDoesNotExist()
+        searchShot("chosen")
+        node(hasText("JPY") and hasClickAction()).performClick()
+        val allOption = allCurrencies and isSelectable()
+        node(allOption).assertIsDisplayed()
+        compose.waitUntil(8000) { !activity { it.hasWindowFocus() } }
+        instrumentation.uiAutomation.waitForIdle(300, 4000)
+        back()
+        compose.waitUntil(8000) { compose.onAllNodes(allOption).fetchSemanticsNodes().isEmpty() }
+        node(hasText("JPY") and hasClickAction()).assertIsDisplayed()
+        node(hasText("JPY") and hasClickAction()).performClick()
+        chooseSearchCurrency(str(R.string.operation_all_currencies), 11)
+        showCount(11)
+        node(hasText("Отель · Казань") and hasClickAction()).assertIsDisplayed()
+        searchList.performScrollToNode(tokyo)
+        node(tokyo).assertIsDisplayed()
     }
 
     @Test fun searchKeepsPositionAcrossRecreationAndDropsAnEditedMatch() {

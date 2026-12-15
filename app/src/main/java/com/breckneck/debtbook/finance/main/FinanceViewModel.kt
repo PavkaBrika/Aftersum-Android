@@ -92,6 +92,10 @@ internal data class FinanceSummary(
 
 internal class FinanceSearchResults(val byCurrency: Map<String, Map<String, List<FinanceRow>>>) {
     val currencies = byCurrency.keys.toList()
+    private val counts = byCurrency.mapValues { (_, days) -> days.values.sumOf { it.size } }
+    private val total = counts.values.sum()
+
+    fun count(currency: String?): Int = if (currency == null) total else counts.getValue(currency)
 }
 
 internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
@@ -109,7 +113,7 @@ internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>)
                 matches += FinanceRow(entry, group.financeCategory, day)
             }
         }
-        // Sort only matches. The newest one determines the first currency tab.
+        // Sort only matches. Order currency groups by their newest match.
         matches.sortWith(newestFirst)
         context.ensureActive()
         return FinanceSearchResults(matches.groupBy { it.entry.currency }.mapValues { (_, rows) ->

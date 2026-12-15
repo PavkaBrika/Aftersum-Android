@@ -45,6 +45,10 @@ class FinanceSearchTest {
             Finance(8, 55.toBigDecimal(), date, "чайник", 2, "EUR", "2026-01-21"),
         ))
         val matches = FinanceEntries(entries.categories + group).search("кофе")
+        assertEquals(5, matches.count(null))
+        assertEquals(3, matches.count("EUR"))
+        assertEquals(1, matches.count("USD"))
+        assertEquals(1, matches.count("RUB"))
         val euro = matches.byCurrency.getValue("EUR")
         assertEquals(listOf("2026-01-21", "2025-04-18"), euro.keys.toList())
         assertEquals(listOf(6, 2), euro.getValue("2026-01-21").map { it.entry.id })
