@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -132,6 +133,73 @@ class GoalsFlowTest {
             }
         }
         editor.commit()
+    }
+
+    @Test fun removingMistakenDepositRestoresSavingsWithoutAWithdrawal() {
+        val name = "Kit"
+        require(dao.getAllGoals().none { it.name == name })
+        addGoalButton().performClick()
+        compose.awaitRoute("GoalForm")
+        textField(R.string.name).performTextReplacement(name)
+        textField(R.string.goal_target_amount).performTextReplacement("4000")
+        textField(R.string.already_saved_sum).performTextReplacement("300")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        awaitText(R.string.goal_top_up)
+        val goal = dao.getAllGoals().single { it.name == name }
+        try {
+            val opening = dao.getGoalDepositsByGoalId(goal.id).single()
+            click(R.string.goal_top_up)
+            textField(R.string.sum).performTextReplacement("425.50")
+            compose.onNodeWithTag("goal_adjustment_confirm").performSemanticsAction(SemanticsActions.OnClick)
+            awaitGoalContent(R.string.goal_deposit)
+            assertDisplayedAmount("725.50")
+            val history = dao.getGoalDepositsByGoalId(goal.id)
+            val list = compose.onNode(hasScrollToIndexAction())
+            val height = list.fetchSemanticsNode().boundsInRoot.height
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, height) }
+            val deposit = node(R.string.goal_deposit)
+            capture("deposit-before")
+            deposit.assertIsDisplayed().performClick()
+            awaitText(R.string.cancel)
+            capture("deposit-confirm")
+            click(R.string.cancel)
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            assertBalance(name, "725.50", 2)
+            assertEquals(history, dao.getGoalDepositsByGoalId(goal.id))
+
+            deposit.performClick()
+            awaitText(R.string.goal_delete_deposit)
+            click(R.string.goal_delete_deposit)
+            compose.waitUntil(8000) {
+                compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() &&
+                    compose.onAllNodesWithText(context.getString(R.string.goal_deposit)).fetchSemanticsNodes().isEmpty()
+            }
+            assertBalance(name, "300", 1)
+            assertEquals(listOf(opening), dao.getGoalDepositsByGoalId(goal.id))
+            assertDisplayedAmount("300")
+            assertDisplayedAmount("3700")
+            scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
+            node(R.string.goal_withdrawal).assertDoesNotExist()
+            capture("deposit-after")
+            ordinaryBack("Goals")
+            awaitGoal("300".toBigDecimal().formatGoalMoney("RUB"))
+            openGoal(name)
+            awaitGoalContent(R.string.already_saved_sum)
+            node(R.string.goal_deposit).assertDoesNotExist()
+            assertDisplayedAmount("300")
+            scrollToGoalContent(R.string.already_saved_sum).performTouchInput {
+                click(Offset(right - 23.dp.toPx(), centerY))
+            }
+            awaitText(R.string.goal_delete_initial)
+            capture("initial-confirm")
+            click(R.string.goal_delete_initial)
+            awaitGoalContent(R.string.goal_empty_history)
+            assertBalance(name, "0", 0)
+            assertDisplayedAmount("4000")
+        } finally {
+            dao.deleteGoal(goal)
+        }
     }
 
     @Test fun goalsFromLauncherThroughCompletionAndDeletion() {

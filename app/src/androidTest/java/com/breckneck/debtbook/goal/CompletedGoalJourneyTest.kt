@@ -44,7 +44,7 @@ class CompletedGoalJourneyTest {
         savedPreferences = prefs.all
         val dark = InstrumentationRegistry.getArguments().getString("bubbleTheme") == "dark"
         prefs.edit().putBoolean("pin_code_is_enabled", false).putBoolean("ads_disabled", true)
-            .putString("app_theme", context.getString(if (dark) R.string.dark_theme else R.string.light_theme))
+            .putString("app_theme", if (dark) "DARK" else "LIGHT")
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
     }
 
@@ -64,6 +64,71 @@ class CompletedGoalJourneyTest {
             }
         }
         editor.commit()
+    }
+
+    @Test fun removingDepositsAndWithdrawalRecalculatesSavingsAndGoalStatus() {
+        val name = "Travel fund"
+        val id = seed(name, "100", "0", "EUR")
+        val now = System.currentTimeMillis()
+        listOf(70, -50, 80).forEachIndexed { index, amount ->
+            dao.addGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), Date(now - (2 - index) * 86_400_000L), id))
+        }
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_reached))
+        fun remove(amount: Int, action: Int, expected: Int) {
+            val label = amount.toBigDecimal().formatGoalMoney("EUR", showPlus = true)
+            val row = hasText(label) and hasClickAction()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(row)
+            compose.onNode(row).performClick()
+            waitText(str(action))
+            val balance = expected.toBigDecimal().formatGoalMoney("EUR")
+            compose.onNode(hasAnyAncestor(isDialog()) and hasText(balance, substring = true)).assertIsDisplayed()
+            capture("remove-$amount")
+            text(action).performClick()
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            assertEquals(expected, dao.getGoal(id)!!.savedSum.intValueExact())
+        }
+        remove(70, R.string.goal_delete_deposit, 30)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(R.string.goal_top_up)))
+        text(R.string.goal_top_up).assertIsEnabled()
+        assertEquals(listOf(-50, 80), dao.getGoalDepositsByGoalId(id).map { it.sum.intValueExact() }.sorted())
+        remove(80, R.string.goal_delete_deposit, -50)
+        backTo("Goals")
+        waitText((-50).toBigDecimal().formatGoalMoney("EUR"))
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_withdraw))
+        text(R.string.goal_withdraw).assertIsNotEnabled()
+        remove(-50, R.string.goal_delete_withdrawal, 0)
+        assertTrue(dao.getGoalDepositsByGoalId(id).isEmpty())
+    }
+
+    @Test fun deletingWithdrawalCompletesGoalAndRemovingLegacyBalanceReopensIt() {
+        val name = "Legacy savings"
+        val id = seed(name, "100", "100", "EUR")
+        dao.addGoalDeposit(GoalDepositData(0, (-25).toBigDecimal(), Date(), id))
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        val list = compose.onNode(hasScrollToIndexAction())
+        fun deleteRow(label: Int, action: Int) {
+            list.performScrollToNode(hasText(str(label)))
+            text(label).performClick()
+            waitText(str(action))
+            text(action).performClick()
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        }
+        deleteRow(R.string.goal_withdrawal, R.string.goal_delete_withdrawal)
+        list.performScrollToNode(hasText(str(R.string.goal_reached)))
+        assertEquals(100, dao.getGoal(id)!!.savedSum.intValueExact())
+        deleteRow(R.string.goal_opening_adjustment, R.string.goal_delete_adjustment)
+        list.performScrollToNode(hasText(str(R.string.goal_empty_history)))
+        list.performScrollToNode(hasText(str(R.string.goal_top_up)))
+        text(R.string.goal_top_up).assertIsEnabled()
+        assertEquals(0, dao.getGoal(id)!!.savedSum.signum())
+        assertEquals(0, dao.getGoal(id)!!.openingAdjustment.signum())
     }
 
     @Test fun reachesTargetAndOpensTheSameConfirmationFromListAndHistory() {

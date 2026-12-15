@@ -1,5 +1,6 @@
 package database
 
+import com.breckneck.deptbook.domain.model.DepositRemoval
 import java.math.BigDecimal
 import com.breckneck.deptbook.domain.util.compareTo
 import com.breckneck.deptbook.domain.util.RepaymentPolicy
@@ -515,6 +516,19 @@ interface AppDao {
         goal.savedSum = updatedBalance
         updateGoal(goal)
         return updatedBalance >= goal.sum
+    }
+
+    @Transaction
+    fun removeGoalDeposit(removal: DepositRemoval): Boolean {
+        val goal = requireNotNull(getGoal(removal.goalId))
+        val rows = getGoalDepositsByGoalId(goal.id)
+        val current = DepositRemoval.preview(
+            goal.id, removal.deposit?.id, goal.currency, goal.openingAdjustment, rows.map(GoalDepositData::toDomain),
+        )
+        require(current == removal) { "Deposit or savings changed since confirmation" }
+        removal.deposit?.let { deposit -> deleteGoalDeposit(rows.single { it.id == deposit.id }) }
+        updateGoal(goal.copy(savedSum = removal.balanceAfter, openingAdjustment = removal.openingAfter))
+        return goal.savedSum < goal.sum && removal.balanceAfter >= goal.sum
     }
 
     @Query("SELECT * FROM GoalData")
