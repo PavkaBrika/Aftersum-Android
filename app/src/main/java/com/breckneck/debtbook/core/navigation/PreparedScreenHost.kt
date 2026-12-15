@@ -22,6 +22,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavBackStackEntry
@@ -98,6 +101,18 @@ internal fun PreparedScreenHost(
     }
 
     val saveableState = rememberSaveableStateHolder()
+    // A detail screen covers just one root list. Reuse its already composed visible rows on
+    // return, including predictive back. Switching tabs still releases the previous list.
+    val render: ScreenContent = remember(saveableState) {
+        { screen, overlay ->
+            screen.LocalOwnersProvider(saveableState) {
+                (screen.destination as ScreenNavigator.Screen).content(screen, overlay)
+            }
+        }
+    }
+    val lists = remember(render) {
+        listOf(MainTab.FINANCES, MainTab.DEBTS, MainTab.GOALS).associateWith { movableContentOf(render) }
+    }
     val gesture = preview?.takeIf { it.from == entry }
     val zIndices = remember { mutableMapOf<String, Float>() }
     val transition = rememberTransition(state, label = "Screen navigation")
@@ -145,6 +160,10 @@ internal fun PreparedScreenHost(
         from.takeIf { it.destination.mainTab() != null } ?: to
     }
     val tab = tabEntry.destination.mainTab()
+    val root = stack.first()
+    // Restoring straight into a detail screen must not instantiate the list underneath it.
+    val startedAtRoot = remember(root.id) { root == entry }
+    val covered = root.takeIf { startedAtRoot && it != from && it != to && it.destination.mainTab() in lists }
     Box(Modifier.fillMaxSize()) {
         transition.AnimatedContent(
             transitionSpec = {
@@ -176,27 +195,37 @@ internal fun PreparedScreenHost(
             },
             contentKey = { it.id },
         ) { screen ->
-            if (screen in visibleEntries || screen == state.currentState || screen == state.targetState) {
-                screen.LocalOwnersProvider(saveableState) {
-                    val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
-                    val guide = screen.destination.isOnboardingRoot()
-                    val modifier = if (progress != null && !guide) {
-                        with(firstRunMotion) { Modifier.moveScreen(progress) }.blockDuringFirstRunReveal()
-                    } else {
-                        Modifier
-                    }
-                    CompositionLocalProvider(
-                        LocalRouteActive provides (screen == entry),
-                        LocalFirstRunPanelProgress provides progress.takeIf { guide },
-                    ) {
-                        Box(Modifier.fillMaxSize().then(modifier)) {
-                            (screen.destination as ScreenNavigator.Screen).content(screen) {
-                                if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
-                            }
+            if (screen != covered && (screen in visibleEntries || screen == from || screen == to)) {
+                val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
+                val guide = screen.destination.isOnboardingRoot()
+                val modifier = if (progress != null && !guide) {
+                    with(firstRunMotion) { Modifier.moveScreen(progress) }.blockDuringFirstRunReveal()
+                } else {
+                    Modifier
+                }
+                CompositionLocalProvider(
+                    LocalRouteActive provides (screen == entry),
+                    LocalFirstRunPanelProgress provides progress.takeIf { guide },
+                ) {
+                    Box(Modifier.fillMaxSize().then(modifier)) {
+                        val content = lists[screen.destination.mainTab()] ?: render
+                        content(screen) {
+                            if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
                         }
                     }
                 }
             }
+        }
+        if (covered != null) {
+            // Do not measure, place, draw or expose the covered list to accessibility.
+            Layout(
+                modifier = Modifier.clearAndSetSemantics {},
+                content = {
+                    CompositionLocalProvider(LocalRouteActive provides false) {
+                        lists.getValue(checkNotNull(covered.destination.mainTab()))(covered) {}
+                    }
+                },
+            ) { _, _ -> layout(0, 0) {} }
         }
         if (sharedTabBar && tab != null) tabBar(tabEntry, tab)
     }
