@@ -32,6 +32,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -553,6 +554,8 @@ class GoalsFlowTest {
     }
 
     @Test fun goalListScrollsUnderTheBarsAndClearsTheLastAction() {
+        val label = context.getString(R.string.goal_create)
+        val initialWidth = addGoalButton().assertTextEquals(label).fetchSemanticsNode().boundsInRoot.width
         addGoalButton().performClick()
         compose.awaitRoute("GoalForm")
         dao.insertAllGoals(scrollGoals.mapIndexed { index, name ->
@@ -569,11 +572,13 @@ class GoalsFlowTest {
         val screenHeight = checkNotNull(onMain { it.window.decorView.height })
         assertEquals(0f, viewport.top, 1f)
         assertEquals(screenHeight.toFloat(), viewport.bottom, 1f)
-        val createButton = addGoalButton().fetchSemanticsNode().boundsInRoot
+        val createButton = addGoalButton().assertTextEquals(label).fetchSemanticsNode().boundsInRoot
         val sidePadding = with(compose.density) { 16.dp.toPx() }
         assertEquals(viewport.right - sidePadding, createButton.right, 1f)
         val buttonSize = with(compose.density) { 56.dp.toPx() }
-        assertEquals(buttonSize, createButton.width, 1f)
+        // The extended action keeps its localized label and width across the return.
+        assertTrue(createButton.width > buttonSize)
+        assertEquals(initialWidth, createButton.width, 1f)
         assertEquals(buttonSize, createButton.height, 1f)
         val goalsTab = compose.onNode(hasText(context.getString(R.string.goals)) and isSelectable())
         assertTrue("The create button should clear the tabs", createButton.bottom < goalsTab.fetchSemanticsNode().boundsInRoot.top)
