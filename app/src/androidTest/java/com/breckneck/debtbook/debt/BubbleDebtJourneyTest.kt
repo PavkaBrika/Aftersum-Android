@@ -1035,14 +1035,20 @@ class BubbleDebtJourneyTest {
             try {
                 open()
                 compose.mainClock.advanceTimeBy(112)
-                val incoming = compose.onNodeWithTag(form).fetchSemanticsNode()
+                val incoming = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
                 assertTrue("Incoming form is between its start and end positions",
-                    incoming.boundsInRoot.left > 0f && incoming.boundsInRoot.left < width * .1f)
-                compose.mainClock.advanceTimeBy(350)
+                    incoming > 0f && incoming < width * .3f)
+                compose.mainClock.advanceTimeBy(80)
+                val entering = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("The form keeps moving towards the origin", entering > 0f && entering < incoming)
+                compose.mainClock.advanceTimeBy(270)
                 returnFromForm()
                 compose.mainClock.advanceTimeBy(120)
-                assertTrue("Outgoing form has a horizontal offset",
-                    compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left > 0f)
+                val leaving = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("Outgoing form has a horizontal offset", leaving > 0f)
+                compose.mainClock.advanceTimeBy(80)
+                val outgoing = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("The form slides across the screen", outgoing > leaving && outgoing > width * .3f)
                 assertTrue(compose.routeIsVisible(previous))
             } finally {
                 compose.mainClock.autoAdvance = true
@@ -1116,10 +1122,10 @@ class BubbleDebtJourneyTest {
             }
             compose.mainClock.advanceTimeBy(80)
             val moving = history.fetchSemanticsNode().boundsInRoot.left
-            assertTrue("History starts moving without waiting for the database", moving > 0f && moving < width * .1f)
+            assertTrue("History starts moving without waiting for the database", moving > 0f && moving < width * .3f)
             compose.onNodeWithTag("personHistoryLoading").assertDoesNotExist()
 
-            compose.mainClock.advanceTimeBy(192)
+            compose.mainClock.advanceTimeBy(288)
             compose.onNode(hasTestTag("DebtPerson") and SemanticsMatcher.expectValue(RouteResumed, true))
                 .assertIsDisplayed()
             compose.onNodeWithTag("personHistoryLoading").assertIsDisplayed()

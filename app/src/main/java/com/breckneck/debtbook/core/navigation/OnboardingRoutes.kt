@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.core.MainActivity
@@ -113,7 +112,7 @@ private fun EntryType.form(activity: MainActivity): Any = when (this) {
 }
 
 internal fun NavDestination?.isOnboardingRoot() =
-    this?.run { hasRoute<OnboardingWelcome>() || hasRoute<OnboardingChoice>() } == true
+    this?.run { isScreen<OnboardingWelcome>() || isScreen<OnboardingChoice>() } == true
 
 internal fun NavController.onboardingRoot() =
     navigatorProvider.getNavigator(ScreenNavigator::class.java)

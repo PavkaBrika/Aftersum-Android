@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestinationBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.Navigator
@@ -36,14 +37,22 @@ internal class ScreenNavigator : Navigator<ScreenNavigator.Screen>() {
 
     class Screen(
         navigator: ScreenNavigator,
+        val routeType: KClass<*>? = null,
         val content: ScreenContent,
     ) : NavDestination(navigator)
 
     class Builder(
         private val screenNavigator: ScreenNavigator,
-        route: KClass<*>,
+        private val routeType: KClass<*>,
         private val content: ScreenContent,
-    ) : NavDestinationBuilder<Screen>(screenNavigator, route, emptyMap()) {
-        override fun instantiateDestination() = Screen(screenNavigator, content)
+    ) : NavDestinationBuilder<Screen>(screenNavigator, routeType, emptyMap()) {
+        override fun instantiateDestination() = Screen(screenNavigator, routeType, content)
     }
+}
+
+// Navigation resolves a serializer on each hasRoute<T>() call. The builder already knows
+// the route class, so transitions can check it without reflection on the UI thread.
+internal inline fun <reified T : Any> NavDestination.isScreen(): Boolean {
+    val type = (this as? ScreenNavigator.Screen)?.routeType
+    return if (type != null) type == T::class else hasRoute<T>()
 }

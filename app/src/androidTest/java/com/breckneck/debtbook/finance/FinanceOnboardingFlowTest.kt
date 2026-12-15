@@ -265,7 +265,9 @@ class FinanceOnboardingFlowTest {
             }
             clock.advanceTimeBy(96)
             compose.onNode(resumed).assertDoesNotExist()
-            // A regular push or pop must finish within 240 ms of composing the destination.
+            // The original 280 ms motion must still be running past the short-transition threshold.
+            clock.advanceTimeBy(128)
+            compose.onNode(resumed).assertDoesNotExist()
             clock.advanceTimeBy(144)
             compose.onNode(resumed).assertIsDisplayed()
         } finally {

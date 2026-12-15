@@ -120,11 +120,9 @@ internal fun PreparedScreenHost(
         when {
             !animate -> state.snapTo(entry)
             state.currentState != entry -> {
-                // Retarget an interrupted transition without promoting its unfinished destination.
-                // For a committed back gesture, animateTo continues from the preview fraction.
-                if (state.currentState != state.targetState && state.targetState != entry) {
-                    state.seekTo(0f, entry)
-                }
+                // Compose the destination at zero progress before starting the clock. Otherwise
+                // a slow first layout can consume the whole animation. Keep a back preview's progress.
+                if (state.targetState != entry) state.seekTo(0f, entry)
                 state.animateTo(entry)
             }
             state.targetState != entry -> state.rewindPreview(transition.totalDurationNanos / 1_000_000)

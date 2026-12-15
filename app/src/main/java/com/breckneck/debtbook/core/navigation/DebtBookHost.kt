@@ -62,7 +62,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -86,10 +85,6 @@ import com.breckneck.debtbook.settings.rating.AppRatingSheet
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-
-private const val ScreenEnterMillis = 180
-private const val ScreenExitMillis = 160
-private const val TabFadeMillis = 150
 
 internal val LocalShowSnackbar = staticCompositionLocalOf<(String) -> Unit> { {} }
 internal val LocalSnackbarVisible = compositionLocalOf { false }
@@ -165,28 +160,34 @@ internal fun DebtBookHost(
                     enterTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
-                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
+                            targetState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
-                            isTabTransition(initialState.destination, targetState.destination) ->
-                                fadeIn(tween(TabFadeMillis, easing = LinearOutSlowInEasing))
-                            else -> slideInHorizontally(tween(ScreenEnterMillis)) { it / 10 } +
-                                fadeIn(tween(ScreenEnterMillis))
+                            isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
+                            else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
                         }
                     },
-                    // Only the top screen needs an alpha layer during the transition.
                     exitTransition = {
-                        if (isAdRemovalHandoff(initialState.destination, targetState.destination)) ExitTransition.None
-                        else ExitTransition.KeepUntilTransitionsFinished
+                        when {
+                            isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
+                            targetState.destination.isScreen<RemoveAdsPaywall>() ->
+                                ExitTransition.KeepUntilTransitionsFinished
+                            isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
+                            else -> fadeOut(tween(280), targetAlpha = .65f)
+                        }
                     },
-                    popEnterTransition = { EnterTransition.None },
+                    popEnterTransition = {
+                        when {
+                            initialState.destination.isScreen<RemoveAdsPaywall>() -> EnterTransition.None
+                            isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
+                            else -> fadeIn(tween(280), initialAlpha = .65f)
+                        }
+                    },
                     popExitTransition = {
                         when {
-                            initialState.destination.hasRoute<RemoveAdsPaywall>() ->
+                            initialState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
-                            isTabTransition(initialState.destination, targetState.destination) ->
-                                fadeOut(tween(TabFadeMillis, easing = FastOutLinearInEasing))
-                            else -> slideOutHorizontally(tween(ScreenExitMillis)) { it / 10 } +
-                                fadeOut(tween(ScreenExitMillis))
+                            isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
+                            else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
                         }
                     },
                 ) {
@@ -251,17 +252,17 @@ internal fun DebtBookHost(
 }
 
 private fun NavDestination?.hidesBanner(): Boolean = this?.run {
-    hasRoute<RemoveAdsPaywall>() || hasRoute<RemoveAds>() ||
-        isOnboardingRoot() || hasRoute<OnboardingExample>()
+    isScreen<RemoveAdsPaywall>() || isScreen<RemoveAds>() ||
+        isOnboardingRoot() || isScreen<OnboardingExample>()
 } == true
 
 internal fun NavDestination?.allowsInterstitial() =
-    isRecordScreen() || mainTab() != null || this?.hasRoute<Appearance>() == true
+    isRecordScreen() || mainTab() != null || this?.isScreen<Appearance>() == true
 
 internal fun NavDestination?.isRecordScreen() = this?.run {
-    hasRoute<Debts>() || hasRoute<DebtPerson>() ||
-        hasRoute<Finances>() || hasRoute<FinanceHistory>() ||
-        hasRoute<Goals>() || hasRoute<GoalDetails>()
+    isScreen<Debts>() || isScreen<DebtPerson>() ||
+        isScreen<Finances>() || isScreen<FinanceHistory>() ||
+        isScreen<Goals>() || isScreen<GoalDetails>()
 } == true
 
 @Composable
@@ -315,15 +316,15 @@ private fun BoxScope.HostedTabBar(
 
 internal fun NavDestination?.mainTab(): MainTab? = when {
     this == null -> null
-    hasRoute<Debts>() -> MainTab.DEBTS
-    hasRoute<Finances>() -> MainTab.FINANCES
-    hasRoute<Goals>() -> MainTab.GOALS
-    hasRoute<Settings>() -> MainTab.SETTINGS
+    isScreen<Debts>() -> MainTab.DEBTS
+    isScreen<Finances>() -> MainTab.FINANCES
+    isScreen<Goals>() -> MainTab.GOALS
+    isScreen<Settings>() -> MainTab.SETTINGS
     else -> null
 }
 
 private fun isAdRemovalHandoff(from: NavDestination, to: NavDestination) =
-    from.hasRoute<RemoveAdsPaywall>() && to.hasRoute<RemoveAds>()
+    from.isScreen<RemoveAdsPaywall>() && to.isScreen<RemoveAds>()
 
 private fun isTabTransition(from: NavDestination, to: NavDestination) =
     from.mainTab() != null && to.mainTab() != null

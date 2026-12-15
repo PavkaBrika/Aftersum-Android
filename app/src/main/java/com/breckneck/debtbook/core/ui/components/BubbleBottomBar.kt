@@ -90,7 +90,7 @@ internal fun BubbleBottomBar(
     val layoutDirection = LocalLayoutDirection.current
     val position by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
-        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        animationSpec = tween(300, easing = FastOutSlowInEasing),
         label = "Selected tab",
     )
 
