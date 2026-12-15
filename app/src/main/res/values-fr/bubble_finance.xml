@@ -6,6 +6,8 @@
     <string name="finance_open_category_shares">Afficher les parts par catégorie</string>
     <string name="finance_collapse_shares">Masquer les parts par catégorie</string>
     <string name="finance_next_sector">Secteur suivant</string>
+    <string name="finance_previous_day">Jour précédent</string>
+    <string name="finance_next_day">Jour suivant</string>
     <string name="finance_previous">Période précédente</string>
     <string name="finance_next">Période suivante</string>
     <string name="finance_current_period">Retour à la période en cours</string>
