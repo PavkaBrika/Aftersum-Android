@@ -355,6 +355,99 @@ class FinanceFlowTest {
         compose.awaitRoute("Finances")
     }
 
+    @Test fun repeatYesterdayExpenseFromFeedCreatesOnlyTheEditedCopyToday() {
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        addSearchEntry(books, 0x1F4DA, yesterday, 250, "RUB", note)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        direction(R.string.expenses)
+        desc(R.string.finance_previous)
+        total("250")
+        val original = dao.getAllFinances().single { it.info == note }
+        act(note)
+        act(R.string.finance_repeat_today)
+        compose.awaitRoute("FinanceForm")
+        awaitText(str(R.string.finance_new_expense))
+        categoryField(books)
+        node(hasSetTextAction() and hasText("250"))
+        node(hasSetTextAction() and hasText(note))
+        input(R.string.sum, "275")
+        compose.recreateLauncherActivity()
+        compose.awaitRoute("FinanceForm")
+        node(hasSetTextAction() and hasText("275"))
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("275")
+        val rows = dao.getAllFinances().filter { it.info == note }
+        assertEquals(2, rows.size)
+        assertEquals(original, rows.single { it.id == original.id })
+        val copy = rows.single { it.id != original.id }
+        assertEquals(today, copy.calendarDay)
+        assertEquals(original.financeCategoryId, copy.financeCategoryId)
+        assertEquals("RUB", copy.currency)
+        assertEquals(0, copy.sum.compareTo(275.toBigDecimal()))
+    }
+
+    @Test fun repeatIncomeFromHistoryAllowsCancelAndSameDayCopy() {
+        val name = "Consulting"
+        addSearchEntry(name, 0x1F4BC, LedgerDate.today(), 700, "RUB", note, type = FinanceCategoryStateData.INCOME)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        direction(R.string.revenues)
+        total("700")
+        openPeriod(name)
+        fun repeatIncome() {
+            act(note)
+            act(R.string.finance_repeat_today)
+            compose.awaitRoute("FinanceForm")
+            awaitText(str(R.string.finance_new_income))
+            categoryField(name)
+        }
+        repeatIncome()
+        back()
+        compose.awaitRoute("FinanceHistory")
+        assertEquals(1, dao.getAllFinances().count { it.info == note })
+        repeatIncome()
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("FinanceHistory")
+        total("1400")
+        assertEquals(2, dao.getAllFinances().count { it.info == note })
+    }
+
+    @Test fun repeatArchivedSearchResultRequiresActiveCategory() {
+        addSearchEntry("Archived", 0x1F527, "2025-04-18", 19, "EUR", note, archived = true)
+        dao.insertFinanceCategory(FinanceCategoryData(0, books, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA))
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        act(R.string.operation_search)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement(note)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        showCount(1)
+        node(hasText(note) and hasClickAction() and !hasSetTextAction()).performClick()
+        act(R.string.finance_repeat_today)
+        compose.awaitRoute("FinanceForm")
+        awaitText("EUR")
+        act(R.string.finance_save_entry)
+        awaitText(str(R.string.finance_category_not_selected))
+        assertEquals(1, dao.getAllFinances().count { it.info == note })
+        pickCategory(books)
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction() and hasText(note))
+        showCount(2)
+        val copy = dao.getAllFinances().single { it.info == note && it.calendarDay == LedgerDate.today() }
+        assertEquals("EUR", copy.currency)
+        assertEquals(books, dao.getAllFinanceCategories().single { it.id == copy.financeCategoryId }.name)
+    }
+
     @Test fun dayTotalReflectsEditingToZeroAndDeletingAnExpense() {
         val day = LedgerDate.today()
         fun add(type: FinanceCategoryStateData, name: String, amount: Int) {

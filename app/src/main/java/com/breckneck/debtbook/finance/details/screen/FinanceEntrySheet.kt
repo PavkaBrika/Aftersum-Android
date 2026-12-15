@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +22,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.ConfirmationContent
 import com.breckneck.debtbook.core.ui.components.sheetActionColors
@@ -31,6 +33,8 @@ import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 
+internal enum class FinanceEntryAction { EDIT, REPEAT_TODAY }
+
 @Composable
 internal fun FinanceEntrySheet(
     entry: Finance,
@@ -38,17 +42,17 @@ internal fun FinanceEntrySheet(
     direction: FinanceCategoryState,
     deleting: Boolean,
     deleteFailed: Boolean,
-    onEdit: () -> Unit,
+    onOpenForm: (FinanceEntryAction) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = bubbleColors()
     var confirmDelete by rememberSaveable(entry.id) { mutableStateOf(false) }
-    var editRequested by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var pendingAction by rememberSaveable(entry.id) { mutableStateOf<FinanceEntryAction?>(null) }
     BubbleBottomSheet(
-        onDismiss = { if (editRequested) onEdit() else onDismiss() },
+        onDismiss = { pendingAction?.let(onOpenForm) ?: onDismiss() },
         dismissEnabled = !deleting,
-        hideRequested = editRequested,
+        hideRequested = pendingAction != null,
     ) { enabled, close ->
         if (confirmDelete) {
             ConfirmationContent(
@@ -66,10 +70,18 @@ internal fun FinanceEntrySheet(
             Text("$categoryName · ${regionalDate(entry.calendarDay ?: LedgerDate.fromDate(entry.date))}", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
             entry.info?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             BubbleButton(
-                onClick = { editRequested = true },
+                onClick = { pendingAction = FinanceEntryAction.REPEAT_TODAY },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = enabled,
                 colors = financeActionColors(direction),
+            ) {
+                Icon(Icons.Outlined.Repeat, null, Modifier.size(18.dp))
+                Text(stringResource(R.string.finance_repeat_today), Modifier.padding(start = 8.dp))
+            }
+            BubbleOutlinedButton(
+                onClick = { pendingAction = FinanceEntryAction.EDIT },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
             ) {
                 Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp))
                 Text(stringResource(R.string.finance_edit_entry), Modifier.padding(start = 8.dp))
