@@ -105,7 +105,7 @@ internal fun BubbleTopBar(
                         Text(
                             subtitle, color = colors.muted, style = MaterialTheme.typography.labelMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            autoSize = TextAutoSize.StepBased(10.sp, 12.sp),
+                            autoSize = MaxFirstTextAutoSize(10.sp, 12.sp),
                         )
                     }
                 } else {
