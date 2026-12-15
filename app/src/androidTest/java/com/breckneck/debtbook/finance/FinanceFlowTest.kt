@@ -44,6 +44,7 @@ import com.breckneck.debtbook.finance.main.label
 import com.breckneck.debtbook.finance.main.weekPickerLabel
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
+import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
@@ -117,6 +118,113 @@ class FinanceFlowTest {
             }
         }
         editor.commit()
+    }
+
+    @Test fun searchFromIncomeFindsArchivedExpensesAndKeepsTheQueryAfterChanges() {
+        val service = "Чистка кофемашины — сервис Бодро"
+        val filter = "Фильтр для кофемашины"
+        val revised = "$service, гарантия до апреля 2027"
+        val keyword = "КОФЕМАШИН"
+        fun add(name: String, icon: Int, day: String, amount: Int, currency: String, note: String,
+                archived: Boolean = false, type: FinanceCategoryStateData = FinanceCategoryStateData.EXPENSE) {
+            val id = dao.insertFinanceCategory(FinanceCategoryData(
+                0, name, type, if (archived) "#F3D4BA" else "#BFE4D7", icon, archived = archived,
+            )).toInt()
+            dao.insertFinance(FinanceData(0, amount.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                note, id, currency, day))
+        }
+        fun shot(name: String) {
+            instrumentation.uiAutomation.waitForIdle(400, 4000)
+            capture("search-$name")
+        }
+        add("Ремонт", 0x1F527, "2025-04-18", 3900, "RUB", service, archived = true)
+        add("Дом", 0x1F3E0, "2026-01-21", 12, "EUR", filter)
+        add("Зарплата", 0x1F4BC, "2026-12-10", 74000, "RUB", "Аванс", type = FinanceCategoryStateData.INCOME)
+        act(R.string.debts)
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        act(LedgerDate.display(LedgerDate.today()))
+        act(R.string.month)
+        act(R.string.finance_period_month_day)
+        chooseCalendarDay("2026-12-15")
+        act(R.string.finance_apply_period)
+        direction(R.string.revenues)
+        val december = FinancePeriod(FinanceInterval.MONTH, "2026-12-15").label(context.regionalDateLocale())
+        fun assertIncome() {
+            node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
+            node(hasText(december) and hasClickAction()).assertIsDisplayed()
+            node(hasText("RUB") and hasClickAction()).assertIsDisplayed()
+            node(hasText("Аванс") and hasClickAction()).assertIsDisplayed()
+        }
+        assertIncome()
+        shot("entry")
+        desc(R.string.operation_search)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement("нет такой покупки")
+        awaitText(str(R.string.operation_no_match))
+        desc(R.string.clear_currency_search)
+        node(hasSetTextAction()).assertTextEquals("").performTextReplacement(keyword)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        val first = node(hasText(filter) and hasText("−" + 12.toBigDecimal().financeMoney("EUR")))
+        val second = node(hasText(service) and hasText("−" + 3900.toBigDecimal().financeMoney("RUB"))
+            and hasText(str(R.string.csv_archived_category), substring = true))
+        assertTrue(first.fetchSemanticsNode().boundsInRoot.top < second.fetchSemanticsNode().boundsInRoot.top)
+        shot("results")
+        second.performClick()
+        act(R.string.finance_edit_entry)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.comment, revised)
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction() and hasText(keyword))
+        node(hasText(revised) and hasClickAction()).performClick()
+        node(hasText(revised) and !hasClickAction()).assertIsDisplayed()
+        awaitText(3900.toBigDecimal().financeMoney("RUB"))
+        shot("saved")
+        act(R.string.delete)
+        act(R.string.delete)
+        compose.waitUntil(8000) { dao.getAllFinances().none { it.info == revised } }
+        compose.waitUntil(8000) { compose.onAllNodesWithText(revised).fetchSemanticsNodes().isEmpty() }
+        node(hasSetTextAction() and hasText(keyword))
+        node(hasText(filter) and hasClickAction()).assertIsDisplayed()
+        desc(R.string.back)
+        compose.awaitRoute("Finances")
+        assertIncome()
+    }
+
+    @Test fun searchKeepsPositionAcrossRecreationAndDropsAnEditedMatch() {
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, "Работа", FinanceCategoryStateData.INCOME, "#BFE4D7", 0x1F4BC,
+        )).toInt()
+        repeat(24) {
+            dao.insertFinance(FinanceData(0, 100.toBigDecimal(), Date(), "Проект №$it", category, "RUB", LedgerDate.today()))
+        }
+        desc(R.string.operation_search)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement("проект")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        val first = hasText("Проект №23") and hasClickAction()
+        val last = hasText("Проект №0") and hasClickAction()
+        node(first).assertIsDisplayed()
+        val list = hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch"))
+        node(list).performScrollToNode(last)
+        node(last).assertIsDisplayed()
+        compose.recreateLauncherActivity()
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction() and hasText("проект"))
+        node(last).assertIsDisplayed().performClick()
+        act(R.string.finance_edit_entry)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.comment, "Аванс")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasText("Проект №1") and hasClickAction()).assertIsDisplayed()
+        compose.waitUntil(8000) { compose.onAllNodes(last).fetchSemanticsNodes().isEmpty() }
+        node(hasSetTextAction()).performTextReplacement("аванс")
+        node(hasText("Аванс") and hasClickAction()).assertIsDisplayed()
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
     }
 
     @Test fun dayTotalReflectsEditingToZeroAndDeletingAnExpense() {
