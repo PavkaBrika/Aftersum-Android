@@ -168,6 +168,11 @@ class FinanceOnboardingFlowTest {
             compose.awaitRoute("FinanceForm")
             node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
             chooseDate(yesterday)
+            node(hasContentDescription(str(R.string.finance_next_day))).performScrollTo().performClick()
+            node(hasText(dayLabel(LedgerDate.today())) and hasClickAction()).assertIsDisplayed()
+            node(hasContentDescription(str(R.string.finance_previous_day))).performClick()
+            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            capture("expense-date")
             pickCategory(cafe)
             node(hasContentDescription(str(R.string.select_currency)) and hasClickAction()).performClick()
             compose.awaitRoute("Currencies")
@@ -326,7 +331,7 @@ class FinanceOnboardingFlowTest {
     }
 
     private fun chooseDate(day: String) {
-        node(hasText(str(R.string.finance_entry_date)) and hasClickAction()).performScrollTo().performClick()
+        node(hasContentDescription(str(R.string.finance_entry_date)) and hasClickAction()).performScrollTo().performClick()
         val field = hasSetTextAction() and hasAnyAncestor(isDialog())
         val toggle = hasContentDescription(str(androidx.compose.material3.R.string.m3c_date_picker_switch_to_input_mode))
         node(field or toggle)

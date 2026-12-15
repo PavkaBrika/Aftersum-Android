@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,16 +62,7 @@ internal fun FinancePeriodControls(
     val today = LedgerDate.today()
     val border = BorderStroke(1.dp, colors.border)
     val shape = RoundedCornerShape(24.dp)
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface({ onStep(-1) }, Modifier.size(48.dp), shape = shape, border = border,
-            color = colors.paper, contentColor = colors.ink) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous),
-                Modifier.padding(12.dp))
-        }
+    FinancePeriodStepper(onStep) {
         Surface(Modifier.weight(1f), shape = shape, border = border, color = colors.paper, contentColor = colors.ink) {
             val reset = !period.isCurrent(today)
             Box(Modifier.height(48.dp)) {
@@ -93,16 +85,43 @@ internal fun FinancePeriodControls(
                 }
             }
         }
-        Surface({ onStep(1) }, Modifier.size(48.dp), shape = shape, border = border,
+    }
+}
+
+@Composable
+internal fun FinancePeriodStepper(
+    onStep: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    previousEnabled: Boolean = true,
+    nextEnabled: Boolean = true,
+    previousLabel: String = stringResource(R.string.finance_previous),
+    nextLabel: String = stringResource(R.string.finance_next),
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = bubbleColors()
+    val border = BorderStroke(1.dp, colors.border)
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface({ onStep(-1) }, Modifier.size(48.dp), enabled = previousEnabled, shape = shape, border = border,
             color = colors.paper, contentColor = colors.ink) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next),
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, previousLabel,
+                Modifier.padding(12.dp))
+        }
+        content()
+        Surface({ onStep(1) }, Modifier.size(48.dp), enabled = nextEnabled, shape = shape, border = border,
+            color = colors.paper, contentColor = colors.ink) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, nextLabel,
                 Modifier.padding(12.dp))
         }
     }
 }
 
 @Composable
-private fun PeriodLabel(period: FinancePeriod) {
+internal fun PeriodLabel(period: FinancePeriod) {
     val locale = regionalDateLocale()
     val label = remember(period, locale) {
         val days = period.days()

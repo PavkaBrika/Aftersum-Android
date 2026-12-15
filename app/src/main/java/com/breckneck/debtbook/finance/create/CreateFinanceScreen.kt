@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,7 +37,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.FinancePeriodStepper
+import com.breckneck.debtbook.finance.main.PeriodLabel
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -205,12 +209,17 @@ internal fun CreateFinanceScreen(
                 onCategoryPickerChange(true)
             }
 
+            FinanceEntryDate(
+                day = day,
+                enabled = enabled,
+                onStep = { step ->
+                    val current = FinancePeriod(FinanceInterval.DAY, requireNotNull(vm.day.value))
+                    vm.day.value = current.shifted(step).day
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                },
+                onSelect = { focus.clearFocus(); calendar = true },
+            )
             BubbleGroup {
-                BubbleFieldRow(Icons.Outlined.DateRange, stringResource(R.string.finance_entry_date),
-                    Modifier.clickable(enabled = enabled, role = Role.Button) { focus.clearFocus(); calendar = true }) {
-                    Text(regionalDate(day))
-                }
-                HorizontalDivider()
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
                     stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment)
             }
@@ -280,6 +289,32 @@ private fun FinanceCategoryField(
                 color = colors.danger,
                 style = MaterialTheme.typography.bodySmall,
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FinanceEntryDate(day: String, enabled: Boolean, onStep: (Int) -> Unit, onSelect: () -> Unit) {
+    val years = DatePickerDefaults.YearRange
+    BubbleGroup {
+        FinancePeriodStepper(
+            onStep = onStep,
+            modifier = Modifier.padding(8.dp),
+            previousEnabled = enabled && day > "${years.first}-01-01",
+            nextEnabled = enabled && day < "${years.last}-12-31",
+            previousLabel = stringResource(R.string.finance_previous_day),
+            nextLabel = stringResource(R.string.finance_next_day),
+        ) {
+            Row(
+                Modifier.weight(1f).height(48.dp).clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.DateRange, stringResource(R.string.finance_entry_date),
+                    Modifier.size(17.dp), tint = bubbleColors().muted)
+                PeriodLabel(FinancePeriod(FinanceInterval.DAY, day))
+            }
         }
     }
 }
