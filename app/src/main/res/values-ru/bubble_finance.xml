@@ -15,6 +15,7 @@
     <string name="finance_new_income">Новый доход</string>
     <string name="finance_save_entry">Сохранить операцию</string>
     <string name="finance_save_category">Сохранить категорию</string>
+    <string name="finance_repeat_today">Повторить сегодня</string>
     <string name="finance_edit_entry">Редактировать операцию</string>
     <string name="finance_category_actions">Действия с категорией «%1$s»</string>
     <string name="finance_edit_category">Редактировать категорию</string>
