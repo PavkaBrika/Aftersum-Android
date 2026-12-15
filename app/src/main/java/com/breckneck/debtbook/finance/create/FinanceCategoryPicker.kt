@@ -30,7 +30,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -93,7 +97,18 @@ internal fun FinanceCategoryPicker(
         scrollState = null,
     ) { enabled, close ->
         BubbleSheetLayout(
-            header = { BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled, floating = LocalFullHeightSheet.current) },
+            header = {
+                // Keyboard navigation can focus a row behind the header and scroll a restored list.
+                val closeFocus = remember { FocusRequester() }
+                val input = LocalInputModeManager.current
+                LaunchedEffect(closeFocus) {
+                    if (input.inputMode == InputMode.Keyboard) closeFocus.requestFocus()
+                }
+                BubbleSheetHeader(
+                    stringResource(R.string.you_must_select_category), close, enabled = enabled,
+                    closeModifier = Modifier.focusRequester(closeFocus), floating = LocalFullHeightSheet.current,
+                )
+            },
             footer = {
                 BubbleButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
