@@ -25,7 +25,7 @@ class PopulatedBookTest {
     private val today = LedgerDate.pickerMillis(LedgerDate.today())
     private fun day(ago: Int) = LedgerDate.dayFromPickerMillis(today - TimeUnit.DAYS.toMillis(ago.toLong()))
     private val days = List(1000, ::day)
-    private val midnight = days.map { requireNotNull(LedgerDate.localDate(it)).time }
+    private val localNoon = days.map { requireNotNull(LedgerDate.localDate(it)).time }
     private fun currency(i: Int) = when (i % 13) { 4 -> "USD"; 8 -> "EUR"; else -> "RUB" }
 
     @Test fun populate() {
@@ -61,7 +61,7 @@ class PopulatedBookTest {
             val income = i % 17 == 0
             val options = categories.getValue(if (income) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE)
             val amount = if (income) 5300 + i % 2000 else 90 + i * 19 % 900
-            FinanceData(0, amount.toBigDecimal(), Date(midnight[ago] + i % 12 * 3_600_000L),
+            FinanceData(0, amount.toBigDecimal(), Date(localNoon[ago] + i % 12 * 3_600_000L),
                 if (income) "Оплата работы" else notes[i % notes.size], options[i % options.size].id,
                 currency(i), days[ago])
         })
@@ -101,8 +101,8 @@ class PopulatedBookTest {
             val due = day(-60 - i)
             val id = insertGoal(GoalData(0, "${goals[i % goals.size]} №${i + 1}",
                 if (i >= 32) saved else saved * 2.toBigDecimal(), saved, currency(i), null,
-                Date(midnight[790]), LedgerDate.localDate(due), BigDecimal.ZERO, due)).toInt()
-            insertAllGoalDeposits(List(80) { n -> GoalDepositData(0, amount, Date(midnight[790 - n * 10]), id) })
+                Date(localNoon[790]), LedgerDate.localDate(due), BigDecimal.ZERO, due)).toInt()
+            insertAllGoalDeposits(List(80) { n -> GoalDepositData(0, amount, Date(localNoon[790 - n * 10]), id) })
         }
     }
 }

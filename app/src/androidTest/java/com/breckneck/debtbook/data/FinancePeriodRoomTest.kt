@@ -15,7 +15,8 @@ import util.FinanceCategoryStateData
 class FinancePeriodRoomTest {
     @Test fun periodIncludesBoundariesAndLegacyRowsButCurrenciesCoverAllHistory() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build().use { db ->
+        val db = Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build()
+        try {
             val dao = db.appDao()
             dao.insertFinanceCategory(FinanceCategoryData(
                 1, "Food", FinanceCategoryStateData.EXPENSE, "#ffffff", 1, archived = true,
@@ -35,6 +36,8 @@ class FinancePeriodRoomTest {
             assertEquals(listOf(2, 3, 5), period.map { it.id }.sorted())
             assertEquals(listOf("EUR", "RUB", "USD"), dao.financeCurrencies())
             assertEquals(5, dao.getAllFinanceCategoriesWithFinances().single().financeDataList.size)
+        } finally {
+            db.close()
         }
     }
 }
