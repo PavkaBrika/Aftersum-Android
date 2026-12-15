@@ -40,6 +40,7 @@ import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
+import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -59,7 +60,7 @@ internal fun FinanceScreen(
     vm: FinanceViewModel,
     hostInsets: PaddingValues,
     onAdd: (FinanceCategoryState, String, String) -> Unit,
-    onEdit: (FinanceRow) -> Unit,
+    onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
     onAnalytics: (FinanceCategoryState) -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
     onSearch: () -> Unit,
@@ -255,7 +256,7 @@ internal fun FinanceScreen(
         }
         if (row != null) {
             FinanceEntrySheet(row.entry, row.category.localizedName(), row.category.state, state.deleting,
-                state.deleteFailed, onEdit = { actionId = null; onEdit(row) },
+                state.deleteFailed, onOpenForm = { action -> actionId = null; onOpenForm(row, action) },
                 onDelete = { vm.delete(row.entry) }, onDismiss = { actionId = null; vm.clearDeleteError() })
         } else if (!state.loading) LaunchedEffect(id) { actionId = null }
     }

@@ -6,6 +6,8 @@
     <string name="finance_open_category_shares">Anteile nach Kategorie anzeigen</string>
     <string name="finance_collapse_shares">Kategorieanteile einklappen</string>
     <string name="finance_next_sector">Nächstes Segment</string>
+    <string name="finance_previous_day">Vorheriger Tag</string>
+    <string name="finance_next_day">Nächster Tag</string>
     <string name="finance_previous">Vorheriger Zeitraum</string>
     <string name="finance_next">Nächster Zeitraum</string>
     <string name="finance_current_period">Zum aktuellen Zeitraum</string>
@@ -15,6 +17,7 @@
     <string name="finance_new_income">Neue Einnahme</string>
     <string name="finance_save_entry">Buchung speichern</string>
     <string name="finance_save_category">Kategorie speichern</string>
+    <string name="finance_repeat_today">Heute wiederholen</string>
     <string name="finance_edit_entry">Buchung bearbeiten</string>
     <string name="finance_category_actions">Aktionen für „%1$s“</string>
     <string name="finance_edit_category">Kategorie bearbeiten</string>

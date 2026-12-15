@@ -33,6 +33,7 @@ import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.debtbook.settings.SettingsChoiceRow
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -50,7 +51,7 @@ internal fun EntrySearchScreen(
     vm: FinanceViewModel,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
-    onEdit: (FinanceRow) -> Unit,
+    onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
 ) {
     val state by vm.summary.collectAsState()
     val ledger by vm.ledger.collectAsState()
@@ -226,7 +227,7 @@ internal fun EntrySearchScreen(
         }
         if (row != null) {
             FinanceEntrySheet(row.entry, row.categoryWithArchiveLabel(), row.category.state, state.deleting, state.deleteFailed,
-                onEdit = { selected = null; onEdit(row) },
+                onOpenForm = { action -> selected = null; onOpenForm(row, action) },
                 onDelete = { vm.delete(row.entry) },
                 onDismiss = { selected = null; vm.clearDeleteError() })
         } else if (matches != null) LaunchedEffect(id) { selected = null }

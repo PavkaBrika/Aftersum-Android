@@ -82,7 +82,11 @@ internal fun FinancePeriodControls(
                         Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp), tint = colors.muted)
                     Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
                         contentAlignment = Alignment.Center) {
-                        PeriodLabel(period)
+                        AnimatedPeriodLabel(period, Alignment.Center) { label ->
+                            Text(label, textAlign = TextAlign.Center, maxLines = 2,
+                                style = MaterialTheme.typography.titleSmall,
+                                autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
+                        }
                     }
                 }
                 if (reset) {
@@ -102,10 +106,14 @@ internal fun FinancePeriodControls(
 }
 
 @Composable
-private fun PeriodLabel(period: FinancePeriod) {
+internal fun AnimatedPeriodLabel(
+    period: FinancePeriod,
+    alignment: Alignment,
+    content: @Composable (String) -> Unit,
+) {
     val locale = regionalDateLocale()
     val label = remember(period, locale) {
-        val days = period.days()
+        val days = if (period.interval == FinanceInterval.DAY) period.day..period.day else period.days()
         val full = period.label(locale)
         val visible = when {
             locale.language == "ru" && period.interval in listOf(FinanceInterval.DATE_RANGE, FinanceInterval.WEEK) -> {
@@ -126,7 +134,7 @@ private fun PeriodLabel(period: FinancePeriod) {
     AnimatedContent(
         targetState = label,
         modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(label.text) },
-        contentAlignment = Alignment.Center,
+        contentAlignment = alignment,
         contentKey = { it.text },
         transitionSpec = {
             val earlier = targetState.start < initialState.start ||
@@ -137,9 +145,7 @@ private fun PeriodLabel(period: FinancePeriod) {
         },
         label = "Period",
     ) { shown ->
-        Text(shown.visible, textAlign = TextAlign.Center, maxLines = 2,
-            style = MaterialTheme.typography.titleSmall,
-            autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
+        content(shown.visible)
     }
 }
 
