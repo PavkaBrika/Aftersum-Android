@@ -6,6 +6,13 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 object MoneyDisplay {
+    // DecimalFormat is mutable. Keep at most one locale per worker and reset both scale limits.
+    private class Formatter(val locale: Locale) {
+        val number = DecimalFormat("#,##0", DecimalFormatSymbols(locale).apply { groupingSeparator = ' ' })
+    }
+
+    private val formatters = ThreadLocal<Formatter>()
+
     fun format(value: BigDecimal, currency: String, locale: Locale = Locale.getDefault()): String {
         val rounded = MoneyPolicy.rounded(value, currency)
         return formatDecimal(rounded, rounded.scale(), locale)
@@ -19,10 +26,13 @@ object MoneyDisplay {
 
     private fun formatDecimal(value: BigDecimal, fractionDigits: Int, locale: Locale): String {
         val scale = if (value.stripTrailingZeros().scale() > 0) fractionDigits else 0
-        val symbols = DecimalFormatSymbols(locale).apply { groupingSeparator = ' ' }
-        return DecimalFormat("#,##0", symbols).apply {
-            maximumFractionDigits = scale
-            minimumFractionDigits = scale
-        }.format(value)
+        val formatter = formatters.get()?.takeIf { it.locale == locale }
+            ?: Formatter(locale).also(formatters::set)
+        val number = formatter.number
+        if (number.maximumFractionDigits != scale || number.minimumFractionDigits != scale) {
+            number.maximumFractionDigits = scale
+            number.minimumFractionDigits = scale
+        }
+        return number.format(value)
     }
 }
