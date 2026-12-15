@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -98,6 +99,7 @@ internal fun FinanceCategoryPicker(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .fillMaxWidth()
+                        .testTag("categoryChoices")
                         .verticalScroll(listScrollState),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -210,7 +212,15 @@ private fun ActiveCategoryList(
                 val selected = category.id == selectedId
                 val name = category.localizedName()
                 if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val revealSelection = if (selected) {
+                    val requester = remember { BringIntoViewRequester() }
+                    var placed by remember { mutableStateOf(false) }
+                    LaunchedEffect(placed) {
+                        if (placed) requester.bringIntoView()
+                    }
+                    Modifier.bringIntoViewRequester(requester).onPlaced { placed = true }
+                } else Modifier
+                Row(revealSelection, verticalAlignment = Alignment.CenterVertically) {
                     BubbleListRow(
                         Modifier.weight(1f)
                             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {

@@ -830,6 +830,60 @@ class FinanceFlowTest {
         assertEquals("#BCAAA4", saved.color)
     }
 
+    private fun selectIconGroup(label: Int) {
+        val option = hasText(str(label)) and hasClickAction()
+        compose.onNodeWithTag("emojiGroups").performScrollToNode(option)
+        node(option).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test fun compactCategoryPickerStillClosesOnBack() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        openCategoryPicker()
+        node(hasTestTag("categoryChoices")).assertIsDisplayed()
+        back()
+        compose.onNodeWithTag("categoryChoices").assertDoesNotExist()
+        categoryField().assertIsDisplayed()
+    }
+
+    @Test fun fullSheetsKeepScrollGesturesAndCancelOnlyWithClose() {
+        repeat(24) { index ->
+            dao.insertFinanceCategory(FinanceCategoryData(
+                0, "Expense $index", FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
+            ))
+        }
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        val picker = node(hasTestTag("categoryChoices"))
+        picker.performTouchInput { swipeDown() }
+        back()
+        picker.assertIsDisplayed()
+        capture("category-list")
+        act(R.string.create_new_category)
+        input(R.string.name, "Кофе")
+        act(R.string.category_appearance)
+        val icons = node(hasTestTag("categoryIcons"))
+        icons.performTouchInput { swipeDown() }
+        back()
+        icons.assertIsDisplayed()
+        capture("appearance-list")
+        selectIconGroup(R.string.emoji_tab_sport)
+        node(hasText("⚽") and hasClickAction()).assertIsDisplayed().performClick()
+        selectIconGroup(R.string.emoji_tab_tech)
+        node(hasText("📱") and hasClickAction()).assertIsDisplayed().performClick()
+        selectIconGroup(R.string.emoji_tab_pets)
+        node(hasText("🐶") and hasClickAction()).assertIsDisplayed().performClick()
+        capture("appearance-pets")
+        desc(R.string.cancel)
+        node(hasText("☕") and hasText(str(R.string.category_appearance))).assertIsDisplayed()
+        desc(R.string.back)
+        compose.awaitRoute("FinanceForm")
+        desc(R.string.cancel)
+        categoryField().assertExists()
+    }
+
     @Test fun manualOverridesSurviveNameChangesIndependently() {
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
@@ -838,12 +892,12 @@ class FinanceFlowTest {
         input(R.string.name, "Кофе")
         act(R.string.category_appearance)
         node(hasContentDescription(context.getString(R.string.finance_color, 6))).performScrollTo().performClick()
-        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         input(R.string.name, "Пицца")
         act(R.string.category_appearance)
         node(hasText("🍕") and isSelected()).assertIsDisplayed()
         node(hasText("🍔") and hasClickAction()).performClick()
-        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         input(R.string.name, "Такси")
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
@@ -862,14 +916,13 @@ class FinanceFlowTest {
         node(hasSetTextAction() and hasText(str(R.string.name))).performTextReplacement(books)
         act(R.string.category_appearance)
         node(hasText("📚") and isSelected()).assertIsDisplayed()
-        act(R.string.finance_icon_set)
-        act(R.string.emoji_tab_food)
+        selectIconGroup(R.string.emoji_tab_food)
         node(hasText("☕") and hasClickAction()).performClick()
         desc(R.string.cancel)
         act(R.string.category_appearance)
         node(hasText("📚") and isSelected()).assertIsDisplayed()
         node(hasContentDescription(context.getString(R.string.finance_color, 10))).performScrollTo().performClick()
-        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         categoryField(books)
@@ -946,7 +999,7 @@ class FinanceFlowTest {
         compose.onNodeWithContentDescription(categoryActionsDescription(source)).assertDoesNotExist()
         compose.onNodeWithText("Archived target").assertDoesNotExist()
         compose.onNodeWithText("Other type").assertDoesNotExist()
-        back()
+        desc(R.string.cancel)
         categoryField(source).assertExists()
 
         pickCategory(destination)
@@ -1580,9 +1633,10 @@ class FinanceFlowTest {
         compose.awaitRoute("FinanceCategoryForm")
         desc(R.string.back)
         compose.awaitRoute("FinanceForm")
-        node(hasText(category) and isSelected()).assertIsDisplayed()
+        val selection = node(hasText(category) and isSelected())
+        compose.waitUntil(5000) { selection.isDisplayed() }
 
-        back()
+        desc(R.string.cancel)
         compose.onNodeWithText(str(R.string.create_new_category)).assertDoesNotExist()
         categoryField(category).assertIsDisplayed()
         awaitText("125")
@@ -1698,11 +1752,11 @@ class FinanceFlowTest {
         node(hasText("📚") and isSelected()).assertIsDisplayed()
         node(hasText("🎓") and hasClickAction()).performScrollTo().performClick()
         node(hasContentDescription(context.getString(R.string.finance_color, 1)) and hasClickAction()).performScrollTo().performClick()
-        node(hasText(str(R.string.category_appearance_done))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         node(hasText(newName) and isSelected()).assertIsDisplayed()
-        back()
+        desc(R.string.cancel)
         categoryField(newName).assertIsDisplayed()
         awaitText("125")
         awaitText(note)
