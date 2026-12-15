@@ -33,6 +33,7 @@ import com.breckneck.debtbook.finance.csv.FinanceCsvScreen
 import com.breckneck.debtbook.finance.csv.FinanceCsvViewModel
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
+import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.main.EntrySearchScreen
 import com.breckneck.debtbook.finance.main.FinanceAnalyticsScreen
 import com.breckneck.debtbook.finance.main.FinanceAnalyticsViewModel
@@ -41,6 +42,7 @@ import com.breckneck.debtbook.finance.main.FinanceViewModel
 import com.breckneck.debtbook.reminders.FinanceReminderOffer
 import com.breckneck.debtbook.reminders.FinanceReminderSheet
 import com.breckneck.debtbook.reminders.ReminderSection
+import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.reminders.ReminderKind
@@ -51,6 +53,15 @@ private const val CATEGORY_EDIT_RESULT = "categoryEditResult"
 private const val FINANCE_ENTRY_RESULT = "financeEntryResult"
 internal const val FINANCE_REMINDER_DIRECTION = "financeReminderDirection"
 private const val CSV_IMPORT_RESULT = "csvImportResult"
+
+private fun Finance.form(direction: FinanceCategoryState, action: FinanceEntryAction) = when (action) {
+    FinanceEntryAction.EDIT -> FinanceForm(
+        direction.name, currency, calendarDay ?: LedgerDate.fromDate(date), financeCategoryId, financeId = id,
+    )
+    FinanceEntryAction.REPEAT_TODAY -> FinanceForm(
+        direction.name, currency, LedgerDate.today(), financeCategoryId, repeatFromId = id,
+    )
+}
 
 internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
@@ -83,10 +94,7 @@ internal fun NavGraphBuilder.financeDestinations(
             onAdd = { direction, day, currency ->
                 openFromUser(FinanceForm(direction.name, currency, day), activity)
             },
-            onEdit = { row ->
-                openFromUser(FinanceForm(row.category.state.name, row.entry.currency, row.day,
-                    row.category.id, row.entry.id), activity)
-            },
+            onOpenForm = { row, action -> openFromUser(row.entry.form(row.category.state, action), activity) },
             onAnalytics = { direction ->
                 val summary = vm.summary.value
                 val period = summary.period
@@ -121,9 +129,8 @@ internal fun NavGraphBuilder.financeDestinations(
         val feed = remember(entry) { nav.getBackStackEntry(Finances) }
         val vm = hiltViewModel<FinanceViewModel>(feed)
         WhileResumed { vm.refresh() }
-        EntrySearchScreen(vm, insets(), ::back) { row ->
-            openFromUser(FinanceForm(row.category.state.name, row.entry.currency, row.day,
-                row.category.id, row.entry.id), activity)
+        EntrySearchScreen(vm, insets(), ::back) { row, action ->
+            openFromUser(row.entry.form(row.category.state, action), activity)
         }
     }
 
@@ -162,12 +169,7 @@ internal fun NavGraphBuilder.financeDestinations(
         FinanceDetailsScreen(
             vm, insets(), ::back,
             addEnabled = isResumed(),
-            edit = { finance ->
-                openFromUser(FinanceForm(
-                    vm.direction.name, finance.currency, finance.calendarDay ?: LedgerDate.fromDate(finance.date),
-                    finance.financeCategoryId, finance.id,
-                ), activity)
-            },
+            onOpenForm = { finance, action -> openFromUser(finance.form(vm.direction, action), activity) },
             add = {
                 val history = vm.history.value
                 if (history.canAddEntry) {
@@ -234,7 +236,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     onCategoryPickerChange = { choosingCategory = it },
                 )
             else -> RouteLoadingScreen(
-                insets(), R.string.finance_edit_entry, ::back,
+                insets(), if (vm.editing) R.string.finance_edit_entry else R.string.finance_repeat_today, ::back,
                 failed = original == CreateFinanceViewModel.OriginalState.FAILED,
                 onRetry = vm::loadOriginal,
             )

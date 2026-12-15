@@ -37,7 +37,7 @@ internal fun FinanceDetailsScreen(
     hostInsets: PaddingValues,
     onBack: () -> Unit,
     addEnabled: Boolean,
-    edit: (Finance) -> Unit,
+    onOpenForm: (Finance, FinanceEntryAction) -> Unit,
     add: () -> Unit,
 ) {
     val history by vm.history.collectAsState()
@@ -131,10 +131,10 @@ internal fun FinanceDetailsScreen(
             vm.direction,
             deleting = history.deleting,
             deleteFailed = history.deleteFailed,
-            onEdit = {
+            onOpenForm = { action ->
                 if (actionId == selected.id) {
                     actionId = null
-                    edit(selected)
+                    onOpenForm(selected, action)
                 }
             },
             onDelete = { vm.delete(selected) },
