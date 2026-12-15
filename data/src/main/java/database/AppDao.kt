@@ -428,7 +428,12 @@ interface AppDao {
         return true
     }
 
-    @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
+    @Query("""
+        UPDATE FinanceCategoryData
+        SET preset = CASE WHEN name = :name THEN preset ELSE 0 END,
+            name = :name, color = :color, image = :image
+        WHERE id = :id AND archived = 0
+    """)
     fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
 
     @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")

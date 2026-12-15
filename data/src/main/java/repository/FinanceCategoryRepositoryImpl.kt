@@ -73,6 +73,7 @@ internal fun FinanceCategoryData.toDomain() = FinanceCategory(
     color = color,
     image = image,
     archived = archived,
+    preset = preset,
 )
 
 internal fun FinanceCategory.toEntity() = FinanceCategoryData(
@@ -82,6 +83,7 @@ internal fun FinanceCategory.toEntity() = FinanceCategoryData(
     color = color,
     image = image,
     archived = archived,
+    preset = preset,
 )
 
 private fun FinanceCategoryState.toEntity() = when (this) {

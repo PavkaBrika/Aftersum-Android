@@ -72,7 +72,7 @@ internal fun FinanceDirection(
 }
 
 @Composable
-internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLanguage().execute(name, state, LocalContext.current)
+internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLanguage().execute(this, LocalContext.current)
 
 @Composable
 internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modifier) {

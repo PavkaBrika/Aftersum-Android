@@ -107,7 +107,7 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         }
     }
 
-    private fun label(category: FinanceCategory): String = localizer.execute(category.name, category.state, context)
+    private fun label(category: FinanceCategory): String = localizer.execute(category, context)
 
     private fun draft(name: String, color: String = "", image: Int = 0): FinanceCategory {
         val original = categories.firstOrNull { it.id == route.categoryId }
@@ -115,6 +115,7 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         return FinanceCategory(
             id = if (editing) route.categoryId else 0, state = type, color = color, image = image,
             name = if (original != null && trimmed == label(original)) original.name else trimmed,
+            preset = original?.preset == true && trimmed == label(original),
         )
     }
 

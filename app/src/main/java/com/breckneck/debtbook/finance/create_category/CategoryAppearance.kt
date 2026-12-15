@@ -2,7 +2,7 @@ package com.breckneck.debtbook.finance.create_category
 
 import com.breckneck.debtbook.finance.create_category.model.CategoryIcon
 import com.breckneck.debtbook.finance.create_category.model.emojiGroups
-import com.breckneck.debtbook.finance.util.categoryNameKey
+import com.breckneck.deptbook.domain.model.categoryNameKey
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.categoryColorList
 import java.text.Normalizer

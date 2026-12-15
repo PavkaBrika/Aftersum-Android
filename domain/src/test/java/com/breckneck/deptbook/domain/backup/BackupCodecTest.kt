@@ -22,6 +22,17 @@ class BackupCodecTest {
     )
     private fun encoded() = codec.encode(fixture(), mapOf(5 to "aW1hZ2U="), 1794700800123L)
 
+    @Test fun `only built in categories retain translated labels after restore`() {
+        val original = fixture()
+        val row = original.financeCategoryList.single().copy(name = "Shopping", preset = true)
+        val root = JsonParser.parseString(codec.encode(original.copy(financeCategoryList = listOf(row)))).asJsonObject
+        val restored = codec.decode(root.toString()).data.financeCategoryList.single()
+        assertEquals(row, restored)
+        assertEquals("Покупки", restored.expensePreset()?.label("ru"))
+        root.getAsJsonObject("data").getAsJsonArray("financeCategoryList")[0].asJsonObject.remove("preset")
+        assertNull(codec.decode(root.toString()).data.financeCategoryList.single().expensePreset())
+    }
+
     @Test fun `versioned round trip is lossless for every table and metadata`() {
         val text = encoded()
         assertTrue(text.contains("\"sum\":\"999999999999999999.98\""))
