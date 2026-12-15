@@ -981,6 +981,8 @@ class BubbleDebtJourneyTest {
 
         compose.awaitTag("bottomTab-settings").performClick()
         compose.awaitRoute("Settings")
+        // Scroll the next tile into view so the floating tab bar cannot intercept the tap.
+        compose.onNode(hasText(context.getString(R.string.pin_code_lock)) and hasClickAction()).performScrollTo()
         compose.onNode(hasText(context.getString(R.string.synchronization)) and hasClickAction())
             .performScrollTo().performClick()
         compose.awaitRoute("Backup")
