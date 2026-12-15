@@ -38,11 +38,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
+import com.breckneck.debtbook.finance.main.AnimatedPeriodLabel
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -304,7 +304,7 @@ private fun FinanceEntryDate(day: String, enabled: Boolean, onStep: (Int) -> Uni
             stringResource(R.string.finance_entry_date),
             Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
         ) {
-            Text(regionalDate(day))
+            AnimatedPeriodLabel(FinancePeriod(FinanceInterval.DAY, day), Alignment.CenterStart) { Text(it) }
         }
         BubbleIconButton(diameter = 40.dp, onClick = { onStep(-1) }, enabled = enabled && day > "${years.first}-01-01") {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous_day))
