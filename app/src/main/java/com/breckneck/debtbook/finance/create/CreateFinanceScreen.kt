@@ -306,10 +306,10 @@ private fun FinanceEntryDate(day: String, enabled: Boolean, onStep: (Int) -> Uni
         ) {
             Text(regionalDate(day))
         }
-        IconButton(onClick = { onStep(-1) }, enabled = enabled && day > "${years.first}-01-01") {
+        BubbleIconButton(diameter = 40.dp, onClick = { onStep(-1) }, enabled = enabled && day > "${years.first}-01-01") {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous_day))
         }
-        IconButton(onClick = { onStep(1) }, enabled = enabled && day < "${years.last}-12-31") {
+        BubbleIconButton(diameter = 40.dp, onClick = { onStep(1) }, enabled = enabled && day < "${years.last}-12-31") {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next_day))
         }
     }
