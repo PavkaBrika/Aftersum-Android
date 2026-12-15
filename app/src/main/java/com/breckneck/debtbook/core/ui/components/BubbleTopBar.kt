@@ -105,6 +105,7 @@ internal fun BubbleTopBar(
                         Text(
                             subtitle, color = colors.muted, style = MaterialTheme.typography.labelMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            autoSize = TextAutoSize.StepBased(10.sp, 12.sp),
                         )
                     }
                 } else {
@@ -133,7 +134,7 @@ internal fun BubbleTopBar(
         val titleStart = start + back.width + gap
         val titleEnd = (actionsStart - if (trailing.width > 0) gap else 0).coerceAtLeast(titleStart)
         val availableWidth = titleEnd - titleStart
-        val titleWidth = if (titleContent == null && leadingTitle == null) {
+        val titleWidth = if (titleContent == null && leadingTitle == null && trailing.width > 0) {
             val center = width / 2
             (2 * minOf(center - titleStart, titleEnd - center)).coerceIn(0, availableWidth)
         } else {

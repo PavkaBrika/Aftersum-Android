@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PieChartOutline
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,6 +62,7 @@ internal fun FinanceScreen(
     onEdit: (FinanceRow) -> Unit,
     onAnalytics: (FinanceCategoryState) -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
+    onSearch: () -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
@@ -109,15 +111,19 @@ internal fun FinanceScreen(
                 top = hostInsets.calculateTopPadding(),
             )) {
                 Column(Modifier.collapsingBlock(header, overview = true)) {
-                    val title: @Composable () -> Unit = {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
-                            BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
-                                BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
-                                    dismiss()
-                                    onImportCsv()
-                                })
-                            }
+                    val actions: @Composable () -> Unit = {
+                        BubbleActionsMenu(
+                            stringResource(R.string.csv_finance_menu), diameter = 48.dp,
+                            leadingAction = {
+                                IconButton(onSearch, Modifier.size(48.dp)) {
+                                    Icon(Icons.Outlined.Search, stringResource(R.string.operation_search), tint = colors.ink)
+                                }
+                            },
+                        ) { dismiss ->
+                            BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
+                                dismiss()
+                                onImportCsv()
+                            })
                         }
                     }
                     val overview: @Composable () -> Unit = {
@@ -128,12 +134,18 @@ internal fun FinanceScreen(
                         Row(Modifier.fillMaxWidth().padding(top = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(.38f)) { title() }
+                            Column(Modifier.weight(.38f)) {
+                                BubbleRootTitle(stringResource(R.string.finances), fitWidth = true)
+                                actions()
+                            }
                             Box(Modifier.weight(.62f)) { overview() }
                         }
                     } else {
                         Spacer(Modifier.height(bubbleRootTitleTopPadding))
-                        title()
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f), fitWidth = true)
+                            actions()
+                        }
                         if (hasBalance) {
                             Spacer(Modifier.height(bubbleRootBalanceSpacing))
                             overview()
@@ -272,11 +284,12 @@ internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
     showDates: Boolean = true,
+    showEntryType: Boolean = false,
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
     days.forEach { (day, rows) ->
-        if (showDates) item(day, contentType = "day") {
+        if (showDates) item("${rows.first().entry.currency}:$day", contentType = "day") {
             val colors = bubbleColors()
             Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -295,31 +308,51 @@ internal fun LazyListScope.financeDays(
             }
         }
         itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
-            val colors = bubbleColors()
-            val expense = row.category.state == FinanceCategoryState.EXPENSE
-            val name = row.category.localizedName()
-            val note = row.entry.info?.takeIf { it.isNotBlank() }
-            val stackAmount = with(LocalDensity.current) {
-                fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
-            }
-            val amount: @Composable () -> Unit = {
-                Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
-                    if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
-                    autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
-                    color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
-            }
-            BubbleGroupedRow(index, rows.size, Modifier.animateItem()) {
-                BubbleListRow(
-                    Modifier.clickable { onClick(row) }.padding(12.dp),
-                    leading = { CategoryBadge(row.category) },
-                    trailing = if (stackAmount) null else ({ amount() }),
-                ) {
-                    Text(note ?: name, fontWeight = FontWeight.SemiBold)
-                    if (note != null) Text(name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
-                    if (stackAmount) amount()
-                }
+            // In a short search viewport keep the date in the row instead of a separate heading.
+            val inlineDate = if (showEntryType && !showDates) dayHeading(day, today) else null
+            val gap = if (inlineDate != null && index == rows.lastIndex) 8.dp else 0.dp
+            BubbleGroupedRow(index, rows.size, Modifier.animateItem().padding(bottom = gap)) {
+                FinanceEntryRow(row, showEntryType, inlineDate) { onClick(row) }
             }
         }
+    }
+}
+
+@Composable
+internal fun FinanceRow.categoryWithArchiveLabel(): String {
+    val name = category.localizedName()
+    return if (category.archived) "$name · ${stringResource(R.string.csv_archived_category)}" else name
+}
+
+@Composable
+private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
+    val colors = bubbleColors()
+    val expense = row.category.state == FinanceCategoryState.EXPENSE
+    val name = if (showEntryType) row.categoryWithArchiveLabel() else row.category.localizedName()
+    val note = row.entry.info?.takeIf { it.isNotBlank() }
+    val stackAmount = with(LocalDensity.current) {
+        fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
+    }
+    val amount: @Composable () -> Unit = {
+        Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
+            if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
+            autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
+            color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
+    }
+    BubbleListRow(
+        Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = if (inlineDate == null) 12.dp else 5.dp),
+        leading = { CategoryBadge(row.category) },
+        trailing = if (stackAmount) null else ({ amount() }),
+    ) {
+        Text(note ?: name, fontWeight = FontWeight.SemiBold)
+        if (note != null) {
+            val label = if (showEntryType) {
+                val type = stringResource(if (expense) R.string.operation_expense else R.string.operation_income)
+                if (inlineDate != null) "${row.entry.currency} · $inlineDate · $type · $name" else "$type · $name"
+            } else name
+            Text(label, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
+        if (stackAmount) amount()
     }
 }
 
