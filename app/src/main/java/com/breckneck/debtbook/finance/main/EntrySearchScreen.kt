@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -27,6 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -78,12 +81,14 @@ internal fun EntrySearchScreen(
     // Restoring a nonempty search should resume browsing, including on legacy IMEs.
     val window = LocalWindowInfo.current
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) {
-        if (query.isNotEmpty()) {
+    val owner = LocalLifecycleOwner.current
+    var restoring by remember { mutableStateOf(query.isNotEmpty()) }
+    LaunchedEffect(owner) {
+        if (restoring) {
             snapshotFlow { window.isWindowFocused }.first { it }
-            withContext(Dispatchers.Main.immediate) {
-                focus.clearFocus()
+            owner.withResumed {
                 keyboard?.hide()
+                restoring = false
             }
         }
     }
@@ -130,7 +135,8 @@ internal fun EntrySearchScreen(
                 query = query,
                 onQueryChange = ::update,
                 onClearOrClose = { if (query.isEmpty()) onBack() else update("") },
-                modifier = Modifier.padding(start = 16.dp),
+                // Legacy focus restoration can reopen the IME after the form closes.
+                modifier = Modifier.padding(start = 16.dp).focusProperties { canFocus = !restoring },
                 focusOnOpen = query.isEmpty(),
                 onSearch = { typing = false },
             )
