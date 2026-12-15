@@ -163,7 +163,12 @@ internal fun PreparedScreenHost(
     val root = stack.first()
     // Restoring straight into a detail screen must not instantiate the list underneath it.
     val startedAtRoot = remember(root.id) { root == entry }
-    val covered = root.takeIf { startedAtRoot && it != from && it != to && it.destination.mainTab() in lists }
+    // During a tab change the stack already contains the new root, but AnimatedContent can
+    // still be showing the previous tab. Only a child screen can cover an existing list.
+    val covered = root.takeIf {
+        startedAtRoot && it.destination.mainTab() in lists &&
+            from.destination.mainTab() == null && to.destination.mainTab() == null
+    }
     Box(Modifier.fillMaxSize()) {
         transition.AnimatedContent(
             transitionSpec = {
@@ -195,7 +200,7 @@ internal fun PreparedScreenHost(
             },
             contentKey = { it.id },
         ) { screen ->
-            if (screen != covered && (screen in visibleEntries || screen == from || screen == to)) {
+            if (screen.id != covered?.id && (screen in visibleEntries || screen == from || screen == to)) {
                 val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
                 val guide = screen.destination.isOnboardingRoot()
                 val modifier = if (progress != null && !guide) {

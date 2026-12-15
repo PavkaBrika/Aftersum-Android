@@ -691,6 +691,24 @@ class GoalsFlowTest {
         goalsTab.assertIsSelected().assertIsDisplayed()
     }
 
+    @Test fun revisitingTabsDuringTheirFadeKeepsOneStateOwner() {
+        tab(R.string.finances, "Finances")
+        compose.mainClock.autoAdvance = false
+        try {
+            // Let the outgoing and incoming tabs overlap before selecting a previously saved tab.
+            for (id in listOf("debts", "goals", "settings", "finances", "goals", "debts", "finances")) {
+                compose.onNodeWithTag("bottomTab-$id").performSemanticsAction(SemanticsActions.OnClick)
+                compose.mainClock.advanceTimeBy(96)
+            }
+            compose.mainClock.advanceTimeBy(500)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.awaitRoute("Finances")
+        compose.onNodeWithTag("bottomTab-finances").assertIsSelected().assertIsDisplayed()
+        compose.onNodeWithTag("addFinanceButton").assertIsDisplayed()
+    }
+
     @Test fun rapidTabChangesAndBackKeepTheIndicatorOnTheVisibleScreen() {
         fun checkTab(title: Int, destination: String) {
             compose.awaitRoute(destination)
