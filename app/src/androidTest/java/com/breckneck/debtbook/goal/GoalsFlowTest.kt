@@ -565,6 +565,8 @@ class GoalsFlowTest {
         textField(R.string.goal_target_amount).performTextReplacement("20000")
         click(R.string.goal_create)
         compose.awaitRoute("GoalDetails")
+        awaitGoal(initialName)
+        compose.waitUntil(10_000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
         ordinaryBack("Goals")
         compose.waitUntil(10000) { !keyboardVisible() }
         val list = compose.onNode(hasScrollToIndexAction())
@@ -628,7 +630,11 @@ class GoalsFlowTest {
         assertEquals(back.height, titleBounds.height, 1f)
         assertEquals(menu.height, titleBounds.height, 1f)
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(historyName, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        // The unmerged tree includes the covered list. Only the detail header is visible.
+        compose.onNode(
+            hasText(historyName) and hasAnyAncestor(hasTestTag("GoalDetails")),
+            useUnmergedTree = true,
+        ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         val layout = layouts.single()
         val fitsOneLine = layout.multiParagraph.intrinsics.maxIntrinsicWidth <= layout.size.width
         assertEquals(if (fitsOneLine) 1 else 2, layout.lineCount)
