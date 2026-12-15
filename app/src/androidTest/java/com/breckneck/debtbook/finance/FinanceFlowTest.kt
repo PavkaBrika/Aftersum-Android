@@ -304,7 +304,7 @@ class FinanceFlowTest {
         node(allOption).assertIsDisplayed()
         compose.waitUntil(8000) { !activity { it.hasWindowFocus() } }
         instrumentation.uiAutomation.waitForIdle(300, 4000)
-        back()
+        desc(R.string.cancel)
         compose.waitUntil(8000) { compose.onAllNodes(allOption).fetchSemanticsNodes().isEmpty() }
         node(hasText("JPY") and hasClickAction()).assertIsDisplayed()
         node(hasText("JPY") and hasClickAction()).performClick()
@@ -805,7 +805,11 @@ class FinanceFlowTest {
         val first = node(hasText(transportLabel) and hasClickAction()).assertIsDisplayed()
         val food = node(hasText(str(R.string.food)) and hasClickAction()).assertIsDisplayed()
         assertTrue(first.fetchSemanticsNode().boundsInWindow.top < food.fetchSemanticsNode().boundsInWindow.top)
-        val last = node(hasText(communicationsLabel) and hasClickAction()).performScrollTo().assertIsDisplayed()
+        // Scroll through the trailing padding as well, so the pinned action clears the last row.
+        node(hasTestTag("categoryChoices")).performTouchInput {
+            swipe(start = percentOffset(.5f, .72f), end = percentOffset(.5f, .18f), durationMillis = 180)
+        }
+        val last = node(hasText(communicationsLabel) and hasClickAction()).assertIsDisplayed()
         val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
         assertTrue(last.fetchSemanticsNode().boundsInWindow.bottom <= create.fetchSemanticsNode().boundsInWindow.top)
         last.performClick()
@@ -837,6 +841,18 @@ class FinanceFlowTest {
         compose.waitForIdle()
     }
 
+    @Test fun compactCategoryPickerSettlesAfterFastSwipe() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        for (duration in listOf(45L, 80L, 125L)) {
+            openCategoryPicker()
+            val list = node(hasTestTag("categoryChoices"))
+            list.performTouchInput { swipeDown(durationMillis = duration) }
+            compose.waitUntil(3000) { compose.onAllNodesWithTag("categoryChoices").fetchSemanticsNodes().isEmpty() }
+            categoryField().assertIsDisplayed()
+        }
+    }
+
     @Test fun compactCategoryPickerStillClosesOnBack() {
         direction(R.string.revenues)
         act(R.string.finance_add_income)
@@ -845,6 +861,19 @@ class FinanceFlowTest {
         back()
         compose.onNodeWithTag("categoryChoices").assertDoesNotExist()
         categoryField().assertIsDisplayed()
+    }
+
+    private fun assertSheetListFillsWindow(list: SemanticsNodeInteraction, label: String) {
+        val bounds = list.fetchSemanticsNode().boundsInRoot
+        val window = activity { it.window.decorView.height }
+        assertEquals(0f, bounds.top, 1f)
+        assertEquals(window.toFloat(), bounds.bottom, 1f)
+        list.performTouchInput {
+            swipe(start = percentOffset(.5f, .6f), end = percentOffset(.5f, .34f), durationMillis = 650)
+        }
+        compose.waitForIdle()
+        capture(label)
+        assertEquals(bounds, list.fetchSemanticsNode().boundsInRoot)
     }
 
     @Test fun fullSheetsKeepScrollGesturesAndCancelOnlyWithClose() {
@@ -860,7 +889,7 @@ class FinanceFlowTest {
         picker.performTouchInput { swipeDown() }
         back()
         picker.assertIsDisplayed()
-        capture("category-list")
+        assertSheetListFillsWindow(picker, "category-list")
         act(R.string.create_new_category)
         input(R.string.name, "Кофе")
         act(R.string.category_appearance)
@@ -868,7 +897,7 @@ class FinanceFlowTest {
         icons.performTouchInput { swipeDown() }
         back()
         icons.assertIsDisplayed()
-        capture("appearance-list")
+        assertSheetListFillsWindow(icons, "appearance-list")
         selectIconGroup(R.string.emoji_tab_sport)
         node(hasText("⚽") and hasClickAction()).assertIsDisplayed().performClick()
         selectIconGroup(R.string.emoji_tab_tech)
@@ -1892,7 +1921,7 @@ class FinanceFlowTest {
         act(R.string.finance_add_income)
         openCategoryPicker()
         val archiveToggle = node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
-            .performScrollTo().assertIsDisplayed()
+            .assertIsDisplayed()
         val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
         val archiveList = compose.onNodeWithTag("financeArchivedCategoryList")
         archiveList.assertDoesNotExist()
@@ -2298,8 +2327,9 @@ class FinanceFlowTest {
     }
     private fun pickCategory(label: String) {
         openCategoryPicker()
-        node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
-            .performScrollTo().performClick()
+        val choice = node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
+        if (!choice.isDisplayed()) choice.performScrollTo()
+        choice.performClick()
         categoryField(label)
     }
     private fun input(label: Int, value: String) {

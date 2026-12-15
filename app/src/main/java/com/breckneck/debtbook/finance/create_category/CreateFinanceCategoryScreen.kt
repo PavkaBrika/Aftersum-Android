@@ -89,6 +89,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
+import com.breckneck.debtbook.core.ui.components.BubbleSheetLayout
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
@@ -259,23 +261,51 @@ private fun CategoryAppearanceSheet(
             else list.firstVisibleItemIndex
         }
     }
-    BubbleBottomSheet(
-        onDismiss = onDismiss,
-        scrollState = null,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    ) { enabled, close ->
+    BubbleBottomSheet(onDismiss = onDismiss, scrollState = null) { enabled, close ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = maxHeight < 400.dp
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BubbleSheetHeader(stringResource(R.string.category_appearance), close, enabled = enabled)
-                EmojiGroupTabs(active, enabled) { index ->
-                    target = index
-                    scope.launch { list.animateScrollToItem(index) }
-                }
+            val compact = maxHeight < 448.dp
+            BubbleSheetLayout(
+                verticalPadding = 8.dp,
+                gap = 10.dp,
+                header = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        BubbleSheetHeader(stringResource(R.string.category_appearance), close, enabled = enabled, floating = LocalFullHeightSheet.current)
+                        EmojiGroupTabs(active, enabled) { index ->
+                            target = index
+                            scope.launch { list.animateScrollToItem(index) }
+                        }
+                    }
+                },
+                footer = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!compact) CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CategoryPreview(selectedImage, selectedColor)
+                            if (compact) {
+                                Box(Modifier.weight(1f)) {
+                                    CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
+                                }
+                            }
+                            BubbleButton(
+                                onClick = {
+                                    pendingImage?.let(onImageSelected)
+                                    pendingColor?.let(onColorSelected)
+                                    close()
+                                },
+                                modifier = if (compact) Modifier else Modifier.weight(1f),
+                                enabled = enabled,
+                            ) { Text(stringResource(R.string.category_appearance_done)) }
+                        }
+                    }
+                },
+            ) { padding ->
                 LazyColumn(
                     state = list,
-                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("categoryIcons"),
-                    contentPadding = PaddingValues(vertical = 6.dp),
+                    modifier = Modifier.fillMaxSize().testTag("categoryIcons"),
+                    contentPadding = padding,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     items(emojiGroups.size, key = { emojiGroups[it].labelResId }) { index ->
@@ -291,28 +321,6 @@ private fun CategoryAppearanceSheet(
                             }
                         }
                     }
-                }
-                HorizontalDivider(color = bubbleColors().border)
-                if (!compact) CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    CategoryPreview(selectedImage, selectedColor)
-                    if (compact) {
-                        Box(Modifier.weight(1f)) {
-                            CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
-                        }
-                    }
-                    BubbleButton(
-                        onClick = {
-                            pendingImage?.let(onImageSelected)
-                            pendingColor?.let(onColorSelected)
-                            close()
-                        },
-                        modifier = if (compact) Modifier else Modifier.weight(1f),
-                        enabled = enabled,
-                    ) { Text(stringResource(R.string.category_appearance_done)) }
                 }
             }
         }

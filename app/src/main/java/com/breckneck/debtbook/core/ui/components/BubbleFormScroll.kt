@@ -28,6 +28,18 @@ internal fun BubbleFormScroll(
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    WithScrollClearance(padding) {
+        Column(
+            modifier.fillMaxSize().consumeWindowInsets(padding).verticalScroll(scroll).padding(padding),
+            verticalArrangement = verticalArrangement,
+            content = content,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun WithScrollClearance(padding: PaddingValues, content: @Composable () -> Unit) {
     val defaultScroll = LocalBringIntoViewSpec.current
     val density = LocalDensity.current
     val top = with(density) { padding.calculateTopPadding().toPx() }
@@ -38,11 +50,5 @@ internal fun BubbleFormScroll(
                 defaultScroll.calculateScrollDistance(offset - top, size, (containerSize - top - bottom).coerceAtLeast(0f))
         }
     }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides focusScroll) {
-        Column(
-            modifier.fillMaxSize().consumeWindowInsets(padding).verticalScroll(scroll).padding(padding),
-            verticalArrangement = verticalArrangement,
-            content = content,
-        )
-    }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides focusScroll, content = content)
 }

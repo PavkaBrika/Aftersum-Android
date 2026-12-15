@@ -247,20 +247,27 @@ private fun CurrencyFilterSheet(
     onSelect: (String?) -> Unit,
 ) {
     BubbleBottomSheet(onDismiss = onDismiss, scrollState = null) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.settings_currency), close, enabled = enabled)
-        LazyColumn(Modifier.selectableGroup()) {
-            val size = matches.currencies.size + 1
-            items(size) { index ->
-                val code = if (index == 0) null else matches.currencies[index - 1]
-                BubbleGroupedRow(index, size) {
-                    SettingsChoiceRow(
-                        label = code?.let(::currencyLabel) ?: stringResource(R.string.operation_all_currencies),
-                        selected = code == currency,
-                        enabled = enabled,
-                        trailingText = matches.count(code).toString(),
-                    ) {
-                        onSelect(code)
-                        close()
+        BubbleSheetLayout(
+            header = { BubbleSheetHeader(stringResource(R.string.settings_currency), close, enabled = enabled, floating = LocalFullHeightSheet.current) },
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                contentPadding = padding,
+                userScrollEnabled = LocalFullHeightSheet.current,
+            ) {
+                val size = matches.currencies.size + 1
+                items(size) { index ->
+                    val code = if (index == 0) null else matches.currencies[index - 1]
+                    BubbleGroupedRow(index, size) {
+                        SettingsChoiceRow(
+                            label = code?.let(::currencyLabel) ?: stringResource(R.string.operation_all_currencies),
+                            selected = code == currency,
+                            enabled = enabled,
+                            trailingText = matches.count(code).toString(),
+                        ) {
+                            onSelect(code)
+                            close()
+                        }
                     }
                 }
             }

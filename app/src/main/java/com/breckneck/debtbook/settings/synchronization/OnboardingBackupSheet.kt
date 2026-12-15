@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -99,7 +100,7 @@ internal fun OnboardingBackupSheet(
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
                 val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = false
+                controller.isAppearanceLightStatusBars = fullHeight && lightPaper
                 controller.isAppearanceLightNavigationBars = lightPaper
             }
         }
@@ -126,8 +127,7 @@ internal fun OnboardingBackupSheet(
                 )
                 Surface(
                     modifier = Modifier.align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                        .reportSheetHeight { fullHeight = it != null }
+                        .reportSheetHeight(statusBarHeight = WindowInsets.safeDrawing.getTop(density)) { fullHeight = it != null }
                         .widthIn(max = 640.dp)
                         .fillMaxWidth()
                         .animateEnterExit(
@@ -139,14 +139,17 @@ internal fun OnboardingBackupSheet(
                             },
                         )
                         .semantics { paneTitle = pane },
-                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                    shape = if (fullHeight) RectangleShape else RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                     color = colors.background,
                     contentColor = colors.ink,
                 ) {
                     Column(
                         Modifier.fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                             .verticalScroll(scroll)
+                            .windowInsetsPadding(
+                                if (fullHeight) WindowInsets.safeDrawing
+                                else WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                            )
                             .padding(horizontal = 16.dp, vertical = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) { content(showing.isIdle && showing.targetState, close) }

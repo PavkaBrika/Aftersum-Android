@@ -92,15 +92,21 @@ internal fun FinanceCategoryPicker(
         dismissEnabled = !changing && pending == null && history == null && mergeSource == null,
         scrollState = null,
     ) { enabled, close ->
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled)
-            if (active.isNotEmpty() || visibleArchive.isNotEmpty() || (failed && pending == null)) {
+        BubbleSheetLayout(
+            header = { BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled, floating = LocalFullHeightSheet.current) },
+            footer = {
+                BubbleButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
+                }
+            },
+        ) { padding ->
+            val scrollable = LocalFullHeightSheet.current
+            WithScrollClearance(padding) {
                 Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .fillMaxWidth()
-                        .testTag("categoryChoices")
-                        .verticalScroll(listScrollState),
+                    modifier = Modifier.fillMaxWidth().testTag("categoryChoices")
+                        .verticalScroll(listScrollState, enabled = scrollable)
+                        .padding(padding),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (failed && pending == null && mergeSource == null) CategoryChangeError()
@@ -132,10 +138,6 @@ internal fun FinanceCategoryPicker(
                         )
                     }
                 }
-            }
-            BubbleButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
             }
         }
     }

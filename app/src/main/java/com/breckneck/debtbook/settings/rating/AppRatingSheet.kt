@@ -44,6 +44,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetCloseButton
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
+import com.breckneck.debtbook.core.ui.components.sheetVerticalInsets
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 internal data class AppRatingState(
@@ -67,6 +68,7 @@ internal fun AppRatingSheet(
     DebtBookBottomSheet(
         onDismiss = onDismiss,
         gesturesEnabled = false,
+        contentHandlesVerticalInsets = true,
         containerColor = colors.background,
         contentColor = colors.ink,
         properties = ModalBottomSheetProperties(
@@ -77,7 +79,7 @@ internal fun AppRatingSheet(
         BackHandler(enabled = state.writingReview, onBack = onBackToRating)
 
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).sheetVerticalInsets()
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
