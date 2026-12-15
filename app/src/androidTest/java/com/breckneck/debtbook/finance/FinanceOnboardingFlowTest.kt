@@ -331,7 +331,7 @@ class FinanceOnboardingFlowTest {
     }
 
     private fun chooseDate(day: String) {
-        node(hasContentDescription(str(R.string.finance_entry_date)) and hasClickAction()).performScrollTo().performClick()
+        node(hasText(str(R.string.finance_entry_date)) and hasClickAction()).performScrollTo().performClick()
         val field = hasSetTextAction() and hasAnyAncestor(isDialog())
         val toggle = hasContentDescription(str(androidx.compose.material3.R.string.m3c_date_picker_switch_to_input_mode))
         node(field or toggle)

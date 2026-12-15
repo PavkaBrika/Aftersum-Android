@@ -8,6 +8,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Category
@@ -37,17 +38,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.finance.main.FinancePeriod
-import com.breckneck.debtbook.finance.main.FinancePeriodStepper
-import com.breckneck.debtbook.finance.main.PeriodLabel
-import com.breckneck.deptbook.domain.util.FinanceInterval
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
+import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.FinanceInterval
 
 private const val CategoryPickerStateKey = "categoryPicker"
 
@@ -209,17 +209,18 @@ internal fun CreateFinanceScreen(
                 onCategoryPickerChange(true)
             }
 
-            FinanceEntryDate(
-                day = day,
-                enabled = enabled,
-                onStep = { step ->
-                    val current = FinancePeriod(FinanceInterval.DAY, requireNotNull(vm.day.value))
-                    vm.day.value = current.shifted(step).day
-                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                },
-                onSelect = { focus.clearFocus(); calendar = true },
-            )
             BubbleGroup {
+                FinanceEntryDate(
+                    day = day,
+                    enabled = enabled,
+                    onStep = { step ->
+                        val current = FinancePeriod(FinanceInterval.DAY, requireNotNull(vm.day.value))
+                        vm.day.value = current.shifted(step).day
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    },
+                    onSelect = { focus.clearFocus(); calendar = true },
+                )
+                HorizontalDivider()
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
                     stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment)
             }
@@ -297,24 +298,19 @@ private fun FinanceCategoryField(
 @Composable
 private fun FinanceEntryDate(day: String, enabled: Boolean, onStep: (Int) -> Unit, onSelect: () -> Unit) {
     val years = DatePickerDefaults.YearRange
-    BubbleGroup {
-        FinancePeriodStepper(
-            onStep = onStep,
-            modifier = Modifier.padding(8.dp),
-            previousEnabled = enabled && day > "${years.first}-01-01",
-            nextEnabled = enabled && day < "${years.last}-12-31",
-            previousLabel = stringResource(R.string.finance_previous_day),
-            nextLabel = stringResource(R.string.finance_next_day),
+    Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        BubbleFieldRow(
+            Icons.Outlined.DateRange,
+            stringResource(R.string.finance_entry_date),
+            Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
         ) {
-            Row(
-                Modifier.weight(1f).height(48.dp).clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.DateRange, stringResource(R.string.finance_entry_date),
-                    Modifier.size(17.dp), tint = bubbleColors().muted)
-                PeriodLabel(FinancePeriod(FinanceInterval.DAY, day))
-            }
+            Text(regionalDate(day))
+        }
+        IconButton(onClick = { onStep(-1) }, enabled = enabled && day > "${years.first}-01-01") {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous_day))
+        }
+        IconButton(onClick = { onStep(1) }, enabled = enabled && day < "${years.last}-12-31") {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next_day))
         }
     }
 }
