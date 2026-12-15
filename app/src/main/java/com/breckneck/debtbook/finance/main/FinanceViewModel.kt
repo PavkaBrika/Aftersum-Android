@@ -44,8 +44,10 @@ internal data class FinanceTotals(
 
 internal data class FinanceRow(val entry: Finance, val category: FinanceCategory, val day: String)
 
+private val newestFirst = compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id }
+
 internal fun MutableList<FinanceRow>.groupByDay(): Map<String, List<FinanceRow>> {
-    sortWith(compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id })
+    sortWith(newestFirst)
     return groupBy { it.day }
 }
 
@@ -86,7 +88,24 @@ internal data class FinanceSummary(
     val loading: Boolean get() = !hasTotals && !failed
 }
 
-private class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
+internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
+    // Sort only once per snapshot, and only if a search actually runs.
+    private val commented by lazy {
+        categories.flatMap { group ->
+            group.financeList.mapNotNull { entry ->
+                if (entry.info.isNullOrBlank()) null
+                else FinanceRow(entry, group.financeCategory, entry.calendarDay ?: LedgerDate.fromDate(entry.date))
+            }
+        }.sortedWith(newestFirst)
+    }
+
+    fun search(query: String): List<FinanceRow> {
+        val term = query.trim()
+        if (term.isEmpty()) return emptyList()
+        // SQLite LIKE only folds ASCII by default. Comments can contain e.g. Cyrillic.
+        return commented.filter { it.entry.info?.contains(term, ignoreCase = true) == true }
+    }
+
     val currencies = categories.asSequence()
         .flatMap { it.financeList.asSequence() }
         .map { it.currency }
@@ -154,7 +173,8 @@ class FinanceViewModel @Inject constructor(
     internal val summary = current.asStateFlow()
     private var requestedPeriod = current.value.period
     private var requestedCurrency = current.value.currency
-    private var entries: FinanceEntries? = null
+    private val entries = MutableStateFlow<FinanceEntries?>(null)
+    internal val ledger = entries.asStateFlow()
     private var load: Job? = null
     private var calculation: Job? = null
 
@@ -262,7 +282,7 @@ class FinanceViewModel @Inject constructor(
             try {
                 withContext(Dispatchers.IO) { deleteFinance.execute(entry) }
                 calculation?.cancel()
-                entries = null
+                entries.value = null
                 current.value = current.value.copy(deleting = false, selection = FinanceSelection())
                 refresh()
             } catch (cancelled: CancellationException) {
@@ -282,7 +302,7 @@ class FinanceViewModel @Inject constructor(
         load?.cancel()
         load = viewModelScope.launch {
             try {
-                entries = withContext(Dispatchers.IO) { FinanceEntries(getEntries.execute()) }
+                entries.value = withContext(Dispatchers.IO) { FinanceEntries(getEntries.execute()) }
                 current.value = current.value.copy(failed = false)
                 updateSummaries()
             } catch (cancelled: CancellationException) {
@@ -296,7 +316,7 @@ class FinanceViewModel @Inject constructor(
     private fun updateSummaries() {
         calculation?.cancel()
         val period = requestedPeriod
-        val data = entries
+        val data = entries.value
         if (data == null) {
             current.value = current.value.copy(period = period, currency = requestedCurrency)
             return

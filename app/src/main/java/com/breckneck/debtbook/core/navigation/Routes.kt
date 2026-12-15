@@ -22,6 +22,7 @@ internal data class FinanceAnalytics(
 )
 
 @Serializable internal data object Finances
+@Serializable internal data object EntrySearch
 @Serializable internal data class FinanceCsvPreview(val uri: String)
 @Serializable internal data object Goals
 @Serializable internal data object Settings

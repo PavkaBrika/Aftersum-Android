@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_search">Search transactions</string>
+    <string name="operation_keyword">Word in the comment</string>
+    <string name="operation_scope">All dates and currencies, including archived categories</string>
+    <string name="operation_expense">Expense</string>
+    <string name="operation_income">Income</string>
+    <string name="operation_no_match">No matches. Try another word or part of it.</string>
+</resources>

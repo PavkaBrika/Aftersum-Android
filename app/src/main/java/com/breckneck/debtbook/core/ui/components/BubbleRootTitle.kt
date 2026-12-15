@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +23,12 @@ internal val bubbleRootTitleMinHeight = 48.dp
 internal fun bubbleRootTitleStyle() = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.9).sp)
 
 @Composable
-internal fun BubbleRootTitle(title: String, modifier: Modifier = Modifier) {
+internal fun BubbleRootTitle(title: String, modifier: Modifier = Modifier, fitWidth: Boolean = false) {
     Box(modifier.heightIn(min = bubbleRootTitleMinHeight), contentAlignment = Alignment.CenterStart) {
         Text(title, Modifier.testTag("bubbleRootTitle").semantics { heading() },
-            color = bubbleColors().ink, style = bubbleRootTitleStyle())
+            color = bubbleColors().ink, style = bubbleRootTitleStyle(),
+            maxLines = if (fitWidth) 1 else Int.MAX_VALUE,
+            autoSize = if (fitWidth) TextAutoSize.StepBased(16.sp, 36.sp) else null,
+        )
     }
 }

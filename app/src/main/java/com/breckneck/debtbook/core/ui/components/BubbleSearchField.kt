@@ -40,11 +40,13 @@ internal fun BubbleSearchField(
     onQueryChange: (String) -> Unit,
     onClearOrClose: () -> Unit,
     modifier: Modifier = Modifier,
+    focusOnOpen: Boolean = true,
 ) {
     val colors = bubbleColors()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
+        if (!focusOnOpen) return@LaunchedEffect
         focusRequester.requestFocus()
         keyboard?.show()
     }

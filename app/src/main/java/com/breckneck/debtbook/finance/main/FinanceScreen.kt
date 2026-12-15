@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PieChartOutline
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +63,7 @@ internal fun FinanceScreen(
     onEdit: (FinanceRow) -> Unit,
     onAnalytics: (FinanceCategoryState) -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
+    onSearch: () -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
@@ -110,9 +112,12 @@ internal fun FinanceScreen(
                 top = hostInsets.calculateTopPadding(),
             )) {
                 Column(Modifier.collapsingBlock(header, overview = true)) {
-                    val title: @Composable () -> Unit = {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
+                    val actions: @Composable () -> Unit = {
+                        Row {
+                            BubbleIconButton(onSearch, containerColor = colors.headerBubble) {
+                                Icon(Icons.Outlined.Search, stringResource(R.string.operation_search))
+                            }
+                            Spacer(Modifier.width(8.dp))
                             BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
                                 BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
                                     dismiss()
@@ -129,12 +134,18 @@ internal fun FinanceScreen(
                         Row(Modifier.fillMaxWidth().padding(top = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(.38f)) { title() }
+                            Column(Modifier.weight(.38f)) {
+                                BubbleRootTitle(stringResource(R.string.finances), fitWidth = true)
+                                actions()
+                            }
                             Box(Modifier.weight(.62f)) { overview() }
                         }
                     } else {
                         Spacer(Modifier.height(bubbleRootTitleTopPadding))
-                        title()
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f), fitWidth = true)
+                            actions()
+                        }
                         if (hasBalance) {
                             Spacer(Modifier.height(bubbleRootBalanceSpacing))
                             overview()
@@ -296,31 +307,36 @@ internal fun LazyListScope.financeDays(
             }
         }
         itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
-            val colors = bubbleColors()
-            val expense = row.category.state == FinanceCategoryState.EXPENSE
-            val name = row.category.localizedName()
-            val note = row.entry.info?.takeIf { it.isNotBlank() }
-            val stackAmount = with(LocalDensity.current) {
-                fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
-            }
-            val amount: @Composable () -> Unit = {
-                Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
-                    if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
-                    autoSize = TextAutoSize.StepBased(10.sp, 16.sp),
-                    color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
-            }
             BubbleGroupedRow(index, rows.size, Modifier.animateItem()) {
-                BubbleListRow(
-                    Modifier.clickable { onClick(row) }.padding(12.dp),
-                    leading = { CategoryBadge(row.category) },
-                    trailing = if (stackAmount) null else ({ amount() }),
-                ) {
-                    Text(note ?: name, fontWeight = FontWeight.SemiBold)
-                    if (note != null) Text(name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
-                    if (stackAmount) amount()
-                }
+                FinanceEntryRow(row) { onClick(row) }
             }
         }
+    }
+}
+
+@Composable
+internal fun FinanceEntryRow(row: FinanceRow, details: String? = null, onClick: () -> Unit) {
+    val colors = bubbleColors()
+    val expense = row.category.state == FinanceCategoryState.EXPENSE
+    val name = row.category.localizedName()
+    val note = row.entry.info?.takeIf { it.isNotBlank() }
+    val stackAmount = with(LocalDensity.current) {
+        fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
+    }
+    val amount: @Composable () -> Unit = {
+        Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
+            if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
+            autoSize = TextAutoSize.StepBased(10.sp, 16.sp),
+            color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
+    }
+    BubbleListRow(
+        Modifier.clickable(onClick = onClick).padding(12.dp),
+        leading = { CategoryBadge(row.category) },
+        trailing = if (stackAmount) null else ({ amount() }),
+    ) {
+        Text(note ?: name, fontWeight = FontWeight.SemiBold)
+        if (note != null) Text(details ?: name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        if (stackAmount) amount()
     }
 }
 

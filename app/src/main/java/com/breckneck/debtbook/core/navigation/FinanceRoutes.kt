@@ -33,6 +33,7 @@ import com.breckneck.debtbook.finance.csv.FinanceCsvScreen
 import com.breckneck.debtbook.finance.csv.FinanceCsvViewModel
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
+import com.breckneck.debtbook.finance.main.EntrySearchScreen
 import com.breckneck.debtbook.finance.main.FinanceAnalyticsScreen
 import com.breckneck.debtbook.finance.main.FinanceAnalyticsViewModel
 import com.breckneck.debtbook.finance.main.FinanceScreen
@@ -93,6 +94,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     period.day, period.endDay), activity)
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
+            onSearch = { openFromUser(EntrySearch, activity) },
             onImportCsv = { choosingCsv = true },
             reminderOffer = { reveal ->
                 FinanceReminderOffer(activity, isResumed(), visit, reveal) { configuringReminder = true }
@@ -111,6 +113,17 @@ internal fun NavGraphBuilder.financeDestinations(
                     openFromUser(FinanceCsvPreview(uri.toString()), activity)
                 },
             )
+        }
+    }
+
+    destination<EntrySearch>(nav) {
+        // Share the unfiltered ledger and deletion state with the feed below this screen.
+        val feed = remember(entry) { nav.getBackStackEntry(Finances) }
+        val vm = hiltViewModel<FinanceViewModel>(feed)
+        WhileResumed { vm.refresh() }
+        EntrySearchScreen(vm, insets(), ::back) { row ->
+            openFromUser(FinanceForm(row.category.state.name, row.entry.currency, row.day,
+                row.category.id, row.entry.id), activity)
         }
     }
 
