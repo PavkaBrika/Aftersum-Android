@@ -13,32 +13,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerFormatter
@@ -52,13 +42,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +64,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -87,17 +72,19 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.common.regionalDateLocale
-import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
-import com.breckneck.debtbook.core.ui.components.bubbleSwitchColors
+import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.reminders.*
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.CancellationException
@@ -117,6 +104,7 @@ internal fun DebtDateSheet(
     minDay: String? = null,
     maxDay: String? = null,
     initialReminder: Boolean? = null,
+    debtId: Int? = null,
     initialMinute: Int = DebtReminderPolicy.DEFAULT_MINUTE,
     clearable: Boolean = false,
     confirmText: String = stringResource(R.string.save),
@@ -148,15 +136,22 @@ internal fun DebtDateSheet(
     LaunchedEffect(compact) {
         if (compact && !inputMode) enterInputMode()
     }
+    val habits = HabitReminders.get(context)
+    var choice by rememberSaveable { mutableIntStateOf(DeadlineChoice.UNSEEN) }
+    var overrideOff by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val showReminder = initialReminder != null && day != null && DebtReminderPolicy.canSchedule(day)
     var allowed by remember { mutableStateOf(reminders.allowed()) }
-    var enabled by rememberSaveable { mutableStateOf(initialReminder == true && allowed) }
+    var enabled by rememberSaveable { mutableStateOf(initialReminder == true) }
     var minute by rememberSaveable { mutableIntStateOf(initialMinute) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var revealTime by remember { mutableStateOf(false) }
     val timeRequester = remember { BringIntoViewRequester() }
-    val timeVisibility = remember { MutableTransitionState(enabled) }
-    timeVisibility.targetState = enabled
+    val ui by habits.ui.collectAsStateWithLifecycle()
+    val inherited = ui.inheritedMinute(day, choice, debtId)
+    val off = overrideOff ?: (debtId in ui.state.dueOff)
+    val showTime = enabled || (!off && inherited != null)
+    val timeVisibility = remember { MutableTransitionState(showTime) }
+    timeVisibility.targetState = showTime
     LaunchedEffect(revealTime, timeVisibility.isIdle, timeVisibility.currentState) {
         if (revealTime && timeVisibility.isIdle && timeVisibility.currentState) {
             withFrameNanos {}
@@ -179,6 +174,11 @@ internal fun DebtDateSheet(
         scope.launch(Dispatchers.Main.immediate) {
             try {
                 onSave(selectedDay, selectedMinute)
+                if (debtId != null) {
+                    if (selectedDay != null) (context as? com.breckneck.debtbook.core.MainActivity)
+                        ?.commitDeadline(ReminderSection.DEBTS, choice)
+                    overrideOff?.let { habits.exception(debtId, it) }
+                }
                 closing = true
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -192,15 +192,16 @@ internal fun DebtDateSheet(
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        reminderAnalytics.event(ReminderEvent.PERMISSION, Scenario.DEBT_DUE, Origin.ANDROID,
+            outcome = if (granted) Outcome.GRANTED else Outcome.DENIED)
         allowed = reminders.allowed()
-        enabled = granted && allowed
+        enabled = true
         revealTime = enabled
     }
     DisposableEffect(lifecycle, reminders) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 allowed = reminders.allowed()
-                if (!allowed) enabled = false
             }
         }
         lifecycle.addObserver(observer)
@@ -208,7 +209,10 @@ internal fun DebtDateSheet(
     }
 
     if (pickingTime) {
-        DebtReminderTimeDialog(minute, { pickingTime = false }) {
+        ReminderTimeDialog(if (enabled) minute else inherited ?: minute, { pickingTime = false }) {
+            overrideOff = false
+            enabled = enabled || it != inherited
+            revealTime = true
             minute = it
             pickingTime = false
         }
@@ -268,39 +272,45 @@ internal fun DebtDateSheet(
                         }
                     }
                 }
-                AnimatedVisibility(visible = showReminder) {
+                AnimatedVisibility(visible = showReminder, enter = inlineEnter(), exit = inlineExit) {
                     BubbleGroup(Modifier.padding(horizontal = 16.dp).testTag("dueReminderFields")) {
-                        BubbleFieldRow(
-                            Icons.Outlined.Notifications, stringResource(R.string.due_enable),
-                            Modifier.testTag("dueReminderSwitch")
-                                .toggleable(enabled, enabled = interactive && showReminder, role = Role.Switch) { checked ->
-                                    allowed = reminders.allowed()
-                                    enabled = checked && allowed
-                                    revealTime = enabled
-                                    if (checked && !allowed && Build.VERSION.SDK_INT >= 33 &&
-                                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                                        PackageManager.PERMISSION_GRANTED
-                                    ) {
-                                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    }
-                                },
-                            trailing = { Switch(enabled, onCheckedChange = null, enabled = interactive, colors = bubbleSwitchColors()) },
-                        ) {}
+                        if (debtId != null && ReminderSection.DEBTS.name !in ui.state.dueAsked) {
+                            DeadlineOffer(ReminderSection.DEBTS, choice, interactive) { choice = it }
+                            HorizontalDivider(color = colors.border)
+                        }
+                        DebtReminderControl(
+                            custom = enabled,
+                            off = off,
+                            inherited = inherited,
+                            enabled = interactive && showReminder,
+                            modifier = Modifier.testTag("dueReminderSwitch"),
+                            onToggle = { checked ->
+                                allowed = reminders.allowed()
+                                enabled = checked && inherited == null
+                                overrideOff = !checked && inherited != null
+                                revealTime = checked
+                                if (enabled && !allowed && !ui.state.permissionRequested && Build.VERSION.SDK_INT >= 33 &&
+                                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                                    PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    habits.markPermissionRequested()
+                                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                        )
                         AnimatedVisibility(
                             visibleState = timeVisibility,
-                            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
-                            exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
+                            enter = inlineEnter(),
+                            exit = inlineExit,
                         ) {
-                            Column {
-                                HorizontalDivider(color = colors.border)
-                                BubbleFieldRow(
-                                    Icons.Outlined.Schedule, stringResource(R.string.debt_time),
-                                    Modifier.testTag("dueTimeButton").bringIntoViewRequester(timeRequester)
-                                        .clickable(enabled = interactive && enabled) { pickingTime = true },
-                                ) { Text(formatMinute(minute)) }
-                            }
+                            DebtReminderTime(
+                                minute = minute, inherited = inherited, custom = enabled, enabled = interactive,
+                                modifier = Modifier.testTag("dueTimeButton").bringIntoViewRequester(timeRequester),
+                                onEdit = { pickingTime = true },
+                                onReset = { enabled = false; overrideOff = false },
+                            )
                         }
-                        if (!allowed) {
+                        if (!allowed && (showTime || ui.state.permissionRequested)) {
                             Text(stringResource(R.string.due_permission_denied),
                                 Modifier.padding(horizontal = 14.dp).testTag("duePermissionStatus"),
                                 color = colors.muted, style = MaterialTheme.typography.bodySmall)
@@ -325,7 +335,7 @@ internal fun DebtDateSheet(
                     enabled = day != null && interactive && !pastTime,
                     onClick = {
                         val selectedDay = day ?: return@BubbleButton
-                        val selectedMinute = minute.takeIf { showReminder && enabled && reminders.allowed() &&
+                        val selectedMinute = minute.takeIf { showReminder && enabled &&
                             DebtReminderPolicy.canSchedule(selectedDay) }
                         saveDue(selectedDay, selectedMinute)
                     },
@@ -408,34 +418,6 @@ private fun rememberDebtCalendar(initialDay: String?, minDay: String?, maxDay: S
         initialDisplayedMonthMillis = displayedMonth,
         yearRange = minOf(displayYear, DatePickerDefaults.YearRange.first)..maxOf(displayYear, DatePickerDefaults.YearRange.last),
         selectableDates = selectableDates
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DebtReminderTimeDialog(minute: Int, onDismiss: () -> Unit, onSelect: (Int) -> Unit) {
-    val colors = bubbleColors()
-    val time = rememberTimePickerState(minute / 60, minute % 60, is24Hour = true)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.paper,
-        titleContentColor = colors.ink,
-        title = { Text(stringResource(R.string.debt_time)) },
-        text = {
-            TimeInput(time, Modifier.testTag("timeInput"), colors = TimePickerDefaults.colors(
-                containerColor = colors.paper,
-                timeSelectorSelectedContainerColor = colors.mint,
-                timeSelectorSelectedContentColor = colors.onMint,
-                timeSelectorUnselectedContainerColor = colors.fill,
-                timeSelectorUnselectedContentColor = colors.ink,
-            ))
-        },
-        confirmButton = {
-            TextButton({ onSelect(time.hour * 60 + time.minute) }, Modifier.testTag("timeConfirm")) {
-                Text(stringResource(R.string.due_apply), color = colors.action)
-            }
-        },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = colors.action) } },
     )
 }
 

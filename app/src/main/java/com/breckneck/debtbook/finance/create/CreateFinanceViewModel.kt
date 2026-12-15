@@ -12,6 +12,7 @@ import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Finance
+import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
 import com.breckneck.deptbook.domain.usecase.Finance.SetFinance
@@ -50,6 +51,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     private val entryAnalytics: EntryAnalytics,
+    private val duplicates: FinanceCategoryDuplicates,
     @Assisted private val route: FinanceForm,
     @Assisted private val entrySource: EntrySource,
 ) : ViewModel() {
@@ -144,7 +146,10 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         loadFailed.value = false
         load = viewModelScope.launch {
             try {
-                categories.value = withContext(Dispatchers.IO) { manageCategories.list(selected) }
+                categories.value = withContext(Dispatchers.IO) {
+                    val options = manageCategories.list(selected)
+                    if (editing) options else duplicates.describe(options)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -177,6 +182,40 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         if (categories.value.orEmpty().none { it.category.id == id && it.category.archived }) return
         changeCategory(id, CategoryChange.RESTORE)
     }
+
+    internal fun categoryLabel(category: FinanceCategory): String = duplicates.label(category)
+
+    internal suspend fun categoryHistory(id: Int): List<Finance> = getFinances.execute(id)
+
+    internal fun mergeCategories(source: FinanceCategoryOption, target: FinanceCategory) {
+        if (!canChangeCategory() || source.category.state != direction.value) return
+        load?.cancel()
+        changingCategory.value = true
+        categoryChangeError.value = false
+        viewModelScope.launch {
+            try {
+                val merged = withContext(Dispatchers.IO) { duplicates.merge(source, target) }
+                if (merged) {
+                    if (categoryId.value == source.category.id) {
+                        categoryId.value = target.id.takeUnless { target.archived } ?: 0
+                    }
+                    categories.value = categories.value.orEmpty().filterNot { it.category.id == source.category.id }
+                } else {
+                    categoryChangeError.value = true
+                }
+                reload()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                categoryChangeError.value = true
+                reload()
+            } finally {
+                changingCategory.value = false
+            }
+        }
+    }
+
+    internal fun clearCategoryChangeError() { categoryChangeError.value = false }
 
     private enum class CategoryChange { ARCHIVE, DELETE, RESTORE }
 

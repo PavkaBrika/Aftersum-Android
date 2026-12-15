@@ -12,7 +12,7 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.onboarding.devOnboardingReplayPending
 import com.breckneck.debtbook.core.onboarding.scheduleDevOnboardingReplay
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.deptbook.domain.model.AppDataLists
@@ -147,7 +147,7 @@ internal class DevMenuViewModel @Inject constructor(
                 }
                 app.onboarding.resetSectionHints()
                 app.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit {
-                    remove(LAST_FINANCE_ENTRY_DAY)
+                    remove(FINANCE_FEED_INTERVAL)
                     remove(LAST_FINANCE_ENTRY_DIRECTION)
                 }
                 setFinanceCurrency.execute(getDefaultCurrency.execute())

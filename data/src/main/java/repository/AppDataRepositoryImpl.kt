@@ -11,6 +11,7 @@ import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.repository.AppDataRepository
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import database.AppDataBase
+import database.ReminderRestoreHook
 import entity.Debt
 import entity.toEntity
 import entity.FinanceCategoryData
@@ -43,7 +44,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
         )
     }
 
-    override fun replaceAllAppData(appDataLists: AppDataLists) {
+    override fun replaceAllAppData(appDataLists: AppDataLists) = synchronized(ReminderRestoreHook.datasetLock) {
         appDataLists.validateJournal()
         db.appDao().replaceAllAppData(
             humans = appDataLists.humanList.map { it.toEntity() },
@@ -65,6 +66,8 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             goalDeposits = appDataLists.goalDepositList.map(GoalDeposit::toEntity),
             journalEntries = appDataLists.journalEntryList.map { it.toEntity() },
         )
-        database.ReminderRestoreHook.afterRestore?.invoke()
+        ReminderRestoreHook.afterHabitRestore?.invoke()
+        ReminderRestoreHook.afterRestore?.invoke()
+        Unit
     }
 }

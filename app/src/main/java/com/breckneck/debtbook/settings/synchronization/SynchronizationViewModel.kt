@@ -256,7 +256,7 @@ class SynchronizationViewModel @Inject internal constructor(
         return RestorePreview(
             createdAt = document.createdAt,
             operationCount = document.data.financeList.size,
-            debtCount = document.data.debtList.size,
+            debtCount = document.data.debtList.count { it.repaymentOfId == null },
             goalCount = document.data.goalList.size,
             photoCount = document.photos.size,
             legacy = document.legacy,

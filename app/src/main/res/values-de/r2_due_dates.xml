@@ -4,14 +4,14 @@
     <string name="due_date">Fällig: %1$s</string>
     <string name="due_overdue">Überfällig seit %1$s</string>
     <string name="due_today">Heute fällig · %1$s</string>
-    <string name="due_enable">Mich erinnern</string>
     <string name="due_permission_denied">Erlauben Sie Benachrichtigungen, damit die App Sie erinnern kann.</string>
     <string name="due_notification_settings">Benachrichtigungseinstellungen</string>
     <string name="due_future_required">Wählen Sie für die Erinnerung den heutigen Tag oder ein späteres Datum.</string>
     <string name="due_off">Erinnerung deaktiviert</string>
     <string name="due_channel">Erinnerungen an Schulden</string>
     <string name="due_notification_title">Eine Rückzahlung ist fällig</string>
-    <string name="due_notification_text">Tippen Sie, um die Details zur Schuld zu sehen.</string>
+    <string name="due_today_notification_title">Rückzahlung heute</string>
+    <string name="due_notification_text">Schon quitt? Dann haken wir das ab</string>
     <string name="due_missing">Diese Schuld wurde gelöscht</string>
     <string name="due_apply">Übernehmen</string>
     <string name="due_save_failed">Das Fälligkeitsdatum konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>

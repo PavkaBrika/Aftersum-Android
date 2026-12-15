@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.settings
 
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,13 +18,16 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.components.currencyLabel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -72,7 +74,7 @@ class SettingsPagesTest {
     @Test fun currencySearchRestoresQueryAndSavesTheSelectedCode() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             openSettings()
-            action(R.string.default_currency).performClick()
+            action(R.string.settings_currency).performClick()
             assertDestination("DefaultCurrency")
             val savedCurrency = awaitNode(hasText("🇨🇼 ANG")).assertIsSelected()
             val regionalCurrency = awaitNode(hasText(currencyLabel(DeviceCurrency.get(context))))
@@ -94,11 +96,11 @@ class SettingsPagesTest {
             compose.onNodeWithText("🇨🇼 XCG").performClick()
 
             assertDestination("Settings")
-            action(R.string.default_currency).assertTextContains("🇨🇼 XCG")
+            action(R.string.settings_currency).assertTextContains("🇨🇼 XCG")
             assertEquals("XCG", prefs.getString(currencyKey, null))
 
             scenario.recreate()
-            action(R.string.default_currency).performClick()
+            action(R.string.settings_currency).performClick()
             awaitNode(hasText("🇨🇼 XCG")).assertIsSelected()
         }
     }
@@ -106,7 +108,7 @@ class SettingsPagesTest {
     @Test fun backingOutOfEmptySearchKeepsTheCurrency() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             openSettings()
-            action(R.string.default_currency).performClick()
+            action(R.string.settings_currency).performClick()
             contentDescription(R.string.search_currency).performClick()
             awaitNode(hasSetTextAction() and isFocused()).performTextInput("no-match")
             compose.onNodeWithText(context.getString(R.string.no_matching_currencies)).assertIsDisplayed()
@@ -128,7 +130,7 @@ class SettingsPagesTest {
     @Test fun appearanceAppliesSavedModesAndStaysOpenAfterChanges() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             openSettings()
-            action(R.string.app_theme).performClick()
+            action(R.string.settings_theme).performClick()
             assertDestination("Appearance")
             awaitSelectedTheme(R.string.light_theme)
             assertEquals(AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.getDefaultNightMode())
@@ -145,7 +147,56 @@ class SettingsPagesTest {
             assertEquals("SYSTEM", prefs.getString(themeKey, null))
             pressBack()
             assertDestination("Settings")
-            action(R.string.app_theme).assertTextContains(context.getString(R.string.system_theme))
+            action(R.string.settings_theme).assertTextContains(context.getString(R.string.system_theme))
+        }
+    }
+
+    @Test fun removalOfferReflectsAvailabilityAndOpensExistingPaywall() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            openSettings()
+            val offer = hasText(context.getString(R.string.remove_ads)) and hasClickAction()
+            if (BuildConfig.PAYMENTS_URL.isEmpty()) {
+                compose.onNode(offer).assertDoesNotExist()
+                action(R.string.settings_theme).assertIsDisplayed()
+            } else {
+                compose.onNode(offer).assertTextContains(context.getString(R.string.remove_ads_promo_description))
+                compose.waitUntil(timeoutMillis = 5_000) {
+                    var canOffer = false
+                    scenario.onActivity { canOffer = it.canOfferAdRemoval }
+                    canOffer
+                }
+                compose.onNode(offer).performClick()
+                assertDestination("RemoveAdsPaywall")
+                contentDescription(R.string.remove_ads_promo_close).performClick()
+                assertDestination("Settings")
+            }
+        }
+    }
+
+    @Test fun devMenuIsFirstAndOpensExistingDestination() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openSettings()
+            val devMenu = action(R.string.dev_menu).assertIsDisplayed()
+            val themeTile = action(R.string.settings_theme)
+            assertTrue(devMenu.fetchSemanticsNode().boundsInRoot.bottom < themeTile.fetchSemanticsNode().boundsInRoot.top)
+            if (BuildConfig.PAYMENTS_URL.isNotEmpty()) {
+                val offer = action(R.string.remove_ads)
+                assertTrue(devMenu.fetchSemanticsNode().boundsInRoot.bottom < offer.fetchSemanticsNode().boundsInRoot.top)
+            }
+            devMenu.performClick()
+            assertDestination("DevMenu")
+            pressBack()
+            assertDestination("Settings")
+        }
+    }
+
+    @Test fun versionIsInformationalAndReachableAboveTabs() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openSettings()
+            val label = context.getString(R.string.app_version)
+            compose.onNode(hasText(label) and hasClickAction()).assertDoesNotExist()
+            compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(BuildConfig.VERSION_NAME).assertIsDisplayed()
         }
     }
 

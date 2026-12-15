@@ -21,6 +21,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.DebtFilterChip
 import com.breckneck.debtbook.debt.DebtUpgradeHint
@@ -230,7 +232,8 @@ internal fun DebtListScreen(
                     Row(Modifier.clip(CircleShape).combinedClickable(onClick = vm::onHumanSortDialogOpen,
                         onLongClick = onFilterLongClick).testTag("filterHumanButton")
                         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.background(colors.paper, CircleShape).border(1.dp, colors.border, CircleShape)
+                        Row(Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow)
+                            .background(colors.paper, CircleShape).border(1.dp, colors.border, CircleShape)
                             .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp), tint = colors.muted)
                             Text(stringResource(R.string.order_by), Modifier.padding(start = 4.dp), color = colors.muted)
@@ -368,7 +371,8 @@ private fun DebtListSearchBar(
                 end = hostInsets.calculateEndPadding(direction) + 16.dp,
                 top = hostInsets.calculateTopPadding() + bubbleRootTitleTopPadding,
                 bottom = 8.dp,
-            ).heightIn(min = debtSearchButtonSize),
+            ).heightIn(min = debtSearchButtonSize)
+            .dropShadow(CircleShape, BubbleElevation.PillShadow),
         shape = CircleShape,
         color = colors.headerBubble,
         border = BorderStroke(1.dp, colors.border),

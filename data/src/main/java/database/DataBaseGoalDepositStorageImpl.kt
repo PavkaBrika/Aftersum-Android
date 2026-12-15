@@ -1,5 +1,6 @@
 package database
 
+import com.breckneck.deptbook.domain.model.DepositRemoval
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -12,7 +13,15 @@ class DataBaseGoalDepositStorageImpl(context: Context): GoalDepositStorage {
     private val db = AppDataBase(context = context)
 
     override fun setGoalDepositData(goalDepositData: GoalDepositData) {
-        db.appDao().addGoalDeposit(goalDepositData)
+        synchronized(ReminderRestoreHook.datasetLock) {
+            if (db.appDao().addGoalDeposit(goalDepositData)) ReminderRestoreHook.goalEnded?.invoke(goalDepositData.goalId)
+        }
+    }
+
+    override fun deleteGoalDeposit(removal: DepositRemoval) {
+        synchronized(ReminderRestoreHook.datasetLock) {
+            if (db.appDao().removeGoalDeposit(removal)) ReminderRestoreHook.goalEnded?.invoke(removal.goalId)
+        }
     }
 
     override fun getGoalDepositsDataByGoalId(goalId: Int): List<GoalDepositData> {

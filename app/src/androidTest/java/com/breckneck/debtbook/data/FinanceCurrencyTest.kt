@@ -52,6 +52,8 @@ class FinanceCurrencyTest {
                 compose.awaitRoute("Finances")
                 currency(R.string.eur)
                 compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
+                val currentPeriod = compose.onNodeWithText(context.getString(R.string.finance_current_period))
+                if (currentPeriod.isDisplayed()) currentPeriod.performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("10.01", substring = true)
                     .fetchSemanticsNodes().isNotEmpty() }
                 val previous = compose.onNodeWithContentDescription(context.getString(R.string.finance_previous))

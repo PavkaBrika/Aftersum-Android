@@ -1,6 +1,10 @@
 package com.breckneck.debtbook.core.navigation
 
-import android.util.Log
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import com.breckneck.debtbook.core.AdFormat
+import com.breckneck.debtbook.core.AdLoads
+import com.breckneck.debtbook.core.SkipReason
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -46,53 +50,97 @@ internal fun MainBannerSlot(activity: MainActivity, inAdRemoval: Boolean, onSize
     }
     val placement = if (preview) BannerPlacement.Promotion else scheduledPlacement
     val lifecycle by activity.lifecycle.currentStateAsState()
-    LaunchedEffect(inAdRemoval, placement, preview, lifecycle) {
-        if (!inAdRemoval && placement == BannerPlacement.Promotion && !preview && lifecycle == Lifecycle.State.RESUMED) {
+    var visible by remember(placement, inAdRemoval) { mutableStateOf(false) }
+    LaunchedEffect(visible, placement, preview, lifecycle) {
+        if (visible && placement == BannerPlacement.Promotion && !preview && lifecycle == Lifecycle.State.RESUMED) {
             activity.recordPromoBannerShown()
+        }
+    }
+    LaunchedEffect(inAdRemoval, placement) {
+        if (inAdRemoval && placement == BannerPlacement.Ad) {
+            activity.adAnalytics.skipped(SkipReason.Screen, activity.adScreen(), AdFormat.Banner)
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { onSize(it.height) }) {
         if (inAdRemoval || maxWidth < 1.dp) return@BoxWithConstraints
         if (placement == BannerPlacement.Ad) {
-            NetworkBanner(maxWidth)
+            NetworkBanner(maxWidth, activity, lifecycle == Lifecycle.State.RESUMED)
         }
         AnimatedVisibility(
+            modifier = Modifier.onSizeChanged { visible = it.height > 0 && it.width > 0 },
             visible = placement == BannerPlacement.Promotion,
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
         ) {
-            AdRemovalBanner(onClick = { activity.openAdRemovalPaywall(preview = preview) })
+            AdRemovalBanner(
+                onClick = { activity.openAdRemovalPromotion(preview = preview, fromBanner = true) },
+            )
         }
     }
 }
 
 @Composable
-private fun NetworkBanner(width: Dp) {
+private fun NetworkBanner(width: Dp, activity: MainActivity, resumed: Boolean) {
     key(width) {
-        var loaded by remember { mutableStateOf(false) }
-        val state = rememberBannerAdState(
-            adSize = BannerSize.Sticky(width),
-            events = BannerEvents(
-                onAdLoaded = {
-                    loaded = true
-                    Log.i("BANNER AD", "Banner loaded")
-                },
-                onAdFailedToLoad = { error ->
-                    Log.e("BANNER AD", "Banner load failed: ${error.description}")
-                },
-                onAdClicked = { Log.i("BANNER AD", "Banner clicked") },
-                onImpression = { Log.i("BANNER AD", "Banner impression") },
-            ),
-        )
-        LaunchedEffect(state) {
-            val id = if (BuildConfig.DEBUG) "demo-banner-yandex" else "R-M-1753297-1"
-            state.loadAd(AdRequest.Builder(id).build())
+        val scope = rememberCoroutineScope()
+        val analytics = activity.adAnalytics
+        val callbacks = remember { BannerCallbacks(activity) }
+        val state = rememberBannerAdState(adSize = BannerSize.Sticky(width), events = callbacks.events)
+        val loads = remember(state) {
+            AdLoads(scope, analytics, AdFormat.Banner, allowed = {
+                !callbacks.loaded && activity.bannerPlacement.value == BannerPlacement.Ad
+            }) { request ->
+                callbacks.pending = request
+                val id = if (BuildConfig.DEBUG) "demo-banner-yandex" else "R-M-1753297-1"
+                state.loadAd(AdRequest.Builder(id).build())
+            }
         }
+        DisposableEffect(loads) {
+            callbacks.active = true
+            loads.request()
+            onDispose {
+                callbacks.active = false
+                loads.cancel()
+            }
+        }
+        LaunchedEffect(resumed, loads) { loads.foreground(resumed) }
         Banner(state, Modifier.layout { measurable, constraints ->
             val banner = measurable.measure(constraints)
-            layout(banner.width, if (loaded) banner.height else 0) {
-                if (loaded) banner.placeRelative(0, 0)
+            layout(banner.width, if (callbacks.loaded) banner.height else 0) {
+                if (callbacks.loaded) banner.placeRelative(0, 0)
             }
         })
     }
+}
+
+// After the first successful load only the SDK owns refreshes.
+private class BannerCallbacks(activity: MainActivity) {
+    var loaded by mutableStateOf(false)
+    var active = false
+    var pending: AdLoads.Request? = null
+    private var impressed = false
+    private val analytics = activity.adAnalytics
+    val events = BannerEvents(
+        onAdLoaded = {
+            if (active) {
+                if (loaded) analytics.loaded(AdFormat.Banner, null)
+                else loaded = pending?.loaded() == true
+                pending = null
+                impressed = false
+            }
+        },
+        onAdFailedToLoad = { error ->
+            if (active) {
+                if (loaded) analytics.failed(AdFormat.Banner, null, error.code, retry = false)
+                else pending?.failed(error.code)
+                pending = null
+            }
+        },
+        onImpression = {
+            if (active && loaded && !impressed) {
+                impressed = true
+                analytics.impression(AdFormat.Banner, activity.adScreen())
+            }
+        },
+    )
 }

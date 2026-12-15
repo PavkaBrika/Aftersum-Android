@@ -33,23 +33,35 @@ import com.breckneck.debtbook.finance.csv.FinanceCsvScreen
 import com.breckneck.debtbook.finance.csv.FinanceCsvViewModel
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
 import com.breckneck.debtbook.finance.details.screen.FinanceDetailsScreen
+import com.breckneck.debtbook.finance.main.EntrySearchScreen
+import com.breckneck.debtbook.finance.main.FinanceAnalyticsScreen
+import com.breckneck.debtbook.finance.main.FinanceAnalyticsViewModel
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.debtbook.reminders.FinanceReminderOffer
+import com.breckneck.debtbook.reminders.FinanceReminderSheet
+import com.breckneck.debtbook.reminders.ReminderSection
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.reminders.ReminderKind
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 private const val CATEGORY_EDIT_RESULT = "categoryEditResult"
 private const val FINANCE_ENTRY_RESULT = "financeEntryResult"
+internal const val FINANCE_REMINDER_DIRECTION = "financeReminderDirection"
 private const val CSV_IMPORT_RESULT = "csvImportResult"
 
 internal fun NavGraphBuilder.financeDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
+    visit: String,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
         var choosingCsv by rememberSaveable { mutableStateOf(false) }
+        var configuringReminder by rememberSaveable { mutableStateOf(false) }
         val applyEntryResult = {
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
@@ -59,19 +71,39 @@ internal fun NavGraphBuilder.financeDestinations(
         WhileResumed {
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
             applyEntryResult()
+            // Notification resolution can finish after this tab has already resumed.
+            val handle = entry.savedStateHandle
+            handle.getStateFlow<String?>(FINANCE_REMINDER_DIRECTION, null).filterNotNull().collect { request ->
+                vm.showReminderDirection(request.takeUnless { it == "TODAY" }?.let(FinanceCategoryState::valueOf))
+                handle[FINANCE_REMINDER_DIRECTION] = null
+            }
         }
         FinanceScreen(
             vm, insets(),
             onAdd = { direction, day, currency ->
                 openFromUser(FinanceForm(direction.name, currency, day), activity)
             },
-            onCategory = { name, id, direction, currency, day ->
-                openFromUser(FinanceHistory(id, name, direction.name, currency, day), activity)
+            onEdit = { row ->
+                openFromUser(FinanceForm(row.category.state.name, row.entry.currency, row.day,
+                    row.category.id, row.entry.id), activity)
             },
-            onCurrencyClick = { openFromUser(Currencies(it), activity) },
+            onAnalytics = { direction ->
+                val summary = vm.summary.value
+                val period = summary.period
+                openFromUser(FinanceAnalytics(direction.name, summary.currency, period.interval.name,
+                    period.day, period.endDay), activity)
+            },
+            onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
+            onSearch = { openFromUser(EntrySearch, activity) },
             onImportCsv = { choosingCsv = true },
+            reminderOffer = { reveal ->
+                FinanceReminderOffer(activity, isResumed(), visit, reveal) { configuringReminder = true }
+            },
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.FINANCES) },
         )
+        if (configuringReminder && LocalRouteActive.current && activity.canAccessApp()) {
+            FinanceReminderSheet(activity, onDismiss = { configuringReminder = false })
+        }
         if (choosingCsv && LocalRouteActive.current) {
             FinanceCsvImportSheet(
                 defaultCurrency = vm.defaultCurrency(),
@@ -84,18 +116,44 @@ internal fun NavGraphBuilder.financeDestinations(
         }
     }
 
+    destination<EntrySearch>(nav) {
+        // Share the unfiltered ledger and deletion state with the feed below this screen.
+        val feed = remember(entry) { nav.getBackStackEntry(Finances) }
+        val vm = hiltViewModel<FinanceViewModel>(feed)
+        WhileResumed { vm.refresh() }
+        EntrySearchScreen(vm, insets(), ::back) { row ->
+            openFromUser(FinanceForm(row.category.state.name, row.entry.currency, row.day,
+                row.category.id, row.entry.id), activity)
+        }
+    }
+
     destination<FinanceCsvPreview>(nav) {
         val vm = hiltViewModel<FinanceCsvViewModel>(entry)
         val state by vm.state.collectAsState()
         LaunchedEffect(state is CsvImportState.Saved) {
-            if (state is CsvImportState.Saved) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
+            val saved = state as? CsvImportState.Saved
+            if (saved != null) {
+                activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
+                saved.periods.firstOrNull()?.let { activity.habitReminders.recordUse(
+                    ReminderSection.FINANCE, ReminderKind.valueOf(it.direction.name),
+                ) }
+            }
         }
         FinanceCsvScreen(vm, insets(), ::back) { returnResult(CSV_IMPORT_RESULT, it) }
     }
 
+    destination<FinanceAnalytics>(nav) {
+        val vm = hiltViewModel<FinanceAnalyticsViewModel>(entry)
+        val summary by vm.summary.collectAsState()
+        WhileResumed { vm.refresh() }
+        FinanceAnalyticsScreen(summary, insets(), ::back, vm::refresh, vm::step, vm::select) {
+            openFromUser(FinanceHistory(it.id, it.name, it.state.name, summary.currency,
+                summary.period.day, summary.period.interval.name, summary.period.endDay), activity)
+        }
+    }
+
     destination<FinanceHistory>(nav) {
         val vm = hiltViewModel<FinanceDetailsViewModel>(entry)
-        LaunchedEffect(vm) { vm.refresh() }
         WhileResumed {
             vm.refresh()
             vm.history.first { it.categoryDeleted }
@@ -111,8 +169,11 @@ internal fun NavGraphBuilder.financeDestinations(
                 ), activity)
             },
             add = {
-                if (vm.history.value.canAddEntry) {
-                    openFromUser(FinanceForm(vm.direction.name, vm.currency, vm.day, vm.categoryId), activity)
+                val history = vm.history.value
+                if (history.canAddEntry) {
+                    val today = LedgerDate.today()
+                    val day = history.period.entryDay(today)
+                    openFromUser(FinanceForm(vm.direction.name, vm.currency, day, vm.categoryId), activity)
                 }
             },
         )
@@ -148,7 +209,8 @@ internal fun NavGraphBuilder.financeDestinations(
             } else if (vm.takeSaveCompletion()) {
                 val result = vm.entryResult
                 if (result != null) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
-                activity.onRecordSaved(entry)
+                val direction = result?.direction ?: requireNotNull(vm.direction.value)
+                activity.onRecordSaved(entry, ReminderKind.valueOf(direction.name), newFinanceEntry = result != null)
                 if (fromOnboarding && result != null) {
                     nav.finishOnboarding(MainTab.FINANCES)
                     nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_ENTRY_RESULT, result)
@@ -184,7 +246,7 @@ internal fun NavGraphBuilder.financeDestinations(
         WhileResumed {
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
-                    is CreateFinanceCategorySideEffect.CategorySaved -> returnResult(
+                    is CreateFinanceCategorySideEffect.Completed -> returnResult(
                         if (vm.editing) CATEGORY_EDIT_RESULT else CATEGORY_RESULT, effect.id
                     )
                 }

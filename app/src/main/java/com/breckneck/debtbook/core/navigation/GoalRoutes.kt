@@ -1,20 +1,30 @@
 package com.breckneck.debtbook.core.navigation
 
+import com.breckneck.debtbook.reminders.*
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainActivity
@@ -31,7 +41,10 @@ import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.orbitmvi.orbit.compose.collectAsState
 
 internal fun NavGraphBuilder.goalDestinations(
@@ -62,6 +75,18 @@ internal fun NavGraphBuilder.goalDestinations(
         )
     }
 
+    destination<ReminderGoals>(nav) {
+        val route = entry.toRoute<ReminderGoals>()
+        val ui by activity.habitReminders.ui.collectAsStateWithLifecycle()
+        ReminderPage(R.string.goal_group, insets(), ::back) {
+            if (route.book == ui.state.book) route.ids.split(",").mapNotNull(String::toIntOrNull).forEach { id ->
+                ui.goalNames[id]?.let { name ->
+                    com.breckneck.debtbook.settings.SettingsRow(name) { openFromUser(GoalDetails(id), activity) }
+                }
+            }
+        }
+    }
+
     destination<GoalDetails>(nav) {
         val vm = hiltViewModel<GoalDetailsViewModel>(entry)
         val view = LocalView.current
@@ -89,7 +114,15 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         val route = entry.toRoute<GoalDetails>()
-        GoalDetailsScreen(vm, insets(), ::back) { openFromUser(GoalForm(route.goalId), activity) }
+        var configuringReminder by rememberSaveable { mutableStateOf(false) }
+        GoalDetailsScreen(vm, insets(), ::back,
+            reminder = {
+                GoalReminderRow(activity, route.goalId) { configuringReminder = true }
+            },
+        ) { openFromUser(GoalForm(route.goalId), activity) }
+        if (configuringReminder && LocalRouteActive.current && activity.canAccessApp()) {
+            GoalReminderSheet(activity, route.goalId) { configuringReminder = false }
+        }
     }
 
     destination<GoalForm>(nav) {
@@ -99,22 +132,29 @@ internal fun NavGraphBuilder.goalDestinations(
         }
         val state by vm.collectAsState()
         val context = LocalContext.current
+        val view = LocalView.current
+        val focus = LocalFocusManager.current
+        val ime = WindowInsets.ime
+        val density = LocalDensity.current
         val contract = remember { ActivityResultContracts.OpenDocument() }
         val pickPhoto = rememberSystemPhotoPicker(SystemPicker.GOAL_PHOTO, contract,
             onFailure = { Toast.makeText(context, R.string.goal_photo_error, Toast.LENGTH_SHORT).show() },
         ) { uri -> vm.onAction(CreateGoalsAction.ImagePicked(uri)) }
         Result<String>(CURRENCY_RESULT) { vm.onAction(CreateGoalsAction.CurrencySelected(it)) }
         WhileResumed {
-            vm.container.sideEffectFlow.collect { effect ->
+            vm.container.sideEffectFlow.collectLatest { effect ->
                 when (effect) {
                     CreateGoalsSideEffect.NavigateBack -> back()
                     CreateGoalsSideEffect.Updated -> {
+                        if (vm.container.stateFlow.value.goal.goalDate != null) activity.commitDeadline(ReminderSection.GOALS, vm.deadlineChoice)
                         activity.onRecordSaved(entry)
                         if (nav.previousBackStackEntry?.destination?.hasRoute<GoalDetails>() == true) {
                             returnResult(GOAL_EDIT_RESULT, true)
                         } else back()
                     }
                     is CreateGoalsSideEffect.Created -> if (isCurrent) {
+                        activity.habitReminders.goalCreated(effect.goalId)
+                        if (vm.container.stateFlow.value.goal.goalDate != null) activity.commitDeadline(ReminderSection.GOALS, vm.deadlineChoice)
                         activity.onboarding.recordCreated(FirstEntrySection.GOALS)
                         if (isFromOnboarding) {
                             nav.finishOnboarding(MainTab.GOALS)
@@ -129,12 +169,29 @@ internal fun NavGraphBuilder.goalDestinations(
                         Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                         back()
                     }
-                    CreateGoalsSideEffect.LaunchImagePicker -> pickPhoto(arrayOf("image/*"))
+                    CreateGoalsSideEffect.LaunchImagePicker -> {
+                        // Keep the field focused until the keyboard closes and both the window
+                        // and Compose have stopped reserving space for it.
+                        val imeType = WindowInsetsCompat.Type.ime()
+                        withTimeoutOrNull(1_000) {
+                            while (ime.getBottom(density) > 0 ||
+                                ViewCompat.getRootWindowInsets(view)?.isVisible(imeType) == true
+                            ) {
+                                awaitFrame()
+                            }
+                        }
+                        if (isCurrent) {
+                            focus.clearFocus()
+                            pickPhoto(arrayOf("image/*"))
+                        }
+                    }
                 }
             }
         }
         if (state.isInitialized || state.isSaving) {
-            CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), activity) }
+            CreateGoalsScreen(vm, insets()) {
+                openFromUser(Currencies(it, editingGoal = state.isEditMode), activity)
+            }
         } else {
             RouteLoadingScreen(insets(), if (route.goalId > 0) R.string.goal_edit else R.string.goal_new,
                 ::back, state.loadFailed, vm::retry)

@@ -205,38 +205,54 @@ class BackupScreenTest {
             emptyList(), emptyList(),
         )
         val date = Date(1794700800000L)
-        val debts = snapshot(1, "24")
-        val debt = debts.debtList.single().copy(sum = BigDecimal("12"))
+        val firstLoan = DebtDomain(1, BigDecimal("300"), 1, null, "2026-11-15", recordedAsLoan = true)
+        val secondLoan = firstLoan.copy(id = 2, sum = BigDecimal("700"))
+        val repayment = DebtDomain(
+            3, BigDecimal("-100"), 1, null, "2026-11-16",
+            repaymentOfId = firstLoan.id, operationId = "preview-payment-1",
+        )
+        val cancelledRepayment = repayment.copy(
+            id = 4, sum = BigDecimal("-200"), operationId = "preview-payment-2", cancelled = true,
+        )
         val mixed = empty.copy(
-            humanList = debts.humanList,
-            debtList = listOf(debt, debt.copy(id = 2)),
+            humanList = listOf(HumanDomain(1, "Anna", BigDecimal("900"), "RUB", BigDecimal.ZERO)),
+            debtList = listOf(firstLoan, secondLoan, repayment, cancelledRepayment),
             financeList = listOf(Finance(1, BigDecimal("12"), date, null, 1)),
             goalList = List(3) { index ->
                 Goal(index + 1, "Goal ${index + 1}", BigDecimal("100"), BigDecimal.ZERO, "USD", null, date, null)
             },
         )
+        val withAnotherRepayment = mixed.copy(
+            humanList = listOf(mixed.humanList.single().copy(sumDebt = BigDecimal("850"))),
+            debtList = mixed.debtList + repayment.copy(
+                id = 5, sum = BigDecimal("-50"), operationId = "preview-payment-3",
+            ),
+        )
         val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0).substringAfter('\n')
         val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0).substringAfter('\n')
         val codec = BackupCodec()
         val file = File(context.cacheDir, "preview-count.json")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply { addDataType("*/*") }
+        val result = Intent().setData(Uri.fromFile(file))
+        val picker = instrumentation.addMonitor(filter, Instrumentation.ActivityResult(Activity.RESULT_OK, result), true)
         try {
-            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ActivityScenario.launch(MainActivity::class.java).use {
                 action(R.string.settings).performClick()
                 action(R.string.synchronization).performScrollTo().performClick()
-                action(R.string.backup_import_file).assertIsEnabled()
-                lateinit var vm: SynchronizationViewModel
-                scenario.onActivity { vm = it.backupFixtureModel() }
-                for ((data, details) in listOf(empty to emptyDetails, mixed to mixedDetails)) {
+                val cases = listOf(empty to emptyDetails, mixed to mixedDetails, withAnotherRepayment to mixedDetails)
+                for ((data, details) in cases) {
                     file.writeText(codec.encode(data))
-                    action(R.string.backup_import_file).assertIsEnabled()
-                    scenario.onActivity { vm.restoreFile(Uri.fromFile(file)) }
-                    compose.waitUntil(5_000) { vm.restorePreview.value != null }
+                    action(R.string.backup_import_file).performClick()
+                    action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
                     compose.onNodeWithText(details, substring = true).performScrollTo().assertIsDisplayed()
                     closeSheet()
-                    compose.waitUntil(5_000) { vm.restorePreview.value == null }
+                    action(R.string.backup_import_file).assertIsEnabled()
                 }
+                assertEquals(cases.size, picker.hits)
             }
         } finally {
+            instrumentation.removeMonitor(picker)
             file.delete()
         }
     }

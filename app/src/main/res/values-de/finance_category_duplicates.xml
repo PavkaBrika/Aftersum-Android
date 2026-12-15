@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Eine Ausgabenkategorie mit diesem Namen gibt es bereits</string>
+    <string name="finance_income_name_taken">Eine Einnahmenkategorie mit diesem Namen gibt es bereits</string>
+    <string name="finance_name_match_archived">„%1$s“ ist archiviert</string>
+    <string name="finance_name_matches_archived">Kategorien mit diesem Namen sind archiviert</string>
+    <string name="finance_use_matching_category">%1$s auswählen</string>
+    <string name="finance_restore_and_use_category">Wiederherstellen und auswählen</string>
+    <string name="finance_restore_matching_category_named">„%1$s“ wiederherstellen und auswählen</string>
+</resources>

@@ -55,6 +55,8 @@ import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.DebtFilterChip
 import com.breckneck.debtbook.debt.DebtOrderSheet
@@ -118,6 +120,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val state = if (enteringWithLoader) DebtDetailsState.LOADING else loadState
     val busy by vm.isDeleting.observeAsState(false)
     val rows by vm.visibleDebtRows.observeAsState(emptyList())
+    val repaymentToReveal by vm.repaymentToReveal.observeAsState()
     val journalRows by vm.visibleJournalRows.observeAsState(emptyList())
     val hasJournalTab = journal?.journalEntries?.isNotEmpty() == true
     val loans by vm.loans.observeAsState()
@@ -154,6 +157,16 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             lifecycle.withResumed { enteringWithLoader = false }
         }
     }
+    val repaymentIndex = repaymentToReveal?.let { id -> rows.indexOfFirst { it.id == id } } ?: -1
+    // Balance, hint and section controls precede the debt rows, with an optional retry item.
+    val historyHeaderCount = (if (sum != null) 3 else 0) + (if (refreshFailed) 1 else 0)
+    LaunchedEffect(section, repaymentToReveal, repaymentIndex, historyHeaderCount) {
+        val id = repaymentToReveal ?: return@LaunchedEffect
+        if (section == DebtSection.SETTLED && repaymentIndex >= 0) {
+            debtScroll.requestScrollToItem(historyHeaderCount + repaymentIndex)
+            vm.onRepaymentRevealed(id)
+        }
+    }
     val colors = bubbleColors()
     val placement = if (state != DebtDetailsState.LOADING || showLoading) {
         Modifier.onPlaced { reportPlacement() }
@@ -186,7 +199,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         BubbleActionItem(stringResource(R.string.newdebt), Icons.Outlined.Add,
                             { dismiss(); vm.humanId?.let { onAdd(it, currency, name) } })
                         BubbleActionItem(stringResource(R.string.settled_debts), Icons.Outlined.Check,
-                            { dismiss(); vm.showSettledFromJournal() })
+                            { dismiss(); vm.showSettledDebts() })
                     } else {
                         BubbleActionItem(stringResource(R.string.card_switch_to_journal), Icons.AutoMirrored.Outlined.MenuBook,
                             { dismiss(); vm.changeCardMode(CardMode.JOURNAL) })
@@ -451,21 +464,24 @@ internal fun PersonDebtBalance(
         shape = MaterialTheme.shapes.extraLarge,
         color = container,
         contentColor = ink,
+        shadowElevation = BubbleElevation.Card,
     ) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 18.dp)) {
-            val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
-            val amount = if (hasJournalEntries) balance else balance.abs()
-            val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
-            Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
-            val typography = MaterialTheme.typography
-            val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
-            AnimatedAmount(amount, formatted, style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
-            if (adjustment.signum() != 0) {
-                val value = MoneyDisplay.formatExact(adjustment, currency)
-                Text(
-                    stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$value" else value, currency),
-                    style = typography.bodySmall,
-                )
+        RaisedCardContent {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 18.dp)) {
+                val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
+                val amount = if (hasJournalEntries) balance else balance.abs()
+                val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
+                Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
+                val typography = MaterialTheme.typography
+                val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
+                AnimatedAmount(amount, formatted, style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
+                if (adjustment.signum() != 0) {
+                    val value = MoneyDisplay.formatExact(adjustment, currency)
+                    Text(
+                        stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$value" else value, currency),
+                        style = typography.bodySmall,
+                    )
+                }
             }
         }
     }

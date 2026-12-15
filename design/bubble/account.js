@@ -83,20 +83,30 @@ function settingsRow(symbol,label,action='',value='',detail='') {
     :`<div class="settings-row">${content}</div>`;
 }
 function settingsSection(title,...rows) {
-  return `<section class="settings-section"><h3>${title}</h3><div class="group">${rows.join('')}</div></section>`;
+  return `<section class="pref-group"><h3>${title}</h3><div class="about-rows">${rows.join('')}</div></section>`;
+}
+function settingsTileGroup(title,...tiles) {
+  return `<section class="pref-group"><h3>${title}</h3><div class="pref-grid">${tiles.join('')}</div></section>`;
+}
+function settingsTile(art,label,detail,action,value='',wide=false) {
+  return `<button class="pref-tile${wide?' wide':''}" data-act="${action}" data-value="${value}">
+    <strong>${label}</strong><small>${escapeHtml(detail)}</small>
+    <img src="art/settings/${art}.png" alt="" width="384" height="320"></button>`;
 }
 flowViews.settings=()=>layout(heading('Настройки')+
-  settingsSection('Приложение',
-    settingsRow('payments','Валюта по умолчанию','pref','defaultCur',defaultCurrency()),
-    settingsRow('moon','Оформление','pref','theme',prefs.theme))+
-  settingsSection('Данные и защита',
-    settingsRow('cloud','Резервная копия','backup-open','','Drive / Файл'),
-    settingsRow('lock','Защита входа','security-open','',demoPin?'PIN включён':'PIN выключен'))+
+  `<button class="ad-banner" data-act="ads-preview"><span><strong>Отключить рекламу</strong><small>Ведите долги, расходы и цели без баннеров и рекламных пауз.</small></span><img src="art/settings/ad-offer.svg" alt="" width="168" height="136"></button>`+
+  settingsTileGroup('Приложение',
+    settingsTile('theme','Тема',prefs.theme,'pref','theme'),
+    settingsTile('currency','Валюта',defaultCurrency(),'pref','defaultCur'))+
+  settingsTileGroup('Данные и защита',
+    settingsTile('backup','Резервная копия','Drive / Файл','backup-open','',true),
+    settingsTile('lock','Защита входа',demoPin?'PIN включён':'PIN выключен','security-open','',true))+
   settingsSection('О приложении',
     ...[['star','Оценить приложение'],['mail','Написать разработчикам'],['heart','Поддержите нас'],['shield','Политика конфиденциальности']]
       .map(([symbol,label])=>settingsRow(symbol,label,'external-preview',label)),
     settingsRow('info','Версия приложения','','','5.0.6')),
   {navigation:nav('settings')});
+flowActions['ads-preview']=(i,v,b)=>showDialog(i,'Отключить рекламу',()=>'<p class="note">В приложении здесь можно отключить рекламу. Покупки в прототипе недоступны.</p>',b);
 flowActions.pref=(i,key,b)=>{
   const labels={defaultCur:'Валюта по умолчанию',theme:'Оформление',delay:'Блокировать после выхода'};
   const values=key==='theme'?themeChoices:key==='delay'?delays:currencyCodes;

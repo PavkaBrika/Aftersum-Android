@@ -40,11 +40,14 @@ internal fun BubbleSearchField(
     onQueryChange: (String) -> Unit,
     onClearOrClose: () -> Unit,
     modifier: Modifier = Modifier,
+    focusOnOpen: Boolean = true,
+    onSearch: () -> Unit = {},
 ) {
     val colors = bubbleColors()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
+        if (!focusOnOpen) return@LaunchedEffect
         focusRequester.requestFocus()
         keyboard?.show()
     }
@@ -60,7 +63,10 @@ internal fun BubbleSearchField(
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
             cursorBrush = SolidColor(colors.action),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            keyboardActions = KeyboardActions(onSearch = {
+                onSearch()
+                keyboard?.hide()
+            }),
             decorationBox = { editor ->
                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {

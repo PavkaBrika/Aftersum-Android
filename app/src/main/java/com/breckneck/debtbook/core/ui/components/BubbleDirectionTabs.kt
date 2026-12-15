@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
@@ -56,7 +58,12 @@ internal fun <T> BubbleDirectionTabs(
     if (orientation == Orientation.Vertical) {
         val shape = RoundedCornerShape(16.dp)
         Column(
-            modifier.fillMaxWidth().clip(shape).background(colors.fill).padding(4.dp).selectableGroup(),
+            modifier.fillMaxWidth()
+                .shadow(BubbleElevation.Card, shape, clip = false)
+                .clip(shape)
+                .background(colors.fill)
+                .padding(4.dp)
+                .selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             for (direction in directions) {
@@ -66,7 +73,13 @@ internal fun <T> BubbleDirectionTabs(
         }
     } else {
         val indicator by animateColorAsState(indicatorColor, tween(200), label = "Direction color")
-        BoxWithConstraints(modifier.fillMaxWidth().clip(CircleShape).background(colors.fill).padding(4.dp)) {
+        BoxWithConstraints(
+            modifier.fillMaxWidth()
+                .shadow(BubbleElevation.Card, CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(colors.fill)
+                .padding(4.dp),
+        ) {
             val width = maxWidth / directions.size
             val offset by animateDpAsState(width * directions.indexOf(selected), tween(200), label = "Direction")
             Box(Modifier.matchParentSize()) {

@@ -95,6 +95,7 @@ private fun automaticPaywallStatus(status: AdPromotionStatus, bannerPreview: Boo
 
 @Composable
 private fun interstitialStatus(status: AdPromotionStatus, paywallPreview: Boolean): String = when (val gate = status.interstitialGate) {
+    InterstitialGate.Cooldown -> stringResource(R.string.dev_ads_interstitial_cooldown)
     InterstitialGate.SessionLimit -> stringResource(R.string.dev_ads_interstitial_limit)
     InterstitialGate.Showing -> stringResource(R.string.dev_ads_interstitial_showing)
     is InterstitialGate.ActionsRemaining -> pluralStringResource(
@@ -104,6 +105,7 @@ private fun interstitialStatus(status: AdPromotionStatus, paywallPreview: Boolea
         when {
             paywallPreview -> R.string.dev_ads_interstitial_paywall_ready
             status.interstitialLoaded -> R.string.dev_ads_interstitial_ready
+            status.retryPending -> R.string.dev_ads_interstitial_retry
             else -> R.string.dev_ads_interstitial_pending
         },
     )

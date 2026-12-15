@@ -1,6 +1,6 @@
 package com.breckneck.debtbook.core.currency
 
-import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
@@ -49,6 +50,7 @@ internal fun CurrencyPickerScreen(
     onBack: () -> Unit,
     onCurrencySelected: (String) -> Unit,
     availableCodes: List<String>? = null,
+    notice: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     val focusManager = LocalFocusManager.current
@@ -118,6 +120,11 @@ internal fun CurrencyPickerScreen(
             state = listState,
             contentPadding = padding,
         ) {
+            if (notice != null) {
+                item(key = "notice") {
+                    Box(Modifier.padding(bottom = 10.dp)) { notice() }
+                }
+            }
             if (results.isEmpty()) {
                 item {
                     BubbleGroup {

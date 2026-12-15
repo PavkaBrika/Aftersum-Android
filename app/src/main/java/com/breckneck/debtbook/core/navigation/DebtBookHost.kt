@@ -29,20 +29,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -59,20 +68,27 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
 import com.breckneck.debtbook.core.screenAnimationsEnabled
-import com.breckneck.debtbook.debt.main.DebtViewModel
-import com.breckneck.debtbook.debt.main.debtDestinations
 import com.breckneck.debtbook.core.ui.components.BubbleBottomBar
+import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
 import com.breckneck.debtbook.core.ui.components.LocalHostedTabBarHeight
+import com.breckneck.debtbook.core.ui.components.bubbleAddFabSize
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.debt.main.DebtViewModel
+import com.breckneck.debtbook.debt.main.debtDestinations
 import com.breckneck.debtbook.settings.rating.AppRatingSheet
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+
+internal val LocalShowSnackbar = staticCompositionLocalOf<(String) -> Unit> { {} }
+internal val LocalSnackbarVisible = compositionLocalOf { false }
 
 @Composable
 internal fun DebtBookHost(
@@ -107,18 +123,30 @@ internal fun DebtBookHost(
     }
 
     DebtBookTheme {
+        // The hint belongs to this session, including restored tabs and editors.
+        val financeVisit = rememberSaveable { java.util.UUID.randomUUID().toString() }
+        val snackbar = remember { SnackbarHostState() }
+        val scope = rememberCoroutineScope()
+        val showSnackbar: (String) -> Unit = { message ->
+            scope.launch { snackbar.showSnackbar(message) }
+        }
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
         DebtBookLayout(banner = { onSize ->
             MainBannerSlot(activity, bannerHidden, onSize)
         }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
-            CompositionLocalProvider(LocalHostedTabBarHeight provides tabHeight) {
+            CompositionLocalProvider(
+                LocalHostedTabBarHeight provides tabHeight,
+                LocalShowSnackbar provides showSnackbar,
+                LocalSnackbarVisible provides (snackbar.currentSnackbarData != null),
+            ) {
                 PreparedScreenHost(
                     navController = nav,
                     startDestination = startDestination,
                     animate = animate,
                     firstRunMotion = firstRunMotion,
+                    onCommittedBack = { activity.onAdRemovalBack(it) },
                     tabBar = { entry, tab ->
                         val searching = tab == MainTab.DEBTS &&
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
@@ -167,11 +195,29 @@ internal fun DebtBookHost(
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
                     debtDestinations(nav, screenInsets, activity)
-                    financeDestinations(nav, screenInsets, activity)
+                    financeDestinations(nav, screenInsets, activity, visit = financeVisit)
                     goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
                 }
+            }
+            val controls = when (currentEntry?.destination.mainTab()) {
+                null -> bubbleAddFabSize // Leave the bottom action accessible in editors.
+                MainTab.SETTINGS -> tabHeight
+                else -> tabHeight + bubbleAddFabSize + 16.dp
+            }
+            SnackbarHost(
+                hostState = snackbar,
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets.ime))
+                    .padding(bottom = bannerHeight + controls),
+            ) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = bubbleColors().ink,
+                    contentColor = bubbleColors().paper,
+                )
             }
         }
 
@@ -307,9 +353,17 @@ private fun NavGraphBuilder.currencyDestination(nav: NavHostController, insets: 
     destination<Currencies>(nav) {
         val route = entry.toRoute<Currencies>()
         com.breckneck.debtbook.core.currency.CurrencyPickerScreen(
-            title = androidx.compose.ui.res.stringResource(com.breckneck.debtbook.R.string.select_currency),
+            title = stringResource(R.string.select_currency),
             selectedCode = route.selected,
             availableCodes = route.available,
+            notice = if (route.editingGoal) {
+                {
+                    BubbleNoticeCard(
+                        title = stringResource(R.string.goal_currency_picker_title),
+                        description = stringResource(R.string.goal_currency_picker_notice),
+                    )
+                }
+            } else null,
             hostInsets = insets(),
             onBack = ::back,
             onCurrencySelected = { returnResult(CURRENCY_RESULT, it) },

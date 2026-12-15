@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Последний расход: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Последний доход: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Нет операций</string>
+    <string name="finance_duplicate_category_actions">Действия: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Посмотреть операции</string>
+    <string name="finance_duplicate_history_title">Операции: %1$s</string>
+    <string name="finance_duplicate_close">Закрыть</string>
+    <string name="finance_duplicate_merge_action">Объединить с другой категорией</string>
+    <string name="finance_duplicate_merge_title">Объединение категорий</string>
+    <string name="finance_duplicate_choose_target">Выберите, какая категория останется.</string>
+    <string name="finance_duplicate_keep">Останется эта категория</string>
+    <string name="finance_duplicate_target_archived">Останется в архиве</string>
+    <string name="finance_duplicate_merge_retry">Категории или операции изменились. Проверьте данные и попробуйте ещё раз.</string>
+    <string name="finance_duplicate_merge_confirm">Объединить</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">В эту категорию перейдёт %d операция. Другая категория будет удалена.</item>
+        <item quantity="few">В эту категорию перейдут %d операции. Другая категория будет удалена.</item>
+        <item quantity="many">В эту категорию перейдут %d операций. Другая категория будет удалена.</item>
+        <item quantity="other">В эту категорию перейдут %d операции. Другая категория будет удалена.</item>
+    </plurals>
+</resources>

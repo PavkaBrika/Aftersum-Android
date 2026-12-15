@@ -9,6 +9,7 @@ import sqlite3
 import click
 from flask import Flask, Response, abort, g, jsonify, render_template, request
 
+from appmetrica import appmetrica_credentials, checkout_context, claim_revenue, post_revenue, revenue_fields
 from robokassa import Robokassa
 
 PRICE_KOPECKS = 29_900
@@ -59,6 +60,19 @@ def create_app(database_path=None, gateway=None):
                 confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (invoice_id, reference)
             );
+            CREATE TABLE IF NOT EXISTS appmetrica_order_context (
+                invoice_id INTEGER PRIMARY KEY REFERENCES robokassa_orders(invoice_id),
+                screen TEXT NOT NULL,
+                placement TEXT,
+                device_id TEXT
+            );
+            CREATE TABLE IF NOT EXISTS appmetrica_revenue_outbox (
+                invoice_id INTEGER PRIMARY KEY REFERENCES appmetrica_order_context(invoice_id),
+                state TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (state IN ('pending', 'sending', 'sent', 'rejected', 'uncertain')),
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS appmetrica_revenue_by_state ON appmetrica_revenue_outbox(state);
         """)
         connection.execute("INSERT OR IGNORE INTO robokassa_merchant VALUES (1, ?, ?)",
                            (gateway.shop_id, gateway.mode))
@@ -113,6 +127,12 @@ def create_app(database_path=None, gateway=None):
         if order is not None:
             response["orderNumber"] = str(order["invoice_id"])
             response["orderAmountKopecks"] = order["amount"]
+            source = db().execute(
+                "SELECT screen, placement FROM appmetrica_order_context WHERE invoice_id = ?",
+                (order["invoice_id"],),
+            ).fetchone()
+            if source is not None:
+                response["purchaseSource"] = {key: source[key] for key in source.keys() if source[key] is not None}
         if include_checkout and state == "pending":
             response["checkoutUrl"] = gateway.checkout_url(order["invoice_id"], price)
         return jsonify(response)
@@ -144,6 +164,12 @@ def create_app(database_path=None, gateway=None):
                     "INSERT INTO robokassa_orders (invoice_id, code_hash, amount) VALUES (?, ?, ?)",
                     (invoice, code_hash, PRICE_KOPECKS),
                 )
+                context = checkout_context(body)
+                if context is not None:
+                    connection.execute(
+                        "INSERT INTO appmetrica_order_context (invoice_id, screen, placement, device_id) VALUES (?, ?, ?, ?)",
+                        (invoice, *context),
+                    )
                 order = order_by_invoice(invoice)
         return status_response(order, include_checkout=expected_price == order["amount"])
 
@@ -168,16 +194,45 @@ def create_app(database_path=None, gateway=None):
                 abort(404)
             if Decimal(amount) * 100 != order["amount"]:
                 abort(400)
-            connection.execute(
+            updated = connection.execute(
                 "UPDATE robokassa_orders SET paid_at = CURRENT_TIMESTAMP "
                 "WHERE invoice_id = ? AND paid_at IS NULL", (order["invoice_id"],),
             )
+            if updated.rowcount:
+                connection.execute(
+                    "INSERT INTO appmetrica_revenue_outbox (invoice_id) "
+                    "SELECT invoice_id FROM appmetrica_order_context WHERE invoice_id = ? AND device_id IS NOT NULL",
+                    (order["invoice_id"],),
+                )
         return Response(f"OK{invoice}", mimetype="text/plain")
 
     @app.route("/payment-return", methods=["GET", "POST"], defaults={"outcome": "return"})
     @app.route("/payment-return/<any(success,fail):outcome>", methods=["GET", "POST"])
     def payment_return(outcome):
         return render_template("payment_return.html", outcome=outcome)
+
+    @app.cli.command("send-appmetrica-revenue")
+    @click.option("--limit", type=click.IntRange(1, 1000), default=100, show_default=True)
+    def send_appmetrica_revenue(limit):
+        """Deliver paid orders from the durable outbox, independently of the payment webhook."""
+        credentials = appmetrica_credentials(gateway.mode)
+        if credentials is None:
+            raise click.ClickException("Configure the AppMetrica Post API key and App ID for this payment mode")
+        key, app_id = credentials
+        connection = db()
+        for _ in range(limit):
+            order = claim_revenue(connection)
+            if order is None:
+                break
+            code = post_revenue(key, revenue_fields(order, app_id))
+            state = "sent" if code == 200 else "rejected" if code in (400, 403) else "uncertain"
+            with connection:
+                connection.execute(
+                    "UPDATE appmetrica_revenue_outbox SET state = ?, updated_at = CURRENT_TIMESTAMP WHERE invoice_id = ?",
+                    (state, order["invoice_id"]),
+                )
+            if state != "sent":
+                raise click.ClickException(f"AppMetrica delivery {state} (HTTP {code or 'no response'}); see the outbox")
 
     @app.cli.command("issue-recovery-code")
     @click.argument("invoice_id", type=click.IntRange(1, 10**16 - 1))

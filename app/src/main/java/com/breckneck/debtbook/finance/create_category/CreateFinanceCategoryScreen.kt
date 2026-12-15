@@ -1,7 +1,9 @@
 package com.breckneck.debtbook.finance.create_category
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -55,7 +58,9 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +74,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
+import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
@@ -77,8 +83,12 @@ import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.spacing
+import com.breckneck.debtbook.finance.CategoryBadge
+import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.create_category.model.emojiGroups
 import com.breckneck.debtbook.settings.SettingsChoiceRow
+import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.categoryColorList
 import org.orbitmvi.orbit.compose.collectAsState
 
@@ -104,6 +114,7 @@ fun CreateFinanceCategoryScreen(
         onColorSelected = vm::onColorSelected,
         onSaveClick = vm::onSaveClick,
         onRetry = vm::loadCategory,
+        onSelectMatch = vm::onSelectMatch,
     )
 }
 
@@ -118,15 +129,18 @@ fun CreateFinanceCategoryContent(
     onSaveClick: () -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
     onRetry: () -> Unit = {},
+    onSelectMatch: (FinanceCategory) -> Unit = {},
 ) {
+    val title = if (state.editing) R.string.finance_edit_category else R.string.create_new_category
     if (state.loading || state.loadFailed) {
         com.breckneck.debtbook.core.navigation.RouteLoadingScreen(
-            hostInsets, R.string.finance_edit_category, onBackClick,
+            hostInsets, title, onBackClick,
             failed = state.loadFailed, onRetry = onRetry,
         )
         return
     }
     val spacing = MaterialTheme.spacing
+    val reuse = !state.editing && state.matches.isNotEmpty()
     val nameError = if (state.isNameErrorVisible) stringResource(R.string.youmustentername) else null
     val imageError = if (state.isImageErrorVisible) stringResource(R.string.you_must_select_image) else null
     val colorError = if (state.isColorErrorVisible) stringResource(R.string.you_must_select_color) else null
@@ -139,13 +153,15 @@ fun CreateFinanceCategoryContent(
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(0.dp),
-        topBar = { BubbleTopBar(stringResource(if (state.editing) R.string.finance_edit_category else R.string.create_new_category), onBackClick, hostInsets, backEnabled = !state.saving) },
+        topBar = { BubbleTopBar(stringResource(title), onBackClick, hostInsets, backEnabled = !state.saving) },
         bottomAction = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 if (state.saveFailed) Text(stringResource(R.string.save_failed_retry), color = bubbleColors().danger)
-                BubbleButton(onSaveClick, Modifier.fillMaxWidth(), enabled = !state.saving) {
-                    Icon(Icons.Default.Check, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.finance_save_category), Modifier.padding(start = 8.dp))
+                if (!reuse) {
+                    BubbleButton(onSaveClick, Modifier.fillMaxWidth(), enabled = !state.saving && state.matches.isEmpty()) {
+                        Icon(Icons.Default.Check, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.finance_save_category), Modifier.padding(start = 8.dp))
+                    }
                 }
             }
         }
@@ -167,36 +183,55 @@ fun CreateFinanceCategoryContent(
                     "", !state.saving, nameError, { it.length <= 60 }, onNameChange)
             }
 
-            Column(Modifier.padding(horizontal = spacing.space16), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BubbleSectionTitle(stringResource(R.string.image), Modifier.padding(top = 16.dp))
-                BubbleFieldRow(Icons.Outlined.Flag, stringResource(R.string.finance_icon_set),
-                    Modifier.clickable(enabled = !state.saving, role = Role.Button) { choosingGroup = true },
-                    trailing = { Icon(Icons.Outlined.ExpandMore, null) }) { Text(stringResource(emojiGroups[group].labelResId)) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    emojiGroups[group].emojis.forEach { image ->
-                        CategoryImageItem(image, state.selectedImage == image, { onImageSelected(image) })
-                    }
+            AnimatedContent(
+                targetState = state.matches,
+                contentKey = { it.isNotEmpty() },
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                label = "Matching category",
+            ) { matches ->
+                if (matches.isNotEmpty()) {
+                    CategoryNameMatch(
+                        matches = matches,
+                        type = state.financeCategoryState,
+                        editing = state.editing,
+                        enabled = !state.saving && state.matches.isNotEmpty(),
+                        onSelect = onSelectMatch,
+                        modifier = Modifier.padding(horizontal = spacing.space16, vertical = spacing.space8),
+                    )
                 }
-                SectionError(error = imageError, startPadding = 0.dp)
-                BubbleSectionTitle(stringResource(R.string.color), Modifier.padding(top = 8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    categoryColorList.forEachIndexed { index, color ->
-                        CategoryColorItem(
-                            colorHex = color,
-                            label = stringResource(R.string.finance_color, index + 1),
-                            isSelected = state.selectedColor == color,
-                            onClick = { onColorSelected(color) }
-                        )
+            }
+            AnimatedVisibility(visible = !reuse, enter = errorEnterAnimation, exit = errorExitAnimation) {
+                Column(Modifier.padding(horizontal = spacing.space16), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BubbleSectionTitle(stringResource(R.string.image), Modifier.padding(top = 16.dp))
+                    BubbleFieldRow(Icons.Outlined.Flag, stringResource(R.string.finance_icon_set),
+                        Modifier.clickable(enabled = !state.saving, role = Role.Button) { choosingGroup = true },
+                        trailing = { Icon(Icons.Outlined.ExpandMore, null) }) { Text(stringResource(emojiGroups[group].labelResId)) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        emojiGroups[group].emojis.forEach { image ->
+                            CategoryImageItem(image, state.selectedImage == image, { onImageSelected(image) })
+                        }
                     }
+                    SectionError(error = imageError, startPadding = 0.dp)
+                    BubbleSectionTitle(stringResource(R.string.color), Modifier.padding(top = 8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        categoryColorList.forEachIndexed { index, color ->
+                            CategoryColorItem(
+                                colorHex = color,
+                                label = stringResource(R.string.finance_color, index + 1),
+                                isSelected = state.selectedColor == color,
+                                onClick = { onColorSelected(color) }
+                            )
+                        }
+                    }
+
+                    SectionError(error = colorError, startPadding = 0.dp)
+
+                    Spacer(modifier = Modifier.height(spacing.space24))
                 }
-
-                SectionError(error = colorError, startPadding = 0.dp)
-
-                Spacer(modifier = Modifier.height(spacing.space24))
             }
         }
     }
-    if (choosingGroup) {
+    if (choosingGroup && !reuse) {
         var pendingGroup by rememberSaveable { mutableStateOf<Int?>(null) }
         val colors = bubbleColors()
         BubbleBottomSheet(
@@ -215,6 +250,51 @@ fun CreateFinanceCategoryContent(
                         selected = index == (pendingGroup ?: group),
                         enabled = enabled,
                     ) { if (pendingGroup == null) pendingGroup = index }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryNameMatch(
+    matches: List<FinanceCategory>,
+    type: FinanceCategoryState,
+    editing: Boolean,
+    enabled: Boolean,
+    onSelect: (FinanceCategory) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val archived = matches.first().archived
+    val message = when {
+        !editing && archived && matches.size == 1 ->
+            stringResource(R.string.finance_name_match_archived, matches.first().localizedName())
+        !editing && archived -> stringResource(R.string.finance_name_matches_archived)
+        type == FinanceCategoryState.EXPENSE -> stringResource(R.string.finance_expense_name_taken)
+        else -> stringResource(R.string.finance_income_name_taken)
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            message,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (editing) MaterialTheme.colorScheme.error else bubbleColors().muted,
+        )
+        if (!editing) {
+            BubbleGroup {
+                matches.forEachIndexed { index, category ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                    val name = category.localizedName()
+                    val action = when {
+                        !archived -> stringResource(R.string.finance_use_matching_category, name)
+                        matches.size > 1 -> stringResource(R.string.finance_restore_matching_category_named, name)
+                        else -> stringResource(R.string.finance_restore_and_use_category)
+                    }
+                    BubbleListRow(
+                        Modifier.clickable(enabled = enabled, role = Role.Button) { onSelect(category) }
+                            .heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                        leading = { CategoryBadge(category, Modifier.size(32.dp)) },
+                    ) { Text(action, style = MaterialTheme.typography.titleSmall, color = bubbleColors().ink) }
                 }
             }
         }

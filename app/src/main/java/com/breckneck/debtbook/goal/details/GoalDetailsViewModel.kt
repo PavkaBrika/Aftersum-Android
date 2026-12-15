@@ -1,8 +1,11 @@
 package com.breckneck.debtbook.goal.details
 
+import com.breckneck.debtbook.reminders.*
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.navigation.toRoute
+import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.GoalMovementKind
 import com.breckneck.debtbook.app.SavedOperationAnalytics
 import com.breckneck.debtbook.core.navigation.GoalDetails
@@ -16,6 +19,8 @@ import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.usecase.Goal.DeleteGoal
+import com.breckneck.deptbook.domain.model.DepositRemoval
+import com.breckneck.deptbook.domain.usecase.GoalDeposit.DeleteGoalDeposit
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetGoalDepositsByGoalId
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.SetGoalDeposit
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -38,11 +43,24 @@ data class GoalDetailsState(
     val adjustment: GoalAdjustment? = null,
     val withdraw: Boolean = false,
     val deletion: GoalDeletion? = null,
+    val depositDeletion: DepositDeletion? = null,
 )
 
-enum class GoalMovementType { INITIAL_SAVINGS, DEPOSIT, WITHDRAWAL, OPENING_ADJUSTMENT }
+data class DepositDeletion(
+    val movement: GoalMovement,
+    val preview: DepositRemoval,
+    val phase: GoalSheetPhase = GoalSheetPhase.READY,
+    val failed: Boolean = false,
+)
 
-data class GoalMovement(val id: Int, val amount: String, val date: String?, val type: GoalMovementType)
+enum class GoalMovementType(@param:StringRes val label: Int, @param:StringRes val deleteLabel: Int) {
+    INITIAL_SAVINGS(R.string.already_saved_sum, R.string.goal_delete_initial),
+    DEPOSIT(R.string.goal_deposit, R.string.goal_delete_deposit),
+    WITHDRAWAL(R.string.goal_withdrawal, R.string.goal_delete_withdrawal),
+    OPENING_ADJUSTMENT(R.string.goal_opening_adjustment, R.string.goal_delete_adjustment),
+}
+
+data class GoalMovement(val id: Int?, val amount: String, val date: String?, val type: GoalMovementType)
 
 sealed interface GoalDetailsEffect {
     data class BalanceChanged(val goal: Goal) : GoalDetailsEffect
@@ -55,6 +73,7 @@ sealed interface GoalDetailsEffect {
 class GoalDetailsViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val getGoals: GetAllGoals,
+    private val deleteGoalDeposit: DeleteGoalDeposit,
     private val setGoalDeposit: SetGoalDeposit,
     private val getGoalDepositsByGoalId: GetGoalDepositsByGoalId,
     private val ratingPrompt: AppRatingPrompt,
@@ -65,6 +84,7 @@ class GoalDetailsViewModel @Inject constructor(
 
     private val goalId = savedState.toRoute<GoalDetails>().goalId
     private lateinit var currentGoal: Goal
+    private var deposits = emptyList<GoalDeposit>()
     private var historyLoad = 0
 
     override val container = container<GoalDetailsState, GoalDetailsEffect>(
@@ -117,6 +137,7 @@ class GoalDetailsViewModel @Inject constructor(
         try {
             withContext(Dispatchers.IO) {
                 setGoalDeposit.execute(GoalDeposit(sum = amountChange, date = Date(), goalId = goal.id))
+                if (kind == GoalMovementKind.DEPOSIT) reminderAnalytics.saved(ReminderSection.GOALS, goal.id)
                 savedOperationAnalytics.goalMovementSaved(kind)
                 interstitialActions.recordAction()
                 ratingPrompt.recordSave()
@@ -131,6 +152,42 @@ class GoalDetailsViewModel @Inject constructor(
         currentGoal = updated
         reduce { state.copy(adjustment = adjustment.copy(phase = GoalSheetPhase.SAVED, error = null)) }
         postSideEffect(GoalDetailsEffect.BalanceChanged(updated))
+    }
+
+    fun openDepositDeletion(movement: GoalMovement) = intent {
+        if (state.isLoading || state.loadFailed || state.depositDeletion != null || movement !in state.history) return@intent
+        val preview = DepositRemoval.preview(
+            goalId, movement.id, currentGoal.currency, currentGoal.openingAdjustment, deposits,
+        ) ?: return@intent
+        reduce { state.copy(depositDeletion = DepositDeletion(movement, preview)) }
+    }
+
+    fun confirmDepositDeletion() = intent {
+        val deletion = state.depositDeletion?.takeIf { it.phase == GoalSheetPhase.READY } ?: return@intent
+        reduce { state.copy(depositDeletion = deletion.copy(phase = GoalSheetPhase.SAVING, failed = false)) }
+        try {
+            withContext(Dispatchers.IO) { deleteGoalDeposit.execute(deletion.preview) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            reduce { state.copy(depositDeletion = deletion.copy(failed = true)) }
+            return@intent
+        }
+        reduce { state.copy(depositDeletion = deletion.copy(phase = GoalSheetPhase.SAVED, failed = false)) }
+    }
+
+    fun dismissDepositDeletion() = intent {
+        val deletion = state.depositDeletion ?: return@intent
+        if (deletion.phase == GoalSheetPhase.SAVING) return@intent
+        if (deletion.phase == GoalSheetPhase.SAVED) {
+            val removal = deletion.preview
+            currentGoal = currentGoal.copy(savedSum = removal.balanceAfter, openingAdjustment = removal.openingAfter)
+            deposits = deposits.filterNot { it.id == removal.deposit?.id }
+            reduce { state.copy(goal = currentGoal, history = formatHistory(currentGoal, deposits), depositDeletion = null) }
+        } else {
+            reduce { state.copy(depositDeletion = null) }
+        }
+        if (deletion.failed) loadHistory()
     }
 
     fun openDelete() = intent { reduce { state.copy(deletion = GoalDeletion(currentGoal.id)) } }
@@ -171,6 +228,7 @@ class GoalDetailsViewModel @Inject constructor(
             }
             val (goal, rows) = records
             currentGoal = goal
+            deposits = rows
             val history = formatHistory(goal, rows)
             reduce { state.copy(goal = goal, history = history, isLoading = false) }
         } catch (cancelled: CancellationException) {
@@ -195,7 +253,7 @@ class GoalDetailsViewModel @Inject constructor(
         if (goal.openingAdjustment.signum() != 0) {
             // Older goals stored this separately from movements, without an adjustment date.
             add(GoalMovement(
-                id = 0,
+                id = null,
                 amount = goal.openingAdjustment.formatGoalMoney(goal.currency, showPlus = true, exact = true),
                 date = null,
                 type = GoalMovementType.OPENING_ADJUSTMENT,

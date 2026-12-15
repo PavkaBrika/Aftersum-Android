@@ -22,8 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
-import com.breckneck.debtbook.core.ui.components.BubbleBalanceCard
-import com.breckneck.debtbook.core.ui.components.bubbleBalancePalette
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import com.breckneck.debtbook.finance.main.FinanceOverview
+import java.math.BigDecimal
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.FinancePeriodControls
@@ -70,54 +73,34 @@ class FinancePeriodControlsTest {
         assertEquals("2026-03-21", selection)
     }
 
-    @Test fun cardPassesThroughIntermediateHeightsInBothDirections() {
-        val awayFromCurrentPeriod = mutableStateOf(false)
+    @Test fun arrowsStayPutAcrossYearsAndBalanceChanges() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val initial = FinancePeriod(FinanceInterval.MONTH, LedgerDate.today())
+        val period = mutableStateOf(initial)
         compose.setContent {
             DebtBookTheme {
-                val palette = bubbleBalancePalette()
-                BubbleBalanceCard(
-                    title = "Income",
-                    currency = "USD",
-                    balance = "100",
-                    onCurrencyClick = {},
-                    modifier = Modifier.width(288.dp).testTag("finance-period-card"),
-                    palette = palette,
-                ) {
-                    FinancePeriodControls(
-                        period = FinancePeriod(FinanceInterval.DAY, "2026-11-23"),
-                        palette = palette,
-                        onPrevious = {},
-                        onNext = {},
-                        onSelectPeriod = {},
-                        onCurrentPeriod = if (awayFromCurrentPeriod.value) ({}) else null,
-                    )
+                Column(Modifier.width(288.dp).testTag("period")) {
+                    FinanceOverview("RUB", BigDecimal.ZERO,
+                        if (period.value == initial) BigDecimal("9999999999.99") else BigDecimal.ZERO, {}, true)
+                    FinancePeriodControls(period.value, { period.value = period.value.shifted(it) },
+                        { error("Opened the picker") }, { period.value = it })
                 }
             }
         }
-
-        fun height() = compose.onNodeWithTag("finance-period-card").fetchSemanticsNode().boundsInRoot.height
-
-        fun heightsAfter(show: Boolean): List<Float> {
-            compose.runOnIdle { awayFromCurrentPeriod.value = show }
-            return List(20) {
-                compose.mainClock.advanceTimeByFrame()
-                height()
+        fun button(id: Int) = compose.onNodeWithContentDescription(context.getString(id))
+        val arrows = listOf(R.string.finance_next, R.string.finance_previous)
+        val positions = arrows.map { button(it).fetchSemanticsNode().boundsInRoot.center }
+        val area = compose.onNodeWithTag("period")
+        val origin = area.fetchSemanticsNode().boundsInRoot.topLeft
+        arrows.forEachIndexed { index, _ ->
+            repeat(14) {
+                area.performTouchInput { click(positions[index] - origin) }
+                compose.waitForIdle()
+                assertEquals(positions, arrows.map { button(it).fetchSemanticsNode().boundsInRoot.center })
             }
-        }
-
-        val collapsed = height()
-        compose.mainClock.autoAdvance = false
-        try {
-            val entering = heightsAfter(true)
-            val expanded = height()
-            assertTrue(expanded > collapsed)
-            assertTrue(entering.distinct().count { it > collapsed && it < expanded } >= 3)
-
-            val exiting = heightsAfter(false)
-            assertTrue(exiting.distinct().count { it > collapsed && it < expanded } >= 3)
-            assertEquals(collapsed, height(), 1f)
-        } finally {
-            compose.mainClock.autoAdvance = true
+            assertEquals(initial.shifted(if (index == 0) 14 else -14), period.value)
+            button(R.string.finance_current_period).assertIsDisplayed().performClick()
+            assertEquals(initial, period.value)
         }
     }
 
@@ -129,11 +112,9 @@ class FinancePeriodControlsTest {
             DebtBookTheme {
                 FinancePeriodControls(
                     period = period.value,
-                    palette = bubbleBalancePalette(),
-                    onPrevious = { period.value = period.value.shifted(-1) },
-                    onNext = { period.value = period.value.shifted(1) },
+                    onStep = { period.value = period.value.shifted(it) },
                     onSelectPeriod = {},
-                    onCurrentPeriod = null,
+                    onReset = { period.value = it },
                 )
             }
         }

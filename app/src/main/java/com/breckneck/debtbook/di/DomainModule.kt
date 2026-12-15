@@ -44,6 +44,7 @@ import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.deptbook.domain.usecase.Goal.ReplaceAllGoals
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
 import com.breckneck.deptbook.domain.usecase.Goal.UpdateGoal
+import com.breckneck.deptbook.domain.usecase.GoalDeposit.DeleteGoalDeposit
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.DeleteGoalDepositsByGoalId
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetAllGoalDeposits
 import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetGoalDepositsByGoalId
@@ -419,6 +420,9 @@ object DomainModule {
     @Provides
     fun provideSetGoalDeposit(goalDepositRepository: GoalDepositRepository) =
         SetGoalDeposit(goalDepositRepository = goalDepositRepository)
+
+    @Provides
+    fun provideDeleteGoalDeposit(repository: GoalDepositRepository) = DeleteGoalDeposit(repository)
 
     @Provides
     fun provideDeleteGoalDepositsByGoalId(goalDepositRepository: GoalDepositRepository) =

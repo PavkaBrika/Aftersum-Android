@@ -60,6 +60,7 @@
     <string name="dev_ads_autopaywall_action">Сохраните долг, операцию или цель в этом визите.</string>
     <string name="dev_ads_autopaywall_cooldown">Пауза после автопоказа до %1$s, %2$s.</string>
     <string name="dev_ads_autopaywall_checkout_pending">Ожидаем подтверждения начатой покупки.</string>
+    <string name="dev_ads_interstitial_cooldown">После закрытия рекламы подождите 30 секунд. Показ возможен при следующем подходящем действии.</string>
     <string name="dev_ads_interstitial_limit">Исчерпан лимит полноэкранных показов в текущем процессе.</string>
     <string name="dev_ads_interstitial_showing">Идёт полноэкранный показ.</string>
     <string name="dev_ads_interstitial_ready">Готова к показу при следующем подходящем переходе на экран или после сохранения и закрытия формы.</string>
@@ -88,4 +89,6 @@
     <string name="dev_clear_records_clearing">Удаляем записи…</string>
     <string name="dev_clear_records_done">Все записи удалены</string>
     <string name="dev_clear_records_failed">Не удалось удалить записи</string>
+    <string name="dev_show_purchase_screen">Открыть экран покупки</string>
+    <string name="dev_ads_interstitial_retry">Ожидаем следующей попытки загрузки.</string>
 </resources>
