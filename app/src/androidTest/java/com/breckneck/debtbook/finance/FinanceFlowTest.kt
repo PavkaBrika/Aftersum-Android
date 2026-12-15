@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -790,6 +791,47 @@ class FinanceFlowTest {
         capture("last")
         row.performTouchInput { click() }
         node(hasText(str(R.string.finance_edit_entry)) and hasClickAction())
+    }
+
+    @Test fun pastingGroupedAmountReplacesSelectedExpenseAndSavesExactValue() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        pickCategory(str(R.string.food))
+        val copied = "1 234.56"
+        input(R.string.comment, copied)
+        val comment = node(hasText(str(R.string.comment)) and hasSetTextAction())
+        comment.performClick().performTextInputSelection(TextRange(0, copied.length))
+        comment.performSemanticsAction(SemanticsActions.CopyText)
+
+        input(R.string.sum, "5")
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        amount.performClick().performTextInputSelection(TextRange(0, 1))
+        amount.performSemanticsAction(SemanticsActions.PasteText)
+        awaitText("1234.56")
+        capture("pasted-amount")
+        act(R.string.finance_save_entry)
+        total("1234.56")
+        awaitText(copied)
+        capture("pasted-feed")
+        val saved = dao.getAllFinances().single { it.id !in baselineEntries }
+        assertEquals(copied, saved.info)
+        assertEquals("1234.56".toBigDecimal(), saved.sum)
+    }
+
+    @Test fun amountOnlyAcceptsCompleteThousandsGroupsAndCurrencyPrecision() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        fun replaceAndCheck(input: String, expected: String) {
+            amount.performTextReplacement(input)
+            amount.assertTextContains(expected)
+        }
+        replaceAndCheck("1234.56", "1234.56")
+        replaceAndCheck("1\u00A0234", "1234")
+        replaceAndCheck("1\u202F234\u202F567,89", "1234567,89")
+        for (invalid in listOf("12 34", "12  345", "1.2 34", "1 234.567", "1 234 567 890 123 456 789")) {
+            replaceAndCheck(invalid, "1234567,89")
+        }
     }
 
     @Test fun expenseRoundTripAndExactPeriodBalances() {
