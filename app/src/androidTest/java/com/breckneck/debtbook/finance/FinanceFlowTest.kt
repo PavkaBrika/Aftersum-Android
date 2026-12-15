@@ -120,26 +120,28 @@ class FinanceFlowTest {
         editor.commit()
     }
 
+    private fun addSearchEntry(name: String, icon: Int, day: String, amount: Int, currency: String, note: String,
+            archived: Boolean = false, type: FinanceCategoryStateData = FinanceCategoryStateData.EXPENSE) {
+        val id = dao.insertFinanceCategory(FinanceCategoryData(
+            0, name, type, if (archived) "#F3D4BA" else "#BFE4D7", icon, archived = archived,
+        )).toInt()
+        dao.insertFinance(FinanceData(0, amount.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+            note, id, currency, day))
+    }
+
+    private fun searchShot(name: String) {
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("search-$name")
+    }
+
     @Test fun searchFromIncomeFindsArchivedExpensesAndKeepsTheQueryAfterChanges() {
         val service = "Чистка кофемашины — сервис Бодро"
         val filter = "Фильтр для кофемашины"
         val revised = "$service, гарантия до апреля 2027"
         val keyword = "КОФЕМАШИН"
-        fun add(name: String, icon: Int, day: String, amount: Int, currency: String, note: String,
-                archived: Boolean = false, type: FinanceCategoryStateData = FinanceCategoryStateData.EXPENSE) {
-            val id = dao.insertFinanceCategory(FinanceCategoryData(
-                0, name, type, if (archived) "#F3D4BA" else "#BFE4D7", icon, archived = archived,
-            )).toInt()
-            dao.insertFinance(FinanceData(0, amount.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
-                note, id, currency, day))
-        }
-        fun shot(name: String) {
-            instrumentation.uiAutomation.waitForIdle(400, 4000)
-            capture("search-$name")
-        }
-        add("Ремонт", 0x1F527, "2025-04-18", 3900, "RUB", service, archived = true)
-        add("Дом", 0x1F3E0, "2026-01-21", 12, "EUR", filter)
-        add("Зарплата", 0x1F4BC, "2026-12-10", 74000, "RUB", "Аванс", type = FinanceCategoryStateData.INCOME)
+        addSearchEntry("Ремонт", 0x1F527, "2025-04-18", 3900, "RUB", service, archived = true)
+        addSearchEntry("Дом", 0x1F3E0, "2026-01-21", 12, "EUR", filter)
+        addSearchEntry("Зарплата", 0x1F4BC, "2026-12-10", 74000, "RUB", "Аванс", type = FinanceCategoryStateData.INCOME)
         act(R.string.debts)
         act(R.string.finances)
         compose.awaitRoute("Finances")
@@ -157,19 +159,32 @@ class FinanceFlowTest {
             node(hasText("Аванс") and hasClickAction()).assertIsDisplayed()
         }
         assertIncome()
-        shot("entry")
+        searchShot("entry")
+        desc(R.string.csv_finance_menu)
+        node(hasText(str(R.string.csv_title))).assertIsDisplayed()
+        back()
         desc(R.string.operation_search)
         compose.awaitRoute("EntrySearch")
+        node(hasText(str(R.string.operation_search)) and hasText(str(R.string.operation_scope)))
         node(hasSetTextAction()).performTextReplacement("нет такой покупки")
         awaitText(str(R.string.operation_no_match))
         desc(R.string.clear_currency_search)
         node(hasSetTextAction()).assertTextEquals("").performTextReplacement(keyword)
         compose.hideKeyboardBeforeBack(activity { it.window })
-        val first = node(hasText(filter) and hasText("−" + 12.toBigDecimal().financeMoney("EUR")))
+        val eur = hasText("EUR") and isSelected()
+        val rub = hasText("RUB") and isSelected()
+        node(eur).assertIsDisplayed()
+        node(hasText(filter) and hasText("−" + 12.toBigDecimal().financeMoney("EUR"))).assertIsDisplayed()
+        node(hasTestTag("dayTotal-2026-01-21") and hasText("−" + 12.toBigDecimal().financeMoney("EUR")))
+        compose.onNodeWithText(service).assertDoesNotExist()
+        searchShot("results")
+        node(hasText("RUB") and hasClickAction()).performClick()
+        node(rub).assertIsDisplayed()
+        node(hasTestTag("dayTotal-2025-04-18") and hasText("−" + 3900.toBigDecimal().financeMoney("RUB")))
+        compose.onNodeWithText(filter).assertDoesNotExist()
         val second = node(hasText(service) and hasText("−" + 3900.toBigDecimal().financeMoney("RUB"))
             and hasText(str(R.string.csv_archived_category), substring = true))
-        assertTrue(first.fetchSemanticsNode().boundsInRoot.top < second.fetchSemanticsNode().boundsInRoot.top)
-        shot("results")
+        searchShot("rub")
         second.performClick()
         act(R.string.finance_edit_entry)
         compose.awaitRoute("FinanceForm")
@@ -177,19 +192,56 @@ class FinanceFlowTest {
         act(R.string.finance_save_entry)
         compose.awaitRoute("EntrySearch")
         node(hasSetTextAction() and hasText(keyword))
+        node(rub).assertIsDisplayed()
         node(hasText(revised) and hasClickAction()).performClick()
         node(hasText(revised) and !hasClickAction()).assertIsDisplayed()
         awaitText(3900.toBigDecimal().financeMoney("RUB"))
-        shot("saved")
+        searchShot("saved")
         act(R.string.delete)
         act(R.string.delete)
         compose.waitUntil(8000) { dao.getAllFinances().none { it.info == revised } }
         compose.waitUntil(8000) { compose.onAllNodesWithText(revised).fetchSemanticsNodes().isEmpty() }
         node(hasSetTextAction() and hasText(keyword))
         node(hasText(filter) and hasClickAction()).assertIsDisplayed()
+        compose.onNodeWithText("RUB").assertDoesNotExist()
         desc(R.string.back)
         compose.awaitRoute("Finances")
         assertIncome()
+    }
+
+    @Test fun searchWaitsForTypingAndGroupsMatchingAmountsPerDayAndCurrency() {
+        val day = "2026-11-14"
+        val earlier = "2026-11-13"
+        addSearchEntry("Дом", 0x1F3E0, day, 5000, "RUB", "Продукты")
+        addSearchEntry("Транспорт", 0x1F685, earlier, 45, "EUR", "Поездка в Прагу")
+        addSearchEntry("Транспорт", 0x1F695, earlier, 820, "RUB", "Поездка — такси до вокзала")
+        addSearchEntry("Кафе", 0x2615, day, 650, "RUB", "Поездка — завтрак")
+        addSearchEntry("Возврат", 0x1F4B3, day, 200, "RUB", "Поездка — возврат за билет",
+            type = FinanceCategoryStateData.INCOME)
+
+        desc(R.string.operation_search)
+        compose.awaitRoute("EntrySearch")
+        val field = node(hasSetTextAction())
+        compose.mainClock.autoAdvance = false
+        try {
+            field.performTextReplacement("Про")
+            compose.mainClock.advanceTimeBy(180)
+            field.performTextReplacement("Поездка")
+            compose.mainClock.advanceTimeBy(180)
+            compose.onNodeWithText("Продукты").assertDoesNotExist()
+            compose.onNodeWithText("Поездка — завтрак").assertDoesNotExist()
+            field.performImeAction()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText("RUB") and isSelected()).assertIsDisplayed()
+        node(hasTestTag("dayTotal-$day") and hasText("−" + 450.toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()
+        compose.onNodeWithText("Продукты").assertDoesNotExist()
+        compose.onNodeWithText("Поездка в Прагу").assertDoesNotExist()
+        searchShot("grouped")
+        node(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch")))
+            .performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 820.toBigDecimal().financeMoney("RUB")))
     }
 
     @Test fun searchKeepsPositionAcrossRecreationAndDropsAnEditedMatch() {

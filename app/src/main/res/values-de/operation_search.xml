@@ -2,7 +2,7 @@
 <resources>
     <string name="operation_search">Buchungen suchen</string>
     <string name="operation_keyword">Wort im Kommentar</string>
-    <string name="operation_scope">Alle Zeiträume und Währungen, auch archivierte Kategorien</string>
+    <string name="operation_scope">Alle Zeiten und Währungen · Inkl. Archiv</string>
     <string name="operation_expense">Ausgabe</string>
     <string name="operation_income">Einnahme</string>
     <string name="operation_no_match">Keine Treffer. Versuche ein anderes Wort oder einen Teil davon.</string>

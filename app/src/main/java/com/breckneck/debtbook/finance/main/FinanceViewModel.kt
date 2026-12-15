@@ -26,6 +26,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -88,22 +90,31 @@ internal data class FinanceSummary(
     val loading: Boolean get() = !hasTotals && !failed
 }
 
-internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
-    // Sort only once per snapshot, and only if a search actually runs.
-    private val commented by lazy {
-        categories.flatMap { group ->
-            group.financeList.mapNotNull { entry ->
-                if (entry.info.isNullOrBlank()) null
-                else FinanceRow(entry, group.financeCategory, entry.calendarDay ?: LedgerDate.fromDate(entry.date))
-            }
-        }.sortedWith(newestFirst)
-    }
+internal class FinanceSearchResults(val byCurrency: Map<String, Map<String, List<FinanceRow>>>) {
+    val currencies = byCurrency.keys.toList()
+}
 
-    fun search(query: String): List<FinanceRow> {
+internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
+    suspend fun search(query: String): FinanceSearchResults {
         val term = query.trim()
-        if (term.isEmpty()) return emptyList()
-        // SQLite LIKE only folds ASCII by default. Comments can contain e.g. Cyrillic.
-        return commented.filter { it.entry.info?.contains(term, ignoreCase = true) == true }
+        if (term.isEmpty()) return FinanceSearchResults(emptyMap())
+        val context = currentCoroutineContext()
+        val matches = mutableListOf<FinanceRow>()
+        for (group in categories) {
+            for (entry in group.financeList) {
+                context.ensureActive()
+                // SQLite LIKE only folds ASCII by default. Comments can contain e.g. Cyrillic.
+                if (entry.info?.contains(term, ignoreCase = true) != true) continue
+                val day = entry.calendarDay ?: LedgerDate.fromDate(entry.date)
+                matches += FinanceRow(entry, group.financeCategory, day)
+            }
+        }
+        // Sort only matches. The newest one determines the first currency tab.
+        matches.sortWith(newestFirst)
+        context.ensureActive()
+        return FinanceSearchResults(matches.groupBy { it.entry.currency }.mapValues { (_, rows) ->
+            rows.groupBy { it.day }
+        })
     }
 
     val currencies = categories.asSequence()

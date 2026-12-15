@@ -113,17 +113,18 @@ internal fun FinanceScreen(
             )) {
                 Column(Modifier.collapsingBlock(header, overview = true)) {
                     val actions: @Composable () -> Unit = {
-                        Row {
-                            BubbleIconButton(onSearch, containerColor = colors.headerBubble) {
-                                Icon(Icons.Outlined.Search, stringResource(R.string.operation_search))
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
-                                BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
-                                    dismiss()
-                                    onImportCsv()
-                                })
-                            }
+                        BubbleActionsMenu(
+                            stringResource(R.string.csv_finance_menu), diameter = 48.dp,
+                            leadingAction = {
+                                IconButton(onSearch, Modifier.size(48.dp)) {
+                                    Icon(Icons.Outlined.Search, stringResource(R.string.operation_search), tint = colors.ink)
+                                }
+                            },
+                        ) { dismiss ->
+                            BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
+                                dismiss()
+                                onImportCsv()
+                            })
                         }
                     }
                     val overview: @Composable () -> Unit = {
@@ -284,6 +285,7 @@ internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
     showDates: Boolean = true,
+    showEntryType: Boolean = false,
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
@@ -308,17 +310,23 @@ internal fun LazyListScope.financeDays(
         }
         itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
             BubbleGroupedRow(index, rows.size, Modifier.animateItem()) {
-                FinanceEntryRow(row) { onClick(row) }
+                FinanceEntryRow(row, showEntryType) { onClick(row) }
             }
         }
     }
 }
 
 @Composable
-internal fun FinanceEntryRow(row: FinanceRow, details: String? = null, onClick: () -> Unit) {
+internal fun FinanceRow.categoryWithArchiveLabel(): String {
+    val name = category.localizedName()
+    return if (category.archived) "$name · ${stringResource(R.string.csv_archived_category)}" else name
+}
+
+@Composable
+private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, onClick: () -> Unit) {
     val colors = bubbleColors()
     val expense = row.category.state == FinanceCategoryState.EXPENSE
-    val name = row.category.localizedName()
+    val name = if (showEntryType) row.categoryWithArchiveLabel() else row.category.localizedName()
     val note = row.entry.info?.takeIf { it.isNotBlank() }
     val stackAmount = with(LocalDensity.current) {
         fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
@@ -335,7 +343,13 @@ internal fun FinanceEntryRow(row: FinanceRow, details: String? = null, onClick: 
         trailing = if (stackAmount) null else ({ amount() }),
     ) {
         Text(note ?: name, fontWeight = FontWeight.SemiBold)
-        if (note != null) Text(details ?: name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        if (note != null) {
+            val label = if (showEntryType) {
+                val type = stringResource(if (expense) R.string.operation_expense else R.string.operation_income)
+                "$type · $name"
+            } else name
+            Text(label, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
         if (stackAmount) amount()
     }
 }
