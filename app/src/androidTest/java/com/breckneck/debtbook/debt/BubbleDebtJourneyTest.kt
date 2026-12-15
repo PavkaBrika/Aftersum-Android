@@ -27,6 +27,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
@@ -1034,7 +1035,7 @@ class BubbleDebtJourneyTest {
                 compose.mainClock.advanceTimeBy(112)
                 val incoming = compose.onNodeWithTag(form).fetchSemanticsNode()
                 assertTrue("Incoming form is between its start and end positions",
-                    incoming.boundsInRoot.left > 0f && incoming.boundsInRoot.left < width * .3f)
+                    incoming.boundsInRoot.left > 0f && incoming.boundsInRoot.left < width * .1f)
                 compose.mainClock.advanceTimeBy(350)
                 returnFromForm()
                 compose.mainClock.advanceTimeBy(120)
@@ -1095,7 +1096,7 @@ class BubbleDebtJourneyTest {
         compose.onNode(bar).assertIsDisplayed()
     }
 
-    @Test fun personTransitionWaitsForItsLoadingFrame() {
+    @Test fun personTransitionFinishesWhileHistoryIsStillLoading() {
         Assume.assumeTrue("System animator scale is disabled", context.screenAnimationsEnabled())
         compose.awaitRoute("Debts")
         val row = compose.awaitTag("person-$anna")
@@ -1111,18 +1112,16 @@ class BubbleDebtJourneyTest {
                 compose.mainClock.advanceTimeByFrame()
                 compose.onAllNodesWithTag("DebtPerson").fetchSemanticsNodes(false).isNotEmpty()
             }
-            compose.mainClock.advanceTimeBy(112)
-            assertEquals("Incoming position before a slow read can show its loader",
-                width * .3f, history.fetchSemanticsNode().boundsInRoot.left, 2f)
+            compose.mainClock.advanceTimeBy(80)
+            val moving = history.fetchSemanticsNode().boundsInRoot.left
+            assertTrue("History starts moving without waiting for the database", moving > 0f && moving < width * .1f)
             compose.onNodeWithTag("personHistoryLoading").assertDoesNotExist()
 
-            compose.waitUntil(5_000) {
-                compose.mainClock.advanceTimeByFrame()
-                compose.onAllNodesWithTag("personHistoryLoading").fetchSemanticsNodes(false).isNotEmpty()
-            }
-            compose.mainClock.advanceTimeBy(96)
-            val moving = history.fetchSemanticsNode().boundsInRoot.left
-            assertTrue("The loading screen is moving into position", moving > 0f && moving < width * .3f)
+            compose.mainClock.advanceTimeBy(192)
+            compose.onNode(hasTestTag("DebtPerson") and SemanticsMatcher.expectValue(RouteResumed, true))
+                .assertIsDisplayed()
+            compose.onNodeWithTag("personHistoryLoading").assertIsDisplayed()
+            compose.onNodeWithTag("personBalanceCard").assertDoesNotExist()
         } finally {
             database.endTransaction()
             compose.mainClock.autoAdvance = true

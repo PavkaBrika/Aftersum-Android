@@ -87,6 +87,10 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
+private const val ScreenEnterMillis = 180
+private const val ScreenExitMillis = 160
+private const val TabFadeMillis = 150
+
 internal val LocalShowSnackbar = staticCompositionLocalOf<(String) -> Unit> { {} }
 internal val LocalSnackbarVisible = compositionLocalOf { false }
 
@@ -163,32 +167,26 @@ internal fun DebtBookHost(
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
                             targetState.destination.hasRoute<RemoveAdsPaywall>() ->
                                 slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
-                            isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
-                            else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
+                            isTabTransition(initialState.destination, targetState.destination) ->
+                                fadeIn(tween(TabFadeMillis, easing = LinearOutSlowInEasing))
+                            else -> slideInHorizontally(tween(ScreenEnterMillis)) { it / 10 } +
+                                fadeIn(tween(ScreenEnterMillis))
                         }
                     },
+                    // Only the top screen needs an alpha layer during the transition.
                     exitTransition = {
-                        when {
-                            isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
-                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
-                                ExitTransition.KeepUntilTransitionsFinished
-                            isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
-                            else -> fadeOut(tween(280), targetAlpha = .65f)
-                        }
+                        if (isAdRemovalHandoff(initialState.destination, targetState.destination)) ExitTransition.None
+                        else ExitTransition.KeepUntilTransitionsFinished
                     },
-                    popEnterTransition = {
-                        when {
-                            initialState.destination.hasRoute<RemoveAdsPaywall>() -> EnterTransition.None
-                            isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
-                            else -> fadeIn(tween(280), initialAlpha = .65f)
-                        }
-                    },
+                    popEnterTransition = { EnterTransition.None },
                     popExitTransition = {
                         when {
                             initialState.destination.hasRoute<RemoveAdsPaywall>() ->
                                 slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
-                            isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
-                            else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
+                            isTabTransition(initialState.destination, targetState.destination) ->
+                                fadeOut(tween(TabFadeMillis, easing = FastOutLinearInEasing))
+                            else -> slideOutHorizontally(tween(ScreenExitMillis)) { it / 10 } +
+                                fadeOut(tween(ScreenExitMillis))
                         }
                     },
                 ) {
@@ -226,9 +224,8 @@ internal fun DebtBookHost(
         val rating = main.appRating
         val automaticRatingDue by main.automaticRatingDue.collectAsStateWithLifecycle(initialValue = false)
         val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
-        val entry by nav.currentBackStackEntryAsState()
-        val entryState = entry?.lifecycle?.currentStateAsState()?.value
-        val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRecordScreen()
+        val entryState = currentEntry?.lifecycle?.currentStateAsState()?.value
+        val entryReady = entryState == Lifecycle.State.RESUMED && currentEntry?.destination.isRecordScreen()
         val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
             if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {

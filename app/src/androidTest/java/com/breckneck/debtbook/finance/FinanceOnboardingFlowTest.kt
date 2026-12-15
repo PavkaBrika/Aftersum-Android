@@ -265,8 +265,8 @@ class FinanceOnboardingFlowTest {
             }
             clock.advanceTimeBy(96)
             compose.onNode(resumed).assertDoesNotExist()
-            // Allow for layout and frame rounding beyond the normal 280 ms navigation tween.
-            clock.advanceTimeBy(400)
+            // A regular push or pop must finish within 240 ms of composing the destination.
+            clock.advanceTimeBy(144)
             compose.onNode(resumed).assertIsDisplayed()
         } finally {
             clock.autoAdvance = true

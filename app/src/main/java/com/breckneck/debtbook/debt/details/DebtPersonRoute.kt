@@ -161,7 +161,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     var includeSettled by rememberSaveable { mutableStateOf(false) }
     var includeJournal by rememberSaveable { mutableStateOf(false) }
     DebtDetailsScreen(
-        vm, insets, onBack = ::back, reportPlacement = reportPlacement,
+        vm, insets, onBack = ::back,
         onAdd = { id, currency, name ->
             openFromUser(DebtForm(idHuman = id, currency = currency, name = name), activity)
         },

@@ -23,13 +23,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -39,11 +37,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.createGraph
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionDuration
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -104,7 +99,6 @@ internal fun PreparedScreenHost(
 
     val saveableState = rememberSaveableStateHolder()
     val gesture = preview?.takeIf { it.from == entry }
-    val frames = remember { mutableStateMapOf<String, CompletableDeferred<Unit>>() }
     val zIndices = remember { mutableMapOf<String, Float>() }
     val transition = rememberTransition(state, label = "Screen navigation")
     val panelProgress = transition.animateFloat(
@@ -126,11 +120,10 @@ internal fun PreparedScreenHost(
         when {
             !animate -> state.snapTo(entry)
             state.currentState != entry -> {
-                if (state.targetState != entry || state.fraction == 0f) {
-                    // Stage both screens at progress zero, then start the clock after placement.
+                // Retarget an interrupted transition without promoting its unfinished destination.
+                // For a committed back gesture, animateTo continues from the preview fraction.
+                if (state.currentState != state.targetState && state.targetState != entry) {
                     state.seekTo(0f, entry)
-                    snapshotFlow { frames[entry.id] }.filterNotNull().first().await()
-                    withFrameNanos { }
                 }
                 state.animateTo(entry)
             }
@@ -186,14 +179,6 @@ internal fun PreparedScreenHost(
             contentKey = { it.id },
         ) { screen ->
             if (screen in visibleEntries || screen == state.currentState || screen == state.targetState) {
-                val firstLayout = remember(screen.id) { CompletableDeferred<Unit>() }
-                val reportPlacement: () -> Unit = remember(firstLayout) {
-                    { firstLayout.complete(Unit) }
-                }
-                DisposableEffect(firstLayout) {
-                    frames[screen.id] = firstLayout
-                    onDispose { frames.remove(screen.id) }
-                }
                 screen.LocalOwnersProvider(saveableState) {
                     val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
                     val guide = screen.destination.isOnboardingRoot()
@@ -202,9 +187,12 @@ internal fun PreparedScreenHost(
                     } else {
                         Modifier
                     }
-                    CompositionLocalProvider(LocalFirstRunPanelProgress provides progress.takeIf { guide }) {
+                    CompositionLocalProvider(
+                        LocalRouteActive provides (screen == entry),
+                        LocalFirstRunPanelProgress provides progress.takeIf { guide },
+                    ) {
                         Box(Modifier.fillMaxSize().then(modifier)) {
-                            (screen.destination as ScreenNavigator.Screen).content(screen, reportPlacement) {
+                            (screen.destination as ScreenNavigator.Screen).content(screen) {
                                 if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
                             }
                         }

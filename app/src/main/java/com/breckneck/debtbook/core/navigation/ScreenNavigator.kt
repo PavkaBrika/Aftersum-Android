@@ -9,7 +9,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.Navigator
 import kotlin.reflect.KClass
 
-internal typealias ScreenContent = @Composable (NavBackStackEntry, () -> Unit, @Composable BoxScope.() -> Unit) -> Unit
+internal typealias ScreenContent = @Composable (NavBackStackEntry, @Composable BoxScope.() -> Unit) -> Unit
 
 // Keep the saved navigator name from Navigation Compose when restoring an existing stack.
 @Navigator.Name("composable")
@@ -18,7 +18,7 @@ internal class ScreenNavigator : Navigator<ScreenNavigator.Screen>() {
     var isPop = false
         private set
 
-    override fun createDestination() = Screen(this) { _, _, _ -> }
+    override fun createDestination() = Screen(this) { _, _ -> }
 
     override fun navigate(entries: List<NavBackStackEntry>, navOptions: NavOptions?, navigatorExtras: Extras?) {
         isPop = false

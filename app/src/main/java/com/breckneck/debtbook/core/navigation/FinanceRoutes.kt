@@ -61,15 +61,13 @@ internal fun NavGraphBuilder.financeDestinations(
         val vm = hiltViewModel<FinanceViewModel>(entry)
         var choosingCsv by rememberSaveable { mutableStateOf(false) }
         var configuringReminder by rememberSaveable { mutableStateOf(false) }
-        val applyEntryResult = {
+        RefreshOnStart {
+            entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
             vm.refresh()
         }
-        LaunchedEffect(vm) { applyEntryResult() }
         WhileResumed {
-            entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
-            applyEntryResult()
             // Notification resolution can finish after this tab has already resumed.
             val handle = entry.savedStateHandle
             handle.getStateFlow<String?>(FINANCE_REMINDER_DIRECTION, null).filterNotNull().collect { request ->
@@ -132,7 +130,7 @@ internal fun NavGraphBuilder.financeDestinations(
     destination<FinanceAnalytics>(nav) {
         val vm = hiltViewModel<FinanceAnalyticsViewModel>(entry)
         val summary by vm.summary.collectAsState()
-        WhileResumed { vm.refresh() }
+        RefreshOnStart(vm::refresh)
         FinanceAnalyticsScreen(summary, insets(), ::back, vm::refresh, vm::step, vm::select) {
             openFromUser(FinanceHistory(it.id, it.name, it.state.name, summary.currency,
                 summary.period.day, summary.period.interval.name, summary.period.endDay), activity)
@@ -141,8 +139,8 @@ internal fun NavGraphBuilder.financeDestinations(
 
     destination<FinanceHistory>(nav) {
         val vm = hiltViewModel<FinanceDetailsViewModel>(entry)
+        RefreshOnStart(vm::refresh)
         WhileResumed {
-            vm.refresh()
             vm.history.first { it.categoryDeleted }
             back()
         }
