@@ -1,6 +1,8 @@
 package com.breckneck.debtbook.finance.create
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DateRange
@@ -22,6 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +63,7 @@ internal fun CreateFinanceScreen(
     hostInsets: PaddingValues,
     onBack: () -> Unit,
     fromOnboarding: Boolean,
+    confirmation: String?,
     onCurrencyClick: (String) -> Unit,
     onAddCategory: (FinanceCategoryState) -> Unit,
     onEditCategory: (FinanceCategory) -> Unit,
@@ -78,19 +85,24 @@ internal fun CreateFinanceScreen(
     val enabled = saveState != CreateFinanceViewModel.SaveState.SAVING && saveState != CreateFinanceViewModel.SaveState.SAVED && !changingCategory
     com.breckneck.debtbook.core.navigation.RouteBackHandler(enabled = !enabled) {}
     val failed by vm.loadFailed.observeAsState(false)
-    var attempted by rememberSaveable { mutableStateOf(false) }
+    val draft by vm.draftNumber.observeAsState(0)
+    var attempted by rememberSaveable(draft) { mutableStateOf(false) }
     var revealInvalidField by remember { mutableIntStateOf(0) }
     val categoryPickerState = rememberSaveableStateHolder()
     var calendar by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val amount = rememberTextFieldState(vm.amount)
-    val comment = rememberTextFieldState(vm.comment)
+    val amount = key(draft, "amount") { rememberTextFieldState(vm.amount) }
+    val comment = key(draft, "comment") { rememberTextFieldState(vm.comment) }
+    val amountFocus = remember { FocusRequester() }
+    var focusedDraft by rememberSaveable { mutableIntStateOf(0) }
+    val fieldAlpha = remember { Animatable(1f) }
     val expense = direction == FinanceCategoryState.EXPENSE
     val accentContainer = if (expense) colors.dangerContainer else colors.mint
     val accentContent = if (expense) colors.danger else colors.onMint
     val title = if (vm.editing) R.string.finance_edit_entry else if (expense)
         R.string.finance_new_expense else R.string.finance_new_income
+    val heading = confirmation ?: stringResource(title)
     val invalidAmount = amount.text.isEmpty() || vm.parsedAmount() == null
     val precisionError = vm.canChangeCurrency && invalidAmount && DecimalInput.exceedsPrecision(amount.text.toString(), currency)
     val missingCategory = selected == null && id != vm.originalCategoryId
@@ -98,6 +110,17 @@ internal fun CreateFinanceScreen(
     val categoryError = attempted && missingCategory
     val amountRequester = remember { BringIntoViewRequester() }
     val categoryRequester = remember { BringIntoViewRequester() }
+
+    LaunchedEffect(draft) {
+        if (draft != focusedDraft) {
+            focusedDraft = draft
+            amountFocus.requestFocus()
+            keyboard?.show()
+            fieldAlpha.snapTo(.5f)
+            amountRequester.bringIntoView()
+            fieldAlpha.animateTo(1f, tween(180))
+        }
+    }
 
     LaunchedEffect(revealInvalidField) {
         if (revealInvalidField > 0) {
@@ -112,6 +135,16 @@ internal fun CreateFinanceScreen(
     // In a short landscape viewport, let the bars scroll so the focused field has room above the IME.
     val scrollBars = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
         keyboardHeight > 0 && with(density) { (windowHeight - keyboardHeight).toDp() < 240.dp }
+    fun submit(addAnother: Boolean) {
+        attempted = true
+        if (invalidAmount || missingCategory) {
+            revealInvalidField++
+        } else {
+            if (!addAnother) focus.clearFocus()
+            vm.save(addAnother)
+        }
+    }
+
     val saveAction: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().background(colors.background)) {
             if (saveState == CreateFinanceViewModel.SaveState.ERROR) {
@@ -123,15 +156,7 @@ internal fun CreateFinanceScreen(
                 )
             }
             BubbleButton(
-                {
-                    attempted = true
-                    if (invalidAmount || missingCategory) {
-                        revealInvalidField++
-                    } else {
-                        focus.clearFocus()
-                        vm.save()
-                    }
-                },
+                { submit(false) },
                 Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp, vertical = 4.dp),
                 enabled = enabled && !precisionError,
                 colors = financeActionColors(direction),
@@ -139,6 +164,16 @@ internal fun CreateFinanceScreen(
                 Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
                 val label = if (fromOnboarding) financeRecordLabel(direction) else R.string.finance_save_entry
                 Text(stringResource(label), Modifier.padding(start = 8.dp))
+            }
+            if (!vm.editing && !fromOnboarding) {
+                TextButton(
+                    onClick = { submit(true) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled && !precisionError,
+                ) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.finance_save_another), Modifier.padding(start = 8.dp))
+                }
             }
         }
     }
@@ -148,13 +183,13 @@ internal fun CreateFinanceScreen(
         statusBarScrim = false,
         bottomBarScrim = false,
         topBar = if (scrollBars) null else {
-            { BubbleTopBar(stringResource(title), onBack, hostInsets, backEnabled = enabled) }
+            { BubbleTopBar(heading, onBack, hostInsets, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, backEnabled = enabled) }
         },
         bottomAction = if (scrollBars) null else saveAction,
     ) { padding ->
         BubbleFormScroll(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (scrollBars) {
-                BubbleTopBar(stringResource(title), onBack, PaddingValues(0.dp), backEnabled = enabled)
+                BubbleTopBar(heading, onBack, PaddingValues(0.dp), backEnabled = enabled)
             }
             if (!vm.editing) {
                 FinanceDirection(direction, enabled = enabled, select = vm::changeDirection)
@@ -168,6 +203,7 @@ internal fun CreateFinanceScreen(
                     amount,
                     currency,
                     vm::changeAmount,
+                    modifier = Modifier.focusRequester(amountFocus).graphicsLayer { alpha = fieldAlpha.value },
                     acceptEdits = enabled,
                     errorMessage = amountError,
                     containerColor = accentContainer,
@@ -201,7 +237,7 @@ internal fun CreateFinanceScreen(
                 selected,
                 enabled,
                 categoryError,
-                Modifier.bringIntoViewRequester(categoryRequester),
+                Modifier.bringIntoViewRequester(categoryRequester).graphicsLayer { alpha = fieldAlpha.value },
             ) {
                 focus.clearFocus()
                 keyboard?.hide()
@@ -222,7 +258,8 @@ internal fun CreateFinanceScreen(
                 )
                 HorizontalDivider()
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
-                    stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment)
+                    stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment,
+                    modifier = Modifier.graphicsLayer { alpha = fieldAlpha.value })
             }
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
             if (scrollBars) saveAction()

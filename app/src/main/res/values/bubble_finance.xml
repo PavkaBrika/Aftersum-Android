@@ -16,6 +16,9 @@
     <string name="finance_new_expense">New expense</string>
     <string name="finance_new_income">New income</string>
     <string name="finance_save_entry">Save transaction</string>
+    <string name="finance_save_another">Save and add another</string>
+    <string name="finance_expense_saved">Expense of %1$s saved</string>
+    <string name="finance_income_saved">Income of %1$s saved</string>
     <string name="finance_save_category">Save category</string>
     <string name="finance_repeat_today">Repeat today</string>
     <string name="finance_edit_entry">Edit transaction</string>

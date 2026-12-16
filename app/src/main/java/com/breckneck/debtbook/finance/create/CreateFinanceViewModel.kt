@@ -31,6 +31,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.Serializable
+import java.math.BigDecimal
 
 internal data class FinanceEntryResult(
     val direction: FinanceCategoryState,
@@ -274,7 +275,23 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
 
     fun parsedAmount() = DecimalInput.parse(amount, currency, original?.sum)?.takeIf { it.signum() > 0 }
 
-    fun save() {
+    internal val savedForNextDraft: BigDecimal? get() = saved["savedForNextDraft"]
+    internal val draftNumber = saved.getLiveData("draftNumber", 0)
+
+    internal fun startNextDraft() {
+        check(savedForNextDraft != null && saveHandled)
+        changeAmount("")
+        changeComment("")
+        categoryId.value = 0
+        saved[SAVE_COMPLETED] = false
+        saved.remove<BigDecimal>("savedForNextDraft")
+        saveHandled = false
+        draftNumber.value = requireNotNull(draftNumber.value) + 1
+        status.value = SaveState.IDLE
+        reload()
+    }
+
+    fun save(addAnother: Boolean = false) {
         if (status.value == SaveState.SAVING || status.value == SaveState.SAVED || changingCategory.value == true) return
         if (originalStatus.value != OriginalState.READY) return
         val original = original
@@ -313,6 +330,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                     }
                 }
                 saved[SAVED_ENTRY] = result
+                saved["savedForNextDraft"] = sum.takeIf { addAnother && !editing }
                 saved[SAVE_COMPLETED] = true
                 status.value = SaveState.SAVED
             } catch (cancelled: CancellationException) {

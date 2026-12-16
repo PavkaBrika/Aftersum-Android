@@ -980,6 +980,50 @@ class FinanceFlowTest {
         }
     }
 
+    @Test fun saveAnotherExpenseClearsFieldsAndFinishesWithBothPurchases() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "42")
+        input(R.string.comment, note)
+        node(hasText(str(R.string.finance_save_another))).assertIsDisplayed().performClick()
+
+        categoryField()
+        node(hasSetTextAction() and hasText(str(R.string.sum)) and isFocused()).assertIsDisplayed()
+        compose.onNodeWithText("42").assertDoesNotExist()
+        compose.onNodeWithText(note).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.repayment_invalid)).assertDoesNotExist()
+        awaitText(context.getString(R.string.finance_expense_saved, 42.toBigDecimal().financeMoney("RUB")))
+        capture("next-expense")
+        input(R.string.sum, "15")
+        pickCategory(str(R.string.food))
+        act(R.string.finance_save_entry)
+        total("57")
+        val created = dao.getAllFinances().filter { it.id !in baselineEntries }
+        assertEquals(2, created.size)
+        assertEquals(note, created.single { it.sum.toInt() == 42 }.info)
+        assertTrue(created.single { it.sum.toInt() == 15 }.info.isNullOrEmpty())
+    }
+
+    @Test fun backAfterSaveAnotherShowsIncomeInItsCurrencyAndDay() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        currency("RUB", R.string.eur, returnRoute = "FinanceForm")
+        desc(R.string.finance_previous_day)
+        pickCategory(str(R.string.salary))
+        input(R.string.sum, "17,50")
+        act(R.string.finance_save_another)
+        categoryField()
+        node(hasText(str(R.string.revenues)) and isSelected())
+        awaitText("EUR")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
+        total("17.5", "EUR")
+        val entry = dao.getAllFinances().single { it.id !in baselineEntries }
+        assertEquals(FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day, entry.calendarDay)
+    }
+
     @Test fun expenseRoundTripAndExactPeriodBalances() {
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
