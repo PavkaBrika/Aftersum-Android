@@ -877,7 +877,7 @@ class FinanceFlowTest {
         assertEquals(bounds, list.fetchSemanticsNode().boundsInRoot)
     }
 
-    @Test fun fullSheetsKeepScrollGesturesAndCancelOnlyWithClose() {
+    @Test fun fullSheetsKeepScrollGesturesAndCancelOnSystemBack() {
         repeat(24) { index ->
             dao.insertFinanceCategory(FinanceCategoryData(
                 0, "Expense $index", FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
@@ -888,15 +888,17 @@ class FinanceFlowTest {
         openCategoryPicker()
         val picker = node(hasTestTag("categoryChoices"))
         picker.performTouchInput { swipeDown() }
-        back()
         picker.assertIsDisplayed()
         assertSheetListFillsWindow(picker, "category-list")
+        back()
+        picker.assertDoesNotExist()
+        categoryField().assertIsDisplayed()
+        openCategoryPicker()
         act(R.string.create_new_category)
         input(R.string.name, "Кофе")
         act(R.string.category_appearance)
         val icons = node(hasTestTag("categoryIcons"))
         icons.performTouchInput { swipeDown() }
-        back()
         icons.assertIsDisplayed()
         assertSheetListFillsWindow(icons, "appearance-list")
         selectIconGroup(R.string.emoji_tab_sport)
@@ -906,7 +908,8 @@ class FinanceFlowTest {
         selectIconGroup(R.string.emoji_tab_pets)
         node(hasText("🐶") and hasClickAction()).assertIsDisplayed().performClick()
         capture("appearance-pets")
-        desc(R.string.cancel)
+        back()
+        icons.assertDoesNotExist()
         node(hasText("☕") and hasText(str(R.string.category_appearance))).assertIsDisplayed()
         desc(R.string.back)
         compose.awaitRoute("FinanceForm")

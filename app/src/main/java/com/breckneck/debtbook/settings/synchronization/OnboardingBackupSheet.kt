@@ -79,7 +79,7 @@ internal fun OnboardingBackupSheet(
         onDismissRequest = close,
         properties = DialogProperties(
             usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
-            dismissOnBackPress = !fullHeight, dismissOnClickOutside = !fullHeight,
+            dismissOnClickOutside = !fullHeight,
         ),
     ) {
         val view = LocalView.current

@@ -107,7 +107,7 @@ fun DebtBookBottomSheet(
         dragHandle = null,
         properties = if (fullHeight) ModalBottomSheetProperties(
             securePolicy = properties.securePolicy,
-            shouldDismissOnBackPress = false,
+            shouldDismissOnBackPress = properties.shouldDismissOnBackPress,
             shouldDismissOnClickOutside = false,
         ) else properties,
     ) {
@@ -132,9 +132,8 @@ fun DebtBookBottomSheet(
                 }
             }
         }
-        // Material registers its back callback before the first measurement.
-        // Consume Back here too, including after a change of window size.
-        BackHandler(enabled = fullHeight || !properties.shouldDismissOnBackPress) {}
+        // A busy form can temporarily block Back after Material registered its callback.
+        BackHandler(enabled = !properties.shouldDismissOnBackPress || hideRequested) {}
         CompositionLocalProvider(
             LocalBubbleContainer provides BubbleContainer.BottomSheet,
             LocalFullHeightSheet provides fullHeight,
