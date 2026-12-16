@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 internal val chartLine = Color(0xFFDDF58A)
 
 @Composable
-private fun chartInput(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit): Modifier {
+private fun Modifier.chartInput(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit): Modifier {
     val end = series.lastIndex
     val focus = remember { FocusRequester() }
     val events by rememberUpdatedState(LocalEvents.current)
@@ -64,7 +64,7 @@ private fun chartInput(series: SpendingSeries, code: String, selected: Int?, sel
         select(target)
         return true
     }
-    return Modifier.testTag("overviewChart")
+    return testTag("overviewChart")
         .exposure(Action.READ_CHART)
         .semantics {
             contentDescription = description
@@ -120,7 +120,7 @@ private fun chartInput(series: SpendingSeries, code: String, selected: Int?, sel
 @Composable
 internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit) {
     // Switching the interval or currency replaces the series. Reading a day stays instantaneous.
-    val input = chartInput(series, code, selected, select)
+    val input = Modifier.chartInput(series, code, selected, select)
     AnimatedContent(
         targetState = series to code,
         contentKey = { (data, currency) -> Triple(data.range.start, data.range.end, currency) },
@@ -136,7 +136,7 @@ internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, 
 }
 
 @Composable
-private fun Plot(series: SpendingSeries, selected: Int?, input: Modifier) {
+private fun Plot(series: SpendingSeries, selected: Int?, modifier: Modifier = Modifier) {
     val end = series.lastIndex
     val colors = bubbleColors()
     val stepSize = remember(series.total) {
@@ -151,7 +151,7 @@ private fun Plot(series: SpendingSeries, selected: Int?, input: Modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(90.dp).then(input)
+            Box(Modifier.fillMaxWidth().height(90.dp).then(modifier)
                 .drawWithCache {
                     val max = stepSize.toDouble() * 3
                     fun offset(day: Int) = Offset(day.toFloat() / end * size.width,

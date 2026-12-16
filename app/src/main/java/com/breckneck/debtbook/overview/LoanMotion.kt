@@ -21,13 +21,13 @@ internal class LoanExit(
 ) {
     val progress = Animatable(0f)
 
-    fun rowModifier(id: Int) = when (id) {
-        in leaving -> Modifier.clearAndSetSemantics {}.reveal { 1f - progress.value }
-        in arriving -> Modifier.reveal { progress.value }
-        else -> Modifier
+    fun Modifier.loanRowMotion(id: Int) = when (id) {
+        in leaving -> clearAndSetSemantics {}.reveal { 1f - progress.value }
+        in arriving -> reveal { progress.value }
+        else -> this
     }
 
-    fun cardModifier() = Modifier.clearAndSetSemantics {}.reveal { 1f - progress.value }
+    fun Modifier.loanCardExit() = clearAndSetSemantics {}.reveal { 1f - progress.value }
 
     private fun Modifier.reveal(fraction: () -> Float) = clipToBounds().layout { measurable, constraints ->
         val child = measurable.measure(constraints)
@@ -79,12 +79,12 @@ internal fun LoanDeadlineCard(
     navigate: (OverviewTarget) -> Unit,
 ) {
     val loans = data.urgentLoans
-    val card = if (loans.isEmpty()) exit?.cardModifier() else null
+    val card = if (loans.isEmpty()) exit?.run { Modifier.loanCardExit() } else null
     Box(card ?: Modifier) {
         DeadlineCard(
             Section.DEBTS, loans, data.today, expanded, toggle, { it.day }, navigate, rowKey = { it.id },
             visible = exit?.rows ?: if (expanded) loans else loans.take(3),
-            rowModifier = if (exit == null || card != null) null else { loan -> exit.rowModifier(loan.id) },
+            rowModifier = if (exit == null || card != null) null else { loan -> with(exit) { Modifier.loanRowMotion(loan.id) } },
         ) { loan ->
             LoanRow(loan, data.today, navigate, enabled = exit?.leaving?.contains(loan.id) != true)
         }

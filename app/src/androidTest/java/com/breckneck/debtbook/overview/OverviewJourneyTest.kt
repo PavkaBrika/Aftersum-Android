@@ -279,9 +279,14 @@ class OverviewJourneyTest {
         await(hasText("USD") and hasClickAction()).assertIsDisplayed()
         scroll(text(R.string.overview_currencies)).performClick()
         await(text(R.string.overview_debt_currencies))
-        await(hasScrollToIndexAction() and hasAnyAncestor(isDialog()))
-            .performScrollToNode(text(R.string.overview_deadlines))
-        await(text(R.string.overview_deadlines)).performClick()
+        val list = hasScrollToIndexAction() and hasAnyAncestor(isDialog())
+        val deadlines = text(R.string.overview_deadlines)
+        // Compact sheets fit all actions and expose no scroll semantics.
+        await(list or deadlines)
+        if (ui.onAllNodes(list).fetchSemanticsNodes().isNotEmpty()) {
+            ui.onNode(list).performScrollToNode(deadlines)
+        }
+        await(deadlines).assertIsDisplayed().performClick()
         await(hasText("Михаил Орлов") and hasAnyAncestor(isDialog())).performClick()
         ui.awaitRoute("DebtPerson", 30_000)
         tag("debtActionsCancel").performClick()
