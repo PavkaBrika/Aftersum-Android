@@ -7,17 +7,39 @@
     <string name="dev_demo_data_replacing">Заменяем локальные данные…</string>
     <string name="dev_demo_data_replaced">Тестовые данные готовы. Они доступны в разделе «Долги».</string>
     <string name="dev_demo_data_failed">Не удалось загрузить данные. Попробуйте ещё раз.</string>
-    <string name="dev_edge_data">Добавить данные для edge-to-edge</string>
-    <string name="dev_edge_data_detail">Добавляет к текущим записям тестовые долги, операции и цели с длинными историями.</string>
-    <string name="dev_edge_data_adding">Добавляем тестовые данные…</string>
-    <string name="dev_edge_data_added">Тестовые истории готовы в разделах «Долги», «Финансы» и «Цели».</string>
-    <string name="dev_edge_data_already_added">Тестовые истории на сегодня уже есть.</string>
-    <string name="dev_edge_data_debt">Заём</string>
-    <string name="dev_edge_data_journal">Журнал</string>
-    <string name="dev_edge_data_expense">Расход</string>
-    <string name="dev_edge_data_income">Доход</string>
-    <string name="dev_edge_data_goal">Цель накопления</string>
-    <string name="dev_edge_data_note">Тестовая запись для проверки прокрутки под системными панелями</string>
+    <string name="dev_report_data">Добавить данные для отчёта</string>
+    <string name="dev_report_data_detail">12 000 операций, по 100 категорий расходов и доходов, 132 человека и 40 целей. Ваши записи сохранятся.</string>
+    <string name="dev_report_data_adding">Добавляем данные для отчёта…</string>
+    <string name="dev_report_data_added">Данные готовы. Откройте «Финансы», «Долги» или «Цели».</string>
+    <string name="dev_report_data_already_added">Данные для отчёта уже добавлены.</string>
+    <string name="dev_report_data_debt">Заём</string>
+    <string name="dev_report_data_journal">Журнал</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Продукты</item>
+        <item>Такси</item>
+        <item>Кафе</item>
+        <item>Одежда</item>
+        <item>Дом</item>
+        <item>Здоровье</item>
+        <item>Учёба</item>
+        <item>Подарки</item>
+        <item>Транспорт</item>
+        <item>Отдых</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Зарплата</item>
+        <item>Премия</item>
+        <item>Возврат</item>
+        <item>Проценты</item>
+        <item>Подработка</item>
+        <item>Аренда</item>
+        <item>Продажа</item>
+        <item>Дивиденды</item>
+        <item>Подарки</item>
+        <item>Кешбэк</item>
+    </string-array>
+    <string name="dev_report_data_goal">Цель накопления</string>
+    <string name="dev_report_data_note">Тестовая операция</string>
     <string name="dev_replace_message">Тестовые данные заменят все локальные долги, записи журнала, финансы и цели.</string>
     <string name="dev_replace_confirm">Заменить данные</string>
     <string name="dev_replay_upgrade">Повторить подсказки обновления</string>

@@ -70,11 +70,11 @@ internal fun DevMenuScreen(
         }
     }
     val status by vm.demoDataStatus.collectAsStateWithLifecycle()
-    val edgeStatus by vm.edgeDataStatus.collectAsStateWithLifecycle()
+    val reportStatus by vm.reportDataStatus.collectAsStateWithLifecycle()
     val resetStatus by vm.resetStatus.collectAsStateWithLifecycle()
     val clearStatus by vm.clearRecordsStatus.collectAsStateWithLifecycle()
     val replayPending by vm.replayPending.collectAsStateWithLifecycle()
-    val changingData = status == DemoDataStatus.REPLACING || edgeStatus == EdgeDataStatus.ADDING ||
+    val changingData = status == DemoDataStatus.REPLACING || reportStatus == ReportDataStatus.ADDING ||
         clearStatus == ClearRecordsStatus.CLEARING
     var confirmDataChange by rememberSaveable { mutableStateOf<DataChange?>(null) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -85,12 +85,12 @@ internal fun DevMenuScreen(
         DemoDataStatus.REPLACED -> R.string.dev_demo_data_replaced
         DemoDataStatus.FAILED -> R.string.dev_demo_data_failed
     }
-    val edgeDetail = when (edgeStatus) {
-        null -> R.string.dev_edge_data_detail
-        EdgeDataStatus.ADDING -> R.string.dev_edge_data_adding
-        EdgeDataStatus.ADDED -> R.string.dev_edge_data_added
-        EdgeDataStatus.ALREADY_ADDED -> R.string.dev_edge_data_already_added
-        EdgeDataStatus.FAILED -> R.string.dev_demo_data_failed
+    val reportDetail = when (reportStatus) {
+        null -> R.string.dev_report_data_detail
+        ReportDataStatus.ADDING -> R.string.dev_report_data_adding
+        ReportDataStatus.ADDED -> R.string.dev_report_data_added
+        ReportDataStatus.ALREADY_ADDED -> R.string.dev_report_data_already_added
+        ReportDataStatus.FAILED -> R.string.dev_demo_data_failed
     }
     val clearDetail = when (clearStatus) {
         null -> null
@@ -164,8 +164,8 @@ internal fun DevMenuScreen(
                     detail = stringResource(R.string.dev_replay_upgrade_detail), enabled = !changingData, onClick = onReplay)
                 HorizontalDivider(color = colors.border)
                 SettingsRow(
-                    stringResource(R.string.dev_edge_data), detail = stringResource(edgeDetail),
-                    enabled = !changingData, onClick = vm::addEdgeToEdgeData,
+                    stringResource(R.string.dev_report_data), detail = stringResource(reportDetail),
+                    enabled = !changingData, onClick = vm::addReportData,
                 )
                 HorizontalDivider(color = colors.border)
                 SettingsRow(
