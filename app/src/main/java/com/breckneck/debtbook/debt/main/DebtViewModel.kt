@@ -8,9 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
 import com.breckneck.debtbook.debt.DebtUpgradeTopics
-import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
-import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.usecase.Debt.GetAllDebts
 import com.breckneck.deptbook.domain.usecase.Human.GetAllHumansUseCase
@@ -32,75 +30,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-internal data class DebtListBalance(
-    val currency: String,
-    val receivable: BigDecimal,
-    val payable: BigDecimal,
-) {
-    val total: BigDecimal get() = receivable + payable
-}
-
-// Keep just the list data after a refresh, not every loan and repayment in the book.
-private class DebtOverview(
-    val people: List<HumanDomain>,
-    rows: List<DebtDomain>,
-    journalTotals: Map<Int, BigDecimal>,
-    val order: Pair<HumanOrderAttribute, Boolean>,
-) {
-    val currencies = people.map { it.currency }.distinct()
-    val recordedCurrencies = mutableSetOf<String>()
-    val amounts = mutableMapOf<Int, BigDecimal>()
-    val deadlines = mutableMapOf<Int, String?>()
-    val settled = mutableSetOf<Int>()
-    private val positive = mutableSetOf<Int>()
-    private val negative = mutableSetOf<Int>()
-    var hasEarlyEntries = false
-        private set
-
-    init {
-        val rowsByPerson = rows.groupBy { it.idHuman }
-        for (person in people) {
-            val id = person.id
-            val debts = rowsByPerson[id].orEmpty()
-            if (debts.isNotEmpty()) recordedCurrencies += person.currency
-            val history = PersonDebtHistory.from(debts)
-            if (history.earlyEntries.isNotEmpty()) hasEarlyEntries = true
-            if (history.openLoans.isEmpty() && history.settledLoans.isNotEmpty()) settled += id
-            deadlines[id] = history.openLoans.mapNotNull { it.original.dueDay }.minOrNull()
-            val journal = journalTotals[id] ?: BigDecimal.ZERO
-            val roundoff = history.openingRoundoff(person.openingAdjustment, person.currency)
-            val balance = person.sumDebt - roundoff + journal
-            amounts[id] = balance
-            // Journal movements can offset the balance without closing individual loans.
-            if (journal.signum() == 0) {
-                if (history.matches(Filter.POSITIVE, balance)) positive += id
-                if (history.matches(Filter.NEGATIVE, balance)) negative += id
-            } else {
-                if (balance.signum() > 0) positive += id
-                if (balance.signum() < 0) negative += id
-            }
-        }
-    }
-
-    val ordered = sortHumans(people, order) { amounts.getValue(it.id) }
-    val balances = people.groupBy { it.currency }.mapValues { (currency, group) ->
-        var receivable = BigDecimal.ZERO
-        var payable = BigDecimal.ZERO
-        for (person in group) {
-            val amount = amounts.getValue(person.id)
-            if (amount.signum() > 0) receivable += amount
-            if (amount.signum() < 0) payable += amount
-        }
-        DebtListBalance(currency, receivable, payable)
-    }
-
-    fun matches(id: Int, filter: Filter) = when (filter) {
-        Filter.ALL -> true
-        Filter.POSITIVE -> id in positive
-        Filter.NEGATIVE -> id in negative
-    }
-}
 
 @HiltViewModel
 @OptIn(FlowPreview::class)
@@ -212,7 +141,7 @@ class DebtViewModel @Inject constructor(
                 }
                 val order = requireNotNull(humanOrder.value)
                 val data = withContext(Dispatchers.Default) {
-                    DebtOverview(persons, rows, journalTotals, order)
+                    DebtOverview(persons, rows, journalTotals, order).also { it.ordered }
                 }
                 val defaultCurrency = getDefaultCurrency.execute()
                 val currencies = (listOf(defaultCurrency) + data.currencies).distinct()
