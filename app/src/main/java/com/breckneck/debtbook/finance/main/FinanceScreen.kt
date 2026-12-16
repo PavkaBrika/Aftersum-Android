@@ -210,7 +210,7 @@ internal fun FinanceScreen(
                     FinanceBolt(dial, choices) { onQuickAdd(it, state.currency) }
                 }
                 FirstAddTip(
-                    claimAddTip, sectionReady = !state.loading,
+                    claimAddTip, sectionReady = !state.loading && choices.isEmpty(),
                     besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
                 ) { tip ->
                     BubbleAddFab(
