@@ -65,18 +65,22 @@
     <string name="overview_chart">Dépenses par jour</string>
     <plurals name="overview_late">
         <item quantity="one">%1$d jour de retard</item>
+        <item quantity="many">%1$d jours de retard</item>
         <item quantity="other">%1$d jours de retard</item>
     </plurals>
     <plurals name="overview_soon">
         <item quantity="one">Dans %1$d jour</item>
+        <item quantity="many">Dans %1$d jours</item>
         <item quantity="other">Dans %1$d jours</item>
     </plurals>
     <plurals name="overview_more_debts">
         <item quantity="one">Afficher %1$d autre prêt</item>
+        <item quantity="many">Afficher %1$d autres prêts</item>
         <item quantity="other">Afficher %1$d autres prêts</item>
     </plurals>
     <plurals name="overview_more_goals">
         <item quantity="one">Afficher %1$d autre objectif</item>
+        <item quantity="many">Afficher %1$d autres objectifs</item>
         <item quantity="other">Afficher %1$d autres objectifs</item>
     </plurals>
 </resources>

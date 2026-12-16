@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
@@ -134,8 +136,10 @@ internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) 
 @Composable
 internal fun GoalRow(goal: GoalUi, today: String, navigate: (OverviewTarget) -> Unit) {
     val day = requireNotNull(goal.deadline)
-    val percent = stringResource(R.string.overview_progress, (goal.progress * 100).roundToInt().coerceAtMost(99))
-    DeadlineRow(day, today, goal.name, if (goal.photoPath == null) percent else "${displayDay(day, "dMMM")} · $percent",
+    val percent = (goal.progress * 100).roundToInt().coerceAtMost(99)
+    val caption = if (goal.photoPath == null) stringResource(R.string.overview_progress, percent)
+        else "${displayDay(day, "dMMM")} · ${java.text.NumberFormat.getPercentInstance(regionalDateLocale()).format(percent / 100.0)}"
+    DeadlineRow(day, today, goal.name, caption,
         goal.photoPath, Modifier.action(Action.OPEN_GOAL, Placement.URGENT_GOALS) { navigate(OverviewTarget.Details(goal.goalId)) },
         amount = {
             Text(stringResource(R.string.overview_remaining, goal.remainingAmount), color = bubbleColors().ink,
@@ -180,7 +184,7 @@ private fun DeadlineRow(
                     if (day.take(4) != today.take(4)) Text(day.take(4), color = color, fontSize = 11.sp, lineHeight = 13.sp)
                 }
             }
-            Column(Modifier.weight(1f)) {
+            val details: @Composable () -> Unit = {
                 Text(name, fontWeight = FontWeight.SemiBold, color = bubbleColors().ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row {
                     if (payable != null) Icon(if (payable) Icons.Outlined.NorthEast else Icons.Outlined.SouthWest,
@@ -189,9 +193,23 @@ private fun DeadlineRow(
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Column(Modifier.weight(.83f), horizontalAlignment = Alignment.End) {
+            val balance: @Composable () -> Unit = {
                 amount()
                 Text(status, color = color, fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.End)
+            }
+            BoxWithConstraints(Modifier.weight(1f)) {
+                if (maxWidth < with(LocalDensity.current) { 196.sp.toDp() }) {
+                    Column {
+                        details()
+                        Spacer(Modifier.height(3.dp))
+                        balance()
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.weight(1f)) { details() }
+                        Column(Modifier.weight(.83f), horizontalAlignment = Alignment.End) { balance() }
+                    }
+                }
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = color)
         }

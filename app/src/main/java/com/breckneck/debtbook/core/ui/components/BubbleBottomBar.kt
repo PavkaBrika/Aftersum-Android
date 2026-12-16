@@ -40,6 +40,8 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -89,6 +91,8 @@ internal fun BubbleBottomBar(
     if (selectedIndex < 0) return
 
     val colors = bubbleColors()
+    val narrow = LocalConfiguration.current.screenWidthDp < 360
+    val labelSize = MaxFirstTextAutoSize(with(LocalDensity.current) { 7.5.dp.toSp() }, 11.sp)
     val layoutDirection = LocalLayoutDirection.current
     val position by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
@@ -97,7 +101,7 @@ internal fun BubbleBottomBar(
     )
 
     Box(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag("bubbleBottomBar-${destination.key}"),
+        modifier.fillMaxWidth().padding(horizontal = if (narrow) 6.dp else 16.dp, vertical = 6.dp).testTag("bubbleBottomBar-${destination.key}"),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -125,10 +129,10 @@ internal fun BubbleBottomBar(
                         val tint = if (selected) Color(0xFF203D26) else colors.muted
                         Column(
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 50.dp)
-                                .clip(CircleShape)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                                 .testTag("bottomTab-${tab.destination.key}")
                                 .selectable(selected, role = Role.Tab) { onDestinationSelected(tab.destination) }
-                                .padding(horizontal = 1.dp, vertical = 4.dp),
+                                .padding(horizontal = 3.dp, vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
@@ -136,7 +140,7 @@ internal fun BubbleBottomBar(
                             Text(
                                 stringResource(tab.title), color = tint, fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = TextAlign.Center, maxLines = 1, autoSize = MaxFirstTextAutoSize(8.sp, 11.sp),
+                                textAlign = TextAlign.Center, maxLines = 1, autoSize = labelSize,
                             )
                         }
                     }
