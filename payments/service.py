@@ -53,6 +53,10 @@ def create_app(database_path=None, gateway=None):
                 invoice_id INTEGER NOT NULL REFERENCES robokassa_orders(invoice_id),
                 issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS remove_ads_gifts (
+                code_hash TEXT NOT NULL PRIMARY KEY,
+                issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             CREATE TABLE IF NOT EXISTS robokassa_refund_confirmations (
                 invoice_id INTEGER NOT NULL REFERENCES robokassa_orders(invoice_id),
                 reference TEXT NOT NULL,
@@ -110,6 +114,14 @@ def create_app(database_path=None, gateway=None):
             "ORDER BY id DESC LIMIT 1", (code_hash, code_hash),
         ).fetchone()
 
+    def is_gift(code_hash):
+        return db().execute(
+            "SELECT 1 FROM remove_ads_gifts WHERE code_hash = ?", (code_hash,),
+        ).fetchone() is not None
+
+    def gift_response():
+        return jsonify(state="owned", priceKopecks=PRICE_KOPECKS, mode=gateway.mode)
+
     def order_by_invoice(invoice):
         return db().execute("SELECT * FROM robokassa_orders WHERE invoice_id = ?", (invoice,)).fetchone()
 
@@ -139,7 +151,10 @@ def create_app(database_path=None, gateway=None):
 
     @app.get("/v1/remove-ads")
     def status():
-        return status_response(latest_order(incoming_code_hash()))
+        code_hash = incoming_code_hash()
+        if is_gift(code_hash):
+            return gift_response()
+        return status_response(latest_order(code_hash))
 
     @app.post("/v1/remove-ads/checkout")
     def checkout():
@@ -151,6 +166,8 @@ def create_app(database_path=None, gateway=None):
         connection = db()
         with connection:
             connection.execute("BEGIN IMMEDIATE")
+            if is_gift(code_hash):
+                return gift_response()
             order = latest_order(code_hash)
             if order is None:
                 if expected_price != PRICE_KOPECKS:
@@ -234,6 +251,27 @@ def create_app(database_path=None, gateway=None):
             if state != "sent":
                 raise click.ClickException(f"AppMetrica delivery {state} (HTTP {code or 'no response'}); see the outbox")
 
+    def unused_code():
+        # Both issuers hold a write lock until the hash is stored.
+        while True:
+            code = secrets.token_hex(16)
+            code_hash = sha256(code.encode("ascii")).hexdigest()
+            if latest_order(code_hash) is None and not is_gift(code_hash):
+                return code, code_hash
+
+    def print_code(code):
+        click.echo("-".join(code[offset:offset + 8] for offset in range(0, len(code), 8)))
+
+    @app.cli.command("issue-gift-code")
+    def issue_gift_code():
+        """Grant ad removal without a payment or invoice."""
+        connection = db()
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            code, code_hash = unused_code()
+            connection.execute("INSERT INTO remove_ads_gifts (code_hash) VALUES (?)", (code_hash,))
+        print_code(code)
+
     @app.cli.command("issue-recovery-code")
     @click.argument("invoice_id", type=click.IntRange(1, 10**16 - 1))
     def issue_recovery_code(invoice_id):
@@ -246,16 +284,12 @@ def create_app(database_path=None, gateway=None):
                 raise click.ClickException("Invoice has no confirmed payment")
             if order["refunded_amount"] == order["amount"]:
                 raise click.ClickException("Invoice has been fully refunded")
-            while True:
-                code = secrets.token_hex(16)
-                code_hash = sha256(code.encode("ascii")).hexdigest()
-                if latest_order(code_hash) is None:
-                    break
+            code, code_hash = unused_code()
             connection.execute(
                 "INSERT INTO robokassa_recovery_codes (code_hash, invoice_id) VALUES (?, ?)",
                 (code_hash, invoice_id),
             )
-        click.echo("-".join(code[offset:offset + 8] for offset in range(0, len(code), 8)))
+        print_code(code)
 
     @app.cli.command("record-confirmed-refund")
     @click.argument("invoice_id", type=click.IntRange(1, 2**63 - 1))
