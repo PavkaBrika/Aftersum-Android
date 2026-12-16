@@ -6,7 +6,14 @@ import entity.relations.FinanceCategoryDataWithFinanceData
 import entity.relations.FinanceCategoryDataWithUsage
 import util.FinanceCategoryStateData
 
+data class FinancePeriodRows(
+    val categories: List<FinanceCategoryDataWithFinanceData>,
+    val currencies: List<String>,
+)
+
 interface FinanceCategoryStorage {
+
+    fun financePeriod(first: String, last: String): FinancePeriodRows
 
     fun getAllCategoriesWithFinances(): List<FinanceCategoryDataWithFinanceData>
 

@@ -4,9 +4,12 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryHistory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
+import com.breckneck.deptbook.domain.model.FinancePeriodEntries
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 
 interface FinanceCategoryRepository {
+
+    fun financePeriod(first: String, last: String): FinancePeriodEntries
 
     fun getAllCategoriesWithFinances(): List<FinanceCategoryWithFinances>
 

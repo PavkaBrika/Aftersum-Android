@@ -219,17 +219,19 @@ class GoalDetailsViewModel @Inject constructor(
         try {
             val records = withContext(Dispatchers.IO) {
                 val goal = getGoals.execute().firstOrNull { it.id == goalId }
-                goal?.let { it to getGoalDepositsByGoalId.execute(goalId) }
+                goal?.let {
+                    val deposits = getGoalDepositsByGoalId.execute(goalId)
+                    Triple(it, deposits, formatHistory(it, deposits))
+                }
             }
             if (request != historyLoad) return
             if (records == null) {
                 postSideEffect(GoalDetailsEffect.Missing)
                 return
             }
-            val (goal, rows) = records
+            val (goal, rows, history) = records
             currentGoal = goal
             deposits = rows
-            val history = formatHistory(goal, rows)
             reduce { state.copy(goal = goal, history = history, isLoading = false) }
         } catch (cancelled: CancellationException) {
             throw cancelled

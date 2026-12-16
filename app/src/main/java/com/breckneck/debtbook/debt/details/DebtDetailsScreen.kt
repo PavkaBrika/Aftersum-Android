@@ -35,7 +35,6 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -50,8 +49,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
@@ -97,7 +94,6 @@ private val journalOrders = listOf(
 
 @Composable
 internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit,
-    reportPlacement: () -> Unit,
     onAdd: (Int, String, String) -> Unit, editPerson: () -> Unit, delete: () -> Unit, share: () -> Unit, onRecord: (Int) -> Unit,
     onDue: (Int) -> Unit, snackbar: SnackbarHostState) {
     val today = localDay()
@@ -115,9 +111,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val hasJournalEntries = journal?.entries?.isNotEmpty() == true
     val debtScroll = rememberLazyListState()
     val journalScroll = rememberLazyListState()
-    val loadState by vm.screenState.observeAsState(DebtDetailsState.LOADING)
-    var enteringWithLoader by remember { mutableStateOf(false) }
-    val state = if (enteringWithLoader) DebtDetailsState.LOADING else loadState
+    val state by vm.screenState.observeAsState(DebtDetailsState.LOADING)
     val busy by vm.isDeleting.observeAsState(false)
     val rows by vm.visibleDebtRows.observeAsState(emptyList())
     val repaymentToReveal by vm.repaymentToReveal.observeAsState()
@@ -130,7 +124,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val roundoff = remember(loans, adjustment, currency) {
         loans?.openingRoundoff(adjustment, currency) ?: BigDecimal.ZERO
     }
-    val sum = if (enteringWithLoader) null else journal?.displayBalance ?: balance?.minus(roundoff)
+    val sum = journal?.displayBalance ?: balance?.minus(roundoff)
     val visibleAdjustment = adjustment - roundoff
     val ready = !busy && (state in listOf(DebtDetailsState.SUCCESS, DebtDetailsState.EMPTY) || (inJournal && journal != null))
     val inJournalTab = section == DebtSection.EARLY
@@ -146,15 +140,12 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     var journalSortOpen by rememberSaveable { mutableStateOf(false) }
     var journalSort by rememberSaveable { mutableStateOf(JournalSort.NEWEST) }
     var showLoading by remember { mutableStateOf(false) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(state, lifecycle) {
+    // Suppress a flash on fast reads without holding up navigation or the data itself.
+    LaunchedEffect(state) {
         showLoading = false
         if (state == DebtDetailsState.LOADING) {
-            delay(200)
+            delay(100)
             showLoading = true
-            // A slow read can finish mid-transition. Compose its cards once the destination has entered.
-            enteringWithLoader = true
-            lifecycle.withResumed { enteringWithLoader = false }
         }
     }
     val repaymentIndex = repaymentToReveal?.let { id -> rows.indexOfFirst { it.id == id } } ?: -1
@@ -168,12 +159,9 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
         }
     }
     val colors = bubbleColors()
-    val placement = if (state != DebtDetailsState.LOADING || showLoading) {
-        Modifier.onPlaced { reportPlacement() }
-    } else Modifier
     BubbleScaffold(
         hostInsets = hostInsets,
-        modifier = placement.semantics { testTagsAsResourceId = true },
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             BubbleTopBar(name, onBack, hostInsets,

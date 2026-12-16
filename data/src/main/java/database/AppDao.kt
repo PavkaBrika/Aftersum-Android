@@ -319,6 +319,13 @@ interface AppDao {
     @Query("SELECT * from financedata")
     fun getAllFinances(): List<FinanceData>
 
+    @Query("SELECT DISTINCT currency FROM FinanceData ORDER BY currency")
+    fun financeCurrencies(): List<String>
+
+    // Legacy rows have no calendar day. Resolve them in the same local time zone as the feed.
+    @Query("""SELECT * FROM FinanceData WHERE calendarDay BETWEEN :first AND :last OR calendarDay IS NULL""")
+    fun financePeriodRows(first: String, last: String): List<FinanceData>
+
     @Query("SELECT * from financedata WHERE financeCategoryId = :categoryId ORDER BY date DESC")
     suspend fun getFinanceByCategoryId(categoryId: Int): List<FinanceData>
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileUpload
@@ -165,7 +164,7 @@ internal fun FinanceScreen(
                             if (compact && !landscape) header.revealOffer()
                         }
                         BubbleSectionTitle(stringResource(R.string.finance_entries),
-                            autoSize = TextAutoSize.StepBased(12.sp, 21.sp)) {
+                            autoSize = MaxFirstTextAutoSize(12.sp, 21.sp)) {
                             TextButton(
                                 { onAnalytics(selected ?: state.selection.analyticsDirection) },
                                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -189,7 +188,7 @@ internal fun FinanceScreen(
                         FinanceCategoryState.INCOME -> R.string.revenues
                     }
                     Text(stringResource(label), modifier = Modifier.padding(horizontal = 3.dp),
-                        maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 14.sp),
+                        maxLines = 1, autoSize = MaxFirstTextAutoSize(9.sp, 14.sp),
                         color = if (checked) active.contentColor else colors.ink,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 }
@@ -338,7 +337,7 @@ private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate:
     val amount: @Composable () -> Unit = {
         Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
             if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
-            autoSize = TextAutoSize.StepBased(10.sp, 16.sp),
+            autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
             color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
     }
     BubbleListRow(
@@ -374,7 +373,7 @@ internal fun FinanceCategoryRow(
         trailing = {
             Text(
                 row.amount.financeMoney(currency),
-                Modifier.widthIn(max = 144.dp), autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
+                Modifier.widthIn(max = 144.dp), autoSize = MaxFirstTextAutoSize(10.sp, 14.sp),
                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
             )
             if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)

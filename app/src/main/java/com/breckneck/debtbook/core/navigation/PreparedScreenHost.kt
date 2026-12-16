@@ -22,15 +22,16 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavBackStackEntry
@@ -39,11 +40,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.createGraph
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionDuration
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -103,8 +101,19 @@ internal fun PreparedScreenHost(
     }
 
     val saveableState = rememberSaveableStateHolder()
+    // A detail screen covers just one root list. Reuse its already composed visible rows on
+    // return, including predictive back. Switching tabs still releases the previous list.
+    val render: ScreenContent = remember(saveableState) {
+        { screen, overlay ->
+            screen.LocalOwnersProvider(saveableState) {
+                (screen.destination as ScreenNavigator.Screen).content(screen, overlay)
+            }
+        }
+    }
+    val lists = remember(render) {
+        listOf(MainTab.FINANCES, MainTab.DEBTS, MainTab.GOALS).associateWith { movableContentOf(render) }
+    }
     val gesture = preview?.takeIf { it.from == entry }
-    val frames = remember { mutableStateMapOf<String, CompletableDeferred<Unit>>() }
     val zIndices = remember { mutableMapOf<String, Float>() }
     val transition = rememberTransition(state, label = "Screen navigation")
     val panelProgress = transition.animateFloat(
@@ -126,12 +135,9 @@ internal fun PreparedScreenHost(
         when {
             !animate -> state.snapTo(entry)
             state.currentState != entry -> {
-                if (state.targetState != entry || state.fraction == 0f) {
-                    // Stage both screens at progress zero, then start the clock after placement.
-                    state.seekTo(0f, entry)
-                    snapshotFlow { frames[entry.id] }.filterNotNull().first().await()
-                    withFrameNanos { }
-                }
+                // Compose the destination at zero progress before starting the clock. Otherwise
+                // a slow first layout can consume the whole animation. Keep a back preview's progress.
+                if (state.targetState != entry) state.seekTo(0f, entry)
                 state.animateTo(entry)
             }
             state.targetState != entry -> state.rewindPreview(transition.totalDurationNanos / 1_000_000)
@@ -154,6 +160,15 @@ internal fun PreparedScreenHost(
         from.takeIf { it.destination.mainTab() != null } ?: to
     }
     val tab = tabEntry.destination.mainTab()
+    val root = stack.first()
+    // Restoring straight into a detail screen must not instantiate the list underneath it.
+    val startedAtRoot = remember(root.id) { root == entry }
+    // During a tab change the stack already contains the new root, but AnimatedContent can
+    // still be showing the previous tab. Only a child screen can cover an existing list.
+    val covered = root.takeIf {
+        startedAtRoot && it.destination.mainTab() in lists &&
+            from.destination.mainTab() == null && to.destination.mainTab() == null
+    }
     Box(Modifier.fillMaxSize()) {
         transition.AnimatedContent(
             transitionSpec = {
@@ -185,32 +200,37 @@ internal fun PreparedScreenHost(
             },
             contentKey = { it.id },
         ) { screen ->
-            if (screen in visibleEntries || screen == state.currentState || screen == state.targetState) {
-                val firstLayout = remember(screen.id) { CompletableDeferred<Unit>() }
-                val reportPlacement: () -> Unit = remember(firstLayout) {
-                    { firstLayout.complete(Unit) }
+            if (screen.id != covered?.id && (screen in visibleEntries || screen == from || screen == to)) {
+                val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
+                val guide = screen.destination.isOnboardingRoot()
+                val modifier = if (progress != null && !guide) {
+                    with(firstRunMotion) { Modifier.moveScreen(progress) }.blockDuringFirstRunReveal()
+                } else {
+                    Modifier
                 }
-                DisposableEffect(firstLayout) {
-                    frames[screen.id] = firstLayout
-                    onDispose { frames.remove(screen.id) }
-                }
-                screen.LocalOwnersProvider(saveableState) {
-                    val progress = panelProgress.takeIf { movingPanel && (screen == from || screen == to) }
-                    val guide = screen.destination.isOnboardingRoot()
-                    val modifier = if (progress != null && !guide) {
-                        with(firstRunMotion) { Modifier.moveScreen(progress) }.blockDuringFirstRunReveal()
-                    } else {
-                        Modifier
-                    }
-                    CompositionLocalProvider(LocalFirstRunPanelProgress provides progress.takeIf { guide }) {
-                        Box(Modifier.fillMaxSize().then(modifier)) {
-                            (screen.destination as ScreenNavigator.Screen).content(screen, reportPlacement) {
-                                if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
-                            }
+                CompositionLocalProvider(
+                    LocalRouteActive provides (screen == entry),
+                    LocalFirstRunPanelProgress provides progress.takeIf { guide },
+                ) {
+                    Box(Modifier.fillMaxSize().then(modifier)) {
+                        val content = lists[screen.destination.mainTab()] ?: render
+                        content(screen) {
+                            if (!sharedTabBar && tab != null && screen == tabEntry) tabBar(screen, tab)
                         }
                     }
                 }
             }
+        }
+        if (covered != null) {
+            // Do not measure, place, draw or expose the covered list to accessibility.
+            Layout(
+                modifier = Modifier.clearAndSetSemantics {},
+                content = {
+                    CompositionLocalProvider(LocalRouteActive provides false) {
+                        lists.getValue(checkNotNull(covered.destination.mainTab()))(covered) {}
+                    }
+                },
+            ) { _, _ -> layout(0, 0) {} }
         }
         if (sharedTabBar && tab != null) tabBar(tabEntry, tab)
     }
