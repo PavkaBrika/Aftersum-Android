@@ -1,5 +1,11 @@
 package com.breckneck.debtbook.overview
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -20,6 +26,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -38,8 +45,7 @@ import kotlin.math.roundToInt
 internal val chartLine = Color(0xFFDDF58A)
 
 @Composable
-internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit) {
-    val colors = bubbleColors()
+private fun chartInput(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit): Modifier {
     val end = series.lastIndex
     val focus = remember { FocusRequester() }
     val events by rememberUpdatedState(LocalEvents.current)
@@ -58,6 +64,81 @@ internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, 
         select(target)
         return true
     }
+    return Modifier.testTag("overviewChart")
+        .exposure(Action.READ_CHART)
+        .semantics {
+            contentDescription = description
+            stateDescription = reading
+            progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..end.toFloat(), end - 1)
+            setProgress { step(it.roundToInt()) }
+            customActions = listOf(
+                CustomAccessibilityAction(previous) { step(index - 1) },
+                CustomAccessibilityAction(next) { step(index + 1) },
+            )
+        }
+        .focusRequester(focus)
+        .onFocusChanged { if (!it.hasFocus) update(null) }
+        .onKeyEvent {
+            if (it.type != KeyEventType.KeyDown) false else when (it.key) {
+                Key.DirectionLeft -> step(index - 1)
+                Key.DirectionRight -> step(index + 1)
+                else -> false
+            }
+        }.focusable()
+        .pointerInput(series.range, code) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                fun position(x: Float) = (x / size.width * end).roundToInt().coerceIn(0, end)
+                var horizontal = false
+                var accepted = false
+                focus.requestFocus()
+                update(position(down.position.x))
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.isConsumed) break
+                        val delta = change.position - down.position
+                        if (!horizontal && delta.getDistance() > viewConfiguration.touchSlop) {
+                            if (abs(delta.y) >= abs(delta.x)) break
+                            horizontal = true
+                        }
+                        if (horizontal) change.consume()
+                        update(position(change.position.x))
+                        if (!change.pressed) {
+                            accepted = true
+                            events?.press(Action.READ_CHART)
+                            break
+                        }
+                    }
+                } finally {
+                    if (!accepted) update(null)
+                }
+            }
+        }
+}
+
+@Composable
+internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit) {
+    // Switching the interval or currency replaces the series. Reading a day stays instantaneous.
+    val input = chartInput(series, code, selected, select)
+    AnimatedContent(
+        targetState = series to code,
+        contentKey = { (data, currency) -> Triple(data.range.start, data.range.end, currency) },
+        transitionSpec = {
+            val fade = tween<Float>(180, easing = LinearEasing)
+            (fadeIn(fade) togetherWith fadeOut(fade)).using(null)
+        },
+        label = "Expense chart",
+    ) { (data, currency) ->
+        val current = data === series && currency == code
+        Plot(data, if (current) selected else null, if (current) input else Modifier.clearAndSetSemantics {})
+    }
+}
+
+@Composable
+private fun Plot(series: SpendingSeries, selected: Int?, input: Modifier) {
+    val end = series.lastIndex
+    val colors = bubbleColors()
     val stepSize = remember(series.total) {
         val total = series.total
         if (total.signum() == 0) BigDecimal.ONE else
@@ -70,57 +151,7 @@ internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, 
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(90.dp).testTag("overviewChart")
-                .exposure(Action.READ_CHART)
-                .semantics {
-                    contentDescription = description
-                    stateDescription = reading
-                    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..end.toFloat(), end - 1)
-                    setProgress { step(it.roundToInt()) }
-                    customActions = listOf(
-                        CustomAccessibilityAction(previous) { step(index - 1) },
-                        CustomAccessibilityAction(next) { step(index + 1) },
-                    )
-                }
-                .focusRequester(focus)
-                .onFocusChanged { if (!it.hasFocus) update(null) }
-                .onKeyEvent {
-                    if (it.type != KeyEventType.KeyDown) false else when (it.key) {
-                        Key.DirectionLeft -> step(index - 1)
-                        Key.DirectionRight -> step(index + 1)
-                        else -> false
-                    }
-                }.focusable()
-                .pointerInput(series.range, code) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        fun position(x: Float) = (x / size.width * end).roundToInt().coerceIn(0, end)
-                        var horizontal = false
-                        var accepted = false
-                        focus.requestFocus()
-                        update(position(down.position.x))
-                        try {
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (change.isConsumed) break
-                                val delta = change.position - down.position
-                                if (!horizontal && delta.getDistance() > viewConfiguration.touchSlop) {
-                                    if (abs(delta.y) >= abs(delta.x)) break
-                                    horizontal = true
-                                }
-                                if (horizontal) change.consume()
-                                update(position(change.position.x))
-                                if (!change.pressed) {
-                                    accepted = true
-                                    events?.press(Action.READ_CHART)
-                                    break
-                                }
-                            }
-                        } finally {
-                            if (!accepted) update(null)
-                        }
-                    }
-                }
+            Box(Modifier.fillMaxWidth().height(90.dp).then(input)
                 .drawWithCache {
                     val max = stepSize.toDouble() * 3
                     fun offset(day: Int) = Offset(day.toFloat() / end * size.width,
@@ -155,19 +186,48 @@ internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, 
                         drawCircle(line, 4.5.dp.toPx(), cursor)
                     }
                 })
-            Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                for (i in 0..minOf(end, 4)) {
-                    val day = series.range.start.shiftDays((end.toLong() * i / minOf(end,4)).toInt())
-                    Text(displayDay(day, if (i == 0 || i == minOf(end, 4)) "dMMM" else "d"),
-                        color = colors.heroMuted, fontSize = 11.sp, maxLines = 1)
-                }
-            }
+            DateAxis(series.range.start, end)
         }
         Column(Modifier.height(106.dp).widthIn(max = 78.dp), verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.End) {
             for (i in 3 downTo 0) Text(formatter.format(stepSize * i.toBigDecimal()),
                 color = colors.heroMuted, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1,
                 autoSize = com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize(8.sp,11.sp))
+        }
+    }
+}
+
+@Composable
+private fun DateAxis(start: String, end: Int) {
+    val steps = if (end < 8) minOf(3, end) else 4
+    val ticks = remember(end) { (0..steps).map { (it * end.toFloat() / steps).roundToInt() } }
+    Layout(
+        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+        content = {
+            for (day in ticks) {
+                val pattern = if (day == 0 || day == end) "dMMM" else "d"
+                Text(displayDay(start.shiftDays(day), pattern), color = bubbleColors().heroMuted,
+                    fontSize = 11.sp, maxLines = 1)
+            }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val labels = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
+        val gap = 6.dp.roundToPx()
+        layout(width, labels.maxOf { it.height }) {
+            labels.first().place(0, 0)
+            val last = width - labels.last().width
+            labels.last().place(last, 0)
+            // Use the same coordinates as the cursor. Skip a tick if it crowds either date.
+            var right = labels.first().width
+            for (i in 1 until labels.lastIndex) {
+                val label = labels[i]
+                val x = (ticks[i].toFloat() / end * width - label.width / 2f).roundToInt()
+                if (x >= right + gap && x + label.width <= last - gap) {
+                    label.place(x, 0)
+                    right = x + label.width
+                }
+            }
         }
     }
 }

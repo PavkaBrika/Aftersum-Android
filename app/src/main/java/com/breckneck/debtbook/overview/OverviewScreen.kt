@@ -87,11 +87,12 @@ internal fun OverviewScreen(
                         }
                         return@BoxWithConstraints
                     }
+                    val exit = rememberLoanExit(data, active, loansExpanded)
                     val wide = maxWidth >= 800.dp
                     val urgent = buildList {
-                        if (data.urgentLoans.isNotEmpty()) add(Section.DEBTS)
+                        if (data.urgentLoans.isNotEmpty() || exit != null) add(Section.DEBTS)
                         if (data.urgentGoals.isNotEmpty()) add(Section.GOALS)
-                        if (data.goalsFirst) reverse()
+                        if (exit?.goalsFirst ?: data.goalsFirst) reverse()
                     }
                     val filled = buildList {
                         if (data.financeTotals.isNotEmpty()) add(Section.FINANCES)
@@ -112,11 +113,10 @@ internal fun OverviewScreen(
                     }
                     val deadlines: @Composable (Section) -> Unit = { section ->
                         if (section == Section.DEBTS) {
-                            DeadlineCard(section, data.urgentLoans, data.today, loansExpanded, { loansExpanded = it },
-                                { it.day }, navigate) { LoanRow(it, data.today, navigate) }
+                            LoanDeadlineCard(data, exit, loansExpanded, { loansExpanded = it }, navigate)
                         } else {
                             DeadlineCard(section, data.urgentGoals, data.today, goalsExpanded, { goalsExpanded = it },
-                                { requireNotNull(it.deadline) }, navigate) { GoalRow(it, data.today, navigate) }
+                                { requireNotNull(it.deadline) }, navigate, rowKey = { it.goalId }) { GoalRow(it, data.today, navigate) }
                         }
                     }
                     WithScrollClearance(padding) {
@@ -161,6 +161,7 @@ internal fun SectionHeader(
     modifier: Modifier = Modifier,
     placement: Placement = Placement.HEADER,
     color: Color = bubbleColors().ink,
+    enabled: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val title = when {
@@ -171,7 +172,7 @@ internal fun SectionHeader(
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f, fill = false).heightIn(min = 48.dp)
             .clip(RoundedCornerShape(16.dp))
-            .action(section.action, placement) { navigate(section.target) }.semantics { heading() },
+            .action(section.action, placement, enabled) { navigate(section.target) }.semantics { heading() },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(section.icon, null, Modifier.size(20.dp), tint = color)
             Text(stringResource(title), Modifier.weight(1f, fill = false), color, fontSize = 20.sp,

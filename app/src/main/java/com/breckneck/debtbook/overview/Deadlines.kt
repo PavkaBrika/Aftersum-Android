@@ -2,6 +2,7 @@ package com.breckneck.debtbook.overview
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -66,25 +68,32 @@ internal fun <T> DeadlineCard(
     toggle: (Boolean) -> Unit,
     day: (T) -> String,
     navigate: (OverviewTarget) -> Unit,
+    rowKey: (T) -> Int,
+    visible: List<T> = if (expanded) items else items.take(3),
+    rowModifier: ((T) -> Modifier)? = null,
     row: @Composable (T) -> Unit,
 ) {
     val debts = section == Section.DEBTS
     val placement = if (debts) Placement.URGENT_DEBTS else Placement.URGENT_GOALS
-    val visible = if (expanded) items else items.take(3)
     val more = items.size - 3
     val scope = rememberCoroutineScope()
     val anchor = remember { BringIntoViewRequester() }
     BubbleGroup {
         Column(Modifier.padding(horizontal = 9.dp).padding(top = 2.dp, bottom = 9.dp)) {
-            SectionHeader(section, navigate, Modifier.padding(horizontal = 4.dp), Placement.URGENT_HEADER)
-            Column(Modifier.animateContentSize(tween(240)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionHeader(section, navigate, Modifier.padding(horizontal = 4.dp), Placement.URGENT_HEADER,
+                enabled = items.isNotEmpty())
+            val resize = if (rowModifier == null) tween<IntSize>(240) else snap()
+            Column(Modifier.animateContentSize(resize), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((late, entries) in visible.groupBy { day(it) < today }) {
                     Column(Modifier.clip(RoundedCornerShape(16.dp)).background(deadlineBackground(late))) {
                         entries.forEachIndexed { i, entry ->
-                            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = accent(late).copy(.2f))
-                            val target = entry === items.getOrNull(3)
-                            Box(if (target) Modifier.bringIntoViewRequester(anchor) else Modifier) {
-                                row(entry)
+                            key(rowKey(entry)) {
+                                val target = entry === items.getOrNull(3)
+                                val modifier = rowModifier?.invoke(entry) ?: Modifier
+                                Column(if (target) modifier.bringIntoViewRequester(anchor) else modifier) {
+                                    if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = accent(late).copy(.2f))
+                                    row(entry)
+                                }
                             }
                         }
                     }

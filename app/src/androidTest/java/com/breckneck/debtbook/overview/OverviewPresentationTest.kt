@@ -11,6 +11,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.label
+import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,6 +65,63 @@ class OverviewPresentationTest {
         compose.onNodeWithTag("overviewPeriod").assertHasClickAction()
         chart.performTouchInput { click(centerLeft) }
         assertEquals(bounds, chart.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test fun periodAndCurrencyChangesExposeOnlyTheNewChart() {
+        val snapshot = overviewExample(Example.FINANCE)
+        val data = mutableStateOf(OverviewData(snapshot, demoDay, "RUB"))
+        compose.mainClock.autoAdvance = false
+        compose.setContent { DebtBookTheme { FinanceCard(data.value, {}, {}) } }
+        fun checkPeriod() {
+            val range = data.value.range
+            val period = FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end)
+            compose.onNodeWithTag("overviewPeriod")
+                .assert(hasText(period.label(context.regionalDateLocale()))).assertHasClickAction()
+            compose.onNodeWithTag("overviewChart").assertIsDisplayed()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
+                    ProgressBarRangeInfo(data.value.spending.lastIndex.toFloat(),
+                        0f..data.value.spending.lastIndex.toFloat(), data.value.spending.lastIndex - 1)))
+        }
+        checkPeriod()
+        val week = OverviewRange(demoDay.shiftDays(-6), demoDay, PeriodChoice.WEEK)
+        data.value = OverviewData(snapshot, demoDay, "RUB", week)
+        compose.mainClock.advanceTimeBy(80)
+        checkPeriod()
+        compose.mainClock.advanceTimeBy(300)
+        data.value = OverviewData(snapshot, demoDay, "RUB", week, "USD")
+        compose.mainClock.advanceTimeBy(80)
+        checkPeriod()
+        compose.mainClock.advanceTimeBy(300)
+        checkPeriod()
+    }
+
+    @Test fun repaidLoanReleasesSpaceOnlyAfterReturningToTheOverview() {
+        val book = overviewExample(Example.DEBTS)
+        val current = mutableStateOf(OverviewData(book, demoDay, "RUB"))
+        val active = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            DebtBookTheme {
+                OverviewScreen(OverviewState(current.value, greeting = greeting), PaddingValues(),
+                    active.value, 0, {}, {}, {}, {})
+            }
+        }
+        fun nextTop() = compose.onNodeWithText("Софья Миронова").fetchSemanticsNode().boundsInRoot.top
+        val before = nextTop()
+        active.value = false
+        val payment = book.rows.single { it.repaymentOfId == 2 }.copy(
+            id = 100, operationId = "overview-full-payment", sum = (-12400).toBigDecimal())
+        current.value = OverviewData(OverviewSnapshot(book.people, book.rows + payment, book.journal,
+            book.goals, book.finances), demoDay, "RUB")
+        compose.mainClock.advanceTimeBy(400)
+        assertEquals(before, nextTop(), 1f)
+        active.value = true
+        compose.mainClock.advanceTimeBy(110)
+        val midway = nextTop()
+        compose.mainClock.advanceTimeBy(300)
+        assertTrue("Expected a gradual collapse, got $before, $midway, ${nextTop()}",
+            midway < before && midway > nextTop())
+        compose.onNodeWithText("Анна Соколова").assertDoesNotExist()
     }
 
     @Test fun emptyRangeKeepsTheGraphAndHidesTheTable() {

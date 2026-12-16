@@ -65,7 +65,7 @@
 | overview | open_loan, open_goal | urgent_debts, urgent_goals, goal_card. [Сроки](../app/src/main/java/com/breckneck/debtbook/overview/Deadlines.kt) |
 | overview | expand, collapse | urgent_debts, urgent_goals. Там же |
 | overview | retry | Ошибка чтения книги |
-| overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Одно чтение на принятый жест или шаг доступности |
+| overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Одно чтение на принятый жест или шаг доступности. При смене периода или валюты предыдущий график недоступен для нажатий и не даёт повторного показа |
 | overview_finances | select_currency | [Листы](../app/src/main/java/com/breckneck/debtbook/overview/OverviewSheets.kt) |
 | overview_debts | payable, receivable, all_loans, deadlines | Там же |
 | overview_deadlines | open_loan | Строка срока |
