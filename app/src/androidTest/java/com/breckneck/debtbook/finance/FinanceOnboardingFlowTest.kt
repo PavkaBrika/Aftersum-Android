@@ -270,8 +270,10 @@ class FinanceOnboardingFlowTest {
             }
             clock.advanceTimeBy(96)
             compose.onNode(resumed).assertDoesNotExist()
-            // Allow for layout and frame rounding beyond the normal 280 ms navigation tween.
-            clock.advanceTimeBy(400)
+            // The original 280 ms motion must still be running past the short-transition threshold.
+            clock.advanceTimeBy(128)
+            compose.onNode(resumed).assertDoesNotExist()
+            clock.advanceTimeBy(144)
             compose.onNode(resumed).assertIsDisplayed()
         } finally {
             clock.autoAdvance = true

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.FinanceAnalytics
-import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
@@ -31,7 +30,6 @@ class FinanceAnalyticsViewModel @Inject constructor(
         period = FinancePeriod(FinanceInterval.valueOf(route.interval), route.day, route.endDay),
     ))
     internal val summary = current.asStateFlow()
-    private var entries: List<FinanceCategoryWithFinances>? = null
     private var calculation: Job? = null
 
     internal fun step(count: Int) = select(current.value.period.shifted(count))
@@ -41,21 +39,16 @@ class FinanceAnalyticsViewModel @Inject constructor(
         saved["day"] = period.day
         saved["endDay"] = period.endDay
         current.value = current.value.copy(period = period, selection = FinanceSelection())
-        calculate()
+        refresh()
     }
 
     internal fun refresh() {
-        entries = null
-        calculate()
-    }
-
-    private fun calculate() {
         calculation?.cancel()
         val period = current.value.period
         calculation = viewModelScope.launch {
             try {
-                val data = entries ?: withContext(Dispatchers.IO) { getEntries.execute() }.also { entries = it }
-                val selection = withContext(Dispatchers.Default) { summarizeFinances(data, route.currency, period) }
+                val data = withContext(Dispatchers.IO) { getEntries.forPeriod(period.days()) }
+                val selection = withContext(Dispatchers.Default) { summarizeFinances(data.categories, route.currency, period) }
                 current.value = current.value.copy(selection = selection, failed = false)
             } catch (cancelled: CancellationException) {
                 throw cancelled

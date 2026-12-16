@@ -26,7 +26,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.BuildConfig
@@ -35,6 +34,7 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.app.wasUpdated
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.SystemPicker
+import com.breckneck.debtbook.core.navigation.isScreen
 import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
@@ -321,7 +321,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         DebtReminders.get(this).refresh()
         habitReminders.refresh()
-        if (removeAdsPurchase.available && navController?.currentDestination?.hasRoute<RemoveAds>() != true) {
+        if (removeAdsPurchase.available && navController?.currentDestination?.isScreen<RemoveAds>() != true) {
             lifecycleScope.launch { removeAdsPurchase.refreshSavedPurchase() }
         }
     }
@@ -395,7 +395,7 @@ class MainActivity : AppCompatActivity() {
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()
         ) return
         intent.action = null
-        if (!removeAdsPurchase.available || nav.currentDestination?.hasRoute<RemoveAds>() == true) return
+        if (!removeAdsPurchase.available || nav.currentDestination?.isScreen<RemoveAds>() == true) return
         if (!nav.popBackStack<Settings>(inclusive = false)) nav.selectTab(MainTab.SETTINGS)
         nav.navigate(RemoveAds(PurchaseScreenReason.BrowserReturn)) { launchSingleTop = true }
     }
@@ -534,7 +534,7 @@ class MainActivity : AppCompatActivity() {
     internal fun updateBannerPlacement() {
         val destination = navController?.currentDestination ?: return
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp() ||
-            destination.hasRoute<RemoveAdsPaywall>() || destination.hasRoute<RemoveAds>()
+            destination.isScreen<RemoveAdsPaywall>() || destination.isScreen<RemoveAds>()
         ) return
         _bannerPlacement.value = when {
             !adsEnabled() || interstitialAdLoader == null -> BannerPlacement.Hidden
@@ -555,10 +555,10 @@ class MainActivity : AppCompatActivity() {
     ) {
         val section = when {
             financeKind != null -> ReminderSection.FINANCE
-            entry.destination.hasRoute<GoalDetails>() || entry.destination.hasRoute<GoalForm>() ||
-                entry.destination.hasRoute<Goals>() -> ReminderSection.GOALS
-            entry.destination.hasRoute<DebtForm>() ||
-                entry.destination.hasRoute<DebtPerson>() -> ReminderSection.DEBTS
+            entry.destination.isScreen<GoalDetails>() || entry.destination.isScreen<GoalForm>() ||
+                entry.destination.isScreen<Goals>() -> ReminderSection.GOALS
+            entry.destination.isScreen<DebtForm>() ||
+                entry.destination.isScreen<DebtPerson>() -> ReminderSection.DEBTS
             else -> null
         }
         section?.let {
@@ -582,14 +582,14 @@ class MainActivity : AppCompatActivity() {
 
     internal fun adScreen(): AdScreen = navController?.currentDestination?.run {
         when {
-            hasRoute<Debts>() -> AdScreen.Debts
-            hasRoute<DebtPerson>() -> AdScreen.Person
-            hasRoute<Finances>() -> AdScreen.Finances
-            hasRoute<FinanceHistory>() -> AdScreen.History
-            hasRoute<Goals>() -> AdScreen.Goals
-            hasRoute<GoalDetails>() -> AdScreen.Goal
-            hasRoute<Settings>() -> AdScreen.Settings
-            hasRoute<Appearance>() -> AdScreen.Appearance
+            isScreen<Debts>() -> AdScreen.Debts
+            isScreen<DebtPerson>() -> AdScreen.Person
+            isScreen<Finances>() -> AdScreen.Finances
+            isScreen<FinanceHistory>() -> AdScreen.History
+            isScreen<Goals>() -> AdScreen.Goals
+            isScreen<GoalDetails>() -> AdScreen.Goal
+            isScreen<Settings>() -> AdScreen.Settings
+            isScreen<Appearance>() -> AdScreen.Appearance
             else -> AdScreen.Other
         }
     } ?: AdScreen.Other
@@ -725,8 +725,8 @@ class MainActivity : AppCompatActivity() {
         if (!debugPreview && (!canPurchaseAdRemoval || !adsEnabled())) return false
         if (!canAccessApp() ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
-            nav.currentDestination == null || nav.currentDestination?.hasRoute<RemoveAdsPaywall>() == true ||
-            nav.currentDestination?.hasRoute<RemoveAds>() == true
+            nav.currentDestination == null || nav.currentDestination?.isScreen<RemoveAdsPaywall>() == true ||
+            nav.currentDestination?.isScreen<RemoveAds>() == true
         ) return false
         val awaitingConfirmation = removeAdsPurchase.isAwaitingPaymentConfirmation
         val route = when {
