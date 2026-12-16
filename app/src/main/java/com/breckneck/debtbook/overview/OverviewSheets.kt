@@ -71,7 +71,7 @@ internal fun OverviewSheets(
                             SurfaceName.OVERVIEW_DEBTS -> {
                                 item { TableHeader(true) }
                                 items(data.debtTotals, key = { it.currency }) {
-                                    BubbleGroup { DebtAmounts(it, open) }
+                                    BubbleGroup { Box(Modifier.padding(horizontal = 10.dp)) { DebtAmounts(it, open) } }
                                 }
                                 item {
                                     SheetButton(R.string.overview_all_loans, Action.ALL_LOANS, enabled) {

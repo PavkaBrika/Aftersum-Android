@@ -42,8 +42,8 @@
     <string name="overview_open_goals">Давайте заглянем в копилку.</string>
     <string name="overview_purchases">Запишем покупки, пока всё свежо в памяти.</string>
     <string name="overview_done">Можно выдохнуть!</string>
-    <string name="overview_repay">↗ Вернуть</string>
-    <string name="overview_collect">↙ Получить</string>
+    <string name="overview_repay">Вернуть</string>
+    <string name="overview_collect">Получить</string>
     <string name="overview_tomorrow">Завтра</string>
     <string name="overview_remaining">Ещё %1$s</string>
     <string name="overview_saved">%1$s из %2$s</string>

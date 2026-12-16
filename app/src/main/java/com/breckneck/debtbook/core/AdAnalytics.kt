@@ -6,7 +6,7 @@ import io.appmetrica.analytics.AppMetrica
 internal enum class AdFormat(val value: String) { Banner("banner"), Interstitial("interstitial") }
 
 internal enum class AdScreen(val value: String) {
-    Debts("debts"), Person("debt_person"), Finances("finances"), History("finance_history"),
+    Overview("overview"), Debts("debts"), Person("debt_person"), Finances("finances"), History("finance_history"),
     Goals("goals"), Goal("goal_details"), Settings("settings"), Appearance("appearance"), Other("other"),
 }
 

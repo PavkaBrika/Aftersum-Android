@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.NorthEast
+import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +43,7 @@ import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 private fun accent(late: Boolean) = if (LocalDebtBookDarkTheme.current) {
@@ -70,7 +73,7 @@ internal fun <T> DeadlineCard(
     val scope = rememberCoroutineScope()
     val anchor = remember { BringIntoViewRequester() }
     BubbleGroup {
-        Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 12.dp)) {
+        Column(Modifier.padding(horizontal = 9.dp).padding(top = 2.dp, bottom = 9.dp)) {
             SectionHeader(section, navigate, Modifier.padding(horizontal = 4.dp), Placement.URGENT_HEADER)
             Column(Modifier.animateContentSize(tween(240)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((late, entries) in visible.groupBy { day(it) < today }) {
@@ -122,7 +125,7 @@ internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) 
     val caption = if (loan.purpose.isNullOrBlank()) direction else "$direction · \u2068${loan.purpose}\u2069"
     DeadlineRow(loan.day, today, loan.name, caption, null, Modifier.action(
         Action.OPEN_LOAN, if (sheet) null else Placement.URGENT_DEBTS,
-    ) { navigate(OverviewTarget.Loan(loan)) }, amount = {
+    ) { navigate(OverviewTarget.Loan(loan)) }, payable = loan.payable, amount = {
         AnimatedAmount(loan.amount, loan.amount.financeMoney(loan.currency),
             style = MaterialTheme.typography.titleMedium.copy(color = bubbleColors().ink, fontWeight = FontWeight.SemiBold))
     })
@@ -131,14 +134,15 @@ internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) 
 @Composable
 internal fun GoalRow(goal: GoalUi, today: String, navigate: (OverviewTarget) -> Unit) {
     val day = requireNotNull(goal.deadline)
-    val percent = stringResource(R.string.overview_progress, goal.percent)
+    val percent = stringResource(R.string.overview_progress, (goal.progress * 100).roundToInt().coerceAtMost(99))
     DeadlineRow(day, today, goal.name, if (goal.photoPath == null) percent else "${displayDay(day, "dMMM")} · $percent",
         goal.photoPath, Modifier.action(Action.OPEN_GOAL, Placement.URGENT_GOALS) { navigate(OverviewTarget.Details(goal.goalId)) },
         amount = {
             Text(stringResource(R.string.overview_remaining, goal.remainingAmount), color = bubbleColors().ink,
                 textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold)
         },
-        progress = { GoalProgress(goal, accent(day < today)) },
+        progress = { GoalProgress(goal, if (LocalDebtBookDarkTheme.current) accent(day < today)
+            else if (day < today) Color(0xFFDA4046) else Color(0xFFCE7111)) },
     )
 }
 
@@ -151,6 +155,7 @@ private fun DeadlineRow(
     photo: String?,
     modifier: Modifier,
     amount: @Composable () -> Unit,
+    payable: Boolean? = null,
     progress: (@Composable () -> Unit)? = null,
 ) {
     val days = remember(today, day) { daysUntil(today, day) }
@@ -177,9 +182,14 @@ private fun DeadlineRow(
             }
             Column(Modifier.weight(1f)) {
                 Text(name, fontWeight = FontWeight.SemiBold, color = bubbleColors().ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(caption, color = color, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Row {
+                    if (payable != null) Icon(if (payable) Icons.Outlined.NorthEast else Icons.Outlined.SouthWest,
+                        null, Modifier.size(16.dp), tint = color)
+                    Text(caption, color = color, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3,
+                        fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Column(Modifier.weight(.94f), horizontalAlignment = Alignment.End) {
+            Column(Modifier.weight(.83f), horizontalAlignment = Alignment.End) {
                 amount()
                 Text(status, color = color, fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.End)
             }

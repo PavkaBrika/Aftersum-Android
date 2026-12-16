@@ -10,11 +10,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.NorthEast
+import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -33,7 +34,9 @@ import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.main.DebtListBalance
 import com.breckneck.debtbook.finance.financeMoney
-import com.breckneck.debtbook.finance.main.weekPickerLabel
+import android.text.format.DateUtils
+import com.breckneck.deptbook.domain.util.LedgerDate
+import java.util.Formatter
 import com.breckneck.deptbook.domain.util.Filter
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -60,7 +63,13 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
     val range = data.range
     val locale = regionalDateLocale()
     val context = LocalContext.current
-    val label = remember(range, locale) { (range.start..range.end).weekPickerLabel(context, locale) }
+    val label = remember(range, locale) {
+        Formatter(locale).use { formatter ->
+            DateUtils.formatDateRange(context, formatter, LedgerDate.pickerMillis(range.start),
+                LedgerDate.pickerMillis(range.end) + 43_200_000L,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH, "UTC").toString()
+        }
+    }
     var selected by remember(range, data.currency) { mutableStateOf<Int?>(null) }
     BubbleGroup {
         Column(Modifier.background(colors.hero, RoundedCornerShape(20.dp))
@@ -144,10 +153,17 @@ internal fun TableHeader(debt: Boolean) {
     Row(Modifier.heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
         val muted = bubbleColors().muted
         Text(stringResource(R.string.settings_currency), Modifier.width(58.dp), color = muted, fontSize = 13.sp)
-        Text("↗ " + stringResource(if (debt) R.string.show_negative else R.string.expenses),
-            Modifier.weight(1f), color = muted, fontSize = 13.sp, textAlign = TextAlign.End)
-        Text("↙ " + stringResource(if (debt) R.string.show_positive else R.string.revenues),
-            Modifier.weight(1f), color = muted, fontSize = 13.sp, textAlign = TextAlign.End)
+        for (outgoing in listOf(true, false)) {
+            val label = if (debt) {
+                if (outgoing) R.string.show_negative else R.string.show_positive
+            } else if (outgoing) R.string.expenses else R.string.revenues
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.End)) {
+                Icon(if (outgoing) Icons.Outlined.NorthEast else Icons.Outlined.SouthWest, null,
+                    Modifier.size(17.dp), tint = if (outgoing) bubbleColors().danger else bubbleColors().action)
+                Text(stringResource(label), color = muted, fontSize = 13.sp, textAlign = TextAlign.End)
+            }
+        }
     }
 }
 

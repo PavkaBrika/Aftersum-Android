@@ -23,7 +23,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DonutSmall
-import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Tune
@@ -58,7 +58,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 private data class BarTab(val destination: MainTab, val title: Int, val icon: ImageVector)
 
 private val barTabs = listOf(
-    BarTab(MainTab.OVERVIEW, R.string.overview_title, Icons.Outlined.Dashboard),
+    BarTab(MainTab.OVERVIEW, R.string.overview_title, Icons.Outlined.Layers),
     BarTab(MainTab.FINANCES, R.string.finances, Icons.Outlined.DonutSmall),
     BarTab(MainTab.DEBTS, R.string.debts, Icons.AutoMirrored.Outlined.MenuBook),
     BarTab(MainTab.GOALS, R.string.goals, Icons.Outlined.Flag),

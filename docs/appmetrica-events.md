@@ -42,7 +42,7 @@
 
 ### Обзор
 
-[PR #117](https://github.com/PavkaBrika/Aftersum-Android/pull/117). События отправляет [OverviewAnalytics](../app/src/main/java/com/breckneck/debtbook/overview/OverviewAnalytics.kt). Для каждого экрана ниже один `screen_shown`, для каждого условного действия один `action_shown` за открытие при первой видимости и `action_pressed` на принятое действие. В списках одинаковое действие учитывается один раз вне зависимости от числа строк. Закрытие выбором учитывается только как выбор. Сохранения, возвраты и взносы остаются в действующих событиях.
+[PR #117](https://github.com/PavkaBrika/Aftersum-Android/pull/117). События отправляет [OverviewAnalytics](../app/src/main/java/com/breckneck/debtbook/overview/OverviewAnalytics.kt). Для каждого экрана ниже один `screen_shown`, для каждого условного действия один `action_shown` за открытие при первой видимости и `action_pressed` на принятое действие. В списках одинаковое действие учитывается один раз вне зависимости от числа строк. Закрытие выбором учитывается только как выбор. Сохранения, возвраты и взносы остаются в действующих событиях. [События рекламы](appmetrica-ads.md) различают новый экран по `screen=overview`.
 
 | screen | action | placement и источник |
 | --- | --- | --- |

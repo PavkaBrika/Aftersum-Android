@@ -45,6 +45,7 @@ import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.core.navigation.Goals
+import com.breckneck.debtbook.core.navigation.Overview
 import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
@@ -582,6 +583,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun adScreen(): AdScreen = navController?.currentDestination?.run {
         when {
+            isScreen<Overview>() -> AdScreen.Overview
             isScreen<Debts>() -> AdScreen.Debts
             isScreen<DebtPerson>() -> AdScreen.Person
             isScreen<Finances>() -> AdScreen.Finances

@@ -42,8 +42,8 @@
     <string name="overview_open_goals">Let’s check your savings.</string>
     <string name="overview_purchases">Let’s record purchases while they’re fresh in your mind.</string>
     <string name="overview_done">Take a breather!</string>
-    <string name="overview_repay">↗ Repay</string>
-    <string name="overview_collect">↙ Collect</string>
+    <string name="overview_repay">Repay</string>
+    <string name="overview_collect">Collect</string>
     <string name="overview_tomorrow">Tomorrow</string>
     <string name="overview_remaining">%1$s left</string>
     <string name="overview_saved">%1$s of %2$s</string>

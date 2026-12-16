@@ -217,7 +217,7 @@ private fun GreetingHeader(data: OverviewData, greeting: Greeting?) {
                 DayPart.EVENING -> R.array.overview_evening
                 DayPart.NIGHT -> R.array.overview_night
             }
-            BubbleRootTitle(stringArrayResource(variants)[greeting.index])
+            BubbleRootTitle(stringArrayResource(variants)[greeting.index], fitWidth = true)
             Text(stringResource(data.hint(greeting.part)), color = bubbleColors().muted, fontSize = 16.sp)
         }
     }
