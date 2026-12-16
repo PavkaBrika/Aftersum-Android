@@ -1,7 +1,5 @@
 package com.breckneck.debtbook.overview
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -10,8 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.NorthEast
-import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
+import com.breckneck.debtbook.core.ui.components.BalanceDirection
+import com.breckneck.debtbook.core.ui.components.BalanceSplitTrack
 import com.breckneck.debtbook.core.ui.components.BubbleBalanceCurrencyButton
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.bubbleBalancePalette
@@ -44,7 +42,6 @@ import com.breckneck.debtbook.finance.main.label
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.Filter
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 @Composable
 private fun CurrencySelector(label: String, finance: Boolean, show: (SurfaceName) -> Unit) {
@@ -63,22 +60,27 @@ private fun CurrencySelector(label: String, finance: Boolean, show: (SurfaceName
 internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, navigate: (OverviewTarget) -> Unit) {
     val colors = bubbleColors()
     val range = data.range
-    val period = FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end)
+    val period = remember(range, data.today) { range.labelPeriod(data.today) }
     var selected by remember(range, data.currency) { mutableStateOf<Int?>(null) }
     BubbleGroup {
         Column(Modifier.background(colors.hero, RoundedCornerShape(20.dp))
             .padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 12.dp)) {
             SectionHeader(Section.FINANCES, navigate, color = colors.onHero) {
-                CurrencySelector(data.currency, true, show)
+                if (data.financeTotals.size > 1) CurrencySelector(data.currency, true, show)
+                else Text(data.currency, color = colors.heroMuted, style = MaterialTheme.typography.labelMedium)
             }
             val index = selected
             // Reserve the same space for both modes. Scrubbing must not move the plot under the finger.
-            val height = with(LocalDensity.current) { 66.sp.toDp() }
+            val openPeriod = {
+                selected = null
+                show(SurfaceName.OVERVIEW_PERIOD)
+            }
+            val height = with(LocalDensity.current) { 48.dp + 40.sp.toDp() }
             Row(Modifier.fillMaxWidth().heightIn(min = height),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (index == null) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.expenses), color = colors.heroMuted, fontSize = 14.sp, lineHeight = 18.sp)
+                    Column(Modifier.fillMaxWidth()) {
+                        PeriodButton(period, compact = false, openPeriod)
                         val total = data.spending.total
                         val style = MaterialTheme.typography.headlineLarge.copy(color = colors.onHero, fontWeight = FontWeight.SemiBold)
                         // Roll totals only within a currency. Mixing old digits and a new unit is misleading.
@@ -94,12 +96,7 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
                         chartLine, Modifier.weight(1f))
                     Readout(stringResource(R.string.overview_cumulative), point.cumulative.financeMoney(data.currency),
                         colors.onHero, Modifier.weight(1.1f))
-                }
-                val compact = index != null
-                val width = if (compact) Modifier.width(48.dp) else Modifier.weight(1.15f)
-                PeriodButton(period, compact, width) {
-                    selected = null
-                    show(SurfaceName.OVERVIEW_PERIOD)
+                    PeriodButton(period, compact = true, openPeriod)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -115,26 +112,37 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
     }
 }
 
+// A calendar month is a label only. The series and feed still end on the actual selected day.
+internal fun OverviewRange.labelPeriod(today: String): FinancePeriod {
+    val month = start.endsWith("-01") && start.take(7) == end.take(7) &&
+        (end == today || end.shiftDays(1).endsWith("-01"))
+    return if (month) FinancePeriod(FinanceInterval.MONTH, start)
+        else FinancePeriod(FinanceInterval.DATE_RANGE, start, end)
+}
+
 @Composable
-private fun PeriodButton(period: FinancePeriod, compact: Boolean, modifier: Modifier, open: () -> Unit) {
+private fun PeriodButton(period: FinancePeriod, compact: Boolean, open: () -> Unit) {
     val colors = bubbleColors()
     val title = stringResource(R.string.finance_period)
-    val description = if (compact) "$title, ${period.label(regionalDateLocale())}" else title
+    val shape = if (compact) CircleShape else RoundedCornerShape(12.dp)
+    val button = if (compact) Modifier.size(48.dp).border(1.dp, colors.heroBorder, shape)
+        else Modifier.heightIn(min = 48.dp)
     Row(
-        modifier.heightIn(min = 48.dp).testTag("overviewPeriod")
-            .clip(CircleShape).border(1.dp, colors.heroBorder, CircleShape)
-            .action(Action.CHOOSE_PERIOD, onClick = open)
-            .padding(horizontal = if (compact) 6.dp else 10.dp),
-        horizontalArrangement = Arrangement.Center,
+        button.testTag("overviewPeriod").clip(shape).action(Action.CHOOSE_PERIOD, onClick = open),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Outlined.DateRange, description, Modifier.size(17.dp), tint = colors.heroMuted)
         if (compact) {
-            Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(15.dp), tint = colors.onHero)
+            Icon(Icons.Outlined.DateRange, "$title, ${period.label(regionalDateLocale())}",
+                Modifier.size(17.dp), tint = colors.heroMuted)
         } else {
-            Spacer(Modifier.width(6.dp))
-            CompositionLocalProvider(LocalContentColor provides colors.onHero) { FinancePeriodLabel(period) }
+            Text(stringResource(R.string.expenses), color = colors.heroMuted, style = MaterialTheme.typography.bodyMedium)
+            Text("·", Modifier.padding(horizontal = 6.dp), color = colors.heroMuted)
+            Box(Modifier.weight(1f, fill = false)) {
+                CompositionLocalProvider(LocalContentColor provides colors.onHero) { FinancePeriodLabel(period, inline = true) }
+            }
         }
+        Icon(Icons.Default.KeyboardArrowDown, if (compact) null else title, Modifier.size(18.dp), tint = colors.onHero)
     }
 }
 
@@ -158,17 +166,23 @@ internal fun DebtCard(totals: List<DebtListBalance>, show: (SurfaceName) -> Unit
             TableHeader(true)
             totals.take(2).forEachIndexed { index, balance ->
                 if (index > 0) HorizontalDivider(Modifier.padding(top = 10.dp), color = bubbleColors().border)
-                key(balance.currency) { DebtAmounts(balance) }
-                val total = balance.receivable + balance.payable.abs()
-                if (total.signum() > 0) {
-                    val fraction by animateFloatAsState(balance.payable.abs().divide(total, 8, RoundingMode.HALF_UP).toFloat(), tween(360))
-                    LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth().height(7.dp), color = bubbleColors().danger,
-                        trackColor = bubbleColors().action, gapSize = 0.dp, drawStopIndicator = {})
+                key(balance.currency) {
+                    DebtAmounts(balance)
+                    if (balance.payable.signum() != 0 || balance.receivable.signum() != 0) {
+                        BalanceSplitTrack(
+                            balance.receivable, BalanceDirection.Incoming,
+                            balance.payable, BalanceDirection.Outgoing,
+                            trackColor = bubbleColors().fill,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+private val debtColumns = listOf(BalanceDirection.Incoming, BalanceDirection.Outgoing)
+private val financeColumns = listOf(BalanceDirection.Outgoing, BalanceDirection.Incoming)
 
 @Composable
 internal fun TableHeader(debt: Boolean) {
@@ -176,13 +190,14 @@ internal fun TableHeader(debt: Boolean) {
         val muted = bubbleColors().muted
         Text(stringResource(R.string.settings_currency), Modifier.width(58.dp), color = muted,
             maxLines = 1, autoSize = MaxFirstTextAutoSize(9.sp, 13.sp))
-        for (outgoing in listOf(true, false)) {
+        for (direction in if (debt) debtColumns else financeColumns) {
+            val outgoing = direction == BalanceDirection.Outgoing
             val label = if (debt) {
                 if (outgoing) R.string.show_negative else R.string.show_positive
             } else if (outgoing) R.string.expenses else R.string.revenues
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.End)) {
-                Icon(if (outgoing) Icons.Outlined.NorthEast else Icons.Outlined.SouthWest, null,
+                Icon(direction.icon, null,
                     Modifier.size(17.dp), tint = if (outgoing) bubbleColors().danger else bubbleColors().action)
                 Text(stringResource(label), color = muted, textAlign = TextAlign.End, lineHeight = 16.sp,
                     maxLines = if (debt) 3 else 1, autoSize = MaxFirstTextAutoSize(9.sp, 13.sp))
@@ -193,20 +208,21 @@ internal fun TableHeader(debt: Boolean) {
 
 @Composable
 internal fun FinanceAmounts(row: CurrencyTotals, modifier: Modifier = Modifier) {
-    AmountRow(row.code, row.expenses, row.income, modifier)
+    AmountRow(row.code, row.expenses, row.income, financeColumns, modifier)
 }
 
 @Composable
 internal fun DebtAmounts(balance: DebtListBalance, navigate: ((OverviewTarget) -> Unit)? = null, enabled: Boolean = true) {
-    AmountRow(balance.currency, balance.payable.abs(), balance.receivable, navigate = navigate, enabled = enabled)
+    AmountRow(balance.currency, balance.payable.abs(), balance.receivable, debtColumns, navigate = navigate, enabled = enabled)
 }
 
 @Composable
-private fun AmountRow(code: String, outgoing: BigDecimal, incoming: BigDecimal,
+private fun AmountRow(code: String, outgoing: BigDecimal, incoming: BigDecimal, columns: List<BalanceDirection>,
     modifier: Modifier = Modifier, navigate: ((OverviewTarget) -> Unit)? = null, enabled: Boolean = true) {
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(code, Modifier.width(58.dp), fontWeight = FontWeight.SemiBold, color = bubbleColors().muted, fontSize = 14.sp)
-        for (payable in listOf(true, false)) {
+        for (direction in columns) {
+            val payable = direction == BalanceDirection.Outgoing
             val value = if (payable) outgoing else incoming
             val amount = value.financeMoney(code)
             val description = stringResource(if (payable) R.string.show_negative else R.string.show_positive)

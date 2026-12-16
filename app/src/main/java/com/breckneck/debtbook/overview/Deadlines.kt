@@ -37,17 +37,17 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
-import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
 import com.breckneck.debtbook.goal.main.model.GoalUi
+import com.breckneck.debtbook.goal.main.screen.GoalListProgress
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @Composable
 private fun accent(late: Boolean) = if (LocalDebtBookDarkTheme.current) {
@@ -131,11 +131,11 @@ internal fun <T> DeadlineCard(
 }
 
 @Composable
-internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) -> Unit, sheet: Boolean = false, enabled: Boolean = true) {
+internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) -> Unit, enabled: Boolean = true) {
     val direction = stringResource(if (loan.payable) R.string.overview_repay else R.string.overview_collect)
     val caption = if (loan.purpose.isNullOrBlank()) direction else "$direction · \u2068${loan.purpose}\u2069"
     DeadlineRow(loan.day, today, loan.name, caption, null, Modifier.action(
-        Action.OPEN_LOAN, if (sheet) null else Placement.URGENT_DEBTS, enabled,
+        Action.OPEN_LOAN, Placement.URGENT_DEBTS, enabled,
     ) { navigate(OverviewTarget.Loan(loan)) }, payable = loan.payable, amount = {
         AnimatedAmount(loan.amount, loan.amount.financeMoney(loan.currency),
             style = MaterialTheme.typography.titleMedium.copy(color = bubbleColors().ink, fontWeight = FontWeight.SemiBold))
@@ -145,17 +145,14 @@ internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) 
 @Composable
 internal fun GoalRow(goal: GoalUi, today: String, navigate: (OverviewTarget) -> Unit) {
     val day = requireNotNull(goal.deadline)
-    val percent = (goal.progress * 100).roundToInt().coerceAtMost(99)
-    val caption = if (goal.photoPath == null) stringResource(R.string.overview_progress, percent)
-        else "${displayDay(day, "dMMM")} · ${java.text.NumberFormat.getPercentInstance(regionalDateLocale()).format(percent / 100.0)}"
+    val caption = goal.photoPath?.let { displayDay(day, "dMMM") }
     DeadlineRow(day, today, goal.name, caption,
         goal.photoPath, Modifier.action(Action.OPEN_GOAL, Placement.URGENT_GOALS) { navigate(OverviewTarget.Details(goal.goalId)) },
         amount = {
             Text(stringResource(R.string.overview_remaining, goal.remainingAmount), color = bubbleColors().ink,
                 textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold)
         },
-        progress = { GoalProgress(goal, if (LocalDebtBookDarkTheme.current) accent(day < today)
-            else if (day < today) Color(0xFFDA4046) else Color(0xFFCE7111)) },
+        progress = { GoalProgress(goal) },
     )
 }
 
@@ -164,7 +161,7 @@ private fun DeadlineRow(
     day: String,
     today: String,
     name: String,
-    caption: String,
+    caption: String?,
     photo: String?,
     modifier: Modifier,
     amount: @Composable () -> Unit,
@@ -195,7 +192,7 @@ private fun DeadlineRow(
             }
             val details: @Composable () -> Unit = {
                 Text(name, fontWeight = FontWeight.SemiBold, color = bubbleColors().ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row {
+                if (caption != null) Row {
                     if (payable != null) Icon(if (payable) Icons.Outlined.NorthEast else Icons.Outlined.SouthWest,
                         null, Modifier.size(16.dp), tint = color)
                     Text(caption, color = color, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3,
@@ -227,12 +224,9 @@ private fun DeadlineRow(
 }
 
 @Composable
-private fun GoalProgress(goal: GoalUi, color: Color) {
-    val progress by animateFloatAsState(goal.progress, tween(360))
-    Spacer(Modifier.height(8.dp))
-    LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().height(6.dp), color = color,
-        trackColor = color.copy(.17f), gapSize = 0.dp, drawStopIndicator = {})
+private fun GoalProgress(goal: GoalUi) {
     Spacer(Modifier.height(4.dp))
+    GoalListProgress(goal, rememberAnimatedProgress(goal.progress))
     AnimatedAmount(goal.savedValue, stringResource(R.string.overview_saved, goal.savedAmount, goal.totalAmount),
         style = MaterialTheme.typography.bodyMedium.copy(color = bubbleColors().ink))
 }
@@ -250,7 +244,7 @@ internal fun GoalCard(goal: GoalUi, navigate: (OverviewTarget) -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
             }
             Text(goal.deadline?.let { regionalDate(it) } ?: stringResource(R.string.debt_no_due), color = bubbleColors().muted)
-            GoalProgress(goal, bubbleColors().action)
+            GoalProgress(goal)
             Text(if (goal.isReached) stringResource(R.string.goal_reached) else
                 stringResource(R.string.overview_remaining, goal.remainingAmount), fontWeight = FontWeight.SemiBold)
         }

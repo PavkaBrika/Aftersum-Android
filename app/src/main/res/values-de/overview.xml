@@ -47,15 +47,12 @@
     <string name="overview_tomorrow">Morgen</string>
     <string name="overview_remaining">Noch %1$s</string>
     <string name="overview_saved">%1$s von %2$s</string>
-    <string name="overview_progress">%1$d %% gespart</string>
     <string name="overview_collapse">Liste einklappen</string>
     <string name="overview_expanded">Ausgeklappt</string>
     <string name="overview_collapsed">Eingeklappt</string>
     <string name="overview_currencies">Währungen</string>
     <string name="overview_debt_currencies">Schulden nach Währung</string>
     <string name="overview_finance_currencies">Finanzen nach Währung</string>
-    <string name="overview_all_loans">Alle Darlehen</string>
-    <string name="overview_deadlines">Fälligkeiten</string>
     <string name="overview_load_error">Die Übersicht konnte nicht geladen werden.</string>
     <string name="overview_month">Dieser Monat</string>
     <string name="overview_week">7 Tage</string>

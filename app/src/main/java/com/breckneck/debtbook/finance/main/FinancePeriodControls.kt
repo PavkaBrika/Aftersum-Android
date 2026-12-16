@@ -104,7 +104,7 @@ internal fun FinancePeriodControls(
 }
 
 @Composable
-internal fun FinancePeriodLabel(period: FinancePeriod) {
+internal fun FinancePeriodLabel(period: FinancePeriod, inline: Boolean = false) {
     val style = MaterialTheme.typography.titleSmall
     val numeric = regionalDateLocale().language == "ru" &&
         (period.interval == FinanceInterval.DATE_RANGE || period.interval == FinanceInterval.WEEK)
@@ -112,10 +112,11 @@ internal fun FinancePeriodLabel(period: FinancePeriod) {
     AnimatedPeriodLabel(period, Alignment.Center) { label ->
         BoxWithConstraints {
             // Keep each day and month together, even with large text on a compact card.
-            val text = if (numeric && measurer.measure(label, style).size.width > constraints.maxWidth) {
+            val minimum = if (inline) style.copy(fontSize = 12.sp) else style
+            val text = if (numeric && measurer.measure(label, minimum, softWrap = false).size.width > constraints.maxWidth) {
                 if (" – " in label) label.replace(" – ", " –\n") else label.replace(' ', '\n')
             } else label
-            Text(text, textAlign = TextAlign.Center, maxLines = 2, style = style,
+            Text(text, textAlign = TextAlign.Center, maxLines = if (inline && numeric && '\n' !in text) 1 else 2, style = style,
                 autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
         }
     }
@@ -140,7 +141,7 @@ internal fun AnimatedPeriodLabel(
                 else "${short(start)}.${start.substring(2, 4)} – ${short(end)}.${end.substring(2, 4)}"
             }
             locale.language == "ru" && period.interval == FinanceInterval.MONTH ->
-                full.removeSuffix(" г.").replaceFirstChar { it.titlecase(locale) }
+                full.removeSuffix("г.").trimEnd().replaceFirstChar { it.titlecase(locale) }
             else -> full
         }
         PeriodLabelContent(full, visible, days.start, days.endInclusive)

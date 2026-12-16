@@ -65,13 +65,12 @@
 | overview | open_loan, open_goal | urgent_debts, urgent_goals, goal_card. [Сроки](../app/src/main/java/com/breckneck/debtbook/overview/Deadlines.kt) |
 | overview | expand, collapse | urgent_debts, urgent_goals. Там же |
 | overview | retry | Ошибка чтения книги |
-| overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Одно чтение на принятый жест или шаг доступности. При смене периода или валюты предыдущий график недоступен для нажатий и не даёт повторного показа |
+| overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Действие finance_currencies доступно только при двух и более валютах с ненулевыми расходами или доходами за выбранные даты. Одно чтение на принятый жест или шаг доступности. При смене периода или валюты предыдущий график недоступен для нажатий и не даёт повторного показа |
 | overview_finances | select_currency | [Листы](../app/src/main/java/com/breckneck/debtbook/overview/OverviewSheets.kt) |
-| overview_debts | payable, receivable, all_loans, deadlines | Там же |
-| overview_deadlines | open_loan | Строка срока |
+| overview_debts | receivable, payable | Там же. Нажатие суммы открывает вкладку «Долги» с фильтром направления и валюты. Заголовок раздела на «Обзоре» открывает её без фильтра. |
 | overview_period | month, week, thirty_days, custom, start_date, end_date, apply | Выбор диапазона. start_date и end_date доступны после выбора custom, month скрыт первого числа. |
 | overview_start, overview_end | apply, cancel | Подтверждение или отмена в календаре |
-| Все четыре листа | close | cross (крестик, только нажатие), dismiss (системная отмена или жест, только нажатие) |
+| Все три листа | close | cross (крестик, только нажатие), dismiss (системная отмена или жест, только нажатие) |
 
 ### Быстрый ввод финансов
 

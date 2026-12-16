@@ -60,6 +60,7 @@ internal fun OverviewScreen(
     var goalsExpanded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(data) {
         if (data != null) {
+            if (sheet == SurfaceName.OVERVIEW_FINANCES && data.financeTotals.size < 2) sheet = null
             if (data.urgentLoans.size <= 3) loansExpanded = false
             if (data.urgentGoals.size <= 3) goalsExpanded = false
         }
@@ -95,7 +96,7 @@ internal fun OverviewScreen(
                         if (exit?.goalsFirst ?: data.goalsFirst) reverse()
                     }
                     val filled = buildList {
-                        if (data.financeTotals.isNotEmpty()) add(Section.FINANCES)
+                        if (data.hasFinances) add(Section.FINANCES)
                         if (data.debtTotals.isNotEmpty()) add(Section.DEBTS)
                         if (data.featured != null) add(Section.GOALS)
                     }
@@ -239,7 +240,7 @@ private fun GreetingHeader(data: OverviewData?, greeting: Greeting?) {
 internal fun OverviewData.hint(part: DayPart): Int {
     val debt = urgentLoans.firstOrNull()?.day?.compareTo(today)?.coerceIn(-1, 1) ?: 2
     val goal = urgentGoals.firstOrNull()?.deadline?.compareTo(today)?.coerceIn(-1, 1) ?: 2
-    val finance = financeTotals.isNotEmpty()
+    val finance = hasFinances
     val saving = featured?.isReached == false
     return when {
         debt == goal && debt < 2 -> R.string.overview_both

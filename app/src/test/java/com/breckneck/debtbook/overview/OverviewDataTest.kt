@@ -2,6 +2,7 @@ package com.breckneck.debtbook.overview
 
 import com.breckneck.deptbook.domain.model.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.math.BigDecimal
 import java.util.Date
@@ -31,7 +32,6 @@ class OverviewDataTest {
             loan(6, -1), loan(7, -2), loan(8, -3), loan(9, -4), loan(10, 1))
         val data = view(rows, listOf(goal(1, -5), goal(2, 7), goal(3, 8), goal(4, null), goal(5, -6, 18000)))
         assertEquals(listOf(9,8,7,6,2,1,10,3), data.urgentLoans.map { it.id })
-        assertEquals(4, data.loans.last().id)
         assertTrue(data.goalsFirst)
         assertFalse(view(rows, listOf(goal(1, -4))).goalsFirst)
         assertEquals(listOf(1,2), data.urgentGoals.map { it.goalId })
@@ -86,16 +86,39 @@ class OverviewDataTest {
         assertEquals(Spending(470.toBigDecimal(),5850.toBigDecimal()), data.spending[19])
         val week = OverviewRange(today.shiftDays(-6),today,PeriodChoice.WEEK)
         assertEquals(1580, OverviewData(snapshot,today,"RUB",week).spending.total.toInt())
-        assertEquals(0, OverviewData(snapshot,today,"RUB",week,"USD").spending.total.signum())
         assertEquals("EUR", OverviewData(snapshot,today,"EUR").currency)
         val inactive = OverviewData(snapshot, today, "RUB", week, "USD")
-        assertEquals("USD", inactive.currency)
-        assertEquals(listOf("RUB"), inactive.financePreview.map { it.code })
-        assertEquals(3, inactive.financeTotals.size)
+        assertEquals("RUB", inactive.currency)
+        assertEquals(1580, inactive.spending.total.toInt())
+        assertEquals(listOf("RUB"), inactive.financeTotals.map { it.code })
+        assertEquals(inactive.financeTotals, inactive.financePreview)
+        assertEquals("RUB", OverviewData(snapshot, today, "EUR", week).currency)
         val incomeDay = OverviewRange("2026-11-01", "2026-11-02", PeriodChoice.CUSTOM)
         assertEquals(listOf("RUB", "USD"), OverviewData(snapshot, today, "RUB", incomeDay).financePreview.map { it.code })
         val empty = OverviewRange("2026-10-01", "2026-10-02", PeriodChoice.CUSTOM)
-        assertTrue(OverviewData(snapshot, today, "RUB", empty).financePreview.isEmpty())
+        val emptyPeriod = OverviewData(snapshot, today, "RUB", empty)
+        assertTrue(emptyPeriod.hasFinances)
+        assertTrue(emptyPeriod.financeTotals.isEmpty())
+        assertTrue(emptyPeriod.financePreview.isEmpty())
+        assertEquals(0, emptyPeriod.spending.total.signum())
+        val zeros = OverviewSnapshot(emptyList(), emptyList(), emptyMap(), emptyList(), listOf(
+            group(false, listOf(1 to 0), "EUR"), group(true, listOf(2 to 0), "EUR"),
+            group(false, listOf(1 to 100), "RUB"), group(true, listOf(2 to 100), "RUB"),
+            group(true, listOf(1 to 50), "USD")))
+        val active = OverviewData(zeros, today, "EUR", selectedCurrency = "USD")
+        assertEquals(listOf("USD", "RUB"), active.financeTotals.map { it.code })
+        assertEquals(0, active.spending.total.signum())
+    }
+
+    @Test fun monthLabelIncludesCompleteHistoricalMonthsAndThisMonthToDate() {
+        fun interval(start: String, end: String) = OverviewRange(start, end, PeriodChoice.CUSTOM)
+            .labelPeriod(today).interval
+        assertEquals(FinanceInterval.MONTH, OverviewRange.resolve(today).labelPeriod(today).interval)
+        assertEquals(FinanceInterval.MONTH, interval("2026-02-01", "2026-02-28"))
+        assertEquals(FinanceInterval.MONTH, interval("2024-02-01", "2024-02-29"))
+        assertEquals(FinanceInterval.DATE_RANGE, interval("2024-02-01", "2024-02-28"))
+        assertEquals(FinanceInterval.DATE_RANGE, interval("2026-11-02", today))
+        assertEquals(FinanceInterval.DATE_RANGE, interval("2025-12-01", "2026-01-31"))
     }
 
     @Test fun restoreRejectsSingleDaysAndFutureRanges() {

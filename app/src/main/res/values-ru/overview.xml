@@ -47,15 +47,12 @@
     <string name="overview_tomorrow">Завтра</string>
     <string name="overview_remaining">Ещё %1$s</string>
     <string name="overview_saved">%1$s из %2$s</string>
-    <string name="overview_progress">Собрано %1$d%%</string>
     <string name="overview_collapse">Свернуть список</string>
     <string name="overview_expanded">Развёрнуто</string>
     <string name="overview_collapsed">Свёрнуто</string>
     <string name="overview_currencies">Валюты</string>
     <string name="overview_debt_currencies">Долги по валютам</string>
     <string name="overview_finance_currencies">Финансы по валютам</string>
-    <string name="overview_all_loans">Все займы</string>
-    <string name="overview_deadlines">Сроки по займам</string>
     <string name="overview_load_error">Не удалось загрузить обзор.</string>
     <string name="overview_month">Текущий месяц</string>
     <string name="overview_week">7 дней</string>

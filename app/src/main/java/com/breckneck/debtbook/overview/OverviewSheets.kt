@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.finance.main.label
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.FinanceDatePicker
@@ -44,7 +46,6 @@ internal fun OverviewSheets(
     val title = when (sheet) {
         SurfaceName.OVERVIEW_FINANCES -> R.string.overview_finance_currencies
         SurfaceName.OVERVIEW_DEBTS -> R.string.overview_debt_currencies
-        SurfaceName.OVERVIEW_DEADLINES -> R.string.overview_deadlines
         else -> R.string.finance_period
     }
     val open: (OverviewTarget) -> Unit = { target -> change(null); navigate(target) }
@@ -101,19 +102,6 @@ internal fun OverviewSheets(
                                 items(data.debtTotals, key = { it.currency }) {
                                     BubbleGroup { Box(Modifier.padding(horizontal = 10.dp)) { DebtAmounts(it, open, enabled) } }
                                 }
-                                item {
-                                    SheetButton(R.string.overview_all_loans, Action.ALL_LOANS, enabled) {
-                                        open(OverviewTarget.Debts())
-                                    }
-                                }
-                                if (data.loans.isNotEmpty()) item {
-                                    SheetButton(R.string.overview_deadlines, Action.DEADLINES, enabled) {
-                                        change(SurfaceName.OVERVIEW_DEADLINES)
-                                    }
-                                }
-                            }
-                            SurfaceName.OVERVIEW_DEADLINES -> items(data.loans, key = { it.id }) { loan ->
-                                BubbleGroup { LoanRow(loan, data.today, open, sheet = true, enabled = enabled) }
                             }
                             else -> Unit
                         }
@@ -140,15 +128,6 @@ internal fun OverviewSheets(
                 onDismiss = { events?.press(Action.CANCEL); picker = null },
             )
         }
-    }
-}
-
-@Composable
-private fun SheetButton(label: Int, action: Action, enabled: Boolean, onClick: () -> Unit) {
-    val events = LocalEvents.current
-    BubbleButton({ events?.press(action); onClick() },
-        Modifier.fillMaxWidth().exposure(action, enabled = enabled), enabled = enabled) {
-        Text(stringResource(label))
     }
 }
 
@@ -196,7 +175,7 @@ private fun PeriodForm(
                 }
             }
         } else {
-            val range = "${regionalDate(draft.start)} – ${regionalDate(draft.end)}"
+            val range = draft.labelPeriod(today).label(regionalDateLocale())
             Text(stringResource(R.string.finance_period_preview, range),
                 color = bubbleColors().muted, style = MaterialTheme.typography.bodyMedium)
         }

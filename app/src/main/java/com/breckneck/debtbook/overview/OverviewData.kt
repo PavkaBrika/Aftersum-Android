@@ -102,7 +102,6 @@ internal class OverviewData(
     selectedCurrency: String? = null,
 ) {
     val range = OverviewRange.resolve(today, savedRange)
-    val loans: List<DatedLoan>
     val urgentLoans: List<DatedLoan>
     val debtTotals: List<DebtListBalance>
     val hasOpenLoans: Boolean
@@ -110,6 +109,7 @@ internal class OverviewData(
     val featured: GoalUi?
     val goalsFirst: Boolean
     val currency: String
+    val hasFinances = snapshot.finances.any { it.financeList.isNotEmpty() }
     val financeTotals: List<CurrencyTotals>
     val financePreview: List<CurrencyTotals>
     val spending: SpendingSeries
@@ -124,14 +124,14 @@ internal class OverviewData(
                 val row = loan.original
                 rank.record(row.dueDay)
                 val day = row.dueDay ?: continue
+                if (day > limit) continue
                 dated += DatedLoan(row.id, person.id, person.name, row.info, person.currency,
                     day, loan.remaining.abs(), row.sum.signum() < 0)
             }
         }
         hasOpenLoans = ranks.values.any { it.count > 0 }
         debtTotals = ranks.ranked().map(debts.balances::getValue)
-        loans = dated.sortedWith(compareBy<DatedLoan> { it.day }.thenByDescending { it.payable }.thenBy { it.id })
-        urgentLoans = loans.takeWhile { it.day <= limit }
+        urgentLoans = dated.sortedWith(compareBy<DatedLoan> { it.day }.thenByDescending { it.payable }.thenBy { it.id })
 
         val goals = snapshot.goals.map { it.toUi() }
         val active = goals.filterNot { it.isReached }.sortedBy { it.deadline ?: "Z" }
@@ -146,10 +146,10 @@ internal class OverviewData(
             val expense = category.financeCategory.state == FinanceCategoryState.EXPENSE
             for (entry in category.financeList) {
                 val code = entry.currency
-                val rank = activity.getOrPut(code) { ActivityRank() }
                 val day = entry.calendarDay ?: LedgerDate.fromDate(entry.date)
                 if (day < range.start || day > range.end) continue
-                rank.record(day)
+                if (entry.sum.signum() == 0) continue
+                activity.getOrPut(code) { ActivityRank() }.record(day)
                 val previous = totals[code] ?: CurrencyTotals(code)
                 totals[code] = if (expense) {
                     val daily = expenses.getOrPut(code) { mutableMapOf() }
@@ -158,11 +158,15 @@ internal class OverviewData(
                 } else previous.copy(income = previous.income + entry.sum)
             }
         }
-        val codes = activity.ranked()
-        currency = selectedCurrency?.takeIf { it in codes } ?: defaultCurrency.takeIf { it in codes }
-            ?: codes.firstOrNull() ?: defaultCurrency
-        financeTotals = codes.sortedBy { it != currency }.map { totals[it] ?: CurrencyTotals(it) }
-        financePreview = financeTotals.filter { it.code in totals }.take(2)
+        val activeCurrencies = activity.ranked().map(totals::getValue).filter {
+            it.income.signum() != 0 || it.expenses.signum() != 0
+        }
+        // Keep a manual choice while it has activity. Never strand the chart on an idle currency.
+        currency = activeCurrencies.firstOrNull { it.code == selectedCurrency }?.code
+            ?: activeCurrencies.firstOrNull { it.code == defaultCurrency }?.code
+            ?: activeCurrencies.firstOrNull()?.code ?: defaultCurrency
+        financeTotals = activeCurrencies.sortedBy { it.code != currency }
+        financePreview = financeTotals.take(2)
         spending = SpendingSeries(range, expenses[currency].orEmpty())
     }
 }

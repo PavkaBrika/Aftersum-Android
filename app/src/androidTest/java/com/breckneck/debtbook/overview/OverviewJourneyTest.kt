@@ -271,7 +271,7 @@ class OverviewJourneyTest {
         assertEquals(18000, db.appDao().getAllGoals().single().savedSum.toInt())
     }
 
-    @Test fun currencySheetsAndDeadlines() {
+    @Test fun currencySheetsAndDebtFilter() {
         start(Example.CURRENCIES)
         scroll(hasText("RUB") and hasClickAction()).performClick()
         await(text(R.string.overview_finance_currencies))
@@ -280,17 +280,16 @@ class OverviewJourneyTest {
         scroll(text(R.string.overview_currencies)).performClick()
         await(text(R.string.overview_debt_currencies))
         val list = hasScrollToIndexAction() and hasAnyAncestor(isDialog())
-        val deadlines = text(R.string.overview_deadlines)
-        // Compact sheets fit all actions and expose no scroll semantics.
-        await(list or deadlines)
+        val last = hasContentDescription("CHF · " + context.getString(R.string.show_positive))
+        // Compact sheets fit every row and expose no scroll semantics.
+        await(list or last)
         if (ui.onAllNodes(list).fetchSemanticsNodes().isNotEmpty()) {
-            ui.onNode(list).performScrollToNode(deadlines)
+            ui.onNode(list).performScrollToNode(last)
         }
-        await(deadlines).assertIsDisplayed().performClick()
-        await(hasText("Михаил Орлов") and hasAnyAncestor(isDialog())).performClick()
-        ui.awaitRoute("DebtPerson", 30_000)
-        tag("debtActionsCancel").performClick()
-        pressBack()
+        await(last).assertIsDisplayed().performClick()
+        ui.awaitRoute("Debts", 30_000)
+        await(hasText("CHF") and hasClickAction()).assertIsDisplayed()
+        tag("bottomTab-overview").performClick()
         ui.awaitRoute("Overview", 30_000)
         scroll(hasText("USD") and hasClickAction()).assertIsDisplayed()
     }

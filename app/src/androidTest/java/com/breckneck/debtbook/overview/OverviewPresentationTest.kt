@@ -74,7 +74,8 @@ class OverviewPresentationTest {
         compose.setContent { DebtBookTheme { FinanceCard(data.value, {}, {}) } }
         fun checkPeriod() {
             val range = data.value.range
-            val period = FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end)
+            val period = if (range.choice == PeriodChoice.MONTH) FinancePeriod(FinanceInterval.MONTH, range.start)
+                else FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end)
             compose.onNodeWithTag("overviewPeriod")
                 .assert(hasText(period.label(context.regionalDateLocale()))).assertHasClickAction()
             compose.onNodeWithTag("overviewChart").assertIsDisplayed()
@@ -124,12 +125,35 @@ class OverviewPresentationTest {
         compose.onNodeWithText("Анна Соколова").assertDoesNotExist()
     }
 
+    @Test fun currencySheetOnlyListsActiveCurrenciesAndFallsBackToAnActiveSelection() {
+        val pair = OverviewRange("2026-11-01", "2026-11-03", PeriodChoice.CUSTOM)
+        val data = OverviewData(overviewExample(Example.FINANCE), demoDay, "RUB", pair, "EUR")
+        // The 3rd and 4th have expenses in RUB and USD only.
+        val next = OverviewData(overviewExample(Example.FINANCE), demoDay, "RUB",
+            pair.copy(start = "2026-11-03", end = "2026-11-04"), data.currency)
+        assertEquals("EUR", data.currency)
+        assertEquals("RUB", next.currency)
+        compose.setContent {
+            DebtBookTheme {
+                OverviewScreen(OverviewState(next, greeting = greeting), PaddingValues(), true, 0, {}, {}, {}, {})
+            }
+        }
+        compose.onNode(hasText("RUB") and hasClickAction()).performClick()
+        compose.onNode(hasText("USD") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onNode(hasText("EUR") and hasAnyAncestor(isDialog())).assertDoesNotExist()
+    }
+
     @Test fun emptyRangeKeepsTheGraphAndHidesTheTable() {
         val empty = OverviewRange("2026-10-01", "2026-10-02", PeriodChoice.CUSTOM)
         val data = OverviewData(overviewExample(Example.FINANCE), demoDay, "RUB", empty)
-        compose.setContent { DebtBookTheme { FinanceCard(data, {}, {}) } }
+        compose.setContent {
+            DebtBookTheme {
+                OverviewScreen(OverviewState(data, greeting = greeting), PaddingValues(), true, 0, {}, {}, {}, {})
+            }
+        }
         compose.onNodeWithTag("overviewChart").assertIsDisplayed()
-        compose.onNodeWithText("RUB").assertHasClickAction()
+        compose.onNodeWithTag("overviewPeriod").assertHasClickAction()
+        compose.onNodeWithText("RUB").assertHasNoClickAction()
         compose.onNodeWithText(context.getString(R.string.settings_currency)).assertDoesNotExist()
     }
 }

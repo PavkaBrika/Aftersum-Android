@@ -47,15 +47,12 @@
     <string name="overview_tomorrow">Tomorrow</string>
     <string name="overview_remaining">%1$s left</string>
     <string name="overview_saved">%1$s of %2$s</string>
-    <string name="overview_progress">%1$d%% saved</string>
     <string name="overview_collapse">Collapse list</string>
     <string name="overview_expanded">Expanded</string>
     <string name="overview_collapsed">Collapsed</string>
     <string name="overview_currencies">Currencies</string>
     <string name="overview_debt_currencies">Debts by currency</string>
     <string name="overview_finance_currencies">Finances by currency</string>
-    <string name="overview_all_loans">All loans</string>
-    <string name="overview_deadlines">Loan due dates</string>
     <string name="overview_load_error">Couldn’t load your overview.</string>
     <string name="overview_month">This month</string>
     <string name="overview_week">7 days</string>

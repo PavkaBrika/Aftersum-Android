@@ -67,7 +67,7 @@ internal fun NavGraphBuilder.overviewDestination(
                     OverviewTarget.Goal -> openFromUser(GoalForm(), activity)
                     OverviewTarget.Goals -> switch(MainTab.GOALS)
                     OverviewTarget.Finances -> switch(MainTab.FINANCES) {
-                        if (data.financeTotals.isNotEmpty()) it[OVERVIEW_RANGE] = FeedRequest(data.currency, data.range)
+                        if (data.hasFinances) it[OVERVIEW_RANGE] = FeedRequest(data.currency, data.range)
                     }
                     is OverviewTarget.Debts -> switch(MainTab.DEBTS) {
                         it[OVERVIEW_FILTER] = target.filter

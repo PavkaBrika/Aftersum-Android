@@ -47,15 +47,12 @@
     <string name="overview_tomorrow">Demain</string>
     <string name="overview_remaining">Reste %1$s</string>
     <string name="overview_saved">%1$s sur %2$s</string>
-    <string name="overview_progress">%1$d %% épargnés</string>
     <string name="overview_collapse">Réduire la liste</string>
     <string name="overview_expanded">Développé</string>
     <string name="overview_collapsed">Réduit</string>
     <string name="overview_currencies">Devises</string>
     <string name="overview_debt_currencies">Dettes par devise</string>
     <string name="overview_finance_currencies">Finances par devise</string>
-    <string name="overview_all_loans">Tous les prêts</string>
-    <string name="overview_deadlines">Échéances des prêts</string>
     <string name="overview_load_error">Impossible de charger l’aperçu.</string>
     <string name="overview_month">Ce mois-ci</string>
     <string name="overview_week">7 jours</string>
