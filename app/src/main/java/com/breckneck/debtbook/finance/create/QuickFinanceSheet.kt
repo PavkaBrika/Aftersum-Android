@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.finance.create
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -69,7 +70,8 @@ internal fun QuickFinanceSheet(
         hideRequested = saved,
         scrollState = null,
     ) { enabled, close ->
-        val manager = LocalFocusManager.current
+        val focus = remember { FocusRequester() }
+        var commentFocused by remember { mutableStateOf(false) }
         val keyboard = LocalSoftwareKeyboardController.current
         val size = LocalWindowInfo.current.containerSize
         val wide = with(LocalDensity.current) { size.width.toDp() >= 560.dp && size.height.toDp() < 480.dp }
@@ -90,11 +92,12 @@ internal fun QuickFinanceSheet(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val canSave = enabled && category != null && parsed != null
                     TextButton(
-                        modifier = if (details) tracking.visible(EntryAction.HIDE_DETAILS, enabled) else Modifier,
+                        modifier = Modifier.weight(1f).then(
+                            if (details) tracking.visible(EntryAction.HIDE_DETAILS, enabled) else Modifier,
+                        ),
                         onClick = {
                             tracking.pressed(if (details) EntryAction.HIDE_DETAILS else EntryAction.SHOW_DETAILS)
-                            manager.clearFocus()
-                            keyboard?.hide()
+                            if (details && commentFocused) focus.requestFocus()
                             details = !details
                         },
                         enabled = enabled,
@@ -103,15 +106,14 @@ internal fun QuickFinanceSheet(
                             color = colors.action)
                     }
                     BubbleButton(
-                        onClick = vm::save,
-                        modifier = Modifier.weight(1f).then(tracking.visible(EntryAction.SAVE, canSave)),
+                        onClick = { vm.save() },
+                        modifier = Modifier.weight(2f).then(tracking.visible(EntryAction.SAVE, canSave)),
                         enabled = canSave,
                         colors = financeActionColors(direction),
                     ) { Text(stringResource(financeRecordLabel(direction))) }
                 }
             },
-        ) {
-            val focus = remember { FocusRequester() }
+        ) { compact ->
             LaunchedEffect(focus) {
                 if (enabled && !details) {
                     focus.requestFocus()
@@ -121,40 +123,67 @@ internal fun QuickFinanceSheet(
             BubbleAmountField(
                 amount, vm.currency, vm::changeAmount, Modifier.focusRequester(focus),
                 acceptEdits = enabled, allowSign = false,
-                verticalPadding = if (wide) 4.dp else 14.dp,
+                verticalPadding = if (compact) 4.dp else 14.dp,
                 containerColor = if (expense) colors.dangerContainer else colors.mint,
                 contentColor = if (expense) colors.danger else colors.onMint,
                 errorMessage = if (amount.text.isNotEmpty() && parsed == null)
                     stringResource(R.string.repayment_invalid) else null,
             )
             if (amounts.isNotEmpty()) {
-                Row(
-                    tracking.visible(EntryAction.SELECT_AMOUNT, enabled).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    amounts.forEach { sum ->
-                        BubbleFilterChip(
-                            label = sum.financeMoney(vm.currency),
-                            selected = parsed?.compareTo(sum) == 0,
-                            enabled = enabled,
-                            onClick = {
-                                tracking.pressed(EntryAction.SELECT_AMOUNT)
-                                val text = DecimalInput.format(sum, currency = vm.currency)
-                                amount.setTextAndPlaceCursorAtEnd(text)
-                                vm.changeAmount(text)
-                            },
-                        )
-                    }
+                QuickAmountSuggestions(
+                    amounts, vm.currency, parsed, enabled,
+                    modifier = tracking.visible(EntryAction.SELECT_AMOUNT, enabled)
+                        .padding(top = if (compact) 0.dp else 8.dp),
+                ) { sum ->
+                    tracking.pressed(EntryAction.SELECT_AMOUNT)
+                    val text = DecimalInput.format(sum, currency = vm.currency)
+                    amount.setTextAndPlaceCursorAtEnd(text)
+                    vm.changeAmount(text)
                 }
             }
             AnimatedVisibility(
                 visible = details,
-                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-            ) { FinanceEntryDetails(vm, comment, enabled && details, tracking) }
-            if (status == CreateFinanceViewModel.SaveState.ERROR || failed) {
-                Text(stringResource(R.string.save_failed_retry), color = colors.danger)
+                enter = expandVertically(tween(220), expandFrom = Alignment.Top) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(160), shrinkTowards = Alignment.Top) + fadeOut(tween(120)),
+            ) {
+                // Animate the gap with the fields so the sheet doesn't jump by 8 dp on the first frame.
+                Box(Modifier.padding(top = if (compact) 0.dp else 8.dp)) {
+                    FinanceEntryDetails(
+                        vm, comment, enabled && details, tracking,
+                        commentModifier = Modifier.onFocusChanged { commentFocused = it.isFocused },
+                    )
+                }
             }
+            if (status == CreateFinanceViewModel.SaveState.ERROR || failed) {
+                Text(stringResource(R.string.save_failed_retry), Modifier.padding(top = 8.dp), color = colors.danger)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QuickAmountSuggestions(
+    amounts: List<BigDecimal>,
+    currency: String,
+    selected: BigDecimal?,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onSelect: (BigDecimal) -> Unit,
+) {
+    // Keep the viewport as the minimum and let the widest label set the row's intrinsic width.
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).width(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        amounts.forEach { sum ->
+            BubbleFilterChip(
+                label = sum.financeMoney(currency),
+                selected = selected?.compareTo(sum) == 0,
+                enabled = enabled,
+                onClick = { onSelect(sum) },
+                modifier = Modifier.weight(1f),
+                labelModifier = Modifier.fillMaxWidth().wrapContentWidth(),
+            )
         }
     }
 }
@@ -164,7 +193,7 @@ private fun QuickFinanceLayout(
     wide: Boolean,
     header: @Composable () -> Unit,
     footer: @Composable () -> Unit,
-    fields: @Composable ColumnScope.() -> Unit,
+    fields: @Composable ColumnScope.(compact: Boolean) -> Unit,
 ) {
     val scroll = rememberScrollState()
     val fullHeight = LocalFullHeightSheet.current
@@ -174,7 +203,7 @@ private fun QuickFinanceLayout(
             Modifier.fillMaxWidth().sheetVerticalInsets().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(Modifier.weight(1f).verticalScroll(scroll, enabled = fullHeight), content = fields)
+            Column(Modifier.weight(1f).verticalScroll(scroll, enabled = fullHeight)) { fields(true) }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState(), enabled = fullHeight),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -184,13 +213,15 @@ private fun QuickFinanceLayout(
             }
         }
     } else {
-        BubbleSheetLayout(header, footer, verticalPadding = 12.dp, gap = 8.dp) { padding ->
-            WithScrollClearance(padding) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().verticalScroll(scroll, enabled = fullHeight).padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = fields,
-                )
+        BoxWithConstraints {
+            // The dialog already excludes the keyboard. Reserve the bars outside the scrollable area.
+            val compact = maxHeight < 460.dp
+            BubbleSheetLayout(
+                header, footer, verticalPadding = if (compact) 4.dp else 12.dp, gap = if (compact) 4.dp else 8.dp,
+            ) { padding ->
+                Column(Modifier.fillMaxWidth().padding(padding).verticalScroll(scroll, enabled = fullHeight)) {
+                    fields(compact)
+                }
             }
         }
     }

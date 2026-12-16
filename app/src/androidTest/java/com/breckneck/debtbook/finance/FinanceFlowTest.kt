@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.geometry.Offset
@@ -526,8 +527,29 @@ class FinanceFlowTest {
         compose.onNode(date).assertDoesNotExist()
         compose.onNode(comment).assertDoesNotExist()
         node(hasText(250.toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(isDialog())).performClick()
-        node(hasSetTextAction() and hasText("250"))
-        act(R.string.finance_quick_details)
+        val amount = node(hasSetTextAction() and hasText("250")).assertIsFocused()
+        val automation = instrumentation.uiAutomation
+        val flags = automation.serviceInfo.flags
+        try {
+            automation.serviceInfo = automation.serviceInfo.apply {
+                this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            fun keyboardVisible() = automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            compose.waitUntil(5_000) { keyboardVisible() }
+            val savePosition = node(saveButton).fetchSemanticsNode().positionOnScreen
+            node(hasText(str(R.string.finance_quick_details))).performTouchInput { click() }
+            compose.waitForIdle()
+            amount.assertIsFocused()
+            assertTrue("Opening details dismissed the keyboard", keyboardVisible())
+            val after = node(saveButton).fetchSemanticsNode().positionOnScreen
+            assertEquals(savePosition.x, after.x, 2f)
+            assertEquals(savePosition.y, after.y, 2f)
+            val field = node(comment).assertIsDisplayed().fetchSemanticsNode()
+            assertTrue("Save overlaps the comment", field.positionOnScreen.y + field.size.height <= after.y + 1f)
+            capture("quick-keyboard-details")
+        } finally {
+            automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
+        }
         compose.onNodeWithTag("FinanceForm").assertDoesNotExist()
         node(date).assertIsDisplayed()
         desc(R.string.finance_previous_day)

@@ -17,12 +17,13 @@ internal fun BubbleFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    labelModifier: Modifier = Modifier,
 ) {
     val colors = bubbleColors()
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label) },
+        label = { Text(label, modifier = labelModifier) },
         modifier = modifier,
         enabled = enabled,
         shape = CircleShape,
