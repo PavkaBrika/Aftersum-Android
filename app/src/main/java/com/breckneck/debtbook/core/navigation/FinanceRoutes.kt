@@ -82,7 +82,8 @@ internal fun NavGraphBuilder.financeDestinations(
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
-            vm.refresh()
+            val request = entry.savedStateHandle.remove<FeedRequest>(OVERVIEW_RANGE)
+            if (request != null) vm.showOverview(request.currency, request.range) else vm.refresh()
         }
         WhileResumed {
             // Notification resolution can finish after this tab has already resumed.

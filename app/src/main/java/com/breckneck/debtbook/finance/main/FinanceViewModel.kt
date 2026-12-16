@@ -296,6 +296,12 @@ class FinanceViewModel @Inject constructor(
         }
     }
 
+    internal fun showOverview(code: String, range: com.breckneck.debtbook.overview.OverviewRange) {
+        setCurrency(code)
+        rememberPeriod(FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end))
+        updateSummaries()
+    }
+
     fun refresh() {
         requestedCurrency = getCurrency.execute(getDefaultCurrency::execute)
         updateSummaries()

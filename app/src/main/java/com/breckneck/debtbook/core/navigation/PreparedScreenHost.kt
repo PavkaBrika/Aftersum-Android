@@ -111,7 +111,7 @@ internal fun PreparedScreenHost(
         }
     }
     val lists = remember(render) {
-        listOf(MainTab.FINANCES, MainTab.DEBTS, MainTab.GOALS).associateWith { movableContentOf(render) }
+        listOf(MainTab.OVERVIEW, MainTab.FINANCES, MainTab.DEBTS, MainTab.GOALS).associateWith { movableContentOf(render) }
     }
     val gesture = preview?.takeIf { it.from == entry }
     val zIndices = remember { mutableMapOf<String, Float>() }

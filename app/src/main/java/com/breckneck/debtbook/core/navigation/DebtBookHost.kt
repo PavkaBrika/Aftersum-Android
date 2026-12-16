@@ -68,6 +68,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.overview.Action
+import com.breckneck.debtbook.overview.OverviewAnalytics
+import com.breckneck.debtbook.overview.OverviewViewModel
+import com.breckneck.debtbook.overview.Placement
+import com.breckneck.debtbook.overview.SurfaceName
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
@@ -150,8 +155,14 @@ internal fun DebtBookHost(
                         val searching = tab == MainTab.DEBTS &&
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
                         if (!searching) {
+                            val overview = if (tab == MainTab.OVERVIEW) hiltViewModel<OverviewViewModel>(entry) else null
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
-                                if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
+                                if (nav.currentBackStackEntry != entry) return@HostedTabBar
+                                if (selected == MainTab.OVERVIEW) {
+                                    OverviewAnalytics(SurfaceName.OVERVIEW).press(Action.OPEN_OVERVIEW, Placement.BOTTOM_BAR)
+                                    overview?.greet(entry.savedStateHandle[OVERVIEW_VISIT] ?: 0, again = true)
+                                }
+                                if (nav.selectTab(selected)) {
                                     nav.currentBackStackEntry?.let(activity::onUserNavigation)
                                 }
                             }
@@ -193,6 +204,7 @@ internal fun DebtBookHost(
                 ) {
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
+                    overviewDestination(nav, screenInsets, activity)
                     debtDestinations(nav, screenInsets, activity)
                     financeDestinations(nav, screenInsets, activity, visit = financeVisit)
                     goalDestinations(nav, screenInsets, activity)
@@ -202,7 +214,7 @@ internal fun DebtBookHost(
             }
             val controls = when (currentEntry?.destination.mainTab()) {
                 null -> bubbleAddFabSize // Leave the bottom action accessible in editors.
-                MainTab.SETTINGS -> tabHeight
+                MainTab.SETTINGS, MainTab.OVERVIEW -> tabHeight
                 else -> tabHeight + bubbleAddFabSize + 16.dp
             }
             SnackbarHost(
@@ -316,6 +328,7 @@ private fun BoxScope.HostedTabBar(
 
 internal fun NavDestination?.mainTab(): MainTab? = when {
     this == null -> null
+    isScreen<Overview>() -> MainTab.OVERVIEW
     isScreen<Debts>() -> MainTab.DEBTS
     isScreen<Finances>() -> MainTab.FINANCES
     isScreen<Goals>() -> MainTab.GOALS
@@ -343,6 +356,9 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
             inclusive = true
             saveState = true
         }
+    }
+    if (tab == MainTab.OVERVIEW) currentBackStackEntry?.savedStateHandle?.let {
+        it[OVERVIEW_VISIT] = (it.get<Int>(OVERVIEW_VISIT) ?: 0) + 1
     }
     return true
 }

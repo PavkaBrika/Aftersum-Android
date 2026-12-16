@@ -23,6 +23,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DonutSmall
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Tune
@@ -57,6 +58,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 private data class BarTab(val destination: MainTab, val title: Int, val icon: ImageVector)
 
 private val barTabs = listOf(
+    BarTab(MainTab.OVERVIEW, R.string.overview_title, Icons.Outlined.Dashboard),
     BarTab(MainTab.FINANCES, R.string.finances, Icons.Outlined.DonutSmall),
     BarTab(MainTab.DEBTS, R.string.debts, Icons.Outlined.MenuBook),
     BarTab(MainTab.GOALS, R.string.goals, Icons.Outlined.Flag),
@@ -99,7 +101,7 @@ internal fun BubbleBottomBar(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 342.dp)
+            modifier = Modifier.widthIn(max = 408.dp)
                 .fillMaxWidth()
                 .dropShadow(CircleShape, BubbleElevation.NavigationShadow),
             shape = CircleShape,
@@ -134,7 +136,7 @@ internal fun BubbleBottomBar(
                             Text(
                                 stringResource(tab.title), color = tint, fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = TextAlign.Center,
+                                textAlign = TextAlign.Center, maxLines = 1, autoSize = MaxFirstTextAutoSize(8.sp, 11.sp),
                             )
                         }
                     }
