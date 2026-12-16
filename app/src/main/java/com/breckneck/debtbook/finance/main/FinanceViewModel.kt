@@ -280,25 +280,21 @@ class FinanceViewModel @Inject constructor(
     }
 
     internal fun applyEntryResult(result: FinanceEntryResult) {
-        val period = requestedPeriod.including(result.day)
-        val version = current.value.resultVersion + 1
         saveCurrency.execute(result.currency)
         requestedCurrency = result.currency
-        rememberPeriod(period)
-        val filter = current.value.direction?.let { result.direction }
-        saved["direction"] = filter
-        saved[FINANCE_RESULT_VERSION] = version
+        rememberPeriod(requestedPeriod.including(result.day))
         preferences.edit {
             putString(LAST_FINANCE_ENTRY_DIRECTION, result.direction.name)
         }
-        current.value = current.value.copy(
-            direction = filter,
-            period = period,
-            currency = result.currency,
-            resultVersion = version,
-            selection = FinanceSelection(),
-            failed = false,
-        )
+
+        // refresh() publishes the period, currency, rows and totals together. Keep the
+        // visible feed and its scroll position unless the form switched the active filter.
+        val state = current.value
+        if (state.direction == null || state.direction == result.direction) return
+        val version = state.resultVersion + 1
+        saved["direction"] = result.direction
+        saved[FINANCE_RESULT_VERSION] = version
+        current.value = state.copy(direction = result.direction, resultVersion = version)
     }
 
     internal fun applyImportedPeriod(result: CsvImportedPeriod) {
