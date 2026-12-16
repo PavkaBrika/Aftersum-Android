@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.app.EntryType
@@ -136,6 +137,31 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                 originalStatus.value = OriginalState.FAILED
             }
         }
+    }
+
+    // The feed owns one reusable draft. A new selection must never reuse a previous save.
+    private val quickVisible = saved.getLiveData("quickOpen", false)
+    internal val quickOpen: LiveData<Boolean> = quickVisible
+
+    internal fun closeQuickEntry() {
+        quickVisible.value = false
+    }
+
+    internal fun startQuickEntry(category: FinanceCategory, currency: String) {
+        if (quickOpen.value == true || category.archived) return
+        saved.remove<FinanceEntryResult>(SAVED_ENTRY)
+        saved[SAVE_COMPLETED] = false
+        saveHandled = false
+        status.value = SaveState.IDLE
+        direction.value = category.state
+        selectedCurrency.value = currency
+        day.value = LedgerDate.today()
+        categoryId.value = category.id
+        changeAmount("")
+        changeComment("")
+        loadFailed.value = false
+        categories.value = listOf(FinanceCategoryOption(category, hasTransactions = true))
+        quickVisible.value = true
     }
 
     fun changeAmount(value: String) { saved["amount"] = value }
@@ -313,7 +339,13 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             date = if (sameDay) requireNotNull(original).date else requireNotNull(LedgerDate.localDate(day)),
             calendarDay = if (sameDay) original?.calendarDay else day,
         )
+        val action = when {
+            quickOpen.value == true -> EntryAction.SAVE
+            addAnother -> EntryAction.SAVE_ANOTHER
+            else -> null
+        }
         status.value = SaveState.SAVING
+        if (action == EntryAction.SAVE) entryAnalytics.actionPressed(action)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -323,7 +355,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                             FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
                             FinanceCategoryState.INCOME -> EntryType.INCOME
                         }
-                        entryAnalytics.entrySaved(type, entrySource, saveAndAddAnother = addAnother)
+                        entryAnalytics.entrySaved(type, entrySource, action)
                     }
                     if (original == null || selectedId != original.financeCategoryId || !sameDay ||
                         original.sum.compareTo(sum) != 0 ||

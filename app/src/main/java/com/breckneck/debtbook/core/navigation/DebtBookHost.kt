@@ -344,6 +344,12 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
             saveState = true
         }
     }
+    // Restoring a tab also restores its impressions. Selecting it again starts a new visit.
+    if (tab == MainTab.FINANCES) {
+        currentBackStackEntry?.savedStateHandle?.let { state ->
+            state[FINANCE_TAB_VISIT] = (state.get<Int>(FINANCE_TAB_VISIT) ?: 0) + 1
+        }
+    }
     return true
 }
 

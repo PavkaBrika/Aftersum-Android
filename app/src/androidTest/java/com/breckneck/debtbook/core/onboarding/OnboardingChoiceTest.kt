@@ -124,7 +124,8 @@ class OnboardingChoiceTest {
             assertEquals(listOf(
                 "onboarding_shown" to emptyMap(),
                 "onboarding_action_selected" to mapOf("action" to "skip"),
-            ), events.takeLast(2))
+                "screen_shown" to mapOf("screen" to "finances"),
+            ), events.takeLast(3))
         }
     }
 

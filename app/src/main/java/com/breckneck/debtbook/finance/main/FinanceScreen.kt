@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.navigation.MainTab
@@ -59,6 +62,10 @@ internal fun Modifier.activeFinancePage(active: Boolean): Modifier =
 internal fun FinanceScreen(
     vm: FinanceViewModel,
     hostInsets: PaddingValues,
+    analytics: EntryAnalytics,
+    tabVisit: Int,
+    active: Boolean,
+    onQuickAdd: (FinanceCategory, String) -> Unit,
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
     onAnalytics: (FinanceCategoryState) -> Unit,
@@ -89,8 +96,15 @@ internal fun FinanceScreen(
     val empty = !state.hasEntries && state.hasTotals && !state.failed
     val layout = LocalLayoutDirection.current
     val header = rememberFeedHeader()
-    val end = if (landscape) 88.dp else 16.dp
     val addDirection = selected ?: FinanceCategoryState.EXPENSE
+
+    val shortcuts by vm.shortcuts.collectAsState()
+    val choices = shortcuts[state.currency to addDirection]?.categories.orEmpty()
+    val end = if (landscape) bubbleAddFabSize + 32.dp else 16.dp
+    val tracking = key(tabVisit, pager.settledPage) {
+        rememberQuickEntryTracking(analytics, EntryScreen.FINANCES, active && !pager.isScrollInProgress)
+    }
+    val dial = remember(analytics, choices, state.currency) { FinanceDialState(analytics) }
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
@@ -101,7 +115,8 @@ internal fun FinanceScreen(
         // inset after the picker closes. Sheets own their keyboard insets.
         modifier = Modifier.consumeWindowInsets(WindowInsets.ime).feedScroll(header),
         scrollBehindBarsWithIme = true,
-        // In short landscape windows even the section title can sit underneath the FAB.
+        // The entire column sits in the end gutter on short landscape screens.
+        fabBesideContent = landscape,
         contentPadding = PaddingValues(start = 16.dp, end = end, bottom = 16.dp),
         // Scaffold measures the collapsing header and passes its height as scrollable
         // padding. The feed can draw through the gaps between the pinned controls.
@@ -196,18 +211,29 @@ internal fun FinanceScreen(
             BubbleStatusBarScrim(hostInsets)
         },
         floatingActionButton = {
-            FirstAddTip(
-                claimAddTip, sectionReady = !state.loading,
-                besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
-            ) { tip ->
-                BubbleAddFab(
-                    stringResource(financeRecordLabel(addDirection)),
-                    {
-                        val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
-                        onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
-                    },
-                    Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
-                )
+            Column(tracking.visible(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (choices.isNotEmpty()) {
+                    val button = if (dial.expanded) {
+                        tracking.menuAction(EntryAction.CLOSE_MENU)
+                    } else {
+                        tracking.visible(EntryAction.OPEN_MENU)
+                    }
+                    FinanceBolt(dial, choices, button) { onQuickAdd(it, state.currency) }
+                }
+                FirstAddTip(
+                    claimAddTip, sectionReady = !state.loading && choices.isEmpty(),
+                    besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
+                ) { tip ->
+                    BubbleAddFab(
+                        stringResource(financeRecordLabel(addDirection)),
+                        {
+                            val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
+                            onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
+                        },
+                        Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
+                        cornerRadius = bubbleListCornerRadius,
+                    )
+                }
             }
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
@@ -244,6 +270,7 @@ internal fun FinanceScreen(
             }
         }
     }
+    FinanceDialMenu(dial, choices, tracking) { onQuickAdd(it, state.currency) }
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
             vm.choosePeriod(it)

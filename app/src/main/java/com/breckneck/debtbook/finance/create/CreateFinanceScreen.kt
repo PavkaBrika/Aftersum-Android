@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -44,9 +46,11 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
@@ -79,7 +83,6 @@ internal fun CreateFinanceScreen(
     val colors = bubbleColors()
     val haptic = LocalHapticFeedback.current
     val direction by vm.direction.observeAsState(FinanceCategoryState.EXPENSE)
-    val day by vm.day.observeAsState(requireNotNull(vm.day.value))
     val draftCurrency by vm.draftCurrency.observeAsState(vm.currency)
     val currency = if (vm.editing) vm.currency else draftCurrency
     val id by vm.categoryId.observeAsState(0)
@@ -94,8 +97,8 @@ internal fun CreateFinanceScreen(
     val draft by vm.draftNumber.observeAsState(0)
     var attempted by rememberSaveable(draft) { mutableStateOf(false) }
     var revealInvalidField by remember { mutableIntStateOf(0) }
+    val calendar = rememberSaveable { mutableStateOf(false) }
     val categoryPickerState = rememberSaveableStateHolder()
-    var calendar by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val amount = key(draft, "amount") { rememberTextFieldState(vm.amount) }
@@ -180,7 +183,7 @@ internal fun CreateFinanceScreen(
             }
             if (!vm.editing && !fromOnboarding) {
                 var visible by remember { mutableStateOf(false) }
-                val available = formActive && !calendar && canSave && visible
+                val available = formActive && !calendar.value && canSave && visible
                 LaunchedEffect(available) {
                     if (available && !reportedSaveAnother) {
                         reportedSaveAnother = true
@@ -269,22 +272,10 @@ internal fun CreateFinanceScreen(
                 onCategoryPickerChange(true)
             }
 
-            BubbleGroup {
-                FinanceEntryDate(
-                    day = day,
-                    enabled = enabled,
-                    onStep = { step ->
-                        val current = FinancePeriod(FinanceInterval.DAY, requireNotNull(vm.day.value))
-                        vm.day.value = current.shifted(step).day
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    },
-                    onSelect = { focus.clearFocus(); calendar = true },
-                )
-                HorizontalDivider()
-                BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
-                    stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment,
-                    modifier = Modifier.graphicsLayer { alpha = fieldAlpha.value })
-            }
+            FinanceEntryDetails(
+                vm, comment, enabled, calendarState = calendar,
+                commentModifier = Modifier.graphicsLayer { alpha = fieldAlpha.value },
+            )
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
             if (scrollBars) saveAction()
         }
@@ -306,6 +297,43 @@ internal fun CreateFinanceScreen(
                 onEdit = onEditCategory,
             )
         }
+    }
+}
+
+@Composable
+internal fun FinanceEntryDetails(
+    vm: CreateFinanceViewModel,
+    comment: TextFieldState,
+    enabled: Boolean,
+    tracking: QuickEntryTracking? = null,
+    calendarState: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    commentModifier: Modifier = Modifier,
+) {
+    val day by vm.day.observeAsState(requireNotNull(vm.day.value))
+    var calendar by calendarState
+    val focus = LocalFocusManager.current
+    val haptic = LocalHapticFeedback.current
+    BubbleGroup {
+        FinanceEntryDate(
+            day = day,
+            enabled = enabled,
+            tracking = tracking,
+            onStep = { step ->
+                tracking?.pressed(if (step < 0) EntryAction.PREVIOUS_DAY else EntryAction.NEXT_DAY)
+                val current = FinancePeriod(FinanceInterval.DAY, requireNotNull(vm.day.value))
+                vm.day.value = current.shifted(step).day
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            },
+            onSelect = {
+                tracking?.pressed(EntryAction.PICK_DATE)
+                focus.clearFocus()
+                calendar = true
+            },
+        )
+        HorizontalDivider()
+        BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
+            stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment,
+            modifier = commentModifier, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
     }
     if (calendar) FinanceDatePicker(day, onSelect = { vm.day.value = it; calendar = false }, onDismiss = { calendar = false })
 }
@@ -357,20 +385,31 @@ private fun FinanceCategoryField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FinanceEntryDate(day: String, enabled: Boolean, onStep: (Int) -> Unit, onSelect: () -> Unit) {
+private fun FinanceEntryDate(
+    day: String,
+    enabled: Boolean,
+    tracking: QuickEntryTracking?,
+    onStep: (Int) -> Unit,
+    onSelect: () -> Unit,
+) {
     val years = DatePickerDefaults.YearRange
+    val previous = enabled && day > "${years.first}-01-01"
+    val next = enabled && day < "${years.last}-12-31"
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BubbleFieldRow(
             Icons.Outlined.DateRange,
             stringResource(R.string.finance_entry_date),
-            Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
+            Modifier.weight(1f).then(tracking?.visible(EntryAction.PICK_DATE, enabled) ?: Modifier)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
         ) {
             AnimatedPeriodLabel(FinancePeriod(FinanceInterval.DAY, day), Alignment.CenterStart) { Text(it) }
         }
-        BubbleIconButton(diameter = 40.dp, onClick = { onStep(-1) }, enabled = enabled && day > "${years.first}-01-01") {
+        BubbleIconButton(diameter = 40.dp, onClick = { onStep(-1) }, enabled = previous,
+            modifier = tracking?.visible(EntryAction.PREVIOUS_DAY, previous) ?: Modifier) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous_day))
         }
-        BubbleIconButton(diameter = 40.dp, onClick = { onStep(1) }, enabled = enabled && day < "${years.last}-12-31") {
+        BubbleIconButton(diameter = 40.dp, onClick = { onStep(1) }, enabled = next,
+            modifier = tracking?.visible(EntryAction.NEXT_DAY, next) ?: Modifier) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next_day))
         }
     }

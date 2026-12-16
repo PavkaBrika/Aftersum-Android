@@ -21,8 +21,11 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryScreen
+import com.breckneck.debtbook.finance.rememberQuickEntryTracking
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.finance.create.QuickFinanceSheet
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
@@ -57,6 +60,7 @@ import kotlinx.coroutines.flow.first
 
 private const val CATEGORY_EDIT_RESULT = "categoryEditResult"
 private const val FINANCE_ENTRY_RESULT = "financeEntryResult"
+internal const val FINANCE_TAB_VISIT = "financeTabVisit"
 internal const val FINANCE_REMINDER_DIRECTION = "financeReminderDirection"
 private const val CSV_IMPORT_RESULT = "csvImportResult"
 
@@ -77,6 +81,30 @@ internal fun NavGraphBuilder.financeDestinations(
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
+        val quick = hiltViewModel<CreateFinanceViewModel, CreateFinanceViewModel.Factory>(entry) {
+            it.create(FinanceForm(FinanceCategoryState.EXPENSE.name, vm.defaultCurrency(), LedgerDate.today()), entrySource)
+        }
+        val quickOpen by quick.quickOpen.observeAsState(false)
+        val accessible = LocalRouteActive.current && activity.canAccessApp()
+        val active = accessible && isResumed()
+        val sheetTracking = if (quickOpen) {
+            rememberQuickEntryTracking(activity.entryAnalytics, EntryScreen.QUICK_ENTRY, active)
+        } else null
+        if (sheetTracking != null && accessible) {
+            val shortcuts by vm.shortcuts.collectAsState()
+            val key = quick.currency to requireNotNull(quick.direction.value)
+            val amounts = shortcuts[key]?.amounts?.get(quick.categoryId.value).orEmpty()
+            QuickFinanceSheet(quick, amounts, sheetTracking, onDismiss = {
+                quick.closeQuickEntry()
+                if (quick.takeSaveCompletion()) {
+                    val result = requireNotNull(quick.entryResult)
+                    vm.applyEntryResult(result)
+                    vm.refresh()
+                    activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
+                    activity.onRecordSaved(entry, ReminderKind.valueOf(result.direction.name), newFinanceEntry = true) {}
+                }
+            })
+        }
         var choosingCsv by rememberSaveable { mutableStateOf(false) }
         var configuringReminder by rememberSaveable { mutableStateOf(false) }
         RefreshOnStart {
@@ -95,6 +123,10 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceScreen(
             vm, insets(),
+            analytics = activity.entryAnalytics,
+            tabVisit = entry.savedStateHandle[FINANCE_TAB_VISIT] ?: 0,
+            active = active && !quickOpen,
+            onQuickAdd = quick::startQuickEntry,
             onAdd = { direction, day, currency ->
                 openFromUser(FinanceForm(direction.name, currency, day), activity)
             },

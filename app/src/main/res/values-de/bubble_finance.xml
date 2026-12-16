@@ -60,4 +60,7 @@
     <string name="finance_analytics">Analyse</string>
     <string name="finance_yesterday">Gestern</string>
     <string name="finance_today">Heute</string>
+    <string name="finance_quick_entry">Schnelleintrag</string>
+    <string name="finance_quick_details">Mehr Details</string>
+    <string name="finance_quick_collapse">Weniger</string>
 </resources>
