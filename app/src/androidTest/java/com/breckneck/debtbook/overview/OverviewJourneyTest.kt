@@ -2,6 +2,7 @@ package com.breckneck.debtbook.overview
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -14,7 +15,14 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.settings.dev.ReportTestData
+import com.breckneck.debtbook.settings.edgeSwipe
+import com.breckneck.debtbook.settings.requirePredictiveGestures
+import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
+import com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency
 import com.breckneck.deptbook.domain.util.LedgerDate
+import repository.SettingsRepositoryImpl
+import sharedprefs.SharedPrefsSettingsStorageImpl
 import database.AppDataBase
 import entity.FinanceData
 import entity.GoalData
@@ -76,8 +84,12 @@ class OverviewJourneyTest {
         return await(matcher).performScrollTo()
     }
 
-    private fun start(example: Example) {
+    private fun start(example: Example, largeHistory: Boolean = false) {
         populate(example)
+        if (largeHistory) {
+            val settings = SettingsRepositoryImpl(SharedPrefsSettingsStorageImpl(context))
+            check(ReportTestData(context, GetDefaultCurrency(settings), GetFinanceCurrency(settings)).add())
+        }
         context.startActivity(Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
         ui.awaitRoute("Finances", 60_000)
@@ -116,26 +128,67 @@ class OverviewJourneyTest {
         scroll(hasText("Вера")).assertIsDisplayed()
         scroll(text(R.string.overview_collapse)).performClick()
         scroll(loans).assertIsDisplayed()
-        scroll(hasText("Михаил Орлов")).performClick()
-        ui.awaitRoute("DebtPerson", 30_000)
-        tag("repaymentButton").performClick()
-        tag("repaymentAmountInput").performTextReplacement("1200")
-        tag("repaymentSaveButton").performClick()
-        ui.waitUntil(30_000) { ui.onAllNodesWithTag("repaymentSaveButton").fetchSemanticsNodes().isEmpty() }
-        pressBack()
-        ui.awaitRoute("Overview", 30_000)
+        repay("Михаил Орлов", "1200")
         scroll(hasText("Михаил Орлов") and hasText(3000.toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()
         scroll(hasText("Палатка")).assertIsDisplayed()
-        scroll(hasText("Михаил Орлов")).performClick()
+        repay("Михаил Орлов")
+        scroll(hasText(context.resources.getQuantityString(R.plurals.overview_more_debts, 11, 11))).assertIsDisplayed()
+        ui.onNodeWithText("Михаил Орлов").assertDoesNotExist()
+    }
+
+    private fun repay(person: String, amount: String? = null) {
+        scroll(hasText(person)).performClick()
         ui.awaitRoute("DebtPerson", 30_000)
         tag("repaymentButton").performClick()
-        tag("repaymentFullButton").performClick()
+        if (amount == null) tag("repaymentFullButton").performClick()
+        else tag("repaymentAmountInput").performTextReplacement(amount)
         tag("repaymentSaveButton").performClick()
         ui.waitUntil(30_000) { ui.onAllNodesWithTag("repaymentSaveButton").fetchSemanticsNodes().isEmpty() }
         pressBack()
         ui.awaitRoute("Overview", 30_000)
-        scroll(hasText(context.resources.getQuantityString(R.plurals.overview_more_debts, 11, 11))).assertIsDisplayed()
-        ui.onNodeWithText("Михаил Орлов").assertDoesNotExist()
+    }
+
+    @Test fun lastLoanRemovesUrgentCard() {
+        start(Example.ANNA)
+        val original = db.appDao().getAllFinances().size
+        repay("Анна Соколова", "2400")
+        scroll(hasText("Анна Соколова") and hasText(10000.toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()
+        repay("Анна Соколова")
+        ui.waitUntil(30_000) { ui.onAllNodes(text(R.string.overview_urgent_debts)).fetchSemanticsNodes().isEmpty() }
+        scroll(hasTestTag("overviewChart")).assertIsDisplayed()
+        assertEquals(original, db.appDao().getAllFinances().size)
+    }
+
+    @Test fun interruptedBackKeepsGoalOpen() {
+        requirePredictiveGestures(context)
+        start(Example.SAVING)
+        scroll(hasText("Наушники")).performClick()
+        ui.awaitRoute("GoalDetails", 30_000)
+        await(text(R.string.goal_top_up))
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.edgeSwipe(cancel = true) {}
+        ui.awaitRoute("GoalDetails", 30_000)
+        instrumentation.edgeSwipe(cancel = false) {}
+        ui.awaitRoute("Overview", 30_000)
+        scroll(hasText("Наушники")).assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun largeBookAndKeyboard() {
+        start(Example.MANY, largeHistory = true)
+        assertTrue(db.appDao().getAllFinances().size >= 12_000)
+        scroll(hasText(context.resources.getQuantityString(R.plurals.overview_more_debts, 12, 12))).performClick()
+        scroll(hasText("Вера")).assertIsDisplayed()
+        scroll(text(R.string.overview_collapse)).performClick()
+        val chart = scroll(hasTestTag("overviewChart"))
+        chart.performTouchInput { swipe(centerLeft, centerRight, 500) }
+        chart.performSemanticsAction(SemanticsActions.RequestFocus)
+        val last = chart.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        chart.performKeyInput { pressKey(Key.DirectionLeft) }
+        assertNotEquals(last, chart.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        chart.performKeyInput { pressKey(Key.DirectionRight) }
+        assertEquals(last, chart.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        scroll(text(R.string.overview_currencies)).assertIsDisplayed()
     }
 
     @Test fun readChartAndChangePeriod() {
