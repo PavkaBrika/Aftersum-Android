@@ -59,6 +59,7 @@ internal fun Modifier.activeFinancePage(active: Boolean): Modifier =
 internal fun FinanceScreen(
     vm: FinanceViewModel,
     hostInsets: PaddingValues,
+    onQuickAdd: (FinanceCategory, String) -> Unit,
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
     onAnalytics: (FinanceCategoryState) -> Unit,
@@ -89,8 +90,16 @@ internal fun FinanceScreen(
     val empty = !state.hasEntries && state.hasTotals && !state.failed
     val layout = LocalLayoutDirection.current
     val header = rememberFeedHeader()
-    val end = if (landscape) 88.dp else 16.dp
     val addDirection = selected ?: FinanceCategoryState.EXPENSE
+
+    val shortcuts by vm.shortcuts.collectAsState()
+    val choices = shortcuts[state.currency to addDirection].orEmpty()
+    val end = when {
+        !landscape -> 16.dp
+        choices.isEmpty() -> 88.dp
+        else -> 148.dp
+    }
+    val dial = remember(choices, state.currency) { FinanceDialState() }
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
@@ -196,18 +205,23 @@ internal fun FinanceScreen(
             BubbleStatusBarScrim(hostInsets)
         },
         floatingActionButton = {
-            FirstAddTip(
-                claimAddTip, sectionReady = !state.loading,
-                besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
-            ) { tip ->
-                BubbleAddFab(
-                    stringResource(financeRecordLabel(addDirection)),
-                    {
-                        val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
-                        onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
-                    },
-                    Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (choices.isNotEmpty()) {
+                    FinanceBolt(dial, choices) { onQuickAdd(it, state.currency) }
+                }
+                FirstAddTip(
+                    claimAddTip, sectionReady = !state.loading,
+                    besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
+                ) { tip ->
+                    BubbleAddFab(
+                        stringResource(financeRecordLabel(addDirection)),
+                        {
+                            val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
+                            onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
+                        },
+                        Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
+                    )
+                }
             }
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
@@ -244,6 +258,7 @@ internal fun FinanceScreen(
             }
         }
     }
+    FinanceDialMenu(dial, choices) { onQuickAdd(it, state.currency) }
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
             vm.choosePeriod(it)

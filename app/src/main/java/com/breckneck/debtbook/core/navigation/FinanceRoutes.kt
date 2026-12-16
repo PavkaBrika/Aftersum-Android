@@ -20,6 +20,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.finance.create.QuickFinanceSheet
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
 import com.breckneck.debtbook.finance.create.FinanceEntryResult
@@ -71,6 +72,24 @@ internal fun NavGraphBuilder.financeDestinations(
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
+        val quick = hiltViewModel<CreateFinanceViewModel, CreateFinanceViewModel.Factory>(entry) {
+            it.create(FinanceForm(FinanceCategoryState.EXPENSE.name, vm.defaultCurrency(), LedgerDate.today()), entrySource)
+        }
+        val quickOpen by quick.quickOpen.observeAsState(false)
+        if (quickOpen && LocalRouteActive.current && activity.canAccessApp()) {
+            QuickFinanceSheet(quick, onDismiss = { details ->
+                quick.closeQuickEntry()
+                if (quick.takeSaveCompletion()) {
+                    val result = requireNotNull(quick.entryResult)
+                    vm.applyEntryResult(result)
+                    vm.refresh()
+                    activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
+                    activity.onRecordSaved(entry, ReminderKind.valueOf(result.direction.name), newFinanceEntry = true) {}
+                } else if (details) {
+                    openFromUser(quick.detailedForm(), activity)
+                }
+            })
+        }
         var choosingCsv by rememberSaveable { mutableStateOf(false) }
         var configuringReminder by rememberSaveable { mutableStateOf(false) }
         RefreshOnStart {
@@ -89,6 +108,7 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceScreen(
             vm, insets(),
+            onQuickAdd = quick::startQuickEntry,
             onAdd = { direction, day, currency ->
                 openFromUser(FinanceForm(direction.name, currency, day), activity)
             },

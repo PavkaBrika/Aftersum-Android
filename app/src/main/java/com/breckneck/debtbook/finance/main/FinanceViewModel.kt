@@ -122,6 +122,27 @@ internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>)
     }
 }
 
+internal fun frequentCategories(
+    groups: List<FinanceCategoryWithFinances>,
+    days: ClosedRange<String>,
+): Map<Pair<String, FinanceCategoryState>, List<FinanceCategory>> {
+    val counts = mutableMapOf<Pair<String, FinanceCategoryState>, MutableMap<Int, Int>>()
+    val categories = groups.associate { it.financeCategory.id to it.financeCategory }
+    for ((category, _, _, entries) in groups) {
+        if (category.archived) continue
+        for (entry in entries) {
+            // Period queries also return legacy entries with no calendarDay.
+            if ((entry.calendarDay ?: LedgerDate.fromDate(entry.date)) !in days) continue
+            val usage = counts.getOrPut(entry.currency to category.state) { mutableMapOf() }
+            usage[category.id] = (usage[category.id] ?: 0) + 1
+        }
+    }
+    return counts.mapValues { (_, usage) ->
+        usage.keys.sortedWith(compareByDescending<Int> { usage[it] }.thenBy { it })
+            .take(3).map(categories::getValue)
+    }
+}
+
 internal fun summarizeFinances(
     data: List<FinanceCategoryWithFinances>,
     currency: String,
@@ -296,9 +317,31 @@ class FinanceViewModel @Inject constructor(
         }
     }
 
+    private var quickLoad: Job? = null
+    private val frequent = MutableStateFlow<Map<Pair<String, FinanceCategoryState>, List<FinanceCategory>>>(emptyMap())
+    internal val shortcuts = frequent.asStateFlow()
+
+    private fun refreshShortcuts() {
+        quickLoad?.cancel()
+        quickLoad = viewModelScope.launch {
+            try {
+                frequent.value = withContext(Dispatchers.IO) {
+                    val today = LedgerDate.today()
+                    val days = FinancePeriod(FinanceInterval.DAY, today).shifted(-29).day..today
+                    frequentCategories(getEntries.forPeriod(days).categories, days)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                frequent.value = emptyMap()
+            }
+        }
+    }
+
     fun refresh() {
         requestedCurrency = getCurrency.execute(getDefaultCurrency::execute)
         updateSummaries()
+        refreshShortcuts()
     }
 
     // Only cross-period search needs all comments. Never expose a partial ledger to search.

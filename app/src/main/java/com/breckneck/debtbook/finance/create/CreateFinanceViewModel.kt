@@ -66,11 +66,11 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val needsSource = editing || (repeating && !saved.contains("amount"))
     internal val originalCategoryId get() = original?.financeCategoryId
     internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
-    internal val canChangeCurrency = !editing && (repeating || route.categoryId <= 0)
+    internal val canChangeCurrency = !editing && (repeating || route.categoryId <= 0 || route.quickAmount != null)
     private val selectedCurrency = saved.getLiveData("draftCurrency", route.currency)
     internal val draftCurrency: LiveData<String> = selectedCurrency
     val currency get() = original?.currency ?: requireNotNull(selectedCurrency.value)
-    val amount get() = saved.get<String>("amount") ?: original?.let { DecimalInput.format(it.sum, currency = currency) }.orEmpty()
+    val amount get() = saved.get<String>("amount") ?: route.quickAmount ?: original?.let { DecimalInput.format(it.sum, currency = currency) }.orEmpty()
     val comment get() = saved.get<String>("comment") ?: original?.info.orEmpty()
     val day = saved.getLiveData("draftDay", route.day)
     val direction = saved.getLiveData("draftDirection", FinanceCategoryState.valueOf(route.categoryState))
@@ -134,6 +134,34 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                 originalStatus.value = OriginalState.FAILED
             }
         }
+    }
+
+    // The feed owns one reusable draft. A new selection must never reuse a previous save.
+    private val quickVisible = saved.getLiveData("quickOpen", false)
+    internal val quickOpen: LiveData<Boolean> = quickVisible
+
+    internal fun closeQuickEntry() {
+        quickVisible.value = false
+    }
+
+    internal fun detailedForm() = FinanceForm(
+        requireNotNull(direction.value).name, currency, requireNotNull(day.value),
+        requireNotNull(categoryId.value), quickAmount = amount,
+    )
+
+    internal fun startQuickEntry(category: FinanceCategory, currency: String) {
+        if (quickOpen.value == true || category.archived) return
+        saved.remove<FinanceEntryResult>(SAVED_ENTRY)
+        saved[SAVE_COMPLETED] = false
+        saveHandled = false
+        status.value = SaveState.IDLE
+        direction.value = category.state
+        selectedCurrency.value = currency
+        day.value = LedgerDate.today()
+        categoryId.value = category.id
+        changeAmount("")
+        categories.value = listOf(FinanceCategoryOption(category, hasTransactions = true))
+        quickVisible.value = true
     }
 
     fun changeAmount(value: String) { saved["amount"] = value }

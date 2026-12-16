@@ -57,4 +57,6 @@
     <string name="finance_analytics">Аналитика</string>
     <string name="finance_yesterday">Вчера</string>
     <string name="finance_today">Сегодня</string>
+    <string name="finance_quick_entry">Быстрая запись</string>
+    <string name="finance_quick_details">Подробнее</string>
 </resources>
