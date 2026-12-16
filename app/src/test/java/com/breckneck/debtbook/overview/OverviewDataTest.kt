@@ -47,7 +47,7 @@ class OverviewDataTest {
         assertEquals(7000, data.debtTotals.single().receivable.toInt())
         assertEquals(-480, data.debtTotals.single().payable.toInt())
         val paid = rows + loan(6,0,3000).copy(repaymentOfId = 1)
-        assertEquals(listOf(2,3), view(paid).urgentLoans.map { it.id })
+        assertEquals(listOf(2,3), view(paid, currencies = listOf("RUB","RUB")).urgentLoans.map { it.id })
         assertEquals(1, view(rows + paid.last().copy(cancelled = true)).urgentLoans.first().id)
         assertTrue(data.financeTotals.isEmpty())
     }

@@ -87,7 +87,7 @@ internal class OverviewViewModel @Inject constructor(
         refresh()
     }
 
-    fun refresh(book: String? = null) {
+    fun refresh(book: String? = null, fromFeed: OverviewRange? = null) {
         load?.cancel()
         if (book != null && book != saved.get<String>("book")) {
             saved["book"] = book
@@ -95,6 +95,7 @@ internal class OverviewViewModel @Inject constructor(
             saved.remove<OverviewRange>("range")
             current.value = current.value.copy(data = null)
         }
+        if (fromFeed != null && fromFeed.valid(LedgerDate.today())) saved["range"] = fromFeed
         val range = saved.get<OverviewRange>("range")
         val currency = saved.get<String>("currency")
         load = viewModelScope.launch {

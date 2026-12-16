@@ -15,7 +15,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.overview.*
-import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.io.Serializable
 
@@ -28,6 +27,7 @@ internal fun NavGraphBuilder.overviewDestination(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
+    takeRange: () -> OverviewRange?,
 ) {
     destination<Overview>(nav) {
         val vm = hiltViewModel<OverviewViewModel>(entry)
@@ -35,7 +35,7 @@ internal fun NavGraphBuilder.overviewDestination(
         val visit by entry.savedStateHandle.getStateFlow(OVERVIEW_VISIT, 0).collectAsState()
         val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
         val book = activity.habitReminders.bookId
-        RefreshOnStart { vm.refresh(book) }
+        RefreshOnStart { vm.refresh(book, takeRange()) }
         var returning by remember { mutableStateOf(false) }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP, activity) {
             if (isCurrent && !activity.isChangingConfigurations) returning = true

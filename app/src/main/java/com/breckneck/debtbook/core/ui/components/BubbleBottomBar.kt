@@ -25,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DonutSmall
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -60,7 +60,7 @@ private data class BarTab(val destination: MainTab, val title: Int, val icon: Im
 private val barTabs = listOf(
     BarTab(MainTab.OVERVIEW, R.string.overview_title, Icons.Outlined.Dashboard),
     BarTab(MainTab.FINANCES, R.string.finances, Icons.Outlined.DonutSmall),
-    BarTab(MainTab.DEBTS, R.string.debts, Icons.Outlined.MenuBook),
+    BarTab(MainTab.DEBTS, R.string.debts, Icons.AutoMirrored.Outlined.MenuBook),
     BarTab(MainTab.GOALS, R.string.goals, Icons.Outlined.Flag),
     BarTab(MainTab.SETTINGS, R.string.settings, Icons.Outlined.Tune),
 )

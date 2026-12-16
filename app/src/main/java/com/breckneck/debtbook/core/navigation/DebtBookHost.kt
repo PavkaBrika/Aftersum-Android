@@ -40,6 +40,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -69,6 +70,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.overview.Action
+import com.breckneck.debtbook.overview.OverviewRange
 import com.breckneck.debtbook.overview.OverviewAnalytics
 import com.breckneck.debtbook.overview.OverviewViewModel
 import com.breckneck.debtbook.overview.Placement
@@ -129,6 +131,8 @@ internal fun DebtBookHost(
     DebtBookTheme {
         // The hint belongs to this session, including restored tabs and editors.
         val financeVisit = rememberSaveable { java.util.UUID.randomUUID().toString() }
+        // Only an explicit multi-day feed selection may replace the chart range.
+        var pendingRange by rememberSaveable { mutableStateOf<OverviewRange?>(null) }
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val showSnackbar: (String) -> Unit = { message ->
@@ -204,9 +208,9 @@ internal fun DebtBookHost(
                 ) {
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
-                    overviewDestination(nav, screenInsets, activity)
+                    overviewDestination(nav, screenInsets, activity) { pendingRange.also { pendingRange = null } }
                     debtDestinations(nav, screenInsets, activity)
-                    financeDestinations(nav, screenInsets, activity, visit = financeVisit)
+                    financeDestinations(nav, screenInsets, activity, visit = financeVisit) { pendingRange = it }
                     goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)

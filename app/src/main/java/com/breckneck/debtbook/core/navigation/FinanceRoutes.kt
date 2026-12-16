@@ -21,6 +21,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.overview.OverviewRange
+import com.breckneck.debtbook.overview.PeriodChoice
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.finance.financeMoney
@@ -73,6 +75,7 @@ internal fun NavGraphBuilder.financeDestinations(
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
     visit: String,
+    shareRange: (OverviewRange) -> Unit,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
@@ -95,6 +98,11 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceScreen(
             vm, insets(),
+            onPeriodSelected = { period ->
+                val days = period.days()
+                val range = OverviewRange(days.start, days.endInclusive, PeriodChoice.CUSTOM)
+                if (range.valid(LedgerDate.today())) shareRange(range)
+            },
             onAdd = { direction, day, currency ->
                 openFromUser(FinanceForm(direction.name, currency, day), activity)
             },

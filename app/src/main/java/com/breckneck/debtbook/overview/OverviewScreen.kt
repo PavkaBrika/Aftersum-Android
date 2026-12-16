@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -35,7 +36,7 @@ import java.util.TimeZone
 
 internal enum class Section(val title: Int, val icon: ImageVector, val action: Action, val target: OverviewTarget) {
     FINANCES(R.string.finances, Icons.Outlined.DonutSmall, Action.OPEN_FINANCES, OverviewTarget.Finances),
-    DEBTS(R.string.debts, Icons.Outlined.MenuBook, Action.OPEN_DEBTS, OverviewTarget.Debts()),
+    DEBTS(R.string.debts, Icons.AutoMirrored.Outlined.MenuBook, Action.OPEN_DEBTS, OverviewTarget.Debts()),
     GOALS(R.string.goals, Icons.Outlined.Flag, Action.OPEN_GOALS, OverviewTarget.Goals),
 }
 
