@@ -93,7 +93,7 @@ internal fun FinanceScreen(
     val addDirection = selected ?: FinanceCategoryState.EXPENSE
 
     val shortcuts by vm.shortcuts.collectAsState()
-    val choices = shortcuts[state.currency to addDirection].orEmpty()
+    val choices = shortcuts[state.currency to addDirection]?.categories.orEmpty()
     val end = if (landscape) bubbleAddFabSize + 32.dp else 16.dp
     val dial = remember(choices, state.currency) { FinanceDialState() }
 

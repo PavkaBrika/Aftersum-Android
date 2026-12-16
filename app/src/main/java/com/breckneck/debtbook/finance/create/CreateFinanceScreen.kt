@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
@@ -66,7 +69,6 @@ internal fun CreateFinanceScreen(
     val colors = bubbleColors()
     val haptic = LocalHapticFeedback.current
     val direction by vm.direction.observeAsState(FinanceCategoryState.EXPENSE)
-    val day by vm.day.observeAsState(requireNotNull(vm.day.value))
     val draftCurrency by vm.draftCurrency.observeAsState(vm.currency)
     val currency = if (vm.editing) vm.currency else draftCurrency
     val id by vm.categoryId.observeAsState(0)
@@ -81,7 +83,6 @@ internal fun CreateFinanceScreen(
     var attempted by rememberSaveable { mutableStateOf(false) }
     var revealInvalidField by remember { mutableIntStateOf(0) }
     val categoryPickerState = rememberSaveableStateHolder()
-    var calendar by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val amount = rememberTextFieldState(vm.amount)
@@ -209,21 +210,7 @@ internal fun CreateFinanceScreen(
                 onCategoryPickerChange(true)
             }
 
-            BubbleGroup {
-                FinanceEntryDate(
-                    day = day,
-                    enabled = enabled,
-                    onStep = { step ->
-                        val current = FinancePeriod(FinanceInterval.DAY, requireNotNull(vm.day.value))
-                        vm.day.value = current.shifted(step).day
-                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    },
-                    onSelect = { focus.clearFocus(); calendar = true },
-                )
-                HorizontalDivider()
-                BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
-                    stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment)
-            }
+            FinanceEntryDetails(vm, comment, enabled)
             if (failed) BubbleOutlinedButton(vm::reload) { Text(stringResource(R.string.history_retry)) }
             if (scrollBars) saveAction()
         }
@@ -245,6 +232,30 @@ internal fun CreateFinanceScreen(
                 onEdit = onEditCategory,
             )
         }
+    }
+}
+
+@Composable
+internal fun FinanceEntryDetails(vm: CreateFinanceViewModel, comment: TextFieldState, enabled: Boolean) {
+    val day by vm.day.observeAsState(requireNotNull(vm.day.value))
+    var calendar by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val haptic = LocalHapticFeedback.current
+    BubbleGroup {
+        FinanceEntryDate(
+            day = day,
+            enabled = enabled,
+            onStep = { step ->
+                val current = FinancePeriod(FinanceInterval.DAY, requireNotNull(vm.day.value))
+                vm.day.value = current.shifted(step).day
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            },
+            onSelect = { focus.clearFocus(); calendar = true },
+        )
+        HorizontalDivider()
+        BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), comment,
+            stringResource(R.string.due_optional), enabled, null, { true }, vm::changeComment,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
     }
     if (calendar) FinanceDatePicker(day, onSelect = { vm.day.value = it; calendar = false }, onDismiss = { calendar = false })
 }

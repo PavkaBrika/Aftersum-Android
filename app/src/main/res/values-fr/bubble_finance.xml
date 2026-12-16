@@ -59,4 +59,5 @@
     <string name="finance_today">Aujourd’hui</string>
     <string name="finance_quick_entry">Saisie rapide</string>
     <string name="finance_quick_details">Plus de détails</string>
+    <string name="finance_quick_collapse">Réduire</string>
 </resources>

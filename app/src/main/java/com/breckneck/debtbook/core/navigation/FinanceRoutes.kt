@@ -77,7 +77,10 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         val quickOpen by quick.quickOpen.observeAsState(false)
         if (quickOpen && LocalRouteActive.current && activity.canAccessApp()) {
-            QuickFinanceSheet(quick, onDismiss = { details ->
+            val shortcuts by vm.shortcuts.collectAsState()
+            val key = quick.currency to requireNotNull(quick.direction.value)
+            val amounts = shortcuts[key]?.amounts?.get(quick.categoryId.value).orEmpty()
+            QuickFinanceSheet(quick, amounts, onDismiss = {
                 quick.closeQuickEntry()
                 if (quick.takeSaveCompletion()) {
                     val result = requireNotNull(quick.entryResult)
@@ -85,8 +88,6 @@ internal fun NavGraphBuilder.financeDestinations(
                     vm.refresh()
                     activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
                     activity.onRecordSaved(entry, ReminderKind.valueOf(result.direction.name), newFinanceEntry = true) {}
-                } else if (details) {
-                    openFromUser(quick.detailedForm(), activity)
                 }
             })
         }

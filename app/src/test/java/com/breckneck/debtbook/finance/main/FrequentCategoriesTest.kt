@@ -25,8 +25,24 @@ class FrequentCategoriesTest {
             group(6, 8, archived = true), group(7, 5, "EUR"), group(8, 6, income = true),
             group(9, 10, day = "2026-03-01"), group(10, 9, day = "2026-04-01"),
         ), days)
-        assertEquals(listOf(1, 3, 4), choices.getValue("RUB" to EXPENSE).map { it.id })
-        assertEquals(7, choices.getValue("EUR" to EXPENSE).single().id)
-        assertEquals(8, choices.getValue("RUB" to INCOME).single().id)
+        assertEquals(listOf(1, 3, 4), choices.getValue("RUB" to EXPENSE).categories.map { it.id })
+        assertEquals(7, choices.getValue("EUR" to EXPENSE).categories.single().id)
+        assertEquals(8, choices.getValue("RUB" to INCOME).categories.single().id)
+    }
+
+    @Test fun suggestsThreeExactAmountsPerCategoryAndCurrencyWithNewestEntryBreakingTies() {
+        val date = requireNotNull(LedgerDate.localDate("2026-03-20"))
+        fun entry(id: Int, amount: String, currency: String = "RUB", day: String? = null) =
+            Finance(id, amount.toBigDecimal(), date, null, 1, currency, day)
+        val books = FinanceCategory(1, "Books", EXPENSE, "#ffffff", 65)
+        val group = FinanceCategoryWithFinances(books, financeList = mutableListOf(
+            entry(1, "350.0"), entry(2, "350.00"), entry(3, "11.50"), entry(4, "12"),
+            entry(5, "19"), entry(6, "700", "USD"), entry(7, "0"), entry(8, "1.234"),
+            entry(9, "900", day = "2026-01-01"),
+        ))
+        val result = frequentCategories(listOf(group), "2026-03-02".."2026-03-31")
+        assertEquals(listOf("350", "19", "12"),
+            result.getValue("RUB" to EXPENSE).amounts.getValue(1).map { it.toPlainString() })
+        assertEquals("700", result.getValue("USD" to EXPENSE).amounts.getValue(1).single().toPlainString())
     }
 }

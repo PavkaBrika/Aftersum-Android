@@ -15,6 +15,7 @@ import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWit
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.SetFinanceCurrency
+import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -122,24 +123,46 @@ internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>)
     }
 }
 
+internal data class FinanceShortcuts(
+    val categories: List<FinanceCategory>,
+    val amounts: Map<Int, List<BigDecimal>>,
+)
+
+private fun Finance.inPeriod(days: ClosedRange<String>) =
+    (calendarDay ?: LedgerDate.fromDate(date)) in days
+
 internal fun frequentCategories(
     groups: List<FinanceCategoryWithFinances>,
     days: ClosedRange<String>,
-): Map<Pair<String, FinanceCategoryState>, List<FinanceCategory>> {
+): Map<Pair<String, FinanceCategoryState>, FinanceShortcuts> {
     val counts = mutableMapOf<Pair<String, FinanceCategoryState>, MutableMap<Int, Int>>()
-    val categories = groups.associate { it.financeCategory.id to it.financeCategory }
+    val categories = groups.associateBy { it.financeCategory.id }
     for ((category, _, _, entries) in groups) {
         if (category.archived) continue
         for (entry in entries) {
             // Period queries also return legacy entries with no calendarDay.
-            if ((entry.calendarDay ?: LedgerDate.fromDate(entry.date)) !in days) continue
+            if (!entry.inPeriod(days)) continue
             val usage = counts.getOrPut(entry.currency to category.state) { mutableMapOf() }
             usage[category.id] = (usage[category.id] ?: 0) + 1
         }
     }
-    return counts.mapValues { (_, usage) ->
-        usage.keys.sortedWith(compareByDescending<Int> { usage[it] }.thenBy { it })
-            .take(3).map(categories::getValue)
+    return counts.mapValues { (key, usage) ->
+        val top = usage.keys.sortedWith(compareByDescending<Int> { usage[it] }.thenBy { it }).take(3)
+        FinanceShortcuts(
+            categories = top.map { categories.getValue(it).financeCategory },
+            amounts = top.associateWith { id ->
+                val entries = categories.getValue(id).financeList
+                val sums = entries.asSequence()
+                    .filter { it.currency == key.first && it.inPeriod(days) && it.sum.signum() > 0 }
+                    .groupBy { it.sum.stripTrailingZeros() }
+                sums.keys.asSequence()
+                    .sortedWith(compareByDescending<BigDecimal> { sums.getValue(it).size }
+                        .thenByDescending { sums.getValue(it).maxOf(Finance::id) })
+                    // Never round a legacy amount to make it fit a new entry.
+                    .filter { DecimalInput.parse(it.toPlainString(), key.first) != null }
+                    .take(3).toList()
+            },
+        )
     }
 }
 
@@ -318,7 +341,7 @@ class FinanceViewModel @Inject constructor(
     }
 
     private var quickLoad: Job? = null
-    private val frequent = MutableStateFlow<Map<Pair<String, FinanceCategoryState>, List<FinanceCategory>>>(emptyMap())
+    private val frequent = MutableStateFlow<Map<Pair<String, FinanceCategoryState>, FinanceShortcuts>>(emptyMap())
     internal val shortcuts = frequent.asStateFlow()
 
     private fun refreshShortcuts() {

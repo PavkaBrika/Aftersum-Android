@@ -356,10 +356,16 @@ class FinanceFlowTest {
         compose.awaitRoute("Finances")
     }
 
-    @Test fun quickExpenseFromPastDaySavesTodayAndCarriesAnotherDraftIntoDetails() {
+    @Test fun quickExpenseSavesTodayAndEditsDateAndCommentInline() {
         val today = LedgerDate.today()
         val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
         addSearchEntry(books, 0x1F4DA, yesterday, 250, "RUB", note)
+        val earlier = FinancePeriod(FinanceInterval.DAY, today).shifted(-2).day
+        val booksId = dao.getAllFinances().single { it.info == note }.financeCategoryId
+        for (value in listOf(470, 600, 250)) {
+            dao.insertFinance(FinanceData(0, value.toBigDecimal(), requireNotNull(LedgerDate.localDate(earlier)),
+                null, booksId, "RUB", earlier))
+        }
         addSearchEntry("Кафе", 0x2615, today, 10, "RUB", "Coffee")
         addSearchEntry("Такси", 0x1F695, today, 25, "RUB", "Ride")
         act(R.string.debts)
@@ -385,10 +391,11 @@ class FinanceFlowTest {
         compose.onNode(hasTestTag("quickMenu")).assertDoesNotExist()
         desc(R.string.finance_quick_entry)
         node(shortcut).performClick()
-        node(hasSetTextAction()).assertIsFocused().performTextInput("350")
+        node(hasSetTextAction() and isFocused()).assertIsFocused().performTextInput("350")
         compose.waitForIdle()
         instrumentation.uiAutomation.waitForIdle(400, 4000)
-        val save = node(hasText(str(R.string.finance_save_entry))).assertIsEnabled().assertIsDisplayed()
+        val saveButton = hasText(str(R.string.finance_add_expense)) and hasAnyAncestor(isDialog())
+        val save = node(saveButton).assertIsEnabled().assertIsDisplayed()
         capture("quick-sheet")
         save.performClick()
         total("385")
@@ -404,11 +411,33 @@ class FinanceFlowTest {
             moveTo(center + target - origin)
             up()
         }
-        node(hasSetTextAction()).assertIsFocused().performTextInput("125")
+        node(hasSetTextAction() and isFocused()).assertIsFocused().performTextInput("125")
+        val date = hasText(str(R.string.finance_entry_date))
+        val comment = hasSetTextAction() and hasText(str(R.string.comment))
+        compose.onNode(date).assertDoesNotExist()
+        compose.onNode(comment).assertDoesNotExist()
+        node(hasText(250.toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(isDialog())).performClick()
+        node(hasSetTextAction() and hasText("250"))
         act(R.string.finance_quick_details)
-        compose.awaitRoute("FinanceForm")
-        categoryField(books)
-        node(hasSetTextAction() and hasText("125"))
+        compose.onNodeWithTag("FinanceForm").assertDoesNotExist()
+        node(date).assertIsDisplayed()
+        desc(R.string.finance_previous_day)
+        node(comment).assertIsDisplayed().performTextInput("New book")
+        act(R.string.finance_quick_collapse)
+        compose.onNode(comment).assertDoesNotExist()
+        act(R.string.finance_quick_details)
+        node(comment and hasText("New book")).assertIsDisplayed()
+        capture("quick-details")
+        act(R.string.finance_quick_collapse)
+        node(saveButton).performClick()
+        total("500")
+        val second = dao.getAllFinances().single { it.info == "New book" }
+        assertEquals(yesterday, second.calendarDay)
+        assertEquals(0, second.sum.compareTo(250.toBigDecimal()))
+        desc(R.string.finance_quick_entry)
+        node(shortcut).performClick()
+        act(R.string.finance_quick_details)
+        node(comment).assert(!hasText("New book"))
     }
 
     @Test fun repeatYesterdayExpenseFromFeedCreatesOnlyTheEditedCopyToday() {
