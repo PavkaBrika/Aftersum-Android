@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.finance
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityManager
 import android.app.LocaleManager
 import android.app.UiAutomation
 import android.content.Context
@@ -32,6 +33,9 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
+import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -977,6 +981,82 @@ class FinanceFlowTest {
         replaceAndCheck("1\u202F234\u202F567,89", "1234567,89")
         for (invalid in listOf("12 34", "12  345", "1.2 34", "1 234.567", "1 234 567 890 123 456 789")) {
             replaceAndCheck(invalid, "1234567,89")
+        }
+    }
+
+    @Test fun saveAnotherAnalyticsCountsOpeningsAndAcceptedClicks() {
+        val app = context.applicationContext as App
+        val previous = app.entryAnalytics
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
+        val action = mapOf("screen" to "finance_form", "action" to "save_and_add_another")
+        val shown = "action_shown" to action
+        val pressed = "action_pressed" to action
+        app.entryAnalytics = EntryAnalytics(true) { name, parameters -> events.add(name to parameters) }
+        try {
+            direction(R.string.expenses)
+            assertTrue(events.isEmpty())
+            act(R.string.finance_add_expense)
+            val button = hasText(str(R.string.finance_save_another)) and hasClickAction()
+            node(button).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(listOf(shown), events) }
+            val orientation = activity { it.requestedOrientation }
+            activity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
+            }
+            compose.awaitRoute("FinanceForm")
+            node(hasSetTextAction() and hasText(str(R.string.comment))).performScrollTo()
+            node(hasSetTextAction() and hasText(str(R.string.sum))).performScrollTo()
+            activity { it.requestedOrientation = orientation }
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT } == true
+            }
+            compose.awaitRoute("FinanceForm")
+            val task = requireNotNull(context.getSystemService(ActivityManager::class.java)).appTasks.first()
+            activity { it.moveTaskToBack(true) }
+            compose.waitUntil(10_000) { onActivity { true } == null }
+            task.moveToFront()
+            compose.awaitRoute("FinanceForm")
+            currency("RUB", R.string.eur, returnRoute = "FinanceForm")
+            act(R.string.finance_save_another) // Validation fails, but the click counts.
+            awaitText(str(R.string.repayment_invalid))
+            compose.runOnIdle { assertEquals(listOf(shown, pressed), events) }
+            pickCategory(str(R.string.food))
+            input(R.string.sum, "42")
+            input(R.string.comment, note)
+            node(button).performSemanticsAction(SemanticsActions.OnClick) { click ->
+                click()
+                click() // Same frame, before Compose disables the button.
+            }
+            categoryField()
+            desc(R.string.back)
+            compose.awaitRoute("Finances")
+            awaitText(note)
+            editEntry(note)
+            compose.awaitRoute("FinanceForm")
+            compose.onNode(button).assertDoesNotExist()
+            desc(R.string.back)
+            compose.awaitRoute("Finances")
+            compose.runOnIdle { assertEquals(listOf(shown, pressed, pressed), events) }
+            act(R.string.finance_add_expense)
+            node(button).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(listOf(shown, pressed, pressed, shown), events) }
+        } finally {
+            app.entryAnalytics = previous
+        }
+    }
+
+    @Test fun saveAnotherAnalyticsDoesNotRequireAWorkingSdk() {
+        val disabled = EntryAnalytics(false) { _, _ -> fail("Disabled analytics called the sender") }
+        val failing = EntryAnalytics(true) { _, _ -> error("Unavailable SDK") }
+        for (analytics in listOf(disabled, failing)) {
+            analytics.saveAnotherShown()
+            analytics.saveAnotherPressed()
+            analytics.entrySaved(
+                EntryType.INCOME,
+                EntrySource.MAIN,
+                saveAndAddAnother = true,
+            )
         }
     }
 

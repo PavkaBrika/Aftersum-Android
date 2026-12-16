@@ -32,11 +32,13 @@
 
 | Статус / первая версия или PR | Что измеряем | `screen` / `action` / `placement` | Показ → нажатие → результат | Где отправляем |
 | --- | --- | --- | --- | --- |
-| Пример, сбор не подключён | Доля выбравших «Сохранить и добавить ещё» среди получивших доступ к кнопке | `finance_form` / `save_and_add_another` / — | `action_shown` при первой доступности → `action_pressed` → существующее `entry_saved` при успешной записи | Форма операции → обработчик кнопки → [CreateFinanceViewModel](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) |
+| [PR #194](https://github.com/PavkaBrika/Aftersum-Android/pull/194) | Доля выбравших «Сохранить и добавить ещё» среди получивших доступ к кнопке | `finance_form` / `save_and_add_another` / — | `action_shown` при первой доступности → `action_pressed` за каждую принятую попытку → `entry_saved` после записи | [Форма и обработчик](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceScreen.kt) → [маршрут](../app/src/main/java/com/breckneck/debtbook/core/navigation/FinanceRoutes.kt) → [результат](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) → [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
 
-В примере нажатие даст одно событие `action_pressed` с параметрами `{"screen":"finance_form","action":"save_and_add_another"}`. Если сохранение завершится ошибкой, событие `entry_saved` не придёт.
+### Сохранить и добавить ещё
 
-Сейчас `entry_saved` не различает способы сохранения. Чтобы измерить успех конкретной кнопки, передай выбор из принятой попытки в существующее событие результата, задокументируй параметр и проверь совместимость отчётов. Второе событие сохранения не нужно.
+Один показ на открытие формы создания расхода или дохода, включая повтор операции. Кнопка должна быть видна и доступна на активной форме. Переход к следующему черновику, смена направления и возврат из выбора валюты не дают новый показ. При редактировании и в первом сценарии онбординга кнопки нет.
+
+Для всех трёх шагов фильтруй `screen=finance_form` и `action=save_and_add_another`. При ошибке валидации или записи остаётся только нажатие. Повторная попытка после ошибки даёт ещё одно нажатие. Заблокированное нажатие во время записи не учитывается. Для общего числа созданных операций используй прежние `type` и `source` без фильтра по действию. В старых версиях способ сохранения неизвестен.
 
 ## Действующие события
 
@@ -46,7 +48,7 @@
 | --- | --- | --- |
 | `onboarding_shown` | Первый интерактивный показ приветствия за открытие, без параметров. Доступность панели выбора этим событием не измеряется. | [OnboardingScreen](../app/src/main/java/com/breckneck/debtbook/core/onboarding/OnboardingScreen.kt) |
 | `onboarding_action_selected` | Выбор на панели первого действия, включая пропуск. `action` принимает `expense`, `income`, `debt`, `goal`, `skip`. | [OnboardingRoutes](../app/src/main/java/com/breckneck/debtbook/core/navigation/OnboardingRoutes.kt) |
-| `entry_saved` | Успешное создание в форме. `type` принимает `expense`, `income`, `debt`, `goal`. `source` различает `onboarding` и `main`, точный экран по нему не определить. | [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
+| `entry_saved` | Успешное создание в форме. `type` принимает `expense`, `income`, `debt`, `goal`. `source` различает `onboarding` и `main`, точный экран по нему не определить. С PR #194 только «Сохранить и добавить ещё» дополнительно передаёт `screen=finance_form` и `action=save_and_add_another`. У остальных сохранений этих полей нет. | [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
 | `first_debt_saved`, `debt_action_on_later_day` | Первый долг и повторное действие в другой день. Это этапы использования, их не прибавляют к числу сохранённых записей. | [Воронка долгов](appmetrica-debt-usage.md) |
 | `goal_movement_saved`, `debt_repayment_saved` | Пополнение или снятие, новое погашение. | [Сохранённые операции](appmetrica-debt-usage.md#сохранённые-операции) |
 | `paywall_shown`, `paywall_dismissed`, `purchase_screen_shown`, `purchase_clicked`, `checkout_opened`, `checkout_error` | Предложение, оплата и переход к ней. Выручку подтверждает сервер. | [Покупки](appmetrica-purchases.md) |

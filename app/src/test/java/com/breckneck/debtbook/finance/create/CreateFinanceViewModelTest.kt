@@ -139,10 +139,15 @@ class CreateFinanceViewModelTest {
         assertEquals(1, vm.categoryId.value)
         assertFalse(vm.takeSaveCompletion())
 
+        assertTrue(events.isEmpty())
         awaitCategoryReload()
         vm.categories.value = choices
         awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save(addAnother = true) }
         assertTrue(vm.takeSaveCompletion())
+        assertEquals(listOf("entry_saved" to mapOf(
+            "type" to "expense", "source" to "main",
+            "screen" to "finance_form", "action" to "save_and_add_another",
+        )), events)
         assertEquals("12.34".toBigDecimal(), vm.savedForNextDraft)
         vm.startNextDraft()
         awaitCategoryReload()

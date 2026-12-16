@@ -291,9 +291,12 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         reload()
     }
 
+    internal val canSubmit: Boolean
+        get() = status.value != SaveState.SAVING && status.value != SaveState.SAVED &&
+            changingCategory.value != true && originalStatus.value == OriginalState.READY
+
     fun save(addAnother: Boolean = false) {
-        if (status.value == SaveState.SAVING || status.value == SaveState.SAVED || changingCategory.value == true) return
-        if (originalStatus.value != OriginalState.READY) return
+        if (!canSubmit) return
         val original = original
         val sum = parsedAmount() ?: return
         val selectedId = requireNotNull(categoryId.value)
@@ -319,7 +322,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                             FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
                             FinanceCategoryState.INCOME -> EntryType.INCOME
                         }
-                        entryAnalytics.entrySaved(type, entrySource)
+                        entryAnalytics.entrySaved(type, entrySource, saveAndAddAnother = addAnother)
                     }
                     if (original == null || selectedId != original.financeCategoryId || !sameDay ||
                         original.sum.compareTo(sum) != 0 ||

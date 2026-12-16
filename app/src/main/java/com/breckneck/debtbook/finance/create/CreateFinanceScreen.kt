@@ -29,6 +29,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,6 +66,9 @@ internal fun CreateFinanceScreen(
     onBack: () -> Unit,
     fromOnboarding: Boolean,
     confirmation: String?,
+    formActive: Boolean,
+    onSaveAnotherShown: () -> Unit,
+    onSaveAnotherPressed: () -> Unit,
     onCurrencyClick: (String) -> Unit,
     onAddCategory: (FinanceCategoryState) -> Unit,
     onEditCategory: (FinanceCategory) -> Unit,
@@ -135,7 +140,11 @@ internal fun CreateFinanceScreen(
     // In a short landscape viewport, let the bars scroll so the focused field has room above the IME.
     val scrollBars = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
         keyboardHeight > 0 && with(density) { (windowHeight - keyboardHeight).toDp() < 240.dp }
+    var reportedSaveAnother by rememberSaveable { mutableStateOf(false) }
+    val canSave = enabled && !precisionError
     fun submit(addAnother: Boolean) {
+        if (!canSave || !vm.canSubmit) return
+        if (addAnother) onSaveAnotherPressed()
         attempted = true
         if (invalidAmount || missingCategory) {
             revealInvalidField++
@@ -158,7 +167,7 @@ internal fun CreateFinanceScreen(
             BubbleButton(
                 { submit(false) },
                 Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp, vertical = 4.dp),
-                enabled = enabled && !precisionError,
+                enabled = canSave,
                 colors = financeActionColors(direction),
             ) {
                 Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
@@ -166,10 +175,20 @@ internal fun CreateFinanceScreen(
                 Text(stringResource(label), Modifier.padding(start = 8.dp))
             }
             if (!vm.editing && !fromOnboarding) {
+                var visible by remember { mutableStateOf(false) }
+                val available = formActive && !calendar && canSave && visible
+                LaunchedEffect(available) {
+                    if (available && !reportedSaveAnother) {
+                        reportedSaveAnother = true
+                        onSaveAnotherShown()
+                    }
+                }
                 TextButton(
                     onClick = { submit(true) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = enabled && !precisionError,
+                    modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                        visible = !it.boundsInWindow().isEmpty
+                    },
+                    enabled = canSave,
                 ) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                     Text(stringResource(R.string.finance_save_another), Modifier.padding(start = 8.dp))
