@@ -1,4 +1,4 @@
-package com.breckneck.debtbook.debt
+package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
-internal fun DebtFilterChip(
+internal fun BubbleFilterChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,

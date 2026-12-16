@@ -44,6 +44,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.components.BubbleValueRow
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -151,7 +152,9 @@ internal fun RepaymentEntrySheet(
         ) {
             BubbleSheetHeader(title, onDismiss, enabled = interactive)
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(scrollState, reverseScrolling = keyboardVisible),
+                Modifier.weight(1f, fill = false).verticalScroll(
+                    scrollState, enabled = LocalFullHeightSheet.current, reverseScrolling = keyboardVisible,
+                ),
                 verticalArrangement = Arrangement.spacedBy(fieldSpacing)
             ) {
                 Text(originalDebtLabel, style = MaterialTheme.typography.bodySmall, color = colors.muted)

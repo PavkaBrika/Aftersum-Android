@@ -305,7 +305,7 @@ class FinanceFlowTest {
         node(allOption).assertIsDisplayed()
         compose.waitUntil(8000) { !activity { it.hasWindowFocus() } }
         instrumentation.uiAutomation.waitForIdle(300, 4000)
-        back()
+        desc(R.string.cancel)
         compose.waitUntil(8000) { compose.onAllNodes(allOption).fetchSemanticsNodes().isEmpty() }
         node(hasText("JPY") and hasClickAction()).assertIsDisplayed()
         node(hasText("JPY") and hasClickAction()).performClick()
@@ -793,6 +793,152 @@ class FinanceFlowTest {
         node(hasText(str(R.string.finance_edit_entry)) and hasClickAction())
     }
 
+    @Test fun frequentExpensePrecedesFoodAndLastPresetIsSelectable() {
+        val categories = dao.getAllFinanceCategories().filter { it.preset }
+        val language = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language.orEmpty()
+        val transportLabel = com.breckneck.deptbook.domain.model.ExpensePreset.TRANSPORT.label(language)
+        val communicationsLabel = com.breckneck.deptbook.domain.model.ExpensePreset.COMMUNICATIONS.label(language)
+        val transport = categories.single { it.name == "Transport" }
+        dao.insertFinance(FinanceData(0, 1.toBigDecimal(), Date(), null, transport.id, "EUR", LedgerDate.today()))
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        val first = node(hasText(transportLabel) and hasClickAction()).assertIsDisplayed()
+        val food = node(hasText(str(R.string.food)) and hasClickAction()).assertIsDisplayed()
+        assertTrue(first.fetchSemanticsNode().boundsInWindow.top < food.fetchSemanticsNode().boundsInWindow.top)
+        // Scroll through the trailing padding as well, so the pinned action clears the last row.
+        node(hasTestTag("categoryChoices")).performTouchInput {
+            swipe(start = percentOffset(.5f, .72f), end = percentOffset(.5f, .18f), durationMillis = 180)
+        }
+        val last = node(hasText(communicationsLabel) and hasClickAction()).assertIsDisplayed()
+        val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
+        assertTrue(last.fetchSemanticsNode().boundsInWindow.bottom <= create.fetchSemanticsNode().boundsInWindow.top)
+        last.performClick()
+        categoryField(communicationsLabel)
+    }
+
+    @Test fun categoryNeedsOnlyAName() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        val name = "Утренний кофе"
+        input(R.string.name, name)
+        node(hasText("☕") and hasText(str(R.string.category_appearance))).assertIsDisplayed()
+        capture("coffee-preview")
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        val selectedCategory = categoryField(name)
+        compose.waitUntil(5000) { selectedCategory.isDisplayed() }
+        val saved = dao.getAllFinanceCategories().single { it.name == name }
+        assertEquals(0x2615, saved.image)
+        assertEquals("#BCAAA4", saved.color)
+    }
+
+    private fun selectIconGroup(label: Int) {
+        val option = hasText(str(label)) and hasClickAction()
+        compose.onNodeWithTag("emojiGroups").performScrollToNode(option)
+        node(option).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test fun compactCategoryPickerSettlesAfterFastSwipe() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        for (duration in listOf(45L, 80L, 125L)) {
+            openCategoryPicker()
+            val list = node(hasTestTag("categoryChoices"))
+            list.performTouchInput { swipeDown(durationMillis = duration) }
+            compose.waitUntil(3000) { compose.onAllNodesWithTag("categoryChoices").fetchSemanticsNodes().isEmpty() }
+            categoryField().assertIsDisplayed()
+        }
+    }
+
+    @Test fun compactCategoryPickerStillClosesOnBack() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        openCategoryPicker()
+        node(hasTestTag("categoryChoices")).assertIsDisplayed()
+        back()
+        compose.onNodeWithTag("categoryChoices").assertDoesNotExist()
+        categoryField().assertIsDisplayed()
+    }
+
+    private fun assertSheetListFillsWindow(list: SemanticsNodeInteraction, label: String) {
+        val bounds = list.fetchSemanticsNode().boundsInRoot
+        val window = activity { it.window.decorView.height }
+        assertEquals(0f, bounds.top, 1f)
+        assertEquals(window.toFloat(), bounds.bottom, 1f)
+        list.performTouchInput {
+            swipe(start = percentOffset(.5f, .6f), end = percentOffset(.5f, .34f), durationMillis = 650)
+        }
+        compose.waitForIdle()
+        capture(label)
+        assertEquals(bounds, list.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test fun fullSheetsKeepScrollGesturesAndCancelOnSystemBack() {
+        repeat(24) { index ->
+            dao.insertFinanceCategory(FinanceCategoryData(
+                0, "Expense $index", FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
+            ))
+        }
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        val picker = node(hasTestTag("categoryChoices"))
+        picker.performTouchInput { swipeDown() }
+        picker.assertIsDisplayed()
+        assertSheetListFillsWindow(picker, "category-list")
+        back()
+        picker.assertDoesNotExist()
+        categoryField().assertIsDisplayed()
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        input(R.string.name, "Кофе")
+        act(R.string.category_appearance)
+        val icons = node(hasTestTag("categoryIcons"))
+        icons.performTouchInput { swipeDown() }
+        icons.assertIsDisplayed()
+        assertSheetListFillsWindow(icons, "appearance-list")
+        selectIconGroup(R.string.emoji_tab_sport)
+        node(hasText("⚽") and hasClickAction()).assertIsDisplayed().performClick()
+        selectIconGroup(R.string.emoji_tab_tech)
+        node(hasText("📱") and hasClickAction()).assertIsDisplayed().performClick()
+        selectIconGroup(R.string.emoji_tab_pets)
+        node(hasText("🐶") and hasClickAction()).assertIsDisplayed().performClick()
+        capture("appearance-pets")
+        back()
+        icons.assertDoesNotExist()
+        node(hasText("☕") and hasText(str(R.string.category_appearance))).assertIsDisplayed()
+        desc(R.string.back)
+        compose.awaitRoute("FinanceForm")
+        desc(R.string.cancel)
+        categoryField().assertExists()
+    }
+
+    @Test fun manualOverridesSurviveNameChangesIndependently() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        input(R.string.name, "Кофе")
+        act(R.string.category_appearance)
+        node(hasContentDescription(context.getString(R.string.finance_color, 6))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
+        input(R.string.name, "Пицца")
+        act(R.string.category_appearance)
+        node(hasText("🍕") and isSelected()).assertIsDisplayed()
+        node(hasText("🍔") and hasClickAction()).performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
+        input(R.string.name, "Такси")
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        val saved = dao.getAllFinanceCategories().single { it.name == "Такси" }
+        assertEquals(0x1F354, saved.image)
+        assertEquals("#90CAF9", saved.color)
+    }
+
     @Test fun pastingGroupedAmountReplacesSelectedExpenseAndSavesExactValue() {
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
@@ -842,32 +988,15 @@ class FinanceFlowTest {
         openCategoryPicker()
         act(R.string.create_new_category)
         node(hasSetTextAction() and hasText(str(R.string.name))).performTextReplacement(books)
-        val iconSetLabel = str(R.string.finance_icon_set)
-        val foodLabel = str(R.string.emoji_tab_food)
-        val iconSetField = hasText(iconSetLabel) and hasClickAction()
-        val sheetHeader = hasText(iconSetLabel) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        act(iconSetLabel)
-        node(sheetHeader).assertIsDisplayed()
-        node(hasText(foodLabel) and isSelected()).assertIsDisplayed()
-        instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("icon-set")
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
+        selectIconGroup(R.string.emoji_tab_food)
+        node(hasText("☕") and hasClickAction()).performClick()
         desc(R.string.cancel)
-        compose.waitUntil(8000) { compose.onAllNodes(sheetHeader).fetchSemanticsNodes().isEmpty() }
-        node(iconSetField and hasText(foodLabel))
-        act(iconSetLabel)
-        act(R.string.emoji_tab_education)
-        node(iconSetField and hasText(str(R.string.emoji_tab_education)))
-        act("📚")
-        val saveCategory = node(hasText(str(R.string.finance_save_category)) and hasClickAction())
-        val color = compose.onNodeWithContentDescription(context.getString(R.string.finance_color, 10)).performScrollTo()
-        val covered = color.fetchSemanticsNode().boundsInWindow.bottom - saveCategory.fetchSemanticsNode().boundsInWindow.top
-        if (covered > 0f) {
-            val formScroll = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-            compose.onNode(formScroll).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + 8f) }
-        }
-        assertTrue("The color must be fully above the save button",
-            color.fetchSemanticsNode().boundsInWindow.bottom <= saveCategory.fetchSemanticsNode().boundsInWindow.top)
-        color.assertIsDisplayed().performClick()
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
+        node(hasContentDescription(context.getString(R.string.finance_color, 10))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         categoryField(books)
@@ -944,7 +1073,7 @@ class FinanceFlowTest {
         compose.onNodeWithContentDescription(categoryActionsDescription(source)).assertDoesNotExist()
         compose.onNodeWithText("Archived target").assertDoesNotExist()
         compose.onNodeWithText("Other type").assertDoesNotExist()
-        back()
+        desc(R.string.cancel)
         categoryField(source).assertExists()
 
         pickCategory(destination)
@@ -1578,9 +1707,10 @@ class FinanceFlowTest {
         compose.awaitRoute("FinanceCategoryForm")
         desc(R.string.back)
         compose.awaitRoute("FinanceForm")
-        node(hasText(category) and isSelected()).assertIsDisplayed()
+        val selection = node(hasText(category) and isSelected())
+        compose.waitUntil(5000) { selection.isDisplayed() }
 
-        back()
+        desc(R.string.cancel)
         compose.onNodeWithText(str(R.string.create_new_category)).assertDoesNotExist()
         categoryField(category).assertIsDisplayed()
         awaitText("125")
@@ -1692,12 +1822,15 @@ class FinanceFlowTest {
         act(R.string.finance_edit_category)
         compose.awaitRoute("FinanceCategoryForm")
         input(R.string.name, newName)
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
         node(hasText("🎓") and hasClickAction()).performScrollTo().performClick()
         node(hasContentDescription(context.getString(R.string.finance_color, 1)) and hasClickAction()).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         node(hasText(newName) and isSelected()).assertIsDisplayed()
-        back()
+        desc(R.string.cancel)
         categoryField(newName).assertIsDisplayed()
         awaitText("125")
         awaitText(note)
@@ -1833,7 +1966,7 @@ class FinanceFlowTest {
         act(R.string.finance_add_income)
         openCategoryPicker()
         val archiveToggle = node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
-            .performScrollTo().assertIsDisplayed()
+            .assertIsDisplayed()
         val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
         val archiveList = compose.onNodeWithTag("financeArchivedCategoryList")
         archiveList.assertDoesNotExist()
@@ -2239,8 +2372,15 @@ class FinanceFlowTest {
     }
     private fun pickCategory(label: String) {
         openCategoryPicker()
-        node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
-            .performScrollTo().performClick()
+        val choice = node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
+        val list = node(hasTestTag("categoryChoices"))
+        if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {
+            // Rows behind either overlay are still inside the scrollable viewport.
+            val row = choice.fetchSemanticsNode()
+            val distance = row.positionInRoot.y + row.size.height / 2f - list.fetchSemanticsNode().boundsInRoot.center.y
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+        }
+        choice.assertIsDisplayed().performClick()
         categoryField(label)
     }
     private fun input(label: Int, value: String) {

@@ -1,15 +1,11 @@
 package com.breckneck.debtbook.finance.util
 
 import com.breckneck.deptbook.domain.model.FinanceCategory
-import java.util.Locale
-
-internal fun categoryNameKey(name: String): String = name.trim().split(categoryWhitespace)
-    .joinToString(" ").lowercase(Locale.ROOT)
-
-private val categoryWhitespace = Regex("[\\s\\p{Z}]+")
+import com.breckneck.deptbook.domain.model.categoryNameKey
+import com.breckneck.deptbook.domain.model.expensePreset
 
 internal fun FinanceCategory.nameKeys(label: (FinanceCategory) -> String): Set<String> =
-    setOf(categoryNameKey(name), categoryNameKey(label(this)))
+    expensePreset()?.keys ?: setOf(categoryNameKey(name), categoryNameKey(label(this)))
 
 internal fun List<FinanceCategory>.matchingNames(
     candidate: FinanceCategory,

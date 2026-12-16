@@ -27,6 +27,7 @@ import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.FinancePeriodControls
 import com.breckneck.debtbook.finance.main.FinancePeriodSheet
 import com.breckneck.debtbook.finance.main.financeDays
+import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.*
@@ -42,7 +43,7 @@ internal fun FinanceDetailsScreen(
 ) {
     val history by vm.history.collectAsState()
     val colors = bubbleColors()
-    val title = GetFinanceCategoryNameInLocalLanguage().execute(vm.name, vm.direction, LocalContext.current)
+    val title = history.category?.localizedName() ?: GetFinanceCategoryNameInLocalLanguage().execute(vm.name, vm.direction, LocalContext.current)
     val direction = stringResource(if (vm.direction == FinanceCategoryState.EXPENSE) R.string.expenses else R.string.revenues)
     val operations = history.operations
     val list = rememberLazyListState()

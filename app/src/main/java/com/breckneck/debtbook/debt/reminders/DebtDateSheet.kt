@@ -82,6 +82,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.reminders.*
@@ -233,7 +234,7 @@ internal fun DebtDateSheet(
             BubbleSheetHeader(title, { closing = true }, enabled = interactive,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 closeModifier = Modifier.testTag("dueCancelButton"))
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState(), enabled = LocalFullHeightSheet.current),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BubbleGroup(Modifier.padding(horizontal = calendarInset)) {
                     Column(Modifier.fillMaxWidth().testTag("dueDatePicker")) {

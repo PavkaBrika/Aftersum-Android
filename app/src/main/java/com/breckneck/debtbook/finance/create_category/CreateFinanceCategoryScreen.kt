@@ -3,7 +3,6 @@ package com.breckneck.debtbook.finance.create_category
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
@@ -13,43 +12,51 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,26 +64,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
+import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
-import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
+import com.breckneck.debtbook.core.ui.components.BubbleFilterChip
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
+import com.breckneck.debtbook.core.ui.components.BubbleSheetLayout
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
@@ -84,12 +98,12 @@ import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.spacing
 import com.breckneck.debtbook.finance.CategoryBadge
-import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.create_category.model.emojiGroups
-import com.breckneck.debtbook.settings.SettingsChoiceRow
+import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.categoryColorList
+import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.compose.collectAsState
 
 private val errorEnterAnimation: EnterTransition = expandVertically() + fadeIn(tween(200))
@@ -118,7 +132,6 @@ fun CreateFinanceCategoryScreen(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CreateFinanceCategoryContent(
     state: CreateFinanceCategoryState,
@@ -142,13 +155,8 @@ fun CreateFinanceCategoryContent(
     val spacing = MaterialTheme.spacing
     val reuse = !state.editing && state.matches.isNotEmpty()
     val nameError = if (state.isNameErrorVisible) stringResource(R.string.youmustentername) else null
-    val imageError = if (state.isImageErrorVisible) stringResource(R.string.you_must_select_image) else null
-    val colorError = if (state.isColorErrorVisible) stringResource(R.string.you_must_select_color) else null
-
-    var group by rememberSaveable {
-        mutableIntStateOf(emojiGroups.indexOfFirst { state.selectedImage in it.emojis }.coerceAtLeast(0))
-    }
-    var choosingGroup by rememberSaveable { mutableStateOf(false) }
+    var choosingAppearance by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
 
     BubbleScaffold(
         hostInsets = hostInsets,
@@ -158,7 +166,14 @@ fun CreateFinanceCategoryContent(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 if (state.saveFailed) Text(stringResource(R.string.save_failed_retry), color = bubbleColors().danger)
                 if (!reuse) {
-                    BubbleButton(onSaveClick, Modifier.fillMaxWidth(), enabled = !state.saving && state.matches.isEmpty()) {
+                    BubbleButton(
+                        onClick = {
+                            if (state.categoryName.isNotBlank()) focus.clearFocus()
+                            onSaveClick()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.saving && state.matches.isEmpty(),
+                    ) {
                         Icon(Icons.Default.Check, null, Modifier.size(18.dp))
                         Text(stringResource(R.string.finance_save_category), Modifier.padding(start = 8.dp))
                     }
@@ -172,15 +187,26 @@ fun CreateFinanceCategoryContent(
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
         ) {
-            CategoryPreview(
-                name = state.categoryName,
-                selectedImage = state.selectedImage,
-                selectedColor = state.selectedColor
-            )
-
-            BubbleGroup(Modifier.padding(horizontal = spacing.space16)) {
+            BubbleGroup(Modifier.padding(spacing.space16)) {
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.name), rememberTextFieldState(state.categoryName),
-                    "", !state.saving, nameError, { it.length <= 60 }, onNameChange)
+                    "", !state.saving, nameError, { it.length <= 60 }, onNameChange,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                )
+                AnimatedVisibility(visible = !reuse, enter = errorEnterAnimation, exit = errorExitAnimation) {
+                    Column {
+                        HorizontalDivider(color = bubbleColors().border)
+                        BubbleListRow(
+                            modifier = Modifier.clickable(enabled = !state.saving, role = Role.Button) {
+                                focus.clearFocus()
+                                choosingAppearance = true
+                            }.padding(12.dp),
+                            leading = { CategoryPreview(state.selectedImage, state.selectedColor) },
+                            trailing = { Icon(Icons.Outlined.ChevronRight, null, tint = bubbleColors().muted) },
+                        ) {
+                            Text(stringResource(R.string.category_appearance), color = bubbleColors().ink)
+                        }
+                    }
+                }
             }
 
             AnimatedContent(
@@ -200,58 +226,157 @@ fun CreateFinanceCategoryContent(
                     )
                 }
             }
-            AnimatedVisibility(visible = !reuse, enter = errorEnterAnimation, exit = errorExitAnimation) {
-                Column(Modifier.padding(horizontal = spacing.space16), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BubbleSectionTitle(stringResource(R.string.image), Modifier.padding(top = 16.dp))
-                    BubbleFieldRow(Icons.Outlined.Flag, stringResource(R.string.finance_icon_set),
-                        Modifier.clickable(enabled = !state.saving, role = Role.Button) { choosingGroup = true },
-                        trailing = { Icon(Icons.Outlined.ExpandMore, null) }) { Text(stringResource(emojiGroups[group].labelResId)) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        emojiGroups[group].emojis.forEach { image ->
-                            CategoryImageItem(image, state.selectedImage == image, { onImageSelected(image) })
+        }
+    }
+    if (choosingAppearance && !reuse) {
+        CategoryAppearanceSheet(
+            state.selectedImage, state.selectedColor, onImageSelected, onColorSelected,
+            onDismiss = { choosingAppearance = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryAppearanceSheet(
+    image: Int?,
+    color: String?,
+    onImageSelected: (Int) -> Unit,
+    onColorSelected: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pendingImage by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingColor by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedImage = pendingImage ?: image
+    val selectedColor = pendingColor ?: color
+    val initial = emojiGroups.indexOfFirst { image in it.emojis }.coerceAtLeast(0)
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = initial)
+    val scope = rememberCoroutineScope()
+    var target by rememberSaveable { mutableStateOf<Int?>(initial) }
+    val dragging by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragging) { if (dragging) target = null }
+    val active by remember {
+        derivedStateOf {
+            target ?: if (!list.canScrollForward && list.canScrollBackward) emojiGroups.lastIndex
+            else list.firstVisibleItemIndex
+        }
+    }
+    BubbleBottomSheet(onDismiss = onDismiss, scrollState = null) { enabled, close ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = maxHeight < 448.dp
+            BubbleSheetLayout(
+                verticalPadding = 8.dp,
+                gap = 10.dp,
+                header = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        BubbleSheetHeader(stringResource(R.string.category_appearance), close, enabled = enabled, floating = LocalFullHeightSheet.current)
+                        EmojiGroupTabs(active, enabled) { index ->
+                            target = index
+                            scope.launch { list.animateScrollToItem(index) }
                         }
                     }
-                    SectionError(error = imageError, startPadding = 0.dp)
-                    BubbleSectionTitle(stringResource(R.string.color), Modifier.padding(top = 8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        categoryColorList.forEachIndexed { index, color ->
-                            CategoryColorItem(
-                                colorHex = color,
-                                label = stringResource(R.string.finance_color, index + 1),
-                                isSelected = state.selectedColor == color,
-                                onClick = { onColorSelected(color) }
-                            )
+                },
+                footer = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!compact) CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CategoryPreview(selectedImage, selectedColor)
+                            if (compact) {
+                                Box(Modifier.weight(1f)) {
+                                    CategoryPalette(selectedColor) { if (enabled) pendingColor = it }
+                                }
+                            }
+                            BubbleButton(
+                                onClick = {
+                                    pendingImage?.let(onImageSelected)
+                                    pendingColor?.let(onColorSelected)
+                                    close()
+                                },
+                                modifier = if (compact) Modifier else Modifier.weight(1f),
+                                enabled = enabled,
+                            ) { Text(stringResource(R.string.category_appearance_done)) }
                         }
                     }
-
-                    SectionError(error = colorError, startPadding = 0.dp)
-
-                    Spacer(modifier = Modifier.height(spacing.space24))
+                },
+            ) { padding ->
+                LazyColumn(
+                    state = list,
+                    modifier = Modifier.fillMaxSize().testTag("categoryIcons"),
+                    contentPadding = padding,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(emojiGroups.size, key = { emojiGroups[it].labelResId }) { index ->
+                        val group = emojiGroups[index]
+                        BubbleSectionTitle(stringResource(group.labelResId))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            group.emojis.forEach { icon ->
+                                CategoryImageItem(icon, selectedImage == icon, { if (enabled) pendingImage = icon })
+                            }
+                        }
+                    }
                 }
             }
         }
     }
-    if (choosingGroup && !reuse) {
-        var pendingGroup by rememberSaveable { mutableStateOf<Int?>(null) }
-        val colors = bubbleColors()
-        BubbleBottomSheet(
-            onDismiss = {
-                pendingGroup?.let { group = it }
-                choosingGroup = false
-            },
-            hideRequested = pendingGroup != null,
-        ) { enabled, close ->
-            BubbleSheetHeader(stringResource(R.string.finance_icon_set), close, enabled = enabled)
-            BubbleGroup(Modifier.selectableGroup()) {
-                emojiGroups.forEachIndexed { index, option ->
-                    if (index > 0) HorizontalDivider(color = colors.border)
-                    SettingsChoiceRow(
-                        label = stringResource(option.labelResId),
-                        selected = index == (pendingGroup ?: group),
-                        enabled = enabled,
-                    ) { if (pendingGroup == null) pendingGroup = index }
-                }
-            }
+}
+
+@Composable
+private fun EmojiGroupTabs(active: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+    val tabs = rememberLazyListState(initialFirstVisibleItemIndex = active)
+    LaunchedEffect(active) {
+        val layout = tabs.layoutInfo
+        val item = layout.visibleItemsInfo.firstOrNull { it.index == active }
+        if (item == null || item.offset < 0 || item.offset + item.size > layout.viewportEndOffset) {
+            tabs.animateScrollToItem(active)
+        }
+    }
+    LazyRow(
+        state = tabs,
+        modifier = Modifier.fillMaxWidth().testTag("emojiGroups"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items(emojiGroups.size) { index ->
+            BubbleFilterChip(
+                label = stringResource(emojiGroups[index].labelResId),
+                selected = active == index,
+                enabled = enabled,
+                onClick = { onSelect(index) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryPalette(selectedColor: String?, onSelect: (String) -> Unit) {
+    val gap = 8.dp
+    val diameter = 48.dp
+    val initialIndex = categoryColorList.indexOf(selectedColor).coerceAtLeast(0)
+    val scroll = rememberScrollState(with(LocalDensity.current) { (diameter + gap).roundToPx() * initialIndex })
+    val selected = remember { BringIntoViewRequester() }
+    LaunchedEffect(selectedColor) {
+        if (selectedColor in categoryColorList) selected.bringIntoView()
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(scroll).padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        categoryColorList.forEachIndexed { index, hex ->
+            CategoryColorItem(
+                colorHex = hex,
+                label = stringResource(R.string.finance_color, index + 1),
+                isSelected = selectedColor == hex,
+                onClick = { onSelect(hex) },
+                modifier = Modifier.size(diameter).then(
+                    if (selectedColor == hex) Modifier.bringIntoViewRequester(selected) else Modifier,
+                ),
+            )
         }
     }
 }
@@ -302,39 +427,17 @@ private fun CategoryNameMatch(
 }
 
 @Composable
-private fun SectionError(
-    error: String?,
-    startPadding: Dp
-) {
-    val spacing = MaterialTheme.spacing
-    AnimatedVisibility(
-        visible = error != null,
-        enter = errorEnterAnimation,
-        exit = errorExitAnimation
-    ) {
-        Text(
-            text = error.orEmpty(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(start = startPadding, top = spacing.space4)
-        )
-    }
-}
-
-@Composable
-private fun CategoryPreview(
-    name: String,
-    selectedImage: Int?,
-    selectedColor: String?
-) {
+private fun CategoryPreview(selectedImage: Int?, selectedColor: String?) {
     val colors = bubbleColors()
-    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(38.dp).background(selectedColor?.let { Color(it.toColorInt()) } ?: colors.fill, CircleShape),
-            contentAlignment = Alignment.Center) {
-            Text(selectedImage?.let { String(Character.toChars(it)) } ?: "◇", color = colors.ink)
+    val background by animateColorAsState(
+        selectedColor?.let { Color(it.toColorInt()) } ?: colors.fill, tween(180), label = "Category color",
+    )
+    Box(Modifier.size(34.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
+        AnimatedContent(targetState = selectedImage, transitionSpec = {
+            fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+        }, label = "Category icon") { image ->
+            Text(image?.let { categoryGlyph(it) } ?: "◇", color = colors.ink)
         }
-        Text(name.ifBlank { stringResource(R.string.category) }, style = MaterialTheme.typography.titleMedium, color = colors.ink)
     }
 }
 
@@ -345,7 +448,7 @@ private fun CategoryImageItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val emojiString = remember(image) { String(Character.toChars(image)) }
+    val emojiString = remember(image) { categoryGlyph(image) }
 
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 1.08f else 1f,
@@ -365,7 +468,7 @@ private fun CategoryImageItem(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .size(48.dp)
+            .size(48.dp).semantics { selected = isSelected }
             .scale(scale),
         shape = CircleShape,
         color = if (isSelected)
@@ -392,7 +495,8 @@ private fun CategoryColorItem(
     colorHex: String,
     label: String,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val parsedColor = remember(colorHex) { Color(colorHex.toColorInt()) }
     val checkTint = remember(parsedColor) {
@@ -407,8 +511,8 @@ private fun CategoryColorItem(
 
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .size(48.dp).semantics { contentDescription = label }
+        modifier = modifier
+            .semantics { contentDescription = label; selected = isSelected }
             .scale(scale),
         shape = CircleShape,
         color = parsedColor,
@@ -473,8 +577,6 @@ private fun CreateFinanceCategoryPreviewError() {
         CreateFinanceCategoryContent(
             state = CreateFinanceCategoryState.initial().copy(
                 isNameErrorVisible = true,
-                isImageErrorVisible = true,
-                isColorErrorVisible = true
             ),
             onBackClick = {},
             onNameChange = {},
