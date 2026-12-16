@@ -111,6 +111,7 @@ internal class OverviewData(
     val goalsFirst: Boolean
     val currency: String
     val financeTotals: List<CurrencyTotals>
+    val financePreview: List<CurrencyTotals>
     val spending: SpendingSeries
 
     init {
@@ -161,6 +162,7 @@ internal class OverviewData(
         currency = selectedCurrency?.takeIf { it in codes } ?: defaultCurrency.takeIf { it in codes }
             ?: codes.firstOrNull() ?: defaultCurrency
         financeTotals = codes.sortedBy { it != currency }.map { totals[it] ?: CurrencyTotals(it) }
+        financePreview = financeTotals.filter { it.code in totals }.take(2)
         spending = SpendingSeries(range, expenses[currency].orEmpty())
     }
 }

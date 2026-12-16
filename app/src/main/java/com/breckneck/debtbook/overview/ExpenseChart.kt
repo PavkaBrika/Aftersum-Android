@@ -35,6 +35,8 @@ import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+internal val chartLine = Color(0xFFDDF58A)
+
 @Composable
 internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit) {
     val colors = bubbleColors()
@@ -63,7 +65,7 @@ internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, 
     }
     val locale = regionalDateLocale()
     val formatter = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 } }
-    val line = Color(0xFFDDF58A)
+    val line = chartLine
     val marked = rememberUpdatedState(selected)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
@@ -145,9 +147,12 @@ internal fun ExpenseChart(series: SpendingSeries, code: String, selected: Int?, 
                         drawPath(fill, gradient)
                         drawPath(path, line, style = Stroke(2.5.dp.toPx()))
                         val cursor = offset(marked.value ?: end)
-                        if (marked.value != null) drawLine(colors.onHero, Offset(cursor.x,0f), Offset(cursor.x,size.height), 1.dp.toPx())
-                        drawCircle(line, 5.dp.toPx(), cursor)
-                        drawCircle(colors.hero, 2.dp.toPx(), cursor)
+                        if (marked.value != null) {
+                            drawLine(colors.heroMuted, Offset(cursor.x, 0f), Offset(cursor.x, size.height),
+                                1.dp.toPx(), pathEffect = dash)
+                        }
+                        drawCircle(line.copy(alpha = .20f), 9.5.dp.toPx(), cursor)
+                        drawCircle(line, 4.5.dp.toPx(), cursor)
                     }
                 })
             Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {

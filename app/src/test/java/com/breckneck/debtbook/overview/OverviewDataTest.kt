@@ -88,6 +88,14 @@ class OverviewDataTest {
         assertEquals(1580, OverviewData(snapshot,today,"RUB",week).spending.total.toInt())
         assertEquals(0, OverviewData(snapshot,today,"RUB",week,"USD").spending.total.signum())
         assertEquals("EUR", OverviewData(snapshot,today,"EUR").currency)
+        val inactive = OverviewData(snapshot, today, "RUB", week, "USD")
+        assertEquals("USD", inactive.currency)
+        assertEquals(listOf("RUB"), inactive.financePreview.map { it.code })
+        assertEquals(3, inactive.financeTotals.size)
+        val incomeDay = OverviewRange("2026-11-01", "2026-11-02", PeriodChoice.CUSTOM)
+        assertEquals(listOf("RUB", "USD"), OverviewData(snapshot, today, "RUB", incomeDay).financePreview.map { it.code })
+        val empty = OverviewRange("2026-10-01", "2026-10-02", PeriodChoice.CUSTOM)
+        assertTrue(OverviewData(snapshot, today, "RUB", empty).financePreview.isEmpty())
     }
 
     @Test fun restoreRejectsSingleDaysAndFutureRanges() {
