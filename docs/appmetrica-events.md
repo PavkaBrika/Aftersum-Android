@@ -40,6 +40,26 @@
 
 Для всех трёх шагов фильтруй `screen=finance_form` и `action=save_and_add_another`. При ошибке валидации или записи остаётся только нажатие. Повторная попытка после ошибки даёт ещё одно нажатие. Заблокированное нажатие во время записи не учитывается. Для общего числа созданных операций используй прежние `type` и `source` без фильтра по действию. В старых версиях способ сохранения неизвестен.
 
+### Обзор
+
+[PR #117](https://github.com/PavkaBrika/Aftersum-Android/pull/117). События отправляет [OverviewAnalytics](../app/src/main/java/com/breckneck/debtbook/overview/OverviewAnalytics.kt). Для каждого экрана ниже один `screen_shown`, для каждого условного действия один `action_shown` за открытие при первой видимости и `action_pressed` на принятое действие. В списках одинаковое действие учитывается один раз вне зависимости от числа строк. Закрытие выбором учитывается только как выбор. Сохранения, возвраты и взносы остаются в действующих событиях.
+
+| screen | action | placement и источник |
+| --- | --- | --- |
+| overview | open_overview | bottom_bar, только нажатие вкладки, включая повторное. [Хост](../app/src/main/java/com/breckneck/debtbook/core/navigation/DebtBookHost.kt) |
+| overview | open_finances, open_debts, open_goals | header, urgent_header (долги и цели), empty_header. [Карточки](../app/src/main/java/com/breckneck/debtbook/overview/OverviewScreen.kt) |
+| overview | add_expense, add_debt, add_goal | empty_state. Там же |
+| overview | open_loan, open_goal | urgent_debts, urgent_goals, goal_card. [Сроки](../app/src/main/java/com/breckneck/debtbook/overview/Deadlines.kt) |
+| overview | expand, collapse | urgent_debts, urgent_goals. Там же |
+| overview | retry | Ошибка чтения книги |
+| overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Одно чтение на принятый жест или шаг доступности |
+| overview_finances | select_currency | [Листы](../app/src/main/java/com/breckneck/debtbook/overview/OverviewSheets.kt) |
+| overview_debts | payable, receivable, all_loans, deadlines | Там же |
+| overview_deadlines | open_loan | Строка срока |
+| overview_period | month, week, thirty_days, custom, start_date, end_date, apply | Выбор диапазона |
+| overview_start, overview_end | apply, cancel | Подтверждение или отмена в календаре |
+| Все четыре листа | close | cross (крестик, только нажатие), dismiss (системная отмена или жест, только нажатие) |
+
 ## Действующие события
 
 Эти имена уже есть в коде. Не переименовывай их ради нового стандарта. Например, на кнопке оплаты оставь только `purchase_clicked`, а при выборе первого действия — только `onboarding_action_selected`. Если существующему событию не хватает контекста, расширяй его совместимо с текущим контрактом.
