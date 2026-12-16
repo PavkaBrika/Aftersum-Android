@@ -219,6 +219,18 @@ internal fun FinanceScreen(
             val direction = filters[page]
             val days = state.selection.daysFor(direction)
             val list = key(state.currency, state.period, version) { rememberLazyListState() }
+            // LazyColumn anchors the old first row by ID after an insertion. At the top
+            // show the new first row instead, but leave readers further down in place.
+            val firstId = days.values.firstOrNull()?.firstOrNull()?.entry?.id
+            var previousFirstId by remember(list) { mutableStateOf(firstId) }
+            SideEffect {
+                if (previousFirstId != firstId) {
+                    if (previousFirstId != null && !list.canScrollBackward && !list.isScrollInProgress) {
+                        list.requestScrollToItem(0)
+                    }
+                    previousFirstId = firstId
+                }
+            }
             LaunchedEffect(pager.settledPage, list) {
                 if (page != pager.settledPage) list.scrollToItem(0)
             }

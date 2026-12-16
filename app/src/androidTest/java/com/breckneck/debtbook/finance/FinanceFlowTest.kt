@@ -762,6 +762,44 @@ class FinanceFlowTest {
         node(hasText(str(R.string.finance_all)) and isSelected())
     }
 
+    @Test fun savingAnExpenseKeepsTheVisibleFeedInPlace() {
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, books, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val today = LedgerDate.today()
+        repeat(20) {
+            dao.insertFinance(FinanceData(0, 10.toBigDecimal(), Date(), "Item $it", category, "RUB", today))
+        }
+        act(R.string.debts)
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        awaitText(200.toBigDecimal().financeMoney("RUB"))
+
+        fun saveExpense() {
+            act(R.string.finance_add_expense)
+            pickCategory(str(R.string.food))
+            input(R.string.sum, "17")
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("Finances")
+        }
+
+        // total() scrolls to the top, which would hide a lost scroll position.
+        saveExpense()
+        awaitText(217.toBigDecimal().financeMoney("RUB"))
+        val first = node(hasText("−" + 17.toBigDecimal().financeMoney("RUB")) and hasClickAction())
+        val filter = node(hasText(str(R.string.finance_all)) and isSelected())
+        assertTrue(first.fetchSemanticsNode().boundsInRoot.top >= filter.fetchSemanticsNode().boundsInRoot.bottom)
+
+        summaryList().performScrollToIndex(8)
+        val row = hasText("Item 11") and hasClickAction()
+        val top = node(row).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+
+        saveExpense()
+        awaitText(234.toBigDecimal().financeMoney("RUB"))
+        val updated = compose.onNode(row).assertIsDisplayed().fetchSemanticsNode()
+        assertEquals(top, updated.boundsInRoot.top, 1f)
+    }
+
     @Test fun longFeedKeepsLargeAmountsAndLastOperationAccessible() {
         val category = dao.insertFinanceCategory(FinanceCategoryData(
             0, "Покупки", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4E6,
