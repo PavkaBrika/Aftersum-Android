@@ -169,22 +169,19 @@
   .section-link .icon, .text-button .icon { width: 16px; height: 16px; }
   .section-heading:hover .section-link, .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-  .attention { display: grid; gap: 12px; margin-bottom: 16px; }
-  .deadline-tier { --accent: var(--soon); --tint: var(--soon-surface); min-width: 0; }
-  .deadline-tier.overdue { --accent: var(--late); --tint: var(--late-surface); }
-  .deadline-groups { display: grid; gap: 8px; align-items: start; }
-  .deadline-group { position: relative; background: var(--tint); border-radius: 21px; color: var(--accent); min-width: 0; }
-  .deadline-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px 0;
-    font-size: 14px;
-    font-weight: 550;
+  .attention { display: grid; align-items: start; gap: 8px; margin: -6px 0 16px; }
+  .deadline-group { min-width: 0; }
+  .deadline-group .section-heading { padding-inline: 4px; }
+  .deadline-group .section-title { display: flex; align-items: center; gap: 7px; }
+  .deadline-group .section-title .icon { width: 21px; height: 21px; }
+  .deadline-tier {
+    --accent: var(--soon);
+    background: var(--soon-surface);
+    color: var(--accent);
+    border-radius: 21px;
   }
-  .deadline-heading h3 { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 650; line-height: 1.2; }
-  .deadline-heading .icon { width: 20px; height: 20px; }
+  .deadline-tier.overdue { --accent: var(--late); background: var(--late-surface); }
+  .deadline-tier + .deadline-tier { margin-top: 6px; }
   .alert {
     display: grid;
     grid-template-columns: 42px minmax(0, 1fr) fit-content(42%) 14px;
@@ -204,8 +201,6 @@
   .overdue .alert-progress .goal-fill { background: #da4046; }
   [data-theme="dark"] .alert-progress .goal-fill { background: var(--accent); }
   .alert-progress .savings { color: var(--ink); }
-  .alert:has(+ .text-button) .savings { padding-right: 96px; }
-  .deadline-group .text-button { position: absolute; right: 12px; bottom: 0; padding-top: 6px; color: var(--accent); }
   .alert + .alert::before {
     content: "";
     position: absolute;
@@ -506,7 +501,7 @@
       gap: 16px;
       align-items: start;
     }
-    .deadline-groups { grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); gap: 16px; }
+    .attention { grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); gap: 16px; }
     .month { grid-area: 1 / 1 / span 2 / 2; }
     .debt-card { padding-block: 10px 24px; align-self: center; }
     .overview-grid:has(.goal-card[hidden]) .debt-card { align-self: start; }
@@ -634,9 +629,9 @@ function money(amount, currency) {
 function animateSummary(update) {
   if (reducedMotion.matches) return update();
   const greeting = [$('#hello'), $('#greeting')].map(node => [node, node.textContent]);
-  const blocks = '#overview-grid, .deadline-tier';
-  const previousTops = new Map([...document.querySelectorAll(blocks)].map(node =>
-    [node.id, node.getBoundingClientRect().top]
+  const blocks = '#overview-grid, .deadline-group';
+  const previousPositions = new Map([...document.querySelectorAll(blocks)].map((node, index) =>
+    [node.id, { index, top: node.getBoundingClientRect().top }]
   ));
   const before = new Map([...document.querySelectorAll('main [data-total]')].map(node =>
     [node.dataset.total, node.textContent]
@@ -650,14 +645,15 @@ function animateSummary(update) {
   for (const [node, previous] of greeting) {
     if (node.textContent !== previous) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
   }
-  for (const block of document.querySelectorAll(blocks)) {
-    const oldTop = previousTops.get(block.id);
-    const shift = oldTop - block.getBoundingClientRect().top;
-    if (oldTop === undefined) {
+  for (const [index, block] of document.querySelectorAll(blocks).entries()) {
+    const previous = previousPositions.get(block.id);
+    // Reveal reordered sections in place so their cards never slide through each other.
+    if (!previous || (block.matches('.deadline-group') && previous.index !== index)) {
       block.animate([{ opacity: 0, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], timing);
-    } else if (shift) {
-      block.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], timing);
+      continue;
     }
+    const shift = previous.top - block.getBoundingClientRect().top;
+    if (shift) block.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], timing);
   }
   for (const node of document.querySelectorAll('main [data-total]')) {
     const previous = before.get(node.dataset.total);
@@ -1080,11 +1076,11 @@ function goalTrack(goal) {
 
 const allGoalsButton = `<button class="text-button" data-action="goals">Все цели ${icon('chevron')}</button>`;
 
-function deadlineRow({ type, record, date }, linkGoal) {
+function deadlineRow({ type, record, date }) {
   const loan = type === 'loan';
   const days = daysUntil(date);
   const distance = Math.abs(days) + ' ' + pluralDays(Math.abs(days));
-  const status = days < -1 ? distance + ' назад' : days === -1 ? 'Вчера'
+  const status = days < 0 ? 'Просрочка ' + distance
     : days === 0 ? 'Сегодня' : days === 1 ? 'Завтра' : 'Через ' + distance;
   const due = new Date(date);
   const month = due.toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' }).slice(0, 3);
@@ -1102,24 +1098,20 @@ function deadlineRow({ type, record, date }, linkGoal) {
     <span class="alert-status">${status}</span>
     ${icon('chevron')}
     ${loan ? '' : `<span class="alert-progress">${goalTrack(record)}${savings(record)}</span>`}
-  </button>${record === linkGoal ? allGoalsButton : ''}`;
+  </button>`;
 }
 
-function deadlineTier(items, tier, title, linkGoal) {
-  if (!items.length) return '';
-  // Keep each type together. The group with the earliest date comes first.
-  const groups = [...new Set(items.map(item => item.type))];
-  return `<section id="deadlines-${tier}" class="deadline-tier ${tier}">
-    <h2 class="visually-hidden">${title}</h2>
-    <div class="deadline-groups">${groups.map(type => `
-      <div class="deadline-group" role="group" aria-labelledby="${tier}-${type}">
-        <div class="deadline-heading">
-          <h3 id="${tier}-${type}">${type === 'loan' ? icon('debts') + 'Долги' : icon('goals') + 'Цели'}</h3>
-          <span aria-hidden="true">${title}</span>
-        </div>
-        ${items.filter(item => item.type === type).map(item => deadlineRow(item, linkGoal)).join('')}
-      </div>`).join('')}
+function deadlineGroup(type, items, showAllGoals) {
+  const loan = type === 'loan';
+  const overdue = items.filter(item => item.date < today);
+  const upcoming = items.filter(item => item.date >= today);
+  return `<section class="deadline-group" id="deadlines-${type}" aria-labelledby="deadline-heading-${type}">
+    <div class="section-heading">
+      <h2 class="section-title" id="deadline-heading-${type}">${loan ? icon('debts') + 'Долги' : icon('goals') + 'Цели'}</h2>
+      ${!loan && showAllGoals ? allGoalsButton : ''}
     </div>
+    ${overdue.length ? `<div class="deadline-tier overdue">${overdue.map(deadlineRow).join('')}</div>` : ''}
+    ${upcoming.length ? `<div class="deadline-tier">${upcoming.map(deadlineRow).join('')}</div>` : ''}
   </section>`;
 }
 
@@ -1157,7 +1149,7 @@ function renderGreeting({ groups = collectDeadlines(), newVisit = false } = {}) 
 function renderAttention() {
   const groups = collectDeadlines();
   renderGreeting({ groups });
-  const { deadlines, overdue, dueToday, upcoming } = groups;
+  const { deadlines } = groups;
   // Keep the remaining goal summary separate from the dated cards.
   const highlighted = new Set(deadlines.filter(item => item.type === 'goal').map(item => item.record));
   const active = data.goals.filter(goal => goalRemaining(goal) > 0);
@@ -1165,12 +1157,13 @@ function renderAttention() {
     Number(!a.date) - Number(!b.date) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id)
   );
   const summary = active.length ? otherGoal : data.goals[0];
-  const linkGoal = summary ? null : [...highlighted].at(-1);
   const attention = $('#attention');
   attention.hidden = !deadlines.length;
-  attention.innerHTML = deadlineTier(overdue, 'overdue', 'Срок прошёл', linkGoal)
-    + deadlineTier(dueToday, 'today', 'Сегодня', linkGoal)
-    + deadlineTier(upcoming, 'upcoming', 'Ближайшие сроки', linkGoal);
+  // Sorted dates put the group with the earliest deadline first.
+  const types = [...new Set(deadlines.map(item => item.type))];
+  attention.innerHTML = types.map(type =>
+    deadlineGroup(type, deadlines.filter(item => item.type === type), !summary)
+  ).join('');
   renderGoals(summary, highlighted.size > 0);
 }
 
