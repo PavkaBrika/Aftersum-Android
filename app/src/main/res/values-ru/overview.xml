@@ -56,7 +56,8 @@
     <string name="overview_finance_currencies">Финансы по валютам</string>
     <string name="overview_all_loans">Все займы</string>
     <string name="overview_deadlines">Сроки по займам</string>
-    <string name="overview_month">С начала месяца</string>
+    <string name="overview_load_error">Не удалось загрузить обзор.</string>
+    <string name="overview_month">Текущий месяц</string>
     <string name="overview_week">7 дней</string>
     <string name="overview_thirty">30 дней</string>
     <string name="overview_invalid">Выберите минимум два дня до сегодняшнего дня включительно.</string>

@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.*
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -35,29 +33,17 @@ internal fun NavGraphBuilder.overviewDestination(
         val visit by entry.savedStateHandle.getStateFlow(OVERVIEW_VISIT, 0).collectAsState()
         val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
         val book = activity.habitReminders.bookId
-        RefreshOnStart { vm.refresh(book, takeRange()) }
-        var returning by remember { mutableStateOf(false) }
-        LifecycleEventEffect(Lifecycle.Event.ON_STOP, activity) {
-            if (isCurrent && !activity.isChangingConfigurations) returning = true
-        }
-        LaunchedEffect(active, visit) {
-            if (active) {
-                vm.greet(visit, returning)
-                returning = false
-            }
-        }
-        if (active) DisposableEffect(book, visit) {
+        RefreshOnStart { vm.enter(book, takeRange()) }
+        if (active) DisposableEffect(book) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    vm.greet(visit)
-                    if (intent.action != Intent.ACTION_TIME_TICK) vm.refresh(book)
+                    vm.refresh(book)
                 }
             }
             ContextCompat.registerReceiver(activity, receiver, IntentFilter().apply {
                 addAction(Intent.ACTION_DATE_CHANGED)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                addAction(Intent.ACTION_TIME_TICK)
             }, ContextCompat.RECEIVER_NOT_EXPORTED)
             onDispose { activity.unregisterReceiver(receiver) }
         }

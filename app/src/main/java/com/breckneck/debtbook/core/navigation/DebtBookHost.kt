@@ -72,7 +72,6 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.overview.Action
 import com.breckneck.debtbook.overview.OverviewRange
 import com.breckneck.debtbook.overview.OverviewAnalytics
-import com.breckneck.debtbook.overview.OverviewViewModel
 import com.breckneck.debtbook.overview.Placement
 import com.breckneck.debtbook.overview.SurfaceName
 import com.breckneck.debtbook.core.MainActivity
@@ -159,12 +158,10 @@ internal fun DebtBookHost(
                         val searching = tab == MainTab.DEBTS &&
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
                         if (!searching) {
-                            val overview = if (tab == MainTab.OVERVIEW) hiltViewModel<OverviewViewModel>(entry) else null
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
                                 if (nav.currentBackStackEntry != entry) return@HostedTabBar
-                                if (selected == MainTab.OVERVIEW) {
+                                if (selected == MainTab.OVERVIEW && tab != selected) {
                                     OverviewAnalytics(SurfaceName.OVERVIEW).press(Action.OPEN_OVERVIEW, Placement.BOTTOM_BAR)
-                                    overview?.greet(entry.savedStateHandle[OVERVIEW_VISIT] ?: 0, again = true)
                                 }
                                 if (nav.selectTab(selected)) {
                                     nav.currentBackStackEntry?.let(activity::onUserNavigation)

@@ -56,7 +56,8 @@
     <string name="overview_finance_currencies">Finances by currency</string>
     <string name="overview_all_loans">All loans</string>
     <string name="overview_deadlines">Loan due dates</string>
-    <string name="overview_month">Month to date</string>
+    <string name="overview_load_error">Couldn’t load your overview.</string>
+    <string name="overview_month">This month</string>
     <string name="overview_week">7 days</string>
     <string name="overview_thirty">30 days</string>
     <string name="overview_invalid">Choose at least two days, ending no later than today.</string>

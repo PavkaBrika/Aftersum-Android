@@ -56,7 +56,8 @@
     <string name="overview_finance_currencies">Finances par devise</string>
     <string name="overview_all_loans">Tous les prêts</string>
     <string name="overview_deadlines">Échéances des prêts</string>
-    <string name="overview_month">Depuis le début du mois</string>
+    <string name="overview_load_error">Impossible de charger l’aperçu.</string>
+    <string name="overview_month">Ce mois-ci</string>
     <string name="overview_week">7 jours</string>
     <string name="overview_thirty">30 jours</string>
     <string name="overview_invalid">Choisissez au moins deux jours, sans dépasser la date du jour.</string>

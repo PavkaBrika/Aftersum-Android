@@ -59,7 +59,7 @@
 
 | screen | action | placement и источник |
 | --- | --- | --- |
-| overview | open_overview | bottom_bar, только нажатие вкладки, включая повторное. [Хост](../app/src/main/java/com/breckneck/debtbook/core/navigation/DebtBookHost.kt) |
+| overview | open_overview | bottom_bar, только переход на вкладку. Повторное нажатие на уже открытую вкладку ничего не меняет и не учитывается. [Хост](../app/src/main/java/com/breckneck/debtbook/core/navigation/DebtBookHost.kt) |
 | overview | open_finances, open_debts, open_goals | header, urgent_header (долги и цели), empty_header. [Карточки](../app/src/main/java/com/breckneck/debtbook/overview/OverviewScreen.kt) |
 | overview | add_expense, add_debt, add_goal | empty_state. Там же |
 | overview | open_loan, open_goal | urgent_debts, urgent_goals, goal_card. [Сроки](../app/src/main/java/com/breckneck/debtbook/overview/Deadlines.kt) |
@@ -69,7 +69,7 @@
 | overview_finances | select_currency | [Листы](../app/src/main/java/com/breckneck/debtbook/overview/OverviewSheets.kt) |
 | overview_debts | payable, receivable, all_loans, deadlines | Там же |
 | overview_deadlines | open_loan | Строка срока |
-| overview_period | month, week, thirty_days, custom, start_date, end_date, apply | Выбор диапазона |
+| overview_period | month, week, thirty_days, custom, start_date, end_date, apply | Выбор диапазона. start_date и end_date доступны после выбора custom, month скрыт первого числа. |
 | overview_start, overview_end | apply, cancel | Подтверждение или отмена в календаре |
 | Все четыре листа | close | cross (крестик, только нажатие), dismiss (системная отмена или жест, только нажатие) |
 

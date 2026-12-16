@@ -15,6 +15,7 @@ import com.breckneck.deptbook.domain.usecase.Human.GetAllHumansUseCase
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.scopes.ActivityRetainedScoped
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Calendar
 import javax.inject.Inject
@@ -40,7 +41,26 @@ internal fun nextGreeting(previous: String): String {
     return round + ('0'..'3').filter { it !in round && it != previous.lastOrNull() }.random()
 }
 
-internal data class Greeting(val part: DayPart, val index: Int) : java.io.Serializable
+internal data class Greeting(val part: DayPart, val index: Int)
+
+// The activity spans tab destinations and their saved stacks. A configuration change keeps this visit.
+@ActivityRetainedScoped
+internal class OverviewGreetings @Inject constructor(@ApplicationContext private val context: Context) {
+    private var current: Greeting? = null
+
+    fun forVisit(): Greeting {
+        current?.let { return it }
+        val part = dayPart(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+        val preferences = context.getSharedPreferences("overview_greetings", Context.MODE_PRIVATE)
+        val history = nextGreeting(preferences.getString(part.name, null).orEmpty())
+        preferences.edit { putString(part.name, history) }
+        return Greeting(part, history.last().digitToInt()).also { current = it }
+    }
+
+    fun endVisit() {
+        current = null
+    }
+}
 
 internal data class OverviewState(
     val data: OverviewData? = null,
@@ -58,23 +78,16 @@ internal class OverviewViewModel @Inject constructor(
     private val goals: GetAllGoals,
     private val categories: GetAllCategoriesWithFinances,
     private val defaultCurrency: GetDefaultCurrency,
-    @ApplicationContext context: Context,
+    private val greetings: OverviewGreetings,
 ) : ViewModel() {
-    private val greetings = context.getSharedPreferences("overview_greetings", Context.MODE_PRIVATE)
-    private val current = MutableStateFlow(OverviewState(greeting = saved["greeting"]))
+    private val current = MutableStateFlow(OverviewState())
     val state = current.asStateFlow()
     private var load: Job? = null
     private var checking: Job? = null
 
-    fun greet(visit: Int, again: Boolean = false) {
-        val part = dayPart(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
-        if (!again && saved.get<Int>("visit") == visit && current.value.greeting?.part == part) return
-        val history = nextGreeting(greetings.getString(part.name, null).orEmpty())
-        greetings.edit { putString(part.name, history) }
-        val greeting = Greeting(part, history.last().digitToInt())
-        saved["visit"] = visit
-        saved["greeting"] = greeting
-        current.value = current.value.copy(greeting = greeting)
+    fun enter(book: String, fromFeed: OverviewRange?) {
+        current.value = current.value.copy(greeting = greetings.forVisit())
+        refresh(book, fromFeed)
     }
 
     fun selectCurrency(code: String) {
@@ -89,6 +102,7 @@ internal class OverviewViewModel @Inject constructor(
 
     fun refresh(book: String? = null, fromFeed: OverviewRange? = null) {
         load?.cancel()
+        if (current.value.failed) current.value = current.value.copy(failed = false)
         if (book != null && book != saved.get<String>("book")) {
             saved["book"] = book
             saved.remove<String>("currency")

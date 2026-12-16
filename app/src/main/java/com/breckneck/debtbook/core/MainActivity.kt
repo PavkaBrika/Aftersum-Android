@@ -47,6 +47,7 @@ import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.core.navigation.Goals
 import com.breckneck.debtbook.core.navigation.Overview
+import com.breckneck.debtbook.overview.OverviewGreetings
 import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
@@ -94,6 +95,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    @Inject internal lateinit var overviewGreetings: OverviewGreetings
     @Inject internal lateinit var removeAdsPurchase: RemoveAdsPurchase
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
@@ -513,7 +515,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) reminderAnalytics.end()
+        if (!isChangingConfigurations) {
+            reminderAnalytics.end()
+            overviewGreetings.endVisit()
+        }
         promotions.update(promotions.schedule.copy(lastVisitActivityAt = System.currentTimeMillis()))
         loads.foreground(false)
         authGate.onStop()

@@ -56,7 +56,8 @@
     <string name="overview_finance_currencies">Finanzen nach Währung</string>
     <string name="overview_all_loans">Alle Darlehen</string>
     <string name="overview_deadlines">Fälligkeiten</string>
-    <string name="overview_month">Seit Monatsbeginn</string>
+    <string name="overview_load_error">Die Übersicht konnte nicht geladen werden.</string>
+    <string name="overview_month">Dieser Monat</string>
     <string name="overview_week">7 Tage</string>
     <string name="overview_thirty">30 Tage</string>
     <string name="overview_invalid">Wähle mindestens zwei Tage bis spätestens heute.</string>

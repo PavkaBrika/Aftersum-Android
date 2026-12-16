@@ -102,7 +102,7 @@ class OverviewJourneyTest {
         start(Example.EMPTY)
         val first = tag("bubbleRootTitle").fetchSemanticsNode().config[SemanticsProperties.Text]
         tag("bottomTab-overview").performClick()
-        assertNotEquals(first, tag("bubbleRootTitle").fetchSemanticsNode().config[SemanticsProperties.Text])
+        assertEquals(first, tag("bubbleRootTitle").fetchSemanticsNode().config[SemanticsProperties.Text])
         listOf(R.string.finance_add_expense to "FinanceForm", R.string.first_entry_add_debt to "DebtForm",
             R.string.goal_create to "GoalForm").forEach { (label, route) ->
             scroll(text(label)).performClick()
@@ -116,6 +116,7 @@ class OverviewJourneyTest {
         tag("bottomTab-overview").performClick()
         ui.awaitRoute("Overview", 30_000)
         tag("bottomTab-overview").assertIsSelected()
+        assertEquals(first, tag("bubbleRootTitle").fetchSemanticsNode().config[SemanticsProperties.Text])
     }
 
     @Test fun deadlinesAndPartialRepayment() {

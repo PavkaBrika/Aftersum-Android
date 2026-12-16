@@ -65,17 +65,26 @@ internal fun OverviewScreen(
     TrackOverview(SurfaceName.OVERVIEW, active && sheet == null, visit) {
         BubbleScaffold(insets, tabs = { BubbleScreenTabs(MainTab.OVERVIEW) }) { padding ->
             CompositionLocalProvider(LocalClearance provides padding) {
-                if (data == null) {
-                    Column(Modifier.padding(padding)) {
-                        Text(stringResource(if (state.failed) R.string.error else R.string.loading))
-                        if (state.failed) {
-                            val events = LocalEvents.current
-                            BubbleButton({ events?.press(Action.RETRY); retry() }, Modifier.exposure(Action.RETRY)) {
-                                Text(stringResource(R.string.form_retry))
+                BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    if (data == null) {
+                        Column(
+                            Modifier.widthIn(max = 932.dp).fillMaxWidth().padding(padding),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            GreetingHeader(null, state.greeting)
+                            if (state.failed) {
+                                val events = LocalEvents.current
+                                Text(stringResource(R.string.overview_load_error), color = bubbleColors().muted)
+                                BubbleOutlinedButton({
+                                    events?.press(Action.RETRY)
+                                    retry()
+                                }, Modifier.exposure(Action.RETRY)) { Text(stringResource(R.string.form_retry)) }
+                            } else {
+                                BubbleListProgress()
                             }
                         }
+                        return@BoxWithConstraints
                     }
-                } else BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     val wide = maxWidth >= 800.dp
                     val urgent = buildList {
                         if (data.urgentLoans.isNotEmpty()) add(Section.DEBTS)
@@ -206,9 +215,9 @@ internal fun displayDay(day: String, skeleton: String): String {
 }
 
 @Composable
-private fun GreetingHeader(data: OverviewData, greeting: Greeting?) {
+private fun GreetingHeader(data: OverviewData?, greeting: Greeting?) {
     Column {
-        Text(displayDay(data.today, "EEEEdMMMM").replaceFirstChar { it.titlecase() },
+        Text(displayDay(data?.today ?: LedgerDate.today(), "EEEEdMMMM").replaceFirstChar { it.titlecase() },
             color = bubbleColors().muted, fontSize = 14.sp)
         if (greeting != null) {
             val variants = when (greeting.part) {
@@ -218,7 +227,7 @@ private fun GreetingHeader(data: OverviewData, greeting: Greeting?) {
                 DayPart.NIGHT -> R.array.overview_night
             }
             BubbleRootTitle(stringArrayResource(variants)[greeting.index], fitWidth = true)
-            Text(stringResource(data.hint(greeting.part)), color = bubbleColors().muted, fontSize = 16.sp)
+            if (data != null) Text(stringResource(data.hint(greeting.part)), color = bubbleColors().muted, fontSize = 16.sp)
         }
     }
 }
