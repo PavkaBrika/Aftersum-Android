@@ -200,6 +200,11 @@ class OverviewJourneyTest {
         chart.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
         chart.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
         tag("overviewPeriod").performClick()
+        val custom = await(text(R.string.finance_date_range))
+        ui.onAllNodes(text(R.string.finance_range_start)).assertCountEquals(0)
+        custom.performClick()
+        await(text(R.string.finance_range_start)).assertIsDisplayed()
+        await(text(R.string.finance_range_end)).assertIsDisplayed()
         await(text(R.string.overview_week)).performClick()
         await(text(R.string.finance_apply_period)).performClick()
         await(hasText(1580.toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()

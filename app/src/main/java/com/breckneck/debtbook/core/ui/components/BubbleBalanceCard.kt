@@ -4,6 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -160,19 +164,29 @@ internal fun BubbleBalanceCard(
 }
 
 @Composable
-internal fun BubbleBalanceCurrencyButton(currency: String, onClick: (() -> Unit)?, palette: BubbleBalancePalette) {
+internal fun BubbleBalanceCurrencyButton(
+    currency: String,
+    onClick: (() -> Unit)?,
+    palette: BubbleBalancePalette,
+    modifier: Modifier = Modifier,
+) {
+    // Keep the full touch target while confining the ripple to the visible pill.
+    val interactions = remember { MutableInteractionSource() }
     Box(
-        Modifier.clip(CircleShape)
-            .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
-            .height(48.dp),
+        modifier
+            .clickable(interactions, indication = null, enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
+            .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
+            Modifier.clip(CircleShape)
+                .border(1.dp, palette.border, CircleShape)
+                .indication(interactions, ripple(color = palette.content))
+                .padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(currency, style = MaterialTheme.typography.labelMedium)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
+            Text(currency, style = MaterialTheme.typography.labelMedium, color = palette.content)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = palette.content)
         }
     }
 }

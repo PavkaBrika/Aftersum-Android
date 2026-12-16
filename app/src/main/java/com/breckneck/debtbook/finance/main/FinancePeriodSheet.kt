@@ -85,9 +85,11 @@ internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) 
         FinancePeriod(interval, day)
     }
 
-    BubbleBottomSheet(onDismiss) { active, close ->
-        BubbleSheetHeader(stringResource(R.string.finance_period), close, enabled = active)
-        IntervalOptions(interval, active) { interval = it }
+    PeriodSheet(onDismiss, valid = draft != null, apply = { draft?.let(onApply) }) { active ->
+        val range = FinanceInterval.DATE_RANGE
+        IntervalOptions(FinanceInterval.entries.filter { it != range }.chunked(2) + listOf(listOf(range))) { option, modifier ->
+            IntervalOption(option.labelResource, option == interval, active, modifier) { interval = option }
+        }
         BubbleGroup {
             when (interval) {
                 FinanceInterval.DATE_RANGE -> {
@@ -120,9 +122,6 @@ internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) 
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        BubbleButton({ draft?.let(onApply) }, Modifier.fillMaxWidth(), enabled = active && draft != null) {
-            Text(stringResource(R.string.finance_apply_period))
-        }
     }
     dateField?.let { field ->
         val selectedDay = when (field) {
@@ -149,26 +148,41 @@ internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) 
 }
 
 @Composable
-private fun IntervalOptions(selected: FinanceInterval, enabled: Boolean, onSelect: (FinanceInterval) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FinanceInterval.entries.filter { it != FinanceInterval.DATE_RANGE }.chunked(2).forEach { options ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                options.forEach { option ->
-                    IntervalOption(option, option == selected, enabled, Modifier.weight(1f)) { onSelect(option) }
-                }
-            }
+internal fun PeriodSheet(
+    onDismiss: () -> Unit,
+    valid: Boolean,
+    apply: () -> Unit,
+    onClose: () -> Unit = {},
+    applyModifier: @Composable (Boolean) -> Modifier = { Modifier },
+    content: @Composable (Boolean) -> Unit,
+) {
+    BubbleBottomSheet(onDismiss) { active, close ->
+        BubbleSheetHeader(stringResource(R.string.finance_period), { onClose(); close() }, enabled = active)
+        content(active)
+        val enabled = active && valid
+        BubbleButton(apply, applyModifier(enabled).fillMaxWidth(), enabled = enabled) {
+            Text(stringResource(R.string.finance_apply_period))
         }
-        val range = FinanceInterval.DATE_RANGE
-        IntervalOption(range, range == selected, enabled, Modifier.fillMaxWidth()) { onSelect(range) }
     }
 }
 
 @Composable
-private fun IntervalOption(
-    interval: FinanceInterval,
+internal fun <T> IntervalOptions(rows: List<List<T>>, option: @Composable (T, Modifier) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        rows.forEach { options ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { option(it, Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun IntervalOption(
+    label: Int,
     selected: Boolean,
     enabled: Boolean,
     modifier: Modifier,
@@ -194,20 +208,20 @@ private fun IntervalOption(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (interval == FinanceInterval.DATE_RANGE) {
+        if (label == R.string.finance_date_range) {
             Icon(Icons.Outlined.DateRange, null, Modifier.size(18.dp), tint = ink)
         }
-        Text(stringResource(interval.labelResource), Modifier.weight(1f), color = ink, style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(label), Modifier.weight(1f), color = ink, style = MaterialTheme.typography.titleSmall)
         Icon(Icons.Filled.Check, null, Modifier.size(18.dp).alpha(checkAlpha), tint = colors.onMint)
     }
 }
 
 @Composable
-private fun PeriodField(label: Int, value: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun PeriodField(label: Int, value: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     BubbleFieldRow(
         Icons.Outlined.DateRange,
         stringResource(label),
-        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     ) { Text(value) }
 }
 

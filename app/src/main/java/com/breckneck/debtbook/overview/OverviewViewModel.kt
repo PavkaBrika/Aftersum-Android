@@ -45,7 +45,7 @@ internal data class Greeting(val part: DayPart, val index: Int)
 
 // The activity spans tab destinations and their saved stacks. A configuration change keeps this visit.
 @ActivityRetainedScoped
-internal class OverviewGreetings @Inject constructor(@ApplicationContext private val context: Context) {
+internal class OverviewGreetings @Inject constructor(@param:ApplicationContext private val context: Context) {
     private var current: Greeting? = null
 
     fun forVisit(): Greeting {

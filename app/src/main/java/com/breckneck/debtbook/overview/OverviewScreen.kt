@@ -2,6 +2,8 @@ package com.breckneck.debtbook.overview
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -168,6 +170,7 @@ internal fun SectionHeader(
     }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f, fill = false).heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(16.dp))
             .action(section.action, placement) { navigate(section.target) }.semantics { heading() },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(section.icon, null, Modifier.size(20.dp), tint = color)
