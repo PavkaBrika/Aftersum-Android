@@ -2820,7 +2820,9 @@ class FinanceFlowTest {
         compose.waitUntil(8000) { actions.fetchSemanticsNodes().isEmpty() }
     }
     private fun pickCategory(label: String) {
-        openCategoryPicker()
+        // IME dismissal can move the field between scrolling and a coordinate tap.
+        node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         val choice = node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
         val list = node(hasTestTag("categoryChoices"))
         if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {
