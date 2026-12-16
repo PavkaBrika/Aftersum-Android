@@ -999,47 +999,75 @@ function localPeriod() {
   return hour < 18 ? 'day' : 'evening';
 }
 
-function greetingFor({ overdue, dueToday, upcoming }) {
-  const period = timeOfDay === 'auto' ? localPeriod() : timeOfDay;
+const greetings = {
+  morning: ['Доброе утро!', 'Как проходит утро?', 'С чего начнём день?', 'Что на сегодня?'],
+  day: ['Добрый день!', 'Как проходит день?', 'Есть минутка?', 'Что нового за день?'],
+  evening: ['Добрый вечер!', 'Как прошёл день?', 'Подведём итоги?', 'Как проходит вечер?'],
+  night: ['Доброй ночи!', 'Что запишем?', 'С чего начнём?', 'Есть пара минут?']
+};
+
+let greetingPeriod;
+const greetingHistory = {};
+
+function nextGreeting(period) {
+  const options = greetings[period];
+  const key = 'aftersum.overview.greetings.' + period;
+  let seen = greetingHistory[period] || [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) seen = saved;
+  } catch {
+    // Local files may have no browser storage. Keep rotating within this page.
+  }
+
+  // Use each greeting once per round and avoid a repeat when a new round starts.
+  const last = seen.at(-1);
+  if (options.every(text => seen.includes(text))) seen = [];
+  const available = options.filter(text => text !== last && !seen.includes(text));
+  const title = available[Math.floor(Math.random() * available.length)];
+  seen.push(title);
+  greetingHistory[period] = seen;
+  try {
+    localStorage.setItem(key, JSON.stringify(seen));
+  } catch {
+    // The in-memory history is sufficient when storage is disabled.
+  }
+  return title;
+}
+
+function hintFor({ overdue, dueToday, upcoming }, period) {
   const byType = (items, both, loans, goals) => {
     const types = new Set(items.map(item => item.type));
     return types.size > 1 ? both : types.has('loan') ? loans : goals;
   };
-  const urgent = overdue.length || dueToday.length;
-  const title = {
-    morning: urgent ? 'Доброе утро!' : 'Уже на ногах?',
-    day: urgent ? 'Есть минутка?' : 'Привет!',
-    evening: urgent ? 'Как прошёл день?' : 'Добрый вечер!',
-    night: urgent ? 'Доброй ночи!' : 'Что, не спится?'
-  }[period];
 
-  if (overdue.length) return [title, byType(overdue,
+  if (overdue.length) return byType(overdue,
     'Сверим долги и заглянем в копилку.',
     'Если уже в расчёте, давайте это отметим.',
-    'Посмотрим, как там ваша копилка.')];
-  if (dueToday.length) return [title, byType(dueToday,
+    'Посмотрим, как там ваша копилка.');
+  if (dueToday.length) return byType(dueToday,
     'Сегодня пора сверить долги и накопления.',
     'Сегодня день возврата. Давайте сверим сумму.',
-    'Вот и намеченный день! Заглянем в копилку.')];
-  if (upcoming.length) return [title, byType(upcoming,
+    'Вот и намеченный день! Заглянем в копилку.');
+  if (upcoming.length) return byType(upcoming,
     'Скоро день возврата и срок по цели.',
     'Скоро день возврата. Давайте сверим сумму.',
-    'Срок уже близко. Заглянем в копилку.')];
+    'Срок уже близко. Заглянем в копилку.');
 
   const openLoans = data.loans.some(loan => remaining(loan) > 0);
   const openGoals = data.goals.some(goal => goalRemaining(goal) > 0);
   if (!data.entries.length && !data.loans.length && !data.goals.length) {
-    return [title, 'Начать можно с покупки, долга или цели.'];
+    return 'Начать можно с покупки, долга или цели.';
   }
-  if (period === 'evening' && data.entries.length) return [title, 'Посчитаем, сколько потратили за день?'];
-  if (period === 'night') return [title, 'Давайте запишем, пока всё свежо в памяти.'];
-  if (openLoans && openGoals) return [title, period === 'morning'
+  if (period === 'evening' && data.entries.length) return 'Посчитаем, сколько потратили за день.';
+  if (period === 'night' && data.entries.length) return 'Можно начать с последней покупки за день.';
+  if (openLoans && openGoals) return period === 'morning'
     ? 'Пока есть минутка, сверим долги и взносы.'
-    : 'Ну что, запишем сегодня долг или взнос?'];
-  if (openLoans) return [title, 'Если вернули часть долга, давайте запишем.'];
-  if (openGoals) return [title, 'Давайте заглянем в копилку.'];
-  if (data.entries.length) return [title, 'Запишем покупки, пока всё свежо в памяти.'];
-  return [title, 'Всё закрыто. Можно выдохнуть!'];
+    : 'Можно записать долг или взнос на цель.';
+  if (openLoans) return 'Если вернули часть долга, давайте запишем.';
+  if (openGoals) return 'Давайте заглянем в копилку.';
+  if (data.entries.length) return 'Запишем покупки, пока всё свежо в памяти.';
+  return 'Всё закрыто. Можно выдохнуть!';
 }
 
 function savings(goal) {
@@ -1110,15 +1138,25 @@ function collectDeadlines() {
   };
 }
 
-function renderGreeting(groups = collectDeadlines()) {
-  const [title, greeting] = greetingFor(groups);
-  if ($('#hello').textContent !== title) $('#hello').textContent = title;
-  if ($('#greeting').textContent !== greeting) $('#greeting').textContent = greeting;
+function renderGreeting({ groups = collectDeadlines(), newVisit = false } = {}) {
+  // Opening the prototype in a background tab should not use up a greeting.
+  if (document.hidden) return;
+  const period = timeOfDay === 'auto' ? localPeriod() : timeOfDay;
+  if (newVisit || greetingPeriod !== period) {
+    greetingPeriod = period;
+    const title = $('#hello');
+    title.textContent = nextGreeting(period);
+    if (newVisit && !reducedMotion.matches) {
+      title.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    }
+  }
+  const hint = hintFor(groups, period);
+  if ($('#greeting').textContent !== hint) $('#greeting').textContent = hint;
 }
 
 function renderAttention() {
   const groups = collectDeadlines();
-  renderGreeting(groups);
+  renderGreeting({ groups });
   const { deadlines, overdue, dueToday, upcoming } = groups;
   // Keep the remaining goal summary separate from the dated cards.
   const highlighted = new Set(deadlines.filter(item => item.type === 'goal').map(item => item.record));
@@ -1465,7 +1503,7 @@ function notify(message) {
 
 const actions = {
   overview: () => {
-    renderGreeting();
+    renderGreeting({ newVisit: true });
     $('#overview').scrollIntoView();
   },
   currency: setChartCurrency,
@@ -1505,7 +1543,7 @@ detail.addEventListener('close', () => {
   }
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && timeOfDay === 'auto') renderGreeting();
+  if (!document.hidden && !detail.open) renderGreeting({ newVisit: true });
 });
 colors.addEventListener('change', setTheme);
 setTheme();
