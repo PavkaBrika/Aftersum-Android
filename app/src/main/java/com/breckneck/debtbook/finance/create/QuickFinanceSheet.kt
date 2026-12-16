@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.finance.QuickEntryTracking
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
@@ -39,7 +41,12 @@ import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.math.BigDecimal
 
 @Composable
-internal fun QuickFinanceSheet(vm: CreateFinanceViewModel, amounts: List<BigDecimal>, onDismiss: () -> Unit) {
+internal fun QuickFinanceSheet(
+    vm: CreateFinanceViewModel,
+    amounts: List<BigDecimal>,
+    tracking: QuickEntryTracking,
+    onDismiss: () -> Unit,
+) {
     val status by vm.saveState.observeAsState()
     val options by vm.categories.observeAsState(emptyList())
     val category = options.find { it.category.id == vm.categoryId.value && !it.category.archived }?.category
@@ -71,13 +78,21 @@ internal fun QuickFinanceSheet(vm: CreateFinanceViewModel, amounts: List<BigDeci
             header = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (category != null) CategoryBadge(category)
-                    BubbleSheetHeader(category?.localizedName().orEmpty(), close, Modifier.weight(1f), enabled)
+                    BubbleSheetHeader(
+                        category?.localizedName().orEmpty(),
+                        onClose = { tracking.pressed(EntryAction.CLOSE); close() },
+                        modifier = Modifier.weight(1f).then(tracking.visible(enabled = enabled)),
+                        enabled = enabled,
+                    )
                 }
             },
             footer = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val canSave = enabled && category != null && parsed != null
                     TextButton(
+                        modifier = if (details) tracking.visible(EntryAction.HIDE_DETAILS, enabled) else Modifier,
                         onClick = {
+                            tracking.pressed(if (details) EntryAction.HIDE_DETAILS else EntryAction.SHOW_DETAILS)
                             manager.clearFocus()
                             keyboard?.hide()
                             details = !details
@@ -88,8 +103,9 @@ internal fun QuickFinanceSheet(vm: CreateFinanceViewModel, amounts: List<BigDeci
                             color = colors.action)
                     }
                     BubbleButton(
-                        onClick = vm::save, modifier = Modifier.weight(1f),
-                        enabled = enabled && category != null && parsed != null,
+                        onClick = vm::save,
+                        modifier = Modifier.weight(1f).then(tracking.visible(EntryAction.SAVE, canSave)),
+                        enabled = canSave,
                         colors = financeActionColors(direction),
                     ) { Text(stringResource(financeRecordLabel(direction))) }
                 }
@@ -112,13 +128,17 @@ internal fun QuickFinanceSheet(vm: CreateFinanceViewModel, amounts: List<BigDeci
                     stringResource(R.string.repayment_invalid) else null,
             )
             if (amounts.isNotEmpty()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    tracking.visible(EntryAction.SELECT_AMOUNT, enabled).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     amounts.forEach { sum ->
                         BubbleFilterChip(
                             label = sum.financeMoney(vm.currency),
                             selected = parsed?.compareTo(sum) == 0,
                             enabled = enabled,
                             onClick = {
+                                tracking.pressed(EntryAction.SELECT_AMOUNT)
                                 val text = DecimalInput.format(sum, currency = vm.currency)
                                 amount.setTextAndPlaceCursorAtEnd(text)
                                 vm.changeAmount(text)
@@ -131,7 +151,7 @@ internal fun QuickFinanceSheet(vm: CreateFinanceViewModel, amounts: List<BigDeci
                 visible = details,
                 enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
                 exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-            ) { FinanceEntryDetails(vm, comment, enabled) }
+            ) { FinanceEntryDetails(vm, comment, enabled && details, tracking) }
             if (status == CreateFinanceViewModel.SaveState.ERROR || failed) {
                 Text(stringResource(R.string.save_failed_retry), color = colors.danger)
             }

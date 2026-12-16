@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +34,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.finance.QuickEntryTracking
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
@@ -45,11 +49,31 @@ import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import kotlin.math.roundToInt
 
-internal class FinanceDialState {
+internal class FinanceDialState(private val analytics: EntryAnalytics) {
     var expanded by mutableStateOf(false)
+        private set
     var anchor by mutableStateOf(Rect.Zero)
     var hovered by mutableStateOf<FinanceCategory?>(null)
     val targets = mutableMapOf<Int, Rect>()
+
+    fun open() {
+        if (expanded) return
+        expanded = true
+        analytics.actionPressed(EntryAction.OPEN_MENU)
+    }
+
+    fun closeButton() {
+        if (!expanded) return
+        close()
+        analytics.actionPressed(EntryAction.CLOSE_MENU)
+    }
+
+    fun select(category: FinanceCategory, onSelect: (FinanceCategory) -> Unit) {
+        if (!expanded) return
+        close()
+        analytics.actionPressed(EntryAction.SELECT_CATEGORY)
+        onSelect(category)
+    }
 
     fun close() {
         expanded = false
@@ -62,30 +86,30 @@ internal class FinanceDialState {
 internal fun FinanceBolt(
     dial: FinanceDialState,
     choices: List<FinanceCategory>,
+    modifier: Modifier,
     onSelect: (FinanceCategory) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     val select by rememberUpdatedState(onSelect)
     val colors = bubbleColors()
     Surface(
-        onClick = { dial.expanded = !dial.expanded },
+        onClick = { if (dial.expanded) dial.closeButton() else dial.open() },
         shape = RoundedCornerShape(bubbleListCornerRadius),
         border = BorderStroke(1.dp, colors.border),
         shadowElevation = BubbleElevation.Floating,
         color = colors.paper,
         contentColor = colors.ink,
-        modifier = Modifier.size(bubbleAddFabSize).onGloballyPositioned { dial.anchor = it.boundsInRoot() }
+        modifier = modifier.size(bubbleAddFabSize).onGloballyPositioned { dial.anchor = it.boundsInRoot() }
             .pointerInput(dial) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
-                        dial.expanded = true
+                        dial.open()
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
                     onDragCancel = dial::close,
                     onDragEnd = {
                         val target = dial.hovered
-                        dial.close()
-                        target?.let(select)
+                        if (target == null) dial.close() else dial.select(target, select)
                     },
                 ) { change, _ ->
                     val point = dial.anchor.topLeft + change.position
@@ -110,21 +134,28 @@ internal fun FinanceBolt(
 internal fun FinanceDialMenu(
     dial: FinanceDialState,
     choices: List<FinanceCategory>,
+    tracking: QuickEntryTracking,
     onSelect: (FinanceCategory) -> Unit,
 ) {
     RouteBackHandler(dial.expanded, dial::close)
+    val rows = if (dial.expanded) tracking.menuAction(EntryAction.SELECT_CATEGORY) else Modifier
     AnimatedVisibility(dial.expanded, enter = fadeIn(tween(130)), exit = fadeOut(tween(110))) {
         var origin by remember { mutableStateOf(Offset.Zero) }
         val colors = bubbleColors()
         BoxWithConstraints(Modifier.fillMaxSize().testTag("quickMenu").onGloballyPositioned { origin = it.positionInRoot() }) {
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .28f))
-                .clickable(interactionSource = null, indication = null, onClick = dial::close)
+                .pointerInput(dial) {
+                    // The scrim covers the bolt. Only taps on the X count as button presses.
+                    detectTapGestures { point ->
+                        if (dial.anchor.contains(point + origin)) dial.closeButton() else dial.close()
+                    }
+                }
                 .clearAndSetSemantics {})
             val anchor = dial.anchor.translate(-origin)
             val topInset = WindowInsets.safeDrawing.getTop(LocalDensity.current)
             val shape = RoundedCornerShape(bubbleListCornerRadius)
             Column(
-                Modifier.layoutAtAnchor(anchor, topInset)
+                rows.layoutAtAnchor(anchor, topInset)
                     .widthIn(min = 164.dp, max = maxWidth - 32.dp)
                     .width(IntrinsicSize.Max)
                     .shadow(BubbleElevation.Menu, shape),
@@ -140,10 +171,7 @@ internal fun FinanceDialMenu(
                     }) {
                         BubbleListRow(
                             modifier = Modifier.background(background)
-                                .clickable {
-                                    dial.close()
-                                    onSelect(category)
-                                }
+                                .clickable { dial.select(category, onSelect) }
                                 .animateEnterExit(
                                     enter = slideInVertically(tween(225, index * 35, easing = EaseOutBack)) { it / 2 } +
                                         fadeIn(tween(145, index * 35)),

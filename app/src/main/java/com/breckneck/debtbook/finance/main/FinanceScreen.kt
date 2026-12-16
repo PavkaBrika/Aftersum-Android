@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.navigation.MainTab
@@ -59,6 +62,9 @@ internal fun Modifier.activeFinancePage(active: Boolean): Modifier =
 internal fun FinanceScreen(
     vm: FinanceViewModel,
     hostInsets: PaddingValues,
+    analytics: EntryAnalytics,
+    tabVisit: Int,
+    active: Boolean,
     onQuickAdd: (FinanceCategory, String) -> Unit,
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
@@ -95,7 +101,10 @@ internal fun FinanceScreen(
     val shortcuts by vm.shortcuts.collectAsState()
     val choices = shortcuts[state.currency to addDirection]?.categories.orEmpty()
     val end = if (landscape) bubbleAddFabSize + 32.dp else 16.dp
-    val dial = remember(choices, state.currency) { FinanceDialState() }
+    val tracking = key(tabVisit, pager.settledPage) {
+        rememberQuickEntryTracking(analytics, EntryScreen.FINANCES, active && !pager.isScrollInProgress)
+    }
+    val dial = remember(analytics, choices, state.currency) { FinanceDialState(analytics) }
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
@@ -202,9 +211,14 @@ internal fun FinanceScreen(
             BubbleStatusBarScrim(hostInsets)
         },
         floatingActionButton = {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(tracking.visible(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (choices.isNotEmpty()) {
-                    FinanceBolt(dial, choices) { onQuickAdd(it, state.currency) }
+                    val button = if (dial.expanded) {
+                        tracking.menuAction(EntryAction.CLOSE_MENU)
+                    } else {
+                        tracking.visible(EntryAction.OPEN_MENU)
+                    }
+                    FinanceBolt(dial, choices, button) { onQuickAdd(it, state.currency) }
                 }
                 FirstAddTip(
                     claimAddTip, sectionReady = !state.loading && choices.isEmpty(),
@@ -256,7 +270,7 @@ internal fun FinanceScreen(
             }
         }
     }
-    FinanceDialMenu(dial, choices) { onQuickAdd(it, state.currency) }
+    FinanceDialMenu(dial, choices, tracking) { onQuickAdd(it, state.currency) }
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
             vm.choosePeriod(it)

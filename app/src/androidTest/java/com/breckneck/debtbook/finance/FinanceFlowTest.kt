@@ -32,6 +32,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -354,6 +355,110 @@ class FinanceFlowTest {
         compose.hideKeyboardBeforeBack(activity { it.window })
         back()
         compose.awaitRoute("Finances")
+    }
+
+    @Test fun quickEntryReportsOnlyVisibleActionsOncePerOpening() {
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        val app = context.applicationContext as App
+        val original = app.entryAnalytics
+        val events = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
+        app.entryAnalytics = EntryAnalytics(true) { name, parameters -> events.add(name to parameters) }
+        val feed = mapOf("screen" to "finances")
+        val sheet = mapOf("screen" to "finance_quick_entry")
+        fun shown(screen: Map<String, String>, action: String) = "action_shown" to screen + ("action" to action)
+        fun press(screen: Map<String, String>, action: String) = "action_pressed" to screen + ("action" to action)
+        val expected = mutableListOf("screen_shown" to feed)
+        fun checkEvents() {
+            compose.waitForIdle()
+            // Sibling controls can become visible in the same frame in either order.
+            assertEquals(expected.groupingBy { it }.eachCount(), events.groupingBy { it }.eachCount())
+            assertEquals(expected.filter { it.first == "action_pressed" }, events.filter { it.first == "action_pressed" })
+        }
+        try {
+            act(R.string.finances)
+            compose.awaitRoute("Finances")
+            checkEvents()
+            act(R.string.debts)
+            compose.awaitRoute("Debts")
+            addSearchEntry(books, 0x1F4DA, LedgerDate.today(), 250, "RUB", note)
+            val category = dao.getAllFinances().single { it.info == note }.financeCategoryId
+            repeat(12) {
+                dao.insertFinance(FinanceData(0, 250.toBigDecimal(), Date(), "Item $it", category, "RUB", LedgerDate.today()))
+            }
+            act(R.string.finances)
+            compose.awaitRoute("Finances")
+            val bolt = hasContentDescription(str(R.string.finance_quick_entry))
+            node(bolt).assertIsDisplayed()
+            expected += "screen_shown" to feed
+            expected += shown(feed, "open_quick_menu")
+            checkEvents()
+            summaryList().performScrollToIndex(10).performScrollToIndex(0)
+            checkEvents()
+            fun openMenu() {
+                node(bolt).performClick()
+                expected += press(feed, "open_quick_menu")
+                expected += shown(feed, "close_quick_menu")
+                expected += shown(feed, "select_quick_category")
+                checkEvents()
+            }
+            openMenu()
+            back()
+            checkEvents()
+            openMenu()
+            node(hasText(books) and hasAnyAncestor(hasTestTag("quickMenu"))).performClick()
+            expected += press(feed, "select_quick_category")
+            expected += "screen_shown" to sheet
+            expected += shown(sheet, "select_suggested_amount")
+            node(hasSetTextAction() and isFocused())
+            checkEvents()
+            node(hasText(250.toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(isDialog())).performClick()
+            expected += press(sheet, "select_suggested_amount")
+            expected += shown(sheet, "save")
+            checkEvents()
+            act(R.string.finance_quick_details)
+            expected += press(sheet, "show_details")
+            for (action in listOf("hide_details", "pick_date", "previous_day", "next_day")) {
+                expected += shown(sheet, action)
+            }
+            checkEvents()
+            desc(R.string.finance_previous_day)
+            expected += press(sheet, "previous_day")
+            act(R.string.finance_quick_collapse)
+            expected += press(sheet, "hide_details")
+            act(R.string.finance_quick_details)
+            expected += press(sheet, "show_details")
+            checkEvents()
+            val orientation = activity { it.requestedOrientation }
+            try {
+                activity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                compose.waitUntil(10_000) {
+                    onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
+                }
+                node(hasSetTextAction() and hasText(str(R.string.comment))).assertIsDisplayed()
+                node(hasSetTextAction() and hasText("250")).assertIsDisplayed()
+                checkEvents()
+            } finally {
+                activity { it.requestedOrientation = orientation }
+            }
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT } == true
+            }
+            node(hasText(str(R.string.finance_quick_collapse)))
+            checkEvents()
+            node(hasContentDescription(str(R.string.cancel)) and hasAnyAncestor(isDialog())).performClick()
+            expected += press(sheet, "close")
+            node(bolt).assertIsDisplayed()
+            checkEvents()
+            activity { it.moveTaskToBack(true) }
+            compose.waitUntil(10_000) { onActivity { true } == null }
+            context.startActivity(requireNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)))
+            compose.awaitRoute("Finances")
+            node(bolt).assertIsDisplayed()
+            checkEvents()
+        } finally {
+            app.entryAnalytics = original
+        }
     }
 
     @Test fun quickExpenseSavesTodayAndEditsDateAndCommentInline() {

@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.app.EntryType
@@ -317,7 +318,9 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             date = if (sameDay) requireNotNull(original).date else requireNotNull(LedgerDate.localDate(day)),
             calendarDay = if (sameDay) original?.calendarDay else day,
         )
+        val action = if (quickOpen.value == true) EntryAction.SAVE else null
         status.value = SaveState.SAVING
+        if (action != null) entryAnalytics.actionPressed(action)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -327,7 +330,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                             FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
                             FinanceCategoryState.INCOME -> EntryType.INCOME
                         }
-                        entryAnalytics.entrySaved(type, entrySource)
+                        entryAnalytics.entrySaved(type, entrySource, action)
                     }
                     if (original == null || selectedId != original.financeCategoryId || !sameDay ||
                         original.sum.compareTo(sum) != 0 ||

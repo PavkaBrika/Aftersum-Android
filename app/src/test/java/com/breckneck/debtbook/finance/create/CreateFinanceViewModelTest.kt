@@ -14,6 +14,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.usecase.Finance.SetFinance
+import com.breckneck.deptbook.domain.usecase.FinanceCategory.ManageFinanceCategories
 import com.breckneck.deptbook.domain.usecase.Finance.UpdateFinance
 import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -48,6 +49,7 @@ import java.util.concurrent.TimeUnit
 class CreateFinanceViewModelTest {
     @get:Rule val instantTaskExecutorRule = InstantTaskExecutorRule()
     private val setFinance = mock<SetFinance>()
+    private val categories = mock<ManageFinanceCategories>()
     private val updateFinance = mock<UpdateFinance>()
     private val duplicates = mock<FinanceCategoryDuplicates> { on { describe(any()) } doAnswer { it.getArgument(0) } }
     private val ratingPrompt = mock<AppRatingPrompt>()
@@ -67,7 +69,7 @@ class CreateFinanceViewModelTest {
     private fun prepareExpense(source: EntrySource) {
         saved = SavedStateHandle()
         vm = CreateFinanceViewModel(
-            saved, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
+            saved, setFinance, mock(), updateFinance, categories, ratingPrompt, interstitialActions,
             entryAnalytics, duplicates, newEntry, source,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
@@ -116,6 +118,26 @@ class CreateFinanceViewModelTest {
         } finally {
             release.countDown()
         }
+    }
+
+    @Test fun `quick entry counts retries once per accepted attempt and only one successful save`() {
+        prepareExpense(EntrySource.MAIN)
+        val options = requireNotNull(vm.categories.value)
+        whenever(categories.list(any())).thenReturn(options)
+        vm.startQuickEntry(options.single().category, "EUR")
+        vm.changeAmount("12")
+        vm.changeComment("private")
+        val action = mapOf("screen" to "finance_quick_entry", "action" to "save")
+        val press = "action_pressed" to action
+        doThrow(IllegalStateException("database unavailable")).doNothing().whenever(setFinance).execute(any())
+        awaitState(CreateFinanceViewModel.SaveState.ERROR) { vm.save() }
+        assertEquals(listOf(press), events)
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        vm.save()
+        assertEquals(listOf(
+            press, press,
+            "entry_saved" to (mapOf("type" to "expense", "source" to "main") + action),
+        ), events)
     }
 
     @Test fun `each successful expense reports the source of its own form`() {
