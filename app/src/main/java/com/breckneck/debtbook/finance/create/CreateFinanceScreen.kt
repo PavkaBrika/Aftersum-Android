@@ -102,7 +102,7 @@ internal fun CreateFinanceScreen(
     val accentContent = if (expense) colors.danger else colors.onMint
     val title = if (vm.editing) R.string.finance_edit_entry else if (expense)
         R.string.finance_new_expense else R.string.finance_new_income
-    val heading = confirmation ?: stringResource(title)
+    val heading = stringResource(title)
     val invalidAmount = amount.text.isEmpty() || vm.parsedAmount() == null
     val precisionError = vm.canChangeCurrency && invalidAmount && DecimalInput.exceedsPrecision(amount.text.toString(), currency)
     val missingCategory = selected == null && id != vm.originalCategoryId
@@ -183,13 +183,13 @@ internal fun CreateFinanceScreen(
         statusBarScrim = false,
         bottomBarScrim = false,
         topBar = if (scrollBars) null else {
-            { BubbleTopBar(heading, onBack, hostInsets, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, backEnabled = enabled) }
+            { BubbleTopBar(heading, onBack, hostInsets, backEnabled = enabled, confirmation = confirmation) }
         },
         bottomAction = if (scrollBars) null else saveAction,
     ) { padding ->
         BubbleFormScroll(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (scrollBars) {
-                BubbleTopBar(heading, onBack, PaddingValues(0.dp), backEnabled = enabled)
+                BubbleTopBar(heading, onBack, PaddingValues(0.dp), backEnabled = enabled, confirmation = confirmation)
             }
             if (!vm.editing) {
                 FinanceDirection(direction, enabled = enabled, select = vm::changeDirection)

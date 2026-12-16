@@ -993,8 +993,16 @@ class FinanceFlowTest {
         compose.onNodeWithText("42").assertDoesNotExist()
         compose.onNodeWithText(note).assertDoesNotExist()
         compose.onNodeWithText(str(R.string.repayment_invalid)).assertDoesNotExist()
-        awaitText(context.getString(R.string.finance_expense_saved, 42.toBigDecimal().financeMoney("RUB")))
+        val message = context.getString(R.string.finance_expense_saved, 42.toBigDecimal().financeMoney("RUB"))
+        val confirmation = node(hasText(message)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val amount = node(hasSetTextAction() and hasText(str(R.string.sum))).fetchSemanticsNode().boundsInRoot
+        assertEquals(amount.left, confirmation.left, 1f)
+        assertEquals(amount.right, confirmation.right, 1f)
+        node(hasContentDescription(str(R.string.back))).assertIsEnabled()
         capture("next-expense")
+        val title = node(hasText(str(R.string.finance_new_expense))).assertIsDisplayed()
+        assertTrue(title.fetchSemanticsNode().boundsInRoot.width < confirmation.width)
+        compose.onNodeWithText(message).assertDoesNotExist()
         input(R.string.sum, "15")
         pickCategory(str(R.string.food))
         act(R.string.finance_save_entry)
