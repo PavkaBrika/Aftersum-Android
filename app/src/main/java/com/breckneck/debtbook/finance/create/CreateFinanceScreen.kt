@@ -159,18 +159,18 @@ internal fun CreateFinanceScreen(
     }
 
     val saveAction: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().background(colors.background)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp)) {
             if (saveState == CreateFinanceViewModel.SaveState.ERROR) {
                 Text(
                     stringResource(R.string.save_failed_retry),
-                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    Modifier.background(colors.background).padding(vertical = 4.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite },
                     color = colors.danger,
                 )
             }
             BubbleButton(
                 { submit(false) },
-                Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 enabled = canSave,
                 colors = financeActionColors(direction),
             ) {
@@ -187,9 +187,9 @@ internal fun CreateFinanceScreen(
                         onSaveAnotherShown()
                     }
                 }
-                TextButton(
+                BubbleOutlinedButton(
                     onClick = { submit(true) },
-                    modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).onGloballyPositioned {
                         visible = !it.boundsInWindow().isEmpty
                     },
                     enabled = canSave,
@@ -203,6 +203,7 @@ internal fun CreateFinanceScreen(
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (scrollBars) 0.dp else 16.dp),
+        scrollBehindBarsWithIme = true,
         statusBarScrim = false,
         bottomBarScrim = false,
         topBar = if (scrollBars) null else {
