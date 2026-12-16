@@ -18,6 +18,8 @@ internal enum class EntrySource(val eventValue: String) {
     MAIN("main"),
 }
 
+private val saveAnotherAction = mapOf("screen" to "finance_form", "action" to "save_and_add_another")
+
 @Singleton
 internal class EntryAnalytics(
     private val enabled: Boolean,
@@ -35,10 +37,14 @@ internal class EntryAnalytics(
 
     fun onboardingSkipped() = reportAction("skip")
 
-    fun entrySaved(type: EntryType, source: EntrySource) = report(
-        "entry_saved",
-        mapOf("type" to type.eventValue, "source" to source.eventValue),
-    )
+    fun saveAnotherShown() = report("action_shown", saveAnotherAction)
+
+    fun saveAnotherPressed() = report("action_pressed", saveAnotherAction)
+
+    fun entrySaved(type: EntryType, source: EntrySource, saveAndAddAnother: Boolean = false) {
+        val parameters = mapOf("type" to type.eventValue, "source" to source.eventValue)
+        report("entry_saved", if (saveAndAddAnother) parameters + saveAnotherAction else parameters)
+    }
 
     private fun reportAction(action: String) =
         report("onboarding_action_selected", mapOf("action" to action))

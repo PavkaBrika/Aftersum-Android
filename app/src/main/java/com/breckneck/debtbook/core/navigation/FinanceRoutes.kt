@@ -11,7 +11,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -20,6 +23,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
 import com.breckneck.debtbook.finance.create.CreateFinanceViewModel
 import com.breckneck.debtbook.finance.create.FinanceEntryResult
@@ -46,6 +50,7 @@ import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.reminders.ReminderKind
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
@@ -183,12 +188,22 @@ internal fun NavGraphBuilder.financeDestinations(
         val vm = hiltViewModel<CreateFinanceViewModel, CreateFinanceViewModel.Factory>(entry) {
             it.create(entry.toRoute(), entrySource)
         }
+        val haptic = LocalHapticFeedback.current
         val original by vm.originalState.observeAsState()
         val saved by vm.saveState.observeAsState()
         val context = LocalContext.current
+        val resources = LocalResources.current
         val active = LocalRouteActive.current
         val resumed = isResumed()
         val fromOnboarding = remember(entry) { isFromOnboarding }
+        var confirmation by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(confirmation, saved) {
+            if (saved == CreateFinanceViewModel.SaveState.SAVING) confirmation = null
+            if (confirmation != null && saved == CreateFinanceViewModel.SaveState.IDLE) {
+                delay(1800)
+                confirmation = null
+            }
+        }
         var choosingCategory by rememberSaveable { mutableStateOf(false) }
         // A saved category can already be waiting when the form resumes.
         val categoryPickerVisible = choosingCategory && active && resumed &&
@@ -211,7 +226,19 @@ internal fun NavGraphBuilder.financeDestinations(
                 if (result != null) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
                 val direction = result?.direction ?: requireNotNull(vm.direction.value)
                 activity.onRecordSaved(entry, ReminderKind.valueOf(direction.name), newFinanceEntry = result != null)
-                if (fromOnboarding && result != null) {
+                val savedAmount = vm.savedForNextDraft
+                if (savedAmount != null && result != null) {
+                    val previous = nav.previousBackStackEntry
+                    if (previous?.destination?.hasRoute<Finances>() == true) {
+                        previous.savedStateHandle[FINANCE_ENTRY_RESULT] = result
+                    }
+                    val message = if (direction == FinanceCategoryState.EXPENSE) R.string.finance_expense_saved
+                        else R.string.finance_income_saved
+                    val amount = savedAmount.financeMoney(result.currency)
+                    vm.startNextDraft()
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    confirmation = resources.getString(message, amount)
+                } else if (fromOnboarding && result != null) {
                     nav.finishOnboarding(MainTab.FINANCES)
                     nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_ENTRY_RESULT, result)
                 } else if (result != null && nav.previousBackStackEntry?.destination?.hasRoute<Finances>() == true) {
@@ -227,6 +254,10 @@ internal fun NavGraphBuilder.financeDestinations(
                 CreateFinanceScreen(
                     vm, insets(), ::back,
                     fromOnboarding = fromOnboarding,
+                    confirmation = confirmation,
+                    formActive = active && resumed && !choosingCategory,
+                    onSaveAnotherShown = activity.entryAnalytics::saveAnotherShown,
+                    onSaveAnotherPressed = activity.entryAnalytics::saveAnotherPressed,
                     onCurrencyClick = { openFromUser(Currencies(it), activity) },
                     onAddCategory = { direction -> openFromUser(FinanceCategoryForm(direction.name), activity) },
                     onEditCategory = { category -> openFromUser(FinanceCategoryForm(category.state.name, category.id), activity) },
