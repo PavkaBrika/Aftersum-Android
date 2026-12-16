@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.finance.create
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.core.InterstitialActionCounter
@@ -20,6 +21,10 @@ import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -138,6 +143,44 @@ class CreateFinanceViewModelTest {
             press, press,
             "entry_saved" to (mapOf("type" to "expense", "source" to "main") + action),
         ), events)
+    }
+
+    private fun awaitCategoryReload() = runBlocking {
+        withTimeout(5_000) { vm.viewModelScope.coroutineContext.job.children.toList().joinAll() }
+    }
+
+    @Test fun `save another preserves the draft on failure and resets only after success`() {
+        prepareExpense(EntrySource.MAIN)
+        vm.day.value = "2024-02-29"
+        vm.changeComment("Lunch")
+        val choices = vm.categories.value
+        doThrow(IllegalStateException("database unavailable")).doNothing().whenever(setFinance).execute(any())
+        awaitState(CreateFinanceViewModel.SaveState.ERROR) { vm.save(addAnother = true) }
+        assertEquals("12,34", vm.amount)
+        assertEquals("Lunch", vm.comment)
+        assertEquals(1, vm.categoryId.value)
+        assertFalse(vm.takeSaveCompletion())
+
+        assertTrue(events.isEmpty())
+        awaitCategoryReload()
+        vm.categories.value = choices
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save(addAnother = true) }
+        assertTrue(vm.takeSaveCompletion())
+        assertEquals(listOf("entry_saved" to mapOf(
+            "type" to "expense", "source" to "main",
+            "screen" to "finance_form", "action" to "save_and_add_another",
+        )), events)
+        assertEquals("12.34".toBigDecimal(), vm.savedForNextDraft)
+        vm.startNextDraft()
+        awaitCategoryReload()
+        assertEquals(CreateFinanceViewModel.SaveState.IDLE, vm.saveState.value)
+        assertEquals("", vm.amount)
+        assertEquals("", vm.comment)
+        assertEquals(0, vm.categoryId.value)
+        assertEquals("2024-02-29", vm.day.value)
+        assertEquals("EUR", vm.currency)
+        assertEquals(FinanceCategoryState.EXPENSE, vm.direction.value)
+        assertFalse(vm.takeSaveCompletion())
     }
 
     @Test fun `each successful expense reports the source of its own form`() {

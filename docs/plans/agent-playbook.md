@@ -11,4 +11,11 @@
 - [x] Подключить [реестр событий](../appmetrica-events.md) к правилам агентов и напомнить о проверке аналитики в шаблоне PR.
 - [x] Сверить реестр с шестью классами отправки. Проверены 33 имени событий, включая семейства рекламы и напоминаний, и 10 конкретных значений экрана.
 - [x] Проверить локальные ссылки, якоря, структуру таблиц и `git diff --check`. Изменён только Markdown. Локальную сборку, Android-тесты и отправку в AppMetrica не запускали.
-- [ ] Влить [PR №197](https://github.com/PavkaBrika/Aftersum-Android/pull/197) в `develop_main`.
+- [x] [PR №197](https://github.com/PavkaBrika/Aftersum-Android/pull/197) влит в `develop_main`.
+
+## Проверка доставки через Logs API
+
+- [x] Обновить [порядок проверки](../appmetrica-events.md#проверка-через-logs-api) и подключить команду чтения тестовых событий к Связке ключей macOS.
+- [x] В проекте `6394279` за 11 декабря 2026 года с 12:34:00 до 12:34:59 (UTC+7) сверить `screen=purchase_screen`. Для `action=new` и `action=continue` по отдельности получено по одному `purchase_clicked` и `checkout_opened` с одной установки. Использованы ранее отправленные события.
+- [x] Пройдены девять тестов в `scripts` командой `python3 -m unittest discover -s scripts -p 'test_*.py' -v`, проверка ссылок и якорей и `git diff --check`. Новые тесты запускаются локально. Android-код не менялся, локальная сборка и проверки на устройстве не запускались.
+- [ ] Влить [PR №198](https://github.com/PavkaBrika/Aftersum-Android/pull/198) в `develop_main`.

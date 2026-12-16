@@ -45,9 +45,13 @@
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Предыдущий день | `finance_quick_entry` / `previous_day` / — | `action_shown` → `action_pressed`. Первый показ доступной стрелки → шаг назад | [CreateFinanceScreen](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceScreen.kt) |
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Следующий день | `finance_quick_entry` / `next_day` / — | `action_shown` → `action_pressed`. Первый показ доступной стрелки → шаг вперёд | [CreateFinanceScreen](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceScreen.kt) |
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Запись расхода или дохода | `finance_quick_entry` / `save` / — | `action_shown` → `action_pressed`. Доступная кнопка при корректной сумме и категории → принятая попытка → `entry_saved` после записи | [CreateFinanceViewModel](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) |
-| Пример, сбор не подключён | Доля выбравших «Сохранить и добавить ещё» среди получивших доступ к кнопке | `finance_form` / `save_and_add_another` / — | `action_shown` при первой доступности → `action_pressed` → существующее `entry_saved` при успешной записи | Форма операции → обработчик кнопки → [CreateFinanceViewModel](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) |
+| [PR #194](https://github.com/PavkaBrika/Aftersum-Android/pull/194) | Доля выбравших «Сохранить и добавить ещё» среди получивших доступ к кнопке | `finance_form` / `save_and_add_another` / — | `action_shown` при первой доступности → `action_pressed` за каждую принятую попытку → `entry_saved` после записи | [Форма и обработчик](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceScreen.kt) → [маршрут](../app/src/main/java/com/breckneck/debtbook/core/navigation/FinanceRoutes.kt) → [результат](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) → [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
 
-В примере нажатие даст одно событие `action_pressed` с параметрами `{"screen":"finance_form","action":"save_and_add_another"}`. Если сохранение завершится ошибкой, событие `entry_saved` не придёт.
+### Сохранить и добавить ещё
+
+Один показ на открытие формы создания расхода или дохода, включая повтор операции. Кнопка должна быть видна и доступна на активной форме. Переход к следующему черновику, смена направления и возврат из выбора валюты не дают новый показ. При редактировании и в первом сценарии онбординга кнопки нет.
+
+Для всех трёх шагов фильтруй `screen=finance_form` и `action=save_and_add_another`. При ошибке валидации или записи остаётся только нажатие. Повторная попытка после ошибки даёт ещё одно нажатие. Заблокированное нажатие во время записи не учитывается. Для общего числа созданных операций используй прежние `type` и `source` без фильтра по действию. В старых версиях способ сохранения неизвестен.
 
 ### Быстрый ввод финансов
 
@@ -63,7 +67,7 @@
 | --- | --- | --- |
 | `onboarding_shown` | Первый интерактивный показ приветствия за открытие, без параметров. Доступность панели выбора этим событием не измеряется. | [OnboardingScreen](../app/src/main/java/com/breckneck/debtbook/core/onboarding/OnboardingScreen.kt) |
 | `onboarding_action_selected` | Выбор на панели первого действия, включая пропуск. `action` принимает `expense`, `income`, `debt`, `goal`, `skip`. | [OnboardingRoutes](../app/src/main/java/com/breckneck/debtbook/core/navigation/OnboardingRoutes.kt) |
-| `entry_saved` | Успешное создание в форме. `type` принимает `expense`, `income`, `debt`, `goal`. `source` различает `onboarding` и `main`, точный экран по нему не определить. Только для быстрого ввода с #195 дополнительно передаются `screen=finance_quick_entry` и `action=save`. | [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
+| `entry_saved` | Успешное создание в форме. `type` принимает `expense`, `income`, `debt`, `goal`. `source` различает `onboarding` и `main`, точный экран по нему не определить. С PR #194 «Сохранить и добавить ещё» передаёт `screen=finance_form` и `action=save_and_add_another`. С PR #195 быстрый ввод передаёт `screen=finance_quick_entry` и `action=save`. | [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
 | `first_debt_saved`, `debt_action_on_later_day` | Первый долг и повторное действие в другой день. Это этапы использования, их не прибавляют к числу сохранённых записей. | [Воронка долгов](appmetrica-debt-usage.md) |
 | `goal_movement_saved`, `debt_repayment_saved` | Пополнение или снятие, новое погашение. | [Сохранённые операции](appmetrica-debt-usage.md#сохранённые-операции) |
 | `paywall_shown`, `paywall_dismissed`, `purchase_screen_shown`, `purchase_clicked`, `checkout_opened`, `checkout_error` | Предложение, оплата и переход к ней. Выручку подтверждает сервер. | [Покупки](appmetrica-purchases.md) |
@@ -85,6 +89,23 @@
 1. Вынеси отправку в типизированный метод по образцу [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt). В тесте подмени отправитель и сравни весь список имён и параметров, как в [OnboardingChoiceTest](../app/src/androidTest/java/com/breckneck/debtbook/core/onboarding/OnboardingChoiceTest.kt). Проверь работу без ключа и при исключении SDK.
 2. Открой экран штатным путём. До появления доступной условной кнопки ожидай ноль её показов, затем один. После прокрутки туда и обратно, поворота и возврата из фона проверь отсутствие дублей. Закрой и открой заново — ожидай новый показ.
 3. Проверь одно нажатие, заблокированный повтор и отдельную попытку после ошибки. При ошибке и успешном повторе ожидай два нажатия и один успех. Если действие доступно с двух экранов, проверь оба значения `screen`. Активация с клавиатуры или через TalkBack также считается один раз.
-4. С [тестовым ключом debug](release-build.md#appmetrica-в-release-и-debug) сверь имена, значения и количество в отчёте «События» тестового проекта. Локальный вызов SDK не подтверждает доставку. Если проверить получение не удалось, укажи это в PR.
+4. Для проверки доставки запусти [debug с тестовым ключом](release-build.md#appmetrica-в-release-и-debug) и сравни ожидаемые события с [выгрузкой Logs API](#проверка-через-logs-api). Локальный вызов SDK не подтверждает доставку.
+
+## Проверка через Logs API
+
+Для чтения данных AppMetrica используй [Logs API](https://appmetrica.yandex.ru/docs/ru/mobile-api/logs/about). Инструкции по работе в кабинете в других документах предназначены для ручной проверки. Не запускай браузер или Computer Use без прямой просьбы владельца, в том числе при ошибке API.
+
+Запускай [скрипт проверки событий](../scripts/appmetrica_events.py) из корня проекта. Он работает только с тестовым приложением `6394279`. Эта команда считает нажатия и открытия оплаты для новых заказов с панели предложения за последние 15 минут.
+
+```sh
+python3 scripts/appmetrica_events.py purchase_clicked checkout_opened \
+  --param screen=paywall --param action=new
+```
+
+- На Mac команда читает OAuth-токен из Связки ключей по сервису `appmetrica-oauth-read` и учётной записи `6394279`. При наличии `APPMETRICA_OAUTH_TOKEN` в окружении он имеет приоритет. Нужен [доступ на чтение](https://appmetrica.yandex.ru/docs/ru/mobile-api/intro/authorization). SDK-ключ и Post API key не подходят. Не выводи токен, не передавай его в аргументах, чате или файлах репозитория.
+- Зафиксируй интервал прогона. Для точной сверки передай `--since 'ГГГГ-ММ-ДД ЧЧ:ММ:СС'` и `--until 'ГГГГ-ММ-ДД ЧЧ:ММ:СС'` по времени тестового проекта (`Asia/Bangkok`, UTC+7). Команда использует [время события на устройстве](https://appmetrica.yandex.ru/docs/ru/mobile-api/logs/ref/events). Запрос ограничен сутками.
+- В `counts` указано число событий каждого имени. Все фильтры `--param` должны совпасть в одной записи. Для шагов с разными параметрами выполни отдельные команды. Если `installations` больше одного, сузь интервал или повтори изолированно. Не выдавай сумму нескольких прогонов за дубли одной кнопки.
+- При [HTTP 202](https://appmetrica.yandex.ru/docs/ru/mobile-api/logs/request-procedure) команда сама ждёт готовности выгрузки. После тайм-аута повтори тот же запрос. При задержке доставки повтори позже с теми же границами и `--refresh`, чтобы обновить кеш. Не складывай результаты повторных выгрузок.
+- При недоступном токене, HTTP 401/403, неполной выгрузке или задержке укажи причину в PR. Разделяй результаты локального теста и подтверждение доставки. Нулевая выборка сразу после теста ещё не доказывает отсутствие события.
 
 При составлении разметки использованы [рекомендации AppMetrica по событиям](https://appmetrica.yandex.ru/docs/ru/data-collection/custom-events) и [устранению дублей](https://appmetrica.yandex.ru/docs/ru/data-collection/save-on-events), [правила именования Amplitude](https://amplitude.com/docs/data/data-planning-playbook). Имена и словарь выше выбраны для Aftersum.

@@ -20,6 +20,7 @@ internal enum class EntrySource(val eventValue: String) {
 
 internal enum class EntryScreen(val eventValue: String) {
     FINANCES("finances"),
+    FINANCE_FORM("finance_form"),
     QUICK_ENTRY("finance_quick_entry"),
 }
 
@@ -35,6 +36,7 @@ internal enum class EntryAction(val eventValue: String, val screen: EntryScreen 
     NEXT_DAY("next_day"),
     CLOSE("close"),
     SAVE("save"),
+    SAVE_ANOTHER("save_and_add_another", EntryScreen.FINANCE_FORM),
     ;
 
     val parameters get() = mapOf("screen" to screen.eventValue, "action" to eventValue)
@@ -56,6 +58,10 @@ internal class EntryAnalytics(
     fun onboardingActionSelected(type: EntryType) = reportAction(type.eventValue)
 
     fun onboardingSkipped() = reportAction("skip")
+
+    fun saveAnotherShown() = actionShown(EntryAction.SAVE_ANOTHER)
+
+    fun saveAnotherPressed() = actionPressed(EntryAction.SAVE_ANOTHER)
 
     fun screenShown(screen: EntryScreen) = report("screen_shown", mapOf("screen" to screen.eventValue))
 

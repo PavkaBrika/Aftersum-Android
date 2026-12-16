@@ -16,6 +16,9 @@
     <string name="finance_new_expense">Neue Ausgabe</string>
     <string name="finance_new_income">Neue Einnahme</string>
     <string name="finance_save_entry">Buchung speichern</string>
+    <string name="finance_save_another">Speichern und weitere hinzufügen</string>
+    <string name="finance_expense_saved">Ausgabe von %1$s gespeichert</string>
+    <string name="finance_income_saved">Einnahme von %1$s gespeichert</string>
     <string name="finance_save_category">Kategorie speichern</string>
     <string name="finance_repeat_today">Heute wiederholen</string>
     <string name="finance_edit_entry">Buchung bearbeiten</string>

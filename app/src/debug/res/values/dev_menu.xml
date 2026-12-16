@@ -7,17 +7,39 @@
     <string name="dev_demo_data_replacing">Replacing local data…</string>
     <string name="dev_demo_data_replaced">Demo data is ready. Find it under Debts.</string>
     <string name="dev_demo_data_failed">Could not load demo data. Try again.</string>
-    <string name="dev_edge_data">Add data for edge-to-edge testing</string>
-    <string name="dev_edge_data_detail">Adds sample debts, transactions and goals with long histories alongside existing records.</string>
-    <string name="dev_edge_data_adding">Adding test data…</string>
-    <string name="dev_edge_data_added">Test histories are ready in Debts, Finances and Goals.</string>
-    <string name="dev_edge_data_already_added">Test histories are already available for today.</string>
-    <string name="dev_edge_data_debt">Loan</string>
-    <string name="dev_edge_data_journal">Journal</string>
-    <string name="dev_edge_data_expense">Expense</string>
-    <string name="dev_edge_data_income">Income</string>
-    <string name="dev_edge_data_goal">Savings goal</string>
-    <string name="dev_edge_data_note">Sample entry for edge-to-edge scrolling tests</string>
+    <string name="dev_report_data">Add report data</string>
+    <string name="dev_report_data_detail">12,000 transactions, 100 expense and 100 income categories, 132 people and 40 goals. Keeps existing records.</string>
+    <string name="dev_report_data_adding">Adding report data…</string>
+    <string name="dev_report_data_added">Report data is ready in Finances, Debts and Goals.</string>
+    <string name="dev_report_data_already_added">Report data has already been added.</string>
+    <string name="dev_report_data_debt">Loan</string>
+    <string name="dev_report_data_journal">Journal</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Groceries</item>
+        <item>Taxi</item>
+        <item>Coffee</item>
+        <item>Clothing</item>
+        <item>Home</item>
+        <item>Health</item>
+        <item>Education</item>
+        <item>Gifts</item>
+        <item>Transport</item>
+        <item>Travel</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Salary</item>
+        <item>Bonus</item>
+        <item>Refund</item>
+        <item>Interest</item>
+        <item>Freelance</item>
+        <item>Rent</item>
+        <item>Sales</item>
+        <item>Dividends</item>
+        <item>Gifts</item>
+        <item>Cashback</item>
+    </string-array>
+    <string name="dev_report_data_goal">Savings goal</string>
+    <string name="dev_report_data_note">Test transaction</string>
     <string name="dev_replace_message">This replaces all local debts, journal entries, finances and goals with demo data.</string>
     <string name="dev_replace_confirm">Replace data</string>
     <string name="dev_replay_upgrade">Replay the update tips</string>
