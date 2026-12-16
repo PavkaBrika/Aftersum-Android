@@ -94,11 +94,7 @@ internal fun FinanceScreen(
 
     val shortcuts by vm.shortcuts.collectAsState()
     val choices = shortcuts[state.currency to addDirection].orEmpty()
-    val end = when {
-        !landscape -> 16.dp
-        choices.isEmpty() -> 88.dp
-        else -> 148.dp
-    }
+    val end = if (landscape) bubbleAddFabSize + 32.dp else 16.dp
     val dial = remember(choices, state.currency) { FinanceDialState() }
 
     LaunchedEffect(pager) {
@@ -110,7 +106,8 @@ internal fun FinanceScreen(
         // inset after the picker closes. Sheets own their keyboard insets.
         modifier = Modifier.consumeWindowInsets(WindowInsets.ime).feedScroll(header),
         scrollBehindBarsWithIme = true,
-        // In short landscape windows even the section title can sit underneath the FAB.
+        // The entire column sits in the end gutter on short landscape screens.
+        fabBesideContent = landscape,
         contentPadding = PaddingValues(start = 16.dp, end = end, bottom = 16.dp),
         // Scaffold measures the collapsing header and passes its height as scrollable
         // padding. The feed can draw through the gaps between the pinned controls.
@@ -205,7 +202,7 @@ internal fun FinanceScreen(
             BubbleStatusBarScrim(hostInsets)
         },
         floatingActionButton = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (choices.isNotEmpty()) {
                     FinanceBolt(dial, choices) { onQuickAdd(it, state.currency) }
                 }
@@ -220,6 +217,7 @@ internal fun FinanceScreen(
                             onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
                         },
                         Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
+                        cornerRadius = bubbleListCornerRadius,
                     )
                 }
             }

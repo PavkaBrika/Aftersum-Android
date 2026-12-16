@@ -61,11 +61,12 @@ internal fun BubbleAddFab(
     modifier: Modifier = Modifier,
     showLabel: Boolean = false,
     pulse: Boolean = false,
+    cornerRadius: Dp = 16.dp,
 ) {
     val colors = bubbleColors()
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(cornerRadius)
     val elevation = FloatingActionButtonDefaults.elevation(defaultElevation = BubbleElevation.Floating)
-    val outline = if (pulse) firstEntryFabOutline(colors.action) else Modifier
+    val outline = if (pulse) firstEntryFabOutline(colors.action, cornerRadius) else Modifier
     if (showLabel) {
         ExtendedFloatingActionButton(
             onClick = onClick,
@@ -94,7 +95,7 @@ internal fun BubbleAddFab(
 }
 
 @Composable
-private fun firstEntryFabOutline(color: Color): Modifier {
+private fun firstEntryFabOutline(color: Color, radius: Dp): Modifier {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (!LocalRouteActive.current || lifecycle != Lifecycle.State.RESUMED ||
         !LocalContext.current.screenAnimationsEnabled()
@@ -113,7 +114,7 @@ private fun firstEntryFabOutline(color: Color): Modifier {
             color = color.copy(alpha = .50f * (1f - progress)),
             topLeft = Offset(-expansion, -expansion),
             size = Size(size.width + 2 * expansion, size.height + 2 * expansion),
-            cornerRadius = CornerRadius(16.dp.toPx() + expansion),
+            cornerRadius = CornerRadius(radius.toPx() + expansion),
             style = Stroke(1.5.dp.toPx()),
         )
     }

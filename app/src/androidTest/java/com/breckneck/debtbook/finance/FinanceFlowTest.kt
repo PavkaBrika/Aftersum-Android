@@ -369,6 +369,12 @@ class FinanceFlowTest {
         direction(R.string.expenses)
         desc(R.string.finance_previous)
         total("250")
+        val quickButton = hasContentDescription(str(R.string.finance_quick_entry))
+        val quickBounds = node(quickButton).fetchSemanticsNode().boundsInRoot
+        val addBounds = node(hasTestTag("addFinanceButton")).fetchSemanticsNode().boundsInRoot
+        assertTrue(quickBounds.bottom < addBounds.top)
+        assertEquals(addBounds.right, quickBounds.right, 1f)
+        capture("quick-closed")
         desc(R.string.finance_quick_entry)
         val shortcut = hasText(books) and hasClickAction() and hasAnyAncestor(hasTestTag("quickMenu"))
         node(shortcut).assertIsDisplayed()
@@ -389,7 +395,7 @@ class FinanceFlowTest {
         val created = dao.getAllFinances().single { it.calendarDay == today && it.sum.compareTo(350.toBigDecimal()) == 0 }
         assertEquals(dao.getAllFinances().single { it.info == note }.financeCategoryId, created.financeCategoryId)
         assertEquals("RUB", created.currency)
-        val bolt = node(hasContentDescription(str(R.string.finance_quick_entry)))
+        val bolt = node(quickButton)
         val origin = bolt.fetchSemanticsNode().boundsInRoot.center
         bolt.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(800)
@@ -835,8 +841,11 @@ class FinanceFlowTest {
         list.performScrollToNode(last)
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
         val row = node(last).assertIsDisplayed()
-        assertTrue(row.fetchSemanticsNode().boundsInRoot.bottom <=
-            compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot.top + 1f)
+        val bounds = row.fetchSemanticsNode().boundsInRoot
+        val add = compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot
+        val bolt = node(hasContentDescription(str(R.string.finance_quick_entry))).fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds.bottom <= bolt.top + 1f || bounds.right <= bolt.left)
+        assertFalse(bounds.overlaps(add))
         capture("last")
         row.performTouchInput { click() }
         node(hasText(str(R.string.finance_edit_entry)) and hasClickAction())

@@ -43,12 +43,14 @@ internal fun BubbleGroup(
     }
 }
 
+internal val bubbleListCornerRadius = 23.dp
+
 /** Keeps a single outlined group while LazyColumn composes each row independently. */
 @Composable
 internal fun BubbleGroupedRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = bubbleColors()
-    val top = if (index == 0) 23.dp else 0.dp
-    val bottom = if (index == count - 1) 23.dp else 0.dp
+    val top = if (index == 0) bubbleListCornerRadius else 0.dp
+    val bottom = if (index == count - 1) bubbleListCornerRadius else 0.dp
     val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
     Surface(
         modifier = modifier.fillMaxWidth().clip(shape).background(colors.border)
