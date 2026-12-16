@@ -62,6 +62,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     }
 
     private var original: Finance? = null
+    internal val fromReminder = route.fromReminder
     val editing = route.financeId > 0
     private val repeating = route.repeatFromId > 0
     private val needsSource = editing || (repeating && !saved.contains("amount"))

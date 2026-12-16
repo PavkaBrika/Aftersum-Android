@@ -41,6 +41,7 @@ import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
 import com.breckneck.debtbook.core.navigation.Appearance
 import com.breckneck.debtbook.core.navigation.FinanceHistory
+import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.navigation.GoalForm
@@ -59,6 +60,8 @@ import com.breckneck.debtbook.debt.reminders.DebtReminders
 import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.debtbook.reminders.ReminderSection
 import com.breckneck.deptbook.domain.reminders.ReminderKind
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.debtbook.settings.ads.PaymentAvailability
 import com.breckneck.debtbook.settings.ads.PaywallPlacement
 import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
@@ -94,6 +97,7 @@ class MainActivity : AppCompatActivity() {
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
     @Inject internal lateinit var interstitialActions: InterstitialActionCounter
+    @Inject internal lateinit var getFinanceCurrency: com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency
     @Inject internal lateinit var getDefaultCurrency: com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
     internal val habitReminders get() = HabitReminders.get(this)
     internal val onboarding get() = (application as App).onboarding
@@ -470,8 +474,14 @@ class MainActivity : AppCompatActivity() {
         if (intent !== request || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
         handledReminder = token
         request.action = null
+        val addExpense = kind == ReminderKind.FINANCE && !afterPause &&
+            request.getBooleanExtra(HabitReminders.ADD_EXPENSE, false)
         if (delivery != null) reminderAnalytics.opened(delivery.scenario, delivery.first.target.kind.section,
-            goalIds.filter { it > 0 }.toSet())
+            goalIds.filter { it > 0 }.toSet(), entry = when {
+                addExpense -> ReminderEntry.EXPENSE
+                delivery.offersExpense -> ReminderEntry.SUMMARY
+                else -> null
+            })
         when (kind) {
             ReminderKind.GOAL -> {
                 nav.selectTab(MainTab.GOALS)
@@ -488,7 +498,14 @@ class MainActivity : AppCompatActivity() {
             ReminderKind.FINANCE, ReminderKind.EXPENSE, ReminderKind.INCOME -> {
                 nav.selectTab(MainTab.FINANCES)
                 nav.popBackStack<Finances>(inclusive = false)
-                nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_REMINDER_DIRECTION, if (afterPause) kind.name else "TODAY")
+                if (addExpense) {
+                    nav.navigate(FinanceForm(
+                        FinanceCategoryState.EXPENSE.name, getFinanceCurrency.execute(getDefaultCurrency::execute),
+                        LedgerDate.today(), fromReminder = true,
+                    ))
+                } else {
+                    nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_REMINDER_DIRECTION, if (afterPause) kind.name else "TODAY")
+                }
             }
             null -> Unit
         }

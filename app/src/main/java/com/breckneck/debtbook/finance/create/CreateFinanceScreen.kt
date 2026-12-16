@@ -56,6 +56,7 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
+import kotlinx.coroutines.flow.first
 
 private const val CategoryPickerStateKey = "categoryPicker"
 
@@ -100,7 +101,7 @@ internal fun CreateFinanceScreen(
     val amount = key(draft, "amount") { rememberTextFieldState(vm.amount) }
     val comment = key(draft, "comment") { rememberTextFieldState(vm.comment) }
     val amountFocus = remember { FocusRequester() }
-    var focusedDraft by rememberSaveable { mutableIntStateOf(0) }
+    var focusedDraft by rememberSaveable { mutableIntStateOf(if (vm.fromReminder) -1 else 0) }
     val fieldAlpha = remember { Animatable(1f) }
     val expense = direction == FinanceCategoryState.EXPENSE
     val accentContainer = if (expense) colors.dangerContainer else colors.mint
@@ -116,11 +117,14 @@ internal fun CreateFinanceScreen(
     val amountRequester = remember { BringIntoViewRequester() }
     val categoryRequester = remember { BringIntoViewRequester() }
 
+    val window = LocalWindowInfo.current
     LaunchedEffect(draft) {
         if (draft != focusedDraft) {
+            snapshotFlow { window.isWindowFocused }.first { it }
             focusedDraft = draft
             amountFocus.requestFocus()
             keyboard?.show()
+            if (draft == 0) return@LaunchedEffect
             fieldAlpha.snapTo(.5f)
             amountRequester.bringIntoView()
             fieldAlpha.animateTo(1f, tween(180))

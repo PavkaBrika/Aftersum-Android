@@ -37,6 +37,23 @@ class ReminderAnalyticsTest {
         }
     }
 
+    @Test fun expenseShortcutCountsOnlyItsFirstSuccessfulExpense() {
+        val events = mutableListOf<String>()
+        val analytics = ReminderAnalytics { name, params ->
+            events += "$name/${params["entry"] ?: params["expense_available"]}"
+        }
+        val finance = ReminderSection.FINANCE
+        analytics.event(ReminderEvent.PUBLISHED, Scenario.FINANCE, section = finance, offersExpense = true)
+        analytics.opened(Scenario.FINANCE, finance, emptySet(), ReminderEntry.EXPENSE)
+        analytics.saved(finance)
+        assertEquals(listOf("reminder_published/yes", "reminder_open/expense"), events)
+        repeat(2) { analytics.saved(finance, reminderExpense = true) }
+        analytics.opened(Scenario.FINANCE, finance, emptySet(), ReminderEntry.SUMMARY)
+        analytics.saved(finance)
+        assertEquals(listOf("reminder_published/yes", "reminder_open/expense", "reminder_action/expense",
+            "reminder_open/summary", "reminder_action/summary"), events)
+    }
+
     @Test fun reportingFailureIsOptional() {
         ReminderAnalytics { _, _ -> error("offline") }.event(ReminderEvent.PUBLISHED, Scenario.FINANCE)
     }
