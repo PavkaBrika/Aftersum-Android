@@ -4,9 +4,11 @@
 
 Посмотри [общие Compose-компоненты](../../app/src/main/java/com/breckneck/debtbook/core/ui/components): для нижнего листа используй `BubbleBottomSheet`, для строки истории — `BubbleListRow`, для поля суммы — `BubbleAmountField`, если они подходят задаче. Соответствие элементов прототипа и Compose описано в [карте экранов Bubble](../../design/bubble/COMPOSE-HANDOFF.md).
 
-Для индикатора загрузки списка используй `BubbleListProgress` из «Долгов», для кнопки валюты — `BubbleBalanceCurrencyButton`. Для выбора периода возьми [PeriodSheet, IntervalOptions и PeriodField](../../app/src/main/java/com/breckneck/debtbook/finance/main/FinancePeriodSheet.kt) из «Финансов». Для подписи на экране используй [FinancePeriodLabel](../../app/src/main/java/com/breckneck/debtbook/finance/main/FinancePeriodControls.kt). Допустимые интервалы определяет экран.
+Для индикатора загрузки списка используй `BubbleListProgress` из «Долгов», для кнопки валюты — `BubbleBalanceCurrencyButton`. Для выбора периода возьми [PeriodSheet, IntervalOptions и PeriodField](../../app/src/main/java/com/breckneck/debtbook/finance/main/FinancePeriodSheet.kt) из «Финансов». Для подписи на экране используй [FinancePeriodLabel](../../app/src/main/java/com/breckneck/debtbook/finance/main/FinancePeriodControls.kt). Для календарного месяца передавай `FinanceInterval.MONTH`, даже если расчёт заканчивается сегодня. Допустимые интервалы определяет экран.
 
-**Проверка** — сравни изменённый элемент с аналогом в соседнем разделе. При медленной загрузке проверь заголовок и индикатор. Удержи кнопку валюты и проверь границы подсветки. Для периода сравни подпись одинакового диапазона на обоих экранах, в том числе на стыке лет и при крупном шрифте. Сверь календарь и подтверждение. Если понадобилось отступление от Bubble, укажи причину в PR.
+Для полосы соотношения сумм используй `BalanceSplitTrack` с тем же порядком направлений, что и у подписей и сумм. Для цели бери `GoalListProgress` с процентом из списка целей.
+
+**Проверка** — сравни изменённый элемент с аналогом в соседнем разделе. При медленной загрузке проверь заголовок и индикатор. Удержи кнопку валюты и проверь границы подсветки. Для периода сравни подпись одинакового диапазона на обоих экранах, в том числе на стыке лет и при крупном шрифте. Сверь календарь и подтверждение. Сравни один месяц, один долг и одну цель с их сводками. Проверь название месяца с годом, порядок и цвета сегментов, высоту полосы и процент после взноса. Если понадобилось отступление от Bubble, укажи причину в PR.
 
 ## Аналитика Aftersum
 

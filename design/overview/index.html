@@ -221,10 +221,6 @@
   }
   .alert + .alert { position: relative; }
   .alert-progress { grid-column: 1 / -1; display: grid; gap: 6px; margin-top: 7px; font-size: 13px; }
-  .alert-progress .goal-progress { height: 6px; background: color-mix(in srgb, currentColor 17%, transparent); }
-  .alert-progress .goal-fill { background: #ce7111; }
-  .overdue .alert-progress .goal-fill { background: #da4046; }
-  [data-theme="dark"] .alert-progress .goal-fill { background: var(--accent); }
   .alert-progress .savings { color: var(--ink); }
   .alert + .alert::before {
     content: "";
@@ -267,7 +263,14 @@
   .period-button { display: inline-flex; align-items: center; gap: 5px; min-height: 48px; font-size: 14px; font-weight: 550; color: var(--action); }
   .period-button .icon { width: 16px; height: 16px; }
   .period-button span { text-wrap: balance; }
-  .chart-surface .period-button { color: var(--hero-ink); max-width: 50%; }
+  .chart-surface .period-button { color: var(--hero-ink); }
+  .chart-caption { position: relative; }
+  .chart-summary { padding-top: 48px; }
+  .chart-caption:has(.plot-tip[hidden]) .period-button { position: absolute; top: 0; left: 0; }
+  .chart-caption:has(.plot-tip[hidden]) .period-button .icon:first-child { display: none; }
+  .chart-caption:has(.plot-tip:not([hidden])) .period-button {
+    align-self: center; justify-content: center; width: 48px; border: 1px solid var(--border); border-radius: 50%;
+  }
   .chart-surface :focus-visible { outline-color: var(--chart); }
   .chart-surface .section-heading { margin: -9px 0 4px; }
   .chart-surface .chart-currency > span { border-color: var(--hero-border); }
@@ -318,7 +321,7 @@
   .chart-readout > div { grid-area: 1 / 1; min-width: 0; }
   .chart-caption:has(.plot-tip:not([hidden])) .chart-summary { visibility: hidden; }
   .chart-caption:has(.plot-tip:not([hidden])) .period-button span { display: none; }
-  .plot-tip { display: grid; grid-template-columns: 1fr 1.1fr; gap: 8px; align-items: start; }
+  .plot-tip { display: grid; grid-template-columns: 1fr 1.1fr; gap: 8px; align-items: center; }
   .plot-tip > div { min-width: 0; overflow-wrap: anywhere; }
   .plot-tip .chart-label { font-size: clamp(12px, 5cqi, 14px); }
   .plot-tip strong { display: block; font-weight: 600; font-size: clamp(15px, min(9cqi, 74cqi / var(--chars)), 27px); line-height: 1.3; }
@@ -367,15 +370,14 @@
   .debt-number { overflow-wrap: anywhere; min-height: 48px; width: 100%; padding-left: 5px; text-align: right; font-size: 15px; font-weight: 650; }
   .debt-number:hover { text-decoration: underline; text-underline-offset: 3px; }
   .debt-empty { color: var(--muted); font-weight: 480; }
-  .debt-sheet-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 7px; }
 
   .debt-card, .goal-card { padding: 0 16px 14px; }
   .debt-card .currency-row:not(.currency-labels) { padding: 9px 0; row-gap: 6px; }
   .debt-card .currency-row:last-child { padding-bottom: 0; }
   .debt-track, .goal-progress { display: flex; height: 8px; border-radius: 8px; overflow: hidden; background: var(--fill); }
-  .debt-track { grid-column: 1 / -1; height: 5px; }
-  .debt-track span:first-child { background: var(--outgoing); }
-  .debt-track span:last-child { background: var(--incoming); }
+  .debt-track { grid-column: 1 / -1; }
+  .debt-track span:first-child { background: var(--incoming); }
+  .debt-track span:last-child { background: var(--outgoing); }
   .goal-row { width: 100%; text-align: left; display: grid; gap: 8px; }
   .goal-heading { display: flex; align-items: center; gap: 10px; }
   .goal-heading > span { flex: 1; min-width: 0; }
@@ -383,6 +385,7 @@
   .goal-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
   .goal-date, .goal-bottom { display: block; color: var(--muted); font-size: 13px; }
   .goal-need { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--action); text-align: right; overflow-wrap: anywhere; }
+  .goal-meter { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; color: var(--ink); font-size: 14px; }
   .goal-fill { border-radius: inherit; background: var(--action); }
   .goal-bottom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; overflow-wrap: anywhere; font-size: 14px; }
   .goal-bottom strong { color: var(--ink); font-size: 16px; font-weight: 600; }
@@ -881,8 +884,15 @@ function shiftDay(date, days) {
 
 function periodLabel({ from, to } = period) {
   if (from === to) return dateLabel(to);
-  if (from.slice(0, 7) === to.slice(0, 7)) return Number(from.slice(-2)) + '–' + dateLabel(to);
-  return dateLabel(from) + ' – ' + dateLabel(to);
+  if (from.endsWith('-01') && from.slice(0, 7) === to.slice(0, 7) &&
+      (to === today || shiftDay(to, 1).endsWith('-01'))) {
+    const month = new Date(from).toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' });
+    return month[0].toUpperCase() + month.slice(1) + ' ' + from.slice(0, 4);
+  }
+  const short = day => day.slice(-2) + '.' + day.slice(5, 7);
+  return from.slice(0, 4) === to.slice(0, 4)
+    ? short(from) + '–' + short(to) + ' ' + to.slice(0, 4)
+    : short(from) + '.' + from.slice(2, 4) + ' – ' + short(to) + '.' + to.slice(2, 4);
 }
 
 function rankedCurrencies(records) {
@@ -1036,7 +1046,12 @@ function drawChart(currency) {
     if (event.pointerType === 'mouse') inspectDay(lastDay, false);
   });
   drawing.addEventListener('focus', () => inspectDay(Number(drawing.getAttribute('aria-valuenow'))));
-  drawing.addEventListener('blur', () => inspectDay(lastDay, false));
+  // Keep the compact calendar in place while focus moves to it for a tap.
+  const calendar = $('#finance .period-button');
+  drawing.addEventListener('blur', event => {
+    if (event.relatedTarget !== calendar) inspectDay(lastDay, false);
+  });
+  calendar.addEventListener('blur', () => inspectDay(lastDay, false));
   drawing.addEventListener('keydown', event => {
     const day = Number(drawing.getAttribute('aria-valuenow'));
     const changes = { ArrowLeft: day - 1, ArrowDown: day - 1, ArrowRight: day + 1, ArrowUp: day + 1, Home: 1, End: lastDay };
@@ -1051,8 +1066,10 @@ function flowLabel(direction, label) {
   return `<span class="flow-label ${direction}">${icon(direction)}${label}</span>`;
 }
 
-function previewHeader(out, incoming) {
-  return `<div class="currency-row currency-labels"><span>Валюта</span>${flowLabel('out', out)}${flowLabel('in', incoming)}</div>`;
+function previewHeader(debt) {
+  const columns = debt ? flowLabel('in', 'Мне должны') + flowLabel('out', 'Я должен')
+    : flowLabel('out', 'Расходы') + flowLabel('in', 'Доходы');
+  return `<div class="currency-row currency-labels"><span>Валюта</span>${columns}</div>`;
 }
 
 function pageLink(page, label) {
@@ -1085,24 +1102,30 @@ function renderEmptyCard(card, empty) {
   return true;
 }
 
+function activeCurrencies(range) {
+  return rankedCurrencies(data.entries.filter(item => item.amount && inPeriod(item, range)))
+    .filter(code => sum(entries(code, 'expense', range)) || sum(entries(code, 'income', range)));
+}
+
 function renderFinance() {
   const currencies = currenciesOf(data.entries);
   const chart = $('#finance');
   if (renderEmptyCard(chart, !currencies.length)) return;
-  const ranked = rankedCurrencies(data.entries.filter(item => inPeriod(item, period)));
-  if (!currencies.includes(chartCurrency)) chartCurrency = ranked[0] || currencies[0];
-  const preview = [chartCurrency, ...ranked.filter(code => code !== chartCurrency)].slice(0, overviewCurrencyCount);
+  const ranked = activeCurrencies(period);
+  if (!ranked.includes(chartCurrency)) chartCurrency = ranked[0] || currencies[0];
+  const preview = ranked.filter(code => code !== chartCurrency);
+  if (ranked.length) preview.unshift(chartCurrency);
+  preview.splice(overviewCurrencyCount);
   const total = currencyTotals(chartCurrency).expense;
   chart.innerHTML = `
     <div class="chart-surface">
       <div class="section-heading">
         <h2 class="section-title" id="finance-heading">${pageLink('finance', 'Финансы')}</h2>
-        ${currencyButton()}
+        ${ranked.length > 1 ? currencyButton() : `<span class="chart-label">${chartCurrency}</span>`}
       </div>
       <div class="chart-caption">
         <div class="chart-readout">
           <div class="chart-summary">
-            <span class="chart-label">Расходы</span>
             <strong class="chart-amount num" id="chart-total" data-total="expense-${chartCurrency}" ${total.length > 10 ? 'data-wide' : ''} style="--chars:${total.length}">${total}</strong>
           </div>
           <div class="plot-tip" id="plot-tip" aria-hidden="true" hidden>
@@ -1110,12 +1133,14 @@ function renderFinance() {
             <div><span class="chart-label">С начала периода</span><strong class="num" id="plot-cumulative"></strong></div>
           </div>
         </div>
-        ${periodButton()}
+        <button class="period-button" data-action="period" aria-label="Расходы, изменить период, ${periodLabel()}">
+          ${icon('calendar')}<span class="chart-label">Расходы ·</span><span>${periodLabel()}</span>${icon('down')}
+        </button>
       </div>
       <div class="plot" id="chart"></div>
     </div>
-    <div class="currency-preview">
-      ${previewHeader('Расходы', 'Доходы')}
+    <div class="currency-preview" ${preview.length ? '' : 'hidden'}>
+      ${previewHeader(false)}
       ${preview.map(code => {
         const { expense, income } = currencyTotals(code);
         return `<div class="currency-row">
@@ -1233,7 +1258,7 @@ function savings(goal) {
 }
 
 function goalTrack(goal) {
-  return `<span class="goal-progress" aria-hidden="true"><span class="goal-fill" data-track="goal-${goal.id}" style="width:${goalPercent(goal)}%"></span></span>`;
+  return `<span class="goal-meter"><span class="goal-progress" aria-hidden="true"><span class="goal-fill" data-track="goal-${goal.id}" style="width:${goalPercent(goal)}%"></span></span><b>${goalPercent(goal)}%</b></span>`;
 }
 
 function deadlineRow({ type, record, date }) {
@@ -1246,7 +1271,7 @@ function deadlineRow({ type, record, date }) {
   const month = due.toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' }).slice(0, 3);
   const amount = loan ? remaining(record) : goalRemaining(record);
   const label = loan ? record.person : record.name;
-  const caption = loan ? loanCaption(record) : (record.photo ? dateFormatter.format(due) + ' · ' : 'Собрано ') + goalPercent(record) + '%';
+  const caption = loan ? loanCaption(record) : record.photo ? dateFormatter.format(due) : '';
   return `<button class="alert" data-action="${type}" data-id="${record.id}">
     ${record.photo ? `<img class="alert-photo" src="${record.photo}" alt=""><time class="visually-hidden" datetime="${date}">${dateLabel(date)}</time>` : `<time datetime="${date}" class="calendar">
       <strong>${due.getUTCDate()}</strong>${month}
@@ -1386,17 +1411,17 @@ function debtPreview() {
   const ranked = rankedCurrencies(data.loans.filter(loan => remaining(loan) > 0));
   const currencies = (ranked.length ? ranked : currenciesOf(data.loans)).slice(0, overviewCurrencyCount);
   const balances = debtBalances();
-  return `${previewHeader('Я должен', 'Мне должны')}
+  return `${previewHeader(true)}
     ${currencies.map(code => {
       const { out, in: incoming } = balances[code];
       const total = out + incoming;
       return `<div class="currency-row">
         <span class="currency-code">${code}</span>
-        <span class="num" data-total="out-${code}">${money(out, code)}</span>
         <span class="num" data-total="in-${code}">${money(incoming, code)}</span>
+        <span class="num" data-total="out-${code}">${money(out, code)}</span>
         ${total ? `<span class="debt-track" aria-hidden="true">
-          <span data-track="out-${code}" style="width:${100 * out / total}%"></span>
           <span data-track="in-${code}" style="width:${100 * incoming / total}%"></span>
+          <span data-track="out-${code}" style="width:${100 * out / total}%"></span>
         </span>` : ''}
       </div>`;
     }).join('')}`;
@@ -1416,19 +1441,15 @@ function renderDebts() {
 function debtTable(currencies) {
   const balances = debtBalances();
   return `<table class="debt-table">
-    <thead><tr><th scope="col">Валюта</th><th scope="col">Я должен</th><th scope="col">Мне должны</th></tr></thead>
+    <thead><tr><th scope="col">Валюта</th><th scope="col">Мне должны</th><th scope="col">Я должен</th></tr></thead>
     <tbody>${currencies.map(code => `<tr><th scope="row">${code}</th>
-      ${['out', 'in'].map(direction => `<td><button class="debt-number num ${balances[code][direction] ? '' : 'debt-empty'}" data-action="debts" data-id="${code}:${direction}" aria-label="${direction === 'out' ? 'Я должен' : 'Мне должны'}, ${money(balances[code][direction], code)}">${money(balances[code][direction], code)}</button></td>`).join('')}
+      ${['in', 'out'].map(direction => `<td><button class="debt-number num ${balances[code][direction] ? '' : 'debt-empty'}" data-action="debts" data-id="${code}:${direction}" aria-label="${direction === 'out' ? 'Я должен' : 'Мне должны'}, ${money(balances[code][direction], code)}">${money(balances[code][direction], code)}</button></td>`).join('')}
     </tr>`).join('')}</tbody>
   </table>`;
 }
 
 function openDebtCurrencies() {
-  show('Долги по валютам', debtTable(currenciesOf(data.loans)) + `
-    <div class="debt-sheet-actions">
-      ${allDeadlines().length ? `<button class="text-button" data-action="deadlines">Сроки по займам ${icon('chevron')}</button>` : ''}
-      <button class="text-button" data-action="debts">Все займы ${icon('chevron')}</button>
-    </div>`);
+  show('Долги по валютам', debtTable(currenciesOf(data.loans)));
 }
 
 function renderGoals(goal) {
@@ -1496,7 +1517,7 @@ function show(title, content) {
 
 function openChartCurrencies() {
   const range = selectedPeriod();
-  const currencies = currenciesOf(data.entries);
+  const currencies = currentPage === 'finance' ? currenciesOf(data.entries) : activeCurrencies(range);
   show('Финансы по валютам', `
     <p class="dialog-copy">${periodLabel(range)} · Выберите валюту</p>
     <table class="debt-table currency-sheet">
@@ -1524,7 +1545,7 @@ function choosePeriod() {
   const range = selectedPeriod();
   const chart = currentPage === 'overview';
   const presets = [['7', '7 дней'], ['30', '30 дней']];
-  if (!chart || monthStart < today) presets.unshift(['month', 'С начала месяца']);
+  if (!chart || monthStart < today) presets.unshift(['month', 'Текущий месяц']);
   if (!chart) presets.push(['1', 'Сегодня']);
   show('Выбрать период', `
     <div class="presets">
@@ -1586,12 +1607,6 @@ function debtsContent() {
     </div>
     ${loans.length ? `<ul class="detail-list">${loans.map(loan => detailRow('loan', loan.id, loan.person, loanCaption(loan) + ' · ' + dateLabel(loan.date), money(remaining(loan), loan.currency))).join('')}</ul>` : '<p class="dialog-copy">Открытых займов здесь нет.</p>'}
     ${sectionButton('add', 'loan', 'Записать долг', 'primary')}`;
-}
-
-function openDeadlines() {
-  show('Сроки по займам', `<ul class="detail-list">${allDeadlines().map(loan =>
-    detailRow('loan', loan.id, loan.person, loanCaption(loan) + ' · ' + deadlineStatus(loan), money(remaining(loan), loan.currency))
-  ).join('')}</ul>`);
 }
 
 function openLoan(id) {
@@ -1834,7 +1849,6 @@ const actions = {
   'toggle-deadlines': toggleDeadlines,
   'chart-options': openChartCurrencies,
   'chart-select': chooseChartCurrency,
-  deadlines: openDeadlines,
   loan: openLoan,
   debts: filter => navigate('debts', filter),
   'debt-currencies': openDebtCurrencies,
