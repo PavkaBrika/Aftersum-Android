@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.navigation
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -197,6 +198,21 @@ internal fun NavGraphBuilder.financeDestinations(
 
     destination<FinanceHistory>(nav) {
         val vm = hiltViewModel<FinanceDetailsViewModel>(entry)
+        val snackbar = remember { SnackbarHostState() }
+        val resources = LocalResources.current
+        WhileResumed {
+            val result = entry.savedStateHandle.get<FinanceEntryResult>(FINANCE_ENTRY_RESULT) ?: return@WhileResumed
+            val saved = result.otherCategory ?: return@WhileResumed
+            val message = if (result.direction == FinanceCategoryState.EXPENSE) R.string.finance_expense_saved_in
+                else R.string.finance_income_saved_in
+            // A full-screen ad can pause the history before the confirmation is visible.
+            snackbar.showSnackbar(resources.getString(message, saved.amount.financeMoney(result.currency), saved.label))
+            entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)
+        }
+        fun openForm(form: FinanceForm) {
+            entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)
+            openFromUser(form, activity)
+        }
         RefreshOnStart(vm::refresh)
         WhileResumed {
             vm.history.first { it.categoryDeleted }
@@ -204,14 +220,15 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceDetailsScreen(
             vm, insets(), ::back,
+            snackbar = snackbar,
             addEnabled = isResumed(),
-            onOpenForm = { finance, action -> openFromUser(finance.form(vm.direction, action), activity) },
+            onOpenForm = { finance, action -> openForm(finance.form(vm.direction, action)) },
             add = {
                 val history = vm.history.value
                 if (history.canAddEntry) {
                     val today = LedgerDate.today()
                     val day = history.period.entryDay(today)
-                    openFromUser(FinanceForm(vm.direction.name, vm.currency, day, vm.categoryId), activity)
+                    openForm(FinanceForm(vm.direction.name, vm.currency, day, vm.categoryId))
                 }
             },
         )
@@ -263,9 +280,11 @@ internal fun NavGraphBuilder.financeDestinations(
                 )
                 activity.onRecordSaved(entry, ReminderKind.valueOf(direction.name), newFinanceEntry = result != null)
                 val savedAmount = vm.savedForNextDraft
+                val previous = nav.previousBackStackEntry
+                val fromFeed = previous?.destination?.hasRoute<Finances>() == true
+                val fromHistory = previous?.destination?.hasRoute<FinanceHistory>() == true
                 if (savedAmount != null && result != null) {
-                    val previous = nav.previousBackStackEntry
-                    if (previous?.destination?.hasRoute<Finances>() == true) {
+                    if (fromFeed) {
                         previous.savedStateHandle[FINANCE_ENTRY_RESULT] = result
                     }
                     val message = if (direction == FinanceCategoryState.EXPENSE) R.string.finance_expense_saved
@@ -277,7 +296,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 } else if (fromOnboarding && result != null) {
                     nav.finishOnboarding(MainTab.FINANCES)
                     nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_ENTRY_RESULT, result)
-                } else if (result != null && nav.previousBackStackEntry?.destination?.hasRoute<Finances>() == true) {
+                } else if (result != null && (fromFeed || (fromHistory && result.otherCategory != null))) {
                     returnResult(FINANCE_ENTRY_RESULT, result)
                 } else {
                     back()

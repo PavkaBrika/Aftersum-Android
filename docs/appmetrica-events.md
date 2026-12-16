@@ -57,6 +57,8 @@
 
 В [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) [показы](../app/src/main/java/com/breckneck/debtbook/finance/QuickEntryTracking.kt) зависят от активности маршрута, фокуса окна и видимой части элемента. Для меню одно открытие заканчивается при закрытии или выборе категории. Повторное раскрытие подробностей внутри одного листа не повторяет показы.
 
+Если из истории записали операцию в другую категорию, подтверждение при возврате не отправляет повторный `entry_saved`. Событие по-прежнему относится к успешной записи в форме. Сумма, категория и комментарий в него не передаются.
+
 Для воронки быстрого ввода отфильтруй `entry_saved` по `screen=finance_quick_entry` и `action=save`. Параметры `type` и `source` сохранены. У обычной формы и старых версий новых параметров нет. Не считай их отсутствие отменой. [Проверка кнопок](../app/src/androidTest/java/com/breckneck/debtbook/finance/FinanceFlowTest.kt) и [проверка сохранения](../app/src/test/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModelTest.kt).
 
 ## Действующие события
