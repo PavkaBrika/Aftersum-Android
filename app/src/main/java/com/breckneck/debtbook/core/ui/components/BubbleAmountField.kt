@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
@@ -56,6 +57,7 @@ internal fun BubbleAmountField(
     allowSign: Boolean = true,
     label: String = stringResource(R.string.sum),
     imeAction: ImeAction = ImeAction.Done,
+    verticalPadding: Dp = 14.dp,
     currencyContent: @Composable () -> Unit = {
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
@@ -78,7 +80,7 @@ internal fun BubbleAmountField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
         cursorBrush = SolidColor(contentColor),
         decorator = { editor ->
-            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = verticalPadding)) {
                 Text(label, color = contentColor, style = MaterialTheme.typography.labelLarge)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically,

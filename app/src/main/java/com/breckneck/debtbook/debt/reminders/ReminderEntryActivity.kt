@@ -42,7 +42,9 @@ class ReminderEntryActivity : AppCompatActivity() {
                 putExtra("reminderBook", intent.data?.pathSegments?.firstOrNull())
                 putExtra(DebtReminders.EXTRA_TOKEN, intent.getStringExtra(DebtReminders.EXTRA_TOKEN))
                 putExtra(MainActivity.REMINDER_REQUEST, UUID.randomUUID().toString())
-                if (action == HabitReminders.OPEN) {
+                if (action == HabitReminders.OPEN || action == HabitReminders.ADD_EXPENSE) {
+                    putExtra(HabitReminders.ADD_EXPENSE, action == HabitReminders.ADD_EXPENSE)
+                    action = HabitReminders.OPEN
                     putExtra("delivery", intent.data?.lastPathSegment)
                     putExtra(HabitReminders.EXTRA_KIND, intent.getStringExtra(HabitReminders.EXTRA_KIND))
                     putExtra(HabitReminders.EXTRA_GOAL, intent.getIntExtra(HabitReminders.EXTRA_GOAL, 0))

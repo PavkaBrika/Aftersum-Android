@@ -127,7 +127,6 @@ internal class HabitReminders private constructor(private val context: Context) 
         at: Long = clock(),
         newFinanceEntry: Boolean = false,
     ) = update {
-        if (newFinanceEntry) reminderAnalytics.saved(ReminderSection.FINANCE)
         val remove = if (newFinanceEntry) deliveries.filter { !it.first.afterPause && it.first.target.kind.isFinance }
             else emptyList()
         remove.forEach(::discard)
@@ -350,7 +349,7 @@ internal class HabitReminders private constructor(private val context: Context) 
                 failure = { error -> Log.w(TAG, "Could not publish reminder", error); retry() },
             )) return
         reminderAnalytics.event(ReminderEvent.PUBLISHED, line.scenario, section = slot.target.kind.section,
-            alternate = alternate, repeat = (state.history.firstPause != null).takeIf { slot.afterPause })
+            offersExpense = line.offersExpense, alternate = alternate, repeat = (state.history.firstPause != null).takeIf { slot.afterPause })
         val history = state.history.copy(
             notificationDays = state.history.notificationDays + calendar().day(clock()),
             firstPause = state.history.firstPause ?: slot.day.takeIf { slot.afterPause },
@@ -455,6 +454,7 @@ internal class HabitReminders private constructor(private val context: Context) 
             if (slot.afterPause) PAUSE else CHANNEL, copy,
             PendingIntent.getActivity(context, ID, intent, PendingIntent.FLAG_IMMUTABLE),
             if (slot.afterPause) null else action(line, SNOOZE),
+            expense = if (line.offersExpense) context.expenseAction(intent) else null,
         ))
     }
 
@@ -469,6 +469,7 @@ internal class HabitReminders private constructor(private val context: Context) 
         const val OPEN = "com.breckneck.debtbook.OPEN_HABIT"
         const val EXTRA_KIND = "reminderKind"
         const val EXTRA_GOAL = "reminderGoalId"
+        const val ADD_EXPENSE = "com.breckneck.debtbook.ADD_EXPENSE"
         const val EXTRA_PAUSE = "reminderAfterPause"
 
         fun scenario(slots: List<HabitOccurrence>, facts: ReminderFacts): HabitReminderCopy {

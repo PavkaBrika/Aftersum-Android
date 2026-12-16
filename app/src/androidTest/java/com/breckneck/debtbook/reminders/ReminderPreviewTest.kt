@@ -57,7 +57,11 @@ class ReminderPreviewTest {
                 assertEquals(app.getString(copy.body), body)
                 assertTrue("Duplicate preview for $case", published.add(title to body))
                 android.util.Log.i("ReminderPreviewTest", "$case|$alternate|$title|$body")
-                assertEquals(if (case.pause) 0 else 1, posted.actions?.size ?: 0)
+                val expectedActions = when (case) {
+                    PreviewCase.EMPTY, PreviewCase.RECORDED -> 2
+                    else -> if (case.pause) 0 else 1
+                }
+                assertEquals(expectedActions, posted.actions?.size ?: 0)
                 if (Build.VERSION.SDK_INT >= 26) assertEquals(case.channel, posted.channelId)
             }
             assertEquals(18, published.size)
