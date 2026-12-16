@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DonutSmall
 import androidx.compose.material.icons.outlined.Layers
@@ -41,7 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -91,8 +92,8 @@ internal fun BubbleBottomBar(
     if (selectedIndex < 0) return
 
     val colors = bubbleColors()
-    val narrow = LocalConfiguration.current.screenWidthDp < 360
-    val labelSize = MaxFirstTextAutoSize(with(LocalDensity.current) { 7.5.dp.toSp() }, 11.sp)
+    val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() < 360.dp }
+    val labelSize = MaxFirstTextAutoSize(with(LocalDensity.current) { 7.5.dp.toSp().value.coerceAtMost(10f).sp }, 11.sp)
     val layoutDirection = LocalLayoutDirection.current
     val position by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
@@ -120,7 +121,7 @@ internal fun BubbleBottomBar(
                                 val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
                                 translationX = direction * size.width * position
                             }
-                            .background(colors.selectedTab, CircleShape).testTag("bottomTabIndicator"),
+                            .background(colors.selectedTab, if (narrow) RoundedCornerShape(17.dp) else CircleShape).testTag("bottomTabIndicator"),
                     )
                 }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
@@ -129,7 +130,7 @@ internal fun BubbleBottomBar(
                         val tint = if (selected) Color(0xFF203D26) else colors.muted
                         Column(
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 50.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .testTag("bottomTab-${tab.destination.key}")
                                 .selectable(selected, role = Role.Tab) { onDestinationSelected(tab.destination) }
                                 .padding(horizontal = 3.dp, vertical = 4.dp),

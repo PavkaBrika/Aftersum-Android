@@ -71,7 +71,7 @@ internal fun OverviewSheets(
                             SurfaceName.OVERVIEW_DEBTS -> {
                                 item { TableHeader(true) }
                                 items(data.debtTotals, key = { it.currency }) {
-                                    BubbleGroup { Box(Modifier.padding(horizontal = 10.dp)) { DebtAmounts(it, open) } }
+                                    BubbleGroup { Box(Modifier.padding(horizontal = 10.dp)) { DebtAmounts(it, open, enabled) } }
                                 }
                                 item {
                                     SheetButton(R.string.overview_all_loans, Action.ALL_LOANS, enabled) {
@@ -85,7 +85,7 @@ internal fun OverviewSheets(
                                 }
                             }
                             SurfaceName.OVERVIEW_DEADLINES -> items(data.loans, key = { it.id }) { loan ->
-                                BubbleGroup { LoanRow(loan, data.today, open, sheet = true) }
+                                BubbleGroup { LoanRow(loan, data.today, open, sheet = true, enabled = enabled) }
                             }
                             SurfaceName.OVERVIEW_PERIOD -> item {
                                 PeriodForm(data.today, draft, enabled, { draft = it }, { picker = it }) {
@@ -155,7 +155,7 @@ private fun PeriodForm(
                 BubbleFilterChip(stringResource(label), draft.choice == choice, {
                     events?.press(action)
                     change(OverviewRange.resolve(today, draft.copy(choice = choice)))
-                }, Modifier.exposure(action), enabled)
+                }, Modifier.exposure(action, enabled = enabled), enabled)
             }
         }
         BubbleGroup {

@@ -122,11 +122,11 @@ internal fun <T> DeadlineCard(
 }
 
 @Composable
-internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) -> Unit, sheet: Boolean = false) {
+internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) -> Unit, sheet: Boolean = false, enabled: Boolean = true) {
     val direction = stringResource(if (loan.payable) R.string.overview_repay else R.string.overview_collect)
     val caption = if (loan.purpose.isNullOrBlank()) direction else "$direction · \u2068${loan.purpose}\u2069"
     DeadlineRow(loan.day, today, loan.name, caption, null, Modifier.action(
-        Action.OPEN_LOAN, if (sheet) null else Placement.URGENT_DEBTS,
+        Action.OPEN_LOAN, if (sheet) null else Placement.URGENT_DEBTS, enabled,
     ) { navigate(OverviewTarget.Loan(loan)) }, payable = loan.payable, amount = {
         AnimatedAmount(loan.amount, loan.amount.financeMoney(loan.currency),
             style = MaterialTheme.typography.titleMedium.copy(color = bubbleColors().ink, fontWeight = FontWeight.SemiBold))

@@ -173,13 +173,13 @@ internal fun FinanceAmounts(row: CurrencyTotals, modifier: Modifier = Modifier) 
 }
 
 @Composable
-internal fun DebtAmounts(balance: DebtListBalance, navigate: ((OverviewTarget) -> Unit)? = null) {
-    AmountRow(balance.currency, balance.payable.abs(), balance.receivable, navigate = navigate)
+internal fun DebtAmounts(balance: DebtListBalance, navigate: ((OverviewTarget) -> Unit)? = null, enabled: Boolean = true) {
+    AmountRow(balance.currency, balance.payable.abs(), balance.receivable, navigate = navigate, enabled = enabled)
 }
 
 @Composable
 private fun AmountRow(code: String, outgoing: BigDecimal, incoming: BigDecimal,
-    modifier: Modifier = Modifier, navigate: ((OverviewTarget) -> Unit)? = null) {
+    modifier: Modifier = Modifier, navigate: ((OverviewTarget) -> Unit)? = null, enabled: Boolean = true) {
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(code, Modifier.width(58.dp), fontWeight = FontWeight.SemiBold, color = bubbleColors().muted, fontSize = 14.sp)
         for (payable in listOf(true, false)) {
@@ -188,7 +188,7 @@ private fun AmountRow(code: String, outgoing: BigDecimal, incoming: BigDecimal,
             val description = stringResource(if (payable) R.string.show_negative else R.string.show_positive)
             val button = if (navigate == null) Modifier else Modifier
                 .semantics { contentDescription = "$code · $description" }
-                .action(if (payable) Action.PAYABLE else Action.RECEIVABLE) {
+                .action(if (payable) Action.PAYABLE else Action.RECEIVABLE, enabled = enabled) {
                     navigate(OverviewTarget.Debts(code, if (payable) Filter.NEGATIVE else Filter.POSITIVE))
                 }
             Box(Modifier.weight(1f).heightIn(min = 48.dp).then(button).padding(start = 5.dp), contentAlignment = Alignment.CenterEnd) {
