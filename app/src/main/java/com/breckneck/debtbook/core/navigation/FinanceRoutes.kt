@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -191,6 +192,7 @@ internal fun NavGraphBuilder.financeDestinations(
         val original by vm.originalState.observeAsState()
         val saved by vm.saveState.observeAsState()
         val context = LocalContext.current
+        val resources = LocalResources.current
         val active = LocalRouteActive.current
         val resumed = isResumed()
         val fromOnboarding = remember(entry) { isFromOnboarding }
@@ -235,7 +237,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     val amount = savedAmount.financeMoney(result.currency)
                     vm.startNextDraft()
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    confirmation = context.getString(message, amount)
+                    confirmation = resources.getString(message, amount)
                 } else if (fromOnboarding && result != null) {
                     nav.finishOnboarding(MainTab.FINANCES)
                     nav.currentBackStackEntry?.savedStateHandle?.set(FINANCE_ENTRY_RESULT, result)
