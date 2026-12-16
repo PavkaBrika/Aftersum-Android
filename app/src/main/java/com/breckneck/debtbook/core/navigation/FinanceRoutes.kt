@@ -43,6 +43,7 @@ import com.breckneck.debtbook.finance.main.FinanceAnalyticsScreen
 import com.breckneck.debtbook.finance.main.FinanceAnalyticsViewModel
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.debtbook.reminders.reminderAnalytics
 import com.breckneck.debtbook.reminders.FinanceReminderOffer
 import com.breckneck.debtbook.reminders.FinanceReminderSheet
 import com.breckneck.debtbook.reminders.ReminderSection
@@ -225,6 +226,9 @@ internal fun NavGraphBuilder.financeDestinations(
                 val result = vm.entryResult
                 if (result != null) activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
                 val direction = result?.direction ?: requireNotNull(vm.direction.value)
+                if (result != null) reminderAnalytics.saved(
+                    ReminderSection.FINANCE, reminderExpense = vm.fromReminder && direction == FinanceCategoryState.EXPENSE,
+                )
                 activity.onRecordSaved(entry, ReminderKind.valueOf(direction.name), newFinanceEntry = result != null)
                 val savedAmount = vm.savedForNextDraft
                 if (savedAmount != null && result != null) {

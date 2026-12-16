@@ -56,6 +56,7 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
+import kotlinx.coroutines.flow.first
 
 private const val CategoryPickerStateKey = "categoryPicker"
 
@@ -100,7 +101,7 @@ internal fun CreateFinanceScreen(
     val amount = key(draft, "amount") { rememberTextFieldState(vm.amount) }
     val comment = key(draft, "comment") { rememberTextFieldState(vm.comment) }
     val amountFocus = remember { FocusRequester() }
-    var focusedDraft by rememberSaveable { mutableIntStateOf(0) }
+    var focusedDraft by rememberSaveable { mutableIntStateOf(if (vm.fromReminder) -1 else 0) }
     val fieldAlpha = remember { Animatable(1f) }
     val expense = direction == FinanceCategoryState.EXPENSE
     val accentContainer = if (expense) colors.dangerContainer else colors.mint
@@ -116,11 +117,14 @@ internal fun CreateFinanceScreen(
     val amountRequester = remember { BringIntoViewRequester() }
     val categoryRequester = remember { BringIntoViewRequester() }
 
+    val window = LocalWindowInfo.current
     LaunchedEffect(draft) {
         if (draft != focusedDraft) {
+            snapshotFlow { window.isWindowFocused }.first { it }
             focusedDraft = draft
             amountFocus.requestFocus()
             keyboard?.show()
+            if (draft == 0) return@LaunchedEffect
             fieldAlpha.snapTo(.5f)
             amountRequester.bringIntoView()
             fieldAlpha.animateTo(1f, tween(180))
@@ -155,18 +159,18 @@ internal fun CreateFinanceScreen(
     }
 
     val saveAction: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().background(colors.background)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp)) {
             if (saveState == CreateFinanceViewModel.SaveState.ERROR) {
                 Text(
                     stringResource(R.string.save_failed_retry),
-                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    Modifier.background(colors.background).padding(vertical = 4.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite },
                     color = colors.danger,
                 )
             }
             BubbleButton(
                 { submit(false) },
-                Modifier.fillMaxWidth().padding(horizontal = if (scrollBars) 0.dp else 16.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 enabled = canSave,
                 colors = financeActionColors(direction),
             ) {
@@ -183,9 +187,9 @@ internal fun CreateFinanceScreen(
                         onSaveAnotherShown()
                     }
                 }
-                TextButton(
+                BubbleOutlinedButton(
                     onClick = { submit(true) },
-                    modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).onGloballyPositioned {
                         visible = !it.boundsInWindow().isEmpty
                     },
                     enabled = canSave,
@@ -199,6 +203,7 @@ internal fun CreateFinanceScreen(
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (scrollBars) 0.dp else 16.dp),
+        scrollBehindBarsWithIme = true,
         statusBarScrim = false,
         bottomBarScrim = false,
         topBar = if (scrollBars) null else {

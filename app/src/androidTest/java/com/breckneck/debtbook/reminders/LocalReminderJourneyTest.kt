@@ -48,7 +48,7 @@ import org.junit.Rule
 import org.junit.Test
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney offer|visits|currency|warm-finance|allow|deny|goals|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+/** Run with -e localReminderJourney offer|visits|currency|quick-expense|warm-finance|allow|deny|goals|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -63,8 +63,8 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("currency", "warm-finance", "visits", "offer", "allow", "deny", "goals", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
-        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "warm-finance", "visits", "offer", "goals", "goal-settings", "goal-due", "goal-copy", "allow"))
+        assumeTrue(mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "allow", "deny", "goals", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "goals", "goal-settings", "goal-due", "goal-copy", "allow"))
         if (mode == "goal-due") assumeTrue(context.resources.configuration.screenWidthDp < 380)
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
@@ -75,7 +75,7 @@ class LocalReminderJourneyTest {
         }
         context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
             .putBoolean("ads_disabled", true).putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
-        val seeded = mode == "currency" || mode == "warm-finance"
+        val seeded = mode in listOf("currency", "quick-expense", "warm-finance")
         if (seeded) {
             val now = System.currentTimeMillis()
             dao.insertFinanceCategory(FinanceCategoryData(0, "Journey currency", FinanceCategoryStateData.EXPENSE, "#E6B772", 0x1F4DA))
@@ -95,6 +95,7 @@ class LocalReminderJourneyTest {
         assertQuiet()
         when (mode) {
             "currency" -> currencyJourney()
+            "quick-expense" -> quickExpenseJourney()
             "warm-finance" -> warmFinanceJourney()
             "visits" -> financeOfferJourney(checkVisits = true)
             "offer" -> financeOfferJourney()
@@ -107,6 +108,38 @@ class LocalReminderJourneyTest {
             "income-pause" -> financePauseCopy(FinanceCategoryStateData.INCOME)
             else -> fullJourney(allow = mode == "allow")
         }
+    }
+
+    private fun quickExpenseJourney() {
+        check(ui.allowed)
+        val today = cal.day(System.currentTimeMillis())
+        reminders.clock = { cal.at(today, 1) }
+        compose.onNodeWithContentDescription(context.getString(R.string.finance_previous)).performClick()
+        reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 127, 1437)
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.minute == 1437 }
+        fireArmed()
+        val posted = awaitPostedCopy(HabitReminderCopy.CHECK).first
+        assertEquals(listOf(R.string.finance_add_expense, R.string.snooze_hour).map { context.getString(it) },
+            posted.actions.map { it.title.toString() })
+        assertNotEquals(posted.contentIntent, posted.actions.first().actionIntent)
+        val shortcut = posted.actions.first().actionIntent
+        if (InstrumentationRegistry.getArguments().getString("quickExpensePin") == "true") {
+            lockAppViaSettings()
+            openPostedNotification(posted, "FinanceForm", shortcut)
+        } else {
+            shortcut.send()
+            compose.awaitRoute("FinanceForm")
+        }
+        compose.waitUntil(10_000) {
+            var visible = false
+            onResumedLauncherActivity {
+                visible = androidx.core.view.ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+            }
+            visible
+        }
+        compose.onNode(hasText(context.getString(R.string.sum)) and hasSetTextAction()).assertIsFocused()
+        completeExpense(today)
     }
 
     private fun currencyJourney() {
@@ -164,6 +197,10 @@ class LocalReminderJourneyTest {
         act(R.string.expenses)
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
+        completeExpense(today)
+    }
+
+    private fun completeExpense(today: Long) {
         enter(R.string.sum, "105")
         act(R.string.category)
         action("Journey currency").performScrollTo().performClick()
@@ -685,12 +722,16 @@ class LocalReminderJourneyTest {
         return posted to checkNotNull(pair).first
     }
 
-    private fun openPostedNotification(posted: Notification, route: String) {
+    private fun openPostedNotification(
+        posted: Notification,
+        route: String,
+        pending: android.app.PendingIntent = posted.contentIntent,
+    ) {
         val fromShade = InstrumentationRegistry.getArguments().getString("localReminderTap") == "shade"
         if (fromShade) {
             shell("cmd statusbar expand-notifications") // Device acceptance: tap the real notification.
         } else if (Build.VERSION.SDK_INT < 29) {
-            posted.contentIntent.send()
+            pending.send()
         } else {
             val automation = inst.uiAutomation
             val options = ActivityOptions.makeBasic()
@@ -700,7 +741,7 @@ class LocalReminderJourneyTest {
             // Send the actual posted PendingIntent; no activity or navigation is injected by this test.
             automation.adoptShellPermissionIdentity("android.permission.START_ACTIVITIES_FROM_BACKGROUND")
             try {
-                posted.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
+                pending.send(context, 0, null, null, null, null, options.toBundle())
             } finally {
                 automation.dropShellPermissionIdentity()
             }

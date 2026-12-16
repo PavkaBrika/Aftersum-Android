@@ -7,6 +7,7 @@ import io.appmetrica.analytics.AppMetrica
 internal enum class ReminderEvent { SHOWN, CLOSED, CONFIGURE, ENABLE, DISABLE, PERMISSION, PUBLISHED, OPEN, SNOOZE, ACTION }
 internal enum class Scenario { FINANCE, TOP_UP, GOAL_DUE, DEBT_DUE, GROUP, PAUSE, SYSTEM }
 internal enum class Origin { CARD, FORM, SETTINGS, NOTIFICATION, ANDROID }
+internal enum class ReminderEntry { SUMMARY, EXPENSE }
 internal enum class Outcome { GRANTED, DENIED }
 
 internal val Delivery.scenario get() = when {
@@ -24,7 +25,7 @@ internal val ReminderKind.section get() = when (this) {
 }
 
 internal class ReminderAnalytics(private val send: (String, Map<String, String>) -> Unit) {
-    private data class Open(val scenario: Scenario, val section: ReminderSection, val ids: Set<Int>)
+    private data class Open(val scenario: Scenario, val section: ReminderSection, val ids: Set<Int>, val entry: ReminderEntry?)
     private var open: Open? = null
 
     fun ruleChanged(scenario: Scenario, source: Origin, wasEnabled: Boolean, enabled: Boolean) {
@@ -34,28 +35,32 @@ internal class ReminderAnalytics(private val send: (String, Map<String, String>)
 
     fun event(event: ReminderEvent, scenario: Scenario, source: Origin = Origin.NOTIFICATION,
               section: ReminderSection? = null, alternate: Boolean? = null,
-              repeat: Boolean? = null, outcome: Outcome? = null) {
+              repeat: Boolean? = null, outcome: Outcome? = null,
+              offersExpense: Boolean = false, entry: ReminderEntry? = null) {
         val params = buildMap {
             put("scenario", scenario.name.lowercase())
             put("source", source.name.lowercase())
             section?.let { put("section", it.name.lowercase()) }
             alternate?.let { put("variant", if (it) "b" else "a") }
             repeat?.let { put("attempt", if (it) "2" else "1") }
+            if (offersExpense) put("expense_available", "yes")
+            entry?.let { put("entry", it.name.lowercase()) }
             outcome?.let { put("result", it.name.lowercase()) }
         }
         try { send("reminder_" + event.name.lowercase(), params) } catch (_: Exception) { /* optional */ }
     }
 
-    @Synchronized fun opened(scenario: Scenario, section: ReminderSection, ids: Set<Int>) {
-        open = Open(scenario, section, ids)
-        event(ReminderEvent.OPEN, scenario, section = section)
+    @Synchronized fun opened(scenario: Scenario, section: ReminderSection, ids: Set<Int>, entry: ReminderEntry? = null) {
+        open = Open(scenario, section, ids, entry)
+        event(ReminderEvent.OPEN, scenario, section = section, entry = entry)
     }
 
-    @Synchronized fun saved(section: ReminderSection, id: Int? = null) {
+    @Synchronized fun saved(section: ReminderSection, id: Int? = null, reminderExpense: Boolean = false) {
         val match = open ?: return
         if (match.section != section || (match.ids.isNotEmpty() && id !in match.ids)) return
+        if (match.entry == ReminderEntry.EXPENSE && !reminderExpense) return
         open = null
-        event(ReminderEvent.ACTION, match.scenario, section = section)
+        event(ReminderEvent.ACTION, match.scenario, section = section, entry = match.entry)
     }
 
     @Synchronized fun end() { open = null }

@@ -2148,6 +2148,9 @@ class FinanceFlowTest {
                 .getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
         }
         assertTrue(save.fetchSemanticsNode().boundsInWindow.bottom <= keyboardTop + 1)
+        val form = node(hasScrollAction() and hasAnyDescendant(hasText(str(R.string.comment))))
+        assertTrue("The form should scroll behind the pinned actions while the keyboard is visible",
+            form.fetchSemanticsNode().boundsInWindow.bottom >= save.fetchSemanticsNode().boundsInWindow.bottom)
         val category = categoryField().assertIsDisplayed()
         assertTrue(category.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
         val comment = node(hasText(str(R.string.comment)) and hasSetTextAction()).performScrollTo()
@@ -2205,6 +2208,17 @@ class FinanceFlowTest {
 
             compose.hideKeyboardBeforeBack(activity { it.window })
             amount.assertTextContains("123.45")
+            // A row behind the pinned actions is still inside the scrollable viewport.
+            val field = categoryField()
+            val saveTop = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
+                .fetchSemanticsNode().boundsInRoot.top
+            val covered = field.fetchSemanticsNode().boundsInRoot.bottom - saveTop
+            if (covered > 0f) {
+                val clearance = with(compose.density) { 8.dp.toPx() }
+                node(hasScrollAction() and hasAnyDescendant(hasText(str(R.string.category))))
+                    .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + clearance) }
+            }
+            assertTrue(field.fetchSemanticsNode().boundsInRoot.bottom <= saveTop + 1f)
             pickCategory(category)
             act(R.string.finance_save_entry)
             compose.awaitRoute("Finances")
