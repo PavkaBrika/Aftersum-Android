@@ -74,10 +74,14 @@ internal fun OverviewSheets(
             }
         } else BubbleBottomSheet(onDismiss = dismiss, scrollState = null) { enabled, close ->
             BubbleSheetLayout(header = {
-                BubbleSheetHeader(stringResource(title), { cross(); close() }, enabled = enabled, floating = true)
+                BubbleSheetHeader(stringResource(title), { cross(); close() }, enabled = enabled, floating = LocalFullHeightSheet.current)
             }) { padding ->
                 CompositionLocalProvider(LocalClearance provides padding) {
-                    LazyColumn(contentPadding = padding, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LazyColumn(
+                        contentPadding = padding,
+                        userScrollEnabled = LocalFullHeightSheet.current,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         when (sheet) {
                             SurfaceName.OVERVIEW_FINANCES -> {
                                 item { TableHeader(false) }

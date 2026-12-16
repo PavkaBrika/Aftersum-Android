@@ -3,6 +3,7 @@ package com.breckneck.debtbook.overview
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -38,9 +38,10 @@ import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.main.DebtListBalance
 import com.breckneck.debtbook.finance.financeMoney
-import android.text.format.DateUtils
-import com.breckneck.deptbook.domain.util.LedgerDate
-import java.util.Formatter
+import com.breckneck.debtbook.finance.main.FinancePeriodLabel
+import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.label
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.Filter
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -62,15 +63,7 @@ private fun CurrencySelector(label: String, finance: Boolean, show: (SurfaceName
 internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, navigate: (OverviewTarget) -> Unit) {
     val colors = bubbleColors()
     val range = data.range
-    val locale = regionalDateLocale()
-    val context = LocalContext.current
-    val label = remember(range, locale) {
-        Formatter(locale).use { formatter ->
-            DateUtils.formatDateRange(context, formatter, LedgerDate.pickerMillis(range.start),
-                LedgerDate.pickerMillis(range.end) + 43_200_000L,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH, "UTC").toString()
-        }
-    }
+    val period = FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end)
     var selected by remember(range, data.currency) { mutableStateOf<Int?>(null) }
     BubbleGroup {
         Column(Modifier.background(colors.hero, RoundedCornerShape(20.dp))
@@ -84,11 +77,14 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
             Row(Modifier.fillMaxWidth().heightIn(min = height),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (index == null) {
-                    Column(Modifier.weight(1.4f)) {
+                    Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.expenses), color = colors.heroMuted, fontSize = 14.sp, lineHeight = 18.sp)
                         val total = data.spending.total
                         val style = MaterialTheme.typography.headlineLarge.copy(color = colors.onHero, fontWeight = FontWeight.SemiBold)
-                        AnimatedAmount(total, total.financeMoney(data.currency), style = style, singleLine = true)
+                        // Roll totals only within a currency. Mixing old digits and a new unit is misleading.
+                        key(data.currency) {
+                            AnimatedAmount(total, total.financeMoney(data.currency), style = style, singleLine = true)
+                        }
                     }
                 } else {
                     val point = data.spending[index]
@@ -99,22 +95,11 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
                     Readout(stringResource(R.string.overview_cumulative), point.cumulative.financeMoney(data.currency),
                         colors.onHero, Modifier.weight(1.1f))
                 }
-                val period = stringResource(R.string.finance_period)
-                val width = if (index == null) Modifier.weight(1f) else Modifier.width(48.dp)
-                Row(width.heightIn(min = 48.dp).testTag("overviewPeriod")
-                    .clip(CircleShape)
-                    .action(Action.CHOOSE_PERIOD) {
-                        selected = null
-                        show(SurfaceName.OVERVIEW_PERIOD)
-                    }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    Icon(Icons.Outlined.DateRange, if (index == null) period else "$period, $label",
-                        Modifier.size(16.dp), tint = colors.onHero)
-                    if (index == null) {
-                        Text(label, Modifier.weight(1f, false).padding(horizontal = 3.dp), color = colors.onHero,
-                            fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.End,
-                            maxLines = 2, autoSize = MaxFirstTextAutoSize(9.sp, 13.sp))
-                    }
-                    Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(15.dp), tint = colors.onHero)
+                val compact = index != null
+                val width = if (compact) Modifier.width(48.dp) else Modifier.weight(1.15f)
+                PeriodButton(period, compact, width) {
+                    selected = null
+                    show(SurfaceName.OVERVIEW_PERIOD)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -124,8 +109,31 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
             TableHeader(false)
             data.financePreview.forEachIndexed { index, totals ->
                 if (index != 0) HorizontalDivider(color = colors.border)
-                FinanceAmounts(totals)
+                key(totals.code) { FinanceAmounts(totals) }
             }
+        }
+    }
+}
+
+@Composable
+private fun PeriodButton(period: FinancePeriod, compact: Boolean, modifier: Modifier, open: () -> Unit) {
+    val colors = bubbleColors()
+    val title = stringResource(R.string.finance_period)
+    val description = if (compact) "$title, ${period.label(regionalDateLocale())}" else title
+    Row(
+        modifier.heightIn(min = 48.dp).testTag("overviewPeriod")
+            .clip(CircleShape).border(1.dp, colors.heroBorder, CircleShape)
+            .action(Action.CHOOSE_PERIOD, onClick = open)
+            .padding(horizontal = if (compact) 6.dp else 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.DateRange, description, Modifier.size(17.dp), tint = colors.heroMuted)
+        if (compact) {
+            Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(15.dp), tint = colors.onHero)
+        } else {
+            Spacer(Modifier.width(6.dp))
+            CompositionLocalProvider(LocalContentColor provides colors.onHero) { FinancePeriodLabel(period) }
         }
     }
 }
@@ -150,7 +158,7 @@ internal fun DebtCard(totals: List<DebtListBalance>, show: (SurfaceName) -> Unit
             TableHeader(true)
             totals.take(2).forEachIndexed { index, balance ->
                 if (index > 0) HorizontalDivider(Modifier.padding(top = 10.dp), color = bubbleColors().border)
-                DebtAmounts(balance)
+                key(balance.currency) { DebtAmounts(balance) }
                 val total = balance.receivable + balance.payable.abs()
                 if (total.signum() > 0) {
                     val fraction by animateFloatAsState(balance.payable.abs().divide(total, 8, RoundingMode.HALF_UP).toFloat(), tween(360))

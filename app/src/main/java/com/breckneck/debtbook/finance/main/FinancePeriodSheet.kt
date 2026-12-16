@@ -55,6 +55,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.FinanceDatePicker
 import com.breckneck.debtbook.settings.SettingsChoiceRow
@@ -157,7 +158,8 @@ internal fun PeriodSheet(
     content: @Composable (Boolean) -> Unit,
 ) {
     BubbleBottomSheet(onDismiss) { active, close ->
-        BubbleSheetHeader(stringResource(R.string.finance_period), { onClose(); close() }, enabled = active)
+        BubbleSheetHeader(stringResource(R.string.finance_period), { onClose(); close() },
+            enabled = active, floating = LocalFullHeightSheet.current)
         content(active)
         val enabled = active && valid
         BubbleButton(apply, applyModifier(enabled).fillMaxWidth(), enabled = enabled) {
