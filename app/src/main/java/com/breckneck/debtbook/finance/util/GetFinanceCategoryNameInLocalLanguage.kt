@@ -1,6 +1,9 @@
 package com.breckneck.debtbook.finance.util
 
 import android.content.Context
+import androidx.core.os.ConfigurationCompat
+import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.model.expensePreset
 import androidx.core.content.ContextCompat
 import com.breckneck.debtbook.R
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -8,6 +11,11 @@ import com.breckneck.deptbook.domain.util.incomesCategoryEnglishNameList
 import com.breckneck.deptbook.domain.util.revenuesCategoryEnglishNameList
 
 class GetFinanceCategoryNameInLocalLanguage {
+
+    fun execute(category: FinanceCategory, context: Context): String {
+        val preset = category.expensePreset() ?: return execute(category.name, category.state, context)
+        return preset.label(ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language.orEmpty())
+    }
 
     fun execute(financeName: String, state: FinanceCategoryState, context: Context): String {
         when (state) {

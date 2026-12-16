@@ -30,6 +30,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -91,14 +96,32 @@ internal fun FinanceCategoryPicker(
         dismissEnabled = !changing && pending == null && history == null && mergeSource == null,
         scrollState = null,
     ) { enabled, close ->
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BubbleSheetHeader(stringResource(R.string.you_must_select_category), close, enabled = enabled)
-            if (active.isNotEmpty() || visibleArchive.isNotEmpty() || (failed && pending == null)) {
+        BubbleSheetLayout(
+            header = {
+                // Keyboard navigation can focus a row behind the header and scroll a restored list.
+                val closeFocus = remember { FocusRequester() }
+                val input = LocalInputModeManager.current
+                LaunchedEffect(closeFocus) {
+                    if (input.inputMode == InputMode.Keyboard) closeFocus.requestFocus()
+                }
+                BubbleSheetHeader(
+                    stringResource(R.string.you_must_select_category), close, enabled = enabled,
+                    closeModifier = Modifier.focusRequester(closeFocus), floating = LocalFullHeightSheet.current,
+                )
+            },
+            footer = {
+                BubbleButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
+                }
+            },
+        ) { padding ->
+            val scrollable = LocalFullHeightSheet.current
+            WithScrollClearance(padding) {
                 Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .fillMaxWidth()
-                        .verticalScroll(listScrollState),
+                    modifier = Modifier.fillMaxWidth().testTag("categoryChoices")
+                        .verticalScroll(listScrollState, enabled = scrollable)
+                        .padding(padding),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (failed && pending == null && mergeSource == null) CategoryChangeError()
@@ -130,10 +153,6 @@ internal fun FinanceCategoryPicker(
                         )
                     }
                 }
-            }
-            BubbleButton(onAdd, Modifier.fillMaxWidth(), enabled = enabled) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.create_new_category), Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -210,7 +229,15 @@ private fun ActiveCategoryList(
                 val selected = category.id == selectedId
                 val name = category.localizedName()
                 if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val revealSelection = if (selected) {
+                    val requester = remember { BringIntoViewRequester() }
+                    var placed by remember { mutableStateOf(false) }
+                    LaunchedEffect(placed) {
+                        if (placed) requester.bringIntoView()
+                    }
+                    Modifier.bringIntoViewRequester(requester).onPlaced { placed = true }
+                } else Modifier
+                Row(revealSelection, verticalAlignment = Alignment.CenterVertically) {
                     BubbleListRow(
                         Modifier.weight(1f)
                             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {

@@ -35,8 +35,8 @@ internal fun NavGraphBuilder.debtDestinations(
 ) {
     destination<Debts>(nav) {
         val vm = hiltViewModel<DebtViewModel>(entry)
-        Result<String>(CURRENCY_RESULT, vm::selectCurrencyFromPicker)
-        WhileResumed {
+        RefreshOnStart {
+            entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::selectCurrencyFromPicker)
             entry.savedStateHandle.remove<String>(DEBT_LIST_CURRENCY)?.let(vm::selectCurrency)
             vm.setListStateLoading()
         }
@@ -98,7 +98,7 @@ internal fun NavGraphBuilder.debtDestinations(
         }
     }
 
-    destination<DebtPerson>(nav, waitForContent = true) { DebtPersonRoute(insets(), activity) }
+    destination<DebtPerson>(nav) { DebtPersonRoute(insets(), activity) }
 
     destination<EditDebtPerson>(nav) {
         EditDebtPersonScreen(hiltViewModel(entry), insets(), ::back) {

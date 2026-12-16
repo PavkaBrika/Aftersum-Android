@@ -39,7 +39,6 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.debt.DebtFilterChip
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
@@ -245,7 +244,7 @@ internal fun DebtListScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
                         Filter.NEGATIVE to R.string.show_negative)) {
-                        DebtFilterChip(stringResource(label), filter == choice, { order?.let { vm.onSetHumanSort(choice, it) } })
+                        BubbleFilterChip(stringResource(label), filter == choice, { order?.let { vm.onSetHumanSort(choice, it) } })
                     }
                 }
             }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -27,6 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -52,6 +55,7 @@ internal fun EntrySearchScreen(
 ) {
     val state by vm.summary.collectAsState()
     val ledger by vm.ledger.collectAsState()
+    DisposableEffect(vm) { onDispose(vm::releaseSearch) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     var chosenCurrency by rememberSaveable { mutableStateOf<String?>(null) }
@@ -79,12 +83,14 @@ internal fun EntrySearchScreen(
     // Restoring a nonempty search should resume browsing, including on legacy IMEs.
     val window = LocalWindowInfo.current
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) {
-        if (query.isNotEmpty()) {
+    val owner = LocalLifecycleOwner.current
+    var restoring by remember { mutableStateOf(query.isNotEmpty()) }
+    LaunchedEffect(owner) {
+        if (restoring) {
             snapshotFlow { window.isWindowFocused }.first { it }
-            withContext(Dispatchers.Main.immediate) {
-                focus.clearFocus()
+            owner.withResumed {
                 keyboard?.hide()
+                restoring = false
             }
         }
     }
@@ -131,7 +137,8 @@ internal fun EntrySearchScreen(
                 query = query,
                 onQueryChange = ::update,
                 onClearOrClose = { if (query.isEmpty()) onBack() else update("") },
-                modifier = Modifier.padding(start = 16.dp),
+                // Legacy focus restoration can reopen the IME after the form closes.
+                modifier = Modifier.padding(start = 16.dp).focusProperties { canFocus = !restoring },
                 focusOnOpen = query.isEmpty(),
                 onSearch = { typing = false },
             )
@@ -176,7 +183,7 @@ internal fun EntrySearchScreen(
         LazyColumn(Modifier.fillMaxSize().consumeWindowInsets(padding), state = list, contentPadding = padding) {
             when {
                 state.failed -> item {
-                    BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
+                    BubbleOutlinedButton(vm::refreshSearch) { Text(stringResource(R.string.history_retry)) }
                 }
                 term.isEmpty() -> Unit
                 matches == null || currencies.isEmpty() -> item {
@@ -222,7 +229,7 @@ internal fun EntrySearchScreen(
         if (row != null) {
             FinanceEntrySheet(row.entry, row.categoryWithArchiveLabel(), row.category.state, state.deleting, state.deleteFailed,
                 onOpenForm = { action -> selected = null; onOpenForm(row, action) },
-                onDelete = { vm.delete(row.entry) },
+                onDelete = { vm.delete(row.entry, fromSearch = true) },
                 onDismiss = { selected = null; vm.clearDeleteError() })
         } else if (matches != null) LaunchedEffect(id) { selected = null }
     }
@@ -247,20 +254,27 @@ private fun CurrencyFilterSheet(
     onSelect: (String?) -> Unit,
 ) {
     BubbleBottomSheet(onDismiss = onDismiss, scrollState = null) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.settings_currency), close, enabled = enabled)
-        LazyColumn(Modifier.selectableGroup()) {
-            val size = matches.currencies.size + 1
-            items(size) { index ->
-                val code = if (index == 0) null else matches.currencies[index - 1]
-                BubbleGroupedRow(index, size) {
-                    SettingsChoiceRow(
-                        label = code?.let(::currencyLabel) ?: stringResource(R.string.operation_all_currencies),
-                        selected = code == currency,
-                        enabled = enabled,
-                        trailingText = matches.count(code).toString(),
-                    ) {
-                        onSelect(code)
-                        close()
+        BubbleSheetLayout(
+            header = { BubbleSheetHeader(stringResource(R.string.settings_currency), close, enabled = enabled, floating = LocalFullHeightSheet.current) },
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                contentPadding = padding,
+                userScrollEnabled = LocalFullHeightSheet.current,
+            ) {
+                val size = matches.currencies.size + 1
+                items(size) { index ->
+                    val code = if (index == 0) null else matches.currencies[index - 1]
+                    BubbleGroupedRow(index, size) {
+                        SettingsChoiceRow(
+                            label = code?.let(::currencyLabel) ?: stringResource(R.string.operation_all_currencies),
+                            selected = code == currency,
+                            enabled = enabled,
+                            trailingText = matches.count(code).toString(),
+                        ) {
+                            onSelect(code)
+                            close()
+                        }
                     }
                 }
             }

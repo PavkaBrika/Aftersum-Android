@@ -10,4 +10,5 @@ data class FinanceCategory(
     var image: Int,
     var isChecked: Boolean = false,
     val archived: Boolean = false,
+    val preset: Boolean = false,
 )

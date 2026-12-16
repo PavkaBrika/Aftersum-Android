@@ -29,8 +29,6 @@ data class CreateFinanceCategoryState(
     val selectedColor: String? = null,
     val financeCategoryState: FinanceCategoryState = FinanceCategoryState.EXPENSE,
     val isNameErrorVisible: Boolean = false,
-    val isImageErrorVisible: Boolean = false,
-    val isColorErrorVisible: Boolean = false,
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
     val editing: Boolean = false,
@@ -62,6 +60,16 @@ class CreateFinanceCategoryViewModel @Inject constructor(
     private val localizer = GetFinanceCategoryNameInLocalLanguage()
     private var categories = emptyList<FinanceCategory>()
 
+    private var originalAppearance: CategoryAppearance? = null
+    private lateinit var suggestions: CategorySuggestions
+
+    // Only explicit overrides belong in SavedStateHandle. Recompute automatic values
+    // on restore and on save, even if the last name change has not rendered yet.
+    private fun appearance(name: String): CategoryAppearance {
+        val base = originalAppearance ?: suggestions.suggest(name)
+        return CategoryAppearance(saved["image"] ?: base.image, saved["color"] ?: base.color)
+    }
+
     override val container = container<CreateFinanceCategoryState, CreateFinanceCategorySideEffect>(
         CreateFinanceCategoryState(
             categoryName = saved["name"] ?: "", selectedImage = saved["image"], selectedColor = saved["color"],
@@ -74,16 +82,20 @@ class CreateFinanceCategoryViewModel @Inject constructor(
     fun loadCategory() = intent {
         reduce { state.copy(loading = true, loadFailed = false) }
         try {
-            categories = withContext(Dispatchers.IO) { store.list(type) }
+            categories = withContext(Dispatchers.IO) {
+                store.list(type).also { suggestions = CategorySuggestions(it) }
+            }
             val original = if (editing) {
                 checkNotNull(categories.firstOrNull { it.id == route.categoryId && !it.archived })
             } else null
+            originalAppearance = original?.let { CategoryAppearance(it.image, it.color) }
             reduce {
                 val name = saved["name"] ?: original?.let(::label).orEmpty()
+                val appearance = appearance(name)
                 state.copy(
                     categoryName = name,
-                    selectedImage = saved["image"] ?: original?.image,
-                    selectedColor = saved["color"] ?: original?.color,
+                    selectedImage = appearance.image,
+                    selectedColor = appearance.color,
                     loading = false,
                     matches = findMatches(name),
                 )
@@ -95,7 +107,7 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         }
     }
 
-    private fun label(category: FinanceCategory): String = localizer.execute(category.name, category.state, context)
+    private fun label(category: FinanceCategory): String = localizer.execute(category, context)
 
     private fun draft(name: String, color: String = "", image: Int = 0): FinanceCategory {
         val original = categories.firstOrNull { it.id == route.categoryId }
@@ -103,6 +115,7 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         return FinanceCategory(
             id = if (editing) route.categoryId else 0, state = type, color = color, image = image,
             name = if (original != null && trimmed == label(original)) original.name else trimmed,
+            preset = original?.preset == true && trimmed == label(original),
         )
     }
 
@@ -118,7 +131,10 @@ class CreateFinanceCategoryViewModel @Inject constructor(
         saved["name"] = value
         intent {
             reduce {
+                val appearance = appearance(value)
                 state.copy(
+                    selectedImage = appearance.image,
+                    selectedColor = appearance.color,
                     categoryName = value,
                     isNameErrorVisible = value.isBlank() && state.isNameErrorVisible,
                     matches = findMatches(value),
@@ -131,28 +147,25 @@ class CreateFinanceCategoryViewModel @Inject constructor(
     fun onImageSelected(image: Int) {
         if (submitting.get()) return
         saved["image"] = image
-        intent { reduce { state.copy(selectedImage = image, isImageErrorVisible = false) } }
+        intent { reduce { state.copy(selectedImage = image) } }
     }
 
     fun onColorSelected(color: String) {
         if (submitting.get()) return
         saved["color"] = color
-        intent { reduce { state.copy(selectedColor = color, isColorErrorVisible = false) } }
+        intent { reduce { state.copy(selectedColor = color) } }
     }
 
     fun onSaveClick() = intent {
         if (state.loading || state.loadFailed || submitting.get()) return@intent
         val name = saved["name"] ?: state.categoryName
-        val image = saved["image"] ?: state.selectedImage
-        val color = saved["color"] ?: state.selectedColor
         if (findMatches(name).isNotEmpty()) return@intent
-        if (name.isBlank() || image == null || color == null) {
-            reduce {
-                state.copy(isNameErrorVisible = name.isBlank(), isImageErrorVisible = image == null, isColorErrorVisible = color == null)
-            }
+        if (name.isBlank()) {
+            reduce { state.copy(isNameErrorVisible = true) }
             return@intent
         }
-        val draft = draft(name, color, image)
+        val appearance = appearance(name)
+        val draft = draft(name, appearance.color, appearance.image)
         submit(recordCreation = !editing) { store.save(draft, ::label) }
     }
 
@@ -178,6 +191,7 @@ class CreateFinanceCategoryViewModel @Inject constructor(
                 }
                 is FinanceCategoryFormStore.Result.Changed -> {
                     categories = result.categories
+                    suggestions = CategorySuggestions(categories)
                     submitting.set(false)
                     reduce {
                         val matches = findMatches(state.categoryName)

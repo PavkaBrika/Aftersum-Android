@@ -3,6 +3,7 @@ package database
 import android.content.Context
 import com.breckneck.deptbook.data.storage.FinanceCategoryStorage
 import entity.FinanceData
+import com.breckneck.deptbook.data.storage.FinancePeriodRows
 import entity.FinanceCategoryData
 import entity.relations.FinanceCategoryDataWithFinanceData
 import entity.relations.FinanceCategoryDataWithUsage
@@ -16,6 +17,15 @@ class DataBaseFinanceCategoryStorageImpl(context: Context) : FinanceCategoryStor
     override fun getAllFinanceCategories(): List<FinanceCategoryData> {
         return db.appDao().getAllFinanceCategories()
     }
+
+    override fun financePeriod(first: String, last: String): FinancePeriodRows = db.runInTransaction(Callable {
+        val dao = db.appDao()
+        val entries = dao.financePeriodRows(first, last).groupBy { it.financeCategoryId }
+        val groups = dao.getAllFinanceCategories().mapNotNull { category ->
+            entries[category.id]?.let { FinanceCategoryDataWithFinanceData(category, it) }
+        }
+        FinancePeriodRows(groups, dao.financeCurrencies())
+    })
 
     override fun getAllCategoriesWithFinances(): List<FinanceCategoryDataWithFinanceData> {
         return db.appDao().getAllFinanceCategoriesWithFinances()

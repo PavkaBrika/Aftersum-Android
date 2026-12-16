@@ -128,6 +128,38 @@ class DebtViewModelTest {
     }
 
     @Test
+    fun `switching currency and order reuses the current balances including journal entries`() {
+        val first = HumanDomain(4, "Anna", 100.toBigDecimal(), "EUR")
+        val second = HumanDomain(2, "Paul", 50.toBigDecimal(), "EUR")
+        val third = HumanDomain(3, "Ben", 40.toBigDecimal(), "RUB")
+        whenever(getAllHumansUseCase.execute()).thenReturn(listOf(first, second, third))
+        whenever(getAllHumansUseCase.journalTotals()).thenReturn(mapOf(first.id to (-125).toBigDecimal()))
+        whenever(getAllDebts.execute()).thenReturn(listOf(
+            DebtDomain(1, first.sumDebt, first.id, null, "2026-01-01", recordedAsLoan = true),
+        ))
+        val loaded = CountDownLatch(1)
+        val observer = Observer<ScreenState> { if (it == ScreenState.SUCCESS) loaded.countDown() }
+        viewModel.screenState.observeForever(observer)
+        try {
+            viewModel.setListStateLoading()
+            assertTrue(loaded.await(5, TimeUnit.SECONDS))
+            assertEquals(third.sumDebt, viewModel.balance.value?.total)
+            viewModel.selectCurrency("EUR")
+            assertEquals(DebtListBalance("EUR", 50.toBigDecimal(), (-25).toBigDecimal()), viewModel.balance.value)
+            assertEquals(listOf(first, second), viewModel.resultedHumanList.value)
+            viewModel.onSetHumanSort(Filter.POSITIVE, HumanOrderAttribute.Sum to true)
+            assertEquals(listOf(second), viewModel.resultedHumanList.value)
+            viewModel.onSetHumanSort(Filter.ALL, HumanOrderAttribute.Date to false)
+            assertEquals(listOf(second, first), viewModel.resultedHumanList.value)
+            viewModel.selectCurrency("RUB")
+            assertEquals(third.sumDebt, viewModel.balance.value?.total)
+            Mockito.verify(getAllDebts).execute()
+        } finally {
+            viewModel.screenState.removeObserver(observer)
+        }
+    }
+
+    @Test
     fun `balance is published after the first read and retained until a refresh completes`() {
         val reads = LinkedBlockingQueue<CountDownLatch>()
         val vm = createViewModel(object : DataTransaction {

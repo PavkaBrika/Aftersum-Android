@@ -33,9 +33,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -50,6 +54,7 @@ import androidx.core.view.WindowCompat
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionDuration
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionEasing
+import com.breckneck.debtbook.core.ui.components.reportSheetHeight
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
@@ -69,9 +74,13 @@ internal fun OnboardingBackupSheet(
     LaunchedEffect(showing.isIdle, showing.currentState) {
         if (showing.isIdle && !showing.currentState && !showing.targetState) onDismiss()
     }
+    var fullHeight by remember { mutableStateOf(false) }
     Dialog(
         onDismissRequest = close,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+            dismissOnClickOutside = !fullHeight,
+        ),
     ) {
         val view = LocalView.current
         val window = (view.parent as? DialogWindowProvider)?.window
@@ -91,7 +100,7 @@ internal fun OnboardingBackupSheet(
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
                 val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = false
+                controller.isAppearanceLightStatusBars = fullHeight && lightPaper
                 controller.isAppearanceLightNavigationBars = lightPaper
             }
         }
@@ -111,13 +120,14 @@ internal fun OnboardingBackupSheet(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
+                            enabled = !fullHeight,
                             onClickLabel = cancel,
                             onClick = close,
                         ),
                 )
                 Surface(
                     modifier = Modifier.align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                        .reportSheetHeight(statusBarHeight = WindowInsets.safeDrawing.getTop(density)) { fullHeight = it != null }
                         .widthIn(max = 640.dp)
                         .fillMaxWidth()
                         .animateEnterExit(
@@ -129,14 +139,17 @@ internal fun OnboardingBackupSheet(
                             },
                         )
                         .semantics { paneTitle = pane },
-                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                    shape = if (fullHeight) RectangleShape else RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                     color = colors.background,
                     contentColor = colors.ink,
                 ) {
                     Column(
                         Modifier.fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                             .verticalScroll(scroll)
+                            .windowInsetsPadding(
+                                if (fullHeight) WindowInsets.safeDrawing
+                                else WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                            )
                             .padding(horizontal = 16.dp, vertical = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) { content(showing.isIdle && showing.targetState, close) }

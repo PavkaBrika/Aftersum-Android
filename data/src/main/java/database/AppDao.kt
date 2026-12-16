@@ -319,6 +319,13 @@ interface AppDao {
     @Query("SELECT * from financedata")
     fun getAllFinances(): List<FinanceData>
 
+    @Query("SELECT DISTINCT currency FROM FinanceData ORDER BY currency")
+    fun financeCurrencies(): List<String>
+
+    // Legacy rows have no calendar day. Resolve them in the same local time zone as the feed.
+    @Query("""SELECT * FROM FinanceData WHERE calendarDay BETWEEN :first AND :last OR calendarDay IS NULL""")
+    fun financePeriodRows(first: String, last: String): List<FinanceData>
+
     @Query("SELECT * from financedata WHERE financeCategoryId = :categoryId ORDER BY date DESC")
     suspend fun getFinanceByCategoryId(categoryId: Int): List<FinanceData>
 
@@ -385,12 +392,15 @@ interface AppDao {
 
     @Query(
         """
-        SELECT category.*, EXISTS(
-            SELECT 1 FROM FinanceData WHERE financeCategoryId = category.id
-        ) AS hasTransactions
+        SELECT category.*, COUNT(entry.id) > 0 AS hasTransactions
         FROM FinanceCategoryData AS category
-        WHERE state = :state
-        ORDER BY category.id
+        LEFT JOIN FinanceData AS entry ON entry.financeCategoryId = category.id
+        WHERE category.state = :state
+        GROUP BY category.id
+        ORDER BY category.archived,
+            CASE WHEN category.archived = 0 THEN COUNT(entry.id) ELSE 0 END DESC,
+            CASE WHEN category.archived = 0 AND category.state = 1 AND category.name = 'Food' THEN 0 ELSE 1 END,
+            category.id
         """,
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
@@ -428,7 +438,12 @@ interface AppDao {
         return true
     }
 
-    @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
+    @Query("""
+        UPDATE FinanceCategoryData
+        SET preset = CASE WHEN name = :name THEN preset ELSE 0 END,
+            name = :name, color = :color, image = :image
+        WHERE id = :id AND archived = 0
+    """)
     fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
 
     @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")

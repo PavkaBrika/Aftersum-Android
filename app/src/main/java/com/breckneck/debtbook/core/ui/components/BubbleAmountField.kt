@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +36,12 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.DecimalInput
+
+// Only strip spaces between complete thousands groups. "12 34" must never become 1234.
+private val groupedAmount = Regex("[+-]?[0-9]{1,3}(?:[ \u00A0\u202F][0-9]{3}){1,5}(?:[.,][0-9]+)?")
+private val removeGrouping = InputTransformation.byValue { _, proposed ->
+    if (groupedAmount.matches(proposed)) proposed.filterNot(Char::isWhitespace) else proposed
+}
 
 @Composable
 internal fun BubbleAmountField(
@@ -60,10 +69,10 @@ internal fun BubbleAmountField(
             .background(containerColor, shape)
             .semantics { if (errorMessage != null) error(errorMessage) },
         // Keep the input connection alive until the modal leaves the window, also when a save is pending.
-        inputTransformation = validatedInput({
+        inputTransformation = removeGrouping.then(validatedInput({
             acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) &&
                 DecimalInput.isEditable(it, currency, previous = state.text)
-        }, onValueChange),
+        }, onValueChange)),
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = amountStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),

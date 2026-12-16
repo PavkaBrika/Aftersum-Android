@@ -54,6 +54,7 @@ internal fun categoryOperations(
 }
 
 internal data class FinanceHistory(
+    val category: FinanceCategory? = null,
     val period: FinancePeriod,
     val operations: CategoryOperations = CategoryOperations(),
     val loading: Boolean = true,
@@ -104,6 +105,7 @@ class FinanceDetailsViewModel @Inject constructor(
                 allOperations = operations
                 val state = current.value
                 current.value = state.copy(
+                    category = category,
                     operations = operations.during(state.period),
                     loading = false,
                     loadFailed = false,
