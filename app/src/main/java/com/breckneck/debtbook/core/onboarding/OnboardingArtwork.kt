@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.components.BubbleSparkColor
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -97,7 +97,7 @@ internal fun OnboardingArtwork(
                 .22f, arrival.outerOrbit, .19f)
             val dot = arrival.smallStar
             drawCircle(
-                BubbleSparkColor.copy(alpha = .64f * dot),
+                illustrationMint.copy(alpha = .64f * dot),
                 radius = artwork * .008f,
                 center = center + Offset(
                     lerp(-.412f, -.431f, step) * artwork,
@@ -106,7 +106,7 @@ internal fun OnboardingArtwork(
             )
         }
         Image(
-            painter = painterResource(R.drawable.aftersum_launcher_mark),
+            painter = painterResource(R.drawable.aftersum_welcome_mark),
             contentDescription = null,
             modifier = artworkLayer().graphicsLayer {
                 val progress = arrival.mark
@@ -131,7 +131,7 @@ internal fun OnboardingArtwork(
                 }) {
                     drawPath(
                         bubbleSparkPath(starScale),
-                        BubbleSparkColor.copy(alpha = phase.coerceAtMost(.55f) / .55f * lerp(.55f, 1f, glow)),
+                        illustrationMint.copy(alpha = phase.coerceAtMost(.55f) / .55f * lerp(.55f, 1f, glow)),
                     )
                 }
             }
@@ -144,7 +144,7 @@ internal fun OnboardingArtwork(
 }
 
 // Trace the letter, ribbon, and banknotes in the launcher's 432 px artwork.
-// The two openings and the tinted border are part of the launcher bitmap.
+// Keep the openings transparent as the mark moves over the orbits.
 private fun Modifier.clipWelcomeMark() = drawWithCache {
     val outline = PathParser().parsePathString(
         "M 214,122 C 198,122 193,125 187,138 L 125,290 " +

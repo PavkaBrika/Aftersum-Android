@@ -48,6 +48,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -133,7 +134,7 @@ private fun Modifier.offerStars(phase: State<Float>?) = drawWithCache {
         quadraticTo(-1f, -1f, 0f, -8f)
         close()
     }
-    val starColor = Color(0xFFD9F3AD)
+    val starColor = illustrationMint
     onDrawWithContent {
         drawContent()
         val progress = phase?.value ?: 0f

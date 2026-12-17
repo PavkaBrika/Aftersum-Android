@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.core.ui.theme.spacing
 import kotlin.math.roundToInt
@@ -230,7 +231,7 @@ private fun BalanceCardArtwork(
 private fun CoinStack(background: Color, modifier: Modifier) {
     Canvas(modifier) {
         scale(size.width / 94f, size.height / 80f, Offset.Zero) {
-            drawBubbleCoinStack(background, Color(0xFFB6D98D))
+            drawBubbleCoinStack(background, illustrationMint)
         }
     }
 }
