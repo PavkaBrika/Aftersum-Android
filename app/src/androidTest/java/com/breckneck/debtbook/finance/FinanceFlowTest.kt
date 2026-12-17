@@ -691,6 +691,61 @@ class FinanceFlowTest {
         checkDay("+" + 3180.toBigDecimal().financeMoney("RUB"))
     }
 
+    @Test fun returningToCurrentMonthDatesFeedAndCategoryExpensesToday() {
+        val today = LedgerDate.today()
+        val month = FinancePeriod(FinanceInterval.MONTH, today)
+        val locale = context.regionalDateLocale()
+        val todayLabel = LedgerDate.display(today, locale)
+        fun revisitMonth() {
+            desc(R.string.finance_previous)
+            awaitText(month.shifted(-1).label(locale))
+            desc(R.string.finance_next)
+            awaitText(month.label(locale))
+        }
+
+        direction(R.string.expenses)
+        act(todayLabel)
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        awaitText(month.label(locale))
+        revisitMonth()
+        act(R.string.finance_add_expense)
+        compose.awaitRoute("FinanceForm")
+        node(hasText(todayLabel) and hasText(str(R.string.finance_entry_date))).performScrollTo().assertIsDisplayed()
+        currency("RUB", R.string.usd, returnRoute = "FinanceForm")
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "6.30")
+        capture("current-month-expense")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("6.30", "USD")
+        assertEquals(today, dao.getAllFinances().single { it.id !in baselineEntries }.calendarDay)
+
+        openPeriod(str(R.string.food))
+        revisitMonth()
+        act(R.string.finance_add_entry)
+        compose.awaitRoute("FinanceForm")
+        categoryField(str(R.string.food))
+        node(hasText(todayLabel) and hasText(str(R.string.finance_entry_date))).performScrollTo().assertIsDisplayed()
+        input(R.string.sum, "5.55")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("FinanceHistory")
+        val dayTotal = "−" + "11.85".toBigDecimal().financeMoney("USD")
+        node(hasTestTag("dayTotal-$today") and hasText(dayTotal)).assertIsDisplayed()
+        val saved = dao.getAllFinances().filter { it.id !in baselineEntries }
+        assertEquals(listOf(today, today), saved.map { it.calendarDay })
+        capture("current-month-history")
+
+        returnToFeed()
+        act(month.label(locale))
+        act(R.string.day)
+        act(R.string.finance_period_day)
+        chooseCalendarDay(today)
+        act(R.string.finance_apply_period)
+        awaitText(todayLabel)
+        total("11.85", "USD")
+    }
+
     @Test fun relaunchUsesTheCurrentWeekButRecreationKeepsThePreviousWeek() {
         val today = LedgerDate.today()
         val week = FinancePeriod(FinanceInterval.WEEK, today)
