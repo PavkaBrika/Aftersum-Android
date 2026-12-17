@@ -31,6 +31,7 @@ import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -140,6 +141,7 @@ class BubbleDebtJourneyTest {
         val rowTag = hasTestTag("person-$anna")
         compose.awaitTag("peopleList").performScrollToNode(rowTag)
         val row = compose.onNode(rowTag).assertIsDisplayed()
+        compose.onNodeWithText("А", useUnmergedTree = true).assertIsDisplayed()
         row.assertHasClickAction().assert(!SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
         capture("people-chevron")
         row.performTouchInput { click(centerRight - Offset(23.dp.toPx(), 0f)) }
@@ -283,6 +285,7 @@ class BubbleDebtJourneyTest {
         closeSoftKeyboard()
         val suggestion = compose.awaitTag("debtPerson-$euro").performScrollTo()
         val suggestions = compose.awaitTag("debtPersonSuggestions")
+        compose.onNodeWithText("C", useUnmergedTree = true).assertIsDisplayed()
         val bounds = suggestions.fetchSemanticsNode().boundsInRoot
         compose.mainClock.autoAdvance = false
         try {
@@ -770,7 +773,7 @@ class BubbleDebtJourneyTest {
         remainingAmount(anna, MoneyDisplay.formatExact(principal, "RUB"))
         compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         compose.onNodeWithTag("repay-$anna").assertIsDisplayed().performClick()
-        compose.awaitTag("repaymentFullButton").performScrollTo().performClick()
+        compose.awaitTag("repaymentFullButton").scrollIntoViewIfNeeded().performClick()
         compose.onNodeWithTag("repaymentAmountInput").assertTextContains(DecimalInput.format(principal, currency = "RUB"))
         compose.onNodeWithTag("repaymentSaveButton").performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).size == 2 }
@@ -793,11 +796,13 @@ class BubbleDebtJourneyTest {
         val nameField = compose.awaitTag("editDebtPersonName")
         capture("person-edit")
         nameField.performTextReplacement("Anna QA")
+        compose.onNodeWithText("AQ", useUnmergedTree = true).assertExists()
         compose.awaitTag("saveDebtPerson").performSemanticsAction(SemanticsActions.OnClick)
         compose.awaitRoute("DebtPerson")
         compose.waitUntil(8000) { dao.getHuman(anna)?.name == "Anna QA" }
         val renamedTitle = compose.onNode(hasText("Anna QA") and !hasSetTextAction())
         compose.waitUntil(8000) { renamedTitle.isDisplayed() }
+        compose.onNodeWithText("AQ", useUnmergedTree = true).assertIsDisplayed()
         manage(R.string.person_delete_action)
         compose.awaitTag("personDeleteSheet").assertIsDisplayed()
         text(context.getString(R.string.person_delete_title, "Anna QA")).assertIsDisplayed()
