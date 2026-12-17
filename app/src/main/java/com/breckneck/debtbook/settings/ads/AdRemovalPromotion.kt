@@ -86,7 +86,6 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import java.text.NumberFormat
 
 @Composable
 internal fun AdRemovalPaywall(
@@ -101,6 +100,7 @@ internal fun AdRemovalPaywall(
     val price = state.purchase?.priceKopecks ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
     AdRemovalPaywallContent(
         priceKopecks = price,
+        analytics = viewModel.analytics,
         busy = state.busy || openingBrowser,
         message = state.message ?: when (state.purchase?.state) {
             PurchaseState.Owned -> R.string.remove_ads_owned
@@ -118,6 +118,7 @@ internal fun AdRemovalPaywall(
 @Composable
 private fun AdRemovalPaywallContent(
     priceKopecks: Int,
+    analytics: PurchaseAnalytics,
     busy: Boolean,
     message: Int?,
     canBuy: Boolean,
@@ -138,7 +139,7 @@ private fun AdRemovalPaywallContent(
                 content = {
                     PaywallIllustration()
                     PaywallOfferPanel(
-                        priceKopecks, busy, message, canBuy, buy, restore, checkStatus,
+                        priceKopecks, analytics, busy, message, canBuy, buy, restore, checkStatus,
                         insets = safeArea.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
                 },
@@ -174,6 +175,7 @@ private fun AdRemovalPaywallContent(
 @Composable
 private fun PaywallOfferPanel(
     priceKopecks: Int,
+    analytics: PurchaseAnalytics,
     busy: Boolean,
     message: Int?,
     canBuy: Boolean,
@@ -208,34 +210,7 @@ private fun PaywallOfferPanel(
                     color = colors.muted,
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colors.mint,
-                    contentColor = colors.onMint,
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.remove_ads_promo_one_time),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                stringResource(R.string.remove_ads_promo_no_subscription),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        Text(
-                            formattedOfferPrice(priceKopecks),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
+                AdRemovalPrice(priceKopecks)
                 AnimatedVisibility(busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = colors.action)
                 }
@@ -252,6 +227,9 @@ private fun PaywallOfferPanel(
                     buy, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = canBuy && !busy,
                 ) {
                     Text(stringResource(R.string.remove_ads), textAlign = TextAlign.Center)
+                }
+                if (canBuy) {
+                    PurchaseOfferLink(CheckoutScreen.Paywall, analytics, enabled = !busy)
                 }
                 if (checkStatus != null) {
                     TextButton(
@@ -420,8 +398,7 @@ internal fun AdRemovalBanner(onClick: () -> Unit) {
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        stringResource(R.string.remove_ads_promo_banner_price,
-                            formattedOfferPrice(DEFAULT_REMOVE_ADS_PRICE_KOPECKS)),
+                        lifetimePrice(DEFAULT_REMOVE_ADS_PRICE_KOPECKS),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -438,16 +415,12 @@ internal fun AdRemovalBanner(onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun formattedOfferPrice(priceKopecks: Int): String = stringResource(
-    R.string.remove_ads_promo_price,
-    NumberFormat.getNumberInstance().format(priceKopecks / 100.0),
-)
-
 @Preview
 @Composable
 private fun AdRemovalPaywallPreview() {
     DebtBookTheme {
-        AdRemovalPaywallContent(DEFAULT_REMOVE_ADS_PRICE_KOPECKS, false, null, true, {}, {}, {})
+        AdRemovalPaywallContent(
+            DEFAULT_REMOVE_ADS_PRICE_KOPECKS, PurchaseAnalytics({ _, _ -> }), false, null, true, {}, {}, {},
+        )
     }
 }

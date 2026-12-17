@@ -57,13 +57,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkInteractionListener
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -85,9 +80,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.openSettingsIntent
-import java.text.NumberFormat
 
-internal const val PURCHASE_OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/offer.html"
 internal const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
 
 @Composable
@@ -116,7 +109,6 @@ private fun PurchaseContent(
     openRestore: Boolean,
     onCheckout: () -> Unit,
 ) {
-    val context = LocalContext.current
     val colors = bubbleColors()
     var restoreSheet by rememberSaveable { mutableStateOf(openRestore) }
     val status = state.purchase
@@ -152,8 +144,7 @@ private fun PurchaseContent(
                 PurchaseState.Moved -> R.string.remove_ads_moved
                 PurchaseState.Owned, PurchaseState.Pending -> null
                 else -> when {
-                    state.canPay -> if (BuildConfig.DEBUG) null else R.string.remove_ads_purchase_type
-                    !state.busy && status != null -> R.string.remove_ads_unavailable
+                    !state.canPay && !state.busy && status != null -> R.string.remove_ads_unavailable
                     else -> null
                 }
             }
@@ -175,10 +166,14 @@ private fun PurchaseContent(
                 else -> null
             }
             if (status != null && checkoutLabel != null) {
-                val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
+                AdRemovalPrice(status.priceKopecks)
                 BubbleButton(onCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                    Text(stringResource(checkoutLabel, price))
+                    Text(stringResource(checkoutLabel))
                 }
+                PurchaseOfferLink(
+                    CheckoutScreen.PurchaseScreen, viewModel.analytics,
+                    enabled = !state.busy && !restoreSheet && supportSheet == null,
+                )
             }
             if (!state.canPay || status?.state == PurchaseState.Pending || status?.state == PurchaseState.Owned || state.message != null) {
                 BubbleOutlinedButton(viewModel::refresh, Modifier.fillMaxWidth(), enabled = !state.busy) {
@@ -189,24 +184,6 @@ private fun PurchaseContent(
                 BubbleOutlinedButton({ restoreSheet = true }, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     Text(stringResource(R.string.remove_ads_restore))
                 }
-            }
-            if (!BuildConfig.DEBUG && checkoutLabel != null) {
-                val consent = AnnotatedString.fromHtml(
-                    htmlString = stringResource(R.string.remove_ads_offer_consent, PURCHASE_OFFER_URL),
-                    linkStyles = TextLinkStyles(
-                        style = SpanStyle(color = colors.action, textDecoration = TextDecoration.Underline),
-                    ),
-                    linkInteractionListener = LinkInteractionListener {
-                        context.openSettingsIntent(Intent(Intent.ACTION_VIEW, PURCHASE_OFFER_URL.toUri()))
-                    },
-                )
-                Text(
-                    text = if (state.busy) AnnotatedString(consent.text) else consent,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                    color = colors.muted,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                )
             }
         }
     }

@@ -121,6 +121,12 @@ internal class PurchaseAnalytics internal constructor(
         })
     }
 
+    fun offerLink(screen: CheckoutScreen, pressed: Boolean) = report(
+        if (pressed) "action_pressed" else "action_shown",
+        mapOf("screen" to screen.value, "action" to "open_offer"),
+        sendNow = pressed,
+    )
+
     fun transferShown() = report("screen_shown", mapOf("screen" to "purchase_transfer"))
 
     fun transferAction(action: TransferAction, pressed: Boolean) = report(
