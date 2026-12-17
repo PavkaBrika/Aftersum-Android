@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aftersum · Сравнение пяти вкладок</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#e4e7e9;--ink:#182227;--quiet:#49575e;--panel:#f6f8f9;--on:#123e40;--active:#fff;--edge:#c9d0d3;--accent:#096d5b}
+:root[data-theme=dark]{color-scheme:dark;--bg:#090c0e;--ink:#f5f8fa;--quiet:#b1bdc3;--panel:#1a2125;--on:#a9edd6;--active:#0e3029;--edge:#344047;--accent:#85ebc9}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.35 system-ui,sans-serif}
+button{border:0;border-radius:9px;cursor:pointer;background:transparent;color:var(--quiet);font:inherit;font-weight:550;min-height:42px;padding:0 16px;transition:background-color .16s ease,color .16s ease;touch-action:manipulation}
+button:hover{color:var(--ink);background:var(--edge)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--on);color:var(--active)}
+header,nav,section,.switch,figure,main{display:flex;align-items:center;justify-content:center}
+header{justify-content:space-between;gap:16px;padding:12px clamp(16px,3vw,52px);border-bottom:1px solid var(--edge);background:var(--panel)}
+h1{display:flex;align-items:center;gap:10px;margin:0;font-size:21px;letter-spacing:-.7px}
+h1 img{width:34px;height:34px;border-radius:10px}
+section{gap:12px}
+.switch{background:var(--bg);padding:3px;border-radius:12px}
+#theme{display:flex;align-items:center;gap:8px}
+#theme svg{height:20px;width:20px}
+nav{gap:3px;padding:10px 8px}
+nav button{border-radius:0;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{color:var(--ink);background:none;border-color:var(--accent)}
+main{gap:clamp(18px,4vw,64px);padding:0 14px 16px}
+figure{margin:0;flex-direction:column;gap:10px}
+figcaption{font-size:14px;font-weight:600;color:var(--quiet)}
+.screen{position:relative;width:clamp(257px,min(44vw,calc((100dvh - 185px) * .463)),460px)}
+.screen img{display:block;width:100%;aspect-ratio:400/864;background:var(--panel);border-radius:20px;outline:1px solid var(--edge);box-shadow:0 6px 23px #101e2512}
+.hotspots{position:absolute;bottom:3.6%;height:6.7%;left:5%;width:90%;display:flex}
+.hotspots button{flex:1;min-height:0;padding:0;background:none}
+.hotspots button:hover{background:#7899991c}
+[hidden]{display:none!important}
+body[data-mode=all] main{gap:1.25vw;align-items:start;flex-wrap:wrap}
+body[data-mode=all] .screen{width:clamp(188px,min(18vw,calc((100dvh - 201px) * .463)),380px)}
+body[data-mode=all] figure{margin-top:16px}
+body[data-mode=all] img[data-screen]{cursor:zoom-in}
+@media(min-width:741px) and (max-height:780px){
+ header{padding-block:5px}
+ nav{padding-block:4px}
+ figure{gap:7px}
+ main{padding-bottom:8px}
+ .screen{width:clamp(225px,min(44vw,calc((100dvh - 151px) * .463)),460px)}
+ body[data-mode=all] figure{margin-top:8px}
+ body[data-mode=all] .screen{width:clamp(188px,min(18vw,calc((100dvh - 159px) * .463)),380px)}
+}
+@media(min-width:741px) and (max-width:1079px){
+ body[data-mode=all] .screen{width:28vw}
+}
+@media(max-width:740px){
+ header{padding:6px 10px;gap:6px}
+ h1{font-size:0;gap:0}
+ h1 img{height:30px;width:30px}
+ #theme span{display:none}
+ #theme{padding:0 10px}
+ button{font-size:13px;padding:0 9px}
+ section{gap:4px}
+ nav{display:none}
+ main{padding:8px 0;min-height:calc(100dvh - 61px)}
+ .screen{width:clamp(260px,min(100vw,calc((100dvh - 82px) * .463)),445px)}
+ .screen img{border-radius:12px}
+ figcaption{display:none}
+ body[data-mode=all] figcaption{display:block}
+ body[data-mode=all] .screen{width:46vw}
+ body[data-mode=all] main{gap:3vw}
+ #pair{display:none}
+}
+@media(max-width:380px){h1{display:none}header{justify-content:center}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header>
+  <h1><img alt="" src="screens/icon.webp">Aftersum</h1>
+  <section aria-label="Режим сравнения">
+    <div class="switch">
+      <button data-mode="before">Было</button>
+      <button data-mode="after">Прототип</button>
+      <button data-mode="pair" id="pair">Рядом</button>
+      <button data-mode="all">Все пять</button>
+    </div>
+    <button id="theme" aria-label="Переключить тему"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Тема</span></button>
+  </section>
+</header>
+<nav aria-label="Вкладки"></nav>
+<main aria-live="polite"></main>
+<script>
+const labels = ['Обзор','Финансы','Долги','Цели','Настройки']
+const tabs = ['overview','finance','debts','goals','settings']
+const images = {} // Replaced in the portable export.
+const phone = matchMedia('(max-width:740px)')
+const nav = document.querySelector('nav')
+const view = document.querySelector('main')
+const buttons = document.querySelectorAll('button[data-mode]')
+let mode = phone.matches ? 'after' : 'pair'
+let index = 0, dark = false
+function tabButtons() {
+  return labels.map((name, i) => '<button data-tab="'+i+'">'+name+'</button>').join('')
+}
+nav.innerHTML = tabButtons()
+function screen(version, i, title) {
+  const key = version + '-' + (dark?'dark':'light') + '-' + tabs[i]
+  const src = images[key] || 'screens/' + key + '.webp'
+  return '<figure><figcaption>'+title+'</figcaption><div class="screen">'+
+    '<img data-screen="'+i+'" alt="'+labels[i]+' · '+(version==='after'?'Прототип':'Было')+'" src="'+src+'">'+
+    '<div class="hotspots">'+labels.map((name,n)=>'<button data-tab="'+n+'" aria-label="'+name+'" title="'+name+'"></button>').join('')+'</div></div></figure>'
+}
+function draw() {
+  document.body.dataset.mode = mode
+  document.documentElement.dataset.theme = dark?'dark':'light'
+  const theme = document.querySelector('#theme')
+  theme.title = dark?'Светлая тема':'Тёмная тема'
+  theme.querySelector('span').textContent = theme.title
+  buttons.forEach(b => b.setAttribute('aria-pressed',b.dataset.mode === mode))
+  nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',mode!=='all' && i===index))
+  if (mode==='all') view.innerHTML = labels.map((name,i)=>screen('after',i,name)).join('')
+  else view.innerHTML = (mode!=='after'?screen('before',index,'Было'):'')+(mode!=='before'?screen('after',index,'Прототип'):'')
+}
+function select(i) {
+  index = (i+tabs.length)%tabs.length
+  if (mode==='all') {
+    mode = 'after'
+    window.scrollTo(0,0)
+  }
+  draw()
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button')
+  if (!b) {
+    if (mode==='all' && e.target.hasAttribute('data-screen')) select(Number(e.target.dataset.screen))
+    return
+  }
+  if (b.id==='theme') dark = !dark
+  else if (b.dataset.mode) mode = b.dataset.mode
+  else if (b.dataset.tab) return select(Number(b.dataset.tab))
+  draw()
+})
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.metaKey || e.ctrlKey) return
+  if (e.key==='ArrowLeft') select(index-1)
+  if (e.key==='ArrowRight') select(index+1)
+  if (/^[1-5]$/.test(e.key)) select(Number(e.key)-1)
+})
+phone.addEventListener('change', () => { if (phone.matches && mode==='pair') {mode='after';draw()} })
+draw()
+</script>
+</html>
