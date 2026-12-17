@@ -3,12 +3,10 @@ package com.breckneck.debtbook.settings.ads
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,10 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.BubbleNoticeAction
 import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
 import com.breckneck.debtbook.core.ui.components.inlineEnter
 import com.breckneck.debtbook.core.ui.components.inlineExit
@@ -88,24 +85,18 @@ internal fun PurchaseMessage(
             containerColor = if (waiting) colors.mint else colors.dangerContainer,
             contentColor = if (waiting) colors.onMint else colors.danger,
         ) {
-            BubbleButton(
+            BubbleNoticeAction(
+                label = R.string.remove_ads_payment_problem,
                 onClick = {
                     analytics.paymentHelp(screen, pressed = true)
                     onHelp()
                 },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                    .onPurchaseActionVisible(active && !helpShown) {
-                        helpShown = true
-                        analytics.paymentHelp(screen, pressed = false)
-                    },
+                modifier = Modifier.onPurchaseActionVisible(active && !helpShown) {
+                    helpShown = true
+                    analytics.paymentHelp(screen, pressed = false)
+                },
                 enabled = active,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (waiting) colors.paper else colors.danger,
-                    contentColor = if (waiting) colors.action else colors.paper,
-                ),
-            ) {
-                Text(stringResource(R.string.remove_ads_payment_problem), textAlign = TextAlign.Center)
-            }
+            )
         }
     }
 }
