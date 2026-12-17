@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-start="before">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Aftersum · Сравнение пяти вкладок</title>
@@ -19,7 +19,8 @@ h1 img{width:34px;height:34px;border-radius:10px}
 section{gap:12px}
 .switch{background:var(--bg);padding:3px;border-radius:12px}
 #theme{display:flex;align-items:center;gap:8px}
-#theme svg{height:20px;width:20px}
+#theme svg,#all svg{height:20px;width:20px}
+#all svg{display:none}
 nav{gap:3px;padding:10px 8px}
 nav button{border-radius:0;border-bottom:2px solid transparent}
 nav button[aria-pressed=true]{color:var(--ink);background:none;border-color:var(--accent)}
@@ -29,13 +30,15 @@ figcaption{font-size:14px;font-weight:600;color:var(--quiet)}
 .screen{position:relative;width:clamp(257px,min(44vw,calc((100dvh - 185px) * .463)),460px)}
 .screen img{display:block;width:100%;aspect-ratio:400/864;background:var(--panel);border-radius:20px;outline:1px solid var(--edge);box-shadow:0 6px 23px #101e2512}
 .hotspots{position:absolute;bottom:3.6%;height:6.7%;left:5%;width:90%;display:flex}
+.android6 .hotspots{bottom:6.4%;height:6.2%}
 .hotspots button{flex:1;min-height:0;padding:0;background:none}
 .hotspots button:hover{background:#7899991c}
+.zoom{position:absolute;inset:0;width:100%;cursor:zoom-in}
+.zoom:hover{background:none;outline:2px solid var(--accent)}
 [hidden]{display:none!important}
 body[data-mode=all] main{gap:1.25vw;align-items:start;flex-wrap:wrap}
 body[data-mode=all] .screen{width:clamp(188px,min(18vw,calc((100dvh - 201px) * .463)),380px)}
 body[data-mode=all] figure{margin-top:16px}
-body[data-mode=all] img[data-screen]{cursor:zoom-in}
 @media(min-width:741px) and (max-height:780px){
  header{padding-block:5px}
  nav{padding-block:4px}
@@ -47,14 +50,24 @@ body[data-mode=all] img[data-screen]{cursor:zoom-in}
 }
 @media(min-width:741px) and (max-width:1079px){
  body[data-mode=all] .screen{width:28vw}
+ header{padding-inline:16px;gap:10px}
+ button{padding-inline:10px}
+ #theme span{display:none}
+}
+@media(min-width:741px) and (max-width:890px){
+ h1{font-size:0;gap:0}
+ section{gap:5px}
+ button{padding-inline:8px;font-size:14px}
 }
 @media(max-width:740px){
- header{padding:6px 10px;gap:6px}
+ header{padding:6px 8px;gap:4px}
  h1{font-size:0;gap:0}
  h1 img{height:30px;width:30px}
- #theme span{display:none}
- #theme{padding:0 10px}
- button{font-size:13px;padding:0 9px}
+ #theme span,#all span,#single,#pair{display:none}
+ #theme,#all{padding:0;justify-content:center;min-width:40px}
+ #all svg{display:block;margin:auto}
+ .modes{padding:0;background:none}
+ button{font-size:13px;padding:0 8px}
  section{gap:4px}
  nav{display:none}
  main{padding:8px 0;min-height:calc(100dvh - 61px)}
@@ -64,19 +77,37 @@ body[data-mode=all] img[data-screen]{cursor:zoom-in}
  body[data-mode=all] figcaption{display:block}
  body[data-mode=all] .screen{width:46vw}
  body[data-mode=all] main{gap:3vw}
- #pair{display:none}
 }
-@media(max-width:380px){h1{display:none}header{justify-content:center}}
+@media(max-width:440px){
+ h1{display:none}
+ header{justify-content:center}
+ section{flex:1}
+ .versions{flex:1}
+ .versions button{flex:1;padding:0 3px}
+}
+@media(max-width:345px){
+ header{padding-inline:3px}
+ section{gap:1px}
+ .versions button{font-size:12px;padding:0 2px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <header>
   <h1><img alt="" src="screens/icon.webp">Aftersum</h1>
   <section aria-label="Режим сравнения">
-    <div class="switch">
-      <button data-mode="before">Было</button>
-      <button data-mode="after">Прототип</button>
-      <button data-mode="pair" id="pair">Рядом</button>
-      <button data-mode="all">Все пять</button>
+    <div class="switch versions" role="group" aria-label="Версия дизайна">
+      <button data-version="before">Было</button>
+      <button data-version="first">Первый</button>
+      <button data-version="review">Второй</button>
+      <button data-version="after">Итог</button>
+    </div>
+    <div class="switch modes" role="group" aria-label="Показать">
+      <button data-mode="single" id="single">Один экран</button>
+      <button data-mode="pair" id="pair" title="Сравнить выбранную версию с итогом">Рядом с итогом</button>
+      <button data-mode="all" id="all" aria-label="Все пять вкладок" title="Все пять вкладок">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Все пять</span>
+      </button>
     </div>
     <button id="theme" aria-label="Переключить тему"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Тема</span></button>
   </section>
@@ -87,51 +118,77 @@ body[data-mode=all] img[data-screen]{cursor:zoom-in}
 const labels = ['Обзор','Финансы','Долги','Цели','Настройки']
 const tabs = ['overview','finance','debts','goals','settings']
 const images = {} // Replaced in the portable export.
+const versions = {
+  before: ['До редизайна', 'screens/before-', 17],
+  first: ['Первый вариант', 'variants/01-first-android6/', 6],
+  review: ['Второй вариант', 'variants/02-review-android17/', 17],
+  after: ['Итог', 'screens/after-', 17],
+  after6: ['Итог', 'variants/03-final-android6/', 6],
+}
 const phone = matchMedia('(max-width:740px)')
 const nav = document.querySelector('nav')
 const view = document.querySelector('main')
-const buttons = document.querySelectorAll('button[data-mode]')
-let mode = phone.matches ? 'after' : 'pair'
-let index = 0, dark = false
-function tabButtons() {
-  return labels.map((name, i) => '<button data-tab="'+i+'">'+name+'</button>').join('')
+const theme = document.querySelector('#theme')
+const start = location.hash.slice(1)
+let reference = ['before','first','review'].includes(start) ? start : document.documentElement.dataset.start
+let version = phone.matches && reference === 'before' ? 'after' : reference
+let mode = phone.matches ? 'single' : 'pair'
+let index = reference === 'before' ? 0 : 1
+let dark = false
+nav.innerHTML = labels.map((name, i) => '<button data-tab="'+i+'">'+name+'</button>').join('')
+
+function screen(key, i) {
+  const [title, prefix, android] = versions[key]
+  const file = prefix + (dark?'dark':'light') + '-' + tabs[i] + (prefix.startsWith('variants/')?'.png':'.webp')
+  const caption = mode === 'all' ? labels[i] : title + ' · Android ' + android
+  const figure = document.createElement('figure')
+  const controls = mode === 'all'
+    ? '<button class="zoom" data-tab="'+i+'" aria-label="Открыть '+labels[i]+'"></button>'
+    : '<div class="hotspots">'+labels.map((name,n)=>'<button data-tab="'+n+'" aria-label="'+name+'" title="'+name+'"></button>').join('')+'</div>'
+  figure.innerHTML = '<figcaption>'+caption+'</figcaption><div class="screen android'+android+'"><img>'+controls+'</div>'
+  const image = figure.querySelector('img')
+  image.alt = labels[i]+' · '+title+' · Android '+android
+  image.src = images[file] || file
+  return figure
 }
-nav.innerHTML = tabButtons()
-function screen(version, i, title) {
-  const key = version + '-' + (dark?'dark':'light') + '-' + tabs[i]
-  const src = images[key] || 'screens/' + key + '.webp'
-  return '<figure><figcaption>'+title+'</figcaption><div class="screen">'+
-    '<img data-screen="'+i+'" alt="'+labels[i]+' · '+(version==='after'?'Прототип':'Было')+'" src="'+src+'">'+
-    '<div class="hotspots">'+labels.map((name,n)=>'<button data-tab="'+n+'" aria-label="'+name+'" title="'+name+'"></button>').join('')+'</div></div></figure>'
-}
+
 function draw() {
   document.body.dataset.mode = mode
   document.documentElement.dataset.theme = dark?'dark':'light'
-  const theme = document.querySelector('#theme')
   theme.title = dark?'Светлая тема':'Тёмная тема'
+  theme.setAttribute('aria-label',theme.title)
   theme.querySelector('span').textContent = theme.title
-  buttons.forEach(b => b.setAttribute('aria-pressed',b.dataset.mode === mode))
+  document.querySelectorAll('[data-version]').forEach(b => b.setAttribute('aria-pressed',b.dataset.version === version))
+  document.querySelectorAll('button[data-mode]').forEach(b => b.setAttribute('aria-pressed',b.dataset.mode === mode))
   nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',mode!=='all' && i===index))
-  if (mode==='all') view.innerHTML = labels.map((name,i)=>screen('after',i,name)).join('')
-  else view.innerHTML = (mode!=='after'?screen('before',index,'Было'):'')+(mode!=='before'?screen('after',index,'Прототип'):'')
+  // Compare on the same Android version, including the system navigation area.
+  const result = reference === 'first' ? 'after6' : 'after'
+  const selected = version === 'after' ? result : version
+  if (mode === 'all') view.replaceChildren(...tabs.map((_,i)=>screen(selected,i)))
+  else if (mode === 'pair') view.replaceChildren(screen(reference,index),screen(result,index))
+  else view.replaceChildren(screen(selected,index))
 }
+
 function select(i) {
   index = (i+tabs.length)%tabs.length
   if (mode==='all') {
-    mode = 'after'
+    mode = 'single'
     window.scrollTo(0,0)
   }
   draw()
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button')
-  if (!b) {
-    if (mode==='all' && e.target.hasAttribute('data-screen')) select(Number(e.target.dataset.screen))
-    return
-  }
+  if (!b) return
   if (b.id==='theme') dark = !dark
-  else if (b.dataset.mode) mode = b.dataset.mode
-  else if (b.dataset.tab) return select(Number(b.dataset.tab))
+  else if (b.dataset.version) {
+    version = b.dataset.version
+    if (version !== 'after') reference = version
+    else if (mode === 'pair') mode = 'single'
+  } else if (b.dataset.mode) {
+    mode = b.dataset.mode === 'all' && mode === 'all' ? 'single' : b.dataset.mode
+    if (mode === 'pair') version = reference
+  } else if (b.dataset.tab !== undefined) return select(Number(b.dataset.tab))
   draw()
 })
 document.addEventListener('keydown', e => {
@@ -140,7 +197,7 @@ document.addEventListener('keydown', e => {
   if (e.key==='ArrowRight') select(index+1)
   if (/^[1-5]$/.test(e.key)) select(Number(e.key)-1)
 })
-phone.addEventListener('change', () => { if (phone.matches && mode==='pair') {mode='after';draw()} })
+phone.addEventListener('change', () => { if (phone.matches && mode==='pair') {mode='single';draw()} })
 draw()
 </script>
 </html>
