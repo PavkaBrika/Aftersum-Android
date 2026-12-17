@@ -281,7 +281,7 @@ private fun paywallShimmer(startOffsetMillis: Int = 0) = infiniteRepeatable(
 )
 
 @Composable
-private fun PaywallIllustration() {
+internal fun PaywallIllustration() {
     val colors = bubbleColors()
     val motion = rememberInfiniteTransition(label = "Paywall illustration")
     val screenOffset by motion.animateFloat(
