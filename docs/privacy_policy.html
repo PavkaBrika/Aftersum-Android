@@ -225,7 +225,10 @@
         <p>
             For optional ad removal and Plus purchases, the App records when an offer is opened or
             closed, when checkout is attempted, and whether the payment link is opened or a
-            known error occurs. To measure purchases by install source, the payment service
+            known error occurs. Transfer events record when the transfer screen and its controls
+            appear, which actions you take, and whether the transfer succeeds. They exclude the
+            recovery code, device hash, device list, activation times, and transfer tokens.
+            To measure purchases by install source, the payment service
             links the originating AppMetrica device identifier hash to the order and sends
             AppMetrica the confirmed amount, currency, order number, and offer context.
             For Plus, purchase analytics also include the plan, manual or automatic renewal choice,
@@ -274,6 +277,16 @@
         <p>
             If you copy a follow-up message, the App puts its text, including the outstanding
             amount and due date, on your system clipboard. You decide whether to share it.
+        </p>
+        <p>
+            To manage ad removal on up to two devices per purchase or one per gift, the App sends
+            the payments server your device model and a hash derived from the Android ID when you
+            start checkout, check an existing entitlement, restore access, or transfer it.
+            The original Android ID stays on your device. The server hashes the value again for
+            each purchase or gift and stores it with the model, activation time, and a random
+            reference while the device is linked. We keep the last transfer time to enforce the
+            seven-day interval. When all places are in use, anyone with the code can see the
+            linked models and activation times and can confirm a transfer on a new device.
         </p>
         <p>
             Payment takes place on Robokassa's payment page. Robokassa processes the payment details

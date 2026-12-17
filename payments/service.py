@@ -9,11 +9,14 @@ import sqlite3
 import click
 from flask import Flask, Response, abort, g, jsonify, render_template, request
 
+import device_access
 from appmetrica import appmetrica_credentials, checkout_context, claim_revenue, post_revenue, revenue_fields
 from robokassa import Robokassa
 import subscriptions
 
 PRICE_KOPECKS = 29_900
+PAID_DEVICES = 2
+GIFT_DEVICES = 1
 RECOVERY_CODE = re.compile(r"[0-9a-f]{32}")
 INVOICE = re.compile(r"[1-9][0-9]{0,15}")
 AMOUNT = re.compile(r"[0-9]{1,10}(?:\.[0-9]{1,6})?")
@@ -80,6 +83,7 @@ def create_app(database_path=None, gateway=None):
             CREATE INDEX IF NOT EXISTS appmetrica_revenue_by_state ON appmetrica_revenue_outbox(state);
         """)
         subscriptions.install_schema(connection)
+        connection.executescript(device_access.SCHEMA)
         connection.execute("INSERT OR IGNORE INTO robokassa_merchant VALUES (1, ?, ?)",
                            (gateway.shop_id, gateway.mode))
         merchant = connection.execute("SELECT shop_id, mode FROM robokassa_merchant").fetchone()
@@ -123,9 +127,6 @@ def create_app(database_path=None, gateway=None):
             "SELECT 1 FROM remove_ads_gifts WHERE code_hash = ?", (code_hash,),
         ).fetchone() is not None
 
-    def gift_response():
-        return jsonify(state="owned", priceKopecks=PRICE_KOPECKS, mode=gateway.mode)
-
     def order_by_invoice(invoice):
         return db().execute("SELECT * FROM robokassa_orders WHERE invoice_id = ?", (invoice,)).fetchone()
 
@@ -153,12 +154,40 @@ def create_app(database_path=None, gateway=None):
             response["checkoutUrl"] = gateway.checkout_url(order["invoice_id"], price)
         return jsonify(response)
 
+    def access_response(code_hash, order, device, action, replace=None, include_checkout=False):
+        if order is not None:
+            if order["paid_at"] is None or order["refunded_amount"] == order["amount"]:
+                return status_response(order, include_checkout)
+            # Recovery codes share the original purchase's slots and cooldown.
+            denied = device_access.check_access(db(), order["code_hash"], PAID_DEVICES, device, action, replace)
+            if denied is None:
+                return status_response(order)
+        elif is_gift(code_hash):
+            denied = device_access.check_access(db(), code_hash, GIFT_DEVICES, device, action, replace)
+        else:
+            return status_response(None)
+        return jsonify(priceKopecks=PRICE_KOPECKS, mode=gateway.mode, **(denied or {"state": "owned"}))
+
     @app.get("/v1/remove-ads")
     def status():
         code_hash = incoming_code_hash()
-        if is_gift(code_hash):
-            return gift_response()
-        return status_response(latest_order(code_hash))
+        return access_response(code_hash, latest_order(code_hash), None, "status")
+
+    @app.post("/v1/remove-ads")
+    def activate():
+        code_hash = incoming_code_hash()
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or body.get("action") not in ("status", "restore", "transfer"):
+            abort(400)
+        device = device_access.read_device(body)
+        replace = body.get("replace")
+        if body["action"] == "transfer" and (
+            not isinstance(replace, str) or not RECOVERY_CODE.fullmatch(replace)
+        ):
+            abort(400)
+        with db() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            return access_response(code_hash, latest_order(code_hash), device, body["action"], replace)
 
     @app.post("/v1/remove-ads/checkout")
     def checkout():
@@ -167,11 +196,12 @@ def create_app(database_path=None, gateway=None):
         expected_price = body.get("priceKopecks") if isinstance(body, dict) else None
         if type(expected_price) is not int or expected_price <= 0:
             abort(400)
+        device = device_access.read_device(body) if "device" in body else None
         connection = db()
         with connection:
             connection.execute("BEGIN IMMEDIATE")
             if is_gift(code_hash):
-                return gift_response()
+                return access_response(code_hash, None, device, "checkout")
             order = latest_order(code_hash)
             if order is None:
                 if expected_price != PRICE_KOPECKS:
@@ -192,7 +222,12 @@ def create_app(database_path=None, gateway=None):
                         (invoice, *context),
                     )
                 order = order_by_invoice(invoice)
-        return status_response(order, include_checkout=expected_price == order["amount"])
+            matches_price = expected_price == order["amount"]
+            if device is not None and order["paid_at"] is None and matches_price:
+                # Reserve only the first checkout phone, including a pending order from a legacy app.
+                if device_access.require_device(connection, order["code_hash"]):
+                    device_access.check_access(connection, order["code_hash"], PAID_DEVICES, device, "checkout")
+            return access_response(code_hash, order, device, "checkout", include_checkout=matches_price)
 
     @app.post("/webhooks/robokassa/result")
     def result():
@@ -279,6 +314,7 @@ def create_app(database_path=None, gateway=None):
             connection.execute("BEGIN IMMEDIATE")
             code, code_hash = unused_code()
             connection.execute("INSERT INTO remove_ads_gifts (code_hash) VALUES (?)", (code_hash,))
+            device_access.require_device(connection, code_hash)
         print_code(code)
 
     @app.cli.command("issue-recovery-code")

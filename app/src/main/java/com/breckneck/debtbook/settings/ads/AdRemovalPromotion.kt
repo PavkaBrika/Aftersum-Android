@@ -102,7 +102,11 @@ internal fun AdRemovalPaywall(
     AdRemovalPaywallContent(
         priceKopecks = price,
         busy = state.busy || openingBrowser,
-        message = state.message ?: R.string.remove_ads_owned.takeIf { state.purchase?.state == PurchaseState.Owned },
+        message = state.message ?: when (state.purchase?.state) {
+            PurchaseState.Owned -> R.string.remove_ads_owned
+            PurchaseState.Moved -> R.string.remove_ads_moved
+            else -> null
+        },
         canBuy = state.purchase?.state != PurchaseState.Owned && viewModel.available,
         close = close,
         buy = { buy(price) },

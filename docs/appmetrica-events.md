@@ -32,6 +32,10 @@
 
 | Статус / первая версия или PR | Что измеряем | `screen` / `action` / `placement` | Показ → нажатие → результат | Где отправляем |
 | --- | --- | --- | --- | --- |
+| [#209](https://github.com/PavkaBrika/Aftersum-Android/pull/209) | Лист переноса, включая ожидание | `purchase_transfer` / — / — | `screen_shown` один раз при показе активного листа | [TransferContent](../app/src/main/java/com/breckneck/debtbook/settings/ads/TransferContent.kt) |
+| [#209](https://github.com/PavkaBrika/Aftersum-Android/pull/209) | Закрытие крестиком | `purchase_transfer` / `close` / — | `screen_shown` → `action_pressed`. Без свайпа, «Назад» и автозакрытия | [TransferContent](../app/src/main/java/com/breckneck/debtbook/settings/ads/TransferContent.kt) |
+| [#209](https://github.com/PavkaBrika/Aftersum-Android/pull/209) | Выбор заменяемого телефона | `purchase_transfer` / `select_device` / — | `action_shown` один раз при доступном выборе → `action_pressed` при каждой смене выбора. Для подарка выбора нет | [TransferContent](../app/src/main/java/com/breckneck/debtbook/settings/ads/TransferContent.kt) |
+| [#209](https://github.com/PavkaBrika/Aftersum-Android/pull/209) | Подтверждение переноса | `purchase_transfer` / `transfer_access` / — | `action_shown` при первом доступном показе → `action_pressed` при принятой попытке → `purchase_transferred` после сохранения доступа. В период ожидания кнопки нет | [TransferContent](../app/src/main/java/com/breckneck/debtbook/settings/ads/TransferContent.kt), [RemoveAdsViewModel](../app/src/main/java/com/breckneck/debtbook/settings/ads/RemoveAdsViewModel.kt) |
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Открытие вкладки финансов | `finances` / — / — | `screen_shown`. После завершения переключения вкладки | [FinanceScreen](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceScreen.kt) |
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Молния | `finances` / `open_quick_menu` / — | `action_shown` → `action_pressed`. Первое появление при наличии категорий → касание или удержание | [FinanceDial](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceDial.kt) |
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Закрытие меню крестиком | `finances` / `close_quick_menu` / — | `action_shown` → `action_pressed`. За открытие меню → крестик. Фон и «Назад» исключены | [FinanceDial](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceDial.kt) |
@@ -76,6 +80,8 @@
 
 В [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) [показы](../app/src/main/java/com/breckneck/debtbook/finance/QuickEntryTracking.kt) зависят от активности маршрута, фокуса окна и видимой части элемента. Для меню одно открытие заканчивается при закрытии или выборе категории. Повторное раскрытие подробностей внутри одного листа не повторяет показы.
 
+Если из истории записали операцию в другую категорию, подтверждение при возврате не отправляет повторный `entry_saved`. Событие по-прежнему относится к успешной записи в форме. Сумма, категория и комментарий в него не передаются.
+
 Для воронки быстрого ввода отфильтруй `entry_saved` по `screen=finance_quick_entry` и `action=save`. Параметры `type` и `source` сохранены. У обычной формы и старых версий новых параметров нет. Не считай их отсутствие отменой. [Проверка кнопок](../app/src/androidTest/java/com/breckneck/debtbook/finance/FinanceFlowTest.kt) и [проверка сохранения](../app/src/test/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModelTest.kt).
 
 ## Действующие события
@@ -89,7 +95,7 @@
 | `entry_saved` | Успешное создание в форме. `type` принимает `expense`, `income`, `debt`, `goal`. `source` различает `onboarding` и `main`, точный экран по нему не определить. С PR #194 «Сохранить и добавить ещё» передаёт `screen=finance_form` и `action=save_and_add_another`. С PR #195 быстрый ввод передаёт `screen=finance_quick_entry` и `action=save`. | [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
 | `first_debt_saved`, `debt_action_on_later_day` | Первый долг и повторное действие в другой день. Это этапы использования, их не прибавляют к числу сохранённых записей. | [Воронка долгов](appmetrica-debt-usage.md) |
 | `goal_movement_saved`, `debt_repayment_saved` | Пополнение или снятие, новое погашение. | [Сохранённые операции](appmetrica-debt-usage.md#сохранённые-операции) |
-| `paywall_shown`, `paywall_dismissed`, `purchase_screen_shown`, `purchase_clicked`, `checkout_opened`, `checkout_error` | Предложение, оплата и переход к ней. Выручку подтверждает сервер. | [Покупки](appmetrica-purchases.md) |
+| `paywall_shown`, `paywall_dismissed`, `purchase_screen_shown`, `purchase_clicked`, `checkout_opened`, `checkout_error`, `purchase_transferred` | Предложение, оплата, переход к ней и перенос. Выручку подтверждает сервер. | [Покупки](appmetrica-purchases.md) |
 | `reminder_*`, включая `reminder_configure` | Предложение, настройка, доставка и действия с напоминанием, включая переходы в сводку и запись расхода (`entry`, `expense_available`). | [Напоминания](appmetrica-reminders.md) |
 | `ad_*`, включая `ad_impression` | Рекламные загрузки, показы, пропуски и замены. | [Реклама](appmetrica-ads.md) |
 

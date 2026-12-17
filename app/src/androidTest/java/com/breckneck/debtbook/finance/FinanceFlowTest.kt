@@ -1981,6 +1981,55 @@ class FinanceFlowTest {
         total("18.75", "EUR")
     }
 
+    @Test fun historyConfirmsIncomeAndExpenseSavedInOtherCategories() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        currency("RUB", R.string.usd, returnRoute = "FinanceForm")
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "3.40")
+        input(R.string.comment, "LastSnack")
+        act(R.string.finance_save_entry)
+        total("3.40", "USD")
+        openPeriod(str(R.string.food))
+
+        fun saveElsewhere(category: String, amount: String, comment: String, income: Boolean) {
+            act(R.string.finance_add_entry)
+            categoryField(str(R.string.food))
+            if (income) direction(R.string.revenues)
+            input(R.string.sum, amount)
+            pickCategory(category)
+            input(R.string.comment, comment)
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("FinanceHistory")
+            total("3.40", "USD")
+            awaitText("LastSnack")
+            val money = amount.toBigDecimal().financeMoney("USD")
+            val message = if (income) R.string.finance_income_saved_in else R.string.finance_expense_saved_in
+            node(hasText(context.getString(message, money, category))).assertIsDisplayed()
+            capture("history-$comment")
+            val saved = dao.getAllFinances().single { it.info == comment }
+            assertEquals(0, saved.sum.compareTo(amount.toBigDecimal()))
+            assertEquals("USD", saved.currency)
+        }
+        saveElsewhere(str(R.string.salary), "55.60", "SideShift", income = true)
+        saveElsewhere(str(R.string.other), "2.25", "Taxi", income = false)
+        act(R.string.finance_add_entry)
+        categoryField(str(R.string.food))
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("FinanceHistory")
+        compose.onNodeWithText("2.25".toBigDecimal().financeMoney("USD"), substring = true).assertDoesNotExist()
+        returnToFeed()
+        total("5.65", "USD")
+        openPeriod(str(R.string.other))
+        awaitText("Taxi")
+        returnToFeed()
+        direction(R.string.revenues)
+        total("55.60", "USD")
+        openPeriod(str(R.string.salary))
+        awaitText("SideShift")
+    }
+
     @Test fun doubleTapSaveAboveKeyboardReturnsToCategoryHistory() {
         val category = "Gift expenses"
         val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
@@ -2858,7 +2907,9 @@ class FinanceFlowTest {
         compose.waitUntil(8000) { actions.fetchSemanticsNodes().isEmpty() }
     }
     private fun pickCategory(label: String) {
-        openCategoryPicker()
+        // IME dismissal can move the field between scrolling and a coordinate tap.
+        node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         val choice = node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
         val list = node(hasTestTag("categoryChoices"))
         if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {

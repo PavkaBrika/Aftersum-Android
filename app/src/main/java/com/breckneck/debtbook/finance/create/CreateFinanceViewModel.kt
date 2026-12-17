@@ -38,7 +38,10 @@ internal data class FinanceEntryResult(
     val direction: FinanceCategoryState,
     val day: String,
     val currency: String,
+    val otherCategory: OtherCategorySave? = null,
 ) : Serializable
+
+internal data class OtherCategorySave(val label: String, val amount: BigDecimal) : Serializable
 
 private const val SAVED_ENTRY = "saved_finance_entry"
 private const val SAVE_COMPLETED = "finance_save_completed"
@@ -332,7 +335,12 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         }?.category
         if (selectedId != originalCategoryId && selected == null) return
         val day = requireNotNull(day.value)
-        val result = selected?.takeUnless { editing }?.let { FinanceEntryResult(it.state, day, currency) }
+        val result = selected?.takeUnless { editing }?.let { category ->
+            val otherCategory = if (!addAnother && route.categoryId > 0 && selectedId != route.categoryId) {
+                OtherCategorySave(categoryLabel(category), sum)
+            } else null
+            FinanceEntryResult(category.state, day, currency, otherCategory)
+        }
         val sameDay = original != null && day == (original.calendarDay ?: LedgerDate.fromDate(original.date))
         val finance = Finance(
             id = original?.id ?: 0, sum = sum, info = comment, financeCategoryId = selectedId, currency = currency,

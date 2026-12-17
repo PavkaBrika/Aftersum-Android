@@ -19,6 +19,8 @@
     <string name="finance_save_another">Сохранить и добавить ещё</string>
     <string name="finance_expense_saved">Расход %1$s сохранён</string>
     <string name="finance_income_saved">Доход %1$s сохранён</string>
+    <string name="finance_expense_saved_in">Расход %1$s сохранён в «%2$s»</string>
+    <string name="finance_income_saved_in">Доход %1$s сохранён в «%2$s»</string>
     <string name="finance_save_category">Сохранить категорию</string>
     <string name="finance_repeat_today">Повторить сегодня</string>
     <string name="finance_edit_entry">Редактировать операцию</string>

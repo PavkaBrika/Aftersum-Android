@@ -24,13 +24,14 @@ internal data class RemoveAdsUiState(
     val awaitingPaymentConfirmation: Boolean = false,
     @field:StringRes val message: Int? = null,
     @field:StringRes val restoreMessage: Int? = null,
+    val transfer: TransferOptions? = null,
 )
 
 @HiltViewModel
 internal class RemoveAdsViewModel @Inject constructor(
     private val purchase: RemoveAdsPurchase,
     private val paymentAvailability: PaymentAvailability,
-    private val analytics: PurchaseAnalytics,
+    val analytics: PurchaseAnalytics,
 ) : ViewModel() {
     val available = purchase.available
     private val _state = MutableStateFlow(RemoveAdsUiState())
@@ -107,17 +108,27 @@ internal class RemoveAdsViewModel @Inject constructor(
         }
     }
 
-    fun restore(code: String) = runPurchaseAction(
-        onError = { _state.update { it.copy(restoreMessage = R.string.remove_ads_connection_error) } },
+    fun restore(code: String, replace: String? = null) = runPurchaseAction(
+        onError = { error ->
+            _state.update {
+                if (error is TransferRequired) it.copy(transfer = error.options, restoreMessage = null)
+                else it.copy(restoreMessage = R.string.remove_ads_connection_error)
+            }
+        },
     ) {
-        clearRestoreMessage()
-        val status = purchase.restore(code)
-        if (status != null) showStatus(status)
-        else _state.update { it.copy(restoreMessage = R.string.remove_ads_restore_not_found) }
+        if (replace != null) analytics.transferAction(TransferAction.Confirm, pressed = true)
+        _state.update { it.copy(restoreMessage = null) }
+        val status = purchase.restore(code, replace)
+        if (status != null) {
+            showStatus(status)
+            if (replace != null) analytics.transferCompleted()
+        } else {
+            _state.update { it.copy(restoreMessage = R.string.remove_ads_restore_not_found, transfer = null) }
+        }
     }
 
     fun clearRestoreMessage() {
-        _state.update { it.copy(restoreMessage = null) }
+        _state.update { it.copy(restoreMessage = null, transfer = null) }
     }
 
     fun dismissRecoverySheet(code: String) {
