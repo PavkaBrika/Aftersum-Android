@@ -43,7 +43,6 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
-import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.FinancePeriod
@@ -2074,11 +2073,9 @@ class FinanceFlowTest {
         act(R.string.finance_add_expense)
         openCategoryPicker()
         compose.onNodeWithContentDescription(categoryActionsDescription(books)).assertDoesNotExist()
-        node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
-            .scrollIntoViewIfNeeded().performClick()
-        node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
-            .scrollIntoViewIfNeeded().performClick()
-        node(hasText(books) and hasClickAction()).scrollIntoViewIfNeeded().performClick()
+        clickCategoryRow(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
+        clickCategoryRow(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
+        clickCategoryRow(hasText(books) and hasClickAction())
         categoryField(books).assertExists()
         assertFalse(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
     }
@@ -2812,8 +2809,7 @@ class FinanceFlowTest {
     }
     private fun categoryActionsDescription(label: String) = context.getString(R.string.finance_category_actions, label)
     private fun requestCategoryRemoval(label: String) {
-        node(hasContentDescription(categoryActionsDescription(label)) and hasClickAction())
-            .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        clickCategoryRow(hasContentDescription(categoryActionsDescription(label)) and hasClickAction())
         val remove = node(hasText(str(R.string.finance_remove_category)) and hasClickAction())
         compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
         compose.onNodeWithText(str(R.string.finance_archive_category)).assertDoesNotExist()
@@ -2827,7 +2823,12 @@ class FinanceFlowTest {
         // IME dismissal can move the field between scrolling and a coordinate tap.
         node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
-        val choice = node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
+        clickCategoryRow(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
+        categoryField(label)
+    }
+
+    private fun clickCategoryRow(matcher: SemanticsMatcher) {
+        val choice = node(matcher)
         val list = node(hasTestTag("categoryChoices"))
         if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {
             // Rows behind either overlay are still inside the scrollable viewport.
@@ -2836,7 +2837,6 @@ class FinanceFlowTest {
             list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
         }
         choice.assertIsDisplayed().performClick()
-        categoryField(label)
     }
     private fun input(label: Int, value: String) {
         node(hasSetTextAction() and hasText(str(label))).performScrollTo().performTextReplacement(value)
