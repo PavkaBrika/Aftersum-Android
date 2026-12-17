@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -38,7 +37,6 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
-import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
@@ -49,14 +47,12 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 @Composable
-private fun accent(late: Boolean) = if (LocalDebtBookDarkTheme.current) {
-    if (late) Color(0xFFFFAAA9) else Color(0xFFFFCB73)
-} else if (late) Color(0xFFB12C38) else Color(0xFF8D4906)
+private fun accent(late: Boolean) = with(bubbleColors()) { if (late) overdue else dueSoon }
 
 @Composable
-internal fun deadlineBackground(late: Boolean) = if (LocalDebtBookDarkTheme.current) {
-    if (late) Color(0xFF452629) else Color(0xFF40311D)
-} else if (late) Color(0xFFFDEBED) else Color(0xFFFFF1DA)
+internal fun deadlineBackground(late: Boolean) = with(bubbleColors()) {
+    if (late) overdueContainer else dueSoonContainer
+}
 
 @Composable
 internal fun <T> DeadlineCard(

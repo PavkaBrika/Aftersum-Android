@@ -55,7 +55,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
-import com.breckneck.debtbook.core.ui.theme.mainTabColors
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 private data class BarTab(val destination: MainTab, val title: Int, val icon: ImageVector)
 
@@ -90,7 +90,7 @@ internal fun BubbleBottomBar(
     val selectedIndex = barTabs.indexOfFirst { it.destination == destination }
     if (selectedIndex < 0) return
 
-    val colors = mainTabColors()
+    val colors = bubbleColors()
     val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() < 360.dp }
     val labelSize = MaxFirstTextAutoSize(with(LocalDensity.current) { 7.5.dp.toSp().value.coerceAtMost(10f).sp }, 11.sp)
     val panel = RoundedCornerShape(24.dp)
