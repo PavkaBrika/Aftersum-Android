@@ -42,6 +42,7 @@ internal enum class PurchaseState(val apiName: String) {
     Pending("pending"),
     Owned("owned"),
     Refunded("refunded"),
+    Moved("moved"),
 }
 
 internal data class RemoveAdsStatus(
@@ -98,9 +99,12 @@ internal class RemoveAdsPurchase @Inject constructor(
     suspend fun startCheckout(expectedPriceKopecks: Int, source: PurchaseSource): RemoveAdsStatus {
         val deviceId = analytics.checkoutDeviceId(context)
         return withLocalPurchase { savedCode ->
-            // A repurchase needs its own code so the refunded order stays revoked.
+            // A new purchase must not reuse a refunded or transferred entitlement.
             val saved = currentLocal()
-            val code = if (saved?.state == PurchaseState.Refunded) newCode() else savedCode
+            val code = when (saved?.state) {
+                PurchaseState.Refunded, PurchaseState.Moved -> newCode()
+                else -> savedCode
+            }
             if (saved?.state != PurchaseState.Pending && !owned.value) {
                 saveOwnership(code, PurchaseState.Pending)
             }
@@ -108,14 +112,14 @@ internal class RemoveAdsPurchase @Inject constructor(
         }
     }
 
-    suspend fun restore(input: String): RemoveAdsStatus? {
+    suspend fun restore(input: String, replace: String? = null): RemoveAdsStatus? {
         val code = input.filterNot { it.isWhitespace() || it == '-' }.lowercase()
         if (!recoveryCodePattern.matches(code)) return null
         return withContext(Dispatchers.IO) {
             mutex.withLock {
                 val saved = currentLocal()
                 if (saved?.state == PurchaseState.Owned) return@withLock null
-                val purchase = request(code)
+                val purchase = request(code, restoring = true, replace = replace)
                 if (purchase.state != PurchaseState.Owned) return@withLock null
                 // A payment confirmation can still arrive for the checkout started on this device.
                 val pending = saved?.takeIf { it.state == PurchaseState.Pending && it.code != code }
@@ -159,7 +163,8 @@ internal class RemoveAdsPurchase @Inject constructor(
     private fun updateStatus(code: String, status: RemoveAdsStatus): RemoveAdsStatus {
         val previous = currentLocal()
         val pending = previous?.pendingCheckout
-        if (status.state == PurchaseState.Refunded && pending != null) {
+        val revoked = status.state == PurchaseState.Refunded || status.state == PurchaseState.Moved
+        if (revoked && pending != null) {
             // Resume the earlier checkout once the restored purchase stops granting access.
             saveOwnership(
                 pending.code,
@@ -174,7 +179,7 @@ internal class RemoveAdsPurchase @Inject constructor(
                 checkoutStartedAtMillis = pending.checkoutStartedAtMillis,
             )
         }
-        val state = if (previous?.state == PurchaseState.Owned && status.state != PurchaseState.Refunded) {
+        val state = if (previous?.state == PurchaseState.Owned && !revoked) {
             PurchaseState.Owned
         } else {
             status.state
@@ -287,6 +292,8 @@ internal class RemoveAdsPurchase @Inject constructor(
         expectedPriceKopecks: Int? = null,
         source: PurchaseSource? = null,
         deviceId: String? = null,
+        restoring: Boolean = false,
+        replace: String? = null,
     ): RemoveAdsStatus {
         val origin = endpoint ?: throw IOException("Purchase unavailable")
         val path = if (expectedPriceKopecks != null) "/v1/remove-ads/checkout" else "/v1/remove-ads"
@@ -300,13 +307,24 @@ internal class RemoveAdsPurchase @Inject constructor(
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Authorization", "Bearer $code")
             connection.setRequestProperty("Accept", "application/json")
-            if (expectedPriceKopecks != null) {
+            // Anonymous price checks stay on GET and never register a device.
+            if (expectedPriceKopecks != null || restoring || currentLocal()?.state != PurchaseState.Available) {
+                val body = JSONObject().put("device", purchaseDevice(context))
+                if (expectedPriceKopecks != null) {
+                    body.put("priceKopecks", expectedPriceKopecks)
+                        .put("analytics", source?.toJson()?.put("appMetricaDeviceId", deviceId))
+                } else {
+                    val action = when {
+                        replace != null -> "transfer"
+                        restoring -> "restore"
+                        else -> "status"
+                    }
+                    body.put("action", action).put("replace", replace)
+                }
                 connection.requestMethod = "POST"
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use { stream ->
-                    val body = JSONObject().put("priceKopecks", expectedPriceKopecks)
-                        .put("analytics", source?.toJson()?.put("appMetricaDeviceId", deviceId))
                     stream.write(body.toString().toByteArray(Charsets.UTF_8))
                 }
             }
@@ -316,7 +334,13 @@ internal class RemoveAdsPurchase @Inject constructor(
                 val price = body.getInt("priceKopecks")
                 val state = PurchaseState.entries.singleOrNull { it.apiName == body.getString("state") }
                 val mode = if (BuildConfig.DEBUG) "test" else "live"
-                if (state == null || price <= 0 || body.getString("mode") != mode) {
+                if (price <= 0 || body.getString("mode") != mode) {
+                    throw CheckoutRequestException(CheckoutError.InvalidResponse)
+                }
+                if (restoring && body.getString("state") == "device_limit") {
+                    throw TransferRequired(readTransferOptions(body))
+                }
+                if (state == null) {
                     throw CheckoutRequestException(CheckoutError.InvalidResponse)
                 }
                 val url = body.optString("checkoutUrl").takeIf { it.isNotEmpty() }?.let(::checkedCheckoutUrl)

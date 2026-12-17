@@ -4,7 +4,7 @@
     <string name="remove_ads">Werbung entfernen</string>
     <string name="remove_ads_unavailable">Der Kauf ist derzeit nicht verfügbar</string>
     <string name="remove_ads_offer">Alle Werbung entfernen</string>
-    <string name="remove_ads_purchase_type">Einmaliger Kauf. Die Werbung wird dauerhaft entfernt. Keine weiteren Zahlungen.</string>
+    <string name="remove_ads_purchase_type">Einmaliger Kauf für bis zu zwei Geräte. Kein Abo.</string>
     <string name="remove_ads_buy">Für %1$s ₽ kaufen</string>
     <string name="remove_ads_continue">Zahlung fortsetzen · %1$s ₽</string>
     <string name="remove_ads_check">Status prüfen</string>
@@ -14,7 +14,7 @@
     <string name="remove_ads_manage">Werbeentfernung</string>
     <string name="remove_ads_owned">Werbung ist deaktiviert</string>
     <string name="remove_ads_recovery_title">Wiederherstellungscode</string>
-    <string name="remove_ads_recovery_hint">Speichern Sie diesen Code, um den Kauf nach einer Neuinstallation oder auf einem neuen Gerät wiederherzustellen.</string>
+    <string name="remove_ads_recovery_hint">Bewahren Sie diesen Code sicher auf. Wer ihn kennt, kann den Zugriff auf ein anderes Gerät übertragen.</string>
     <string name="remove_ads_copy">Code kopieren</string>
     <string name="remove_ads_copied">Code kopiert</string>
     <string name="remove_ads_restore">Kauf wiederherstellen</string>
@@ -55,8 +55,16 @@
     <string name="remove_ads_promo_title">Aftersum%1$sohne Werbung</string>
     <string name="remove_ads_promo_description">Verwalte Schulden, Ausgaben und Sparziele ohne Banner oder Werbeunterbrechungen.</string>
     <string name="remove_ads_promo_one_time">Einmaliger Kauf</string>
-    <string name="remove_ads_promo_no_subscription">Kein Abo</string>
+    <string name="remove_ads_promo_no_subscription">Bis zu zwei Geräte</string>
     <string name="remove_ads_promo_close">Angebot schließen</string>
     <string name="remove_ads_promo_details">Details</string>
     <string name="remove_ads_promo_banner_price">Einmaliger Kauf · %1$s</string>
+    <string name="remove_ads_moved">Der Zugriff wurde auf ein anderes Gerät übertragen. Geben Sie den Wiederherstellungscode ein, um ihn zurückzuholen.</string>
+    <string name="remove_ads_transfer_title">Zugriff übertragen</string>
+    <string name="remove_ads_transfer_paid">Zwei Geräte sind bereits werbefrei. Wählen Sie das Gerät, das Sie ersetzen möchten.</string>
+    <string name="remove_ads_transfer_gift">Dieser Geschenkcode gilt für ein Gerät. Zugriff von diesem Gerät übertragen?</string>
+    <string name="remove_ads_transfer_since">Aktiviert am %1$s</string>
+    <string name="remove_ads_transfer_warning">Auf dem alten Gerät erscheint nach der nächsten Online-Prüfung wieder Werbung. Die nächste Übertragung ist in 7 Tagen möglich.</string>
+    <string name="remove_ads_transfer_wait">Eine Übertragung ist alle 7 Tage möglich. Geben Sie den Code nach %1$s (Ortszeit) erneut ein.</string>
+    <string name="remove_ads_transfer_action">Auf dieses Gerät übertragen</string>
 </resources>
