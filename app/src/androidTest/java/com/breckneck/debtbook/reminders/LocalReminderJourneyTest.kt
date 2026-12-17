@@ -26,6 +26,7 @@ import com.breckneck.debtbook.auth.AuthSession
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.routeIsVisible
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
@@ -203,7 +204,7 @@ class LocalReminderJourneyTest {
     private fun completeExpense(today: Long) {
         enter(R.string.sum, "105")
         act(R.string.category)
-        action("Journey currency").performScrollTo().performClick()
+        action("Journey currency").scrollIntoViewIfNeeded().performClick()
         compose.waitUntil(12_000) { compose.onAllNodes(hasText("Journey currency")).fetchSemanticsNodes(false).size == 1 }
         action(context.getString(R.string.finance_save_entry))
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
@@ -274,7 +275,7 @@ class LocalReminderJourneyTest {
         compose.awaitTag("weekday7").performClick().assertIsOn()
         compose.awaitTag("weekday5").assertIsOn()
         act(R.string.reminder_monthly)
-        compose.awaitTag("monthDay31").performScrollTo().performClick().assertIsOn()
+        compose.awaitTag("monthDay31").scrollIntoViewIfNeeded().performClick().assertIsOn()
         compose.awaitTag("monthDay1").assertIsOn()
         compose.awaitTag("monthDay15").performClick().assertIsOn()
         compose.awaitTag("monthDay1").performClick().assertIsOff()
@@ -289,7 +290,7 @@ class LocalReminderJourneyTest {
         act(R.string.reminder_monthly)
         compose.awaitTag("monthDay31").assertIsOn()
         compose.awaitTag("monthDay15").assertIsOn()
-        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
         respondToPermission(allow = true)
         compose.awaitRoute("GoalDetails")
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.cadence == ReminderCadence.MONTHLY && ui.state.armed != null }
@@ -304,7 +305,7 @@ class LocalReminderJourneyTest {
         openGoalEditor()
         compose.awaitTag("monthDay31").assertIsOn()
         compose.awaitTag("monthDay15").assertIsOn()
-        action(context.getString(R.string.reminder_disable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_disable)).scrollIntoViewIfNeeded().performClick()
         compose.awaitRoute("GoalDetails")
         openSettings()
         assertDeadlineSwitches()
@@ -327,7 +328,7 @@ class LocalReminderJourneyTest {
         compose.awaitTag("weekday5").assertIsOn()
         assertWeekSummary(1, 5)
         compose.offerCapture("weeklyPair")
-        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
         respondToPermission(allow = true)
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.selectedDays == listOf(1, 5) }
         openSettings()
@@ -345,7 +346,7 @@ class LocalReminderJourneyTest {
         edit()
         compose.awaitTag("weekday1").assertIsOn()
         compose.awaitTag("weekday3").performClick()
-        action(context.getString(R.string.due_apply)).performScrollTo().performClick()
+        action(context.getString(R.string.due_apply)).scrollIntoViewIfNeeded().performClick()
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.selectedDays == listOf(1, 3, 5) }
         compose.awaitRoute("Reminders")
     }
@@ -372,7 +373,7 @@ class LocalReminderJourneyTest {
     private fun scheduledGoalCopy() {
         addGoal()
         openGoalEditor()
-        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
         respondToPermission(allow = true)
         compose.awaitRoute("GoalDetails")
         compose.waitUntil(12_000) { ui.state.armed?.slot?.afterPause == false }
@@ -520,7 +521,7 @@ class LocalReminderJourneyTest {
             openSettings()
             act(R.string.reminder_finance)
             compose.awaitTag("financeReminderSheet").assertIsDisplayed()
-            action(context.getString(R.string.reminder_disable)).performScrollTo().performClick()
+            action(context.getString(R.string.reminder_disable)).scrollIntoViewIfNeeded().performClick()
             compose.waitUntil(12_000) { ui.state.financeRule == null && text(R.string.reminder_settings_hint).isDisplayed() }
             compose.offerCapture("disabledHint")
             pressBack()
@@ -546,7 +547,7 @@ class LocalReminderJourneyTest {
         compose.awaitRoute("FinanceForm")
         enter(R.string.sum, "12")
         act(R.string.category)
-        action(name).performScrollTo().performClick()
+        action(name).scrollIntoViewIfNeeded().performClick()
         compose.waitUntil(12_000) {
             compose.onAllNodes(hasText(name) and hasAnyAncestor(hasTestTag("FinanceForm")))
                 .fetchSemanticsNodes(false).size == 1 &&
