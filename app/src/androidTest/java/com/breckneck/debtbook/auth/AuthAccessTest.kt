@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
@@ -39,6 +40,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.auth.util.CryptoManager
@@ -103,6 +105,28 @@ class AuthAccessTest {
     @Test fun mainIsNotExported() {
         val info = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
         assertFalse(info.exported)
+    }
+
+    @Test fun plusReturnRequiresPinAndNeverGrantsAccessFromIntentExtras() {
+        assumeTrue(BuildConfig.DEBUG && BuildConfig.PAYMENTS_URL == "http://10.0.2.2:18765")
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("aftersum://plus-return"))
+            .setPackage(context.packageName)
+            .putExtra("PINCodeState", "DISABLE")
+            .putExtra("paid", true)
+        assertEquals(AuthorizationActivity::class.java.name, intent.resolveActivity(context.packageManager)?.className)
+        ActivityScenario.launch<AuthorizationActivity>(intent).use {
+            compose.onNodeWithText(context.getString(R.string.enter_pin)).assertExists()
+            assertFalse(AuthSession.isUnlocked)
+            "1234".forEach { digit -> compose.onNodeWithText(digit.toString()).performClick() }
+            compose.awaitRoute("Plus")
+            assertTrue(AuthSession.isUnlocked)
+            assertTrue(prefs.getBoolean("pin_code_is_enabled", false))
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val main = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<MainActivity>().single()
+                assertFalse(main.plusAccount.isActive.value)
+            }
+        }
     }
 
     @Test fun longPressDoesNotDisablePinAndValidPinStillUnlocks() {
