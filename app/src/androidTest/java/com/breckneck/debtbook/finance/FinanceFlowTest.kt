@@ -696,6 +696,10 @@ class FinanceFlowTest {
         val month = FinancePeriod(FinanceInterval.MONTH, today)
         val locale = context.regionalDateLocale()
         val todayLabel = LedgerDate.display(today, locale)
+        fun checkEntryDate() {
+            val field = hasText(str(R.string.finance_entry_date)) and hasClickAction()
+            node(field).performScrollTo().assertIsDisplayed().assert(hasText(todayLabel))
+        }
         fun revisitMonth() {
             desc(R.string.finance_previous)
             awaitText(month.shifted(-1).label(locale))
@@ -711,10 +715,12 @@ class FinanceFlowTest {
         revisitMonth()
         act(R.string.finance_add_expense)
         compose.awaitRoute("FinanceForm")
-        node(hasText(todayLabel) and hasText(str(R.string.finance_entry_date))).performScrollTo().assertIsDisplayed()
+        checkEntryDate()
         currency("RUB", R.string.usd, returnRoute = "FinanceForm")
         pickCategory(str(R.string.food))
         input(R.string.sum, "6.30")
+        compose.waitForIdle()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
         capture("current-month-expense")
         act(R.string.finance_save_entry)
         compose.awaitRoute("Finances")
@@ -726,7 +732,7 @@ class FinanceFlowTest {
         act(R.string.finance_add_entry)
         compose.awaitRoute("FinanceForm")
         categoryField(str(R.string.food))
-        node(hasText(todayLabel) and hasText(str(R.string.finance_entry_date))).performScrollTo().assertIsDisplayed()
+        checkEntryDate()
         input(R.string.sum, "5.55")
         act(R.string.finance_save_entry)
         compose.awaitRoute("FinanceHistory")
