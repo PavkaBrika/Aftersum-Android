@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.onboarding
 
 import android.content.Context
 import android.view.KeyEvent
+import android.view.Window
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -40,6 +41,7 @@ import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.navigation.OnboardingChoice
 import com.breckneck.debtbook.core.navigation.OnboardingWelcome
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.debtbook.testing.awaitFirstEntryChoice
@@ -183,6 +185,10 @@ class OnboardingChoiceTest {
         row.performScrollTo().performTouchInput { click() }
         compose.awaitRoute("FinanceForm")
         val form = compose.onNodeWithTag("FinanceForm")
+        // The first system swipe would otherwise be consumed by the amount keyboard.
+        lateinit var window: Window
+        onResumedLauncherActivity { window = it.window }
+        compose.hideKeyboardBeforeBack(window)
         val openBounds = form.getUnclippedBoundsInRoot()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
 

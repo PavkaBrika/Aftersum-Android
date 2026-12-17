@@ -231,7 +231,7 @@ class GoalsFlowTest {
         openGoal(initialName)
         for (label in listOf(R.string.goal_top_up, R.string.goal_withdraw)) {
             val layouts = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(context.getString(label), useUnmergedTree = true)
+            compose.onNode(hasText(context.getString(label)) and hasAnyAncestor(hasTestTag("GoalDetails")), useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertEquals(context.getString(label), 1, layouts.single().lineCount)
         }
@@ -254,7 +254,7 @@ class GoalsFlowTest {
         val confirmAdjustment = compose.onNodeWithTag("goal_adjustment_confirm")
         click(R.string.goal_top_up)
         textField(R.string.sum).performClick().performTextReplacement("2500")
-        confirmAdjustment.performScrollTo().assertIsDisplayed()
+        confirmAdjustment.reveal()
         capture("deposit-entry")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8000) { dao.getAllGoals().any { it.name == initialName && it.savedSum.compareTo("3500".toBigDecimal()) == 0 } }
@@ -266,7 +266,7 @@ class GoalsFlowTest {
         textField(R.string.sum).performTextReplacement("3501")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         awaitText(R.string.goal_overdrawn)
-        node(R.string.goal_overdrawn).performScrollTo().assertIsDisplayed()
+        node(R.string.goal_overdrawn).reveal()
         assertBalance(initialName, "3500", 2)
         textField(R.string.sum).performTextReplacement("300")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
@@ -996,7 +996,13 @@ class GoalsFlowTest {
     private fun click(id: Int) = node(id).performClick()
     private fun addGoalButton() = compose.onNodeWithTag("addGoalButton")
     private fun textField(id: Int): SemanticsNodeInteraction =
-        compose.onNode(hasSetTextAction() and hasText(context.getString(id))).performScrollTo()
+        compose.onNode(hasSetTextAction() and hasText(context.getString(id))).reveal()
+
+    // A compact adjustment sheet fits its content and has no scroll action.
+    private fun SemanticsNodeInteraction.reveal(): SemanticsNodeInteraction {
+        if (!isDisplayed()) performScrollTo()
+        return assertIsDisplayed()
+    }
 
     private fun awaitGoal(name: String) = compose.waitUntil(8000) {
         compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()

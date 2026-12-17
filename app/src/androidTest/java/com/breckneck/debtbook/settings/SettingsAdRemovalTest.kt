@@ -11,6 +11,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
@@ -64,6 +65,7 @@ class SettingsAdRemovalTest {
         manage.performTouchInput { click(Offset(2f, centerY)) }
         compose.runOnIdle { assertEquals(1, openings) }
 
+        compose.onNodeWithText(context.getString(R.string.app_version)).performScrollTo()
         val rate = action(R.string.rate_app).performScrollTo().assertIsDisplayed()
         assertEquals(cardWidth, rate.fetchSemanticsNode().boundsInRoot.width)
         rate.performTouchInput { click(Offset(width - 2f, centerY)) }

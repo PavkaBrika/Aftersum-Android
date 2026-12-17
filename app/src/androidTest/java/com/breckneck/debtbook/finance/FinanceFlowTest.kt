@@ -151,7 +151,9 @@ class FinanceFlowTest {
 
     private fun chooseSearchCurrency(label: String, count: Int) {
         val option = hasText(label, substring = true) and hasText(count.toString()) and isSelectable()
-        node(hasScrollToIndexAction() and hasAnyDescendant(isSelectable())).performScrollToNode(option)
+        val list = hasScrollToIndexAction() and hasAnyDescendant(isSelectable())
+        // Compact sheets expose the choices directly, without a scroll action.
+        if (!compose.onNode(option).isDisplayed()) node(list).performScrollToNode(option)
         node(option).assertIsDisplayed().performClick()
         compose.waitUntil(8000) { compose.onAllNodes(option).fetchSemanticsNodes().isEmpty() }
     }
