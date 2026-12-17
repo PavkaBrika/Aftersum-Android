@@ -32,7 +32,8 @@ import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.main.FinancePeriod
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.label
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.testing.resetFirstRun
@@ -61,7 +62,7 @@ class FinanceOnboardingFlowTest {
     private val prefsBefore = preferences.all
     private val keys = listOf(
         "ads_disabled", "pin_code_is_enabled", "default_currency", "finance_currency",
-        "debts_quantity_for_app_rate_dialog_show", LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION,
+        "debts_quantity_for_app_rate_dialog_show", FINANCE_FEED_INTERVAL, LAST_FINANCE_ENTRY_DIRECTION,
     )
     private var prepared = false
     private var cafeId: Int? = null
@@ -75,7 +76,7 @@ class FinanceOnboardingFlowTest {
             .putBoolean("pin_code_is_enabled", false)
             .putString("default_currency", "RUB")
             .putString("finance_currency", "USD")
-            .remove(LAST_FINANCE_ENTRY_DAY)
+            .remove(FINANCE_FEED_INTERVAL)
             .remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE)
             .commit()
@@ -103,7 +104,6 @@ class FinanceOnboardingFlowTest {
     }
 
     @Test fun firstIncomeShowsTheCategoryAndCanBeFollowedByAnotherIncomeAfterRelaunch() {
-        val salary = str(R.string.salary)
         runFromLauncher {
             compose.startFirstEntry(context)
             capture("choice")
@@ -112,26 +112,33 @@ class FinanceOnboardingFlowTest {
             node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
             node(hasText(str(R.string.finance_new_income))).assertIsDisplayed()
             node(hasText(dayLabel(LedgerDate.today()))).assertIsDisplayed()
+            // The launcher can apply a different app locale from the test process.
+            val salary = str(R.string.salary)
             pickCategory(salary)
             inputAmount("50000")
             tap(R.string.finance_add_income)
             compose.awaitRoute("Finances")
             node(hasText(str(R.string.first_entry_add_tip))).assertIsDisplayed()
+            assertMonth(LedgerDate.today())
             assertFinanceRow(salary, "50000")
-            node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
-            node(hasText(str(R.string.finance_add_income)) and hasClickAction()).assertIsDisplayed()
+            node(hasText(str(R.string.finance_all)) and isSelected()).assertIsDisplayed()
+            node(hasTestTag("addFinanceButton") and hasText(str(R.string.finance_add_expense))).assertIsDisplayed()
             capture("finance-income-after")
         }
 
         runFromLauncher {
             compose.awaitRoute("Finances")
+            val salary = str(R.string.salary)
+            assertMonth(LedgerDate.today())
             assertFinanceRow(salary, "50000")
             compose.onNode(hasText(str(R.string.first_entry_add_tip))).assertDoesNotExist()
+            tap(R.string.revenues)
             tap(R.string.finance_add_income)
             compose.awaitRoute("FinanceForm")
             node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
             pickCategory(salary)
             inputAmount("2500")
+            compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
             tap(R.string.finance_save_entry)
             compose.awaitRoute("Finances")
             assertFinanceRow(salary, "52500")
@@ -142,6 +149,7 @@ class FinanceOnboardingFlowTest {
         runBlocking { dao.getAllFinances().forEach { dao.deleteFinance(it) } }
         runFromLauncher {
             compose.awaitRoute("Finances")
+            tap(R.string.revenues)
             node(hasText(str(R.string.first_entry_income_title))).assertIsDisplayed()
             compose.onNode(hasTestTag("financeBalance")).assertDoesNotExist()
             compose.onNode(hasText(str(R.string.first_entry_add_tip))).assertDoesNotExist()
@@ -160,6 +168,11 @@ class FinanceOnboardingFlowTest {
             compose.awaitRoute("FinanceForm")
             node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
             chooseDate(yesterday)
+            node(hasContentDescription(str(R.string.finance_next_day))).performScrollTo().performClick()
+            node(hasText(dayLabel(LedgerDate.today())) and hasClickAction()).assertIsDisplayed()
+            node(hasContentDescription(str(R.string.finance_previous_day))).performClick()
+            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            capture("expense-date")
             pickCategory(cafe)
             node(hasContentDescription(str(R.string.select_currency)) and hasClickAction()).performClick()
             compose.awaitRoute("Currencies")
@@ -174,19 +187,22 @@ class FinanceOnboardingFlowTest {
             tap(R.string.finance_add_expense)
             compose.awaitRoute("Finances")
             assertFinanceRow(cafe, "250", currency = "EUR")
-            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            assertMonth(yesterday)
 
+            tap(R.string.expenses)
             tap(R.string.finance_add_expense)
             compose.awaitRoute("FinanceForm")
             pickCategory(cafe)
             inputAmount("50")
+            compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
             tap(R.string.finance_save_entry)
             compose.awaitRoute("Finances")
             assertFinanceRow(cafe, "300", currency = "EUR")
         }
         val saved = dao.getAllFinances()
         assertEquals(listOf("250", "50"), saved.map { it.sum.toPlainString() }.sorted())
-        assertEquals(setOf(yesterday), saved.map { it.calendarDay }.toSet())
+        val nextDay = FinancePeriod(FinanceInterval.MONTH, yesterday).entryDay(LedgerDate.today())
+        assertEquals(setOf(yesterday, nextDay), saved.map { it.calendarDay }.toSet())
         assertEquals(setOf("EUR"), saved.map { it.currency }.toSet())
     }
 
@@ -195,7 +211,6 @@ class FinanceOnboardingFlowTest {
             context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
         )
         assumeTrue("Requires a system animator scale of 1x", animationScale == 1f)
-        val salary = str(R.string.salary)
         runFromLauncher {
             compose.startFirstEntry(context)
             tap(R.string.finance_add_income)
@@ -204,6 +219,7 @@ class FinanceOnboardingFlowTest {
                 node(hasContentDescription(str(R.string.select_currency)) and hasClickAction()).performClick()
             }
             assertRegularTransitionTo("FinanceForm") { tap(R.string.eur) }
+            val salary = str(R.string.salary)
             pickCategory(salary)
             inputAmount("250")
             compose.hideKeyboardBeforeBack(requireNotNull(withResumedActivity { it.window }))
@@ -229,8 +245,7 @@ class FinanceOnboardingFlowTest {
             compose.awaitRoute("Finances")
             node(incomeHint).assertIsDisplayed()
             node(hasContentDescription(str(R.string.finance_previous)) and hasClickAction()).performClick()
-            val yesterday = FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day
-            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            assertMonth(FinancePeriod(FinanceInterval.MONTH, LedgerDate.today()).shifted(-1).day)
             node(incomeHint).assertIsDisplayed()
             compose.onNode(hasTestTag("financeBalance")).assertDoesNotExist()
             compose.onNode(hasText("EUR") and hasClickAction()).assertDoesNotExist()
@@ -255,8 +270,10 @@ class FinanceOnboardingFlowTest {
             }
             clock.advanceTimeBy(96)
             compose.onNode(resumed).assertDoesNotExist()
-            // Allow for layout and frame rounding beyond the normal 280 ms navigation tween.
-            clock.advanceTimeBy(400)
+            // The original 280 ms motion must still be running past the short-transition threshold.
+            clock.advanceTimeBy(128)
+            compose.onNode(resumed).assertDoesNotExist()
+            clock.advanceTimeBy(144)
             compose.onNode(resumed).assertIsDisplayed()
         } finally {
             clock.autoAdvance = true
@@ -298,6 +315,11 @@ class FinanceOnboardingFlowTest {
 
     private fun tap(id: Int) = node(hasText(str(id)) and hasClickAction()).performClick()
 
+    private fun assertMonth(day: String) {
+        val label = FinancePeriod(FinanceInterval.MONTH, day).label(context.regionalDateLocale())
+        node(hasText(label) and hasClickAction()).assertIsDisplayed()
+    }
+
     private fun dayLabel(day: String) = LedgerDate.display(day, context.regionalDateLocale())
 
     private fun inputAmount(value: String) {
@@ -326,11 +348,12 @@ class FinanceOnboardingFlowTest {
 
     private fun assertFinanceRow(category: String, sum: String, currency: String = "RUB") {
         val money = sum.toBigDecimal().financeMoney(currency)
-        val row = node(hasText(category) and hasText(money) and hasClickAction()).assertIsDisplayed()
+        node(hasText(money) and hasAnyAncestor(hasTestTag("financeBalance"))).assertIsDisplayed()
+        val row = compose.onAllNodes(hasText(category) and hasClickAction())[0].assertIsDisplayed()
         val fab = node(hasTestTag("addFinanceButton")).assertIsDisplayed()
         val rowBounds = row.fetchSemanticsNode().boundsInRoot
         val fabBounds = fab.fetchSemanticsNode().boundsInRoot
-        assertTrue("Category and amount must sit above the add button", rowBounds.bottom <= fabBounds.top + 1f)
+        assertTrue("Category and amount must sit above the add button $rowBounds $fabBounds", rowBounds.bottom <= fabBounds.top + 1f)
     }
 
     private fun capture(name: String) {

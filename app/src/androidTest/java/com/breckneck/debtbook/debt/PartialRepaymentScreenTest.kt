@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.debt
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -13,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.closeSoftKeyboard
@@ -117,6 +119,133 @@ class PartialRepaymentScreenTest {
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         File(context.getExternalFilesDir(null), "r2-$label.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
+    }
+
+    @Test fun fullRepaymentAfterResumeRestoresListHeight() {
+        prefs.edit().putString("default_currency", "RUB").commit()
+        dao.insertHuman(Human(humanId, "Kira", BigDecimal.ZERO, "RUB"))
+        dao.saveDebt(Debt(originalId, 240.toBigDecimal(), humanId, null, "2026-12-16", recordedAsLoan = true))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            compose.waitUntil(10_000) { compose.onNodeWithText("Kira").isDisplayed() }
+            fun height(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().size.height
+            val peopleHeight = height("peopleList")
+            compose.onNodeWithText("Kira").performClick()
+            ready()
+            val historyHeight = height("personHistory")
+
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            automation.serviceInfo = automation.serviceInfo.apply {
+                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            val task = requireNotNull(context.getSystemService(ActivityManager::class.java)).appTasks.first()
+            scenario.onActivity { it.moveTaskToBack(true) }
+            compose.waitUntil(10_000) { scenario.state == Lifecycle.State.CREATED }
+            task.moveToFront()
+            compose.waitUntil(10_000) { scenario.state == Lifecycle.State.RESUMED }
+
+            openPayment()
+            compose.awaitTag("repaymentAmountInput").performTouchInput { click() }
+            fun keyboardOpen() = automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            compose.waitUntil(10_000) { keyboardOpen() }
+            automation.waitForIdle(300, 5_000)
+            compose.awaitTag("repaymentFullButton").performTouchInput { click() }
+            compose.waitForIdle()
+            assertTrue(keyboardOpen())
+            compose.awaitTag("repaymentSaveButton").performTouchInput { click() }
+
+            val message = compose.onNodeWithText(context.getString(R.string.repayment_settled_confirmation))
+            compose.waitUntil(10_000) { message.isDisplayed() }
+            // Let the long confirmation expire without relying on emulator frame rate.
+            compose.mainClock.advanceTimeBy(11_000)
+            compose.waitUntil(10_000) { !message.isDisplayed() && !keyboardOpen() }
+            assertAmount(0)
+            compose.awaitTag("settledDebtsTab").performClick()
+            compose.waitForIdle()
+            compose.awaitTag("record-$originalId").assertIsDisplayed()
+            val actualHeight = height("personHistory")
+
+            androidx.test.espresso.Espresso.pressBack()
+            compose.awaitRoute("Debts")
+            compose.waitForIdle()
+            assertEquals(peopleHeight, height("peopleList"))
+            assertEquals(historyHeight, actualHeight)
+            compose.onNodeWithText("Kira").assertIsDisplayed()
+        }
+    }
+
+    @Test fun finalRepaymentRevealsExactRowWhenOpenHistoryBecomesEmpty() {
+        checkSettlementShortcut(otherOpenLoan = false)
+    }
+
+    @Test fun finalRepaymentRevealsExactRowWithOtherOpenAndSettledLoans() {
+        checkSettlementShortcut(otherOpenLoan = true)
+    }
+
+    private fun checkSettlementShortcut(otherOpenLoan: Boolean) {
+        val otherId = originalId + 1
+        prefs.edit().putString("default_currency", "RUB").commit()
+        dao.insertHuman(Human(humanId, "Mira", BigDecimal.ZERO, "RUB"))
+        dao.saveDebt(Debt(originalId, 1000.toBigDecimal(), humanId, null, "2026-11-16", recordedAsLoan = true))
+        if (otherOpenLoan) {
+            dao.saveDebt(Debt(otherId, 200.toBigDecimal(), humanId, null, "2026-11-17", recordedAsLoan = true))
+            // Newer settled loans put the target offscreen when the tab first opens.
+            repeat(5) { index ->
+                val id = originalId + 10 + index * 2
+                dao.saveDebt(Debt(id, 600.toBigDecimal(), humanId, null, "2026-11-18", recordedAsLoan = true))
+                dao.saveDebt(Debt(
+                    0, (-600).toBigDecimal(), humanId, null, "2026-11-18",
+                    repaymentOfId = id, operationId = "settled-loan-fixture-$id",
+                ))
+            }
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            open("Mira")
+            if (otherOpenLoan) {
+                // Use newest first so the older original is below the other settled loans.
+                compose.awaitTag("personHistory").performScrollToNode(hasTestTag("sortButton"))
+                compose.awaitTag("sortButton").performClick()
+                compose.onNodeWithText(context.getString(R.string.debt_order_date_newest)).performClick()
+            }
+            val message = compose.onNodeWithText(context.getString(R.string.repayment_settled_confirmation))
+            val shortcut = compose.onNodeWithText(context.getString(R.string.repayment_reveal))
+            fun targetPayments() = dao.getAllDebtsById(humanId).filter { it.repaymentOfId == originalId }
+
+            openPayment()
+            compose.awaitTag("repaymentAmountInput").performTextReplacement("400")
+            compose.awaitTag("repaymentSaveButton").performClick()
+            await("partial payment was not stored") { targetPayments().size == 1 }
+            compose.waitUntil(10_000) { !compose.onNodeWithTag("repaymentSaveButton").isDisplayed() }
+            val partial = targetPayments().single()
+            compose.record(partial.id).assertTextContains((-400).toBigDecimal().financeMoney("RUB"))
+            assertAmount(if (otherOpenLoan) 800 else 600)
+            message.assertDoesNotExist()
+
+            openPayment()
+            compose.awaitTag("repaymentFullButton").performClick()
+            compose.awaitTag("repaymentSaveButton").performClick()
+            compose.waitUntil(10_000) { shortcut.isDisplayed() }
+            compose.onNodeWithTag("repaymentSaveButton").assertDoesNotExist()
+            message.assertIsDisplayed()
+            assertAmount(if (otherOpenLoan) 200 else 0)
+            val last = targetPayments().single { it.id != partial.id }
+            assertEquals(-600, last.sum.intValueExact())
+            if (!otherOpenLoan) compose.awaitTag("emptyDebtsLayout").assertIsDisplayed()
+            screenshot("settled-confirmation-$otherOpenLoan")
+
+            shortcut.performTouchInput { click() }
+            val row = compose.onNodeWithTag("record-${last.id}")
+            compose.waitUntil(10_000) { row.isDisplayed() }
+            row.assertTextContains((-600).toBigDecimal().financeMoney("RUB"))
+            screenshot("settled-history-$otherOpenLoan")
+
+            compose.awaitTag("personHistory").performScrollToIndex(0)
+            compose.awaitTag("settledDebtsTab").assertIsSelected()
+            compose.awaitTag("openDebtsTab").performClick().assertIsSelected()
+            if (otherOpenLoan) compose.record(otherId).assertIsDisplayed()
+            else compose.awaitTag("emptyDebtsLayout").assertIsDisplayed()
+        }
     }
 
     @Test fun editDeleteAndRestoreRepaymentsInBothDirections() {

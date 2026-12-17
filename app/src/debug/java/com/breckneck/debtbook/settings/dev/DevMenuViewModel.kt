@@ -13,7 +13,7 @@ import com.breckneck.debtbook.core.onboarding.devOnboardingReplayPending
 import com.breckneck.debtbook.core.onboarding.scheduleDevOnboardingReplay
 import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.deptbook.domain.model.AppDataLists
@@ -38,7 +38,7 @@ internal enum class DemoDataStatus { REPLACING, REPLACED, FAILED }
 
 internal enum class ClearRecordsStatus { CLEARING, CLEARED, FAILED }
 
-internal enum class EdgeDataStatus { ADDING, ADDED, ALREADY_ADDED, FAILED }
+internal enum class ReportDataStatus { ADDING, ADDED, ALREADY_ADDED, FAILED }
 
 internal enum class TestPurchaseResetStatus { RESETTING, RESET, FAILED }
 
@@ -48,7 +48,7 @@ internal class DevMenuViewModel @Inject constructor(
     private val replaceAllAppData: ReplaceAllAppData,
     private val getDefaultCurrency: GetDefaultCurrency,
     private val setFinanceCurrency: SetFinanceCurrency,
-    private val edgeToEdgeData: EdgeToEdgeTestData,
+    private val reportData: ReportTestData,
     private val guidance: DebtUpgradeGuidance,
     private val purchase: RemoveAdsPurchase,
     private val subscription: DebugSubscriptionAccess,
@@ -60,15 +60,15 @@ internal class DevMenuViewModel @Inject constructor(
     val subscriptionActive = subscription.isActive
     private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
     val demoDataStatus = _demoDataStatus.asStateFlow()
-    private val _edgeDataStatus = MutableStateFlow<EdgeDataStatus?>(null)
-    val edgeDataStatus = _edgeDataStatus.asStateFlow()
+    private val _reportDataStatus = MutableStateFlow<ReportDataStatus?>(null)
+    val reportDataStatus = _reportDataStatus.asStateFlow()
     private val _clearRecordsStatus = MutableStateFlow<ClearRecordsStatus?>(null)
     val clearRecordsStatus = _clearRecordsStatus.asStateFlow()
     private val _replayPending = MutableStateFlow(app.devOnboardingReplayPending)
     val replayPending = _replayPending.asStateFlow()
     private val changingData: Boolean
         get() = _demoDataStatus.value == DemoDataStatus.REPLACING ||
-            _edgeDataStatus.value == EdgeDataStatus.ADDING || _clearRecordsStatus.value == ClearRecordsStatus.CLEARING
+            _reportDataStatus.value == ReportDataStatus.ADDING || _clearRecordsStatus.value == ClearRecordsStatus.CLEARING
     val canResetTestPurchase = purchase.available
     private val _resetStatus = MutableStateFlow<TestPurchaseResetStatus?>(null)
     val resetStatus = _resetStatus.asStateFlow()
@@ -101,7 +101,7 @@ internal class DevMenuViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { replaceAllAppData.execute(demoData()) }
-                _edgeDataStatus.value = null
+                _reportDataStatus.value = null
                 _clearRecordsStatus.value = null
                 _demoDataStatus.value = DemoDataStatus.REPLACED
             } catch (error: CancellationException) {
@@ -113,19 +113,19 @@ internal class DevMenuViewModel @Inject constructor(
         }
     }
 
-    fun addEdgeToEdgeData() {
+    fun addReportData() {
         if (changingData) return
-        _edgeDataStatus.value = EdgeDataStatus.ADDING
+        _reportDataStatus.value = ReportDataStatus.ADDING
         viewModelScope.launch {
             try {
-                val added = withContext(Dispatchers.IO) { edgeToEdgeData.add() }
+                val added = withContext(Dispatchers.IO) { reportData.add() }
                 if (added) _clearRecordsStatus.value = null
-                _edgeDataStatus.value = if (added) EdgeDataStatus.ADDED else EdgeDataStatus.ALREADY_ADDED
+                _reportDataStatus.value = if (added) ReportDataStatus.ADDED else ReportDataStatus.ALREADY_ADDED
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.e("DevMenu", "Could not add edge-to-edge test data", error)
-                _edgeDataStatus.value = EdgeDataStatus.FAILED
+                Log.e("DevMenu", "Could not add report test data", error)
+                _reportDataStatus.value = ReportDataStatus.FAILED
             }
         }
     }
@@ -154,12 +154,12 @@ internal class DevMenuViewModel @Inject constructor(
                 }
                 app.onboarding.resetSectionHints()
                 app.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit {
-                    remove(LAST_FINANCE_ENTRY_DAY)
+                    remove(FINANCE_FEED_INTERVAL)
                     remove(LAST_FINANCE_ENTRY_DIRECTION)
                 }
                 setFinanceCurrency.execute(getDefaultCurrency.execute())
                 _demoDataStatus.value = null
-                _edgeDataStatus.value = null
+                _reportDataStatus.value = null
                 _clearRecordsStatus.value = ClearRecordsStatus.CLEARED
             } catch (cancelled: CancellationException) {
                 throw cancelled

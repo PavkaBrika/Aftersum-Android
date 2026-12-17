@@ -1,17 +1,23 @@
 package com.breckneck.debtbook.finance.details
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.toRoute
-import com.breckneck.debtbook.core.navigation.FinanceHistory as FinanceHistoryRoute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.breckneck.debtbook.core.navigation.FinanceHistory as FinanceHistoryRoute
+import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.FinanceRow
+import com.breckneck.debtbook.finance.main.groupByDay
 import com.breckneck.deptbook.domain.model.Finance
+import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.usecase.Finance.DeleteFinance
 import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetFinanceCategoriesByState
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,10 +25,38 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
+
+internal class CategoryOperations(val days: Map<String, List<FinanceRow>> = emptyMap()) {
+    val count = days.values.sumOf { it.size }
+    val total = days.values.sumOf { rows -> rows.sumOf { it.entry.sum } }
+
+    fun during(period: FinancePeriod): CategoryOperations {
+        val range = period.days()
+        return CategoryOperations(days.filterKeys { it in range })
+    }
+
+    fun without(entry: Finance): CategoryOperations {
+        val day = entry.calendarDay ?: LedgerDate.fromDate(entry.date)
+        val remaining = days[day].orEmpty().filterNot { it.entry.id == entry.id }
+        return CategoryOperations(if (remaining.isEmpty()) days - day else days + (day to remaining))
+    }
+}
+
+internal fun categoryOperations(
+    entries: List<Finance>,
+    category: FinanceCategory,
+    currency: String,
+): CategoryOperations {
+    val rows = entries.mapNotNullTo(mutableListOf()) {
+        if (it.currency != currency) null else FinanceRow(it, category, it.calendarDay ?: LedgerDate.fromDate(it.date))
+    }
+    return CategoryOperations(rows.groupByDay())
+}
 
 internal data class FinanceHistory(
-    val entries: List<Finance> = emptyList(),
+    val category: FinanceCategory? = null,
+    val period: FinancePeriod,
+    val operations: CategoryOperations = CategoryOperations(),
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
     val deleteFailed: Boolean = false,
@@ -33,7 +67,7 @@ internal data class FinanceHistory(
 
 @HiltViewModel
 class FinanceDetailsViewModel @Inject constructor(
-    saved: SavedStateHandle,
+    private val saved: SavedStateHandle,
     private val getFinances: GetFinanceByCategoryId,
     private val getCategories: GetFinanceCategoriesByState,
     private val deleteFinance: DeleteFinance,
@@ -43,25 +77,41 @@ class FinanceDetailsViewModel @Inject constructor(
     val name = route.categoryName
     val currency = route.currency
     val direction = FinanceCategoryState.valueOf(route.categoryState)
-    val day = route.day
-    private val current = MutableStateFlow(FinanceHistory())
+    private val current = MutableStateFlow(FinanceHistory(
+        period = FinancePeriod(FinanceInterval.valueOf(route.interval), route.day, route.endDay),
+    ))
     internal val history = current.asStateFlow()
+    private var allOperations = CategoryOperations()
     private var load: Job? = null
 
+    internal fun select(period: FinancePeriod) {
+        saved["interval"] = period.interval.name
+        saved["day"] = period.day
+        saved["endDay"] = period.endDay
+        current.value = current.value.copy(period = period, operations = allOperations.during(period))
+    }
+
     fun refresh() {
+        if (current.value.deleting) return
         load?.cancel()
         load = viewModelScope.launch {
             try {
-                current.value = withContext(Dispatchers.IO) {
-                    val entries = getFinances.execute(categoryId).filter { it.currency == currency }
+                val (category, operations) = withContext(Dispatchers.IO) {
                     val category = getCategories.execute(direction).find { it.id == categoryId }
-                    FinanceHistory(
-                        entries = entries,
-                        loading = false,
-                        categoryDeleted = category == null && entries.isEmpty(),
-                        canAddEntry = category?.archived == false,
-                    )
+                    val operations = if (category == null) CategoryOperations()
+                        else categoryOperations(getFinances.execute(categoryId), category, currency)
+                    category to operations
                 }
+                allOperations = operations
+                val state = current.value
+                current.value = state.copy(
+                    category = category,
+                    operations = operations.during(state.period),
+                    loading = false,
+                    loadFailed = false,
+                    categoryDeleted = category == null,
+                    canAddEntry = category?.archived == false,
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -76,8 +126,14 @@ class FinanceDetailsViewModel @Inject constructor(
         current.value = current.value.copy(deleting = true, deleteFailed = false)
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { deleteFinance.execute(entry) }
-                current.value = current.value.copy(entries = current.value.entries.filterNot { it.id == entry.id }, deleting = false)
+                allOperations = withContext(Dispatchers.IO) {
+                    deleteFinance.execute(entry)
+                    allOperations.without(entry)
+                }
+                current.value = current.value.copy(
+                    operations = allOperations.during(current.value.period),
+                    deleting = false,
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

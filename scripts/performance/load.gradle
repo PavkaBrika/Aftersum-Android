@@ -1,0 +1,25 @@
+// Opt-in only, via -I scripts/performance/load.gradle. The phone can keep its normal installation.
+beforeProject { project ->
+    if (project.path != ':app') return
+    project.pluginManager.withPlugin('com.android.application') {
+        project.androidComponents.finalizeDsl { android ->
+            def manifest = project.layout.buildDirectory.file('loadtest/AndroidManifest.xml').get().asFile
+            manifest.parentFile.mkdirs()
+            manifest.text = project.file('src/main/AndroidManifest.xml').getText('UTF-8')
+                .replace('com.breckneck.debtbook.provider', '${applicationId}.provider')
+                .replace('android:label="@string/app_name"', 'android:label="Aftersum Тест"')
+                .replace('android:allowBackup="true"', 'android:allowBackup="false"')
+            android.sourceSets.main.manifest.srcFile(manifest)
+            android.buildTypes.debug {
+                applicationIdSuffix '.loadtest'
+                buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
+                if (project.hasProperty('optimizedBook')) {
+                    debuggable false
+                    buildConfigField 'boolean', 'DEBUG', 'true'
+                    minifyEnabled true
+                    proguardFiles android.getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                }
+            }
+        }
+    }
+}

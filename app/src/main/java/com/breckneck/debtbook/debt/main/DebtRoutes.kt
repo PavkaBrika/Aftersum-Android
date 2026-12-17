@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.main
 
+import com.breckneck.debtbook.reminders.*
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import com.breckneck.debtbook.core.navigation.ScreenNavigator
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.debtbook.debt.checks.LoanChecksScreen
 import com.breckneck.debtbook.debt.checks.LoanChecksViewModel
+import com.breckneck.debtbook.core.navigation.Overview
 import com.breckneck.debtbook.core.navigation.destination
 import com.breckneck.debtbook.core.navigation.finishOnboarding
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -40,10 +42,13 @@ internal fun NavGraphBuilder.debtDestinations(
 ) {
     destination<Debts>(nav) {
         val vm = hiltViewModel<DebtViewModel>(entry)
-        Result<String>(CURRENCY_RESULT, vm::selectCurrencyFromPicker)
-        WhileResumed {
+        RefreshOnStart {
+            entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::selectCurrencyFromPicker)
             entry.savedStateHandle.remove<String>(DEBT_LIST_CURRENCY)?.let(vm::selectCurrency)
-            entry.savedStateHandle.remove<Filter>(OVERVIEW_FILTER)?.let(vm::openFilter)
+            entry.savedStateHandle.remove<Filter>(OVERVIEW_FILTER)?.let { filter ->
+                vm.onStopSearch()
+                vm.onSetHumanSort(filter, requireNotNull(vm.humanOrder.value))
+            }
             vm.setListStateLoading()
         }
         DebtListScreen(
@@ -95,6 +100,10 @@ internal fun NavGraphBuilder.debtDestinations(
             onCurrencyClick = { openFromUser(Currencies(it), activity) },
         ) { owner, positive ->
             if (!isCurrent) return@CreateDebtScreen
+            if (!owner.journalEntry && vm.dueDay.value != null) {
+                activity.commitDeadline(ReminderSection.DEBTS, vm.deadlineChoice)
+                vm.overrideOff?.let { activity.habitReminders.exception(maxOf(route.idDebt, owner.createdDebtId), it) }
+            }
             if (route.idDebt <= 0) activity.onboarding.recordCreated(FirstEntrySection.DEBTS)
             val person = DebtPerson(owner.id, owner.currency, owner.name)
             if (fromOnboarding) {
@@ -106,9 +115,12 @@ internal fun NavGraphBuilder.debtDestinations(
                 return@CreateDebtScreen
             }
             activity.onRecordSaved(entry)
-            val list = nav.navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value
-                .lastOrNull { it.destination.hasRoute<Debts>() }
-            list?.savedStateHandle?.set(DEBT_LIST_CURRENCY, owner.currency)
+            val root = nav.navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value.first()
+            if (root.destination.hasRoute<Debts>()) root.savedStateHandle[DEBT_LIST_CURRENCY] = owner.currency
+            if (nav.previousBackStackEntry?.destination?.hasRoute<Overview>() == true) {
+                back()
+                return@CreateDebtScreen
+            }
             if (nav.previousBackStackEntry?.destination?.hasRoute<DebtPerson>() == true) {
                 val direction = if (route.idDebt <= 0 && !owner.journalEntry) if (positive) 1 else -1 else 0
                 returnResult(DEBT_PERSON_RESULT, direction)
@@ -119,7 +131,7 @@ internal fun NavGraphBuilder.debtDestinations(
         }
     }
 
-    destination<DebtPerson>(nav, waitForContent = true) { DebtPersonRoute(insets(), activity) }
+    destination<DebtPerson>(nav) { DebtPersonRoute(insets(), activity) }
 
     destination<EditDebtPerson>(nav) {
         EditDebtPersonScreen(hiltViewModel(entry), insets(), ::back) {

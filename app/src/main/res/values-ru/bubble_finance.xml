@@ -6,6 +6,8 @@
     <string name="finance_open_category_shares">Показать доли по категориям</string>
     <string name="finance_collapse_shares">Свернуть доли категорий</string>
     <string name="finance_next_sector">Следующий сектор</string>
+    <string name="finance_previous_day">Предыдущий день</string>
+    <string name="finance_next_day">Следующий день</string>
     <string name="finance_previous">Предыдущий период</string>
     <string name="finance_next">Следующий период</string>
     <string name="finance_current_period">К текущему периоду</string>
@@ -14,7 +16,11 @@
     <string name="finance_new_expense">Новый расход</string>
     <string name="finance_new_income">Новый доход</string>
     <string name="finance_save_entry">Сохранить операцию</string>
+    <string name="finance_save_another">Сохранить и добавить ещё</string>
+    <string name="finance_expense_saved">Расход %1$s сохранён</string>
+    <string name="finance_income_saved">Доход %1$s сохранён</string>
     <string name="finance_save_category">Сохранить категорию</string>
+    <string name="finance_repeat_today">Повторить сегодня</string>
     <string name="finance_edit_entry">Редактировать операцию</string>
     <string name="finance_category_actions">Действия с категорией «%1$s»</string>
     <string name="finance_edit_category">Редактировать категорию</string>
@@ -29,12 +35,11 @@
     <string name="finance_restore_category">Восстановить</string>
     <string name="finance_restore_category_named">Восстановить категорию «%1$s»</string>
     <string name="finance_color">Цвет %1$d</string>
-    <string name="finance_all_time">За всё время · %1$s</string>
     <string name="finance_entries">Операции</string>
-    <string name="finance_add_entry">Добавить операцию</string>
+    <string name="finance_add_entry">Добавить запись</string>
     <string name="finance_delete_entry">Удалить операцию</string>
     <string name="finance_delete_entry_message">Сумма категории будет пересчитана.</string>
-    <string name="finance_share_of_total">%1$d%% от суммы</string>
+    <string name="finance_share_of_total">%1$s%% от суммы</string>
     <string name="finance_icon_set">Набор значков</string>
     <string name="finance_period">Период</string>
     <string name="finance_period_day">Дата</string>
@@ -51,4 +56,11 @@
     <string name="finance_previous_month">Предыдущий месяц</string>
     <string name="finance_next_month">Следующий месяц</string>
     <string name="finance_category_not_selected">Категория не выбрана</string>
+    <string name="finance_all">Все</string>
+    <string name="finance_analytics">Аналитика</string>
+    <string name="finance_yesterday">Вчера</string>
+    <string name="finance_today">Сегодня</string>
+    <string name="finance_quick_entry">Быстрая запись</string>
+    <string name="finance_quick_details">Подробнее</string>
+    <string name="finance_quick_collapse">Свернуть</string>
 </resources>

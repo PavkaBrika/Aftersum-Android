@@ -21,6 +21,15 @@ internal enum class MainTab(val key: String, val route: Any, val persisted: Bool
 @Serializable internal data class FinanceLimits(val currency: String, val categoryId: Int = -1)
 @Serializable internal data class PurchaseCheck(val currency: String, val categoryId: Int = -1)
 @Serializable internal data class FinanceComparison(val currency: String)
+@Serializable
+internal data class FinanceAnalytics(
+    val direction: String,
+    val currency: String,
+    val interval: String,
+    val day: String,
+    val endDay: String,
+)
+
 @Serializable internal data class FinanceCsvPreview(val uri: String)
 @Serializable internal data object Goals
 @Serializable internal data object SplitContribution
@@ -65,6 +74,8 @@ internal data class FinanceForm(
     val day: String,
     val categoryId: Int = -1,
     val financeId: Int = -1,
+    val repeatFromId: Int = -1,
+    val fromReminder: Boolean = false,
 )
 
 @Serializable internal data class FinanceCategoryForm(val categoryState: String, val categoryId: Int = -1)
@@ -76,13 +87,20 @@ internal data class FinanceHistory(
     val categoryState: String,
     val currency: String,
     val day: String,
+    val interval: String,
+    val endDay: String = day,
 )
 
 @Serializable internal data class GoalForm(val goalId: Int = -1)
+@Serializable internal data class ReminderGoals(val book: String, val ids: String)
 @Serializable internal data class GoalDetails(val goalId: Int)
 
 @Serializable
-internal data class Currencies(val selected: String, val available: List<String>? = null)
+internal data class Currencies(
+    val selected: String,
+    val available: List<String>? = null,
+    val editingGoal: Boolean = false,
+)
 
 @Serializable internal data object DefaultCurrency
 @Serializable internal data object Appearance
@@ -94,3 +112,6 @@ internal data class Currencies(val selected: String, val available: List<String>
 @Serializable internal data object AppSecurity
 @Serializable internal data class PinManagement(val action: String)
 @Serializable internal data object Backup
+
+@Serializable internal data object Reminders
+@Serializable internal data class ReminderEditor(val kind: String, val goalId: Int = 0)

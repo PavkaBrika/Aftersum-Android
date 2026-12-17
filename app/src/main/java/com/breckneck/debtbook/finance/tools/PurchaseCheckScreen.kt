@@ -158,7 +158,7 @@ internal fun PurchaseCheckScreen(
         if (picking) {
             FinanceDatePicker(
                 day ?: LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(data.today) + 86_400_000L),
-                after = data.today,
+                allowed = LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(data.today) + 86_400_000L).."2100-12-31",
                 onSelect = { payday = it; picking = false }, onDismiss = { picking = false },
             )
         }

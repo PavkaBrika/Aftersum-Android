@@ -6,6 +6,8 @@ import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.usecase.Debt.RecordRepaymentUseCase
+import com.breckneck.debtbook.reminders.reminderAnalytics
+import com.breckneck.debtbook.reminders.ReminderSection
 import java.math.BigDecimal
 import javax.inject.Inject
 
@@ -20,6 +22,7 @@ internal class RecordLoanPayment @Inject constructor(
     fun record(debt: DebtDomain, amount: BigDecimal, day: String, request: String): RecordRepaymentUseCase.Result {
         val result = repayments.execute(debt.id, debt.idHuman, amount, day, request)
         if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) {
+            reminderAnalytics.saved(ReminderSection.DEBTS, debt.id)
             operations.debtRepaymentSaved()
             interstitials.recordAction()
             rating.recordSave()

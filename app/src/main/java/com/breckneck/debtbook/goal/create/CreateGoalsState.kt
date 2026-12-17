@@ -20,6 +20,9 @@ data class CreateGoalsState(
     val photoFailed: Boolean = false,
     val dateInvalid: Boolean = false,
 ) {
+    val hasPrecisionError: Boolean
+        get() = sumError == SumError.TARGET_PRECISION || sumError == SumError.SAVINGS_PRECISION
+
     companion object {
         fun initial() = CreateGoalsState(
             goal = CreateGoalUi(),

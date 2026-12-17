@@ -93,7 +93,15 @@ class AdPromotionStatusRowsTest {
         compose.onNodeWithText(remaining).assertDoesNotExist()
         assertStatus(R.string.dev_ads_interstitial_pending)
 
-        compose.runOnIdle { status.value = status.value.copy(interstitialLoaded = true) }
+        compose.runOnIdle { status.value = status.value.copy(retryPending = true) }
+        assertStatus(R.string.dev_ads_interstitial_retry)
+        compose.runOnIdle { status.value = status.value.copy(interstitialGate = InterstitialGate.Cooldown) }
+        assertStatus(R.string.dev_ads_interstitial_cooldown)
+        compose.runOnIdle {
+            status.value = status.value.copy(
+                interstitialLoaded = true, retryPending = false, interstitialGate = InterstitialGate.Ready,
+            )
+        }
         assertStatus(R.string.dev_ads_interstitial_ready)
     }
 

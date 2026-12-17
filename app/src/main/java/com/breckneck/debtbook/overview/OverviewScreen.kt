@@ -1,227 +1,260 @@
 package com.breckneck.debtbook.overview
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.navigation.MainTab
-import com.breckneck.debtbook.core.planning.LedgerState
-import com.breckneck.debtbook.core.planning.PlanHint
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.debt.PersonAvatar
-import com.breckneck.debtbook.finance.financeMoney
-import com.breckneck.debtbook.finance.main.dateRangeLabel
-import com.breckneck.debtbook.finance.tools.LimitRow
-import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
-import com.breckneck.deptbook.domain.model.BookOverview
-import com.breckneck.deptbook.domain.model.DatedLoan
-import com.breckneck.deptbook.domain.model.GoalDeadline
-import com.breckneck.deptbook.domain.util.Filter
+import com.breckneck.deptbook.domain.util.LedgerDate
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.TimeZone
+
+internal enum class Section(val title: Int, val icon: ImageVector, val action: Action, val target: OverviewTarget) {
+    FINANCES(R.string.finances, Icons.Outlined.DonutSmall, Action.OPEN_FINANCES, OverviewTarget.Finances),
+    DEBTS(R.string.debts, Icons.AutoMirrored.Outlined.MenuBook, Action.OPEN_DEBTS, OverviewTarget.Debts()),
+    GOALS(R.string.goals, Icons.Outlined.Flag, Action.OPEN_GOALS, OverviewTarget.Goals),
+}
 
 @Composable
 internal fun OverviewScreen(
-    state: LedgerState<BookOverview>,
+    state: OverviewState,
     insets: PaddingValues,
+    active: Boolean,
+    visit: Int,
     retry: () -> Unit,
-    chooseCurrency: (BookOverview) -> Unit,
-    openLoan: (DatedLoan) -> Unit,
-    openLimit: (String, Int) -> Unit,
-    openGoal: (Int) -> Unit,
-    openDebts: (String, Filter) -> Unit,
-    openExpenses: (BookOverview) -> Unit,
-    create: (MainTab, BookOverview) -> Unit,
+    selectCurrency: (String) -> Unit,
+    selectRange: (OverviewRange) -> Unit,
+    navigate: (OverviewTarget) -> Unit,
 ) {
-    val colors = bubbleColors()
-    val book = state.data
-    BubbleScaffold(
-        hostInsets = insets,
-        contentPadding = PaddingValues(start = 16.dp, top = bubbleRootTitleTopPadding, end = 16.dp, bottom = 16.dp),
-        tabs = { BubbleScreenTabs(MainTab.OVERVIEW) },
-    ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().testTag("overviewList"),
-            contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "title") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        BubbleRootTitle(stringResource(R.string.overview_title))
-                        if (book != null) PlanHint(regionalDate(book.today))
-                    }
-                    if (book != null) {
-                        BubbleBalanceCurrencyButton(
-                            book.currency, { chooseCurrency(book) },
-                            BubbleBalancePalette(colors.headerBubble, colors.ink, colors.muted, colors.border),
-                        )
-                    }
-                }
-            }
-            if (state.failed) {
-                item { BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) } }
-                return@LazyColumn
-            }
-            if (book == null) {
-                item { ShimmerListPlaceholder(rowCount = 2, rowHeight = 118.dp) }
-                return@LazyColumn
-            }
-            if (book.empty) {
-                item {
-                    BubbleSectionTitle(stringResource(R.string.overview_start), Modifier.padding(top = 16.dp))
-                    PlanHint(stringResource(R.string.overview_hint, book.currency), Modifier.padding(vertical = 10.dp))
-                }
-                for ((destination, label) in listOf(
-                    MainTab.DEBTS to R.string.first_entry_add_debt,
-                    MainTab.FINANCES to R.string.finance_add_expense,
-                    MainTab.GOALS to R.string.goal_create,
-                )) {
-                    item(key = destination.key) {
-                        BubbleOutlinedButton({ create(destination, book) }, Modifier.fillMaxWidth()) {
-                            Text(stringResource(label))
-                        }
-                    }
-                }
-                return@LazyColumn
-            }
-            book.urgent?.let { loan ->
-                item(key = "urgent") { OverviewLoan(loan, book.today, Modifier.animateItem(), openLoan) }
-            }
-            if (book.expensesFirst) spending(book, openExpenses)
-            book.priorityLimit?.let { row ->
-                item(key = "limits") {
-                    Column(Modifier.animateItem()) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(R.string.limits_title), Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                            )
-                            TextButton({ openLimit(book.currency, -1) }) {
-                                Text(stringResource(R.string.overview_limits, book.limitCount), color = colors.action)
+    var sheet by rememberSaveable { mutableStateOf<SurfaceName?>(null) }
+    val data = state.data
+    val list = rememberLazyListState()
+    var loansExpanded by rememberSaveable { mutableStateOf(false) }
+    var goalsExpanded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(data) {
+        if (data != null) {
+            if (sheet == SurfaceName.OVERVIEW_FINANCES && data.financeTotals.size < 2) sheet = null
+            if (data.urgentLoans.size <= 3) loansExpanded = false
+            if (data.urgentGoals.size <= 3) goalsExpanded = false
+        }
+    }
+    TrackOverview(SurfaceName.OVERVIEW, active && sheet == null, visit) {
+        BubbleScaffold(insets, tabs = { BubbleScreenTabs(MainTab.OVERVIEW) }) { padding ->
+            CompositionLocalProvider(LocalClearance provides padding) {
+                BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    if (data == null) {
+                        Column(
+                            Modifier.widthIn(max = 932.dp).fillMaxWidth().padding(padding),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            GreetingHeader(null, state.greeting)
+                            if (state.failed) {
+                                val events = LocalEvents.current
+                                Text(stringResource(R.string.overview_load_error), color = bubbleColors().muted)
+                                BubbleOutlinedButton({
+                                    events?.press(Action.RETRY)
+                                    retry()
+                                }, Modifier.exposure(Action.RETRY)) { Text(stringResource(R.string.form_retry)) }
+                            } else {
+                                BubbleListProgress()
                             }
                         }
-                        BubbleGroup(Modifier.testTag("overviewLimit")) {
-                            LimitRow(row) { openLimit(book.currency, row.limit.categoryId) }
+                        return@BoxWithConstraints
+                    }
+                    val exit = rememberLoanExit(data, active, loansExpanded)
+                    val wide = maxWidth >= 800.dp
+                    val urgent = buildList {
+                        if (data.urgentLoans.isNotEmpty() || exit != null) add(Section.DEBTS)
+                        if (data.urgentGoals.isNotEmpty()) add(Section.GOALS)
+                        if (exit?.goalsFirst ?: data.goalsFirst) reverse()
+                    }
+                    val filled = buildList {
+                        if (data.hasFinances) add(Section.FINANCES)
+                        if (data.debtTotals.isNotEmpty()) add(Section.DEBTS)
+                        if (data.featured != null) add(Section.GOALS)
+                    }
+                    val sections = filled + Section.entries.filterNot {
+                        it in filled || it == Section.GOALS && data.urgentGoals.isNotEmpty()
+                    }
+                    val show: (SurfaceName) -> Unit = { sheet = it }
+                    val card: @Composable (Section) -> Unit = { section ->
+                        if (section !in filled) EmptySection(section, navigate)
+                        else when (section) {
+                            Section.FINANCES -> FinanceCard(data, show, navigate)
+                            Section.DEBTS -> DebtCard(data.debtTotals, show, navigate)
+                            Section.GOALS -> GoalCard(requireNotNull(data.featured), navigate)
+                        }
+                    }
+                    val deadlines: @Composable (Section) -> Unit = { section ->
+                        if (section == Section.DEBTS) {
+                            LoanDeadlineCard(data, exit, loansExpanded, { loansExpanded = it }, navigate)
+                        } else {
+                            DeadlineCard(section, data.urgentGoals, data.today, goalsExpanded, { goalsExpanded = it },
+                                { requireNotNull(it.deadline) }, navigate, rowKey = { it.goalId }) { GoalRow(it, data.today, navigate) }
+                        }
+                    }
+                    WithScrollClearance(padding) {
+                        LazyColumn(
+                            Modifier.widthIn(max = 932.dp).fillMaxSize().testTag("overviewList"),
+                            state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            item("greeting") { GreetingHeader(data, state.greeting) }
+                            if (wide) {
+                                if (urgent.isNotEmpty()) item("urgent") {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        urgent.forEach { section -> key(section) { Box(Modifier.weight(1f)) { deadlines(section) } } }
+                                    }
+                                }
+                                if (data.hasPlanning) item("planning") { PlanningCard(data, navigate) }
+                                item("sections") {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        Box(Modifier.weight(1.12f)) { card(sections.first()) }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            sections.drop(1).forEach { section -> key(section) { card(section) } }
+                                        }
+                                    }
+                                }
+                            } else {
+                                urgent.forEach { section -> item("urgent-$section") { deadlines(section) } }
+                                if (data.hasPlanning) item("planning") { PlanningCard(data, navigate) }
+                                sections.forEach { section -> item(section.name) { card(section) } }
+                            }
                         }
                     }
                 }
             }
-            if (book.chooseLimit) item(key = "chooseLimit") {
-                BubbleOutlinedButton({ openLimit(book.currency, -1) }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.overview_choose_limit))
-                }
-            }
-            book.goal?.let { goal ->
-                item(key = "goal") { OverviewGoal(goal, book.today, Modifier.animateItem()) { openGoal(goal.goal.id) } }
-            }
-            if (book.showDebts) item(key = "debts") {
-                BubbleGroup(Modifier.animateItem()) {
-                    for ((filter, label, total) in listOf(
-                        Triple(Filter.NEGATIVE, R.string.show_negative, book.payable),
-                        Triple(Filter.POSITIVE, R.string.show_positive, book.receivable),
-                    )) {
-                        BubbleValueRow(
-                            stringResource(label), total.financeMoney(book.currency),
-                            Modifier.testTag("overview-${filter.name}").clickable(role = Role.Button) { openDebts(book.currency, filter) },
-                        )
-                        if (filter == Filter.NEGATIVE) HorizontalDivider(color = colors.border)
-                    }
-                }
-            }
-            book.upcoming?.let { loan ->
-                item(key = "upcoming") { OverviewLoan(loan, book.today, Modifier.animateItem(), openLoan) }
-            }
-            if (!book.expensesFirst) spending(book, openExpenses)
         }
+    }
+    if (data != null && sheet != null) {
+        OverviewSheets(requireNotNull(sheet), data, active, { sheet = it }, selectCurrency, selectRange, navigate)
     }
 }
 
-private fun LazyListScope.spending(book: BookOverview, onOpen: (BookOverview) -> Unit) {
-    val amount = book.expenses ?: return
-    item(key = "expenses") {
-        BubbleBalanceCard(
-            title = stringResource(R.string.overview_spending),
-            balance = amount.financeMoney(book.currency),
-            balanceValue = amount,
-            size = BubbleBalanceCardSize.Regular,
-            modifier = Modifier.animateItem().testTag("overviewExpenses").clickable(role = Role.Button) { onOpen(book) },
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(book.days.dateRangeLabel(LocalContext.current), Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-            }
+@Composable
+internal fun SectionHeader(
+    section: Section,
+    navigate: (OverviewTarget) -> Unit,
+    modifier: Modifier = Modifier,
+    placement: Placement = Placement.HEADER,
+    color: Color = bubbleColors().ink,
+    enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val title = when {
+        placement != Placement.URGENT_HEADER -> section.title
+        section == Section.DEBTS -> R.string.overview_urgent_debts
+        else -> R.string.overview_urgent_goals
+    }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f, fill = false).heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .action(section.action, placement, enabled) { navigate(section.target) }.semantics { heading() },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(section.icon, null, Modifier.size(20.dp), tint = color)
+            Text(stringResource(title), Modifier.weight(1f, fill = false), color, fontSize = 20.sp,
+                lineHeight = 24.sp, letterSpacing = (-.4).sp, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(19.dp), tint = color)
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+private fun EmptySection(section: Section, navigate: (OverviewTarget) -> Unit) {
+    val events = LocalEvents.current
+    val (hint, label, action) = when (section) {
+        Section.FINANCES -> Triple(R.string.overview_expense_invite, R.string.finance_add_expense, Action.ADD_EXPENSE)
+        Section.DEBTS -> Triple(R.string.overview_debt_invite, R.string.first_entry_add_debt, Action.ADD_DEBT)
+        Section.GOALS -> Triple(R.string.overview_goal_invite, R.string.goal_create, Action.ADD_GOAL)
+    }
+    BubbleGroup {
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 16.dp)) {
+            SectionHeader(section, navigate, placement = Placement.EMPTY_HEADER)
+            Text(stringResource(hint), color = bubbleColors().muted)
+            Spacer(Modifier.height(12.dp))
+            BubbleButton({
+                events?.press(action, Placement.EMPTY_STATE)
+                navigate(when (section) {
+                    Section.FINANCES -> OverviewTarget.Expense
+                    Section.DEBTS -> OverviewTarget.Debt
+                    Section.GOALS -> OverviewTarget.Goal
+                })
+            }, Modifier.fillMaxWidth().exposure(action, Placement.EMPTY_STATE)) { Text(stringResource(label)) }
         }
     }
 }
 
 @Composable
-private fun OverviewLoan(loan: DatedLoan, today: String, modifier: Modifier, open: (DatedLoan) -> Unit) {
-    val colors = bubbleColors()
-    val overdue = loan.dueDay < today
-    val person = loan.person
-    val direction = stringResource(if (loan.payable) R.string.show_negative else R.string.show_positive)
-    val day = regionalDate(loan.dueDay)
-    BubbleGroup(modifier) {
-        BubbleListRow(
-            Modifier.testTag("overviewLoan-${loan.id}").clickable(role = Role.Button) { open(loan) }.padding(14.dp),
-            leading = { PersonAvatar(person.id, person.photo) },
-            trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
-        ) {
-            Text(
-                stringResource(if (overdue) R.string.overview_overdue else R.string.overview_due, day),
-                style = MaterialTheme.typography.labelLarge, color = if (overdue) colors.danger else colors.muted,
-            )
-            Text("$direction · ${person.name}", style = MaterialTheme.typography.titleMedium)
-            Text(
-                loan.loan.remaining.financeMoney(person.currency), style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold, color = if (overdue) colors.danger else colors.ink,
-            )
-            loan.loan.original.info?.takeIf(String::isNotBlank)?.let { PlanHint(it) }
-        }
+internal fun displayDay(day: String, skeleton: String): String {
+    val locale = regionalDateLocale()
+    return remember(day, locale, skeleton) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+        SimpleDateFormat(pattern, locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date(LedgerDate.pickerMillis(day)))
     }
 }
 
 @Composable
-private fun OverviewGoal(target: GoalDeadline, today: String, modifier: Modifier, open: () -> Unit) {
-    val colors = bubbleColors()
-    val goal = target.goal
-    val deadline = target.day?.let {
-        stringResource(if (it < today) R.string.goal_due_overdue else R.string.goal_due_by, regionalDate(it))
-    } ?: stringResource(R.string.overview_no_deadline)
-    BubbleGroup(modifier) {
-        BubbleListRow(
-            Modifier.testTag("overviewGoal").clickable(role = Role.Button, onClick = open).padding(14.dp),
-            leading = {
-                Box(Modifier.size(38.dp).background(colors.mint, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Flag, null, tint = colors.onMint)
-                }
-            },
-            trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
-        ) {
-            Text(stringResource(R.string.overview_goal), style = MaterialTheme.typography.labelLarge, color = colors.muted)
-            Text(goal.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.overview_remaining, target.remaining.formatGoalMoney(goal.currency, exact = true)),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            PlanHint(deadline, error = target.day?.let { it < today } == true)
+private fun GreetingHeader(data: OverviewData?, greeting: Greeting?) {
+    Column {
+        Text(displayDay(data?.today ?: LedgerDate.today(), "EEEEdMMMM").replaceFirstChar { it.titlecase() },
+            color = bubbleColors().muted, fontSize = 14.sp)
+        if (greeting != null) {
+            val variants = when (greeting.part) {
+                DayPart.MORNING -> R.array.overview_morning
+                DayPart.DAY -> R.array.overview_day
+                DayPart.EVENING -> R.array.overview_evening
+                DayPart.NIGHT -> R.array.overview_night
+            }
+            BubbleRootTitle(stringArrayResource(variants)[greeting.index], fitWidth = true)
+            if (data != null) Text(stringResource(data.hint(greeting.part)), color = bubbleColors().muted, fontSize = 16.sp)
         }
+    }
+}
+
+internal fun OverviewData.hint(part: DayPart): Int {
+    val debt = urgentLoans.firstOrNull()?.day?.compareTo(today)?.coerceIn(-1, 1) ?: 2
+    val goal = urgentGoals.firstOrNull()?.deadline?.compareTo(today)?.coerceIn(-1, 1) ?: 2
+    val finance = hasFinances
+    val saving = featured?.isReached == false
+    return when {
+        debt == goal && debt < 2 -> R.string.overview_both
+        goal < debt -> if (goal < 0) R.string.overview_late_goal else R.string.overview_soon_goal
+        debt < goal -> if (debt < 0) R.string.overview_late_loan else R.string.overview_soon_loan
+        !finance && debtTotals.isEmpty() && featured == null -> R.string.overview_first
+        finance && part == DayPart.EVENING -> R.string.overview_evening_hint
+        finance && part == DayPart.NIGHT -> R.string.overview_night_hint
+        hasOpenLoans && saving -> R.string.overview_open_both
+        hasOpenLoans -> R.string.overview_open_loans
+        saving -> R.string.overview_open_goals
+        finance -> R.string.overview_purchases
+        else -> R.string.overview_done
     }
 }

@@ -30,6 +30,7 @@ class App: Application() {
         super.onCreate()
 
         com.breckneck.debtbook.debt.reminders.DebtReminders.get(this).start()
+        com.breckneck.debtbook.reminders.HabitReminders.get(this).start()
 
         YandexAds.setUserConsent(false)
         YandexAds.setAppAdAnalyticsReporting(false)

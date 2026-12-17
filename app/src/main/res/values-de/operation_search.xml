@@ -2,6 +2,13 @@
 <resources>
     <string name="operation_search">Buchungen suchen</string>
     <string name="operation_keyword">Wort im Kommentar</string>
-    <string name="operation_scope">Alle Einnahmen und Ausgaben durchsuchen, auch in archivierten Kategorien und anderen Währungen.</string>
+    <string name="operation_scope">Alle Zeiträume · Inkl. Archiv</string>
+    <string name="operation_all_currencies">Alle Währungen</string>
+    <plurals name="operation_matches">
+        <item quantity="one">%d Buchung gefunden</item>
+        <item quantity="other">%d Buchungen gefunden</item>
+    </plurals>
+    <string name="operation_expense">Ausgabe</string>
+    <string name="operation_income">Einnahme</string>
     <string name="operation_no_match">Keine Treffer. Versuche ein anderes Wort oder einen Teil davon.</string>
 </resources>

@@ -10,4 +10,5 @@
     <string name="checks_schedule">Назначить сверку</string>
     <string name="checks_now">Вернуть на сегодня</string>
     <string name="checks_explain">Здесь выданные займы со сроком сегодня или раньше. Перенос сверки сохраняет исходный срок и напоминание.</string>
+    <string name="overview_check_count">К проверке сегодня · %1$d · %2$s</string>
 </resources>

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -63,7 +62,7 @@ fun SortFilterBottomSheet(
     onConfirm: (sortIndex: Int, filterIndex: Int, rememberChoice: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    DebtBookBottomSheet(onDismiss = onDismiss) {
+    DebtBookBottomSheet(onDismiss = onDismiss, contentHandlesVerticalInsets = true) {
         SortFilterContent(
             sortOptions = sortOptions,
             initialSortIndex = initialSortIndex,
@@ -96,11 +95,14 @@ internal fun SortFilterContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), enabled = LocalFullHeightSheet.current)
+            .sheetVerticalInsets()
             .padding(horizontal = spacing.space16)
             .padding(top = spacing.space24, bottom = spacing.space24)
     ) {
+        if (LocalFullHeightSheet.current) {
+            BubbleSheetCloseButton(onDismiss, Modifier.align(Alignment.End))
+        }
         // Sort section
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -231,7 +233,7 @@ internal fun SortFilterContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(
+            if (!LocalFullHeightSheet.current) TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.padding(end = spacing.space8)
             ) {

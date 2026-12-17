@@ -1,7 +1,6 @@
 package com.breckneck.debtbook.debt
 
 import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.core.ui.clickSettingsRow
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.UiAutomation
 import android.accessibilityservice.AccessibilityServiceInfo
@@ -28,21 +27,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
-import com.breckneck.debtbook.testing.screenBitmap
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
-import entity.FinanceCategoryData
-import entity.FinanceData
 import entity.Human
-import util.FinanceCategoryStateData
 import org.junit.*
 import org.junit.Assert.*
 import java.io.File
@@ -56,11 +52,11 @@ class BubbleDebtJourneyTest {
     private val dao = AppDataBase(context).appDao()
     private val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
     private val old = prefs.all.toMap()
+    private var fixtureCategory: Int? = null
     private val anna = 921001
     private val other = 921002
     private val euro = 921003
     private val today = LedgerDate.today()
-    private var balanceCategory: FinanceCategoryData? = null
     private lateinit var main: MainActivity
     private fun onActivity(action: (MainActivity) -> Unit) = inst.runOnMainSync { action(main) }
 
@@ -93,7 +89,9 @@ class BubbleDebtJourneyTest {
 
     @After fun clean() {
         if (::main.isInitialized) onActivity { it.finish() }
-        balanceCategory?.let(dao::deleteFinanceCategory)
+        fixtureCategory?.let { id ->
+            dao.getAllFinanceCategories().firstOrNull { it.id == id }?.let(dao::deleteFinanceCategory)
+        }
         for (id in listOf(anna, other, euro)) { dao.deleteDebtsByHumanId(id); dao.deleteHumanById(id) }
         prefs.edit().apply {
             for (key in listOf("app_theme", "ads_disabled", "default_currency", "pin_code_is_enabled",
@@ -127,7 +125,7 @@ class BubbleDebtJourneyTest {
             compose.waitUntil(6000) { inst.uiAutomation.rootInActiveWindow?.packageName?.toString() == context.packageName }
             SystemClock.sleep(350)
         }
-        val image = inst.uiAutomation.screenBitmap()
+        val image = inst.uiAutomation.takeScreenshot()
         File(context.getExternalFilesDir(null), "debt-$name.png").outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         image.recycle()
     }
@@ -201,6 +199,32 @@ class BubbleDebtJourneyTest {
             back.performClick()
             compose.awaitRoute("Debts")
         }
+    }
+
+    @Test fun fractionalDebtWarnsBeforeSavingInYen() {
+        compose.awaitTag("addHumanButton").performClick()
+        compose.awaitRoute("DebtForm")
+        val amount = compose.awaitTag("debtSumEditText")
+        amount.performTextReplacement("9,25")
+        compose.onNodeWithContentDescription(context.getString(R.string.select_currency)).performClick()
+        compose.awaitRoute("Currencies")
+        awaitCurrencyScreen()
+        compose.onNodeWithContentDescription(context.getString(R.string.search_currency)).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("JPY")
+        text(context.getString(R.string.jpy)).performClick()
+        compose.awaitRoute("DebtForm")
+        val warning = text(context.getString(R.string.currency_precision_amount, "JPY"))
+        warning.assertIsDisplayed()
+        val save = compose.awaitTag("setFinanceButton")
+        save.assertIsNotEnabled()
+        amount.assertTextContains("9,25")
+        capture("currency-warning")
+        amount.performTextReplacement("9,2")
+        amount.assertTextContains("9,2")
+        save.assertIsNotEnabled()
+        amount.performTextReplacement("9")
+        warning.assertDoesNotExist()
+        save.assertIsEnabled()
     }
 
     @Test fun currencyScreenFiltersDebtsAndPreservesTheNewDebtDraft() {
@@ -813,12 +837,13 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun rootTabIndicatorSlidesAndActionsKeepTheirBottomEndAnchor() {
-        // Finances only shows its balance after a first journal entry.
-        val category = FinanceCategoryData(0, "Tab test", FinanceCategoryStateData.EXPENSE, "#A0C2A3", 0x2615)
-        val categoryId = dao.insertFinanceCategory(category).toInt()
-        balanceCategory = category.copy(id = categoryId)
-        dao.insertFinance(FinanceData(0, BigDecimal.ONE, java.util.Date(), null, categoryId, "RUB", today))
-
+        if (dao.getAllFinances().isEmpty()) {
+            val id = dao.insertFinanceCategory(entity.FinanceCategoryData(
+                0, "Tab alignment", util.FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+            )).toInt()
+            fixtureCategory = id
+            dao.insertFinance(entity.FinanceData(0, BigDecimal.TEN, java.util.Date(), null, id, "RUB", today))
+        }
         fun indicator(destination: String) = compose.onNode(
             hasTestTag("bottomTabIndicator") and hasAnyAncestor(hasTestTag("bubbleBottomBar-$destination")),
             useUnmergedTree = true,
@@ -941,6 +966,7 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("addHumanButton")
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
         returnFromForm()
@@ -955,7 +981,10 @@ class BubbleDebtJourneyTest {
 
         compose.awaitTag("bottomTab-settings").performClick()
         compose.awaitRoute("Settings")
-        compose.clickSettingsRow(context.getString(R.string.synchronization))
+        // Scroll the next tile into view so the floating tab bar cannot intercept the tap.
+        compose.onNode(hasText(context.getString(R.string.pin_code_lock)) and hasClickAction()).performScrollTo()
+        compose.onNode(hasText(context.getString(R.string.synchronization)) and hasClickAction())
+            .performScrollTo().performClick()
         compose.awaitRoute("Backup")
         returnFromForm()
         compose.awaitRoute("Settings")
@@ -971,6 +1000,7 @@ class BubbleDebtJourneyTest {
     @Test fun repeatedFinanceTapDuringFormEntryOpensOneForm() {
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         val center = compose.awaitTag("addFinanceButton").assertIsDisplayed().fetchSemanticsNode().boundsInWindow.center
         onActivity { activity ->
             val decor = activity.window.decorView
@@ -1005,14 +1035,20 @@ class BubbleDebtJourneyTest {
             try {
                 open()
                 compose.mainClock.advanceTimeBy(112)
-                val incoming = compose.onNodeWithTag(form).fetchSemanticsNode()
+                val incoming = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
                 assertTrue("Incoming form is between its start and end positions",
-                    incoming.boundsInRoot.left > 0f && incoming.boundsInRoot.left < width * .3f)
-                compose.mainClock.advanceTimeBy(350)
+                    incoming > 0f && incoming < width * .3f)
+                compose.mainClock.advanceTimeBy(80)
+                val entering = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("The form keeps moving towards the origin", entering > 0f && entering < incoming)
+                compose.mainClock.advanceTimeBy(270)
                 returnFromForm()
                 compose.mainClock.advanceTimeBy(120)
-                assertTrue("Outgoing form has a horizontal offset",
-                    compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left > 0f)
+                val leaving = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("Outgoing form has a horizontal offset", leaving > 0f)
+                compose.mainClock.advanceTimeBy(80)
+                val outgoing = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("The form slides across the screen", outgoing > leaving && outgoing > width * .3f)
                 assertTrue(compose.routeIsVisible(previous))
             } finally {
                 compose.mainClock.autoAdvance = true
@@ -1027,6 +1063,7 @@ class BubbleDebtJourneyTest {
         compose.awaitRoute("Debts")
         compose.awaitTag("bottomTab-finances").performClick()
         compose.awaitRoute("Finances")
+        compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
         checkForm("FinanceForm", "Finances") { compose.awaitTag("addFinanceButton").performClick() }
     }
 
@@ -1067,7 +1104,7 @@ class BubbleDebtJourneyTest {
         compose.onNode(bar).assertIsDisplayed()
     }
 
-    @Test fun personTransitionWaitsForItsLoadingFrame() {
+    @Test fun personTransitionFinishesWhileHistoryIsStillLoading() {
         Assume.assumeTrue("System animator scale is disabled", context.screenAnimationsEnabled())
         compose.awaitRoute("Debts")
         val row = compose.awaitTag("person-$anna")
@@ -1083,18 +1120,16 @@ class BubbleDebtJourneyTest {
                 compose.mainClock.advanceTimeByFrame()
                 compose.onAllNodesWithTag("DebtPerson").fetchSemanticsNodes(false).isNotEmpty()
             }
-            compose.mainClock.advanceTimeBy(112)
-            assertEquals("Incoming position before a slow read can show its loader",
-                width * .3f, history.fetchSemanticsNode().boundsInRoot.left, 2f)
+            compose.mainClock.advanceTimeBy(80)
+            val moving = history.fetchSemanticsNode().boundsInRoot.left
+            assertTrue("History starts moving without waiting for the database", moving > 0f && moving < width * .3f)
             compose.onNodeWithTag("personHistoryLoading").assertDoesNotExist()
 
-            compose.waitUntil(5_000) {
-                compose.mainClock.advanceTimeByFrame()
-                compose.onAllNodesWithTag("personHistoryLoading").fetchSemanticsNodes(false).isNotEmpty()
-            }
-            compose.mainClock.advanceTimeBy(96)
-            val moving = history.fetchSemanticsNode().boundsInRoot.left
-            assertTrue("The loading screen is moving into position", moving > 0f && moving < width * .3f)
+            compose.mainClock.advanceTimeBy(288)
+            compose.onNode(hasTestTag("DebtPerson") and SemanticsMatcher.expectValue(RouteResumed, true))
+                .assertIsDisplayed()
+            compose.onNodeWithTag("personHistoryLoading").assertIsDisplayed()
+            compose.onNodeWithTag("personBalanceCard").assertDoesNotExist()
         } finally {
             database.endTransaction()
             compose.mainClock.autoAdvance = true

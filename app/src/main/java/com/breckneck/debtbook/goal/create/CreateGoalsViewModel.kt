@@ -22,9 +22,12 @@ import com.breckneck.debtbook.goal.create.mapper.toCreateGoalUi
 import com.breckneck.debtbook.goal.create.mapper.toDomain
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.model.Goal
+import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
 import com.breckneck.deptbook.domain.usecase.Goal.UpdateGoal
+import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetGoalDepositsByGoalId
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,6 +51,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private val getDefaultCurrency: GetDefaultCurrency,
     private val savedStateHandle: SavedStateHandle,
     private val getGoals: GetAllGoals,
+    private val getDeposits: GetGoalDepositsByGoalId,
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     private val entryAnalytics: EntryAnalytics,
@@ -60,9 +64,14 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
 
+    internal var deadlineChoice: Int
+        get() = savedStateHandle["deadlineChoice"] ?: 0
+        set(value) { savedStateHandle["deadlineChoice"] = value }
+
     private val TAG = "CreateGoalsViewModel"
 
     private var originalGoal: Goal? = null
+    private var savingsScale = 0
 
     override val container = container<CreateGoalsState, CreateGoalsSideEffect>(
         initialState = CreateGoalsState.initial(),
@@ -107,7 +116,16 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private fun initEditMode(id: Int) = intent {
         val goal = try {
-            withContext(Dispatchers.IO) { getGoals.execute().firstOrNull { it.id == id && it.archivedDay == null } }
+            withContext(Dispatchers.IO) {
+                val current = getGoals.execute().firstOrNull { it.id == id && it.archivedDay == null } ?: return@withContext null
+                // A whole balance can still contain fractional deposits and withdrawals.
+                savingsScale = maxOf(
+                    current.savedSum.stripTrailingZeros().scale(),
+                    current.openingAdjustment.stripTrailingZeros().scale(),
+                    getDeposits.execute(id).maxOfOrNull { it.sum.stripTrailingZeros().scale() } ?: 0,
+                )
+                current
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -121,7 +139,9 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
         originalGoal = goal
         reduce {
-            state.copy(goal = restoreDraft(goal.toCreateGoalUi()), isEditMode = true, isInitialized = true, loadFailed = false)
+            state.withAmounts(restoreDraft(goal.toCreateGoalUi())).copy(
+                isEditMode = true, isInitialized = true, loadFailed = false,
+            )
         }
     }
 
@@ -134,10 +154,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
 
     private fun initCreateMode(defaultCurrency: String) = intent {
         reduce {
-            state.copy(
-                goal = restoreDraft(state.goal.copy(currency = defaultCurrency)),
-                isInitialized = true,
-            )
+            state.withAmounts(restoreDraft(state.goal.copy(currency = defaultCurrency))).copy(isInitialized = true)
         }
     }
 
@@ -169,23 +186,34 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         persistDraft(state.goal)
     }
 
+    private fun CreateGoalsState.withAmounts(draft: CreateGoalUi): CreateGoalsState {
+        val scale = MoneyPolicy.scale(draft.currency)
+        val error = when {
+            originalGoal?.currency == draft.currency -> null
+            DecimalInput.exceedsPrecision(draft.sum, draft.currency) -> SumError.TARGET_PRECISION
+            savingsScale > scale || DecimalInput.exceedsPrecision(draft.savedSum, draft.currency) -> SumError.SAVINGS_PRECISION
+            else -> null
+        }
+        return copy(goal = draft, sumError = error)
+    }
+
     private fun onSumChanged(value: String) = intent {
-        if (DecimalInput.isEditable(value, state.goal.currency)) {
-            reduce { state.copy(goal = state.goal.copy(sum = value), sumError = null) }
+        if (DecimalInput.isEditable(value, state.goal.currency, previous = state.goal.sum)) {
+            reduce { state.withAmounts(state.goal.copy(sum = value)) }
         }
         persistDraft(state.goal)
     }
 
     private fun onSavedSumChanged(value: String) = intent {
         if (state.isEditMode) return@intent
-        if (DecimalInput.isEditable(value, state.goal.currency)) {
-            reduce { state.copy(goal = state.goal.copy(savedSum = value), savedSumError = null) }
+        if (DecimalInput.isEditable(value, state.goal.currency, previous = state.goal.savedSum)) {
+            reduce { state.withAmounts(state.goal.copy(savedSum = value)).copy(savedSumError = null) }
         }
         persistDraft(state.goal)
     }
 
     private fun onCurrencySelected(code: String) = intent {
-        reduce { state.copy(goal = state.goal.copy(currency = code)) }
+        reduce { state.withAmounts(state.goal.copy(currency = code)).copy(savedSumError = null) }
         persistDraft(state.goal)
     }
 
@@ -257,7 +285,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     }
 
     private fun onSaveClick() = intent {
-        if (!state.isInitialized || state.isSaving) return@intent
+        if (!state.isInitialized || state.isSaving || state.hasPrecisionError) return@intent
         val goal = state.goal
         val name = goal.name.trim()
         val sumText = goal.sum.trim()
@@ -338,6 +366,8 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         } catch (cancelled: CancellationException) {
             reduce { state.copy(isSaving = false) }
             throw cancelled
+        } catch (_: GoalCurrencyPrecisionMismatch) {
+            reduce { state.copy(isSaving = false, sumError = SumError.SAVINGS_PRECISION) }
         } catch (_: GoalPhotoException) {
             reduce { state.copy(isSaving = false, photoFailed = true) }
         } catch (_: Exception) {

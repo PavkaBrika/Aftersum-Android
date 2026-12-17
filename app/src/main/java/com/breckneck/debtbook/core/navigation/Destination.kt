@@ -4,20 +4,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -25,7 +24,6 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.common.registerCalendarListener
 import com.breckneck.debtbook.core.MainActivity
@@ -33,32 +31,27 @@ import kotlinx.coroutines.launch
 
 internal inline fun <reified T : Any> NavGraphBuilder.destination(
     nav: NavController,
-    waitForContent: Boolean = false,
     crossinline content: @Composable Destination.() -> Unit,
 ) {
     val navigator = nav.navigatorProvider.getNavigator(ScreenNavigator::class.java)
-    destination(ScreenNavigator.Builder(navigator, T::class) { entry, reportPlacement, overlay ->
-        val current by nav.currentBackStackEntryAsState()
+    destination(ScreenNavigator.Builder(navigator, T::class) { entry, overlay ->
+        val active = LocalRouteActive.current
         val lifecycle by entry.lifecycle.currentStateAsState()
-        val active = entry == current
-        val scope = remember(nav, entry, reportPlacement) { Destination(nav, entry, reportPlacement) }
-        CompositionLocalProvider(LocalRouteActive provides active) {
-            val placement = if (waitForContent) Modifier else Modifier.onPlaced { reportPlacement() }
-            Box(Modifier.fillMaxSize().then(placement).testTag(T::class.simpleName.orEmpty())
-                .semantics {
-                    testTagsAsResourceId = true
-                    this[RouteResumed] = active && lifecycle == Lifecycle.State.RESUMED
-                }) {
-                scope.content()
-                overlay()
-            }
+        val scope = remember(nav, entry) { Destination(nav, entry) }
+        Box(Modifier.fillMaxSize().testTag(T::class.simpleName.orEmpty())
+            .semantics {
+                testTagsAsResourceId = true
+                this[RouteResumed] = active && lifecycle == Lifecycle.State.RESUMED
+            }) {
+            scope.content()
+            overlay()
         }
     })
 }
 
 internal val RouteResumed = SemanticsPropertyKey<Boolean>("RouteResumed")
 
-internal val LocalRouteActive = staticCompositionLocalOf { true }
+internal val LocalRouteActive = compositionLocalOf { true }
 
 @Composable
 internal fun RouteBackHandler(enabled: Boolean, onBack: () -> Unit) {
@@ -68,7 +61,6 @@ internal fun RouteBackHandler(enabled: Boolean, onBack: () -> Unit) {
 internal class Destination(
     val nav: NavController,
     val entry: NavBackStackEntry,
-    val reportPlacement: () -> Unit,
 ) {
     val isCurrent get() = nav.currentBackStackEntry == entry
     val isFromOnboarding get() = nav.onboardingRoot() != null
@@ -95,6 +87,16 @@ internal class Destination(
             if (!isCurrent) return@launch
             nav.previousBackStackEntry?.savedStateHandle?.set(key, value)
             nav.popBackStack()
+        }
+    }
+
+    // Start reads during entry. A predictive back preview is STARTED too, but isn't current.
+    @Composable
+    fun RefreshOnStart(refresh: () -> Unit) {
+        if (LocalRouteActive.current) {
+            LifecycleEventEffect(Lifecycle.Event.ON_START, entry) {
+                if (isCurrent) refresh()
+            }
         }
     }
 

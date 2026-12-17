@@ -21,6 +21,7 @@ internal fun SettingsChoiceRow(
     label: String,
     selected: Boolean,
     enabled: Boolean = true,
+    trailingText: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = bubbleColors()
@@ -32,6 +33,10 @@ internal fun SettingsChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        if (trailingText != null) {
+            Text(trailingText, Modifier.padding(horizontal = 12.dp), color = colors.muted,
+                style = MaterialTheme.typography.bodyMedium)
+        }
         RadioButton(
             selected = selected,
             onClick = null,

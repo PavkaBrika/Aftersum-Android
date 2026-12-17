@@ -79,7 +79,7 @@ internal fun LoanChecksScreen(
         val tomorrow = LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(data.today) + 86_400_000L)
         val initial = visible.find { it.debt.id == id }?.checkDay?.takeIf { it > data.today } ?: tomorrow
         FinanceDatePicker(
-            initial, after = data.today, onSelect = { day ->
+            initial, allowed = tomorrow.."2100-12-31", onSelect = { day ->
                 scheduling = null
                 vm.schedule(id, day)
             },

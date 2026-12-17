@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionEasing
 import com.breckneck.debtbook.core.onboarding.FirstRunSheetRadius
 
@@ -44,7 +43,7 @@ internal class FirstRunNavigationMotion {
 
     fun usesPanel(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = when {
         from.destination.isOnboardingRoot() -> to.destination.isFirstEntryForm() ||
-            (from.id == skipEntryId && to.destination.hasRoute<Finances>())
+            (from.id == skipEntryId && to.destination.isScreen<Finances>())
         to.destination.isOnboardingRoot() -> from.destination.isFirstEntryForm()
         else -> false
     }
@@ -96,7 +95,7 @@ internal class FirstRunNavigationMotion {
 internal val LocalFirstRunPanelProgress = staticCompositionLocalOf<State<Float>?> { null }
 
 internal fun NavDestination.isFirstEntryForm() =
-    hasRoute<FinanceForm>() || hasRoute<DebtForm>() || hasRoute<GoalForm>()
+    isScreen<FinanceForm>() || isScreen<DebtForm>() || isScreen<GoalForm>()
 
 internal fun Modifier.blockDuringFirstRunReveal() = focusProperties { canFocus = false }
     .semantics { hideFromAccessibility() }

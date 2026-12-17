@@ -37,6 +37,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.currency.CurrencyPickerScreen
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.reminders.RemindersScreen
 import com.breckneck.debtbook.settings.ads.AdRemovalPaywall
 import com.breckneck.debtbook.settings.ads.CheckoutScreen
 import com.breckneck.debtbook.settings.ads.PaywallPlacement
@@ -78,6 +79,7 @@ internal fun NavGraphBuilder.settingsDestinations(
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 hostInsets = insets(),
+                onReminders = { openFromUser(Reminders, activity) },
                 defaultCurrency = defaultCurrency,
                 theme = AppTheme.fromPreference(theme),
                 pinEnabled = pinEnabled,
@@ -117,6 +119,23 @@ internal fun NavGraphBuilder.settingsDestinations(
             }
             openFromUser(route, activity)
         }
+    }
+
+    destination<Reminders>(nav) {
+        RemindersScreen(activity, insets(), ::back,
+            onDue = { row ->
+                if (isCurrent && activity.canAccessApp()) {
+                    nav.selectTab(MainTab.DEBTS)
+                    nav.popBackStack<Debts>(inclusive = false)
+                    nav.navigate(DebtPerson(row.humanId, row.currency, row.person, openDebtId = row.debtId))
+                }
+            },
+        )
+    }
+
+    destination<ReminderEditor>(nav) {
+        // Older saved back stacks can still contain the full-screen editor.
+        WhileResumed { back() }
     }
 
     destination<RemoveAdsPaywall>(nav) {

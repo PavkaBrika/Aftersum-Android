@@ -28,6 +28,7 @@ internal fun BubbleScaffold(
     floatingActionButton: (@Composable () -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
     scrollBehindBarsWithIme: Boolean = false,
+    fabBesideContent: Boolean = false,
     statusBarScrim: Boolean = topBar == null,
     bottomBarScrim: Boolean = true,
     content: @Composable BoxScope.(PaddingValues) -> Unit,
@@ -38,7 +39,7 @@ internal fun BubbleScaffold(
     val end = hostInsets.calculateEndPadding(direction)
     val density = LocalDensity.current
     var fabHeightPx by remember { mutableIntStateOf(0) }
-    val fabClearance = if (floatingActionButton == null) 0.dp else {
+    val fabClearance = if (floatingActionButton == null || fabBesideContent) 0.dp else {
         with(density) { fabHeightPx.toDp().coerceAtLeast(bubbleAddFabSize) } + 16.dp
     }
     val insetContentForIme = !scrollBehindBarsWithIme && WindowInsets.ime.getBottom(density) > 0
@@ -93,17 +94,21 @@ internal fun BubbleScaffold(
                     bottom = contentPadding.calculateBottomPadding() + fabClearance + if (insetContentForIme) 0.dp else bottom,
                 ))
             }
-            if (statusBarScrim) {
-                Spacer(
-                    Modifier.fillMaxWidth().height(hostInsets.calculateTopPadding() + 12.dp).background(
-                        Brush.verticalGradient(
-                            0f to colors.background.copy(alpha = .94f),
-                            .45f to colors.background.copy(alpha = .84f),
-                            1f to colors.background.copy(alpha = 0f),
-                        ),
-                    ),
-                )
-            }
+            if (statusBarScrim) BubbleStatusBarScrim(hostInsets)
         }
     }
+}
+
+@Composable
+internal fun BubbleStatusBarScrim(hostInsets: PaddingValues) {
+    val colors = bubbleColors()
+    Spacer(
+        Modifier.fillMaxWidth().height(hostInsets.calculateTopPadding() + 12.dp).background(
+            Brush.verticalGradient(
+                0f to colors.background.copy(alpha = .94f),
+                .45f to colors.background.copy(alpha = .84f),
+                1f to colors.background.copy(alpha = 0f),
+            ),
+        ),
+    )
 }

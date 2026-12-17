@@ -27,7 +27,7 @@ import util.DATA_BASE_NAME
         GoalDepositData::class, JournalEntryData::class, ExpenseLimitData::class, GoalSplitRuleData::class,
         LoanCheckData::class, OrderLinkData::class, WorkOrderData::class,
     ],
-    version = 25
+    version = 26
 )
 @TypeConverters(Converters::class)
 abstract class AppDataBase : RoomDatabase() {
@@ -62,6 +62,7 @@ abstract class AppDataBase : RoomDatabase() {
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                         DatabaseMigrations.insertInitialFinanceCategoryData(db)
+                        DatabaseMigrations.addExpensePresets(db)
                     }
                 }).build()
 

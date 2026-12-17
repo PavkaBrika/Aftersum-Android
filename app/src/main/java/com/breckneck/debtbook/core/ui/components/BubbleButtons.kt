@@ -21,6 +21,7 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -31,6 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,6 +47,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.screenAnimationsEnabled
+import com.breckneck.debtbook.core.ui.theme.BubbleContainer
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.LocalBubbleContainer
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 internal val bubbleAddFabSize = 56.dp
@@ -55,14 +61,17 @@ internal fun BubbleAddFab(
     modifier: Modifier = Modifier,
     showLabel: Boolean = false,
     pulse: Boolean = false,
+    cornerRadius: Dp = 16.dp,
 ) {
     val colors = bubbleColors()
-    val shape = RoundedCornerShape(16.dp)
-    val outline = if (pulse) firstEntryFabOutline(colors.action) else Modifier
+    val shape = RoundedCornerShape(cornerRadius)
+    val elevation = FloatingActionButtonDefaults.elevation(defaultElevation = BubbleElevation.Floating)
+    val outline = if (pulse) firstEntryFabOutline(colors.action, cornerRadius) else Modifier
     if (showLabel) {
         ExtendedFloatingActionButton(
             onClick = onClick,
             modifier = modifier.then(outline),
+            elevation = elevation,
             shape = shape,
             containerColor = colors.action,
             contentColor = colors.onAction,
@@ -75,6 +84,7 @@ internal fun BubbleAddFab(
         FloatingActionButton(
             onClick = onClick,
             modifier = modifier.size(bubbleAddFabSize).then(outline),
+            elevation = elevation,
             shape = shape,
             containerColor = colors.action,
             contentColor = colors.onAction,
@@ -85,7 +95,7 @@ internal fun BubbleAddFab(
 }
 
 @Composable
-private fun firstEntryFabOutline(color: Color): Modifier {
+private fun firstEntryFabOutline(color: Color, radius: Dp): Modifier {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (!LocalRouteActive.current || lifecycle != Lifecycle.State.RESUMED ||
         !LocalContext.current.screenAnimationsEnabled()
@@ -104,7 +114,7 @@ private fun firstEntryFabOutline(color: Color): Modifier {
             color = color.copy(alpha = .50f * (1f - progress)),
             topLeft = Offset(-expansion, -expansion),
             size = Size(size.width + 2 * expansion, size.height + 2 * expansion),
-            cornerRadius = CornerRadius(16.dp.toPx() + expansion),
+            cornerRadius = CornerRadius(radius.toPx() + expansion),
             style = Stroke(1.5.dp.toPx()),
         )
     }
@@ -121,12 +131,17 @@ internal fun BubbleButton(
     ),
     content: @Composable RowScope.() -> Unit,
 ) {
+    val flat = LocalBubbleContainer.current != BubbleContainer.Screen
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = colors,
+        elevation = if (flat) null else ButtonDefaults.buttonElevation(
+            defaultElevation = BubbleElevation.Control,
+            pressedElevation = BubbleElevation.Card,
+        ),
         content = content,
     )
 }
@@ -139,10 +154,15 @@ internal fun BubbleOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = bubbleColors()
+    val raised = enabled && LocalBubbleContainer.current == BubbleContainer.Screen
+    val shape = ButtonDefaults.outlinedShape
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 48.dp).then(
+            if (raised) Modifier.shadow(BubbleElevation.Card, shape, clip = false) else Modifier,
+        ),
         enabled = enabled,
+        shape = shape,
         border = BorderStroke(1.dp, colors.border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.paper, contentColor = colors.muted),
         content = content,
@@ -159,7 +179,13 @@ internal fun BubbleIconButton(
     content: @Composable () -> Unit,
 ) {
     val colors = bubbleColors()
-    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(diameter.coerceAtLeast(48.dp))) {
+    val raised = enabled && LocalBubbleContainer.current != BubbleContainer.RaisedCard
+    val touchSize = diameter.coerceAtLeast(48.dp)
+    // Draw outside IconButton's clip, inset to the visible circle for smaller icons.
+    val shadow = if (raised) {
+        Modifier.dropShadow(CircleShape, BubbleElevation.pillShadow(spread = (diameter - touchSize) / 2))
+    } else Modifier
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(touchSize).then(shadow)) {
         Surface(
             shape = CircleShape,
             color = containerColor,

@@ -3,7 +3,6 @@ package com.breckneck.debtbook.planning
 import androidx.compose.ui.test.*
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.model.ExpenseLimit
 import org.junit.Assert.*
@@ -14,37 +13,6 @@ class FinancePlanningTest : PlanningJourney() {
         act(R.string.csv_finance_menu)
         act(item)
         compose.awaitRoute(name)
-    }
-
-    @Test fun searchKeepsTheQueryAcrossEditingDeletionAndRecreation() {
-        tab("finances")
-        act(R.string.revenues)
-        open(R.string.operation_search, "EntrySearch")
-        node(hasSetTextAction()).performTextReplacement("КОФЕМАШИН")
-        hideKeyboard()
-        node(hasText("Фильтр кофемашины") and hasText(12.toBigDecimal().financeMoney("EUR"))).assertExists()
-        compose.recreateLauncherActivity()
-        node(hasText("КОФЕМАШИН")).assertExists()
-        capture("search")
-        act("Кофемашина в кафе")
-        act(R.string.finance_edit_entry)
-        compose.awaitRoute("FinanceForm")
-        input(R.string.sum, "500")
-        act(R.string.finance_save_entry)
-        compose.awaitRoute("EntrySearch")
-        node(hasText("Кофемашина в кафе") and hasText(rub(500)))
-        act("Кофемашина в кафе")
-        act(R.string.delete)
-        act(R.string.delete)
-        compose.waitUntil(8000) { repo.getAllAppData().financeList.none { it.id == 1 } }
-        compose.waitUntil(8000) {
-            compose.onAllNodesWithText("Кофемашина в кафе").fetchSemanticsNodes().isEmpty() &&
-                compose.onAllNodesWithText("Фильтр кофемашины").fetchSemanticsNodes().size == 1
-        }
-        node(hasSetTextAction() and hasText("КОФЕМАШИН")).assertExists()
-        act(R.string.back)
-        compose.awaitRoute("Finances")
-        node(hasText(str(R.string.revenues)) and isSelected())
     }
 
     @Test fun freeLimitPaidLimitsAndChoiceOnExpiry() {

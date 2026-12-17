@@ -4,14 +4,14 @@
     <string name="due_date">Due: %1$s</string>
     <string name="due_overdue">Overdue since %1$s</string>
     <string name="due_today">Due today · %1$s</string>
-    <string name="due_enable">Remind me</string>
     <string name="due_permission_denied">Allow notifications to get reminders.</string>
     <string name="due_notification_settings">Notification settings</string>
     <string name="due_future_required">Choose today or a future date to turn on the reminder.</string>
     <string name="due_off">Reminder off</string>
     <string name="due_channel">Debt reminders</string>
     <string name="due_notification_title">Debt repayment due</string>
-    <string name="due_notification_text">Tap to view the debt details.</string>
+    <string name="due_today_notification_title">A debt is due today</string>
+    <string name="due_notification_text">All square? You can mark it as paid</string>
     <string name="due_missing">This debt was deleted</string>
     <string name="due_apply">Apply</string>
     <string name="due_save_failed">Could not save this due date. Try again.</string>

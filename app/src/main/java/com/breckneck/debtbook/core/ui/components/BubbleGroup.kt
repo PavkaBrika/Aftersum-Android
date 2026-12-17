@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
@@ -33,17 +35,22 @@ internal fun BubbleGroup(
         color = colors.paper,
         contentColor = colors.ink,
         border = BorderStroke(1.dp, colors.border),
+        shadowElevation = BubbleElevation.Card,
     ) {
-        Column { content() }
+        RaisedCardContent {
+            Column { content() }
+        }
     }
 }
+
+internal val bubbleListCornerRadius = 23.dp
 
 /** Keeps a single outlined group while LazyColumn composes each row independently. */
 @Composable
 internal fun BubbleGroupedRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = bubbleColors()
-    val top = if (index == 0) 23.dp else 0.dp
-    val bottom = if (index == count - 1) 23.dp else 0.dp
+    val top = if (index == 0) bubbleListCornerRadius else 0.dp
+    val bottom = if (index == count - 1) bubbleListCornerRadius else 0.dp
     val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
     Surface(
         modifier = modifier.fillMaxWidth().clip(shape).background(colors.border)

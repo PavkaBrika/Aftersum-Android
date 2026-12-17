@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core.navigation
 
+import com.breckneck.debtbook.reminders.*
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +9,9 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -20,6 +24,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.MainActivity
@@ -32,7 +37,6 @@ import com.breckneck.debtbook.goal.create.screen.CreateGoalsScreen
 import com.breckneck.debtbook.goal.details.GoalDetailsEffect
 import com.breckneck.debtbook.goal.details.GoalDetailsScreen
 import com.breckneck.debtbook.goal.details.GoalDetailsViewModel
-import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
@@ -52,8 +56,8 @@ internal fun NavGraphBuilder.goalDestinations(
     destination<Goals>(nav) {
         val vm = hiltViewModel<GoalsViewModel>(entry)
         val view = LocalView.current
+        RefreshOnStart(vm::onStart)
         WhileResumed {
-            vm.onAction(GoalsAction.RefreshAfterNavigation(null))
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
                     GoalsSideEffect.DepositSaved -> activity.onRecordSaved(entry) {
@@ -77,6 +81,18 @@ internal fun NavGraphBuilder.goalDestinations(
         val vm = hiltViewModel<GoalSplitViewModel>(entry)
         WhileResumed { vm.observe() }
         GoalSplitScreen(vm, insets(), ::back) { openFromUser(GoalDetails(it), activity) }
+    }
+
+    destination<ReminderGoals>(nav) {
+        val route = entry.toRoute<ReminderGoals>()
+        val ui by activity.habitReminders.ui.collectAsStateWithLifecycle()
+        ReminderPage(R.string.goal_group, insets(), ::back) {
+            if (route.book == ui.state.book) route.ids.split(",").mapNotNull(String::toIntOrNull).forEach { id ->
+                ui.goalNames[id]?.let { name ->
+                    com.breckneck.debtbook.settings.SettingsRow(name) { openFromUser(GoalDetails(id), activity) }
+                }
+            }
+        }
     }
 
     destination<GoalDetails>(nav) {
@@ -106,7 +122,15 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         val route = entry.toRoute<GoalDetails>()
-        GoalDetailsScreen(vm, insets(), ::back) { openFromUser(GoalForm(route.goalId), activity) }
+        var configuringReminder by rememberSaveable { mutableStateOf(false) }
+        GoalDetailsScreen(vm, insets(), ::back,
+            reminder = {
+                GoalReminderRow(activity, route.goalId) { configuringReminder = true }
+            },
+        ) { openFromUser(GoalForm(route.goalId), activity) }
+        if (configuringReminder && LocalRouteActive.current && activity.canAccessApp()) {
+            GoalReminderSheet(activity, route.goalId) { configuringReminder = false }
+        }
     }
 
     destination<GoalForm>(nav) {
@@ -130,12 +154,15 @@ internal fun NavGraphBuilder.goalDestinations(
                 when (effect) {
                     CreateGoalsSideEffect.NavigateBack -> back()
                     CreateGoalsSideEffect.Updated -> {
+                        if (vm.container.stateFlow.value.goal.goalDate != null) activity.commitDeadline(ReminderSection.GOALS, vm.deadlineChoice)
                         activity.onRecordSaved(entry)
                         if (nav.previousBackStackEntry?.destination?.hasRoute<GoalDetails>() == true) {
                             returnResult(GOAL_EDIT_RESULT, true)
                         } else back()
                     }
                     is CreateGoalsSideEffect.Created -> if (isCurrent) {
+                        activity.habitReminders.goalCreated(effect.goalId)
+                        if (vm.container.stateFlow.value.goal.goalDate != null) activity.commitDeadline(ReminderSection.GOALS, vm.deadlineChoice)
                         activity.onboarding.recordCreated(FirstEntrySection.GOALS)
                         if (isFromOnboarding) {
                             nav.finishOnboarding(MainTab.GOALS)
@@ -170,7 +197,9 @@ internal fun NavGraphBuilder.goalDestinations(
             }
         }
         if (state.isInitialized || state.isSaving) {
-            CreateGoalsScreen(vm, insets()) { openFromUser(Currencies(it), activity) }
+            CreateGoalsScreen(vm, insets()) {
+                openFromUser(Currencies(it, editingGoal = state.isEditMode), activity)
+            }
         } else {
             RouteLoadingScreen(insets(), if (route.goalId > 0) R.string.goal_edit else R.string.goal_new,
                 ::back, state.loadFailed, vm::retry)

@@ -32,10 +32,20 @@ class FinanceCategoryFormStoreTest {
         setLocale(Locale.forLanguageTag("ru"))
     })
     private val localizer = GetFinanceCategoryNameInLocalLanguage()
-    private val label: (FinanceCategory) -> String = { localizer.execute(it.name, it.state, rus) }
+    private val label: (FinanceCategory) -> String = { localizer.execute(it, rus) }
 
     @After fun cleanup() {
         dao.getAllFinanceCategories().filter { it.id !in originalIds }.forEach(dao::deleteFinanceCategory)
+    }
+
+    @Test fun newDatabaseHasFourTranslatedPresetsAndRecognizesTheirOtherLanguages() {
+        val presets = store.list(expense).filter { it.preset }
+        assertEquals(setOf("Транспорт", "Покупки", "Кафе и рестораны", "Связь"), presets.map(label).toSet())
+        assertEquals("Shopping", label(category("Shopping")))
+        assertTrue(store.save(category("Achats"), label) is Result.Changed)
+        assertTrue(store.save(category("Verkehr"), label) is Result.Changed)
+        assertTrue(store.save(category("Связь"), label) is Result.Changed)
+        assertTrue(store.save(category("Shopping", income), label) is Result.Done)
     }
 
     @Test fun concurrentWritesOnlyCreateOneCategoryForAnEquivalentName() {

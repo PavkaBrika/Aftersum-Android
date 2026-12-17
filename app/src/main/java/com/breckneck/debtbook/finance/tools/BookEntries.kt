@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.planning.LedgerState
 import com.breckneck.debtbook.core.ui.components.*
@@ -59,14 +60,14 @@ internal fun LazyListScope.bookEntries(
 internal fun BookEntrySheet(
     entry: BookEntry,
     state: LedgerState<*>,
-    onEdit: (BookEntry) -> Unit,
+    onEdit: (BookEntry, FinanceEntryAction) -> Unit,
     onDelete: (BookEntry) -> Unit,
     dismiss: () -> Unit,
 ) {
     FinanceEntrySheet(
         entry.finance, entry.category.localizedName(), entry.category.state,
         deleting = state.saving, deleteFailed = state.changeFailed,
-        onEdit = { dismiss(); onEdit(entry) },
+        onOpenForm = { action -> dismiss(); onEdit(entry, action) },
         onDelete = { onDelete(entry) },
         onDismiss = dismiss,
     )

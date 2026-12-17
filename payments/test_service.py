@@ -276,6 +276,43 @@ class PaymentsTest(unittest.TestCase):
         for code in (CODE, *codes):
             self.assertEqual(self.status(code), "refunded")
 
+    def test_gift_survives_restart_without_order_or_revenue(self):
+        with closing(sqlite3.connect(self.database)) as db:
+            db.execute("DROP TABLE remove_ads_gifts")
+        app = create_app(self.database, self.gateway)
+        with patch("service.secrets.token_hex", return_value=CODE) as token:
+            result = app.test_cli_runner().invoke(args=["issue-gift-code"])
+        self.assertEqual(result.exit_code, 0)
+        token.assert_called_once_with(16)
+        self.assertEqual(result.output.strip(), "01234567-89abcdef-01234567-89abcdef")
+        self.assertEqual(self.status(OTHER_CODE), "available")
+        client = create_app(self.database, self.gateway).test_client()
+        expected = {"state": "owned", "priceKopecks": PRICE_KOPECKS, "mode": "test"}
+        self.assertEqual(client.get("/v1/remove-ads", headers=HEADERS).get_json(), expected)
+        self.assertEqual(self.checkout_with_source(), expected)
+        self.assertEqual(self.status(), "owned")
+        with closing(sqlite3.connect(self.database)) as db:
+            self.assertEqual(db.execute("SELECT code_hash FROM remove_ads_gifts").fetchall(),
+                             [(hashlib.sha256(CODE.encode()).hexdigest(),)])
+            for table in ("robokassa_orders", "robokassa_recovery_codes", "appmetrica_order_context"):
+                self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {table}").fetchone(), (0,))
+        self.assertEqual(self.outbox(), [])
+
+    def test_gifts_and_paid_codes_cannot_shadow_each_other(self):
+        invoice = self.start_order()
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        recovery, gift = "a" * 32, "b" * 32
+        with patch("service.secrets.token_hex", side_effect=[recovery, CODE, recovery, gift, gift, OTHER_CODE]):
+            self.assertEqual(self.issue_recovery_code(invoice).exit_code, 0)
+            result = self.app.test_cli_runner().invoke(args=["issue-gift-code"])
+            self.assertEqual(result.output.strip().replace("-", ""), gift)
+            result = self.issue_recovery_code(invoice)
+            self.assertEqual(result.output.strip().replace("-", ""), OTHER_CODE)
+        self.assertEqual(self.refund(invoice, PRICE_KOPECKS, "fixture").exit_code, 0)
+        for code in (CODE, recovery, OTHER_CODE):
+            self.assertEqual(self.status(code), "refunded")
+        self.assertEqual(self.status(gift), "owned")
+
     def test_issue_recovery_code_requires_confirmed_payment_with_remaining_amount(self):
         invoice = self.start_order()
         for invalid_invoice in ("42", invoice):

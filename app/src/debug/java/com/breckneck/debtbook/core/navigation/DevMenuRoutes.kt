@@ -11,10 +11,14 @@ import com.breckneck.debtbook.settings.dev.ClearRecordsStatus
 import com.breckneck.debtbook.settings.dev.DevMenuRow
 import com.breckneck.debtbook.settings.dev.DevMenuScreen
 import com.breckneck.debtbook.settings.dev.DevMenuViewModel
+import com.breckneck.debtbook.reminders.ReminderPreviewScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
 private data object DevMenu
+
+@Serializable
+private data object ReminderPreview
 
 internal fun Destination.devMenuRow(): @Composable () -> Unit = {
     DevMenuRow { open(DevMenu) }
@@ -25,6 +29,9 @@ internal fun NavGraphBuilder.devMenuDestination(
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
 ) {
+    destination<ReminderPreview>(nav) {
+        ReminderPreviewScreen(activity, insets(), ::back)
+    }
     destination<DevMenu>(nav) {
         val vm = hiltViewModel<DevMenuViewModel>(entry)
         WhileResumed {
@@ -35,6 +42,7 @@ internal fun NavGraphBuilder.devMenuDestination(
         DevMenuScreen(
             vm, insets(), ::back,
             readAdPromotionStatus = activity::adPromotionStatus,
+            onPreviewReminders = { open(ReminderPreview) },
             onShowPaywall = { open(RemoveAdsPaywall(PaywallPlacement.Settings)) },
             onShowPurchaseScreen = { open(RemoveAds(placement = PaywallPlacement.Settings)) },
             onReplay = {

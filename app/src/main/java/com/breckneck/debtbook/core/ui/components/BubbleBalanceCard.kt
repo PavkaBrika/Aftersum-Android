@@ -4,6 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +46,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.spacing
 import kotlin.math.roundToInt
@@ -88,66 +94,69 @@ internal fun BubbleBalanceCard(
         color = palette.container,
         contentColor = palette.content,
         border = if (artwork == null) null else BorderStroke(1.dp, palette.border),
+        shadowElevation = BubbleElevation.Card,
     ) {
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().padding(
-                horizontal = if (large) spacing.space20 else spacing.space12,
-                vertical = if (large) spacing.space20 else spacing.space8,
-            ),
-        ) {
-            val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
-            val drawCoins = showCoins && !largeText && artwork == null
-            val artworkWidth = (maxWidth * .35f).coerceAtMost(if (largeText) 82.dp else 108.dp)
-            val titleInset = when {
-                artwork != null -> artworkWidth + spacing.space8
-                drawCoins -> 82.dp
-                else -> 0.dp
-            }
-            val balanceInset = if (drawCoins) 70.dp else titleInset
-            val headingGap = if (large) spacing.space8 else 0.dp
-            val heading: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = titleInset)
-                            .heightIn(min = if (compact && currency == null) 0.dp else 48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
-                        if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
-                    }
-                    val balanceStyle = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = when (size) {
-                            BubbleBalanceCardSize.Compact -> 26.sp
-                            BubbleBalanceCardSize.Regular -> 34.sp
-                            BubbleBalanceCardSize.Large -> if (largeText) 36.sp else 42.sp
-                        },
-                        lineHeight = when (size) {
-                            BubbleBalanceCardSize.Compact -> 31.sp
-                            BubbleBalanceCardSize.Regular -> 38.sp
-                            BubbleBalanceCardSize.Large -> if (largeText) 40.sp else 47.sp
-                        },
-                        fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
-                    )
-                    val balanceModifier = Modifier.padding(end = balanceInset)
-                    if (balanceValue == null) Text(balance, balanceModifier, style = balanceStyle)
-                    else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
+        RaisedCardContent {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().padding(
+                    horizontal = if (large) spacing.space20 else spacing.space12,
+                    vertical = if (large) spacing.space20 else spacing.space8,
+                ),
+            ) {
+                val largeText = LocalDensity.current.fontScale >= 1.3f || maxWidth < 260.dp
+                val drawCoins = showCoins && !largeText && artwork == null
+                val artworkWidth = (maxWidth * .35f).coerceAtMost(if (largeText) 82.dp else 108.dp)
+                val titleInset = when {
+                    artwork != null -> artworkWidth + spacing.space8
+                    drawCoins -> 82.dp
+                    else -> 0.dp
                 }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(if (compact) spacing.space4 else spacing.space8)) {
-                if (artwork != null) {
-                    BalanceCardArtwork(artworkWidth, artworkExpansion, heading, artwork)
-                } else {
-                    Box(Modifier.fillMaxWidth()) {
-                        if (drawCoins) {
-                            CoinStack(palette.container, Modifier.align(Alignment.TopEnd).size(78.dp, 69.dp))
+                val balanceInset = if (drawCoins) 70.dp else titleInset
+                val headingGap = if (large) spacing.space8 else 0.dp
+                val heading: @Composable () -> Unit = {
+                    Column(verticalArrangement = Arrangement.spacedBy(headingGap)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(end = titleInset)
+                                .heightIn(min = if (compact && currency == null) 0.dp else 48.dp),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
+                            if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                         }
-                        heading()
+                        val balanceStyle = MaterialTheme.typography.displaySmall.copy(
+                            fontSize = when (size) {
+                                BubbleBalanceCardSize.Compact -> 26.sp
+                                BubbleBalanceCardSize.Regular -> 34.sp
+                                BubbleBalanceCardSize.Large -> if (largeText) 36.sp else 42.sp
+                            },
+                            lineHeight = when (size) {
+                                BubbleBalanceCardSize.Compact -> 31.sp
+                                BubbleBalanceCardSize.Regular -> 38.sp
+                                BubbleBalanceCardSize.Large -> if (largeText) 40.sp else 47.sp
+                            },
+                            fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
+                        )
+                        val balanceModifier = Modifier.padding(end = balanceInset)
+                        if (balanceValue == null) Text(balance, balanceModifier, style = balanceStyle)
+                        else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
                     }
                 }
-                if (footer != null) {
-                    HorizontalDivider(color = palette.border)
-                    footer(largeText)
+                Column(verticalArrangement = Arrangement.spacedBy(if (compact) spacing.space4 else spacing.space8)) {
+                    if (artwork != null) {
+                        BalanceCardArtwork(artworkWidth, artworkExpansion, heading, artwork)
+                    } else {
+                        Box(Modifier.fillMaxWidth()) {
+                            if (drawCoins) {
+                                CoinStack(palette.container, Modifier.align(Alignment.TopEnd).size(78.dp, 69.dp))
+                            }
+                            heading()
+                        }
+                    }
+                    if (footer != null) {
+                        HorizontalDivider(color = palette.border)
+                        footer(largeText)
+                    }
                 }
             }
         }
@@ -155,19 +164,29 @@ internal fun BubbleBalanceCard(
 }
 
 @Composable
-internal fun BubbleBalanceCurrencyButton(currency: String, onClick: (() -> Unit)?, palette: BubbleBalancePalette) {
+internal fun BubbleBalanceCurrencyButton(
+    currency: String,
+    onClick: (() -> Unit)?,
+    palette: BubbleBalancePalette,
+    modifier: Modifier = Modifier,
+) {
+    // Keep the full touch target while confining the ripple to the visible pill.
+    val interactions = remember { MutableInteractionSource() }
     Box(
-        Modifier.clip(CircleShape)
-            .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
-            .height(48.dp),
+        modifier
+            .clickable(interactions, indication = null, enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
+            .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.border(1.dp, palette.border, CircleShape).padding(horizontal = 9.dp, vertical = 5.dp),
+            Modifier.clip(CircleShape)
+                .border(1.dp, palette.border, CircleShape)
+                .indication(interactions, ripple(color = palette.content))
+                .padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(currency, style = MaterialTheme.typography.labelMedium)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp))
+            Text(currency, style = MaterialTheme.typography.labelMedium, color = palette.content)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = palette.content)
         }
     }
 }

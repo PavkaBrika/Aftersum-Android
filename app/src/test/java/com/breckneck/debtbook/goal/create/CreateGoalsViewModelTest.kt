@@ -13,9 +13,11 @@ import com.breckneck.debtbook.goal.create.model.SumError
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Goal
+import com.breckneck.deptbook.domain.model.GoalDeposit
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.deptbook.domain.usecase.Goal.SetGoal
 import com.breckneck.deptbook.domain.usecase.Goal.UpdateGoal
+import com.breckneck.deptbook.domain.usecase.GoalDeposit.GetGoalDepositsByGoalId
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -74,12 +76,15 @@ class CreateGoalsViewModelTest {
         updateGoal: UpdateGoal = mock(UpdateGoal::class.java),
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         goal: Goal? = null,
+        deposits: List<GoalDeposit> = emptyList(),
         source: EntrySource = EntrySource.MAIN,
     ): CreateGoalsViewModel {
         val getDefaultCurrency = mock(GetDefaultCurrency::class.java)
         `when`(getDefaultCurrency.execute()).thenReturn("$")
         val getGoals = mock(GetAllGoals::class.java)
         `when`(getGoals.execute()).thenReturn(listOfNotNull(goal))
+        val getDeposits = mock(GetGoalDepositsByGoalId::class.java)
+        if (goal != null) `when`(getDeposits.execute(goal.id)).thenReturn(deposits)
         return CreateGoalsViewModel(
             mockContext(),
             setGoal,
@@ -87,12 +92,65 @@ class CreateGoalsViewModelTest {
             getDefaultCurrency,
             savedStateHandle,
             getGoals,
+            getDeposits,
             mock(AppRatingPrompt::class.java),
             mock(InterstitialActionCounter::class.java),
             entryAnalytics,
             GoalForm(goalId = goal?.id ?: 0),
             source,
         )
+    }
+
+    @Test
+    fun `changing currency rejects fractional target and allows retry in dollars`() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val existing = Goal(
+                id = 7, name = "Trip", sum = "10.49".toBigDecimal(), savedSum = "1".toBigDecimal(),
+                currency = "USD", photoPath = null, creationDate = Date(1000), goalDate = null,
+            )
+            val updateGoal = mock(UpdateGoal::class.java)
+            val vm = viewModel(updateGoal = updateGoal, goal = existing)
+            withTimeout(5000) { vm.container.stateFlow.first { it.isInitialized } }
+            vm.onAction(CreateGoalsAction.CurrencySelected("JPY")).join()
+            assertEquals(SumError.TARGET_PRECISION, vm.container.stateFlow.value.sumError)
+            vm.onAction(CreateGoalsAction.SaveClick).join()
+            verify(updateGoal, times(0)).execute(any())
+
+            vm.onAction(CreateGoalsAction.CurrencySelected("USD")).join()
+            assertEquals(null, vm.container.stateFlow.value.sumError)
+            vm.onAction(CreateGoalsAction.SaveClick).join()
+            verify(updateGoal).execute(existing)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `restored currency checks fractional history even with a whole balance`() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val goal = Goal(
+                id = 7, name = "Trip", sum = "10".toBigDecimal(), savedSum = "1".toBigDecimal(),
+                currency = "USD", photoPath = null, creationDate = Date(1000), goalDate = null,
+                openingAdjustment = "0".toBigDecimal(),
+            )
+            val vm = viewModel(
+                goal = goal,
+                deposits = listOf("0.49", "0.51").map { GoalDeposit(sum = it.toBigDecimal(), date = Date(), goalId = 7) },
+                savedStateHandle = SavedStateHandle(mapOf(
+                    "draftName" to "Trip", "draftSum" to "10", "draftCurrency" to "JPY",
+                )),
+            )
+            val state = withTimeout(5000) { vm.container.stateFlow.first { it.isInitialized } }
+            assertEquals(SumError.SAVINGS_PRECISION, state.sumError)
+            vm.onAction(CreateGoalsAction.SumChanged("20")).join()
+            assertEquals(SumError.SAVINGS_PRECISION, vm.container.stateFlow.value.sumError)
+            vm.onAction(CreateGoalsAction.CurrencySelected("EUR")).join()
+            assertEquals(null, vm.container.stateFlow.value.sumError)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test

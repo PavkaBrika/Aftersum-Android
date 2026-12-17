@@ -27,9 +27,9 @@ import com.breckneck.deptbook.domain.usecase.Settings.GetDebtOrder
 import com.breckneck.deptbook.domain.usecase.Settings.SetDebtOrder
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
@@ -50,6 +50,7 @@ import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DebtDetailsViewModelTest {
+    private val models = mutableListOf<DebtDetailsViewModel>()
     @get:Rule val instantTaskRule = InstantTaskExecutorRule()
     private val debts: GetAllDebtsByIdUseCase = mock()
     private val latestId: GetLastHumanIdUseCase = mock()
@@ -81,17 +82,11 @@ class DebtDetailsViewModelTest {
         whenever(people.getHuman(7)).thenReturn(person)
         whenever(upgradeGuidance.progress).thenReturn(MutableStateFlow(null))
     }
-    private val models = mutableListOf<DebtDetailsViewModel>()
-
     @After fun teardown() {
-        // A successful payment starts a new history read after the saved flag is delivered.
-        try {
-            runBlocking {
-                withTimeout(5000) { models.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
-            }
-        } finally {
-            Dispatchers.resetMain()
+        runBlocking {
+            models.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
         }
+        Dispatchers.resetMain()
     }
 
     private fun vm(state: SavedStateHandle = SavedStateHandle(mapOf("idHuman" to 7))) =
@@ -123,6 +118,32 @@ class DebtDetailsViewModelTest {
         assertNull(restored.journalDraft.value)
         restored.saveJournalDraft()
         verify(people, never()).saveJournalEntry(any())
+    }
+
+    @Test fun `journal deletion retains a failed draft and removes the row from the refreshed statement on retry`() {
+        val entry = JournalEntry(9, 7, record.sum, "2026-11-20", "DuplicateMemo", java.util.UUID.randomUUID().toString())
+        whenever(people.getJournalEntries(7)).thenReturn(listOf(entry))
+        val model = vm()
+        model.screenState.await { it == DebtDetailsState.SUCCESS }
+        model.openJournalDraft(model.journal.value!!.journalEntries.single())
+        val draft = model.journalDraft.value!!
+        whenever(people.deleteJournalEntry(7, entry.id, entry.requestId)).thenReturn(false)
+        model.deleteJournalEntry()
+        model.journalError.await { it == JournalSaveError.FAILED }
+        model.isDeleting.await { it == false }
+        assertEquals(draft, model.journalDraft.value)
+
+        doAnswer {
+            whenever(people.getJournalEntries(7)).thenReturn(emptyList())
+            true
+        }.whenever(people).deleteJournalEntry(7, entry.id, entry.requestId)
+        model.deleteJournalEntry()
+        model.journal.await { it?.entries?.isEmpty() == true }
+        val statement = model.journal.value!!.statement(includeSettled = true, includeJournal = true)
+        assertEquals(record.sum, statement.balance)
+        assertEquals("debt-9", statement.movements.single().key)
+        assertNull(model.journalDraft.value)
+        verify(deleteDebt, never()).execute(any())
     }
 
     @Test fun `successful journal write refreshes the balance without leaving the card`() {

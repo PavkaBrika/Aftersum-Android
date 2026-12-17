@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.goal.main
 
+import com.breckneck.debtbook.reminders.*
 import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.app.GoalMovementKind
 import com.breckneck.debtbook.app.SavedOperationAnalytics
@@ -34,6 +35,13 @@ class GoalsViewModel @Inject constructor(
 ) : ViewModel(), ContainerHost<GoalsState, GoalsSideEffect> {
 
     private var domainGoals: List<Goal> = emptyList()
+    private var started = false
+
+    fun onStart() {
+        // Orbit loads on first subscription. A return from a form or another tab needs fresh data.
+        if (started) loadGoals()
+        started = true
+    }
 
     override val container = container<GoalsState, GoalsSideEffect>(
         initialState = GoalsState(),
@@ -81,14 +89,16 @@ class GoalsViewModel @Inject constructor(
     private suspend fun Syntax<GoalsState, GoalsSideEffect>.readGoals() {
         reduce { state.copy(loadFailed = false) }
         try {
-            val goals = withContext(Dispatchers.IO) { getAllGoals.execute() }
-            val (active, archived) = goals.partition { it.archivedDay == null }
-            domainGoals = active
+            val (goals, rows, archive) = withContext(Dispatchers.IO) {
+                val (active, archived) = getAllGoals.execute().partition { it.archivedDay == null }
+                Triple(active, active.map { it.toUi() }, archived.sortedByDescending { it.archivedDay }.map { it.toUi() })
+            }
+            domainGoals = goals
             reduce {
                 state.copy(
-                    goalList = active.map { it.toUi() },
-                    archived = archived.sortedByDescending { it.archivedDay }.map { it.toUi() },
-                    listState = if (goals.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
+                    goalList = rows,
+                    archived = archive,
+                    listState = if (goals.isEmpty() && archive.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
                 )
             }
         } catch (cancelled: CancellationException) {
@@ -110,6 +120,7 @@ class GoalsViewModel @Inject constructor(
         try {
             withContext(Dispatchers.IO) {
                 setGoalDeposit.execute(GoalDeposit(sum = amount, date = Date(), goalId = goal.id))
+                reminderAnalytics.saved(ReminderSection.GOALS, goal.id)
                 savedOperationAnalytics.goalMovementSaved(GoalMovementKind.DEPOSIT)
                 interstitialActions.recordAction()
                 ratingPrompt.recordSave()

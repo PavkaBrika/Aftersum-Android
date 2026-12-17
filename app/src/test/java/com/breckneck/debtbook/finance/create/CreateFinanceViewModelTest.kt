@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.finance.create
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.core.InterstitialActionCounter
@@ -14,11 +15,16 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.usecase.Finance.SetFinance
+import com.breckneck.deptbook.domain.usecase.FinanceCategory.ManageFinanceCategories
 import com.breckneck.deptbook.domain.usecase.Finance.UpdateFinance
 import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
 import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -48,6 +54,7 @@ import java.util.concurrent.TimeUnit
 class CreateFinanceViewModelTest {
     @get:Rule val instantTaskExecutorRule = InstantTaskExecutorRule()
     private val setFinance = mock<SetFinance>()
+    private val categories = mock<ManageFinanceCategories>()
     private val updateFinance = mock<UpdateFinance>()
     private val duplicates = mock<FinanceCategoryDuplicates> { on { describe(any()) } doAnswer { it.getArgument(0) } }
     private val ratingPrompt = mock<AppRatingPrompt>()
@@ -67,7 +74,7 @@ class CreateFinanceViewModelTest {
     private fun prepareExpense(source: EntrySource) {
         saved = SavedStateHandle()
         vm = CreateFinanceViewModel(
-            saved, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
+            saved, setFinance, mock(), updateFinance, categories, ratingPrompt, interstitialActions,
             entryAnalytics, duplicates, newEntry, source,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
@@ -116,6 +123,65 @@ class CreateFinanceViewModelTest {
         } finally {
             release.countDown()
         }
+    }
+
+    @Test fun `quick entry counts retries once per accepted attempt and only one successful save`() {
+        prepareExpense(EntrySource.MAIN)
+        val options = requireNotNull(vm.categories.value)
+        whenever(categories.list(any())).thenReturn(options)
+        vm.startQuickEntry(options.single().category, "EUR")
+        vm.changeAmount("12")
+        vm.changeComment("private")
+        val action = mapOf("screen" to "finance_quick_entry", "action" to "save")
+        val press = "action_pressed" to action
+        doThrow(IllegalStateException("database unavailable")).doNothing().whenever(setFinance).execute(any())
+        awaitState(CreateFinanceViewModel.SaveState.ERROR) { vm.save() }
+        assertEquals(listOf(press), events)
+        awaitCategoryReload()
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        vm.save()
+        assertEquals(listOf(
+            press, press,
+            "entry_saved" to (mapOf("type" to "expense", "source" to "main") + action),
+        ), events)
+    }
+
+    private fun awaitCategoryReload() = runBlocking {
+        withTimeout(5_000) { vm.viewModelScope.coroutineContext.job.children.toList().joinAll() }
+    }
+
+    @Test fun `save another preserves the draft on failure and resets only after success`() {
+        prepareExpense(EntrySource.MAIN)
+        vm.day.value = "2024-02-29"
+        vm.changeComment("Lunch")
+        val choices = vm.categories.value
+        doThrow(IllegalStateException("database unavailable")).doNothing().whenever(setFinance).execute(any())
+        awaitState(CreateFinanceViewModel.SaveState.ERROR) { vm.save(addAnother = true) }
+        assertEquals("12,34", vm.amount)
+        assertEquals("Lunch", vm.comment)
+        assertEquals(1, vm.categoryId.value)
+        assertFalse(vm.takeSaveCompletion())
+
+        assertTrue(events.isEmpty())
+        awaitCategoryReload()
+        vm.categories.value = choices
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save(addAnother = true) }
+        assertTrue(vm.takeSaveCompletion())
+        assertEquals(listOf("entry_saved" to mapOf(
+            "type" to "expense", "source" to "main",
+            "screen" to "finance_form", "action" to "save_and_add_another",
+        )), events)
+        assertEquals("12.34".toBigDecimal(), vm.savedForNextDraft)
+        vm.startNextDraft()
+        awaitCategoryReload()
+        assertEquals(CreateFinanceViewModel.SaveState.IDLE, vm.saveState.value)
+        assertEquals("", vm.amount)
+        assertEquals("", vm.comment)
+        assertEquals(0, vm.categoryId.value)
+        assertEquals("2024-02-29", vm.day.value)
+        assertEquals("EUR", vm.currency)
+        assertEquals(FinanceCategoryState.EXPENSE, vm.direction.value)
+        assertFalse(vm.takeSaveCompletion())
     }
 
     @Test fun `each successful expense reports the source of its own form`() {
@@ -171,6 +237,40 @@ class CreateFinanceViewModelTest {
         vm.save()
         verify(setFinance, times(1)).execute(any())
         assertEquals(listOf("entry_saved" to mapOf("type" to "income", "source" to "onboarding")), events)
+    }
+
+    @Test fun `restoring a repeat keeps draft changes without reading the source again`() {
+        val source = finance.copy(info = "Coffee")
+        val history = mock<GetFinanceByCategoryId> {
+            onBlocking { execute(source.financeCategoryId) } doReturn listOf(source)
+        }
+        val draft = SavedStateHandle()
+        fun open() = CreateFinanceViewModel(
+            draft, setFinance, history, updateFinance, mock(), ratingPrompt, interstitialActions,
+            entryAnalytics, duplicates, newEntry.copy(repeatFromId = source.id), EntrySource.MAIN,
+        )
+        val first = open()
+        val loaded = CountDownLatch(1)
+        val observer = Observer<CreateFinanceViewModel.OriginalState> {
+            if (it == CreateFinanceViewModel.OriginalState.READY) loaded.countDown()
+        }
+        first.originalState.observeForever(observer)
+        try {
+            assertTrue(loaded.await(5, TimeUnit.SECONDS))
+        } finally {
+            first.originalState.removeObserver(observer)
+        }
+        assertEquals(source.sum, first.parsedAmount())
+        assertEquals(source.info, first.comment)
+        first.changeAmount("")
+        first.changeComment("Tea")
+        first.changeCurrency("USD")
+        val restored = open()
+        assertEquals(CreateFinanceViewModel.OriginalState.READY, restored.originalState.value)
+        assertEquals("", restored.amount)
+        assertEquals("Tea", restored.comment)
+        assertEquals("USD", restored.currency)
+        verifyNoInteractions(setFinance, updateFinance)
     }
 
     @Test fun `failed edit remains retryable and reports success only after retry succeeds`() {

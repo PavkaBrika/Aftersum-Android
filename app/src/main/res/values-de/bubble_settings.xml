@@ -10,4 +10,5 @@
     <string name="settings_rating">Mit %1$d von 5 Sternen bewerten</string>
     <string name="settings_no_handler">Für diese Aktion ist keine App verfügbar.</string>
     <string name="backup_formats">Drive / Datei</string>
+    <string name="settings_reminders_detail">Finanzen, Schulden und Ziele</string>
 </resources>

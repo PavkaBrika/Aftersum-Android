@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -38,7 +39,7 @@ internal fun MonthlyLimitsScreen(
     chooseCurrency: (String) -> Unit,
     open: (ExpenseLimit) -> Unit,
     checkPurchase: (ExpenseLimit) -> Unit,
-    edit: (BookEntry) -> Unit,
+    edit: (BookEntry, FinanceEntryAction) -> Unit,
 ) {
     val state by vm.state.collectAsState()
     val currency by vm.currency.collectAsState()
@@ -131,7 +132,7 @@ private fun LimitDetails(
     insets: PaddingValues,
     onBack: () -> Unit,
     checkPurchase: (ExpenseLimit) -> Unit,
-    edit: (BookEntry) -> Unit,
+    edit: (BookEntry, FinanceEntryAction) -> Unit,
 ) {
     val currency = vm.route.currency
     val progress = state.data?.active?.find { it.category.id == vm.route.categoryId && it.limit.currency == currency }

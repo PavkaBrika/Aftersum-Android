@@ -2,6 +2,13 @@
 <resources>
     <string name="operation_search">Search transactions</string>
     <string name="operation_keyword">Word in the comment</string>
-    <string name="operation_scope">Search all income and expenses, including archived categories and other currencies.</string>
+    <string name="operation_scope">All dates · Includes archive</string>
+    <string name="operation_all_currencies">All currencies</string>
+    <plurals name="operation_matches">
+        <item quantity="one">%d transaction found</item>
+        <item quantity="other">%d transactions found</item>
+    </plurals>
+    <string name="operation_expense">Expense</string>
+    <string name="operation_income">Income</string>
     <string name="operation_no_match">No matches. Try another word or part of it.</string>
 </resources>

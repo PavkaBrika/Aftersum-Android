@@ -11,13 +11,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -26,11 +30,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.DecimalInput
+
+// Only strip spaces between complete thousands groups. "12 34" must never become 1234.
+private val groupedAmount = Regex("[+-]?[0-9]{1,3}(?:[ \u00A0\u202F][0-9]{3}){1,5}(?:[.,][0-9]+)?")
+private val removeGrouping = InputTransformation.byValue { _, proposed ->
+    if (groupedAmount.matches(proposed)) proposed.filterNot(Char::isWhitespace) else proposed
+}
 
 @Composable
 internal fun BubbleAmountField(
@@ -45,25 +57,30 @@ internal fun BubbleAmountField(
     allowSign: Boolean = true,
     label: String = stringResource(R.string.sum),
     imeAction: ImeAction = ImeAction.Done,
+    verticalPadding: Dp = 14.dp,
     currencyContent: @Composable () -> Unit = {
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
 ) {
     val amountStyle = MaterialTheme.typography.displaySmall.copy(color = contentColor, fontWeight = FontWeight.SemiBold)
+    val shape = RoundedCornerShape(25.dp)
     BasicTextField(
         state = state,
-        modifier = modifier.fillMaxWidth().background(containerColor, RoundedCornerShape(25.dp))
+        modifier = modifier.fillMaxWidth()
+            .shadow(BubbleElevation.Card, shape, clip = false)
+            .background(containerColor, shape)
             .semantics { if (errorMessage != null) error(errorMessage) },
         // Keep the input connection alive until the modal leaves the window, also when a save is pending.
-        inputTransformation = validatedInput({
-            acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) && DecimalInput.isEditable(it, currency)
-        }, onValueChange),
+        inputTransformation = removeGrouping.then(validatedInput({
+            acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) &&
+                DecimalInput.isEditable(it, currency, previous = state.text)
+        }, onValueChange)),
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = amountStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
         cursorBrush = SolidColor(contentColor),
         decorator = { editor ->
-            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = verticalPadding)) {
                 Text(label, color = contentColor, style = MaterialTheme.typography.labelLarge)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically,

@@ -15,7 +15,6 @@ import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.financeMoney
-import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DAY
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
@@ -86,7 +85,7 @@ abstract class PlanningJourney {
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putString("app_theme", if (dark) "DARK" else "LIGHT")
             .putString("finance_currency", "RUB").putString("default_currency", "RUB")
-            .remove(LAST_FINANCE_ENTRY_DAY).remove(LAST_FINANCE_ENTRY_DIRECTION)
+            .remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.launchFromFirstRunLauncher()
     }
@@ -104,7 +103,7 @@ abstract class PlanningJourney {
             val edit = prefs.edit()
             for (key in listOf(
                 "ads_disabled", "pin_code_is_enabled", "app_theme", "finance_currency", "default_currency",
-                "debts_quantity_for_app_rate_dialog_show", LAST_FINANCE_ENTRY_DAY, LAST_FINANCE_ENTRY_DIRECTION,
+                "debts_quantity_for_app_rate_dialog_show", LAST_FINANCE_ENTRY_DIRECTION,
             )) {
                 when (val old = saved[key]) {
                     is String -> edit.putString(key, old)

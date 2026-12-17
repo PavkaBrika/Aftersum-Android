@@ -6,6 +6,8 @@
     <string name="finance_open_category_shares">Afficher les parts par catégorie</string>
     <string name="finance_collapse_shares">Masquer les parts par catégorie</string>
     <string name="finance_next_sector">Secteur suivant</string>
+    <string name="finance_previous_day">Jour précédent</string>
+    <string name="finance_next_day">Jour suivant</string>
     <string name="finance_previous">Période précédente</string>
     <string name="finance_next">Période suivante</string>
     <string name="finance_current_period">Retour à la période en cours</string>
@@ -14,7 +16,11 @@
     <string name="finance_new_expense">Nouvelle dépense</string>
     <string name="finance_new_income">Nouveau revenu</string>
     <string name="finance_save_entry">Enregistrer l’opération</string>
+    <string name="finance_save_another">Enregistrer et ajouter une opération</string>
+    <string name="finance_expense_saved">Dépense de %1$s enregistrée</string>
+    <string name="finance_income_saved">Revenu de %1$s enregistré</string>
     <string name="finance_save_category">Enregistrer la catégorie</string>
+    <string name="finance_repeat_today">Répéter aujourd’hui</string>
     <string name="finance_edit_entry">Modifier l’opération</string>
     <string name="finance_category_actions">Actions pour « %1$s »</string>
     <string name="finance_edit_category">Modifier la catégorie</string>
@@ -29,12 +35,11 @@
     <string name="finance_restore_category">Restaurer</string>
     <string name="finance_restore_category_named">Restaurer « %1$s »</string>
     <string name="finance_color">Couleur %1$d</string>
-    <string name="finance_all_time">Depuis le début · %1$s</string>
     <string name="finance_entries">Opérations</string>
     <string name="finance_add_entry">Ajouter une opération</string>
     <string name="finance_delete_entry">Supprimer l’opération</string>
     <string name="finance_delete_entry_message">Le total de la catégorie sera recalculé.</string>
-    <string name="finance_share_of_total">%1$d %% du total</string>
+    <string name="finance_share_of_total">%1$s %% du total</string>
     <string name="finance_icon_set">Jeu d’icônes</string>
     <string name="finance_period">Période</string>
     <string name="finance_period_day">Date</string>
@@ -51,4 +56,11 @@
     <string name="finance_previous_month">Mois précédent</string>
     <string name="finance_next_month">Mois suivant</string>
     <string name="finance_category_not_selected">Aucune catégorie sélectionnée</string>
+    <string name="finance_all">Tout</string>
+    <string name="finance_analytics">Analyse</string>
+    <string name="finance_yesterday">Hier</string>
+    <string name="finance_today">Aujourd’hui</string>
+    <string name="finance_quick_entry">Saisie rapide</string>
+    <string name="finance_quick_details">Plus de détails</string>
+    <string name="finance_quick_collapse">Réduire</string>
 </resources>

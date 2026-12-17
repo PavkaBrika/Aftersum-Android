@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
@@ -41,7 +42,7 @@ internal fun WorkOrdersScreen(
     onBack: () -> Unit,
     chooseCurrency: (String) -> Unit,
     open: (Int, String) -> Unit,
-    edit: (BookEntry) -> Unit,
+    edit: (BookEntry, FinanceEntryAction) -> Unit,
 ) {
     val state by vm.state.collectAsState()
     val code by vm.currency.collectAsState()
@@ -135,7 +136,7 @@ private fun OrderDetails(
     state: LedgerState<OrderBook>,
     insets: PaddingValues,
     onBack: () -> Unit,
-    edit: (BookEntry) -> Unit,
+    edit: (BookEntry, FinanceEntryAction) -> Unit,
 ) {
     val data = state.data
     val selected = data?.selected

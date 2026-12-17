@@ -15,6 +15,7 @@ import database.AppDataBase
 import entity.LoanCheckData
 import entity.WorkOrderData
 import entity.OrderLinkData
+import database.ReminderRestoreHook
 import entity.toEntity
 import entity.FinanceCategoryData
 import entity.FinanceData
@@ -50,7 +51,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
         )
     }
 
-    override fun replaceAllAppData(appDataLists: AppDataLists) {
+    override fun replaceAllAppData(appDataLists: AppDataLists) = synchronized(ReminderRestoreHook.datasetLock) {
         appDataLists.validateJournal()
         appDataLists.validatePlans()
         db.runInTransaction {
@@ -62,7 +63,9 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             appDataLists.workOrders.forEach { plans.insertOrder(WorkOrderData(it.id, it.name, it.currency)) }
             plans.insertLinks(appDataLists.orderLinks.map { OrderLinkData(it.financeId, it.orderId) })
         }
-        database.ReminderRestoreHook.afterRestore?.invoke()
+        ReminderRestoreHook.afterHabitRestore?.invoke()
+        ReminderRestoreHook.afterRestore?.invoke()
+        Unit
     }
 
     private fun replaceLedgers(appDataLists: AppDataLists) {

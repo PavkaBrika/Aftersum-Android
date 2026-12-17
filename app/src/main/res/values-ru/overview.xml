@@ -1,14 +1,88 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="overview_title">Обзор</string>
-    <string name="overview_start">С чего начать</string>
-    <string name="overview_hint">Запишите долг или расход либо создайте цель в %1$s.</string>
-    <string name="overview_due">Срок · %1$s</string>
-    <string name="overview_overdue">Срок прошёл · %1$s</string>
-    <string name="overview_limits">Все лимиты · %1$d</string>
-    <string name="overview_choose_limit">Выберите один лимит для бесплатного контроля</string>
-    <string name="overview_goal">Ближайшая цель</string>
+    <string name="overview_urgent_debts">Срочные долги</string>
+    <string name="overview_urgent_goals">Срочные цели</string>
+    <string name="overview_expense_invite">Здесь появится график расходов. Начните с последней покупки.</string>
+    <string name="overview_debt_invite">Одолжили деньги или взяли в долг? Запишите сумму и дату возврата.</string>
+    <string name="overview_goal_invite">Выберите, на что копите. После каждого взноса будет видно, сколько осталось.</string>
+    <string-array name="overview_morning">
+        <item>Доброе утро!</item>
+        <item>Как проходит утро?</item>
+        <item>С чего начнём день?</item>
+        <item>Что на сегодня?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Добрый день!</item>
+        <item>Как проходит день?</item>
+        <item>Есть минутка?</item>
+        <item>Что нового за день?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Добрый вечер!</item>
+        <item>Как прошёл день?</item>
+        <item>Подведём итоги?</item>
+        <item>Как проходит вечер?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Доброй ночи!</item>
+        <item>Что запишем?</item>
+        <item>С чего начнём?</item>
+        <item>Есть пара минут?</item>
+    </string-array>
+    <string name="overview_both">Сверим долги и заглянем в копилку.</string>
+    <string name="overview_late_goal">Посмотрим, как там ваша копилка.</string>
+    <string name="overview_soon_goal">Заглянем в копилку на минутку.</string>
+    <string name="overview_late_loan">Если уже в расчёте, давайте это отметим.</string>
+    <string name="overview_soon_loan">Давайте сверим, кто кому сколько должен.</string>
+    <string name="overview_first">Начать можно с покупки, долга или цели.</string>
+    <string name="overview_evening_hint">Посчитаем, сколько потратили за день.</string>
+    <string name="overview_night_hint">Можно начать с последней покупки за день.</string>
+    <string name="overview_open_both">Пока есть минутка, сверим долги и взносы.</string>
+    <string name="overview_open_loans">Если вернули часть долга, давайте запишем.</string>
+    <string name="overview_open_goals">Давайте заглянем в копилку.</string>
+    <string name="overview_purchases">Запишем покупки, пока всё свежо в памяти.</string>
+    <string name="overview_done">Можно выдохнуть!</string>
+    <string name="overview_repay">Вернуть</string>
+    <string name="overview_collect">Получить</string>
+    <string name="overview_tomorrow">Завтра</string>
     <string name="overview_remaining">Ещё %1$s</string>
-    <string name="overview_no_deadline">Без срока</string>
-    <string name="overview_spending">Записано расходов</string>
+    <string name="overview_saved">%1$s из %2$s</string>
+    <string name="overview_collapse">Свернуть список</string>
+    <string name="overview_expanded">Развёрнуто</string>
+    <string name="overview_collapsed">Свёрнуто</string>
+    <string name="overview_currencies">Валюты</string>
+    <string name="overview_debt_currencies">Долги по валютам</string>
+    <string name="overview_finance_currencies">Финансы по валютам</string>
+    <string name="overview_load_error">Не удалось загрузить обзор.</string>
+    <string name="overview_month">Текущий месяц</string>
+    <string name="overview_week">7 дней</string>
+    <string name="overview_thirty">30 дней</string>
+    <string name="overview_invalid">Выберите минимум два дня до сегодняшнего дня включительно.</string>
+    <string name="overview_daily">За %1$s</string>
+    <string name="overview_cumulative">С начала периода</string>
+    <string name="overview_chart">Расходы по дням</string>
+    <plurals name="overview_late">
+        <item quantity="one">Просрочка %1$d день</item>
+        <item quantity="few">Просрочка %1$d дня</item>
+        <item quantity="many">Просрочка %1$d дней</item>
+        <item quantity="other">Просрочка %1$d дней</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">Через %1$d день</item>
+        <item quantity="few">Через %1$d дня</item>
+        <item quantity="many">Через %1$d дней</item>
+        <item quantity="other">Через %1$d дней</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Показать ещё %1$d долг</item>
+        <item quantity="few">Показать ещё %1$d долга</item>
+        <item quantity="many">Показать ещё %1$d долгов</item>
+        <item quantity="other">Показать ещё %1$d долгов</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Показать ещё %1$d цель</item>
+        <item quantity="few">Показать ещё %1$d цели</item>
+        <item quantity="many">Показать ещё %1$d целей</item>
+        <item quantity="other">Показать ещё %1$d целей</item>
+    </plurals>
 </resources>

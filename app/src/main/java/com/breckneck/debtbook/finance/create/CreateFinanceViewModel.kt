@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.app.EntryType
@@ -31,6 +32,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.io.Serializable
+import java.math.BigDecimal
 
 internal data class FinanceEntryResult(
     val direction: FinanceCategoryState,
@@ -61,10 +63,13 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     }
 
     private var original: Finance? = null
+    internal val fromReminder = route.fromReminder
     val editing = route.financeId > 0
+    private val repeating = route.repeatFromId > 0
+    private val needsSource = editing || (repeating && !saved.contains("amount"))
     internal val originalCategoryId get() = original?.financeCategoryId
     internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
-    internal val canChangeCurrency = !editing && route.categoryId <= 0
+    internal val canChangeCurrency = !editing && (repeating || route.categoryId <= 0)
     private val selectedCurrency = saved.getLiveData("draftCurrency", route.currency)
     internal val draftCurrency: LiveData<String> = selectedCurrency
     val currency get() = original?.currency ?: requireNotNull(selectedCurrency.value)
@@ -76,7 +81,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
 
     enum class OriginalState { LOADING, READY, MISSING, FAILED }
 
-    private val originalStatus = MutableLiveData(if (editing) OriginalState.LOADING else OriginalState.READY)
+    private val originalStatus = MutableLiveData(if (needsSource) OriginalState.LOADING else OriginalState.READY)
     val originalState: LiveData<OriginalState> = originalStatus
     private var originalLoad: Job? = null
     internal val categories = MutableLiveData<List<FinanceCategoryOption>>(emptyList())
@@ -97,7 +102,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private var saveHandled = false
 
     init {
-        if (editing && status.value != SaveState.SAVED) loadOriginal()
+        if (needsSource && status.value != SaveState.SAVED) loadOriginal()
     }
 
     internal fun takeSaveCompletion(): Boolean {
@@ -111,16 +116,52 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         originalStatus.value = OriginalState.LOADING
         originalLoad = viewModelScope.launch {
             try {
-                original = withContext(Dispatchers.IO) {
-                    getFinances.execute(route.categoryId).firstOrNull { it.id == route.financeId }
+                val sourceId = if (editing) route.financeId else route.repeatFromId
+                val source = withContext(Dispatchers.IO) {
+                    getFinances.execute(route.categoryId).firstOrNull { it.id == sourceId }
                 }
-                originalStatus.value = if (original == null) OriginalState.MISSING else OriginalState.READY
+                if (source == null) {
+                    originalStatus.value = OriginalState.MISSING
+                    return@launch
+                }
+                if (editing) {
+                    original = source
+                } else {
+                    changeAmount(DecimalInput.format(source.sum, currency = currency))
+                    changeComment(source.info.orEmpty())
+                }
+                originalStatus.value = OriginalState.READY
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 originalStatus.value = OriginalState.FAILED
             }
         }
+    }
+
+    // The feed owns one reusable draft. A new selection must never reuse a previous save.
+    private val quickVisible = saved.getLiveData("quickOpen", false)
+    internal val quickOpen: LiveData<Boolean> = quickVisible
+
+    internal fun closeQuickEntry() {
+        quickVisible.value = false
+    }
+
+    internal fun startQuickEntry(category: FinanceCategory, currency: String) {
+        if (quickOpen.value == true || category.archived) return
+        saved.remove<FinanceEntryResult>(SAVED_ENTRY)
+        saved[SAVE_COMPLETED] = false
+        saveHandled = false
+        status.value = SaveState.IDLE
+        direction.value = category.state
+        selectedCurrency.value = currency
+        day.value = LedgerDate.today()
+        categoryId.value = category.id
+        changeAmount("")
+        changeComment("")
+        loadFailed.value = false
+        categories.value = listOf(FinanceCategoryOption(category, hasTransactions = true))
+        quickVisible.value = true
     }
 
     fun changeAmount(value: String) { saved["amount"] = value }
@@ -261,9 +302,28 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
 
     fun parsedAmount() = DecimalInput.parse(amount, currency, original?.sum)?.takeIf { it.signum() > 0 }
 
-    fun save() {
-        if (status.value == SaveState.SAVING || status.value == SaveState.SAVED || changingCategory.value == true) return
-        if (originalStatus.value != OriginalState.READY) return
+    internal val savedForNextDraft: BigDecimal? get() = saved["savedForNextDraft"]
+    internal val draftNumber = saved.getLiveData("draftNumber", 0)
+
+    internal fun startNextDraft() {
+        check(savedForNextDraft != null && saveHandled)
+        changeAmount("")
+        changeComment("")
+        categoryId.value = 0
+        saved[SAVE_COMPLETED] = false
+        saved.remove<BigDecimal>("savedForNextDraft")
+        saveHandled = false
+        draftNumber.value = requireNotNull(draftNumber.value) + 1
+        status.value = SaveState.IDLE
+        reload()
+    }
+
+    internal val canSubmit: Boolean
+        get() = status.value != SaveState.SAVING && status.value != SaveState.SAVED &&
+            changingCategory.value != true && originalStatus.value == OriginalState.READY
+
+    fun save(addAnother: Boolean = false) {
+        if (!canSubmit) return
         val original = original
         val sum = parsedAmount() ?: return
         val selectedId = requireNotNull(categoryId.value)
@@ -279,7 +339,13 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             date = if (sameDay) requireNotNull(original).date else requireNotNull(LedgerDate.localDate(day)),
             calendarDay = if (sameDay) original?.calendarDay else day,
         )
+        val action = when {
+            quickOpen.value == true -> EntryAction.SAVE
+            addAnother -> EntryAction.SAVE_ANOTHER
+            else -> null
+        }
         status.value = SaveState.SAVING
+        if (action == EntryAction.SAVE) entryAnalytics.actionPressed(action)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -289,7 +355,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                             FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
                             FinanceCategoryState.INCOME -> EntryType.INCOME
                         }
-                        entryAnalytics.entrySaved(type, entrySource)
+                        entryAnalytics.entrySaved(type, entrySource, action)
                     }
                     if (original == null || selectedId != original.financeCategoryId || !sameDay ||
                         original.sum.compareTo(sum) != 0 ||
@@ -300,6 +366,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                     }
                 }
                 saved[SAVED_ENTRY] = result
+                saved["savedForNextDraft"] = sum.takeIf { addAnother && !editing }
                 saved[SAVE_COMPLETED] = true
                 status.value = SaveState.SAVED
             } catch (cancelled: CancellationException) {

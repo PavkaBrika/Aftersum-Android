@@ -22,6 +22,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -37,8 +38,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.debt.DebtFilterChip
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
@@ -49,7 +50,6 @@ import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.math.BigDecimal
-import kotlinx.coroutines.delay
 
 private val debtSearchButtonSize = 48.dp
 
@@ -219,7 +219,8 @@ internal fun DebtListScreen(
                     Row(Modifier.clip(CircleShape).combinedClickable(onClick = vm::onHumanSortDialogOpen,
                         onLongClick = onFilterLongClick).testTag("filterHumanButton")
                         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.background(colors.paper, CircleShape).border(1.dp, colors.border, CircleShape)
+                        Row(Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow)
+                            .background(colors.paper, CircleShape).border(1.dp, colors.border, CircleShape)
                             .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp), tint = colors.muted)
                             Text(stringResource(R.string.order_by), Modifier.padding(start = 4.dp), color = colors.muted)
@@ -231,12 +232,12 @@ internal fun DebtListScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for ((choice, label) in listOf(Filter.ALL to R.string.show_all, Filter.POSITIVE to R.string.show_positive,
                         Filter.NEGATIVE to R.string.show_negative)) {
-                        DebtFilterChip(stringResource(label), filter == choice, { order?.let { vm.onSetHumanSort(choice, it) } })
+                        BubbleFilterChip(stringResource(label), filter == choice, { order?.let { vm.onSetHumanSort(choice, it) } })
                     }
                 }
             }
             if (failed) item(key = "retry") { DebtListRetry(vm::setListStateLoading) }
-            if (balance == null && !failed) item(key = "loading") { DebtListProgress() }
+            if (balance == null && !failed) item(key = "loading") { BubbleListProgress() }
             if (balance != null && people.isEmpty() && !failed) item(key = "empty") {
                 BubbleGroup { Text(stringResource(if (searching && query.isNotBlank()) R.string.debt_empty_search else R.string.debt_empty_currency),
                     Modifier.fillMaxWidth().padding(22.dp), textAlign = TextAlign.Center, color = colors.muted) }
@@ -331,16 +332,6 @@ private fun DebtPersonRow(
 }
 
 @Composable
-private fun DebtListProgress() {
-    var showProgress by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(200)
-        showProgress = true
-    }
-    if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
-}
-
-@Composable
 private fun DebtListSearchBar(
     hostInsets: PaddingValues,
     query: String,
@@ -357,7 +348,8 @@ private fun DebtListSearchBar(
                 end = hostInsets.calculateEndPadding(direction) + 16.dp,
                 top = hostInsets.calculateTopPadding() + bubbleRootTitleTopPadding,
                 bottom = 8.dp,
-            ).heightIn(min = debtSearchButtonSize),
+            ).heightIn(min = debtSearchButtonSize)
+            .dropShadow(CircleShape, BubbleElevation.PillShadow),
         shape = CircleShape,
         color = colors.headerBubble,
         border = BorderStroke(1.dp, colors.border),

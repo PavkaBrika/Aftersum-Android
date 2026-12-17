@@ -4,14 +4,14 @@
     <string name="due_date">Échéance : %1$s</string>
     <string name="due_overdue">En retard depuis le %1$s</string>
     <string name="due_today">Échéance aujourd’hui · %1$s</string>
-    <string name="due_enable">Me le rappeler</string>
     <string name="due_permission_denied">Autorisez les notifications pour recevoir les rappels.</string>
     <string name="due_notification_settings">Paramètres des notifications</string>
     <string name="due_future_required">Choisissez aujourd’hui ou une date ultérieure pour activer le rappel.</string>
     <string name="due_off">Rappel désactivé</string>
     <string name="due_channel">Rappels d’échéance</string>
     <string name="due_notification_title">Remboursement à échéance</string>
-    <string name="due_notification_text">Appuyez pour voir le détail de la dette.</string>
+    <string name="due_today_notification_title">Échéance du jour</string>
+    <string name="due_notification_text">Déjà réglé ? On peut solder la dette</string>
     <string name="due_missing">Cette dette a été supprimée</string>
     <string name="due_apply">Appliquer</string>
     <string name="due_save_failed">Impossible d’enregistrer cette échéance. Réessayez.</string>

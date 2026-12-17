@@ -22,6 +22,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -91,6 +92,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     val amountRequester = remember { BringIntoViewRequester() }
     val amountText = amount.text.toString()
     val parsed = remember(amountText, currency, previous) { DecimalInput.parse(amountText, currency, previous?.abs()) }
+    val precisionError = fromList && parsed == null && DecimalInput.exceedsPrecision(amountText, currency)
     val amountError = when {
         amountText.isBlank() -> R.string.debt_amount_required
         parsed == null || parsed.signum() < 0 -> R.string.invalid_decimal_amount
@@ -144,7 +146,6 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
             BubbleButton({
                 showFieldErrors = true
                 focus.clearFocus()
-                val remindersAllowed = DebtReminders.get(context).allowed()
                 when {
                     amountError != null -> scope.launch {
                         withFrameNanos {}
@@ -154,20 +155,23 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                         withFrameNanos {}
                         nameRequester.bringIntoView()
                     }
-                    invalidDueDay || (!journalEntry && vm.hasPastReminder() && remindersAllowed) ->
+                    invalidDueDay || (!journalEntry && vm.hasPastReminder()) ->
                         scope.launch { scroll.animateScrollTo(scroll.maxValue) }
                     parsed != null -> {
-                        if (!journalEntry && vm.remind.value == true && vm.hasDueChange && !remindersAllowed) {
-                            vm.dueDay.value?.let { vm.setDueDraft(it, null) }
-                        }
                         feedback()
                         vm.saveDebt(ownerId, debtId, draftName, if (positive) parsed else -parsed,
                             entryDay, note.text.toString(), journalEntry = journalEntry)
                     }
                 }
             }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("setFinanceButton"),
-                enabled = !busy && !loadingPhoto && savedOwner == null && (selectedPersonId == null || selectedPerson != null),
-                colors = directionColors.copy(containerColor = saveFill, contentColor = saveInk)) {
+                enabled = !busy && !loadingPhoto && !precisionError && savedOwner == null &&
+                    (selectedPersonId == null || selectedPerson != null),
+                colors = directionColors.copy(
+                    containerColor = saveFill,
+                    contentColor = saveInk,
+                    disabledContainerColor = directionColors.disabledContainerColor.compositeOver(colors.background),
+                ),
+            ) {
                 Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
                 Text(stringResource(if (journalEntry) R.string.journal_save_entry else R.string.debt_save),
                     Modifier.padding(start = 8.dp))
@@ -207,7 +211,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                     BubbleValueRow(stringResource(R.string.sum), "${amount.text} $currency",
                     Modifier.testTag("lockedAmount")) }
             } else {
-                val errorMessage = amountError?.takeIf { showFieldErrors }?.let { stringResource(it) }
+                val errorMessage = amountError?.takeIf { showFieldErrors && !precisionError }?.let { stringResource(it) }
                 Column(Modifier.bringIntoViewRequester(amountRequester), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BubbleAmountField(
                         amount, currency, {}, Modifier.testTag("debtSumEditText"),
@@ -226,6 +230,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.select_currency), Modifier.size(16.dp))
                         }
                     }
+                    BubbleCurrencyWarning(if (precisionError) stringResource(R.string.currency_precision_amount, currency) else null)
                     if (errorMessage != null) Text(
                         errorMessage,
                         Modifier.padding(horizontal = 18.dp).testTag("debtAmountError")
@@ -240,7 +245,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 val noteHint = if (journalEntry) R.string.journal_optional_comment else R.string.debt_note_hint
                 BubbleTextFieldRow(Icons.Outlined.Edit, stringResource(R.string.comment), note, stringResource(noteHint), !busy, null,
                     { true }, {}, Modifier.testTag("debtInfoEditText"))
-                AnimatedVisibility(existingJournal) {
+                AnimatedVisibility(existingJournal, enter = inlineEnter(), exit = inlineExit) {
                     Column {
                         HorizontalDivider(color = colors.border)
                         BubbleDirectionTabs(
@@ -260,7 +265,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                 HorizontalDivider(color = colors.border)
                 DebtEntryDate(vm, journalEntry)
             }
-            AnimatedVisibility(!journalEntry) {
+            AnimatedVisibility(!journalEntry, enter = inlineEnter(), exit = inlineExit) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BubbleSectionTitle(stringResource(R.string.debt_return_section))
                     BubbleGroup { DebtDueFields(vm) { scroll.animateScrollTo(scroll.maxValue) } }

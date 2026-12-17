@@ -10,4 +10,5 @@
     <string name="checks_schedule">Termin festlegen</string>
     <string name="checks_now">Heute prüfen</string>
     <string name="checks_explain">Nur heute fällige oder überfällige verliehene Beträge. Die Prüfung ändert weder Fälligkeit noch Erinnerung.</string>
+    <string name="overview_check_count">Heute zu prüfen · %1$d · %2$s</string>
 </resources>

@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.finance.badgeColor
@@ -68,9 +69,9 @@ import kotlin.math.sin
 private const val ExpandedStrokeFraction = .15f
 private val ChartPadding = 4.dp
 
-private data class CategorySector(val row: CategoryTotal, val color: Color, val start: Float, val sweep: Float)
+internal data class CategorySector(val row: CategoryTotal, val color: Color, val start: Float, val sweep: Float)
 
-private fun FinanceTotals.categorySectors(): List<CategorySector> {
+internal fun FinanceTotals.categorySectors(): List<CategorySector> {
     if (total.signum() <= 0 || categories.any { it.amount.signum() < 0 }) return emptyList()
     var start = 0f
     return categories.filter { it.amount.signum() > 0 }.map { row ->
@@ -94,7 +95,7 @@ internal fun FinanceSummaryChart(
     val showDetails = expanded && expansion >= .86f && sectors.isNotEmpty()
     val selectNext = if (showDetails && sectors.size > 1) {
         {
-            val next = (sectors.indexOfFirst { it.row.category.id == selectedId } + 1) % sectors.size
+            val next = (sectors.indexOfFirst { it == selected } + 1) % sectors.size
             selectedId = sectors[next].row.category.id
         }
     } else null
@@ -104,15 +105,15 @@ internal fun FinanceSummaryChart(
     }
 
     val configuration = LocalConfiguration.current
-    val formatter = remember(configuration) { NumberFormat.getPercentInstance() }
+    val formatter = remember(configuration) { NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 } }
     val textMeasurer = rememberTextMeasurer()
     val sectorStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold)
     val labels = if (expansion > .65f) {
         remember(sectors, textMeasurer, sectorStyle, formatter) {
             sectors.map { sector ->
                 if (sector.sweep < 24f) null else {
-                    val symbol = String(Character.toChars(sector.row.category.image))
-                    val percent = formatter.format(sector.row.percent / 100.0)
+                    val symbol = categoryGlyph(sector.row.category.image)
+                    val percent = formatter.format(sector.row.percent.movePointLeft(2))
                     textMeasurer.measure("$symbol $percent", sectorStyle, softWrap = false, maxLines = 1)
                 }
             }
@@ -173,7 +174,7 @@ internal fun FinanceSummaryChart(
                 if (showDetails && selected != null) {
                     SectorDetails(
                         selected = selected,
-                        percent = formatter.format(selected.row.percent / 100.0),
+                        percent = formatter.format(selected.row.percent.movePointLeft(2)),
                         palette = palette,
                         onNext = selectNext,
                     )
@@ -206,7 +207,7 @@ private fun SectorDetails(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(percent, color = palette.muted, style = MaterialTheme.typography.labelSmall)
+            Text(percent, color = palette.content, style = MaterialTheme.typography.titleMedium)
         }
         if (onNext != null) {
             IconButton(onNext, Modifier.size(32.dp)) {

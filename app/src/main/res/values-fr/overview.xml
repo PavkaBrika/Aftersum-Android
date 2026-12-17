@@ -1,14 +1,84 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="overview_title">Aperçu</string>
-    <string name="overview_start">Pour commencer</string>
-    <string name="overview_hint">Ajoutez un prêt, une dépense ou un objectif en %1$s.</string>
-    <string name="overview_due">Échéance le %1$s</string>
-    <string name="overview_overdue">Échéance dépassée · %1$s</string>
-    <string name="overview_limits">Tous les plafonds · %1$d</string>
-    <string name="overview_choose_limit">Choisir un plafond à suivre gratuitement</string>
-    <string name="overview_goal">Prochain objectif</string>
-    <string name="overview_remaining">Encore %1$s</string>
-    <string name="overview_no_deadline">Sans échéance</string>
-    <string name="overview_spending">Dépenses enregistrées</string>
+    <string name="overview_urgent_debts">Dettes urgentes</string>
+    <string name="overview_urgent_goals">Objectifs urgents</string>
+    <string name="overview_expense_invite">Vos dépenses apparaîtront ici sous forme de graphique. Commencez par votre dernier achat.</string>
+    <string name="overview_debt_invite">Vous avez prêté ou emprunté de l’argent ? Notez le montant et la date de remboursement.</string>
+    <string name="overview_goal_invite">Choisissez un objectif. Après chaque versement, vous verrez combien il reste à épargner.</string>
+    <string-array name="overview_morning">
+        <item>Bonjour !</item>
+        <item>La matinée se passe bien ?</item>
+        <item>Par où commencer la journée ?</item>
+        <item>Quoi de prévu aujourd’hui ?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Bonjour !</item>
+        <item>Comment se passe la journée ?</item>
+        <item>Une minute ?</item>
+        <item>Quoi de neuf aujourd’hui ?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Bonsoir !</item>
+        <item>La journée s’est bien passée ?</item>
+        <item>On fait le point ?</item>
+        <item>Comment se passe la soirée ?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Bonne nuit !</item>
+        <item>Que voulez-vous noter ?</item>
+        <item>Par où commencer ?</item>
+        <item>Deux minutes ?</item>
+    </string-array>
+    <string name="overview_both">Faisons le point sur vos dettes et votre épargne.</string>
+    <string name="overview_late_goal">Où en est votre épargne ?</string>
+    <string name="overview_soon_goal">Jetons un œil à votre épargne.</string>
+    <string name="overview_late_loan">Déjà remboursé ? Notez-le ici.</string>
+    <string name="overview_soon_loan">Voyons qui doit quoi.</string>
+    <string name="overview_first">Commencez par un achat, une dette ou un objectif.</string>
+    <string name="overview_evening_hint">Faisons le point sur les dépenses du jour.</string>
+    <string name="overview_night_hint">Commencez par le dernier achat du jour.</string>
+    <string name="overview_open_both">Vérifions les dettes et les versements.</string>
+    <string name="overview_open_loans">Un remboursement partiel ? Notez-le ici.</string>
+    <string name="overview_open_goals">Regardons votre épargne.</string>
+    <string name="overview_purchases">Notez vos achats pendant que vous y pensez.</string>
+    <string name="overview_done">Vous pouvez souffler !</string>
+    <string name="overview_repay">Rembourser</string>
+    <string name="overview_collect">Recevoir</string>
+    <string name="overview_tomorrow">Demain</string>
+    <string name="overview_remaining">Reste %1$s</string>
+    <string name="overview_saved">%1$s sur %2$s</string>
+    <string name="overview_collapse">Réduire la liste</string>
+    <string name="overview_expanded">Développé</string>
+    <string name="overview_collapsed">Réduit</string>
+    <string name="overview_currencies">Devises</string>
+    <string name="overview_debt_currencies">Dettes par devise</string>
+    <string name="overview_finance_currencies">Finances par devise</string>
+    <string name="overview_load_error">Impossible de charger l’aperçu.</string>
+    <string name="overview_month">Ce mois-ci</string>
+    <string name="overview_week">7 jours</string>
+    <string name="overview_thirty">30 jours</string>
+    <string name="overview_invalid">Choisissez au moins deux jours, sans dépasser la date du jour.</string>
+    <string name="overview_daily">Le %1$s</string>
+    <string name="overview_cumulative">Depuis le début</string>
+    <string name="overview_chart">Dépenses par jour</string>
+    <plurals name="overview_late">
+        <item quantity="one">%1$d jour de retard</item>
+        <item quantity="many">%1$d jours de retard</item>
+        <item quantity="other">%1$d jours de retard</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">Dans %1$d jour</item>
+        <item quantity="many">Dans %1$d jours</item>
+        <item quantity="other">Dans %1$d jours</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Afficher %1$d autre prêt</item>
+        <item quantity="many">Afficher %1$d autres prêts</item>
+        <item quantity="other">Afficher %1$d autres prêts</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Afficher %1$d autre objectif</item>
+        <item quantity="many">Afficher %1$d autres objectifs</item>
+        <item quantity="other">Afficher %1$d autres objectifs</item>
+    </plurals>
 </resources>

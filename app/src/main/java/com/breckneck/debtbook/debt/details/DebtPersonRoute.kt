@@ -86,6 +86,21 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         val result = snackbar.showSnackbar(removedMessage, restoreLabel, duration = SnackbarDuration.Short)
         vm.finishRepaymentUndo(debtId, restore = result == SnackbarResult.ActionPerformed)
     }
+    val settledRequest by vm.settledRepaymentRequest.observeAsState()
+    val history by vm.history.observeAsState()
+    val settledRepayment = settledRequest?.let { request -> history?.firstOrNull { it.operationId == request } }
+    val settledMessage = stringResource(R.string.repayment_settled_confirmation)
+    val revealLabel = stringResource(R.string.repayment_reveal)
+    LaunchedEffect(active, settledRepayment?.id) {
+        if (settledRepayment == null) return@LaunchedEffect
+        if (!active) {
+            vm.finishSettledRepayment(settledRepayment, reveal = false)
+            return@LaunchedEffect
+        }
+        snapshotFlow { repaymentDebtId }.first { it == null }
+        val result = snackbar.showSnackbar(settledMessage, revealLabel, duration = SnackbarDuration.Long)
+        vm.finishSettledRepayment(settledRepayment, reveal = result == SnackbarResult.ActionPerformed)
+    }
     LaunchedEffect(active, deleted) {
         if (active && deleted) {
             activity.startClickVibration()
@@ -120,9 +135,14 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     }
 
     WhileResumed {
-        vm.usefulActionSaved.collect {
-            activity.onRecordSaved(entry) {
-                snapshotFlow { journalDraft == null && repaymentDebtId == null }.first { it }
+        vm.usefulActionSaved.collect { save ->
+            if (save == DebtSave.FINAL_REPAYMENT) {
+                // Give the repayment shortcut time on the person's card before showing an interstitial.
+                activity.onRecordSaved(entry)
+            } else {
+                activity.onRecordSaved(entry) {
+                    snapshotFlow { journalDraft == null && repaymentDebtId == null }.first { it }
+                }
             }
         }
     }
@@ -132,7 +152,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     var includeSettled by rememberSaveable { mutableStateOf(false) }
     var includeJournal by rememberSaveable { mutableStateOf(false) }
     DebtDetailsScreen(
-        vm, insets, onBack = ::back, reportPlacement = reportPlacement,
+        vm, insets, onBack = ::back,
         onAdd = { id, currency, name ->
             openFromUser(DebtForm(idHuman = id, currency = currency, name = name), activity)
         },
@@ -245,7 +265,7 @@ private fun DebtSheets(
                 payments = loans?.loan(debt.id)?.repayments.orEmpty(),
             )
             DebtSheet.DUE -> DebtDateSheet(
-                title = stringResource(R.string.due_settings), initialDay = debt.dueDay,
+                title = stringResource(R.string.due_settings), debtId = debt.id, initialDay = debt.dueDay,
                 minDay = LedgerDate.canonical(debt.date), clearable = true,
                 initialMinute = debt.reminderMinute ?: DebtReminderPolicy.DEFAULT_MINUTE,
                 initialReminder = (debt.reminderMinute != null && !debt.reminderDelivered).takeIf { rest.signum() > 0 },

@@ -18,6 +18,30 @@ internal enum class EntrySource(val eventValue: String) {
     MAIN("main"),
 }
 
+internal enum class EntryScreen(val eventValue: String) {
+    FINANCES("finances"),
+    FINANCE_FORM("finance_form"),
+    QUICK_ENTRY("finance_quick_entry"),
+}
+
+internal enum class EntryAction(val eventValue: String, val screen: EntryScreen = EntryScreen.QUICK_ENTRY) {
+    OPEN_MENU("open_quick_menu", EntryScreen.FINANCES),
+    CLOSE_MENU("close_quick_menu", EntryScreen.FINANCES),
+    SELECT_CATEGORY("select_quick_category", EntryScreen.FINANCES),
+    SELECT_AMOUNT("select_suggested_amount"),
+    SHOW_DETAILS("show_details"),
+    HIDE_DETAILS("hide_details"),
+    PICK_DATE("pick_date"),
+    PREVIOUS_DAY("previous_day"),
+    NEXT_DAY("next_day"),
+    CLOSE("close"),
+    SAVE("save"),
+    SAVE_ANOTHER("save_and_add_another", EntryScreen.FINANCE_FORM),
+    ;
+
+    val parameters get() = mapOf("screen" to screen.eventValue, "action" to eventValue)
+}
+
 @Singleton
 internal class EntryAnalytics(
     private val enabled: Boolean,
@@ -35,9 +59,23 @@ internal class EntryAnalytics(
 
     fun onboardingSkipped() = reportAction("skip")
 
-    fun entrySaved(type: EntryType, source: EntrySource) = report(
+    fun saveAnotherShown() = actionShown(EntryAction.SAVE_ANOTHER)
+
+    fun saveAnotherPressed() = actionPressed(EntryAction.SAVE_ANOTHER)
+
+    fun screenShown(screen: EntryScreen) = report("screen_shown", mapOf("screen" to screen.eventValue))
+
+    fun actionShown(action: EntryAction) = report("action_shown", action.parameters)
+
+    fun actionPressed(action: EntryAction) = report("action_pressed", action.parameters)
+
+    fun entrySaved(type: EntryType, source: EntrySource, action: EntryAction? = null) = report(
         "entry_saved",
-        mapOf("type" to type.eventValue, "source" to source.eventValue),
+        buildMap {
+            put("type", type.eventValue)
+            put("source", source.eventValue)
+            if (action != null) putAll(action.parameters)
+        },
     )
 
     private fun reportAction(action: String) =

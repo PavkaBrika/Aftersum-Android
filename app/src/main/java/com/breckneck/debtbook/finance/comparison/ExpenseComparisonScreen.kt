@@ -22,7 +22,8 @@ import com.breckneck.debtbook.core.planning.SubscriptionNote
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
-import com.breckneck.debtbook.finance.details.screen.FinanceHistoryRow
+import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.main.dateRangeLabel
@@ -160,7 +161,15 @@ private fun LazyListScope.periodEntries(
 ) {
     item { BubbleValueRow(period.label(), amount) }
     itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
-        BubbleGroupedRow(index, entries.size) { FinanceHistoryRow(entry, title, onClick = null) }
+        BubbleGroupedRow(index, entries.size) {
+            BubbleListRow(Modifier.padding(12.dp), trailing = {
+                Text(entry.sum.financeMoney(entry.currency), fontWeight = FontWeight.SemiBold)
+            }) {
+                Text(entry.info?.takeIf { it.isNotBlank() } ?: title, fontWeight = FontWeight.Medium)
+                Text(regionalDate(entry.calendarDay ?: LedgerDate.fromDate(entry.date)),
+                    style = MaterialTheme.typography.bodySmall, color = bubbleColors().muted)
+            }
+        }
     }
 }
 

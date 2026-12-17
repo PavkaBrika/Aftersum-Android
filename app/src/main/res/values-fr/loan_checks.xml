@@ -10,4 +10,5 @@
     <string name="checks_schedule">Planifier</string>
     <string name="checks_now">Remettre à aujourd’hui</string>
     <string name="checks_explain">Seuls les prêts accordés échus à ce jour figurent ici. Reporter la vérification conserve l’échéance et le rappel.</string>
+    <string name="overview_check_count">À vérifier aujourd’hui · %1$d · %2$s</string>
 </resources>

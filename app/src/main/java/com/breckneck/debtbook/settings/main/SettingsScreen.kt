@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.settings.main
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -47,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
@@ -67,6 +66,7 @@ internal fun SettingsScreen(
     theme: AppTheme,
     pinEnabled: Boolean,
     adRemovalPurchased: Boolean,
+    onReminders: () -> Unit,
     onBackup: () -> Unit,
     onRate: () -> Unit,
     onAppSecurity: () -> Unit,
@@ -98,7 +98,7 @@ internal fun SettingsScreen(
                     val adManagement = onRemoveAds?.takeIf { adRemovalPurchased }
                     Row(
                         Modifier.fillMaxWidth()
-                            .padding(start = SectionInset, end = SectionInset, bottom = 12.dp)
+                            .padding(start = SectionInset, end = SectionInset, bottom = 10.dp)
                             .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -122,6 +122,14 @@ internal fun SettingsScreen(
                                 R.drawable.settings_currency,
                             )
                         }
+                    }
+                    Box(Modifier.padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)) {
+                        WideSettingsTile(
+                            stringResource(R.string.reminders_title),
+                            stringResource(R.string.settings_reminders_detail),
+                            R.drawable.settings_reminders,
+                            onReminders,
+                        )
                     }
                     HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
                     SettingsRow(
@@ -261,7 +269,7 @@ private fun CompactTileContent(title: String, value: String, art: Int) {
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
         TileText(title, value, Modifier.padding(horizontal = sidePadding))
         Spacer(Modifier.weight(1f))
-        Image(painterResource(art), null, Modifier.align(Alignment.End).size(96.dp, 80.dp))
+        AsyncImage(art, null, Modifier.align(Alignment.End).size(96.dp, 80.dp))
     }
 }
 
@@ -271,7 +279,7 @@ private fun WideSettingsTile(title: String, value: String, art: Int, onClick: ()
     SettingsTile(onClick, Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 92.dp), verticalAlignment = Alignment.CenterVertically) {
             TileText(title, value, Modifier.weight(1f).padding(start = 15.dp, top = 14.dp, bottom = 14.dp))
-            Image(painterResource(art), null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))
+            AsyncImage(art, null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))
         }
     }
 }

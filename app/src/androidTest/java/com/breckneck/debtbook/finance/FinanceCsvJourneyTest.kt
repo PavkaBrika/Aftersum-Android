@@ -138,9 +138,13 @@ class FinanceCsvJourneyTest {
             assertEquals(groceries, dao.getAllFinances().single { it.info == "Market" }.financeCategoryId)
             assertEquals(existingOctober, dao.getAllFinances().single { it.id == existingOctober.id })
             capture("balance")
+            click(R.string.finance_analytics)
+            compose.awaitRoute("FinanceAnalytics")
             val exp = compose.onNodeWithTag("financeCategories-EXPENSE")
-            exp.performScrollToNode(hasText("Cafe") and hasClickAction()).performTouchInput { swipeUp() }
-            waitFor(hasText("Cafe") and hasClickAction()).performClick()
+            fun categoryRow(label: String) = hasText(label) and hasClickAction() and
+                !hasText(context.getString(R.string.finance_category_shares))
+            exp.performScrollToNode(categoryRow("Cafe")).performTouchInput { swipeUp() }
+            waitFor(categoryRow("Cafe")).performClick()
             compose.awaitRoute("FinanceHistory")
             val coffees = hasText("Coffee") and hasClickAction()
             compose.waitUntil(15_000) { compose.onAllNodes(coffees).fetchSemanticsNodes().size == 2 }
@@ -148,16 +152,21 @@ class FinanceCsvJourneyTest {
             assertEquals(2, dao.getAllFinances().count { it.info == "Coffee" && it.sum.compareTo(340.toBigDecimal()) == 0 })
             assertEquals(groceries, dao.getAllFinances().single { it.calendarDay == "2026-10-10" }.financeCategoryId)
             waitFor(hasContentDescription(context.getString(R.string.back))).performClick()
+            compose.awaitRoute("FinanceAnalytics")
+            waitFor(hasContentDescription(context.getString(R.string.back))).performClick()
             compose.awaitRoute("Finances")
             waitFor(balance)
             val next = hasContentDescription(context.getString(R.string.finance_next))
-            exp.performScrollToNode(next)
             waitFor(next).performClick()
-            exp.performScrollToNode(hasText("Groceries") and hasClickAction()).performTouchInput { swipeUp() }
-            waitFor(hasText("Groceries") and hasClickAction()).performClick()
+            click(R.string.finance_analytics)
+            compose.awaitRoute("FinanceAnalytics")
+            exp.performScrollToNode(categoryRow("Groceries")).performTouchInput { swipeUp() }
+            waitFor(categoryRow("Groceries")).performClick()
             compose.awaitRoute("FinanceHistory")
             waitFor(hasText("Аптека в ноябре"))
 
+            waitFor(hasContentDescription(context.getString(R.string.back))).performClick()
+            compose.awaitRoute("FinanceAnalytics")
             waitFor(hasContentDescription(context.getString(R.string.back))).performClick()
             compose.awaitRoute("Finances")
             openImport()
