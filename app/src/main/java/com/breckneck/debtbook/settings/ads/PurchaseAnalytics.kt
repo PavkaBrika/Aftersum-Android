@@ -27,6 +27,10 @@ internal enum class CheckoutScreen(val value: String) {
     Paywall("paywall"), PurchaseScreen("purchase_screen"),
 }
 
+internal enum class TransferAction(val value: String) {
+    Select("select_device"), Confirm("transfer_access"), Close("close"),
+}
+
 internal enum class CheckoutStage(val value: String) {
     OrderCreation("order_creation"), Browser("browser"),
 }
@@ -108,7 +112,7 @@ internal class PurchaseAnalytics internal constructor(
     ) {
         val state = when (status) {
             PurchaseState.Pending, PurchaseState.Owned -> status.apiName
-            PurchaseState.Available, PurchaseState.Refunded -> if (canPay) "available" else "unavailable"
+            PurchaseState.Available, PurchaseState.Refunded, PurchaseState.Moved -> if (canPay) "available" else "unavailable"
         }
         once(saved, "purchase_screen_shown", buildMap {
             put("reason", reason.value)
@@ -116,6 +120,18 @@ internal class PurchaseAnalytics internal constructor(
             placement?.let { put("placement", it.value) }
         })
     }
+
+    fun transferShown() = report("screen_shown", mapOf("screen" to "purchase_transfer"))
+
+    fun transferAction(action: TransferAction, pressed: Boolean) = report(
+        if (pressed) "action_pressed" else "action_shown",
+        mapOf("screen" to "purchase_transfer", "action" to action.value),
+    )
+
+    fun transferCompleted() = report(
+        "purchase_transferred", mapOf("screen" to "purchase_transfer", "action" to TransferAction.Confirm.value),
+        sendNow = true,
+    )
 
     fun purchaseClicked(attempt: CheckoutAttempt) = report("purchase_clicked", attempt.parameters(), sendNow = true)
 

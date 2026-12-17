@@ -4,7 +4,7 @@
     <string name="remove_ads_test_mode">Тестовый режим. Деньги не списываются.</string>
     <string name="remove_ads_unavailable">Покупка пока недоступна</string>
     <string name="remove_ads_offer">Отключить всю рекламу</string>
-    <string name="remove_ads_purchase_type">Разовая покупка. Реклама отключится навсегда. Повторных платежей нет.</string>
+    <string name="remove_ads_purchase_type">Разовая покупка для двух устройств. Без подписки.</string>
     <string name="remove_ads_buy">Купить за %1$s ₽</string>
     <string name="remove_ads_continue">Продолжить оплату · %1$s ₽</string>
     <string name="remove_ads_check">Проверить статус</string>
@@ -14,7 +14,7 @@
     <string name="remove_ads_manage">Отключение рекламы</string>
     <string name="remove_ads_owned">Реклама отключена</string>
     <string name="remove_ads_recovery_title">Код восстановления</string>
-    <string name="remove_ads_recovery_hint">Сохраните код, чтобы восстановить покупку после переустановки или на новом устройстве.</string>
+    <string name="remove_ads_recovery_hint">Сохраните код для восстановления доступа. Не делитесь им — по коду можно перенести доступ на другое устройство.</string>
     <string name="remove_ads_copy">Скопировать код</string>
     <string name="remove_ads_copied">Код скопирован</string>
     <string name="remove_ads_restore">Восстановить покупку</string>
@@ -55,8 +55,16 @@
     <string name="remove_ads_promo_title">Aftersum%1$sбез рекламы</string>
     <string name="remove_ads_promo_description">Ведите долги, расходы и цели без баннеров и рекламных пауз.</string>
     <string name="remove_ads_promo_one_time">Разовая покупка</string>
-    <string name="remove_ads_promo_no_subscription">Без подписки</string>
+    <string name="remove_ads_promo_no_subscription">До двух устройств</string>
     <string name="remove_ads_promo_close">Закрыть предложение</string>
     <string name="remove_ads_promo_details">Подробнее</string>
     <string name="remove_ads_promo_banner_price">Разовая покупка · %1$s</string>
+    <string name="remove_ads_moved">Доступ перенесён на другое устройство. Чтобы вернуть его, введите код восстановления.</string>
+    <string name="remove_ads_transfer_title">Перенос доступа</string>
+    <string name="remove_ads_transfer_paid">Реклама уже отключена на двух устройствах. Выберите, с какого перенести доступ.</string>
+    <string name="remove_ads_transfer_gift">Подарочный код действует на одном устройстве. Перенести доступ с указанного устройства?</string>
+    <string name="remove_ads_transfer_since">Подключено %1$s</string>
+    <string name="remove_ads_transfer_warning">На прежнем устройстве реклама вернётся при следующей проверке через интернет. Снова перенести доступ можно будет через 7 дней.</string>
+    <string name="remove_ads_transfer_wait">Доступ можно переносить раз в 7 дней. Повторите попытку не раньше %1$s по местному времени.</string>
+    <string name="remove_ads_transfer_action">Перенести на это устройство</string>
 </resources>
