@@ -2,6 +2,8 @@
 import calendar
 from datetime import datetime, timezone
 from hashlib import sha256
+from itertools import groupby
+import json
 import os
 import re
 import secrets
@@ -238,6 +240,54 @@ def device_access_for(db, account, when, device, action, replace=None):
     return device_access.check_access(db, f'plus:{account["id"]}', 2, device, action, replace)
 
 
+def billing_summary(connection, when):
+    """Only aggregates. Count grants in ledger order, including devices without analytics."""
+    accounts = connection.execute("""
+        SELECT COUNT(*) FILTER (WHERE valid_until > ?) AS active,
+               COUNT(*) FILTER (WHERE valid_until > ? AND parent IS NOT NULL) AS active_recurring,
+               COUNT(*) FILTER (WHERE valid_until <= ? AND parent IS NOT NULL AND pending IS NULL) AS due,
+               COUNT(*) FILTER (WHERE pending IS NOT NULL AND EXISTS (
+                   SELECT 1 FROM plus_orders p WHERE p.invoice_id = a.pending AND p.parent IS NOT NULL
+               )) AS unresolved_renewals
+        FROM plus_accounts a
+    """, (when, when, when)).fetchone()
+    grants = connection.execute("""
+        SELECT p.account, p.plan, p.parent IS NOT NULL AS automatic, g.confirmed, o.amount, o.refunded_amount
+        FROM plus_grants g JOIN plus_orders p USING (invoice_id) JOIN robokassa_orders o USING (invoice_id)
+        ORDER BY p.account, g.id
+    """)
+    cohorts, receipts = {}, {}
+    for _, rows in groupby(grants, key=lambda r: r["account"]):
+        for index, grant in enumerate(rows):
+            timestamp = grant["confirmed"]
+            date = datetime.fromtimestamp(timestamp, timezone.utc)
+            month = date.strftime("%Y-%m")
+            refunded = grant["refunded_amount"] == grant["amount"]
+            totals = receipts.setdefault(month, dict(confirmed=0, gross_kopecks=0, refunded_kopecks=0, net_kopecks=0))
+            totals["confirmed"] += 1
+            totals["gross_kopecks"] += grant["amount"]
+            totals["refunded_kopecks"] += grant["refunded_amount"]
+            totals["net_kopecks"] += grant["amount"] - grant["refunded_amount"]
+            if index == 0:
+                plan = grant["plan"]
+                cohort = cohorts.setdefault(month, {}).setdefault(plan, dict(
+                    starts=0, refunded_starts=0, mature=0, manual=0, automatic=0,
+                ))
+                cohort["starts"] += 1
+                cohort["refunded_starts"] += int(refunded)
+                # Only measure a full first term plus the 24-hour dispatch window.
+                # Refunded starts remain in the denominator to avoid survivorship bias.
+                deadline = add_months(timestamp, PLANS[plan][0], date.day) + 86400
+                mature = deadline <= when
+                cohort["mature"] += int(mature)
+                eligible = mature and not refunded
+            elif eligible and not refunded and timestamp <= deadline:
+                cohort["automatic" if grant["automatic"] else "manual"] += 1
+                eligible = False
+    return {"as_of_utc": datetime.fromtimestamp(when, timezone.utc).isoformat(), "accounts": dict(accounts),
+            "first_terms": cohorts, "receipts": receipts}
+
+
 def register(app, db, gateway, incoming_code_hash):
     mode = sales_mode()
 
@@ -469,6 +519,15 @@ def register(app, db, gateway, incoming_code_hash):
                 uncertain += 1
         if uncertain:
             raise click.ClickException(f"{uncertain} renewal(s) need reconciliation. Do not retry the debit.")
+
+    @app.cli.command("plus-summary")
+    def plus_summary():
+        """Print confirmed receipts, current access and mature first terms. Never call the gateway."""
+        connection = db()
+        with connection:
+            connection.execute("BEGIN")
+            result = billing_summary(connection, now())
+        click.echo(json.dumps(dict(result, mode=gateway.mode, sales=mode), sort_keys=True, indent=2))
 
     @app.cli.command("plus-pending")
     def plus_pending():

@@ -76,6 +76,58 @@ class PlusTest(unittest.TestCase):
         self.assertEqual(result.exit_code == 0, ok, (result.exception, result.output))
         return result.output.strip()
 
+    def test_summary_waits_for_a_full_calendar_term_and_counts_confirmed_charges_only(self):
+        parent = self.pay()
+        report = json.loads(self.cli("plus-summary"))
+        self.assertEqual(report["accounts"], dict(active=1, active_recurring=1, due=0, unresolved_renewals=0))
+        self.assertEqual(report["first_terms"]["2028-01"]["month"]["mature"], 0)
+        self.now.return_value = epoch("2028-02-29")
+        self.assertEqual(json.loads(self.cli("plus-summary"))["accounts"]["due"], 1)
+        with patch.object(self.gateway, "renew", return_value=True):
+            self.cli("renew-plus")
+        pending = self.status()["pending"]["number"]
+        self.now.return_value = epoch("2028-03-01")
+        report = json.loads(self.cli("plus-summary"))
+        self.assertEqual(report["accounts"]["unresolved_renewals"], 1)
+        self.assertEqual(report["first_terms"]["2028-01"]["month"]["automatic"], 0)
+        self.assertEqual(self.notify(pending).status_code, 200)
+        self.notify(pending)
+        output = self.cli("plus-summary")
+        for private in [parent, pending, "123456789", "fixture", HEADERS["Authorization"]]:
+            self.assertNotIn(private, output)
+        report = json.loads(output)
+        self.assertEqual(report["first_terms"]["2028-01"]["month"],
+                         dict(starts=1, mature=1, manual=0, automatic=1, refunded_starts=0))
+        self.assertEqual(report["receipts"]["2028-03"]["confirmed"], 1)
+        self.assertEqual(report["accounts"]["unresolved_renewals"], 0)
+
+    def test_summary_handles_early_payments_and_refunds_without_double_counting(self):
+        self.assertEqual(json.loads(self.cli("plus-summary"))["first_terms"], {})
+        first = self.pay(recurring=False)
+        second = self.pay(recurring=False, key="b")
+        self.pay(recurring=False, key="c", plan="year")
+        self.cli("record-confirmed-refund", second, "--total-kopecks", "200", "--reference", "partial")
+        report = json.loads(self.cli("plus-summary"))
+        self.assertEqual(report["receipts"]["2028-01"], dict(confirmed=3, gross_kopecks=98800,
+                                                            refunded_kopecks=200, net_kopecks=98600))
+        self.assertEqual(report["first_terms"]["2028-01"]["month"]["manual"], 0)
+        self.now.return_value = epoch("2028-03-01")
+        self.assertEqual(json.loads(self.cli("plus-summary"))["first_terms"]["2028-01"]["month"]["manual"], 1)
+        self.cli("record-confirmed-refund", first, "--total-kopecks", "9900", "--reference", "full")
+        report = json.loads(self.cli("plus-summary"))
+        self.assertEqual(report["first_terms"]["2028-01"]["month"],
+                         dict(starts=1, mature=1, manual=0, automatic=0, refunded_starts=1))
+        self.assertEqual(report["receipts"]["2028-01"]["net_kopecks"], 88700)
+
+    def test_summary_separates_late_reactivation_from_first_renewal(self):
+        self.pay(plan="year", recurring=False)
+        self.now.return_value = epoch("2029-02-02")
+        self.pay(recurring=False, key="b")
+        report = json.loads(self.cli("plus-summary"))
+        self.assertEqual(report["first_terms"]["2028-01"]["year"],
+                         dict(starts=1, mature=1, manual=0, automatic=0, refunded_starts=0))
+        self.assertEqual(report["accounts"]["active"], 1)
+
     def test_shared_redirect_chooses_plus_without_reading_or_crediting_the_other_shop(self):
         invoice = self.buy().json["pending"]["number"]
         other = create_app(self.database.with_name("other.sqlite3"), self.gateway).test_client()
