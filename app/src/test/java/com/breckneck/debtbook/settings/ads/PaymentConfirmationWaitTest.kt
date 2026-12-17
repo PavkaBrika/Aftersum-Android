@@ -8,12 +8,13 @@ class PaymentConfirmationWaitTest {
         assertEquals(0L, remainingPaymentConfirmationMillis(null, nowMillis = 1_000_000))
     }
 
-    @Test fun checkoutStopsBlockingPaywallAtFifteenMinutes() {
+    @Test fun checkoutStopsBlockingPaywallAtTenMinutes() {
         val started = 1_000_000L
 
-        assertEquals(900_000L, remainingPaymentConfirmationMillis(started, nowMillis = started))
-        assertEquals(1L, remainingPaymentConfirmationMillis(started, nowMillis = started + 899_999))
-        assertEquals(0L, remainingPaymentConfirmationMillis(started, nowMillis = started + 900_000))
+        assertEquals(600_000L, remainingPaymentConfirmationMillis(started, nowMillis = started))
+        assertEquals(570_000L, remainingPaymentConfirmationMillis(started, nowMillis = started + 30_000))
+        assertEquals(1L, remainingPaymentConfirmationMillis(started, nowMillis = started + 599_999))
+        assertEquals(0L, remainingPaymentConfirmationMillis(started, nowMillis = started + 600_000))
         assertEquals(0L, remainingPaymentConfirmationMillis(started, nowMillis = started + 43_200_000))
     }
 
