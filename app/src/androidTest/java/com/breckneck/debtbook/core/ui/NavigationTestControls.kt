@@ -29,6 +29,14 @@ internal fun ComposeTestRule.clickSettingsRow(label: String) {
 
 internal fun ComposeTestRule.routeIsVisible(route: String): Boolean = onNodeWithTag(route).isDisplayed()
 
+/** Bubble tabs and floating actions can cover an item that is technically in the viewport. */
+internal fun SemanticsNodeInteraction.centerIn(list: SemanticsNodeInteraction): SemanticsNodeInteraction {
+    val row = performScrollTo().fetchSemanticsNode()
+    val distance = row.boundsInRoot.center.y - list.fetchSemanticsNode().boundsInRoot.center.y
+    list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+    return assertIsDisplayed()
+}
+
 /** Bubble sheets enable vertical scroll only when the content fills the window. */
 internal fun SemanticsNodeInteraction.revealSheetItem(): SemanticsNodeInteraction {
     if (hasAnyAncestor(hasScrollAction()).matches(fetchSemanticsNode())) performScrollTo()

@@ -4,13 +4,16 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.centerIn
 import com.breckneck.deptbook.domain.model.ExpenseLimit
 import com.breckneck.deptbook.domain.model.LoanCheck
 import org.junit.Test
 
 class OverviewJourneyTest : PlanningJourney() {
     private fun show(tag: String) {
-        node(hasTestTag("overviewList")).performScrollToNode(hasTestTag(tag))
+        val list = node(hasTestTag("overviewList"))
+        list.performScrollToNode(hasTestTag(tag))
+        node(hasTestTag(tag)).centerIn(list)
     }
 
     @Test fun monthLimitAndChecksOpenTheirRecordsAndRespectPostponement() {

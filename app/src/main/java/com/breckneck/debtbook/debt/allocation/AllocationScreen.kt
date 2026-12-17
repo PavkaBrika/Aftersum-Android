@@ -20,7 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -55,9 +55,10 @@ internal fun AllocationScreen(
     val draft = state.draft
     val preview = remember(book, draft) { book?.let(draft::preview) }
     val canSplit = book != null && book.loans.size >= 2 && !state.loadFailed
-    val configuration = LocalConfiguration.current
-    val ime = WindowInsets.ime.getBottom(LocalDensity.current)
-    val compact = configuration.screenHeightDp < 520 || configuration.fontScale >= 1.4f
+    val density = LocalDensity.current
+    val height = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val ime = WindowInsets.ime.getBottom(density)
+    val compact = height < 520.dp || density.fontScale >= 1.4f
     val scroll = rememberLazyListState()
     val result = state.result
     RouteBackHandler(state.saving || result != null) {}

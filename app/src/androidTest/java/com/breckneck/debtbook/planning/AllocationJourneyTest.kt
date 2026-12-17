@@ -5,13 +5,14 @@ import androidx.compose.ui.test.*
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.centerIn
+import com.breckneck.deptbook.domain.model.AppDataLists
 import com.breckneck.deptbook.domain.model.DebtDomain
 import org.junit.Assert.*
 import org.junit.Test
 
 class AllocationJourneyTest : PlanningJourney() {
-    private fun begin() {
-        DebugSubscriptionAccess(context).setActive(false)
+    override fun initialData(): AppDataLists {
         val original = fixture()
         val loans = listOf(
             DebtDomain(2, 3000.toBigDecimal(), 2, "Детали", day(-14), dueDay = day(3), recordedAsLoan = true),
@@ -20,14 +21,18 @@ class AllocationJourneyTest : PlanningJourney() {
             DebtDomain(5, (-500).toBigDecimal(), 2, "Встречный", day(-3), recordedAsLoan = true),
             DebtDomain(6, 500.toBigDecimal(), 2, "Ранняя запись", day(-30)),
         )
-        repo.replaceAllAppData(original.copy(
+        return original.copy(
             humanList = listOf(original.humanList.last().copy(sumDebt = 6000.toBigDecimal())),
             debtList = loans,
-        ))
+        )
+    }
+
+    private fun begin() {
+        DebugSubscriptionAccess(context).setActive(false)
         tab("debts")
-        node(hasTestTag("person-2")).performScrollTo().performClick()
+        node(hasTestTag("person-2")).centerIn(node(hasTestTag("peopleList"))).performClick()
         compose.awaitRoute("DebtPerson")
-        node(hasTestTag("openAllocation")).performScrollTo().performClick()
+        node(hasTestTag("openAllocation")).centerIn(node(hasTestTag("personHistory"))).performClick()
         compose.awaitRoute("AllocateRepayment")
         node(hasTestTag("allocationTotal")).performTextReplacement("3000")
         hideKeyboard()
@@ -40,7 +45,9 @@ class AllocationJourneyTest : PlanningJourney() {
             node(hasTestTag("allocationList")).performScrollToNode(matcher)
         }
         val found = node(matcher)
-        return if (found.isDisplayed()) found else found.performScrollTo()
+        return if (hasAnyAncestor(hasTestTag("allocationList")).matches(found.fetchSemanticsNode())) {
+            found.centerIn(node(hasTestTag("allocationList")))
+        } else found.assertIsDisplayed()
     }
 
     private fun toggle(id: Int) {
@@ -78,8 +85,11 @@ class AllocationJourneyTest : PlanningJourney() {
         capture("allocation")
         item("saveAllocation").performClick()
         compose.awaitRoute("DebtPerson")
-        node(hasTestTag("record-2"))
+        val history = node(hasTestTag("personHistory"))
+        history.performScrollToNode(hasTestTag("openDebtsTab"))
         compose.onNodeWithTag("openAllocation").assertDoesNotExist()
+        history.performScrollToNode(hasTestTag("record-2"))
+        node(hasTestTag("record-2")).centerIn(history)
         capture("allocation-result")
         val after = repo.getAllAppData()
         assertEquals(0, after.humanList.single().sumDebt.compareTo(3000.toBigDecimal()))

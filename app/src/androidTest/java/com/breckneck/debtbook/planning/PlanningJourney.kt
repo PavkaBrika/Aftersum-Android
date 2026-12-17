@@ -79,8 +79,10 @@ abstract class PlanningJourney {
         )
     }
 
+    protected open fun initialData() = fixture()
+
     @Before fun start() {
-        repo.replaceAllAppData(fixture())
+        repo.replaceAllAppData(initialData())
         markIntroComplete(context)
         FirstEntrySection.entries.forEach { (context.applicationContext as App).onboarding.recordCreated(it) }
         val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"

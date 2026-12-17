@@ -17,6 +17,7 @@ import com.breckneck.debtbook.core.subscription.PlusOffer
 import com.breckneck.debtbook.core.subscription.PlusPlan
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.clickSettingsRow
+import com.breckneck.debtbook.core.ui.revealSheetItem
 import com.breckneck.debtbook.settings.plus.price
 import com.breckneck.debtbook.testing.onResumedLauncherActivity
 import java.net.HttpURLConnection
@@ -63,8 +64,8 @@ class PlusJourneyTest : PlanningJourney() {
         compose.awaitRoute("Plus")
         for (index in 1..8) {
             ready("plus-month").assertIsSelected()
-            ready("plus-year").performClick()
-            ready("plusRenewal").assertIsOff().performClick().assertIsOn()
+            ready("plus-year").performScrollTo().performClick()
+            ready("plusRenewal").performScrollTo().assertIsOff().performClick().assertIsOn()
             node(hasTestTag("plusBuy")).assertIsNotEnabled().assertTextContains(str(R.string.plus_buy, price(79000)))
             val next = str(R.string.dev_plus_next, index, 8)
             node(hasText(next) and hasClickAction()).performScrollTo().performClick()
@@ -164,7 +165,7 @@ class PlusJourneyTest : PlanningJourney() {
             compose.awaitRoute("Plus")
             text(R.string.plus_active)
             act(R.string.plus_stop)
-            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).revealSheetItem().performClick()
             text(R.string.plus_cancelled)
             compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
             assertTrue(account.isActive.value)
@@ -193,9 +194,9 @@ class PlusJourneyTest : PlanningJourney() {
             compose.awaitRoute("Plus")
             ready("plus-month").assertIsSelected()
             capture("plus")
-            ready("plusRenewal").assertIsOff().performClick()
-            ready("plus-year").performClick().assertIsSelected()
-            ready("plusRenewal").assertIsOff().performClick().assertIsOn()
+            ready("plusRenewal").performScrollTo().assertIsOff().performClick()
+            ready("plus-year").performScrollTo().performClick().assertIsSelected()
+            ready("plusRenewal").performScrollTo().assertIsOff().performClick().assertIsOn()
             ready("plusBuy").assertTextContains(str(R.string.plus_buy, price(79000)))
             compose.mainClock.advanceTimeBy(600)
             instrumentation.uiAutomation.waitForIdle(750, 3500)
@@ -220,7 +221,7 @@ class PlusJourneyTest : PlanningJourney() {
             val replacement = fixture("recover", order.number)
             // Support rotated the key while this phone still shows an active mandate.
             act(R.string.plus_stop)
-            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).revealSheetItem().performClick()
             text(R.string.plus_code_replaced)
             compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithText(str(R.string.plus_cancelled)).assertDoesNotExist()
@@ -234,7 +235,7 @@ class PlusJourneyTest : PlanningJourney() {
             act(R.string.remove_ads_restore_action)
             text(R.string.plus_transfer_select)
             node(hasText(str(R.string.remove_ads_transfer_action)) and hasClickAction()).assertIsNotEnabled()
-            node(hasText("Fixture 2") and hasClickAction()).performClick()
+            node(hasText("Fixture 2") and hasClickAction()).revealSheetItem().performClick()
             capture("plus-transfer")
             act(R.string.remove_ads_transfer_action)
             text(R.string.plus_restored)
@@ -242,7 +243,7 @@ class PlusJourneyTest : PlanningJourney() {
             assertTrue(account.isActive.value)
             assertEquals(until, account.validUntil)
             act(R.string.plus_stop)
-            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).revealSheetItem().performClick()
             text(R.string.plus_cancelled)
             assertFalse(runBlocking { account.refresh() }.renewing)
             assertEquals(until, account.validUntil)
