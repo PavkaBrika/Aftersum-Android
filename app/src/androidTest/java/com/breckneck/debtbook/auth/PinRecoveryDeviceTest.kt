@@ -200,6 +200,8 @@ class PinRecoveryDeviceTest {
         run {
             openRecovery()
             waitForSystemCredential(requireFocused = true)
+            // SystemUI exposes its PIN pad before the window entrance animation settles.
+            instrumentation.uiAutomation.waitForIdle(350, 5_000)
             assertUnchanged()
             pin.forEach { shell("input keyevent KEYCODE_$it") }
             shell("input keyevent KEYCODE_ENTER")
