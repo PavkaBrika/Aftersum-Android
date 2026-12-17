@@ -10,6 +10,7 @@ import time
 import click
 from flask import abort, jsonify, request
 
+import device_access
 from appmetrica import checkout_context
 
 PLANS = {
@@ -92,9 +93,19 @@ def account_for(db, code_hash):
     """, (code_hash,)).fetchone()
 
 
+# SuccessURL is shared by the test and live shops. Their SQLite files
+# are separate, so the public redirect cannot rely on a local order lookup.
+INVOICE_START = 2 * 10**15
+INVOICE_COUNT = 10**15
+
+
+def is_plus_number(invoice):
+    return INVOICE_START <= invoice < INVOICE_START + INVOICE_COUNT
+
+
 def generate_invoice(db):
     while True:
-        invoice = 10**15 + secrets.randbelow(10**15)
+        invoice = INVOICE_START + secrets.randbelow(INVOICE_COUNT)
         if db.execute("SELECT 1 FROM robokassa_orders WHERE invoice_id = ?", (invoice,)).fetchone() is None:
             return invoice
 
@@ -208,14 +219,31 @@ def close_unpaid(connection, invoice):
         return True
 
 
+def clear_devices(db, account):
+    license_hash = f"plus:{account}"
+    db.execute("DELETE FROM remove_ads_devices WHERE license_hash = ?", (license_hash,))
+    db.execute("DELETE FROM remove_ads_access WHERE license_hash = ?", (license_hash,))
+
+
+def device_access_for(db, account, when, device, action, replace=None):
+    if account is None or not (account["valid_until"] > when or account["parent"] or
+                               pending_order(db, account, when)):
+        return None
+    if device is None:
+        # Even without a usable Android ID the subscription holder can stop debits.
+        return {"state": "moved"}
+    return device_access.check_access(db, f'plus:{account["id"]}', 2, device, action, replace)
+
+
 def register(app, db, gateway, incoming_code_hash):
     mode = sales_mode()
 
-    def status(account, when, checkout=None, problem=None):
+    def status(account, when, checkout=None, problem=None, blocked=None):
         data = {
             "mode": gateway.mode, "now": when, "sales": mode, "terms": TERMS,
             "prices": {plan: item[1] for plan, item in PLANS.items()} if mode != "off" else {},
             "validUntil": 0, "renewing": False, "state": "available",
+            "deviceAccess": blocked or {"state": "allowed"},
         }
         if problem:
             data["problem"] = problem
@@ -247,12 +275,32 @@ def register(app, db, gateway, incoming_code_hash):
         return jsonify(data)
 
     @app.get("/v1/plus")
+    def plus_catalog():
+        # No Android ID or installation record needed to see the offers.
+        incoming_code_hash()
+        return status(None, now())
+
+    @app.post("/v1/plus")
     def plus_status():
         code = incoming_code_hash()
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or body.get("action") not in ("status", "restore", "transfer"):
+            abort(400)
+        action = body["action"]
+        slot = body.get("replace")
+        if action == "transfer" and (not isinstance(slot, str) or not KEY.fullmatch(slot)):
+            abort(400)
+        # No device ID is necessary for reviewing and stopping a mandate.
+        # Missing identification must never grant a seat, transfer or checkout.
+        device = device_access.read_device(body) if "device" in body or action != "status" else None
         connection = db()
         with connection:
-            connection.execute("BEGIN")
-            return status(account_for(connection, code), now())
+            connection.execute("BEGIN IMMEDIATE")
+            account = account_for(connection, code)
+            when = now()
+            blocked = device_access_for(connection, account, when, device, action, slot)
+            return status(account, when, blocked=blocked,
+                          problem="no_device" if device is None else None)
 
     @app.post("/v1/plus/checkout")
     def plus_checkout():
@@ -260,6 +308,7 @@ def register(app, db, gateway, incoming_code_hash):
         body = request.get_json(silent=True)
         if not isinstance(body, dict):
             abort(400)
+        device = device_access.read_device(body)
         plan, expected = body.get("plan"), body.get("priceKopecks")
         recurring, key = body.get("recurring"), body.get("requestId")
         if (not isinstance(plan, str) or plan not in PLANS or type(expected) is not int
@@ -270,6 +319,9 @@ def register(app, db, gateway, incoming_code_hash):
             connection.execute("BEGIN IMMEDIATE")
             account = account_for(connection, code)
             when = now()
+            blocked = device_access_for(connection, account, when, device, "status")
+            if blocked:
+                return status(account, when, problem="device", blocked=blocked)
             if mode == "off" or (recurring and mode != "recurring"):
                 return status(account, when, problem="unavailable")
             if expected != PLANS[plan][1] or body.get("terms") != TERMS:
@@ -300,7 +352,12 @@ def register(app, db, gateway, incoming_code_hash):
             context = checkout_context(body, screens={"plus"}, placements=SOURCES)
             if context:
                 connection.execute("INSERT INTO appmetrica_order_context VALUES (?, ?, ?, ?)", (invoice, *context))
-            return status(account_for(connection, code), when, checkout=invoice)
+            account = account_for(connection, code)
+            if device_access_for(connection, account, when, device, "status"):
+                # The last term ended. Start a new pair of slots for a new paying period.
+                clear_devices(connection, number)
+                device_access_for(connection, account, when, device, "status")
+            return status(account, when, checkout=invoice)
 
     @app.post("/v1/plus/cancel")
     def plus_cancel():
@@ -313,7 +370,12 @@ def register(app, db, gateway, incoming_code_hash):
             when = now()
             if account:
                 cancel_account(connection, account, when)
-            return status(account_for(connection, code), when)
+            updated = account_for(connection, code)
+            body = request.get_json(silent=True)
+            device = device_access.read_device(body) if isinstance(body, dict) and "device" in body else None
+            blocked = device_access_for(connection, updated, when, device, "status")
+            return status(updated, when, blocked=blocked,
+                          problem="no_device" if device is None else None)
 
     @app.cli.command("stop-plus-renewal")
     @click.argument("invoice", type=click.IntRange(1, 10**16 - 1))
@@ -346,6 +408,7 @@ def register(app, db, gateway, incoming_code_hash):
             code = secrets.token_hex(16)
             digest = sha256(code.encode("ascii")).hexdigest()
             connection.execute("UPDATE plus_keys SET code_hash = ? WHERE account = ?", (digest, order["account"]))
+            clear_devices(connection, order["account"])
         click.echo("-".join(code[i:i + 8] for i in range(0, 32, 8)))
 
     @app.cli.command("renew-plus")

@@ -269,7 +269,7 @@ def create_app(database_path=None, gateway=None):
         # Browser fields can select the landing page only. Access is still
         # exclusively granted by the signed webhook above.
         invoice = request.values.get("InvId", "")
-        plus = bool(INVOICE.fullmatch(invoice) and subscriptions.order_for(db(), int(invoice)))
+        plus = bool(INVOICE.fullmatch(invoice) and subscriptions.is_plus_number(int(invoice)))
         return render_template("payment_return.html", outcome=outcome, plus=plus)
 
     @app.cli.command("send-appmetrica-revenue")

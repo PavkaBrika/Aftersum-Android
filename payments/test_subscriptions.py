@@ -19,6 +19,7 @@ import subscriptions as plus
 
 CODE = "d0123456789abcfe" * 2
 HEADERS = {"Authorization": f"Bearer {CODE}"}
+PHONE = {"hash": "1" * 64, "model": "Test phone"}
 
 
 def epoch(day):
@@ -41,14 +42,16 @@ class PlusTest(unittest.TestCase):
             self.app = create_app(self.database, self.gateway)
         self.client = self.app.test_client()
 
-    def status(self, headers=HEADERS):
-        response = self.client.get("/v1/plus", headers=headers)
+    def status(self, headers=HEADERS, device=PHONE, action="status", **fields):
+        response = self.client.post("/v1/plus", headers=headers, json={
+            "device": device, "action": action, **fields,
+        })
         self.assertEqual(200, response.status_code)
         self.assertEqual("no-store", response.headers["Cache-Control"])
         return response.json
 
     def buy(self, recurring=True, plan="month", key="a", client=None, **extra):
-        data = {"plan": plan, "priceKopecks": plus.PLANS[plan][1], "terms": plus.TERMS,
+        data = {"plan": plan, "priceKopecks": plus.PLANS[plan][1], "terms": plus.TERMS, "device": PHONE,
                 "requestId": key * 32, "recurring": recurring, "consent": plus.TERMS,
                 "analytics": {"screen": "plus", "placement": "limits", "appMetricaDeviceId": "123456789"}}
         return (client or self.client).post("/v1/plus/checkout", headers=HEADERS, json={**data, **extra})
@@ -66,12 +69,23 @@ class PlusTest(unittest.TestCase):
         return invoice
 
     def cancel(self):
-        return self.client.post("/v1/plus/cancel", headers=HEADERS).json
+        return self.client.post("/v1/plus/cancel", headers=HEADERS, json={"device": PHONE}).json
 
     def cli(self, *args, ok=True):
         result = self.app.test_cli_runner().invoke(args=list(args))
         self.assertEqual(result.exit_code == 0, ok, (result.exception, result.output))
         return result.output.strip()
+
+    def test_shared_redirect_chooses_plus_without_reading_or_crediting_the_other_shop(self):
+        invoice = self.buy().json["pending"]["number"]
+        other = create_app(self.database.with_name("other.sqlite3"), self.gateway).test_client()
+        for outcome in ("success", "fail"):
+            page = other.get(f"/payment-return/{outcome}", query_string={"InvId": invoice})
+            self.assertIn("intent://plus-return#Intent", page.text)
+            for value in ("1000000000000001", "3000000000000000", "", "2x"):
+                page = other.get(f"/payment-return/{outcome}", query_string={"InvId": value})
+                self.assertIn("intent://payment-return#Intent", page.text)
+        self.assertEqual("available", self.status()["state"])
 
     def test_calendar_boundaries(self):
         self.assertEqual(plus.add_months(epoch("2028-02-29"), 12, 29), epoch("2029-02-28"))
@@ -367,3 +381,57 @@ class PlusTest(unittest.TestCase):
             self.assertIsNone(gateway.operation_state(123))
             conn.request.side_effect = TimeoutError()
             self.assertIsNone(gateway.operation_state(123))
+
+    def test_device_limit_transfer_and_billing_rights_are_independent(self):
+        second = {"hash": "2" * 64, "model": "Tablet"}
+        third = {"hash": "3" * 64, "model": "Replacement"}
+        self.assertEqual(self.buy(device=None).status_code, 400)
+        invoice = self.pay()
+        self.assertEqual("available", self.client.get("/v1/plus", headers=HEADERS).json["state"])
+        self.assertEqual("allowed", self.status(device=second, action="restore")["deviceAccess"]["state"])
+        self.assertEqual("moved", self.status(device=third)["deviceAccess"]["state"])
+        limited = self.status(device=third, action="restore")["deviceAccess"]
+        self.assertEqual("device_limit", limited["state"])
+        self.assertEqual(0, limited["retryAt"])
+        self.assertEqual(2, len(limited["devices"]))
+        self.assertNotIn(second["hash"], str(limited))
+        former = next(d for d in limited["devices"] if d["model"] == second["model"])
+        transferred = self.status(device=third, action="transfer", replace=former["slot"])
+        self.assertEqual("allowed", transferred["deviceAccess"]["state"])
+        self.assertEqual(transferred, self.status(device=third, action="transfer", replace=former["slot"]))
+        self.assertEqual("moved", self.status(device=second)["deviceAccess"]["state"])
+        self.assertGreater(self.status(device=second, action="restore")["deviceAccess"]["retryAt"], 0)
+        self.assertTrue(self.status()["renewing"])
+        cancelled = self.client.post("/v1/plus/cancel", headers=HEADERS, json={"device": second}).json
+        self.assertFalse(cancelled["renewing"])
+        self.assertEqual("moved", cancelled["deviceAccess"]["state"])
+        self.assertEqual("device", self.buy(device=second, recurring=False, key="b").json["problem"])
+        self.assertEqual(invoice, self.status()["orderNumber"])
+        self.assertEqual("allowed", self.status()["deviceAccess"]["state"])
+        self.assertEqual("active", self.status()["state"])
+
+    def test_missing_device_id_allows_cancellation_but_not_activation(self):
+        invoice = self.pay()
+        review = self.client.post("/v1/plus", headers=HEADERS, json={"action": "status"}).json
+        self.assertEqual("moved", review["deviceAccess"]["state"])
+        self.assertEqual("no_device", review["problem"])
+        self.assertEqual(invoice, review["orderNumber"])
+        self.assertTrue(review["renewing"])
+        self.assertEqual(400, self.client.post("/v1/plus", headers=HEADERS, json={"action": "restore"}).status_code)
+        cancelled = self.client.post("/v1/plus/cancel", headers=HEADERS, json={}).json
+        self.assertFalse(cancelled["renewing"])
+        self.assertEqual("moved", cancelled["deviceAccess"]["state"])
+        self.assertEqual("allowed", self.status()["deviceAccess"]["state"])
+        self.assertEqual("active", self.status()["state"])
+
+    def test_revoking_the_key_resets_device_slots_and_denies_the_old_code(self):
+        invoice = self.pay()
+        self.status(device={"hash": "2" * 64, "model": "Tablet"}, action="restore")
+        new_code = self.cli("issue-plus-code", invoice).replace("-", "")
+        self.assertEqual("available", self.status()["state"])
+        new_headers = {"Authorization": f"Bearer {new_code}"}
+        access = self.status(headers=new_headers, action="restore", device={"hash": "3" * 64, "model": "New"})
+        self.assertEqual("allowed", access["deviceAccess"]["state"])
+        self.assertTrue(access["renewing"])
+        self.assertFalse(self.client.post("/v1/plus/cancel", headers=new_headers).json["renewing"])
+        self.assertEqual("active", self.status(new_headers)["state"])
