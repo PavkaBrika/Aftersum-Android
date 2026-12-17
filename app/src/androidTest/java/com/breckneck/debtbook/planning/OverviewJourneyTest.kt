@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.planning
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
@@ -21,7 +22,12 @@ class OverviewJourneyTest : PlanningJourney() {
         tab("overview")
         show("overviewLimit")
         node(hasText(str(R.string.limit_over, rub(160)))).assertIsDisplayed()
-        node(hasTestTag("overviewList")).performTouchInput { swipeUp() }
+        val list = node(hasTestTag("overviewList"))
+        val bounds = list.fetchSemanticsNode().boundsInRoot
+        val top = node(hasTestTag("overviewPlanning")).fetchSemanticsNode().boundsInRoot.top
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, top - bounds.top - bounds.height * .26f) }
+        node(hasTestTag("overviewChecks")).assertIsDisplayed()
+        node(hasTestTag("overviewLimit")).assertIsDisplayed()
         capture("overview-planning")
         show("overviewLimit")
         act("Кафе")
@@ -46,6 +52,12 @@ class OverviewJourneyTest : PlanningJourney() {
             ExpenseLimit(1, "RUB", 800.toBigDecimal()), ExpenseLimit(2, "RUB", 5000.toBigDecimal()),
         )))
         tab("overview")
+        show("overviewChecks")
+        node(hasTestTag("overviewChecks")).performClick()
+        compose.awaitRoute("LoanChecks")
+        checkOffer(R.string.plus_checks, "overview", "LoanChecks")
+        back()
+        compose.awaitRoute("Overview")
         show("overviewPlanning")
         act(R.string.limit_choose)
         compose.awaitRoute("FinanceLimits")

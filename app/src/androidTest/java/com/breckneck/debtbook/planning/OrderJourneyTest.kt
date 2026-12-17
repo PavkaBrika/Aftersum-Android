@@ -84,6 +84,7 @@ class OrderJourneyTest : PlanningJourney() {
         node(hasText(rub(0)))
         act(R.string.back)
         text(R.string.orders_more)
+        checkOffer(R.string.plus_orders, "orders", "FinanceOrders")
         compose.onNodeWithText(str(R.string.orders_new)).assertDoesNotExist()
         back()
         subscription(true)

@@ -99,7 +99,7 @@
 
 [Открытие и действия](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) · [Запрос и управление](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusViewModel.kt) · [Серверная выручка](../payments/appmetrica.py).
 
-`screen=plus` включает управление подпиской и возврат из браузера. `placement` указывает источник из списка `settings`, `limits`, `purchase`, `comparison`, `weekly`, `orders`, `checks`, `split`. Сверки, открытые через «Обзор», дают `checks`. Вход в инструмент измеряйте отдельно по кнопке `overview/open_loan_checks`. Тот же источник используется в `plus_restore` и `plus_cancel`. Перенос имеет собственный экран без `placement`.
+`screen=plus` включает управление подпиской и возврат из браузера. `placement` указывает источник из списка `settings`, `limits`, `purchase`, `comparison`, `weekly`, `orders`, `checks`, `split`. Для предложения из сверок, открытых через «Обзор», используется `overview`. Вход в инструмент измеряйте отдельно по кнопке `overview/open_loan_checks`. Тот же источник используется в `plus_restore` и `plus_cancel`. Перенос имеет собственный экран без `placement`.
 
 | Событие | Условие | Дополнительные параметры |
 | --- | --- | --- |

@@ -55,7 +55,10 @@ internal fun LoanChecksScreen(
 
     LedgerScreen(stringResource(R.string.loan_checks), insets, onBack, state, vm::refresh) { list ->
         if (!state.subscribed) {
-            item { SubscriptionNote(R.string.checks_locked) }
+            item {
+                SubscriptionNote(R.string.checks_locked,
+                    source = if (vm.fromOverview) PlusPlace.OVERVIEW else PlusPlace.CHECKS)
+            }
             return@LedgerScreen
         }
         val (later, now) = visible.partition { row -> row.checkDay?.let { it > list.today } == true }

@@ -63,7 +63,7 @@ internal fun NavGraphBuilder.overviewDestination(
             navigate = { target ->
                 val data = state.data ?: return@OverviewScreen
                 when (target) {
-                    is OverviewTarget.Checks -> openFromUser(LoanChecks(target.currency), activity)
+                    is OverviewTarget.Checks -> openFromUser(LoanChecks(target.currency, fromOverview = true), activity)
                     is OverviewTarget.Limit -> openFromUser(FinanceLimits(target.currency, target.category), activity)
                     OverviewTarget.Expense -> openFromUser(FinanceForm(
                         FinanceCategoryState.EXPENSE.name, data.defaultCurrency, data.today), activity)

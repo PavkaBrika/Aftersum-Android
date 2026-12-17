@@ -31,6 +31,7 @@ class FinancePlanningTest : PlanningJourney() {
         node(hasText(str(R.string.limit_left, rub(1350))))
         text(R.string.limits_more)
         hideKeyboard()
+        checkOffer(R.string.plus_limits, "limits", "FinanceLimits")
         act(R.string.back)
         compose.awaitRoute("Finances")
         subscription(true)

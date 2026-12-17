@@ -51,10 +51,13 @@ internal fun LedgerState<*>.savedSinceOpen(): Boolean {
 }
 
 @Composable
-internal fun SubscriptionNote(@StringRes message: Int, modifier: Modifier = Modifier) {
+internal fun SubscriptionNote(
+    @StringRes message: Int,
+    modifier: Modifier = Modifier,
+    source: PlusPlace = LocalPlanEvents.current?.screen?.place ?: PlusPlace.SETTINGS,
+) {
     val colors = bubbleColors()
     val showPlus = LocalOpenPlus.current
-    val source = LocalPlanEvents.current?.screen?.place ?: PlusPlace.SETTINGS
     BubbleGroup(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BubbleListRow(leading = { Icon(Icons.Outlined.Lock, null, tint = colors.muted) }) {

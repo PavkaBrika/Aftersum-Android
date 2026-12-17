@@ -36,7 +36,9 @@ internal class LoanChecksViewModel @Inject constructor(
     private val payments: RecordLoanPayment,
 ) : LedgerViewModel<FollowUps>(access) {
     private val paymentRequest = saved.getStateFlow<String?>("paymentRequest", null)
-    val currency = saved.getStateFlow("currencyCode", saved.toRoute<LoanChecks>().currency)
+    private val route = saved.toRoute<LoanChecks>()
+    val fromOverview = route.fromOverview
+    val currency = saved.getStateFlow("currencyCode", route.currency)
     fun selectCurrency(code: String) { saved["currencyCode"] = code }
 
     override fun read(subscribed: Boolean): FollowUps {

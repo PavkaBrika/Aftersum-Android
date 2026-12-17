@@ -99,7 +99,7 @@ internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
                         rotate(10f - 2f * t, Offset.Zero) {
                             drawRoundRect(c.heroBorder, Offset(-28f, -24f), Size(56f, 56f), CornerRadius(17f))
                             drawRoundRect(BubbleSparkColor, Offset(-28f, -29f), Size(56f, 56f), CornerRadius(17f))
-                            if (place == PlusPlace.CHECKS || place == PlusPlace.ORDERS) {
+                            if (place == PlusPlace.CHECKS || place == PlusPlace.ORDERS || place == PlusPlace.OVERVIEW) {
                                 drawLine(c.hero, Offset(-12f, -1f), Offset(-3f, 8f), 5f, StrokeCap.Round)
                                 drawLine(c.hero, Offset(-3f, 8f), Offset(13f, -10f), 5f, StrokeCap.Round)
                             } else {

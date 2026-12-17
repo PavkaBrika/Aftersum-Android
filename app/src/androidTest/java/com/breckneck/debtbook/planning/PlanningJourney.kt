@@ -156,6 +156,15 @@ abstract class PlanningJourney {
         compose.waitForIdle()
     }
     protected fun text(id: Int) = node(hasText(str(id)))
+
+    protected fun checkOffer(title: Int, source: String, route: String) {
+        act(R.string.plus_plans)
+        compose.awaitRoute("Plus")
+        text(title).assertIsDisplayed()
+        capture("plus-$source")
+        back()
+        compose.awaitRoute(route)
+    }
     protected fun input(id: Int, value: String) {
         val input = node(hasSetTextAction() and hasText(str(id)))
         if (!input.isDisplayed()) input.performScrollTo()
