@@ -121,15 +121,16 @@ internal class PurchaseAnalytics internal constructor(
         })
     }
 
-    fun transferShown() = report("screen_shown", mapOf("screen" to "purchase_transfer"))
+    fun transferShown(product: DeviceProduct = DeviceProduct.ADS) =
+        report("screen_shown", mapOf("screen" to product.transferScreen))
 
-    fun transferAction(action: TransferAction, pressed: Boolean) = report(
+    fun transferAction(action: TransferAction, pressed: Boolean, product: DeviceProduct = DeviceProduct.ADS) = report(
         if (pressed) "action_pressed" else "action_shown",
-        mapOf("screen" to "purchase_transfer", "action" to action.value),
+        mapOf("screen" to product.transferScreen, "action" to action.value),
     )
 
-    fun transferCompleted() = report(
-        "purchase_transferred", mapOf("screen" to "purchase_transfer", "action" to TransferAction.Confirm.value),
+    fun transferCompleted(product: DeviceProduct = DeviceProduct.ADS) = report(
+        "purchase_transferred", mapOf("screen" to product.transferScreen, "action" to TransferAction.Confirm.value),
         sendNow = true,
     )
 

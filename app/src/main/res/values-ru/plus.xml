@@ -12,7 +12,7 @@
     <string name="plus_purchase">Хватит ли денег до дохода?</string>
     <string name="plus_month">На месяц</string>
     <string name="plus_year">На год</string>
-    <string name="plus_savings">На %1$s дешевле 12 месяцев</string>
+    <string name="plus_savings">Выгода %1$s за год</string>
     <string name="plus_auto_month">Продлевать автоматически за %1$s в месяц</string>
     <string name="plus_auto_year">Продлевать автоматически за %1$s в год</string>
     <string name="plus_recurring_month">Я согласен на списание %1$s каждый месяц. Отключить можно в «Настройки → Подписка → Управлять Plus».</string>
@@ -50,4 +50,13 @@
     <string name="plus_keep_code">Сохраните код Plus и никому не передавайте. Он нужен для восстановления доступа и управления продлением на новом устройстве.</string>
     <string name="plus_wrong_code">Подписка не найдена. Проверьте код восстановления Plus.</string>
     <string name="plus_restored">Покупка Plus восстановлена.</string>
+    <string name="plus_transfer_select">Plus уже подключён на двух устройствах. Выберите, с какого перенести доступ.</string>
+    <string name="plus_transfer_warning">На старом устройстве Plus отключится при следующей проверке через интернет. Следующий перенос доступен через 7 дней.</string>
+    <string name="plus_moved">Plus на других устройствах</string>
+    <string name="plus_moved_help">Нажмите «Восстановить покупку», чтобы перенести Plus. Автопродление можно отключить и на этом телефоне.</string>
+    <string name="plus_abandoned">Заказ закрыт.</string>
+    <string name="plus_device_limit">Plus работает на двух Android-устройствах. Если оба места заняты, переносить доступ можно раз в 7 дней.</string>
+    <string name="plus_offline">После проверки Plus работает без интернета до 7 дней в пределах оплаченного срока.</string>
+    <string name="plus_device_unavailable">Не удалось проверить устройство. Можно отключить продление или написать в поддержку.</string>
+    <string name="plus_stop_waiting">Новых запросов на списание не будет. Уже переданный в банк платёж может пройти.</string>
 </resources>

@@ -540,7 +540,8 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    private fun adsEnabled(): Boolean {
+    @VisibleForTesting
+    internal fun adsEnabled(): Boolean {
         if (plusAccount.isActive.value) return false
         if (BuildConfig.DEBUG && !(application as App).testAdsEnabled.value) return false
         return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true

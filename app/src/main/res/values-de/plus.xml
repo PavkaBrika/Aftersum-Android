@@ -12,7 +12,7 @@
     <string name="plus_purchase">Passt der Kauf ins Budget?</string>
     <string name="plus_month">Ein Monat</string>
     <string name="plus_year">Ein Jahr</string>
-    <string name="plus_savings">%1$s günstiger als 12 Monate</string>
+    <string name="plus_savings">%1$s günstiger als 12 Monatszahlungen</string>
     <string name="plus_auto_month">Automatisch für %1$s pro Monat verlängern</string>
     <string name="plus_auto_year">Automatisch für %1$s pro Jahr verlängern</string>
     <string name="plus_recurring_month">Ich stimme der monatlichen Abbuchung von %1$s zu. Kündigung unter Einstellungen → Abo → Plus verwalten.</string>
@@ -50,4 +50,13 @@
     <string name="plus_keep_code">Bewahre diesen Plus-Code sicher auf. Du brauchst ihn auf einem neuen Gerät für den Zugriff und die Verlängerung.</string>
     <string name="plus_wrong_code">Kein Plus-Kauf gefunden. Prüfe deinen Plus-Code.</string>
     <string name="plus_restored">Dein Plus-Kauf wurde wiederhergestellt.</string>
+    <string name="plus_transfer_select">Plus ist auf zwei Geräten aktiv. Wähle das Gerät, das du ersetzen möchtest.</string>
+    <string name="plus_transfer_warning">Beim nächsten Online-Check verliert das alte Gerät den Zugriff. Eine erneute Übertragung ist nach 7 Tagen möglich.</string>
+    <string name="plus_moved">Plus auf anderen Geräten</string>
+    <string name="plus_moved_help">Wähle „Kauf wiederherstellen“, um den Zugriff zu übertragen. Hier kannst du auch die Verlängerung ausschalten.</string>
+    <string name="plus_abandoned">Bestellung geschlossen.</string>
+    <string name="plus_device_limit">Plus gilt auf zwei Android-Geräten. Sind beide Plätze belegt, ist ein Wechsel alle 7 Tage möglich.</string>
+    <string name="plus_offline">Nach der Prüfung funktioniert Plus bis zu 7 Tage offline, solange der bezahlte Zeitraum läuft.</string>
+    <string name="plus_device_unavailable">Dieses Gerät konnte nicht bestätigt werden. Sie können die Verlängerung deaktivieren oder den Support kontaktieren.</string>
+    <string name="plus_stop_waiting">Es werden keine neuen Abbuchungen angefordert. Eine bereits übermittelte Zahlung kann noch ausgeführt werden.</string>
 </resources>

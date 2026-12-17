@@ -38,4 +38,35 @@ class PlusProtocolTest {
         assertNull(parseCode("0".repeat(16) + "\n" + "0".repeat(16)))
         assertNotEquals(code, randomKey())
     }
+
+    private val checkout = "https://auth.robokassa.ru/Merchant/Index.aspx?MerchantLogin=fixture" +
+        "&InvId=23&OutSum=99.00&Description=Plus&Culture=ru&Receipt=%257B%257D" +
+        "&SignatureValue=" + "a".repeat(32) + "&ExpirationDate=2028-04-04T13%3A15"
+    private val order = PlusOrder("23", PlusPlan.MONTH, 9900, false, false)
+
+    @Test fun onlyAConfirmedOfferCanOpenTheOfficialCheckout() {
+        checkPlusUrl(checkout, order, false)
+        checkPlusUrl("$checkout&IsTest=1", order, true)
+        val automatic = order.copy(recurring = true)
+        checkPlusUrl("$checkout&Recurring=true", automatic, false)
+        checkPlusUrl("$checkout&Recurring=true&IsTest=1", automatic, true)
+        assertThrows(IllegalArgumentException::class.java) { checkPlusUrl(checkout, automatic, false) }
+        assertThrows(IllegalArgumentException::class.java) { checkPlusUrl(checkout, order, true) }
+        assertThrows(IllegalArgumentException::class.java) { checkPlusUrl(checkout, order.copy(automatic = true), false) }
+    }
+
+    @Test fun aRedirectOrConflictingPriceModeOrRenewalNeverReachesTheBrowser() {
+        for (invalid in listOf(
+            checkout.replace("https:", "http:"),
+            checkout.replace(".ru/", ".ru.example.org/"),
+            checkout.replace(".ru/", ".ru@other.example/"),
+            checkout.replace("Index.aspx", "Recurring"),
+            checkout.replace("InvId=23", "InvId=31"),
+            checkout.replace("99.00", "1.00"),
+            checkout.replace("SignatureValue", "missing"),
+            "$checkout&OutSum=99.00", "$checkout&IsTest=1", "$checkout&Recurring=true",
+            "$checkout&recurring=true", "$checkout&%52ecurring=true", "$checkout&PreviousInvoiceID=1",
+            "$checkout&InvoiceID=1", "$checkout&ResultURL=https://example.com", "$checkout#fragment",
+        )) assertThrows(IllegalArgumentException::class.java) { checkPlusUrl(invalid, order, false) }
+    }
 }

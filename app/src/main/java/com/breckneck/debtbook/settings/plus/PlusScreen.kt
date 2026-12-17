@@ -65,7 +65,9 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
     var restoring by rememberSaveable { mutableStateOf(false) }
     var stopping by rememberSaveable { mutableStateOf(false) }
     var extending by rememberSaveable(status?.lastInvoice) { mutableStateOf(false) }
-    val managed = active || status?.renewing == true
+    val blocked = status?.blocked == true
+    val stale = status?.active == true && !active
+    val managed = active || status?.renewing == true || blocked || stale
     val pending = status?.pending
     val hasOffer = ui.canPay && status?.canBuy == true && (!managed || extending || pending != null)
     val context = LocalContext.current
@@ -94,7 +96,10 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             val (title, detail) = vm.place.copyIds
                             val headerId = when {
-                                pending?.automatic == true -> R.string.plus_waiting_renewal
+                                blocked && status.problem == "no_device" -> R.string.plus_device_unavailable
+                                blocked -> R.string.plus_moved
+                                stale -> R.string.plus_cached
+                                pending?.automatic == true || (status?.renewing == true && !active) -> R.string.plus_waiting_renewal
                                 pending != null -> R.string.plus_pending
                                 active -> R.string.plus_active
                                 status?.state == "expired" -> R.string.plus_expired
@@ -102,13 +107,16 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
                             }
                             Text(stringResource(headerId), Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            if (blocked && status.problem != "no_device") {
+                                Text(stringResource(R.string.plus_moved_help), color = colors.muted)
+                            }
                             if (status?.state == "refunded" && pending == null) {
                                 Text(stringResource(R.string.plus_refunded), color = colors.action)
                             }
                             if (pending == null && !managed) {
                                 Text(stringResource(detail), color = colors.muted)
                             }
-                            if (managed || pending != null || status?.state == "expired") {
+                            if (!stale && (managed || pending != null || status?.state == "expired")) {
                                 AccountSummary(ui, active)
                             }
                             if (status == null && ui.message == null) {
@@ -142,7 +150,7 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
                                     Text(stringResource(if (action == PlanAction.ABANDON) R.string.plus_abandon else R.string.plus_stop))
                                 }
                             }
-                            if (ui.code != null && (status?.lastInvoice != null || active || pending != null)) {
+                            if (!blocked && ui.code != null && (status?.lastInvoice != null || active || pending != null)) {
                                 BubbleGroup {
                                     Column(Modifier.padding(14.dp).planExposure(PlanAction.COPY_CODE)) {
                                         RecoveryCode(requireNotNull(ui.code), hint = R.string.plus_keep_code) {
@@ -152,14 +160,14 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
                                 }
                             }
                             Benefits()
-                            if (ui.canPay && !status?.prices.isNullOrEmpty()) {
+                            if (managed || pending != null || (ui.canPay && !status?.prices.isNullOrEmpty())) {
                                 TextButton(planClick(PlanAction.TERMS) {
                                     context.openSettingsIntent(Intent(Intent.ACTION_VIEW, PLUS_OFFER.toUri()))
                                 }, Modifier.fillMaxWidth().planExposure(PlanAction.TERMS)) {
                                     Text(stringResource(R.string.plus_terms), color = colors.action, textAlign = TextAlign.Center)
                                 }
                             }
-                            if (!managed && pending == null) {
+                            if (blocked || !managed && pending == null) {
                                 TextButton(planClick(PlanAction.RESTORE) { vm.editCode(); restoring = true },
                                     Modifier.fillMaxWidth().testTag("plusRestore").planExposure(PlanAction.RESTORE, !ui.busy),
                                     enabled = !ui.busy) {
@@ -188,19 +196,22 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
         val renewal = status?.renewing == true
         ConfirmationBottomSheet(
             title = stringResource(if (renewal) R.string.plus_stop else R.string.plus_abandon),
-            message = if (renewal) stringResource(R.string.plus_stop_message, date(requireNotNull(status).validUntil))
-                else stringResource(R.string.plus_abandon_message),
+            message = when {
+                !renewal -> stringResource(R.string.plus_abandon_message)
+                !active || pending?.automatic == true -> stringResource(R.string.plus_stop_waiting)
+                else -> stringResource(R.string.plus_stop_message, date(requireNotNull(status).validUntil))
+            },
             confirmText = stringResource(if (renewal) R.string.plus_stop else R.string.plus_abandon),
             dismissText = stringResource(R.string.cancel),
             enabled = !ui.busy,
             onConfirm = { if (!ui.busy) { stopEvents?.press(PlanAction.CONFIRM_STOP); vm.cancel(stopEvents) } },
             onDismiss = {
-                if (ui.message !in listOf(R.string.plus_cancelled, R.string.plus_already_sent)) {
+                if (ui.message !in listOf(R.string.plus_cancelled, R.string.plus_already_sent, R.string.plus_abandoned)) {
                     stopEvents?.press(PlanAction.DISMISS)
                 }
                 stopping = false
             },
-            hideRequested = ui.message in listOf(R.string.plus_cancelled, R.string.plus_already_sent),
+            hideRequested = ui.message in listOf(R.string.plus_cancelled, R.string.plus_already_sent, R.string.plus_abandoned),
             errorMessage = if (ui.message == R.string.plus_network) stringResource(R.string.plus_network) else null,
         )
     }
@@ -218,14 +229,16 @@ private fun AccountSummary(ui: PlusUi, active: Boolean) {
     val pending = status.pending
     BubbleGroup {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (active || status.state == "expired") {
-                Text(stringResource(if (active) R.string.plus_until else R.string.plus_ended, until),
+            if (status.validUntil > 0) {
+                Text(stringResource(if (status.state == "active") R.string.plus_until else R.string.plus_ended, until),
                     fontWeight = FontWeight.SemiBold)
             }
-            if (status.renewing && pending == null) {
+            if (status.renewing && pending == null && status.state == "active") {
                 Text(stringResource(R.string.plus_next_payment, price(requireNotNull(status.renewalPrice)), until))
             } else if (pending?.automatic == true) {
                 Text(stringResource(R.string.plus_already_sent))
+            } else if (status.renewing) {
+                Text(stringResource(R.string.plus_waiting), color = colors.muted)
             } else if (active && pending == null) {
                 Text(stringResource(R.string.plus_manual), color = colors.muted)
             }
@@ -329,7 +342,10 @@ private fun Benefits() {
     }
     if (expanded) BubbleGroup {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (id in SubscriptionTool.entries.map { it.unlockedDetail } + R.string.subscription_ads) {
+            val benefits = SubscriptionTool.entries.map { it.unlockedDetail } + listOf(
+                R.string.weekly_benefit, R.string.subscription_ads, R.string.plus_device_limit, R.string.plus_offline,
+            )
+            for (id in benefits) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Outlined.CheckCircle, null, tint = colors.action, modifier = Modifier.size(20.dp))
                     Text(stringResource(id), style = MaterialTheme.typography.bodyMedium)

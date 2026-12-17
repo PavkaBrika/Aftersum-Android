@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.settings.ads.DeviceProduct
+import com.breckneck.debtbook.settings.ads.purchaseDevice
 import com.breckneck.debtbook.settings.ads.PurchaseAnalytics
 import com.breckneck.debtbook.settings.ads.legacyPaymentSocketFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -24,15 +26,37 @@ internal class PlusApi @Inject constructor(
         context.resources.openRawResource(R.raw.isrg_root_x1).use(::legacyPaymentSocketFactory)
     }
 
-    fun status(code: String) = request(code, "").status
-    fun cancel(code: String) = request(code, "/cancel", JSONObject()).status
+    private fun device() = purchaseDevice(context, DeviceProduct.PLUS)
+
+    fun catalog() = request(randomKey(), "").status
+
+    fun status(code: String, restore: Boolean = false, replace: String? = null): PlusStatus {
+        val action = when {
+            replace != null -> "transfer"
+            restore -> "restore"
+            else -> "status"
+        }
+        val payload = JSONObject().put("action", action).put("replace", replace)
+            .put("device", if (action == "status") optionalDevice() else device())
+        return request(code, "", payload).status
+    }
+
+    // Owners can check and cancel renewal even when their Android ID is unavailable.
+    private fun optionalDevice() = try {
+        device()
+    } catch (_: IOException) {
+        null
+    }
+
+    fun cancel(code: String): PlusStatus =
+        request(code, "/cancel", JSONObject().put("device", optionalDevice())).status
 
     suspend fun checkout(code: String, offer: PlusOffer, key: String, source: String): PlusResponse {
         val contextParams = JSONObject().put("screen", "plus").put("placement", source)
             .put("appMetricaDeviceId", analytics.checkoutDeviceId(context))
         val data = JSONObject().put("plan", offer.plan.id).put("priceKopecks", offer.price)
             .put("terms", PLUS_TERMS).put("requestId", key).put("recurring", offer.recurring)
-            .put("analytics", contextParams)
+            .put("analytics", contextParams).put("device", device())
         if (offer.recurring) data.put("consent", PLUS_TERMS)
         return request(code, "/checkout", data, offer)
     }

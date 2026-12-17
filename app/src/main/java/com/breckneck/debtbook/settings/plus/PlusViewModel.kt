@@ -9,11 +9,12 @@ import com.breckneck.debtbook.core.navigation.Plus
 import com.breckneck.debtbook.core.planning.PlanAction
 import com.breckneck.debtbook.core.planning.PlanEvents
 import com.breckneck.debtbook.core.subscription.*
-import com.breckneck.debtbook.settings.ads.PaymentAvailability
+import com.breckneck.debtbook.settings.ads.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ internal data class PlusUi(
     val restored: Boolean = false,
     val restoreError: Int? = null,
     val code: String? = null,
+    val transfer: TransferOptions? = null,
 )
 
 internal data class PlusLink(val url: String, val offer: PlusOffer, val number: String, val events: PlanEvents?)
@@ -34,6 +36,7 @@ internal data class PlusLink(val url: String, val offer: PlusOffer, val number: 
 internal class PlusViewModel @Inject constructor(
     private val account: PlusAccount,
     private val availability: PaymentAvailability,
+    val analytics: PurchaseAnalytics,
     saved: SavedStateHandle,
 ) : ViewModel() {
     val place = saved.toRoute<Plus>().place
@@ -82,8 +85,15 @@ internal class PlusViewModel @Inject constructor(
     }
 
     /** Scoped to the visible destination. A pending browser return never opens another tab. */
-    suspend fun observe() {
+    suspend fun observe() = coroutineScope {
         refresh()
+        // The foreground check and the expiry timer may verify a new period,
+        // a refund or a transfer while the account page is still visible.
+        launch {
+            account.status.filterNotNull().collect { latest ->
+                if (!current.value.busy && current.value.status != latest) accept(latest)
+            }
+        }
         state.map { it.status?.pending?.number }.distinctUntilChanged().collectLatest { pending ->
             if (pending == null) return@collectLatest
             for (seconds in listOf(2, 4, 8, 15, 30, 60)) {
@@ -135,26 +145,38 @@ internal class PlusViewModel @Inject constructor(
     }
 
     fun cancel(events: PlanEvents?) = runOnce {
+        val abandoned = current.value.status?.pending?.automatic == false
         val result = account.cancel()
         check(!result.renewing)
         events?.result(PlanAction.CONFIRM_STOP)
-        accept(result, message = if (result.pending?.automatic == true) R.string.plus_already_sent
-            else R.string.plus_cancelled)
+        accept(result, message = when {
+            result.pending?.automatic == true -> R.string.plus_already_sent
+            abandoned -> R.string.plus_abandoned
+            else -> R.string.plus_cancelled
+        })
     }
 
     fun editCode() {
-        current.value = current.value.copy(restored = false, restoreError = null)
+        current.value = current.value.copy(restored = false, restoreError = null, transfer = null)
     }
 
-    fun restore(code: String, events: PlanEvents?) = runOnce(onError = {
+    fun restore(code: String, events: PlanEvents?, replace: String? = null) = runOnce(onError = {
         current.value = current.value.copy(restoreError = R.string.plus_network)
     }) {
-        val restored = account.restore(code)
-        if (restored == null) current.value = current.value.copy(restoreError = R.string.plus_wrong_code)
-        else {
-            events?.result(PlanAction.CONFIRM_RESTORE)
-            accept(restored, message = R.string.plus_restored)
-            current.value = current.value.copy(restored = true)
+        if (replace != null) analytics.transferAction(TransferAction.Confirm, true, DeviceProduct.PLUS)
+        val restored = account.restore(code, replace)
+        when {
+            restored == null -> current.value = current.value.copy(restoreError = R.string.plus_wrong_code, transfer = null)
+            restored.blocked -> {
+                accept(restored)
+                current.value = current.value.copy(transfer = restored.transfer)
+            }
+            else -> {
+                if (replace != null) analytics.transferCompleted(DeviceProduct.PLUS)
+                else events?.result(PlanAction.CONFIRM_RESTORE)
+                accept(restored, message = R.string.plus_restored)
+                current.value = current.value.copy(restored = true)
+            }
         }
     }
 

@@ -12,7 +12,7 @@
     <string name="plus_purchase">Will it fit your budget?</string>
     <string name="plus_month">One month</string>
     <string name="plus_year">One year</string>
-    <string name="plus_savings">Save %1$s vs. 12 months</string>
+    <string name="plus_savings">Save %1$s vs. 12 monthly payments</string>
     <string name="plus_auto_month">Renew automatically for %1$s a month</string>
     <string name="plus_auto_year">Renew automatically for %1$s a year</string>
     <string name="plus_recurring_month">I agree to monthly charges of %1$s. Turn off renewal in Settings → Subscription → Manage Plus.</string>
@@ -50,4 +50,13 @@
     <string name="plus_keep_code">Keep this Plus code private. You’ll need it to restore access and manage renewal on a new device.</string>
     <string name="plus_wrong_code">No Plus purchase found. Check your Plus code.</string>
     <string name="plus_restored">Your Plus purchase has been restored.</string>
+    <string name="plus_transfer_select">Plus is active on two devices. Choose the one to replace.</string>
+    <string name="plus_transfer_warning">The old device will lose access at its next online check. You can transfer again in 7 days.</string>
+    <string name="plus_moved">Plus is on other devices</string>
+    <string name="plus_moved_help">Choose Restore purchase to transfer access. You can still stop renewal on this phone.</string>
+    <string name="plus_abandoned">The order has been closed.</string>
+    <string name="plus_device_limit">Use Plus on two Android devices. When both slots are taken, transfer access to another device once every 7 days.</string>
+    <string name="plus_offline">Use Plus offline for up to 7 days after a successful check, within your paid period.</string>
+    <string name="plus_device_unavailable">This device could not be verified. You can still stop renewal or contact support.</string>
+    <string name="plus_stop_waiting">We will stop new payment requests. A payment already sent to the bank may still go through.</string>
 </resources>

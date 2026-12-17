@@ -1,7 +1,9 @@
 package com.breckneck.debtbook.core.subscription
 
-import android.net.Uri
+import com.breckneck.debtbook.settings.ads.TransferOptions
+import com.breckneck.debtbook.settings.ads.readTransferOptions
 import java.net.URI
+import java.net.URLDecoder
 import java.util.UUID
 import org.json.JSONObject
 
@@ -38,9 +40,11 @@ internal data class PlusStatus(
     val prices: Map<PlusPlan, Int>,
     val recurringAllowed: Boolean,
     val problem: String?,
+    val blocked: Boolean,
+    val transfer: TransferOptions?,
 ) {
-    val active get() = state == "active"
-    val canBuy get() = prices.isNotEmpty() && !renewing && pending?.automatic != true
+    val active get() = state == "active" && !blocked
+    val canBuy get() = prices.isNotEmpty() && !blocked && !renewing && pending?.automatic != true
 }
 
 internal data class PlusResponse(val status: PlusStatus, val checkout: String? = null)
@@ -92,6 +96,10 @@ internal fun readPlusResponse(body: JSONObject, test: Boolean, offer: PlusOffer?
         PlusOrder(it.invoice("number"), PlusPlan.read(it.getString("plan")), it.money("price"),
             it.get("automatic") as Boolean, it.get("recurring") as Boolean)
     }
+    val access = body.getJSONObject("deviceAccess")
+    val accessState = access.getString("state")
+    require(accessState in setOf("allowed", "moved", "device_limit"))
+    val transfer = if (accessState == "device_limit") readTransferOptions(access) else null
     val sales = body.getString("sales")
     val available = sales in setOf("prepaid", "recurring") && body.optString("terms") == PLUS_TERMS
     val prices = if (available) PlusPlan.entries.associateWith { body.getJSONObject("prices").money(it.id) }
@@ -99,6 +107,7 @@ internal fun readPlusResponse(body: JSONObject, test: Boolean, offer: PlusOffer?
     val problem = body.optString("problem").takeIf { it.isNotBlank() }
     val checkout = if (body.has("checkoutUrl")) {
         require(offer != null && pending != null && problem == null && !pending.automatic && !renewal)
+        require(accessState == "allowed")
         require(offer == PlusOffer(pending.plan, pending.price, pending.recurring))
         require(prices[offer.plan] == offer.price && (!offer.recurring || sales == "recurring"))
         body.getString("checkoutUrl").also { checkPlusUrl(it, pending, test) }
@@ -106,20 +115,31 @@ internal fun readPlusResponse(body: JSONObject, test: Boolean, offer: PlusOffer?
     return PlusResponse(PlusStatus(now, until, state, plan, last, renewal,
         if (renewal) PlusPlan.read(body.getString("renewalPlan")) else null,
         if (renewal) body.money("renewalPrice") else null,
-        pending, prices, sales == "recurring" && available, problem), checkout)
+        pending, prices, sales == "recurring" && available, problem, accessState != "allowed", transfer), checkout)
 }
 
 internal fun checkPlusUrl(url: String, order: PlusOrder, test: Boolean) {
     val uri = URI.create(url)
     require(uri.scheme == "https" && uri.rawAuthority == "auth.robokassa.ru" &&
         uri.rawPath == "/Merchant/Index.aspx" && uri.rawFragment == null)
-    val params = Uri.parse(url)
-    fun checkParam(key: String, value: String?) {
-        require(params.getQueryParameters(key) == listOfNotNull(value))
+    // Reject aliases, duplicate and encoded keys. A second amount or a
+    // case-variant Recurring flag could be read differently by the gateway.
+    val expected = mutableSetOf("MerchantLogin", "InvId", "OutSum", "Description", "Culture",
+        "Receipt", "SignatureValue", "ExpirationDate")
+    if (test) expected += "IsTest"
+    if (order.recurring) expected += "Recurring"
+    val params = requireNotNull(uri.rawQuery).split('&').associate { entry ->
+        val key = entry.substringBefore('=')
+        require(expected.remove(key))
+        val value = URLDecoder.decode(entry.substringAfter('=', ""), "UTF-8")
+        require(value.isNotBlank())
+        key to value
     }
-    checkParam("IsTest", if (test) "1" else null)
-    checkParam("Recurring", if (order.recurring) "true" else null)
-    checkParam("InvId", order.number)
-    checkParam("OutSum", order.price.toBigDecimal().movePointLeft(2).toPlainString())
-    checkParam("PreviousInvoiceID", null)
+    require(expected.isEmpty())
+    require(!test || params["IsTest"] == "1")
+    require(!order.recurring || params["Recurring"] == "true")
+    require(params["InvId"] == order.number && !order.automatic)
+    require(params["OutSum"] == order.price.toBigDecimal().movePointLeft(2).toPlainString())
+    require(params.getValue("MerchantLogin").matches(Regex("[A-Za-z0-9_.-]+")))
+    require(params.getValue("SignatureValue").matches(Regex("[0-9a-fA-F]{32,128}")))
 }

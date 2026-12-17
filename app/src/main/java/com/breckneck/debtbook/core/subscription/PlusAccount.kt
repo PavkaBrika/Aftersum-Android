@@ -26,7 +26,7 @@ import org.json.JSONObject
  * Recovery keys stay outside both Android backup and the financial ledger. */
 @Singleton
 internal class PlusAccount @Inject constructor(
-    @param:ApplicationContext context: Context,
+    @ApplicationContext context: Context,
     private val api: PlusApi,
 ) : SubscriptionAccess {
     private data class Local(
@@ -35,6 +35,7 @@ internal class PlusAccount @Inject constructor(
         val pending: Boolean = false,
         val renewing: Boolean = false,
         val requestId: String? = null,
+        val blocked: Boolean = false,
     )
 
     private val file = AtomicFile(File(context.noBackupFilesDir, "aftersum-plus.json"))
@@ -42,12 +43,14 @@ internal class PlusAccount @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var local = read()
     private var expiry: Job? = null
+    private val latest = MutableStateFlow<PlusStatus?>(null)
+    val status = latest.asStateFlow()
     private val active = MutableStateFlow(false)
     override val isActive = active.asStateFlow()
     val configured get() = BuildConfig.PAYMENTS_URL.isNotBlank()
     val validUntil get() = local?.lease?.validUntil ?: 0L
     val hasPending get() = local?.pending == true
-    val recoveryCode get() = local?.takeIf { it.pending || it.lease != null }?.code?.displayCode()
+    val recoveryCode get() = local?.takeIf { it.pending || it.lease != null || it.blocked }?.code?.displayCode()
     private var lastRefresh = 0L
 
     init {
@@ -60,7 +63,12 @@ internal class PlusAccount @Inject constructor(
         active.value = left > 0
         if (left > 0) expiry = scope.launch {
             delay(left)
-            mutex.withLock { publish() }
+            mutex.withLock {
+                // publish() cancels the previous timer. Do not cancel our own refresh.
+                if (expiry !== coroutineContext[Job]) return@launch
+                expiry = null
+                publish()
+            }
             refreshSaved(force = true)
         }
     }
@@ -90,8 +98,9 @@ internal class PlusAccount @Inject constructor(
     suspend fun refresh() = withContext(Dispatchers.IO) {
         mutex.withLock {
             val saved = local
-            val result = api.status(saved?.code ?: randomKey())
-            if (saved != null) apply(saved.code, result)
+            if (saved == null) return@withLock api.catalog()
+            val result = api.status(saved.code)
+            apply(saved.code, result)
             result
         }
     }
@@ -116,13 +125,13 @@ internal class PlusAccount @Inject constructor(
         }
     }
 
-    suspend fun restore(input: String): PlusStatus? = withContext(Dispatchers.IO) {
+    suspend fun restore(input: String, replace: String? = null): PlusStatus? = withContext(Dispatchers.IO) {
         mutex.withLock {
             val code = parseCode(input) ?: return@withLock null
             val saved = local
             if (saved != null && saved.code != code && (saved.pending || saved.renewing || active.value))
                 return@withLock null
-            val result = api.status(code)
+            val result = api.status(code, restore = true, replace = replace)
             if (result.lastInvoice == null && result.pending == null) return@withLock null
             apply(code, result)
             result
@@ -130,13 +139,14 @@ internal class PlusAccount @Inject constructor(
     }
 
     private fun apply(code: String, status: PlusStatus) {
-        val lease = if (status.validUntil > 0) PlusLease(
+        val lease = if (status.validUntil > 0 && !status.blocked) PlusLease(
             status.now, status.validUntil, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
         ) else null
         val key = local?.takeIf { it.code == code && status.pending != null }?.requestId
-        save(Local(code, lease, status.pending != null, status.renewing, key))
+        save(Local(code, lease, status.pending != null, status.renewing, key, status.blocked))
         lastRefresh = SystemClock.elapsedRealtime()
         publish()
+        latest.value = status
     }
 
     private fun read(): Local? = try {
@@ -146,6 +156,7 @@ internal class PlusAccount @Inject constructor(
             code, if (json.has("until")) PlusLease(json.getLong("server"), json.getLong("until"),
                 json.getLong("wall"), json.getLong("elapsed")) else null,
             json.optBoolean("pending"), json.optBoolean("renewing"), parseCode(json.optString("request")),
+            json.optBoolean("blocked"),
         )
     } catch (_: Exception) {
         null
@@ -154,6 +165,7 @@ internal class PlusAccount @Inject constructor(
     private fun save(value: Local) {
         val data = JSONObject().put("origin", BuildConfig.PAYMENTS_URL).put("code", value.code)
             .put("pending", value.pending).put("renewing", value.renewing).put("request", value.requestId)
+            .put("blocked", value.blocked)
         value.lease?.let {
             data.put("server", it.serverTime).put("until", it.validUntil).put("wall", it.wallTime).put("elapsed", it.elapsed)
         }

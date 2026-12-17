@@ -5,8 +5,15 @@ import android.content.IntentFilter
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.settings.ads.CheckoutScreen
+import com.breckneck.debtbook.settings.ads.PaywallPlacement
+import com.breckneck.debtbook.settings.ads.PurchaseSource
+import com.breckneck.debtbook.settings.ads.PurchaseState
+import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.subscription.PlusAccount
+import com.breckneck.debtbook.core.subscription.PlusOffer
 import com.breckneck.debtbook.core.subscription.PlusPlan
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.clickSettingsRow
@@ -32,7 +39,7 @@ class PlusJourneyTest : PlanningJourney() {
 
     private fun ready(tag: String) = node(hasTestTag(tag) and isEnabled())
 
-    private fun fixture(path: String, invoice: String) {
+    private fun fixture(path: String, invoice: String): String {
         val connection = URL(BuildConfig.PAYMENTS_URL + "/fixture/" + path).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 3000
@@ -42,6 +49,7 @@ class PlusJourneyTest : PlanningJourney() {
             connection.doOutput = true
             connection.outputStream.use { it.write("invoice=$invoice".toByteArray()) }
             assertEquals(200, connection.responseCode)
+            return connection.inputStream.bufferedReader().use { it.readText().trim() }
         } finally {
             connection.disconnect()
         }
@@ -62,6 +70,54 @@ class PlusJourneyTest : PlanningJourney() {
             capture("plus-$key")
             back()
             compose.awaitRoute("SubscriptionTools")
+        }
+    }
+
+    @Test fun aPlusRefundNeverRevokesASeparateAdRemovalPurchaseOrGift() {
+        openTools()
+        lateinit var account: PlusAccount
+        lateinit var ads: RemoveAdsPurchase
+        val app = context.applicationContext as App
+        val initialAds = app.testAdsEnabled.value
+        onResumedLauncherActivity {
+            account = it.plusAccount
+            ads = it.removeAdsPurchase
+        }
+        check(!account.isActive.value && !account.hasPending && !ads.owned.value)
+        val offer = PlusOffer(PlusPlan.MONTH, 9900, false)
+        val adSource = PurchaseSource(CheckoutScreen.PurchaseScreen, PaywallPlacement.Settings)
+        try {
+            onResumedLauncherActivity { app.setTestAdsEnabled(true) }
+            for (gift in listOf(false, true)) {
+                onResumedLauncherActivity { assertTrue(it.adsEnabled()) }
+                val order = runBlocking { requireNotNull(account.checkout(offer, "settings").status.pending) }
+                try {
+                    fixture("result", order.number)
+                    assertTrue(runBlocking { account.refresh() }.active)
+                    onResumedLauncherActivity { assertFalse(it.adsEnabled()) }
+                    assertFalse(ads.owned.value)
+                    if (gift) {
+                        val code = fixture("gift", order.number)
+                        assertEquals(PurchaseState.Owned, runBlocking { ads.restore(code) }?.state)
+                    } else {
+                        val purchase = runBlocking { ads.startCheckout(29900, adSource) }
+                        assertEquals(PurchaseState.Pending, purchase.state)
+                        fixture("result", requireNotNull(purchase.order).number)
+                        assertEquals(PurchaseState.Owned, runBlocking { ads.status() }.state)
+                    }
+                } finally {
+                    fixture("refund", order.number)
+                    runBlocking { account.refresh() }
+                }
+                assertFalse(account.isActive.value)
+                assertTrue(ads.owned.value)
+                onResumedLauncherActivity { assertFalse(it.adsEnabled()) }
+                runBlocking { ads.resetTestPurchase() }
+                onResumedLauncherActivity { assertTrue(it.adsEnabled()) }
+            }
+        } finally {
+            onResumedLauncherActivity { app.setTestAdsEnabled(initialAds) }
+            runBlocking { ads.resetTestPurchase() }
         }
     }
 
@@ -100,6 +156,24 @@ class PlusJourneyTest : PlanningJourney() {
             assertTrue(account.isActive.value)
             val until = account.validUntil
             assertTrue(runBlocking { account.refresh() }.renewing)
+
+            val replacement = fixture("recover", order.number)
+            act(R.string.remove_ads_check)
+            ready("plusRestore").performScrollTo().performClick()
+            node(hasSetTextAction()).performTextReplacement("wrong")
+            act(R.string.remove_ads_restore_action)
+            text(R.string.plus_wrong_code)
+            node(hasSetTextAction()).performTextReplacement(replacement)
+            act(R.string.remove_ads_restore_action)
+            text(R.string.plus_transfer_select)
+            node(hasText(str(R.string.remove_ads_transfer_action)) and hasClickAction()).assertIsNotEnabled()
+            node(hasText("Fixture 2") and hasClickAction()).performClick()
+            capture("plus-transfer")
+            act(R.string.remove_ads_transfer_action)
+            text(R.string.plus_restored)
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            assertTrue(account.isActive.value)
+            assertEquals(until, account.validUntil)
             act(R.string.plus_stop)
             node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
             text(R.string.plus_cancelled)

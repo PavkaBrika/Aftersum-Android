@@ -34,6 +34,32 @@ def main():
                     "OutSum": amount, "InvId": invoice, "SignatureValue": signature,
                 })
 
+        @app.post("/fixture/recover")
+        def fixture_recover():
+            # Simulate the customer replacing a lost key and using both slots elsewhere.
+            result = app.test_cli_runner().invoke(args=["issue-plus-code", request.form.get("invoice")])
+            if result.exit_code:
+                abort(500)
+            code = result.output.strip()
+            with app.test_client() as client:
+                for index in ("2", "3"):
+                    response = client.post("/v1/plus", headers={
+                        "Authorization": "Bearer " + code.replace("-", ""),
+                    }, json={
+                        "action": "restore",
+                        "device": {"hash": index * 64, "model": "Fixture " + index},
+                    })
+                    if response.json["deviceAccess"]["state"] != "allowed":
+                        abort(500)
+            return code
+
+        @app.post("/fixture/gift")
+        def gift():
+            result = app.test_cli_runner().invoke(args=["issue-gift-code"])
+            if result.exit_code:
+                abort(500)
+            return result.output.strip()
+
         @app.post("/fixture/refund")
         def refund():
             invoice = request.form.get("invoice")

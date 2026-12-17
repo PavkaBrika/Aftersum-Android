@@ -12,7 +12,7 @@
     <string name="plus_purchase">Cet achat rentre-t-il dans le budget ?</string>
     <string name="plus_month">Un mois</string>
     <string name="plus_year">Un an</string>
-    <string name="plus_savings">Économisez %1$s sur 12 mois</string>
+    <string name="plus_savings">Économisez %1$s sur 12 mensualités</string>
     <string name="plus_auto_month">Renouveler automatiquement pour %1$s par mois</string>
     <string name="plus_auto_year">Renouveler automatiquement pour %1$s par an</string>
     <string name="plus_recurring_month">J’accepte un prélèvement mensuel de %1$s. Désactivation dans Paramètres → Abonnement → Gérer Plus.</string>
@@ -50,4 +50,13 @@
     <string name="plus_keep_code">Gardez ce code Plus secret. Il permet de restaurer l’accès et de gérer le renouvellement sur un autre appareil.</string>
     <string name="plus_wrong_code">Aucun achat Plus trouvé. Vérifiez le code Plus.</string>
     <string name="plus_restored">Votre achat Plus a été restauré.</string>
+    <string name="plus_transfer_select">Plus est actif sur deux appareils. Choisissez celui à remplacer.</string>
+    <string name="plus_transfer_warning">L’ancien appareil perdra l’accès à la prochaine vérification en ligne. Nouveau transfert possible dans 7 jours.</string>
+    <string name="plus_moved">Plus sur d’autres appareils</string>
+    <string name="plus_moved_help">Choisissez « Restaurer l’achat » pour transférer Plus. Vous pouvez aussi désactiver le renouvellement ici.</string>
+    <string name="plus_abandoned">Commande fermée.</string>
+    <string name="plus_device_limit">Plus fonctionne sur deux appareils Android. Si les deux places sont prises, un transfert est possible tous les 7 jours.</string>
+    <string name="plus_offline">Après vérification, Plus fonctionne hors ligne pendant 7 jours maximum, dans la limite de la période payée.</string>
+    <string name="plus_device_unavailable">Impossible de vérifier cet appareil. Vous pouvez désactiver le renouvellement ou contacter le service client.</string>
+    <string name="plus_stop_waiting">Aucun nouveau paiement ne sera demandé. Un paiement déjà transmis à la banque peut encore être effectué.</string>
 </resources>

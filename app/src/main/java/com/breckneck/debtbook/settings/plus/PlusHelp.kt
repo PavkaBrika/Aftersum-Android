@@ -21,6 +21,8 @@ import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.ads.openPurchaseSupportEmail
+import com.breckneck.debtbook.settings.ads.DeviceProduct
+import com.breckneck.debtbook.settings.ads.TransferContent
 
 @Composable
 internal fun PlusHelp(enabled: Boolean = true) {
@@ -38,7 +40,7 @@ internal fun PlusHelp(enabled: Boolean = true) {
 @Composable
 internal fun RestorePlus(vm: PlusViewModel, ui: PlusUi, onDismiss: () -> Unit) {
     val events = LocalPlanEvents.current
-    val code = rememberTextFieldState()
+    val code = rememberTextFieldState(if (ui.status?.blocked == true) ui.code.orEmpty() else "")
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     BubbleBottomSheet(
@@ -46,6 +48,15 @@ internal fun RestorePlus(vm: PlusViewModel, ui: PlusUi, onDismiss: () -> Unit) {
         dismissEnabled = !ui.busy,
         hideRequested = ui.restored,
     ) { enabled, close ->
+        if (ui.transfer != null) {
+            TransferContent(
+                options = ui.transfer, enabled = enabled, busy = ui.busy,
+                error = ui.restoreError?.let { stringResource(it) },
+                analytics = vm.analytics, close = close, product = DeviceProduct.PLUS,
+                onConfirm = { vm.restore(code.text.toString(), events, replace = it) },
+            )
+            return@BubbleBottomSheet
+        }
         BubbleSheetHeader(
             stringResource(R.string.remove_ads_restore),
             planClick(PlanAction.CLOSE, close),
