@@ -1,0 +1,17 @@
+<resources>
+    <string name="allocation_title">Rückzahlung aufteilen</string>
+    <string name="allocation_total">Erhaltener Betrag</string>
+    <string name="allocation_tip">Wähle die bezahlten Darlehen aus. Du kannst jeden Betrag ändern.</string>
+    <string name="allocation_before">Noch offen</string>
+    <string name="allocation_after">Danach offen</string>
+    <string name="allocation_left">Noch aufzuteilen</string>
+    <string name="allocation_excess">Zu viel</string>
+    <string name="allocation_match">Betrag stimmt</string>
+    <string name="allocation_check">Beträge prüfen</string>
+    <string name="allocation_exceeds">Mehr als der Restbetrag</string>
+    <string name="allocation_changed">Die Darlehen haben sich geändert. Prüfe die Beträge und wähle erneut.</string>
+    <string name="allocation_unavailable">Dafür müssen mindestens zwei Darlehen an diese Person offen sein.</string>
+    <string name="allocation_confirm">Rückzahlung buchen</string>
+    <string name="allocation_overall">Offener Gesamtbetrag</string>
+    <string name="allocation_record_many">Rückzahlungen buchen (%1$d)</string>
+</resources>

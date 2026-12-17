@@ -12,7 +12,7 @@ internal fun NavHostController.openExpenseShortcut(context: Context) {
     fun editing() = navigator.backStack.value.any { entry ->
         with(entry.destination) {
             isScreen<FinanceForm>() || isScreen<FinanceCategoryForm>() || isScreen<FinanceCsvPreview>() ||
-                isScreen<DebtForm>() || isScreen<GoalForm>() || isScreen<EditDebtPerson>() ||
+                isScreen<DebtForm>() || isScreen<AllocateRepayment>() || isScreen<GoalForm>() || isScreen<EditDebtPerson>() ||
                 isScreen<SplitContribution>() || isScreen<ReminderEditor>()
         }
     }

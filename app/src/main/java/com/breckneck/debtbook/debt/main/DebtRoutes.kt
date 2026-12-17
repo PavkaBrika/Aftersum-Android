@@ -14,6 +14,7 @@ import com.breckneck.debtbook.core.navigation.CURRENCY_RESULT
 import com.breckneck.debtbook.core.navigation.Currencies
 import com.breckneck.debtbook.core.navigation.DEBT_LIST_CURRENCY
 import com.breckneck.debtbook.core.navigation.DEBT_PERSON_RESULT
+import com.breckneck.debtbook.core.navigation.AllocateRepayment
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
@@ -23,6 +24,8 @@ import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.OVERVIEW_FILTER
 import com.breckneck.debtbook.core.navigation.ScreenNavigator
 import com.breckneck.deptbook.domain.util.Filter
+import com.breckneck.debtbook.debt.allocation.AllocationScreen
+import com.breckneck.debtbook.debt.allocation.AllocationViewModel
 import com.breckneck.debtbook.debt.checks.LoanChecksScreen
 import com.breckneck.debtbook.debt.checks.LoanChecksViewModel
 import com.breckneck.debtbook.core.navigation.Overview
@@ -132,6 +135,17 @@ internal fun NavGraphBuilder.debtDestinations(
     }
 
     destination<DebtPerson>(nav) { DebtPersonRoute(insets(), activity) }
+
+    destination<AllocateRepayment>(nav) {
+        val vm = hiltViewModel<AllocationViewModel>(entry)
+        RefreshOnStart(vm::refresh)
+        AllocationScreen(vm, insets(), ::back) { recorded ->
+            if (isCurrent) {
+                if (recorded) activity.onRecordSaved(entry)
+                returnResult(DEBT_PERSON_RESULT, 0)
+            }
+        }
+    }
 
     destination<EditDebtPerson>(nav) {
         EditDebtPersonScreen(hiltViewModel(entry), insets(), ::back) {

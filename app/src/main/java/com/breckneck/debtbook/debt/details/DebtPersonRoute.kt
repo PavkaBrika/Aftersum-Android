@@ -36,6 +36,7 @@ import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.DEBT_PERSON_RESULT
+import com.breckneck.debtbook.core.navigation.AllocateRepayment
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.Destination
 import com.breckneck.debtbook.core.navigation.EditDebtPerson
@@ -156,6 +157,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         onAdd = { id, currency, name ->
             openFromUser(DebtForm(idHuman = id, currency = currency, name = name), activity)
         },
+        onAllocate = { vm.humanId?.let { openFromUser(AllocateRepayment(it), activity) } },
         editPerson = { vm.humanId?.let { openFromUser(EditDebtPerson(it), activity) } },
         delete = { personSheet = PersonSheet.DELETE },
         share = {

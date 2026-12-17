@@ -81,6 +81,8 @@
 | [book_entry](../app/src/main/java/com/breckneck/debtbook/finance/tools/BookEntries.kt) | close, repeat_entry, edit_entry, delete_entry, confirm_delete, dismiss | Лист исходной операции из лимита или заказа. `placement=limits` или `orders` |
 | [goal_split](../app/src/main/java/com/breckneck/debtbook/goal/split/GoalSplitScreen.kt) | back, retry, choose_first, choose_second, distribute, open_goal, open_plus | Одна успешная транзакция с двумя взносами даёт один `goal_split_saved` |
 | goal_choices | close, select_goal | Выбор цели |
+| [debt_person](../app/src/main/java/com/breckneck/debtbook/debt/details/DebtDetailsScreen.kt) | open_allocation | Доступно от двух видимых выданных займов с остатком |
+| [repayment_allocation](../app/src/main/java/com/breckneck/debtbook/debt/allocation/AllocationScreen.kt) | back, retry, select_loan, deselect_loan, full_payment, save_allocation | Один `repayment_allocation_saved` после записи, `kind=single` или `multiple`. Для каждой части сохраняется обычное событие возврата. Повтор того же запроса результат не дублирует |
 | [loan_checks](../app/src/main/java/com/breckneck/debtbook/debt/checks/LoanChecksScreen.kt) | back, retry, currency, open_loan, postpone, return_today, record_payment, draft, open_plus | После возврата сверки на сегодня `loan_check_saved` |
 | check_message | close, copy_draft | Копирование текста. Содержание сообщения не отправляется |
 | check_payment | close, full_payment, save_payment | Результат фиксирует действующий `debt_repayment_saved` |

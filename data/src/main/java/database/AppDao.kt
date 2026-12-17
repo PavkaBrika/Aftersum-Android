@@ -1,5 +1,9 @@
 package database
 
+import com.breckneck.deptbook.domain.model.Receivables
+import entity.toEntity
+import com.breckneck.deptbook.domain.model.AllocationResult
+import com.breckneck.deptbook.domain.model.RepaymentAllocation
 import com.breckneck.deptbook.domain.model.DepositRemoval
 import java.math.BigDecimal
 import com.breckneck.deptbook.domain.util.compareTo
@@ -138,6 +142,27 @@ interface AppDao {
             require(updateJournalEntry(entry.humanId, entry.id, entry.requestId, entry.amount, entry.day, entry.comment) == 1)
         }
         return true
+    }
+
+    @Transaction
+    fun allocateRepayments(allocation: RepaymentAllocation): AllocationResult {
+        val expected = allocation.expected
+        val rows = getAllDebtsById(expected.humanId)
+        val history = rows.map { it.toDomain() }
+        if (allocation.alreadyRecorded(history)) return AllocationResult.ALREADY_RECORDED
+        val owner = getHuman(expected.humanId)?.toDomain()
+        if (Receivables.from(owner, history) != expected) return AllocationResult.CHANGED
+
+        val payments = allocation.payments()
+        RepaymentPolicy.validate(history + payments.mapIndexed { index, row -> row.copy(id = Int.MIN_VALUE + index) })
+        val originals = rows.associateBy { it.id }
+        payments.forEach { payment ->
+            val original = originals.getValue(requireNotNull(payment.repaymentOfId))
+            insertDebt(payment.toEntity())
+            clearReminderIfSettled(original, expected.byId.getValue(original.id).remaining + payment.sum)
+        }
+        addSum(expected.humanId, BigDecimal.ZERO)
+        return AllocationResult.SAVED
     }
 
     @Transaction

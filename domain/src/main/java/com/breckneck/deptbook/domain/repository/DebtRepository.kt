@@ -1,5 +1,7 @@
 package com.breckneck.deptbook.domain.repository
 
+import com.breckneck.deptbook.domain.model.AllocationResult
+import com.breckneck.deptbook.domain.model.RepaymentAllocation
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import java.math.BigDecimal
@@ -11,6 +13,8 @@ interface DebtRepository {
     fun getAllDebtsById(id: Int): List<DebtDomain>
 
     fun replaceAllDebts(debtList: List<DebtDomain>)
+
+    fun allocateRepayments(allocation: RepaymentAllocation): AllocationResult
 
     fun setDebt(debtDomain: DebtDomain): Int
 

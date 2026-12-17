@@ -67,6 +67,7 @@ internal data class DebtPerson(
     val openDebtId: Int = -1,
 )
 
+@Serializable internal data class AllocateRepayment(val humanId: Int)
 @Serializable internal data class EditDebtPerson(val idHuman: Int)
 
 @Serializable

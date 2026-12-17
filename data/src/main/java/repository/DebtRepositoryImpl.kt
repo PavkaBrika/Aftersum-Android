@@ -1,6 +1,8 @@
 package repository
 
 
+import com.breckneck.deptbook.domain.model.AllocationResult
+import com.breckneck.deptbook.domain.model.RepaymentAllocation
 import com.breckneck.deptbook.data.storage.DebtStorage
 import com.breckneck.deptbook.domain.model.DebtDueChange
 import entity.Debt
@@ -33,6 +35,9 @@ class DebtRepositoryImpl(val debtStorage: DebtStorage): DebtRepository {
         }
         debtStorage.replaceAllDebts(debtList = debtDataList)
     }
+
+    override fun allocateRepayments(allocation: RepaymentAllocation): AllocationResult =
+        debtStorage.allocateRepayments(allocation)
 
     override fun setDebt(debtDomain: DebtDomain): Int = debtStorage.setDebt(debtDomain.toEntity())
 

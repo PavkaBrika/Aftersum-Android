@@ -36,6 +36,7 @@ import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.navigation.isScreen
 import com.breckneck.debtbook.core.navigation.DebtBookHost
+import com.breckneck.debtbook.core.navigation.AllocateRepayment
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
@@ -611,6 +612,7 @@ class MainActivity : AppCompatActivity() {
             entry.destination.isScreen<GoalDetails>() || entry.destination.isScreen<GoalForm>() ||
                 entry.destination.isScreen<Goals>() -> ReminderSection.GOALS
             entry.destination.isScreen<DebtForm>() ||
+                entry.destination.isScreen<AllocateRepayment>() ||
                 entry.destination.isScreen<DebtPerson>() -> ReminderSection.DEBTS
             else -> null
         }

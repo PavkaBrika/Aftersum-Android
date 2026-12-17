@@ -19,7 +19,7 @@ internal enum class PlusPlace { SETTINGS, LIMITS, PURCHASE, COMPARISON, WEEKLY, 
 
 @Keep
 internal enum class PlanScreen(val place: PlusPlace? = null) {
-    SETTINGS, BACKUP, DEBTS, FINANCES, GOALS, GOAL_DETAILS, SUBSCRIPTION_TOOLS(PlusPlace.SETTINGS),
+    SETTINGS, BACKUP, DEBTS, DEBT_PERSON, REPAYMENT_ALLOCATION, FINANCES, GOALS, GOAL_DETAILS, SUBSCRIPTION_TOOLS(PlusPlace.SETTINGS),
     EXPENSE_COMPARISON(PlusPlace.COMPARISON), WEEKLY_COMPARISON(PlusPlace.WEEKLY), COMPARISON_DETAILS,
     MONTHLY_LIMITS(PlusPlace.LIMITS), LIMIT_DETAILS(PlusPlace.LIMITS), LIMIT_EDITOR,
     PURCHASE_CHECK(PlusPlace.PURCHASE), PURCHASE_LIMITS, LOAN_CHECKS(PlusPlace.CHECKS), CHECK_PAYMENT,
@@ -35,6 +35,7 @@ internal enum class PlanAction {
     NEW_LIMIT, EDIT_LIMIT, REMOVE_LIMIT, SELECT_LIMIT, SAVE_LIMIT, VIEW_LIMIT, CHOOSE_DATE, REMOVE_SELECTION, CHOOSE_LIMIT,
     ARCHIVE, RESTORE_GOAL, SHOW_ARCHIVE, HIDE_ARCHIVE, CHOOSE_FIRST, CHOOSE_SECOND, SELECT_GOAL, DISTRIBUTE, OPEN_GOAL,
     NEW_ORDER, OPEN_ORDER, RENAME_ORDER, REMOVE_ORDER, SAVE_ORDER, ATTACH, LINK, UNLINK,
+    OPEN_ALLOCATION, SELECT_LOAN, DESELECT_LOAN, SAVE_ALLOCATION,
     OPEN_LOAN, POSTPONE, RETURN_TODAY, RECORD_PAYMENT, FULL_PAYMENT, SAVE_PAYMENT, DRAFT, COPY_DRAFT,
     MONTH, YEAR, AUTO_RENEW_ON, AUTO_RENEW_OFF, BUY, CONTINUE, REFRESH, RENEW, ABANDON,
     STOP_RENEWAL, CONFIRM_STOP, RESTORE, CONFIRM_RESTORE, COPY_CODE, HELP, TERMS, BENEFITS, HIDE_BENEFITS,
@@ -125,6 +126,11 @@ internal class PlanEvents(
     fun result(action: PlanAction) = report("plus_management_completed", action)
 
     companion object {
+        fun allocationSaved(multiple: Boolean, reporter: (String, Map<String, String>) -> Unit = ::reportPlanEvent) =
+            PlanEvents(PlanScreen.REPAYMENT_ALLOCATION, arrayListOf(), send = reporter)
+                .report("repayment_allocation_saved", PlanAction.SAVE_ALLOCATION,
+                    mapOf("kind" to if (multiple) "multiple" else "single"))
+
         fun expenseShortcutPinned() = PlanEvents(PlanScreen.FINANCES, arrayListOf())
             .report("expense_shortcut_pinned", PlanAction.PIN_EXPENSE)
 

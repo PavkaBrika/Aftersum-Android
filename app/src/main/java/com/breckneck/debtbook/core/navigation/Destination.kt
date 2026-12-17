@@ -52,6 +52,8 @@ internal inline fun <reified T : Any> NavGraphBuilder.destination(
                 when (T::class) {
                     Settings::class -> PlanScreen.SETTINGS
                     Debts::class -> PlanScreen.DEBTS
+                    DebtPerson::class -> PlanScreen.DEBT_PERSON
+                    AllocateRepayment::class -> PlanScreen.REPAYMENT_ALLOCATION
                     Goals::class -> PlanScreen.GOALS
                     GoalDetails::class -> PlanScreen.GOAL_DETAILS
                     Finances::class -> PlanScreen.FINANCES

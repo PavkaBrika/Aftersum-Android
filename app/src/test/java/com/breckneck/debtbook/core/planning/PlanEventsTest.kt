@@ -12,6 +12,15 @@ class PlanEventsTest {
     private fun tracker(screen: PlanScreen, source: PlusPlace? = null, seen: ArrayList<String> = impressions) =
         PlanEvents(screen, seen, source) { name, fields -> reports.add(name to fields) }
 
+    @Test fun oneAllocationReportsOnlyWhetherItCoveredMultipleLoans() {
+        for (multiple in listOf(true, false)) {
+            PlanEvents.allocationSaved(multiple) { event, fields -> reports.add(event to fields) }
+        }
+        assertEquals(listOf("multiple", "single").map { kind ->
+            "repayment_allocation_saved" to mapOf("screen" to "repayment_allocation", "action" to "save_allocation", "kind" to kind)
+        }, reports)
+    }
+
     @Test fun anOfferIsCountedOnlyWhenCheckoutIsVisibleAndSurvivesRecreation() {
         val fields = mapOf("screen" to "plus", "placement" to "checks")
         val plan = fields + ("action" to "year")

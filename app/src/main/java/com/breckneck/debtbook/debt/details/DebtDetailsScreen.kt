@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.PlanAction
+import com.breckneck.debtbook.core.planning.planClick
+import com.breckneck.debtbook.core.planning.planExposure
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
@@ -94,7 +97,7 @@ private val journalOrders = listOf(
 @Composable
 internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValues, onBack: () -> Unit,
     onAdd: (Int, String, String) -> Unit, editPerson: () -> Unit, delete: () -> Unit, share: () -> Unit, onRecord: (Int) -> Unit,
-    onDue: (Int) -> Unit, snackbar: SnackbarHostState) {
+    onDue: (Int) -> Unit, onAllocate: () -> Unit, snackbar: SnackbarHostState) {
     val today = localDay()
     val compact = LocalConfiguration.current.screenHeightDp < 640
     val name by vm.humanName.observeAsState("")
@@ -261,6 +264,14 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                                     order?.let { vm.onSetDebtSort(choice, it) }
                                 }, Modifier.testTag("historyFilter-${choice.name}"), enabled = ready)
                             }
+                        }
+                        if (section == DebtSection.OPEN && rows.count { it.repaymentOfId == null && it.sum.signum() > 0 } >= 2) {
+                            BubbleOutlinedButton(
+                                planClick(PlanAction.OPEN_ALLOCATION, onAllocate),
+                                Modifier.fillMaxWidth().padding(top = 8.dp).testTag("openAllocation")
+                                    .planExposure(PlanAction.OPEN_ALLOCATION, ready),
+                                enabled = ready,
+                            ) { Text(stringResource(R.string.allocation_title)) }
                         }
                     }
                 }
