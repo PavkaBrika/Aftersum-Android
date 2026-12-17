@@ -45,6 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,10 +68,8 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -98,8 +99,11 @@ internal fun AdRemovalPaywall(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val price = state.purchase?.priceKopecks ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     AdRemovalPaywallContent(
         priceKopecks = price,
+        onHelp = { showHelp = true },
+        showingHelp = showHelp,
         analytics = viewModel.analytics,
         busy = state.busy || openingBrowser,
         message = state.message ?: when (state.purchase?.state) {
@@ -113,6 +117,9 @@ internal fun AdRemovalPaywall(
         restore = restore,
         checkStatus = checkStatus.takeIf { state.purchase?.state == PurchaseState.Pending },
     )
+    if (showHelp) {
+        PurchaseSupportSheet(PurchaseSupportTopic.Payment, state.purchase?.order, onDismiss = { showHelp = false })
+    }
 }
 
 @Composable
@@ -126,6 +133,8 @@ private fun AdRemovalPaywallContent(
     buy: () -> Unit,
     restore: () -> Unit,
     checkStatus: (() -> Unit)? = null,
+    onHelp: () -> Unit = {},
+    showingHelp: Boolean = false,
 ) {
     val colors = bubbleColors()
     val safeArea = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -139,7 +148,7 @@ private fun AdRemovalPaywallContent(
                 content = {
                     PaywallIllustration()
                     PaywallOfferPanel(
-                        priceKopecks, analytics, busy, message, canBuy, buy, restore, checkStatus,
+                        priceKopecks, analytics, busy, message, canBuy, buy, restore, checkStatus, onHelp, showingHelp,
                         insets = safeArea.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
                 },
@@ -182,6 +191,8 @@ private fun PaywallOfferPanel(
     buy: () -> Unit,
     restore: () -> Unit,
     checkStatus: (() -> Unit)?,
+    onHelp: () -> Unit,
+    showingHelp: Boolean,
     insets: WindowInsets,
 ) {
     val colors = bubbleColors()
@@ -214,22 +225,17 @@ private fun PaywallOfferPanel(
                 AnimatedVisibility(busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = colors.action)
                 }
-                val note = message ?: R.string.remove_ads_test_mode.takeIf { BuildConfig.DEBUG }
-                if (note != null) {
-                    Text(
-                        stringResource(note),
-                        Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                        color = colors.muted,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+                PurchaseMessage(
+                    message ?: R.string.remove_ads_test_mode.takeIf { BuildConfig.DEBUG },
+                    CheckoutScreen.Paywall, analytics, enabled = !busy && !showingHelp, onHelp = onHelp,
+                )
                 BubbleButton(
                     buy, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = canBuy && !busy,
                 ) {
                     Text(stringResource(R.string.remove_ads), textAlign = TextAlign.Center)
                 }
                 if (canBuy) {
-                    PurchaseOfferLink(CheckoutScreen.Paywall, analytics, enabled = !busy)
+                    PurchaseOfferLink(CheckoutScreen.Paywall, analytics, enabled = !busy && !showingHelp)
                 }
                 if (checkStatus != null) {
                     TextButton(

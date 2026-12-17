@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.settings.ads.AdRemovalPrice
+import com.breckneck.debtbook.settings.ads.CheckoutButton
 import com.breckneck.debtbook.settings.ads.CheckoutScreen
 import com.breckneck.debtbook.settings.ads.PURCHASE_OFFER_URL
 import com.breckneck.debtbook.settings.ads.PurchaseAnalytics
@@ -49,7 +50,13 @@ class PurchaseOfferTest {
             CompositionLocalProvider(LocalContext provides context) {
                 DebtBookTheme {
                     Column {
-                        AdRemovalPrice(39_900)
+                        if (screen == CheckoutScreen.Paywall) {
+                            AdRemovalPrice(39_900)
+                        } else {
+                            CheckoutButton(R.string.remove_ads_buy, 39_900, enabled.value) {
+                                error("Reading the offer must not start checkout")
+                            }
+                        }
                         PurchaseOfferLink(screen, analytics, enabled.value)
                     }
                 }
@@ -57,9 +64,15 @@ class PurchaseOfferTest {
         }
 
         val price = app.getString(R.string.remove_ads_promo_price, "399")
-        compose.onNodeWithText(app.getString(R.string.remove_ads_lifetime_price, price)).assertExists()
-        compose.onNodeWithText(app.getString(R.string.remove_ads_device_limit)).assertExists()
-        val html = app.getString(R.string.remove_ads_offer_consent, PURCHASE_OFFER_URL)
+        val promo = screen == CheckoutScreen.Paywall
+        if (promo) {
+            compose.onNodeWithText(app.getString(R.string.remove_ads_lifetime_price, price)).assertExists()
+            compose.onNodeWithText(app.getString(R.string.remove_ads_device_limit)).assertExists()
+        } else {
+            compose.onNodeWithText(app.getString(R.string.remove_ads_buy, "399")).assertExists()
+        }
+        val consent = if (promo) R.string.remove_ads_offer_consent else R.string.remove_ads_purchase_consent
+        val html = app.getString(consent, PURCHASE_OFFER_URL)
         val link = compose.onNodeWithText(AnnotatedString.fromHtml(html).text)
         assertNull(link.getFirstLinkBounds())
         compose.runOnIdle {
