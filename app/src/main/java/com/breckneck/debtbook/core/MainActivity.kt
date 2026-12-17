@@ -592,6 +592,7 @@ class MainActivity : AppCompatActivity() {
         ) return
         _bannerPlacement.value = when {
             !adsEnabled() || interstitialAdLoader == null -> BannerPlacement.Hidden
+            promotions.schedule.quietAfterPlus(System.currentTimeMillis()) -> BannerPlacement.Ad
             !promotions.schedule.returningAfterUsefulVisit || canPromoteAdRemoval == false -> BannerPlacement.Ad
             canPromoteAdRemoval == null -> BannerPlacement.Hidden
             else -> {
@@ -699,10 +700,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private var lastPlusVisit = 0L
-
     internal fun onPlusOpened() {
-        lastPlusVisit = android.os.SystemClock.elapsedRealtime()
+        promotions.update(promotions.schedule.copy(lastPlusAt = System.currentTimeMillis()))
         cancelInterstitialRequest()
     }
 
@@ -712,7 +711,7 @@ class MainActivity : AppCompatActivity() {
         val recordScreen = target.destination.isRecordScreen()
         val paywallPreview = interstitialPaywallPreviewEnabled()
         blocked()?.let { return skip(it) }
-        if (lastPlusVisit > 0 && android.os.SystemClock.elapsedRealtime() - lastPlusVisit < 30 * 60_000L) {
+        if (!paywallPreview && promotions.schedule.quietAfterPlus(System.currentTimeMillis())) {
             return skip(SkipReason.Busy)
         }
         if (navController?.currentBackStackEntry != target) return skip(SkipReason.Changed)

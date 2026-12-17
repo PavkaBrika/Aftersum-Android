@@ -11,6 +11,7 @@ internal data class AdRemovalPromotionSchedule(
     val promoteBannerInVisit: Boolean? = null,
     val sawPromoBannerInVisit: Boolean = false,
     val lastAutomaticPaywallAt: Long = 0L,
+    val lastPlusAt: Long = 0L,
 ) {
     fun enterVisit(now: Long): AdRemovalPromotionSchedule =
         if (lastVisitActivityAt != 0L && now - lastVisitActivityAt < VISIT_GAP_MS) {
@@ -35,8 +36,13 @@ internal data class AdRemovalPromotionSchedule(
         )
     }
 
+    fun quietAfterPlus(now: Long): Boolean = lastPlusAt > 0 && now - lastPlusAt in 0 until VISIT_GAP_MS
+
     val autoPaywallAvailableAt: Long
-        get() = if (lastAutomaticPaywallAt == 0L) 0L else lastAutomaticPaywallAt + AUTO_PAYWALL_GAP_MS
+        get() = maxOf(
+            if (lastAutomaticPaywallAt == 0L) 0L else lastAutomaticPaywallAt + AUTO_PAYWALL_GAP_MS,
+            if (lastPlusAt == 0L) 0L else lastPlusAt + VISIT_GAP_MS,
+        )
 
     fun automaticPaywall(now: Long): AutomaticPaywallGate = when {
         !returningAfterUsefulVisit -> AutomaticPaywallGate.FirstUsefulVisit
@@ -79,6 +85,7 @@ internal class AdRemovalPromotionStore(private val preferences: SharedPreference
         },
         sawPromoBannerInVisit = preferences.getBoolean("sawPromoBannerInVisit", false),
         lastAutomaticPaywallAt = preferences.getLong("lastAutomaticPaywallAt", 0L),
+        lastPlusAt = preferences.getLong("lastPlusAt", 0L),
     )
         private set
 
@@ -94,6 +101,7 @@ internal class AdRemovalPromotionStore(private val preferences: SharedPreference
             if (selected == null) remove("promoteBannerInVisit") else putBoolean("promoteBannerInVisit", selected)
             putBoolean("sawPromoBannerInVisit", next.sawPromoBannerInVisit)
             putLong("lastAutomaticPaywallAt", next.lastAutomaticPaywallAt)
+            putLong("lastPlusAt", next.lastPlusAt)
         }
     }
 }
