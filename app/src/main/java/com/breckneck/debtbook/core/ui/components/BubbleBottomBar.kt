@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DonutSmall
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -39,6 +41,8 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -57,8 +61,9 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 private data class BarTab(val destination: MainTab, val title: Int, val icon: ImageVector)
 
 private val barTabs = listOf(
+    BarTab(MainTab.OVERVIEW, R.string.overview_title, Icons.Outlined.Layers),
     BarTab(MainTab.FINANCES, R.string.finances, Icons.Outlined.DonutSmall),
-    BarTab(MainTab.DEBTS, R.string.debts, Icons.Outlined.MenuBook),
+    BarTab(MainTab.DEBTS, R.string.debts, Icons.AutoMirrored.Outlined.MenuBook),
     BarTab(MainTab.GOALS, R.string.goals, Icons.Outlined.Flag),
     BarTab(MainTab.SETTINGS, R.string.settings, Icons.Outlined.Tune),
 )
@@ -87,6 +92,8 @@ internal fun BubbleBottomBar(
     if (selectedIndex < 0) return
 
     val colors = bubbleColors()
+    val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() < 360.dp }
+    val labelSize = MaxFirstTextAutoSize(with(LocalDensity.current) { 7.5.dp.toSp().value.coerceAtMost(10f).sp }, 11.sp)
     val layoutDirection = LocalLayoutDirection.current
     val position by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
@@ -95,11 +102,11 @@ internal fun BubbleBottomBar(
     )
 
     Box(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag("bubbleBottomBar-${destination.key}"),
+        modifier.fillMaxWidth().padding(horizontal = if (narrow) 6.dp else 16.dp, vertical = 6.dp).testTag("bubbleBottomBar-${destination.key}"),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 342.dp)
+            modifier = Modifier.widthIn(max = 408.dp)
                 .fillMaxWidth()
                 .dropShadow(CircleShape, BubbleElevation.NavigationShadow),
             shape = CircleShape,
@@ -114,7 +121,7 @@ internal fun BubbleBottomBar(
                                 val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
                                 translationX = direction * size.width * position
                             }
-                            .background(colors.selectedTab, CircleShape).testTag("bottomTabIndicator"),
+                            .background(colors.selectedTab, if (narrow) RoundedCornerShape(17.dp) else CircleShape).testTag("bottomTabIndicator"),
                     )
                 }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
@@ -123,10 +130,10 @@ internal fun BubbleBottomBar(
                         val tint = if (selected) Color(0xFF203D26) else colors.muted
                         Column(
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 50.dp)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(14.dp))
                                 .testTag("bottomTab-${tab.destination.key}")
                                 .selectable(selected, role = Role.Tab) { onDestinationSelected(tab.destination) }
-                                .padding(horizontal = 1.dp, vertical = 4.dp),
+                                .padding(horizontal = 3.dp, vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
@@ -134,7 +141,7 @@ internal fun BubbleBottomBar(
                             Text(
                                 stringResource(tab.title), color = tint, fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = TextAlign.Center,
+                                textAlign = TextAlign.Center, maxLines = 1, autoSize = labelSize,
                             )
                         }
                     }

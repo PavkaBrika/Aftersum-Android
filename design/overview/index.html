@@ -1,0 +1,1897 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Обзор · Aftersum</title>
+<style>
+  @font-face {
+    font-family: "Aftersum Roboto";
+    src: url("../google-play/screenshots/fonts/Roboto-Variable.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: light;
+    --background: #f6f7ef;
+    --paper: #fffef8;
+    --ink: #192e22;
+    --muted: #536459;
+    --border: #d9dfd3;
+    --fill: #e9ede2;
+    --mint: #dbedcd;
+    --mint-ink: #244c30;
+    --action: #204d39;
+    --action-ink: #f6f9df;
+    --danger: #984834;
+    --danger-bg: #f9e5d9;
+    --late: #af2a33;
+    --late-surface: #ffe3e2;
+    --soon: #8d4906;
+    --soon-surface: #ffedc7;
+    --selected: #d6edb4;
+    --hero: #164837;
+    --hero-ink: #fcffeb;
+    --hero-muted: #c1d6bd;
+    --hero-border: #47735c;
+    --chart: var(--incoming);
+    --outgoing: #ffb297;
+    --incoming: #ddf58a;
+    --card-shadow: 0 1px 2px #1021161c, 0 2px 4px #1021160d;
+    --control-shadow: 0 2px 4px #10211630;
+    --desk: #e9ede3;
+    --ease: cubic-bezier(.22,.76,.28,1);
+    font-family: "Aftersum Roboto", Roboto, Arial, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #19251e;
+    --paper: #243128;
+    --ink: #eef5e5;
+    --muted: #b4c2b2;
+    --border: #3b4a3e;
+    --fill: #2c3b30;
+    --mint: #314e39;
+    --mint-ink: #d3edc7;
+    --action: #c5e8ac;
+    --action-ink: #18321d;
+    --danger: #f4b29b;
+    --danger-bg: #4b352f;
+    --late: #ffaaa9;
+    --late-surface: #452629;
+    --soon: #ffcb73;
+    --soon-surface: #40311d;
+    --selected: #c5e8ac;
+    --hero: #123d30;
+    --hero-muted: #c4d6b9;
+    --hero-border: #456953;
+    --desk: #131d17;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--desk); color: var(--ink); line-height: 1.42; }
+  button, select, input { color: inherit; font: inherit; }
+  button { padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; opacity: .55; }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+  ::selection { background: var(--mint); color: var(--ink); }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  .digit-change { display: inline-block; }
+  .num { font-variant-numeric: tabular-nums; text-wrap: balance; }
+  .icon { width: 18px; height: 18px; vertical-align: middle; flex: none; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  html { scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  button { transition: background-color .16s, transform .15s var(--ease); }
+  button:active { transform: scale(.98); }
+  .screen {
+    max-width: 480px;
+    min-height: 100dvh;
+    margin: auto;
+    background: var(--background);
+  }
+  main { padding: max(12px, env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom)); }
+  .page-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    column-gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .page-date { color: var(--muted); font-size: 14px; }
+  .demo-button { grid-area: 1 / 2 / 3 / 3; }
+  h1 { font-size: clamp(24px, 7.8vw, 34px); font-weight: 600; letter-spacing: -.8px; line-height: 1.18; }
+  .greeting { overflow-wrap: anywhere; grid-column: 1 / -1; margin-top: 4px; color: var(--muted); text-wrap: pretty; }
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    box-shadow: var(--control-shadow);
+  }
+  .icon-button .icon { width: 22px; height: 22px; }
+  .icon-button:hover { background: var(--fill); }
+
+  .app-nav {
+    position: fixed;
+    z-index: 2;
+    bottom: max(7px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0;
+    padding: 4px 5px;
+    width: min(calc(100% - 32px), 376px);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    background: var(--paper);
+    box-shadow: 0 3px 9px #10211647;
+  }
+  .app-nav button { flex: 1; min-width: 0; min-height: 50px; padding: 4px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 25px; color: var(--muted); font-size: 11px; line-height: 1.16; }
+  .app-nav button:hover { background: var(--fill); }
+  .app-nav button[aria-current] { color: #203d26; font-weight: 700; background: var(--selected); }
+  .app-nav .icon { width: 20px; height: 20px; }
+
+  .overview-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+    border-radius: 24px;
+    text-align: left;
+    min-width: 0;
+  }
+  .section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 48px;
+    width: 100%;
+  }
+  .section-title { font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -.4px; }
+  .section-link, .text-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 48px;
+    color: var(--action);
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .section-link .icon, .text-button .icon { width: 16px; height: 16px; }
+  .section-heading:hover .section-link, .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  .attention { display: grid; align-items: start; gap: 12px; margin-bottom: 12px; }
+  .deadline-group { padding: 0 8px 8px; }
+  .deadline-group .section-heading { padding-inline: 7px; }
+  .deadline-group .page-link .icon:first-child { width: 21px; height: 21px; margin-right: 3px; }
+  .deadline-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 16px;
+    color: var(--mint-ink);
+    background: var(--mint);
+    font-size: 15px;
+    font-weight: 600;
+    overflow-anchor: none;
+  }
+  .deadline-toggle:hover { background: var(--selected); }
+  .deadline-toggle .icon { stroke-width: 2.3; transition: transform 180ms var(--ease); }
+  .deadline-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+  .deadline-toggle[data-late="true"][aria-expanded="false"] {
+    color: var(--late);
+    background: var(--late-surface);
+    border: 1px solid currentColor;
+  }
+  .deadline-list { overflow-anchor: none; }
+  .demo-tip { color: var(--muted); font-size: 14px; margin-top: -5px; }
+  .deadline-tier {
+    --accent: var(--soon);
+    background: var(--soon-surface);
+    color: var(--accent);
+    border-radius: 16px;
+  }
+  .deadline-tier.overdue { --accent: var(--late); background: var(--late-surface); }
+  .deadline-tier + .deadline-tier { margin-top: 6px; }
+  .alert {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) fit-content(42%) 14px;
+    grid-template-rows: auto auto;
+    align-items: center;
+    width: 100%;
+    gap: 1px 7px;
+    padding: 10px;
+    border-radius: 16px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .alert + .alert { position: relative; }
+  .alert-progress { grid-column: 1 / -1; display: grid; gap: 6px; margin-top: 7px; font-size: 13px; }
+  .alert-progress .savings { color: var(--ink); }
+  .alert + .alert::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: 12px;
+    height: 1px;
+    background: color-mix(in srgb, currentColor 20%, transparent);
+  }
+  .calendar {
+    grid-row: 1 / 3;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    background: var(--paper);
+    border-radius: 13px;
+    height: 44px;
+    font-size: 12px;
+    line-height: 1.05;
+    font-weight: 550;
+  }
+  .calendar:has(span) { font-size: 11px; }
+  .calendar strong { font-size: 19px; font-weight: 650; }
+  .alert-name, .alert-amount { color: var(--ink); font-weight: 600; }
+  .alert-name, .goal-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .alert-amount { font-size: 17px; letter-spacing: -.3px; text-align: right; }
+  .alert > .icon { grid-area: 1 / 4 / 3 / 5; width: 16px; }
+  .alert-caption, .alert-status { font-size: 13px; font-weight: 500; }
+  .alert-caption:has(.icon) { display: flex; gap: 3px; align-items: flex-start; }
+  .alert-caption .icon { width: 1.25em; height: 1.25em; margin-top: .08em; stroke-width: 2.4; }
+  .alert-status { text-align: right; }
+  .alert:hover .alert-name, .goal-row:hover .goal-name { text-decoration: underline; text-underline-offset: 3px; }
+
+  .alert-photo { grid-row: 1 / 3; width: 100%; height: 44px; object-fit: cover; border-radius: 12px; }
+  .goal-cover { display: block; width: 100%; height: 150px; border-radius: 16px; object-fit: cover; object-position: center 65%; }
+  .dialog-content > .goal-cover { margin-bottom: 12px; }
+  .page-link { min-height: 48px; display: flex; align-items: center; gap: 4px; letter-spacing: inherit; }
+  .page-link .icon { width: 18px; height: 18px; }
+  .page-link:hover, .period-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .period-button { display: inline-flex; align-items: center; gap: 5px; min-height: 48px; font-size: 14px; font-weight: 550; color: var(--action); }
+  .period-button .icon { width: 16px; height: 16px; }
+  .period-button span { text-wrap: balance; }
+  .chart-surface .period-button { color: var(--hero-ink); }
+  .chart-caption { position: relative; }
+  .chart-summary { padding-top: 48px; }
+  .chart-caption:has(.plot-tip[hidden]) .period-button { position: absolute; top: 0; left: 0; }
+  .chart-caption:has(.plot-tip[hidden]) .period-button .icon:first-child { display: none; }
+  .chart-caption:has(.plot-tip:not([hidden])) .period-button {
+    align-self: center; justify-content: center; width: 48px; border: 1px solid var(--border); border-radius: 50%;
+  }
+  .chart-surface :focus-visible { outline-color: var(--chart); }
+  .chart-surface .section-heading { margin: -9px 0 4px; }
+  .chart-surface .chart-currency > span { border-color: var(--hero-border); }
+  .chart-surface .chart-currency:hover > span { border-color: var(--hero-muted); }
+  .month { border-radius: 28px; box-shadow: 0 2px 5px #10211624; }
+  .chart-surface {
+    padding: 16px 18px 12px;
+    margin: -1px;
+    border-radius: 28px 28px 20px 20px;
+    background: var(--hero);
+    color: var(--hero-ink);
+  }
+  .chart-caption { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 14px; }
+  .chart-caption > div { flex: 1; min-width: 0; container-type: inline-size; }
+  .chart-label { display: block; font-size: 14px; font-weight: 500; color: var(--hero-muted); }
+  .chart-currency { display: inline-flex; align-items: center; min-height: 48px; font-size: 13px; font-weight: 600; }
+  .chart-currency > span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 32px;
+  }
+  .chart-currency .icon { width: 15px; height: 15px; }
+  .chart-currency:hover > span { border-color: var(--action); }
+  .chart-amount { display: block; font-size: 36px; font-weight: 600; line-height: 1.17; letter-spacing: -1px; overflow-wrap: anywhere; }
+  .chart-amount[data-wide] { font-size: clamp(17px, calc(165cqi / var(--chars)), 31px); line-height: 38px; }
+  .plot { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: 90px 15px; gap: 8px 12px; }
+  .plot-drawing { position: relative; min-width: 0; touch-action: pan-y; user-select: none; cursor: crosshair; }
+  .plot-drawing:focus-visible { outline-color: var(--chart); }
+  .plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .plot-grid { stroke: var(--hero-border); stroke-dasharray: 3 4; }
+  .series-band { fill: url(#chart-fade); }
+  .series-line { fill: none; stroke: var(--chart); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .trace { animation: draw-chart 450ms var(--ease) both; }
+  @keyframes draw-chart { from { clip-path: inset(-5px 100% -5px -5px); } to { clip-path: inset(-5px -5px -5px -5px); } }
+  .y-axis { display: flex; flex-direction: column; justify-content: space-between; grid-column: 2; grid-row: 1; height: calc(100% + 14px); transform: translateY(-7px); }
+  .x-axis { position: relative; grid-row: 2; }
+  .x-axis span { position: absolute; left: var(--at); transform: translateX(-50%); white-space: nowrap; }
+  .x-axis span:first-child { transform: none; }
+  .x-axis span:last-child { transform: translateX(-100%); }
+  .x-axis span:only-child { transform: translateX(-50%); }
+  .x-axis, .y-axis { color: var(--hero-muted); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 14px; white-space: nowrap; }
+  .plot-cursor { position: absolute; top: 0; height: 100%; border-left: 1px dashed var(--hero-muted); pointer-events: none; }
+  .plot-point { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--chart); box-shadow: 0 0 0 5px #ddf58a32; transform: translate(-50%, -50%); pointer-events: none; }
+  .chart-readout { display: grid; }
+  .chart-readout > div { grid-area: 1 / 1; min-width: 0; }
+  .chart-caption:has(.plot-tip:not([hidden])) .chart-summary { visibility: hidden; }
+  .chart-caption:has(.plot-tip:not([hidden])) .period-button span { display: none; }
+  .plot-tip { display: grid; grid-template-columns: 1fr 1.1fr; gap: 8px; align-items: center; }
+  .plot-tip > div { min-width: 0; overflow-wrap: anywhere; }
+  .plot-tip .chart-label { font-size: clamp(12px, 5cqi, 14px); }
+  .plot-tip strong { display: block; font-weight: 600; font-size: clamp(15px, min(9cqi, 74cqi / var(--chars)), 27px); line-height: 1.3; }
+  #plot-daily { color: var(--chart); }
+
+  .currency-preview { padding: 0 16px 5px; }
+  .currency-row {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    min-height: 48px;
+    gap: 6px;
+    text-align: right;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .currency-row + .currency-row { border-top: 1px solid var(--border); }
+  .currency-row.currency-labels { min-height: 38px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .currency-labels > span:first-child, .currency-code { justify-self: start; }
+  .currency-code { color: var(--muted); font-size: 14px; font-weight: 600; }
+  .currency-row .num { min-width: 0; overflow-wrap: anywhere; }
+  .flow-label { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .currency-row .flow-label { justify-self: end; }
+  .flow-label .icon { width: 17px; height: 17px; stroke-width: 2.2; color: var(--action); }
+  .flow-label.out .icon { color: var(--danger); }
+  .currency-sheet .num { overflow-wrap: anywhere; }
+  .currency-sheet tr { position: relative; }
+  .currency-sheet .text-button { min-width: 48px; justify-content: center; }
+  .currency-sheet .text-button::after { position: absolute; inset: 0; content: ""; }
+  .currency-sheet .text-button:active { transform: none; }
+  .currency-sheet td { font-size: 15px; font-weight: 550; }
+  .currency-sheet .text-button[aria-pressed="true"] span {
+    color: var(--action-ink);
+    background: var(--action);
+    padding: 5px 10px;
+    border-radius: 18px;
+  }
+
+  .debt-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: right; }
+  .debt-table th, .debt-table td { padding: 0; }
+  .debt-table tbody tr { border-top: 1px solid var(--border); }
+  .debt-table th:first-child { width: 54px; text-align: left; }
+  .debt-table thead th { height: 42px; color: var(--muted); font-size: 12px; font-weight: 540; }
+  .debt-table tbody th { color: var(--muted); font-size: 12px; font-weight: 620; }
+  .debt-number { overflow-wrap: anywhere; min-height: 48px; width: 100%; padding-left: 5px; text-align: right; font-size: 15px; font-weight: 650; }
+  .debt-number:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .debt-empty { color: var(--muted); font-weight: 480; }
+
+  .debt-card, .goal-card { padding: 0 16px 14px; }
+  .debt-card .currency-row:not(.currency-labels) { padding: 9px 0; row-gap: 6px; }
+  .debt-card .currency-row:last-child { padding-bottom: 0; }
+  .debt-track, .goal-progress { display: flex; height: 8px; border-radius: 8px; overflow: hidden; background: var(--fill); }
+  .debt-track { grid-column: 1 / -1; }
+  .debt-track span:first-child { background: var(--incoming); }
+  .debt-track span:last-child { background: var(--outgoing); }
+  .goal-row { width: 100%; text-align: left; display: grid; gap: 8px; }
+  .goal-heading { display: flex; align-items: center; gap: 10px; }
+  .goal-heading > span { flex: 1; min-width: 0; }
+  .goal-heading > .icon { color: var(--muted); }
+  .goal-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .goal-date, .goal-bottom { display: block; color: var(--muted); font-size: 13px; }
+  .goal-need { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--action); text-align: right; overflow-wrap: anywhere; }
+  .goal-meter { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; color: var(--ink); font-size: 14px; }
+  .goal-fill { border-radius: inherit; background: var(--action); }
+  .goal-bottom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; overflow-wrap: anywhere; font-size: 14px; }
+  .goal-bottom strong { color: var(--ink); font-size: 16px; font-weight: 600; }
+
+  .overview-grid .empty-card {
+    display: flex;
+    flex-direction: column;
+    padding: 2px 16px 14px;
+    border-radius: 24px;
+    box-shadow: var(--card-shadow);
+    align-self: stretch;
+  }
+  .empty-card p { color: var(--muted); font-size: 15px; line-height: 1.4; margin-bottom: 14px; text-wrap: pretty; }
+  .empty-card .create-record {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    min-height: 48px;
+    padding: 10px 18px 10px 14px;
+    border-radius: 24px;
+    color: var(--mint-ink);
+    background: var(--mint);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .create-record:hover { background: var(--selected); }
+  .create-record .icon { stroke-width: 2; }
+  .primary, .secondary {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-radius: 18px;
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .primary { background: var(--action); color: var(--action-ink); }
+  .secondary { border: 1px solid var(--border); color: var(--action); }
+  .primary:hover, .secondary:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  html:has(dialog[open]) { overflow: hidden; }
+  dialog {
+    width: min(100%, 480px);
+    max-width: 100%;
+    max-height: calc(100dvh - 16px);
+    margin: auto auto 0;
+    padding: 0 16px max(20px, env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    scroll-padding-top: 82px;
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    color: var(--ink);
+    background: var(--background);
+    transform: translateY(100%);
+    transition: transform 140ms ease-in, display 140ms allow-discrete, overlay 140ms allow-discrete;
+  }
+  dialog::backdrop { background: #13271b6b; opacity: 0; transition: opacity 140ms, display 140ms allow-discrete, overlay 140ms allow-discrete; }
+  dialog[open] { transform: none; transition: transform 220ms var(--ease); }
+  dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    dialog[open] { transform: translateY(100%); }
+    dialog[open]::backdrop { opacity: 0; }
+  }
+  .dialog-heading {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 18px 0 12px;
+    background: var(--background);
+  }
+  .dialog-heading h2 { font-size: 22px; font-weight: 650; letter-spacing: -.5px; line-height: 1.2; }
+  #detail-title:focus { outline: none; }
+  .dialog-copy, .detail-list small { color: var(--muted); font-size: 14px; }
+  .detail-total { display: block; font-size: 32px; font-weight: 600; letter-spacing: -.7px; margin: 4px 0 12px; }
+  .detail-list {
+    margin: 10px 0 16px;
+    padding: 0 14px;
+    list-style: none;
+    border: 1px solid var(--border);
+    background: var(--paper);
+    border-radius: 22px;
+  }
+  .detail-list:empty { display: none; }
+  .detail-list li, .detail-list button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    font-size: 15px;
+  }
+  .detail-list li + li { border-top: 1px solid var(--border); }
+  .detail-list strong { font-weight: 600; }
+  .detail-list li:not(:has(button)), .detail-list button { padding: 10px 0; }
+  .detail-list small { display: block; font-size: 13px; }
+  .detail-list .num { text-align: right; font-weight: 600; max-width: 60%; }
+  .detail-list button { width: 100%; text-align: left; }
+  .detail-list button .icon { color: var(--muted); width: 16px; }
+  .detail-list button .num { margin-left: auto; }
+  .detail-list button:hover { color: var(--action); }
+  .dialog-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  .dialog-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; color: var(--muted); font-size: 14px; font-weight: 500; }
+  .dialog-form :is(input, select) {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    min-height: 50px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 12px;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .dialog-form input[name="amount"] {
+    padding: 14px 16px;
+    font-size: 29px;
+    font-weight: 600;
+    border-radius: 22px;
+    background: var(--mint);
+    color: var(--mint-ink);
+    border: 0;
+  }
+  .dialog-form.expense input[name="amount"] { background: var(--danger-bg); color: var(--danger); }
+  .dialog-form input[name="amount"]::-webkit-inner-spin-button { appearance: none; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .presets .secondary { width: auto; padding-inline: 12px; font-size: 14px; }
+  #section-page { max-width: 520px; margin: 0 auto; }
+  main h1:focus { outline: none; }
+  #section-page h1 { margin-block: 8px 14px; }
+  #section-page .detail-total { overflow-wrap: anywhere; }
+  #section-page .primary { margin-top: 12px; }
+  .goal-list { display: grid; gap: 12px; }
+  .goal-list .card { padding: 14px; }
+  .goal-list .goal-row { gap: 12px; }
+  .kind-switch { display: flex; background: var(--fill); border-radius: 26px; padding: 4px; margin: 12px 0 18px; }
+  .kind-switch button { min-height: 44px; flex: 1; border-radius: 22px; font-weight: 550; font-size: 15px; }
+  .kind-switch [aria-pressed="true"] { background: var(--action); color: var(--action-ink); }
+
+  .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .form-actions button { flex: 1 1 134px; padding-inline: 10px; }
+  .notice { pointer-events: none; position: fixed; z-index: 4; inset: auto auto calc(77px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); background: var(--hero); color: var(--hero-ink); border-radius: 12px; padding: 10px 15px; font-size: 14px; }
+
+  @media (min-width: 500px) {
+    html { scroll-padding-bottom: 104px; }
+    .screen { margin-block: 16px; min-height: calc(100dvh - 32px); border-radius: 36px; }
+    main { padding: 20px 22px 90px; }
+    .app-nav { bottom: 28px; }
+  }
+  @media (min-width: 800px) {
+    .screen:has(#overview:not([hidden])) { max-width: 920px; }
+    .overview-grid {
+      grid-template-columns: 1.12fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .attention { grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); gap: 16px; }
+    .month:not(.empty-card) { grid-area: 1 / 1 / span 2 / 2; }
+    .overview-grid:has(.empty-card):not(:has(.card:not(.empty-card):not([hidden]))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .debt-card { padding-block: 4px 16px; align-self: start; }
+    .overview-grid:has(.goal-card[hidden]) .debt-card { align-self: start; }
+    .goal-card { padding-block: 8px 18px; align-self: end; }
+    .goal-row { gap: 14px; }
+    .plot { grid-template-rows: 96px 16px; }
+  }
+  @media (max-width: 799px) and (max-height: 905px) {
+    .overview-grid { gap: 10px; }
+    .chart-surface { padding-block: 12px 10px; }
+    .chart-caption { margin-bottom: 10px; }
+    .chart-amount { font-size: 32px; }
+    .plot { grid-template-rows: 80px 15px; }
+  }
+  @media (max-width: 799px) and (max-height: 820px) {
+    .overview-grid { gap: 8px; }
+    .page-heading { margin-bottom: 12px; }
+    .plot { grid-template-rows: 70px 15px; }
+    .chart-surface { padding-block: 10px 8px; }
+    .goal-row { gap: 6px; }
+  }
+  @media (max-width: 360px) {
+    main { padding-inline: 12px; }
+    .app-nav { width: calc(100% - 20px); }
+    .page-date { font-size: 13px; }
+    .greeting { font-size: 15px; }
+    .alert-caption, .alert-status { font-size: 12px; }
+    .goal-name { font-size: 16px; }
+    .chart-surface .period-button { font-size: 13px; gap: 3px; }
+    .goal-heading { gap: 7px; }
+    .goal-bottom, .goal-need { font-size: 13px; }
+    .app-nav button { font-size: 10px; }
+    .chart-surface, .debt-card, .goal-card, .currency-preview { padding-inline: 12px; }
+    .chart-amount { font-size: 31px; }
+    .currency-row { gap: 3px; font-size: 14px; }
+    .flow-label, .currency-row.currency-labels { font-size: 12px; }
+    .deadline-group { padding: 0 6px 6px; }
+    .alert { grid-template-columns: 38px minmax(0, 1fr) fit-content(41%) 12px; gap: 1px 6px; padding-inline: 8px; }
+    .alert-name, .alert-amount { font-size: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+<main id="overview">
+  <header class="page-heading">
+    <time class="page-date" datetime="2026-11-20">Пятница, 20 ноября</time>
+    <h1 id="hello"></h1>
+    <button class="demo-button icon-button" data-action="settings" aria-label="Демо-данные" title="Демо-данные"></button>
+    <p class="greeting" id="greeting" aria-live="polite"></p>
+  </header>
+  <div class="attention" id="attention" hidden></div>
+  <div class="overview-grid" id="overview-grid">
+    <section class="card month" id="finance" aria-labelledby="finance-heading" hidden></section>
+    <section class="card debt-card" id="debts" aria-labelledby="debt-heading" hidden></section>
+    <section class="card goal-card" id="goals" aria-labelledby="goals-heading" hidden></section>
+  </div>
+</main>
+<main id="section-page" hidden></main>
+<nav class="app-nav" id="app-nav" aria-label="Разделы"></nav>
+</div>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="dialog-heading"><h2 id="detail-title" tabindex="-1"></h2><button class="icon-button" data-action="close" aria-label="Закрыть"></button></div>
+  <div class="dialog-content" id="detail-content"></div>
+</dialog>
+<div class="notice" role="status" id="notice" hidden></div>
+<script>
+const $ = selector => document.querySelector(selector);
+const today = '2026-11-20';
+const monthStart = today.slice(0, 8) + '01';
+const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const overviewCurrencyCount = 2;
+const sampleCurrencies = ['RUB', 'USD', 'EUR'];
+const supportedCurrencies = Intl.supportedValuesOf?.('currency') || ['GBP', 'VND'];
+const currencyOptions = [...new Set([...sampleCurrencies, ...supportedCurrencies])];
+const symbols = { RUB: '₽', USD: '$', EUR: '€' };
+const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 });
+const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const colors = matchMedia('(prefers-color-scheme: dark)');
+
+const paths = {
+  overview: '<path d="m12 3 9 5-9 5-9-5z M3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  finance: '<path d="M11 3.1a9 9 0 1 0 9.9 9.9H11z M14 3.2a9 9 0 0 1 6.8 6.8H14z"/>',
+  debts: '<path d="M12 6c-3-1.7-6-2-9-.8V19c3-1.2 6-.9 9 .8 3-1.7 6-2 9-.8V5.2c-3-1.2-6-.9-9 .8v13.8"/>',
+  goals: '<path d="M5 21V4m0 1c4-4 9 3 14 0v11c-5 3-10-4-14 0"/>',
+  settings: '<path d="M4 6h4m4 0h8M4 12h9m4 0h3M4 18h3m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  more: '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  out: '<path d="M5 19 19 5M6 5h13v13"/>',
+  in: '<path d="M19 5 5 19m13 0H5V6"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>'
+};
+
+function icon(name) {
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
+}
+
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
+function money(amount, currency) {
+  // Allow a line break between thousands or before a long currency code.
+  return number.format(amount).replaceAll('\u00a0', ' ') + ' ' + (symbols[currency] || currency);
+}
+
+// Keep the final amount readable while changing only the affected digits.
+function animateSummary(update) {
+  if (reducedMotion.matches) return update();
+  const greeting = [$('#hello'), $('#greeting')].map(node => [node, node.textContent]);
+  const blocks = '#overview-grid, .deadline-group';
+  const previousPositions = new Map([...document.querySelectorAll(blocks)].map((node, index) =>
+    [node.id, { index, top: node.getBoundingClientRect().top }]
+  ));
+  const before = new Map([...document.querySelectorAll('main [data-total]')].map(node =>
+    [node.dataset.total, node.textContent]
+  ));
+  const tracks = new Map([...document.querySelectorAll('main [data-track]')].map(node =>
+    [node.dataset.track, node.style.width]
+  ));
+  update();
+
+  const timing = { duration: 360, easing: 'cubic-bezier(.2,.75,.2,1)' };
+  for (const [node, previous] of greeting) {
+    if (node.textContent !== previous) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  }
+  for (const [index, block] of document.querySelectorAll(blocks).entries()) {
+    const previous = previousPositions.get(block.id);
+    // Reveal reordered sections in place so their cards never slide through each other.
+    if (!previous || (block.matches('.deadline-group') && previous.index !== index)) {
+      block.animate([{ opacity: 0, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], timing);
+      continue;
+    }
+    const shift = previous.top - block.getBoundingClientRect().top;
+    if (shift) block.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], timing);
+  }
+  for (const node of document.querySelectorAll('main [data-total]')) {
+    const previous = before.get(node.dataset.total);
+    const result = node.textContent;
+    if (!previous || previous === result) continue;
+    const value = text => parseFloat(text.replaceAll(' ', '').replace(',', '.'));
+    const rising = value(result) > value(previous);
+    const digits = [...result].map((char, index) => {
+      if (!/\d/.test(char) || char === previous.at(index - result.length)) return char;
+      const digit = document.createElement('span');
+      digit.className = 'digit-change';
+      digit.textContent = char;
+      digit.animate([
+        { opacity: 0, transform: `translateY(${rising ? 60 : -60}%)` },
+        { opacity: 1, transform: 'translateY(0)' }
+      ], timing).onfinish = () => digit.replaceWith(char);
+      return digit;
+    });
+    node.replaceChildren(...digits);
+  }
+  for (const track of document.querySelectorAll('main [data-track]')) {
+    const from = tracks.get(track.dataset.track);
+    if (from && track.style.width !== from) {
+      track.animate({ width: [from, track.style.width] }, timing);
+    }
+  }
+}
+
+function dateLabel(date) {
+  if (!date) return 'Без срока';
+  const label = shortDate.format(new Date(date));
+  return date.slice(0, 4) === today.slice(0, 4) ? label : label + ' ' + date.slice(0, 4);
+}
+
+function daysUntil(date) {
+  return (Date.parse(date) - Date.parse(today)) / 86400000;
+}
+
+function pluralDays(days) {
+  if (days % 100 >= 11 && days % 100 <= 14) return 'дней';
+  if (days % 10 === 1) return 'день';
+  return days % 10 >= 2 && days % 10 <= 4 ? 'дня' : 'дней';
+}
+
+const expenses = {
+  RUB: [
+    [1, 'Продукты', 350], [3, 'Продукты', 560], [4, 'Кафе', 280], [6, 'Транспорт', 720],
+    [8, 'Продукты', 600], [9, 'Кафе', 180], [10, 'Продукты', 440], [12, 'Транспорт', 520],
+    [13, 'Продукты', 620], [15, 'Кафе', 230], [17, 'Продукты', 610], [18, 'Кафе', 270], [20, 'Продукты', 350], [20, 'Кафе', 120]
+  ],
+  USD: [[1, 'Подписки', 12], [4, 'Такси', 19], [6, 'Подарки', 47], [12, 'Покупки', 55], [16, 'Кафе', 15], [19, 'Покупки', 32]],
+  EUR: [[2, 'Транспорт', 16], [5, 'Продукты', 24], [8, 'Музей', 18], [12, 'Кафе', 22], [16, 'Транспорт', 19], [20, 'Продукты', 27]]
+};
+
+function example(scenario) {
+  const data = { entries: [], loans: [], goals: [] };
+  if (scenario === 'empty') return data;
+  if (scenario !== 'debts' && scenario !== 'finance') data.goals = [
+    { id: 'headphones', name: 'Наушники', currency: 'RUB', target: 18000, saved: 12000, date: scenario === 'calm' ? '2026-12-16' : '2026-11-26' },
+    // Cover by anmarinina, Pexels — https://www.pexels.com/photo/36687419/
+    { id: 'travel', name: 'Поездка', photo: 'travel.jpg', currency: 'EUR', target: 500, saved: 320, date: '2027-03-01' }
+  ];
+  if (scenario === 'mixed') data.goals[1].date = '2026-11-19';
+  if (scenario === 'goals') {
+    data.goals.push({ id: 'bike', name: 'Велосипед', currency: 'RUB', target: 45000, saved: 37200, date: '2026-11-18' });
+    return data;
+  }
+  if (scenario !== 'finance') data.loans = [
+    { id: 'tickets', person: 'Михаил Орлов', title: 'Билеты', direction: 'out', currency: 'RUB', amount: 4200, payments: [], date: scenario === 'calm' ? '2026-12-03' : '2026-11-18' },
+    { id: 'rent', person: 'Анна Соколова', title: 'Аренда', direction: 'in', currency: 'RUB', amount: 16000, payments: [3600], date: scenario === 'calm' ? '2026-12-06' : '2026-11-21' },
+    { id: 'course', person: 'Алексей Волков', title: 'Курс', direction: 'in', currency: 'USD', amount: 80, payments: [], date: '' },
+    { id: 'hotel', person: 'Софья Миронова', title: 'Отель', direction: 'out', currency: 'EUR', amount: 65, payments: [], date: scenario === 'calm' ? '2026-12-08' : '2026-11-24' }
+  ];
+  if (scenario === 'many') {
+    // Fifteen dated loans and six goals, including overdue, today and day seven.
+    data.loans[1].date = today;
+    data.loans[2].date = '2026-11-27';
+    const extraLoans = [
+      ['Ирина', 'in', 'Бронь', 3200, 19],
+      ['ИП Ким', 'out', 'Доставка', 850, 21],
+      ['@liza', 'in', 'Такси', 480, 21],
+      ['Alex Lee', 'out', 'Подарок', 1500, 22],
+      ['Юлия', 'in', 'Билеты', 2700, 22],
+      ['Илья', 'in', 'Закупки', 990, 23],
+      ['Полина', 'out', 'Книги', 1740, 23],
+      ['Кирилл', 'out', 'Аренда авто', 7600, 24],
+      ['Мария', 'in', 'Концерт', 2400, 25],
+      ['Иван', 'out', 'Поездка', 3600, 26],
+      ['Вера', 'in', 'Доставка', 680, 27]
+    ];
+    for (const [person, direction, title, amount, day] of extraLoans) {
+      data.loans.push({ id: 'extra-' + day + '-' + data.loans.length, person, direction, title, amount,
+        payments: [], currency: 'RUB', date: '2026-11-' + day });
+    }
+    data.goals[1].date = '2026-11-19';
+    data.goals.push(
+      { id: 'books', name: 'Учебники', currency: 'RUB', target: 5000, saved: 4500, date: today },
+      { id: 'chair', name: 'Кресло', currency: 'RUB', target: 21000, saved: 17000, date: '2026-11-21' },
+      { id: 'camp', name: 'Палатка', currency: 'RUB', target: 8000, saved: 2400, date: '2026-11-24' },
+      { id: 'lens', name: 'Объектив', currency: 'EUR', target: 720, saved: 510, date: '2026-11-27' }
+    );
+  }
+  if (scenario === 'anna' || scenario === 'saving') {
+    data.goals = [data.goals[0]];
+    data.loans = scenario === 'anna' ? [{ ...data.loans[1], date: today }] : [];
+  }
+  if (scenario === 'settled') {
+    data.goals = [];
+    for (const loan of data.loans) loan.payments.push(remaining(loan));
+  }
+  if (scenario === 'debts') return data;
+  if (scenario === 'soon') data.loans[0].date = '2026-11-22';
+  if (scenario === 'today') {
+    data.loans[0].date = today;
+    data.goals[0].date = today;
+  }
+  const income = { RUB: 74000, USD: 600, EUR: 360 };
+  for (const currency of sampleCurrencies) {
+    data.entries.push({ day: 5, name: currency === 'RUB' ? 'Зарплата' : 'Подработка', amount: income[currency], currency, kind: 'income' });
+    data.entries.push(...expenses[currency].map(([day, name, amount]) => ({ day, name, amount, currency, kind: 'expense' })));
+  }
+  if (scenario === 'currencies') {
+    const additionalCurrencies = [
+      ['GBP', 68, 220, 30], ['VND', 1380000, 4200000, 305000], ['THB', 1200, 5400, 800],
+      ['KZT', 16750, 41000, 8050], ['AED', 130, 460, 35], ['CNY', 190, 650, 120], ['CHF', 74, 230, 55]
+    ];
+    for (const [currency, spent, earned, loan] of additionalCurrencies) {
+      data.entries.push(
+        { day: 3, name: 'Транспорт', amount: spent * .2, currency, kind: 'expense' },
+        { day: 8, name: 'Подработка', amount: earned, currency, kind: 'income' },
+        { day: 12, name: 'Продукты', amount: spent * .8, currency, kind: 'expense' }
+      );
+      data.loans.push({
+        id: 'loan-' + currency, person: 'Алексей Волков', title: 'Поездка',
+        direction: 'in', currency, amount: loan, payments: [], date: ''
+      });
+    }
+  }
+  for (const entry of data.entries) {
+    entry.date = today.slice(0, 8) + String(entry.day).padStart(2, '0');
+  }
+  return data;
+}
+
+let scenario = 'many';
+let data = example(scenario);
+let theme = 'system';
+let timeOfDay = 'auto';
+let chartCurrency = 'RUB';
+const defaultPeriod = { from: monthStart === today ? shiftDay(today, -6) : monthStart, to: today };
+let period = defaultPeriod;
+let financePeriod = period;
+let currentPage = 'overview';
+let debtFilter = '';
+let financeKind = 'expense';
+let noticeTimer;
+let lastTrigger;
+let serial = 0;
+
+function sum(items, value = item => item.amount) {
+  return Math.round(items.reduce((total, item) => total + value(item), 0) * 100) / 100;
+}
+
+function remaining(loan) {
+  return Math.max(0, Math.round((loan.amount - sum(loan.payments, amount => amount)) * 100) / 100);
+}
+
+function currenciesOf(records) {
+  return [...new Set(records.map(record => record.currency))];
+}
+
+function selectedPeriod() {
+  return currentPage === 'finance' ? financePeriod : period;
+}
+
+function inPeriod(item, range) {
+  return item.date >= range.from && item.date <= range.to;
+}
+
+function entries(currency, kind, range = period) {
+  return data.entries.filter(item => item.currency === currency && item.kind === kind && inPeriod(item, range));
+}
+
+function shiftDay(date, days) {
+  return new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
+}
+
+function periodLabel({ from, to } = period) {
+  if (from === to) return dateLabel(to);
+  if (from.endsWith('-01') && from.slice(0, 7) === to.slice(0, 7) &&
+      (to === today || shiftDay(to, 1).endsWith('-01'))) {
+    const month = new Date(from).toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' });
+    return month[0].toUpperCase() + month.slice(1) + ' ' + from.slice(0, 4);
+  }
+  const short = day => day.slice(-2) + '.' + day.slice(5, 7);
+  return from.slice(0, 4) === to.slice(0, 4)
+    ? short(from) + '–' + short(to) + ' ' + to.slice(0, 4)
+    : short(from) + '.' + from.slice(2, 4) + ' – ' + short(to) + '.' + to.slice(2, 4);
+}
+
+function rankedCurrencies(records) {
+  const stats = new Map();
+  for (const item of records) {
+    const stat = stats.get(item.currency) || { count: 0, earliest: '9999-12-31' };
+    stat.count++;
+    if (item.date && item.date < stat.earliest) stat.earliest = item.date;
+    stats.set(item.currency, stat);
+  }
+  return [...stats.keys()].sort((a, b) => stats.get(b).count - stats.get(a).count ||
+    stats.get(a).earliest.localeCompare(stats.get(b).earliest));
+}
+
+function goalRemaining(goal) {
+  return Math.max(0, Math.round((goal.target - goal.saved) * 100) / 100);
+}
+
+function goalPercent(goal) {
+  return goalRemaining(goal) ? Math.min(99, Math.round(100 * goal.saved / goal.target)) : 100;
+}
+
+function personDebtBalances() {
+  const balances = new Map();
+  for (const loan of data.loans) {
+    const key = loan.currency + ':' + loan.person;
+    const amount = remaining(loan) * (loan.direction === 'out' ? -1 : 1);
+    balances.set(key, Math.round(((balances.get(key) || 0) + amount) * 100) / 100);
+  }
+  return balances;
+}
+
+function debtBalances() {
+  const totals = Object.fromEntries(currenciesOf(data.loans).map(code => [code, { in: 0, out: 0 }]));
+  for (const [key, amount] of personDebtBalances()) {
+    const direction = amount < 0 ? 'out' : 'in';
+    totals[key.split(':')[0]][direction] += Math.abs(amount);
+  }
+  return totals;
+}
+
+const navItems = [
+  ['overview', 'Обзор'], ['finance', 'Финансы'], ['debts', 'Долги'], ['goals', 'Цели'], ['settings', 'Настройки']
+];
+
+$('#app-nav').innerHTML = navItems.map(([id, name]) =>
+  '<button data-action="' + id + '"' + (id === 'overview' ? ' aria-current="page"' : '') + '>' + icon(id) + name + '</button>'
+).join('');
+$('[data-action="close"]').innerHTML = icon('close');
+
+$('.demo-button').innerHTML = icon('more');
+
+function drawChart(currency) {
+  const records = entries(currency, 'expense');
+  const startTime = Date.parse(period.from);
+  const span = (Date.parse(period.to) - startTime) / 86400000;
+  const lastDay = span + 1;
+  const daily = new Map();
+  // Only changes and the ends of flat segments need points, even on a multi-year range.
+  const offsets = new Set([0, span]);
+  for (const entry of records) {
+    const offset = (Date.parse(entry.date) - startTime) / 86400000;
+    daily.set(offset, (daily.get(offset) || 0) + Math.round(entry.amount * 100));
+    offsets.add(offset);
+    if (offset > 0) offsets.add(offset - 1);
+  }
+  let total = 0;
+  const cumulative = [...offsets].sort((a, b) => a - b).map(offset => {
+    total += daily.get(offset) || 0;
+    return { offset, amount: total / 100 };
+  });
+  const max = total / 100;
+  const power = 10 ** Math.floor(Math.log10(Math.max(1, max / 3)));
+  const step = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(unit => unit * power * 3 >= max) || 1) * power;
+  const x = index => index * 600 / span;
+  const y = value => 100 - value * 100 / (step * 3);
+  const trace = cumulative.map(({ offset, amount }, index) =>
+    (index ? 'L' : 'M') + x(offset) + ' ' + y(amount)
+  ).join(' ');
+  const tickCount = Math.min(lastDay, span < 10 || span > 30 || innerWidth <= 360 ? 3 : 5);
+  const ticks = Array.from({ length: tickCount }, (_, i) =>
+    Math.round(i * (lastDay - 1) / Math.max(1, tickCount - 1)));
+  const tickLabel = index => {
+    const date = shiftDay(period.from, index);
+    if (span >= 365) return date.slice(0, 7).split('-').reverse().join('.');
+    return index === 0 || index === lastDay - 1 || span > 30
+      ? dateFormatter.format(new Date(date)).replace('.', '') : Number(date.slice(-2));
+  };
+  const graph = max ? `
+    <g class="trace">
+      <path class="series-band" d="${trace} V100 H0 Z"/>
+      <path class="series-line" d="${trace}" vector-effect="non-scaling-stroke"/>
+    </g>` : `<path class="series-line" d="M0 100 H600" vector-effect="non-scaling-stroke"/>`;
+  $('#chart').innerHTML = `
+    <div class="plot-drawing" id="plot-drawing" tabindex="0" role="slider" aria-label="Расходы по дням, ${currency}" aria-valuemin="1" aria-valuemax="${lastDay}">
+      <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="chart-fade" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="var(--chart)" stop-opacity=".28"/>
+            <stop offset="1" stop-color="var(--chart)" stop-opacity=".015"/>
+          </linearGradient>
+        </defs>
+        <path class="plot-grid" d="M0 .5H600 M0 33.33H600 M0 66.67H600 M0 99.5H600" fill="none" vector-effect="non-scaling-stroke"/>
+        ${graph}
+      </svg>
+      <span class="plot-cursor" id="plot-cursor" hidden></span>
+      <span class="plot-point" id="plot-point"></span>
+    </div>
+    <div class="y-axis" aria-hidden="true">${[3, 2, 1, 0].map(mark => '<span>' + compact.format(step * mark) + '</span>').join('')}</div>
+    <div class="x-axis" aria-hidden="true">${ticks.map(index =>
+      '<span style="--at:' + x(index) / 6 + '%">' + tickLabel(index) + '</span>'
+    ).join('')}</div>`;
+  const drawing = $('#plot-drawing');
+  const tip = $('#plot-tip');
+  const cursor = $('#plot-cursor');
+  const point = $('#plot-point');
+  function inspectDay(day, show = true) {
+    if (day === Number(drawing.getAttribute('aria-valuenow')) && tip.hidden === !show) return;
+    const offset = day - 1;
+    const date = dateLabel(shiftDay(period.from, offset));
+    const amount = cumulative.findLast(item => item.offset <= offset).amount;
+    const spent = money((daily.get(offset) || 0) / 100, currency);
+    const running = money(amount, currency);
+    drawing.setAttribute('aria-valuenow', day);
+    drawing.setAttribute('aria-valuetext', `${date}, за день ${spent}, с начала периода ${running}`);
+    cursor.style.left = point.style.left = x(offset) / 6 + '%';
+    point.style.top = y(amount) + '%';
+    $('#plot-date').textContent = 'За ' + date;
+    $('#plot-daily').textContent = spent;
+    $('#plot-cumulative').textContent = running;
+    tip.style.setProperty('--chars', Math.max(spent.length, running.length));
+    tip.hidden = cursor.hidden = !show;
+  }
+  inspectDay(lastDay, false);
+  function chooseDay(event) {
+    const rect = drawing.getBoundingClientRect();
+    const day = Math.round((event.clientX - rect.left) / rect.width * span) + 1;
+    inspectDay(Math.max(1, Math.min(lastDay, day)));
+  }
+  drawing.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return;
+    drawing.focus({ preventScroll: true });
+    drawing.setPointerCapture(event.pointerId);
+    chooseDay(event);
+  });
+  drawing.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse' || drawing.hasPointerCapture(event.pointerId)) chooseDay(event);
+  });
+  drawing.addEventListener('pointercancel', () => inspectDay(lastDay, false));
+  drawing.addEventListener('pointerleave', event => {
+    if (event.pointerType === 'mouse') inspectDay(lastDay, false);
+  });
+  drawing.addEventListener('focus', () => inspectDay(Number(drawing.getAttribute('aria-valuenow'))));
+  // Keep the compact calendar in place while focus moves to it for a tap.
+  const calendar = $('#finance .period-button');
+  drawing.addEventListener('blur', event => {
+    if (event.relatedTarget !== calendar) inspectDay(lastDay, false);
+  });
+  calendar.addEventListener('blur', () => inspectDay(lastDay, false));
+  drawing.addEventListener('keydown', event => {
+    const day = Number(drawing.getAttribute('aria-valuenow'));
+    const changes = { ArrowLeft: day - 1, ArrowDown: day - 1, ArrowRight: day + 1, ArrowUp: day + 1, Home: 1, End: lastDay };
+    if (!(event.key in changes)) return;
+    event.preventDefault();
+    inspectDay(Math.max(1, Math.min(lastDay, changes[event.key])));
+  });
+}
+
+
+function flowLabel(direction, label) {
+  return `<span class="flow-label ${direction}">${icon(direction)}${label}</span>`;
+}
+
+function previewHeader(debt) {
+  const columns = debt ? flowLabel('in', 'Мне должны') + flowLabel('out', 'Я должен')
+    : flowLabel('out', 'Расходы') + flowLabel('in', 'Доходы');
+  return `<div class="currency-row currency-labels"><span>Валюта</span>${columns}</div>`;
+}
+
+function pageLink(page, label) {
+  return `<button class="page-link" data-action="${page}">${label}${icon('chevron')}</button>`;
+}
+
+function periodButton(range = period) {
+  return `<button class="period-button" data-action="period" aria-label="Изменить период, ${periodLabel(range)}">${icon('calendar')}<span>${periodLabel(range)}</span>${icon('down')}</button>`;
+}
+
+function currencyButton() {
+  return `<button class="chart-currency" data-action="chart-options" aria-label="Выбрать валюту, ${chartCurrency}"><span>${chartCurrency}${icon('down')}</span></button>`;
+}
+
+const emptyCards = {
+  finance: ['Финансы', 'Здесь появится график расходов. Начните с последней покупки.', 'expense', 'Записать расход'],
+  debts: ['Долги', 'Одолжили деньги или взяли в долг? Запишите сумму и дату возврата.', 'loan', 'Записать долг'],
+  goals: ['Цели', 'Выберите, на что копите. После каждого взноса будет видно, сколько осталось.', 'goal', 'Создать цель']
+};
+
+function renderEmptyCard(card, empty) {
+  card.hidden = false;
+  card.classList.toggle('empty-card', empty);
+  if (!empty) return false;
+  const [title, hint, type, action] = emptyCards[card.id];
+  card.innerHTML = `
+    <h2 class="section-title" id="${card.getAttribute('aria-labelledby')}">${pageLink(card.id, title)}</h2>
+    <p>${hint}</p>
+    <button class="create-record" data-action="add" data-id="${type}">${icon('plus')}${action}</button>`;
+  return true;
+}
+
+function activeCurrencies(range) {
+  return rankedCurrencies(data.entries.filter(item => item.amount && inPeriod(item, range)))
+    .filter(code => sum(entries(code, 'expense', range)) || sum(entries(code, 'income', range)));
+}
+
+function renderFinance() {
+  const currencies = currenciesOf(data.entries);
+  const chart = $('#finance');
+  if (renderEmptyCard(chart, !currencies.length)) return;
+  const ranked = activeCurrencies(period);
+  if (!ranked.includes(chartCurrency)) chartCurrency = ranked[0] || currencies[0];
+  const preview = ranked.filter(code => code !== chartCurrency);
+  if (ranked.length) preview.unshift(chartCurrency);
+  preview.splice(overviewCurrencyCount);
+  const total = currencyTotals(chartCurrency).expense;
+  chart.innerHTML = `
+    <div class="chart-surface">
+      <div class="section-heading">
+        <h2 class="section-title" id="finance-heading">${pageLink('finance', 'Финансы')}</h2>
+        ${ranked.length > 1 ? currencyButton() : `<span class="chart-label">${chartCurrency}</span>`}
+      </div>
+      <div class="chart-caption">
+        <div class="chart-readout">
+          <div class="chart-summary">
+            <strong class="chart-amount num" id="chart-total" data-total="expense-${chartCurrency}" ${total.length > 10 ? 'data-wide' : ''} style="--chars:${total.length}">${total}</strong>
+          </div>
+          <div class="plot-tip" id="plot-tip" aria-hidden="true" hidden>
+            <div><span class="chart-label" id="plot-date"></span><strong class="num" id="plot-daily"></strong></div>
+            <div><span class="chart-label">С начала периода</span><strong class="num" id="plot-cumulative"></strong></div>
+          </div>
+        </div>
+        <button class="period-button" data-action="period" aria-label="Расходы, изменить период, ${periodLabel()}">
+          ${icon('calendar')}<span class="chart-label">Расходы ·</span><span>${periodLabel()}</span>${icon('down')}
+        </button>
+      </div>
+      <div class="plot" id="chart"></div>
+    </div>
+    <div class="currency-preview" ${preview.length ? '' : 'hidden'}>
+      ${previewHeader(false)}
+      ${preview.map(code => {
+        const { expense, income } = currencyTotals(code);
+        return `<div class="currency-row">
+          <span class="currency-code">${code}</span>
+          <span class="num">${expense}</span><span class="num">${income}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  drawChart(chartCurrency);
+}
+
+function currencyTotals(code, range = period) {
+  return {
+    expense: money(sum(entries(code, 'expense', range)), code),
+    income: money(sum(entries(code, 'income', range)), code)
+  };
+}
+
+function allDeadlines() {
+  return data.loans.filter(loan => loan.date && remaining(loan) > 0).sort((left, right) =>
+    left.date.localeCompare(right.date) || Number(left.direction === 'in') - Number(right.direction === 'in') || left.id.localeCompare(right.id)
+  );
+}
+
+function loanCaption(loan) {
+  return (loan.direction === 'out' ? 'Вернуть' : 'Получить') + ' · ' + loan.title;
+}
+
+function deadlineStatus(loan) {
+  const days = daysUntil(loan.date);
+  if (days === 0) return 'Срок сегодня';
+  if (days > 0) return 'Срок ' + dateLabel(loan.date);
+  return 'Просрочен на ' + -days + ' ' + pluralDays(-days);
+}
+
+const upcomingDays = 7;
+const previewCount = 3;
+const expandedDeadlines = new Set();
+
+function localPeriod() {
+  const hour = new Date().getHours();
+  if (hour < 5 || hour >= 23) return 'night';
+  if (hour < 12) return 'morning';
+  return hour < 18 ? 'day' : 'evening';
+}
+
+const greetings = {
+  morning: ['Доброе утро!', 'Как проходит утро?', 'С чего начнём день?', 'Что на сегодня?'],
+  day: ['Добрый день!', 'Как проходит день?', 'Есть минутка?', 'Что нового за день?'],
+  evening: ['Добрый вечер!', 'Как прошёл день?', 'Подведём итоги?', 'Как проходит вечер?'],
+  night: ['Доброй ночи!', 'Что запишем?', 'С чего начнём?', 'Есть пара минут?']
+};
+
+let greetingPeriod;
+const greetingHistory = {};
+
+function nextGreeting(period) {
+  const options = greetings[period];
+  const key = 'aftersum.overview.greetings.' + period;
+  let seen = greetingHistory[period] || [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) seen = saved;
+  } catch {
+    // Local files may have no browser storage. Keep rotating within this page.
+  }
+
+  // Use each greeting once per round and avoid a repeat when a new round starts.
+  const last = seen.at(-1);
+  if (options.every(text => seen.includes(text))) seen = [];
+  const available = options.filter(text => text !== last && !seen.includes(text));
+  const title = available[Math.floor(Math.random() * available.length)];
+  seen.push(title);
+  greetingHistory[period] = seen;
+  try {
+    localStorage.setItem(key, JSON.stringify(seen));
+  } catch {
+    // The in-memory history is sufficient when storage is disabled.
+  }
+  return title;
+}
+
+function hintFor(deadlines, period) {
+  // Keep specifics in the cards. Only the kind of reminder affects the greeting.
+  if (deadlines.length) {
+    const priority = Math.sign(daysUntil(deadlines[0].date));
+    const types = new Set(deadlines
+      .filter(item => Math.sign(daysUntil(item.date)) === priority)
+      .map(item => item.type));
+    if (types.size > 1) return 'Сверим долги и заглянем в копилку.';
+    if (types.has('goal')) return priority < 0
+      ? 'Посмотрим, как там ваша копилка.'
+      : 'Заглянем в копилку на минутку.';
+    return priority < 0
+      ? 'Если уже в расчёте, давайте это отметим.'
+      : 'Давайте сверим, кто кому сколько должен.';
+  }
+
+  if (!data.entries.length && !data.loans.length && !data.goals.length) {
+    return 'Начать можно с покупки, долга или цели.';
+  }
+  if (period === 'evening' && data.entries.length) return 'Посчитаем, сколько потратили за день.';
+  if (period === 'night' && data.entries.length) return 'Можно начать с последней покупки за день.';
+  const openLoans = data.loans.some(loan => remaining(loan) > 0);
+  const openGoals = data.goals.some(goal => goalRemaining(goal) > 0);
+  if (openLoans && openGoals) return 'Пока есть минутка, сверим долги и взносы.';
+  if (openLoans) return 'Если вернули часть долга, давайте запишем.';
+  if (openGoals) return 'Давайте заглянем в копилку.';
+  if (data.entries.length) return 'Запишем покупки, пока всё свежо в памяти.';
+  return 'Можно выдохнуть!';
+}
+
+function savings(goal) {
+  return `<span class="savings num"><strong data-total="saved-${goal.id}">${money(goal.saved, goal.currency)}</strong> из ${money(goal.target, goal.currency)}</span>`;
+}
+
+function goalTrack(goal) {
+  return `<span class="goal-meter"><span class="goal-progress" aria-hidden="true"><span class="goal-fill" data-track="goal-${goal.id}" style="width:${goalPercent(goal)}%"></span></span><b>${goalPercent(goal)}%</b></span>`;
+}
+
+function deadlineRow({ type, record, date }) {
+  const loan = type === 'loan';
+  const days = daysUntil(date);
+  const distance = Math.abs(days) + ' ' + pluralDays(Math.abs(days));
+  const status = days < 0 ? 'Просрочка ' + distance
+    : days === 0 ? 'Сегодня' : days === 1 ? 'Завтра' : 'Через ' + distance;
+  const due = new Date(date);
+  const month = due.toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' }).slice(0, 3);
+  const amount = loan ? remaining(record) : goalRemaining(record);
+  const label = loan ? record.person : record.name;
+  const caption = loan ? loanCaption(record) : record.photo ? dateFormatter.format(due) : '';
+  return `<button class="alert" data-action="${type}" data-id="${record.id}">
+    ${record.photo ? `<img class="alert-photo" src="${record.photo}" alt=""><time class="visually-hidden" datetime="${date}">${dateLabel(date)}</time>` : `<time datetime="${date}" class="calendar">
+      <strong>${due.getUTCDate()}</strong>${month}
+      ${date.slice(0, 4) !== today.slice(0, 4) ? `<span>${date.slice(0, 4)}</span>` : ''}
+    </time>`}
+    <span class="alert-name"><bdi>${escapeText(label)}</bdi></span>
+    <span class="alert-amount num">${loan ? '' : 'Ещё '}<span data-total="${type}-${record.id}">${money(amount, record.currency)}</span></span>
+    <span class="alert-caption">${loan ? icon(record.direction) : ''}${escapeText(caption)}</span>
+    <span class="alert-status">${status}</span>
+    ${icon('chevron')}
+    ${loan ? '' : `<span class="alert-progress">${goalTrack(record)}${savings(record)}</span>`}
+  </button>`;
+}
+
+function deadlineRows(items, expanded) {
+  const visible = expanded ? items : items.slice(0, previewCount);
+  const overdue = visible.filter(item => item.date < today);
+  const upcoming = visible.filter(item => item.date >= today);
+  return `${overdue.length ? `<div class="deadline-tier overdue">${overdue.map(deadlineRow).join('')}</div>` : ''}
+    ${upcoming.length ? `<div class="deadline-tier">${upcoming.map(deadlineRow).join('')}</div>` : ''}`;
+}
+
+const quantity = new Intl.PluralRules('ru');
+const moreLabels = {
+  loan: { one: 'Показать ещё # долг', few: 'Показать ещё # долга', many: 'Показать ещё # долгов' },
+  goal: { one: 'Показать ещё # цель', few: 'Показать ещё # цели', many: 'Показать ещё # целей' }
+};
+
+function toggleLabel(type, extra, expanded) {
+  if (expanded) return 'Свернуть список';
+  return moreLabels[type][quantity.select(extra)].replace('#', extra);
+}
+
+function deadlineGroup(type, items) {
+  const loan = type === 'loan';
+  const extra = items.length - previewCount;
+  if (extra <= 0) expandedDeadlines.delete(type);
+  const expanded = expandedDeadlines.has(type);
+  return `<section class="card deadline-group" id="deadlines-${type}" aria-labelledby="deadline-heading-${type}">
+    <div class="section-heading">
+      <h2 class="section-title" id="deadline-heading-${type}">${loan
+        ? pageLink('debts', icon('debts') + 'Срочные долги')
+        : pageLink('goals', icon('goals') + 'Срочные цели')}</h2>
+    </div>
+    <div class="deadline-list" id="deadline-list-${type}">${deadlineRows(items, expanded)}</div>
+    ${extra > 0 ? `<button class="deadline-toggle" data-action="toggle-deadlines" data-id="${type}"
+      data-late="${items[previewCount].date < today}" aria-controls="deadline-list-${type}" aria-expanded="${expanded}">
+      <span>${toggleLabel(type, extra, expanded)}</span>${icon('down')}</button>` : ''}
+  </section>`;
+}
+
+function toggleDeadlines(type) {
+  const group = $('#deadlines-' + type);
+  const list = group.querySelector('.deadline-list');
+  const toggle = group.querySelector('.deadline-toggle');
+  const items = collectDeadlines().filter(item => item.type === type);
+  const expanded = !expandedDeadlines.has(type);
+  if (expanded) expandedDeadlines.add(type);
+  else expandedDeadlines.delete(type);
+  toggle.setAttribute('aria-expanded', String(expanded));
+  toggle.querySelector('span').textContent = toggleLabel(type, items.length - previewCount, expanded);
+
+  const from = list.offsetHeight;
+  list.getAnimations().forEach(animation => animation.cancel());
+  if (expanded) list.innerHTML = deadlineRows(items, true);
+  const rows = list.querySelectorAll('.alert');
+  const finish = () => {
+    if (expanded) {
+      // The control now follows the list. Continue keyboard navigation at the first new row.
+      const firstNew = rows[previewCount];
+      if (document.activeElement === toggle) firstNew.focus({ preventScroll: true });
+      if (firstNew.getBoundingClientRect().bottom > $('#app-nav').getBoundingClientRect().top) {
+        firstNew.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+      }
+    } else {
+      list.innerHTML = deadlineRows(items, false);
+      if (group.getBoundingClientRect().top < 0) group.scrollIntoView({ block: 'start' });
+    }
+  };
+  if (reducedMotion.matches) return finish();
+  const targetHeight = expanded ? list.offsetHeight :
+    rows[previewCount - 1].getBoundingClientRect().bottom - list.getBoundingClientRect().top;
+  const animation = list.animate([
+    {height: from + 'px', overflow: 'hidden'},
+    {height: targetHeight + 'px', overflow: 'hidden'}
+  ], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
+  animation.onfinish = finish;
+}
+
+function collectDeadlines() {
+  const deadlines = [
+    ...allDeadlines().map(record => ({ type: 'loan', date: record.date, record })),
+    ...data.goals.filter(goal => goal.date && goalRemaining(goal) > 0)
+      .map(record => ({ type: 'goal', date: record.date, record }))
+  ].filter(item => daysUntil(item.date) <= upcomingDays)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return deadlines;
+}
+
+function renderGreeting({ deadlines = collectDeadlines(), newVisit = false } = {}) {
+  // Opening the prototype in a background tab should not use up a greeting.
+  if (document.hidden) return;
+  const period = timeOfDay === 'auto' ? localPeriod() : timeOfDay;
+  if (newVisit || greetingPeriod !== period) {
+    greetingPeriod = period;
+    const title = $('#hello');
+    title.textContent = nextGreeting(period);
+    if (newVisit && !reducedMotion.matches) {
+      title.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    }
+  }
+  const hint = hintFor(deadlines, period);
+  if ($('#greeting').textContent !== hint) $('#greeting').textContent = hint;
+}
+
+function renderAttention() {
+  const deadlines = collectDeadlines();
+  renderGreeting({ deadlines });
+  // Keep the remaining goal summary separate from the dated cards.
+  const highlighted = new Set(deadlines.filter(item => item.type === 'goal').map(item => item.record));
+  const active = data.goals.filter(goal => goalRemaining(goal) > 0);
+  const [otherGoal] = active.filter(goal => !highlighted.has(goal)).sort((a, b) =>
+    Number(!a.date) - Number(!b.date) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id)
+  );
+  const summary = active.length ? otherGoal : data.goals[0];
+  const attention = $('#attention');
+  attention.hidden = !deadlines.length;
+  // Sorted dates put the group with the earliest deadline first.
+  const types = [...new Set(deadlines.map(item => item.type))];
+  attention.innerHTML = types.map(type =>
+    deadlineGroup(type, deadlines.filter(item => item.type === type))
+  ).join('');
+  renderGoals(summary);
+}
+
+function debtPreview() {
+  const ranked = rankedCurrencies(data.loans.filter(loan => remaining(loan) > 0));
+  const currencies = (ranked.length ? ranked : currenciesOf(data.loans)).slice(0, overviewCurrencyCount);
+  const balances = debtBalances();
+  return `${previewHeader(true)}
+    ${currencies.map(code => {
+      const { out, in: incoming } = balances[code];
+      const total = out + incoming;
+      return `<div class="currency-row">
+        <span class="currency-code">${code}</span>
+        <span class="num" data-total="in-${code}">${money(incoming, code)}</span>
+        <span class="num" data-total="out-${code}">${money(out, code)}</span>
+        ${total ? `<span class="debt-track" aria-hidden="true">
+          <span data-track="in-${code}" style="width:${100 * incoming / total}%"></span>
+          <span data-track="out-${code}" style="width:${100 * out / total}%"></span>
+        </span>` : ''}
+      </div>`;
+    }).join('')}`;
+}
+
+function renderDebts() {
+  const card = $('#debts');
+  if (renderEmptyCard(card, !data.loans.length)) return;
+  card.innerHTML = `
+    <div class="section-heading">
+      <h2 class="section-title" id="debt-heading">${pageLink('debts', 'Долги')}</h2>
+      <button class="chart-currency" data-action="debt-currencies"><span>Валюты${icon('down')}</span></button>
+    </div>
+    ${debtPreview()}`;
+}
+
+function debtTable(currencies) {
+  const balances = debtBalances();
+  return `<table class="debt-table">
+    <thead><tr><th scope="col">Валюта</th><th scope="col">Мне должны</th><th scope="col">Я должен</th></tr></thead>
+    <tbody>${currencies.map(code => `<tr><th scope="row">${code}</th>
+      ${['in', 'out'].map(direction => `<td><button class="debt-number num ${balances[code][direction] ? '' : 'debt-empty'}" data-action="debts" data-id="${code}:${direction}" aria-label="${direction === 'out' ? 'Я должен' : 'Мне должны'}, ${money(balances[code][direction], code)}">${money(balances[code][direction], code)}</button></td>`).join('')}
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function openDebtCurrencies() {
+  show('Долги по валютам', debtTable(currenciesOf(data.loans)));
+}
+
+function renderGoals(goal) {
+  const card = $('#goals');
+  if (renderEmptyCard(card, !data.goals.length)) return;
+  card.hidden = !goal;
+  card.innerHTML = goal ? `
+    <div class="section-heading">
+      <h2 class="section-title" id="goals-heading">${pageLink('goals', 'Цели')}</h2>
+    </div>${goalRow(goal)}` : '';
+}
+
+function goalCover(goal) {
+  return goal.photo ? `<img class="goal-cover" src="${goal.photo}" alt="Фото цели">` : '';
+}
+
+function goalRow(goal) {
+  const left = goalRemaining(goal);
+  const date = goal.date ? 'К ' + dateLabel(goal.date) : 'Без срока';
+  return `<button class="goal-row" data-action="goal" data-id="${goal.id}">
+      ${goalCover(goal)}
+      <span class="goal-heading">
+        <span><strong class="goal-name">${escapeText(goal.name)}</strong>
+          <span class="goal-date">${left ? date : 'Цель достигнута'}</span>
+        </span>
+        ${icon('chevron')}
+      </span>
+      <span class="goal-bottom num">
+        ${savings(goal)}
+        ${left ? `<span class="goal-need">Ещё <span data-total="left-${goal.id}">${money(left, goal.currency)}</span></span>` : ''}
+      </span>
+      ${goalTrack(goal)}
+    </button>`;
+}
+
+function render(changed) {
+  if (!changed || changed === 'expense') renderFinance();
+  renderAttention();
+  if (!changed || changed === 'loan') renderDebts();
+  // Keep actual data ahead of invitations, including in keyboard navigation.
+  const grid = $('#overview-grid');
+  const cards = [$('#finance'), $('#debts'), $('#goals')];
+  const empty = card => card.classList.contains('empty-card');
+  cards.sort((a, b) => Number(empty(a)) - Number(empty(b)));
+  if (cards.some((card, i) => grid.children[i] !== card)) grid.append(...cards);
+  if (currentPage !== 'overview') renderPage();
+}
+
+const detail = $('#detail');
+
+function show(title, content) {
+  const nextPage = detail.open && $('#detail-title').textContent !== title;
+  if (!detail.open) detail.showModal();
+  $('#detail-title').textContent = title;
+  $('#detail-content').innerHTML = content;
+  $('#detail-title').focus();
+  detail.scrollTop = 0;
+  if (nextPage && !reducedMotion.matches) {
+    $('#detail-content').animate(
+      [{ opacity: .4, transform: 'translateX(12px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 180, easing: 'ease-out' }
+    );
+  }
+}
+
+function openChartCurrencies() {
+  const range = selectedPeriod();
+  const currencies = currentPage === 'finance' ? currenciesOf(data.entries) : activeCurrencies(range);
+  show('Финансы по валютам', `
+    <p class="dialog-copy">${periodLabel(range)} · Выберите валюту</p>
+    <table class="debt-table currency-sheet">
+      <thead><tr><th scope="col">Валюта</th><th scope="col">Расходы</th><th scope="col">Доходы</th></tr></thead>
+      <tbody>${currencies.map(code => {
+        const { expense, income } = currencyTotals(code, range);
+        return `<tr><th scope="row"><button class="text-button" data-action="chart-select" data-id="${code}" aria-pressed="${code === chartCurrency}" aria-label="График расходов в ${code}"><span>${code}</span></button></th>
+          <td class="num">${expense}</td><td class="num">${income}</td></tr>`;
+      }).join('')}</tbody>
+    </table>`);
+}
+
+function refreshFinance() {
+  renderFinance();
+  if (currentPage === 'finance') renderPage();
+  detail.close();
+}
+
+function chooseChartCurrency(code) {
+  chartCurrency = code;
+  refreshFinance();
+}
+
+function choosePeriod() {
+  const range = selectedPeriod();
+  const chart = currentPage === 'overview';
+  const presets = [['7', '7 дней'], ['30', '30 дней']];
+  if (!chart || monthStart < today) presets.unshift(['month', 'Текущий месяц']);
+  if (!chart) presets.push(['1', 'Сегодня']);
+  show('Выбрать период', `
+    <div class="presets">
+      ${presets.map(([id, name]) =>
+        `<button class="secondary" data-action="preset" data-id="${id}">${name}</button>`).join('')}
+    </div>
+    <form class="dialog-form" id="period-form">
+      <label>С<input required type="date" name="from" max="${chart ? shiftDay(today, -1) : today}" value="${range.from}"></label>
+      <label>По<input required type="date" name="to" max="${today}" value="${range.to}"></label>
+      <button class="primary" type="submit">Применить</button>
+    </form>`);
+  const form = $('#period-form');
+  const checkRange = () => {
+    const from = form.elements.from.value;
+    form.elements.to.min = chart && from ? shiftDay(from, 1) : from;
+  };
+  checkRange();
+  form.elements.from.addEventListener('input', checkRange);
+  form.onsubmit = event => {
+    event.preventDefault();
+    applyPeriod(Object.fromEntries(new FormData(form)));
+  };
+}
+
+function selectPreset(value) {
+  applyPeriod({ from: value === 'month' ? monthStart : shiftDay(today, 1 - Number(value)), to: today });
+}
+
+function applyPeriod(range) {
+  // A single day filters the finance tab only. Keep the last chart range on the overview.
+  if (range.from === range.to && currentPage !== 'finance') return;
+  if (range.from < range.to) period = range;
+  financePeriod = range;
+  refreshFinance();
+}
+
+function sectionButton(action, id, label, style = 'secondary') {
+  return `<button type="button" class="${style}" data-action="${action}" data-id="${id}">${label}</button>`;
+}
+
+function detailRow(action, id, label, description, value) {
+  return `<li><button data-action="${action}" data-id="${id}"><span><strong>${escapeText(label)}</strong><small>${escapeText(description)}</small></span><span class="num">${value}</span>${icon('chevron')}</button></li>`;
+}
+
+function debtsContent() {
+  const [currency, direction] = debtFilter.split(':');
+  const balances = personDebtBalances();
+  const loans = data.loans.filter(loan => {
+    if (!remaining(loan)) return false;
+    if (!direction) return true;
+    const balance = balances.get(loan.currency + ':' + loan.person);
+    return loan.currency === currency && (direction === 'out' ? balance < 0 : balance > 0);
+  });
+  const filter = (direction === 'out' ? 'Я должен' : 'Мне должны') + ' · ' + currency;
+  return `<div class="section-heading">
+      <h2 class="section-title">${direction ? filter : 'Открытые займы'}</h2>
+      ${direction ? `<button class="text-button" data-action="debts">Сбросить</button>` :
+        data.loans.length ? `<button class="text-button" data-action="debt-currencies">Валюты ${icon('down')}</button>` : ''}
+    </div>
+    ${loans.length ? `<ul class="detail-list">${loans.map(loan => detailRow('loan', loan.id, loan.person, loanCaption(loan) + ' · ' + dateLabel(loan.date), money(remaining(loan), loan.currency))).join('')}</ul>` : '<p class="dialog-copy">Открытых займов здесь нет.</p>'}
+    ${sectionButton('add', 'loan', 'Записать долг', 'primary')}`;
+}
+
+function openLoan(id) {
+  const loan = data.loans.find(item => item.id === id);
+  const amount = remaining(loan);
+  const description = (loan.direction === 'out' ? 'Я должен' : 'Мне должны') + ' · ' + loan.person;
+  show(loan.title, `<p class="dialog-copy">${escapeText(description)} · ${loan.date ? deadlineStatus(loan) : 'Без срока'}</p>
+    <strong class="detail-total num">${money(amount, loan.currency)}</strong>
+    <ul class="detail-list">
+      <li><span>Сумма займа</span><strong class="num">${money(loan.amount, loan.currency)}</strong></li>
+      ${loan.payments.map(payment => `<li><span>Учтённый возврат</span><strong class="num">${money(payment, loan.currency)}</strong></li>`).join('')}
+    </ul>
+    ${amount ? sectionButton('movement', 'loan:' + id, 'Учесть возврат', 'primary') : '<p class="dialog-copy">Заём закрыт</p>'}`);
+}
+
+function financeContent() {
+  const records = entries(chartCurrency, financeKind, financePeriod).reverse().sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="section-heading">${periodButton(financePeriod)}${data.entries.length ? currencyButton() : ''}</div>
+    <div class="kind-switch">${[['expense','Расходы'], ['income','Доходы']].map(([id, label]) =>
+      `<button data-action="kind" data-id="${id}" aria-pressed="${financeKind === id}">${label}</button>`).join('')}</div>
+    <strong class="detail-total num">${money(sum(records), chartCurrency)}</strong>
+    ${records.length ? '<ul class="detail-list">' + records.map(entry =>
+      `<li><span><strong>${escapeText(entry.name)}</strong><small>${dateLabel(entry.date)}</small></span><span class="num">${money(entry.amount, entry.currency)}</span></li>`
+    ).join('') + '</ul>' : '<p class="dialog-copy">За этот период записей нет.</p>'}
+    ${sectionButton('add', 'expense', 'Записать расход', 'primary')}`;
+}
+
+function goalsContent() {
+  return `<div class="goal-list">${data.goals.map(goal => `<div class="card">${goalRow(goal)}</div>`).join('')}</div>
+    ${sectionButton('add', 'goal', 'Создать цель', 'primary')}`;
+}
+
+function renderPage() {
+  const content = { finance: financeContent, debts: debtsContent, goals: goalsContent };
+  const title = navItems.find(([id]) => id === currentPage)[1];
+  $('#section-page').innerHTML = `<h1 tabindex="-1">${title}</h1>${content[currentPage]()}`;
+}
+
+function navigate(page, filter = '', push = true) {
+  if (detail.open) {
+    lastTrigger = null;
+    detail.close();
+  }
+  if (push && page !== currentPage) history.pushState({page, filter}, '', '#' + page);
+  currentPage = page;
+  debtFilter = filter;
+  const overview = page === 'overview';
+  $('#overview').hidden = !overview;
+  const section = $('#section-page');
+  section.hidden = overview;
+  for (const tab of document.querySelectorAll('#app-nav button')) {
+    if (tab.dataset.action === page) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  if (overview) {
+    section.replaceChildren();
+    renderGreeting({ newVisit: true });
+  } else {
+    renderPage();
+  }
+  const root = overview ? $('#overview') : section;
+  if (!reducedMotion.matches) root.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 180 });
+  window.scrollTo(0, 0);
+  const title = root.querySelector('h1');
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+}
+
+window.addEventListener('popstate', event => navigate(event.state?.page || 'overview', event.state?.filter || '', false));
+
+function openGoal(id) {
+  const goal = data.goals.find(item => item.id === id);
+  const left = goalRemaining(goal);
+  show(goal.name, `${goalCover(goal)}<p class="dialog-copy">${left ? (goal.date ? 'Срок · ' + dateLabel(goal.date) : 'Без срока') : 'Цель достигнута'}</p>
+    <strong class="detail-total num">${goalPercent(goal)}%</strong>
+    <ul class="detail-list"><li><span>Накоплено</span><strong class="num">${money(goal.saved, goal.currency)}</strong></li>
+    <li><span>Цель</span><strong class="num">${money(goal.target, goal.currency)}</strong></li>
+    <li><span>Ещё нужно</span><strong class="num">${money(left, goal.currency)}</strong></li></ul>
+    ${left ? sectionButton('movement', 'goal:' + id, 'Пополнить цель', 'primary') : ''}`);
+}
+
+function amountInput(label, max = 999999999) {
+  return `<label>${label}<input name="amount" type="number" step="0.01" min="0.01" max="${max}" required inputmode="decimal"></label>`;
+}
+
+function changeAmount(key) {
+  const [type, id] = key.split(':');
+  const isLoan = type === 'loan';
+  const item = (isLoan ? data.loans : data.goals).find(record => record.id === id);
+  const max = isLoan ? remaining(item) : goalRemaining(item);
+  show(isLoan ? 'Учесть возврат' : 'Пополнить цель', `
+    <p class="dialog-copy">${escapeText(isLoan ? item.title : item.name)} · Осталось ${money(max, item.currency)}</p>
+    <form class="dialog-form" id="amount-form">
+      ${amountInput('Сумма · ' + item.currency, max)}
+      <div class="form-actions"><button type="button" class="secondary" id="fill-amount">Весь остаток</button><button class="primary" type="submit">Подтвердить</button></div>
+    </form>`);
+  const form = $('#amount-form');
+  $('#fill-amount').onclick = () => { form.amount.value = max; form.amount.focus(); };
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const amount = form.amount.valueAsNumber;
+    if (isLoan) {
+      item.payments.push(amount);
+      animateSummary(() => render('loan'));
+      notify('Возврат учтён');
+    } else {
+      item.saved = Math.round((item.saved + amount) * 100) / 100;
+      animateSummary(() => render('goal'));
+      notify('Цель пополнена');
+    }
+    detail.close();
+  });
+}
+
+function addRecord(type) {
+  const isLoan = type === 'loan';
+  const isGoal = type === 'goal';
+  const title = isLoan ? 'Записать долг' : isGoal ? 'Создать цель' : 'Записать расход';
+  const name = isLoan ? 'Имя человека' : isGoal ? 'Название цели' : 'Категория';
+  show(title, `<form class="dialog-form ${type}" id="add-form">
+    <label>${name}<input name="name" required maxlength="50"></label>
+    ${isLoan ? '<label>Направление<select name="direction"><option value="out">Я должен</option><option value="in">Мне должны</option></select></label>' : ''}
+    <label>Валюта<select name="currency">${currencyOptions.map(code => `<option ${!isLoan && !isGoal && code === chartCurrency ? 'selected' : ''}>${code}</option>`).join('')}</select></label>
+    ${amountInput(isGoal ? 'Целевая сумма' : 'Сумма')}
+    ${isLoan || isGoal ? '<label>Срок <input name="date" type="date" min="1900-01-01" max="2099-12-31"></label>' : ''}
+    <button class="primary" type="submit">Сохранить</button>
+  </form>`);
+  const form = $('#add-form');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const name = fields.get('name').trim();
+    if (!name) {
+      form.elements.name.setCustomValidity('Введите название или имя.');
+      form.elements.name.reportValidity();
+      return;
+    }
+    const currency = fields.get('currency');
+    const amount = form.amount.valueAsNumber;
+    const date = fields.get('date');
+    const id = 'demo-' + ++serial;
+    if (isLoan) {
+      const direction = fields.get('direction');
+      data.loans.push({ id, person: name, title: 'Личный заём', currency, direction, amount, date, payments: [] });
+    } else if (isGoal) {
+      data.goals.push({ id, name, currency, target: amount, saved: 0, date });
+    } else {
+      data.entries.push({ date: today, name, currency, kind: 'expense', amount });
+      if (period.to < today) period = defaultPeriod;
+      if (financePeriod.to < today) financePeriod = period;
+      financeKind = 'expense';
+      chartCurrency = currency;
+    }
+    const fromPrompt = lastTrigger?.classList.contains('create-record');
+    animateSummary(() => render(type));
+    if (fromPrompt) {
+      const page = { expense: 'finance', goal: 'goals', loan: 'debts' }[type];
+      lastTrigger = $('#attention [data-id="' + id + '"]') || $('#' + page + ' .page-link');
+      lastTrigger?.scrollIntoView({ block: 'nearest' });
+    }
+    detail.close();
+    notify('Запись добавлена');
+  });
+  form.elements.name.addEventListener('input', event => event.target.setCustomValidity(''));
+}
+
+function setTheme() {
+  document.documentElement.dataset.theme = theme === 'system' ? (colors.matches ? 'dark' : 'light') : theme;
+}
+
+const demoTips = {
+  many: '15 долгов и 6 целей. Нажмите «Показать ещё» под тремя записями. После возврата следующая запись займёт освободившееся место.',
+  anna: 'Учтите возврат 2 400 ₽, затем весь остаток. Закрытый долг исчезнет из срочных.',
+  saving: 'Внесите 1 000 ₽ и посмотрите, как изменятся остаток и шкала в карточке цели.',
+  finance: 'Проведите по графику от 19 к 20 ноября. Над ним видны расходы за выбранный день и с начала периода.',
+  settled: 'Все займы погашены. Срочных долгов нет.'
+};
+
+function openSettings() {
+  const options = (values, selected) => values.map(([value, name]) =>
+    `<option value="${value}" ${value === selected ? 'selected' : ''}>${name}</option>`
+  ).join('');
+  show('Демо-данные', `<p class="dialog-copy">Пример на 20 ноября 2026 года. Смена примера сбрасывает внесённые записи.</p>
+    <form class="dialog-form" id="demo-form">
+      <label>Сценарий<select name="scenario">${options([
+        ['many', 'Много сроков'], ['anna', 'Анна Соколова · возврат сегодня'],
+        ['saving', 'Копим на наушники'], ['settled', 'Все долги закрыты'],
+        ['mixed', 'Сроки долгов и целей'], ['busy', 'Просрочен долг'], ['today', 'Срок сегодня'],
+        ['soon', 'Сроки приближаются'], ['currencies', '10 валют'], ['calm', 'Спокойный день'],
+        ['goals', 'Только цели'], ['debts', 'Только долги'], ['finance', 'Только финансы'],
+        ['empty', 'Первый запуск']
+      ], scenario)}</select></label>
+      <p class="demo-tip" aria-live="polite" id="demo-tip" ${demoTips[scenario] ? '' : 'hidden'}>${demoTips[scenario] || ''}</p>
+      <label>Время суток<select name="timeOfDay">${options([
+        ['auto', 'Как на устройстве'], ['morning', 'Утро'], ['day', 'День'],
+        ['evening', 'Вечер'], ['night', 'Ночь']
+      ], timeOfDay)}</select></label>
+      <label>Тема<select name="theme">${options([['system', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']], theme)}</select></label>
+    </form>`);
+  $('#demo-form').addEventListener('change', event => {
+    const form = event.currentTarget;
+    if (scenario !== form.scenario.value) {
+      clearTimeout(noticeTimer);
+      $('#notice').hidden = true;
+      scenario = form.scenario.value;
+      expandedDeadlines.clear();
+      $('#demo-tip').textContent = demoTips[scenario] || '';
+      $('#demo-tip').hidden = !demoTips[scenario];
+      data = example(scenario);
+      chartCurrency = 'RUB';
+      period = financePeriod = defaultPeriod;
+      debtFilter = '';
+      financeKind = 'expense';
+    }
+    timeOfDay = form.timeOfDay.value;
+    theme = form.theme.value;
+    setTheme();
+    if (event.target.name === 'scenario') render();
+    if (event.target.name === 'timeOfDay') renderGreeting();
+  });
+}
+
+function notify(message) {
+  clearTimeout(noticeTimer);
+  const notice = $('#notice');
+  notice.textContent = message;
+  notice.hidden = false;
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, 2600);
+}
+
+const actions = {
+  overview: () => navigate('overview'),
+  period: choosePeriod,
+  preset: selectPreset,
+  kind: kind => {
+    financeKind = kind;
+    renderPage();
+    $('#section-page [aria-pressed="true"]').focus({ preventScroll: true });
+  },
+  'toggle-deadlines': toggleDeadlines,
+  'chart-options': openChartCurrencies,
+  'chart-select': chooseChartCurrency,
+  loan: openLoan,
+  debts: filter => navigate('debts', filter),
+  'debt-currencies': openDebtCurrencies,
+  finance: () => {
+    financeKind = 'expense';
+    navigate('finance');
+  },
+  goal: openGoal,
+  goals: () => navigate('goals'),
+  movement: changeAmount,
+  add: addRecord,
+  settings: openSettings,
+  close: () => detail.close()
+};
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  if (!detail.open) lastTrigger = button;
+  actions[button.dataset.action](button.dataset.id);
+});
+detail.addEventListener('close', () => {
+  if (lastTrigger?.getClientRects().length) {
+    lastTrigger.focus();
+  } else if (lastTrigger) {
+    const { action, id } = lastTrigger.dataset;
+    const replacement = Array.from(document.querySelectorAll('main [data-action]')).find(button =>
+      button.dataset.action === action && button.dataset.id === id && button.offsetParent
+    );
+    const next = replacement || (action === 'goal' && $('main:not([hidden]) :is(.alert[data-action="goal"], .goal-row)'))
+      || (action === 'loan' && $('main:not([hidden]) :is(.alert[data-action="loan"], #debts:not([hidden]))'))
+      || $('[aria-current="page"]');
+    next.focus({ preventScroll: true });
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !detail.open && currentPage === 'overview') renderGreeting({ newVisit: true });
+});
+colors.addEventListener('change', setTheme);
+setTheme();
+render();
+const initialPage = location.hash.slice(1);
+if (['goals', 'finance', 'debts'].includes(initialPage)) navigate(initialPage, '', false);
+</script>
+</body>
+</html>

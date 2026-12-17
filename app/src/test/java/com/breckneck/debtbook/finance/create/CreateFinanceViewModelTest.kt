@@ -137,6 +137,7 @@ class CreateFinanceViewModelTest {
         doThrow(IllegalStateException("database unavailable")).doNothing().whenever(setFinance).execute(any())
         awaitState(CreateFinanceViewModel.SaveState.ERROR) { vm.save() }
         assertEquals(listOf(press), events)
+        awaitCategoryReload()
         awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
         vm.save()
         assertEquals(listOf(

@@ -21,6 +21,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.overview.OverviewRange
+import com.breckneck.debtbook.overview.PeriodChoice
 import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.finance.rememberQuickEntryTracking
 import com.breckneck.debtbook.core.MainActivity
@@ -78,6 +80,7 @@ internal fun NavGraphBuilder.financeDestinations(
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
     visit: String,
+    shareRange: (OverviewRange) -> Unit,
 ) {
     destination<Finances>(nav) {
         val vm = hiltViewModel<FinanceViewModel>(entry)
@@ -111,7 +114,8 @@ internal fun NavGraphBuilder.financeDestinations(
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::setCurrency)
             entry.savedStateHandle.remove<CsvImportedPeriod>(CSV_IMPORT_RESULT)?.let(vm::applyImportedPeriod)
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
-            vm.refresh()
+            val request = entry.savedStateHandle.remove<FeedRequest>(OVERVIEW_RANGE)
+            if (request != null) vm.showOverview(request.currency, request.range) else vm.refresh()
         }
         WhileResumed {
             // Notification resolution can finish after this tab has already resumed.
@@ -123,6 +127,11 @@ internal fun NavGraphBuilder.financeDestinations(
         }
         FinanceScreen(
             vm, insets(),
+            onPeriodSelected = { period ->
+                val days = period.days()
+                val range = OverviewRange(days.start, days.endInclusive, PeriodChoice.CUSTOM)
+                if (range.valid(LedgerDate.today())) shareRange(range)
+            },
             analytics = activity.entryAnalytics,
             tabVisit = entry.savedStateHandle[FINANCE_TAB_VISIT] ?: 0,
             active = active && !quickOpen,

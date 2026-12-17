@@ -53,6 +53,25 @@
 
 Для всех трёх шагов фильтруй `screen=finance_form` и `action=save_and_add_another`. При ошибке валидации или записи остаётся только нажатие. Повторная попытка после ошибки даёт ещё одно нажатие. Заблокированное нажатие во время записи не учитывается. Для общего числа созданных операций используй прежние `type` и `source` без фильтра по действию. В старых версиях способ сохранения неизвестен.
 
+### Обзор
+
+[PR #117](https://github.com/PavkaBrika/Aftersum-Android/pull/117). События отправляет [OverviewAnalytics](../app/src/main/java/com/breckneck/debtbook/overview/OverviewAnalytics.kt). Для каждого экрана ниже один `screen_shown`, для каждого условного действия один `action_shown` за открытие при первой видимости и `action_pressed` на принятое действие. В списках одинаковое действие учитывается один раз вне зависимости от числа строк. Закрытие выбором учитывается только как выбор. Сохранения, возвраты и взносы остаются в действующих событиях. [События рекламы](appmetrica-ads.md) различают новый экран по `screen=overview`.
+
+| screen | action | placement и источник |
+| --- | --- | --- |
+| overview | open_overview | bottom_bar, только переход на вкладку. Повторное нажатие на уже открытую вкладку ничего не меняет и не учитывается. [Хост](../app/src/main/java/com/breckneck/debtbook/core/navigation/DebtBookHost.kt) |
+| overview | open_finances, open_debts, open_goals | header, urgent_header (долги и цели), empty_header. [Карточки](../app/src/main/java/com/breckneck/debtbook/overview/OverviewScreen.kt) |
+| overview | add_expense, add_debt, add_goal | empty_state. Там же |
+| overview | open_loan, open_goal | urgent_debts, urgent_goals, goal_card. [Сроки](../app/src/main/java/com/breckneck/debtbook/overview/Deadlines.kt) |
+| overview | expand, collapse | urgent_debts, urgent_goals. Там же |
+| overview | retry | Ошибка чтения книги |
+| overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Действие finance_currencies доступно только при двух и более валютах с ненулевыми расходами или доходами за выбранные даты. Одно чтение на принятый жест или шаг доступности. При смене периода или валюты предыдущий график недоступен для нажатий и не даёт повторного показа |
+| overview_finances | select_currency | [Листы](../app/src/main/java/com/breckneck/debtbook/overview/OverviewSheets.kt) |
+| overview_debts | receivable, payable | Там же. Нажатие суммы открывает вкладку «Долги» с фильтром направления и валюты. Заголовок раздела на «Обзоре» открывает её без фильтра. |
+| overview_period | month, week, thirty_days, custom, start_date, end_date, apply | Выбор диапазона. start_date и end_date доступны после выбора custom, month скрыт первого числа. |
+| overview_start, overview_end | apply, cancel | Подтверждение или отмена в календаре |
+| Все три листа | close | cross (крестик, только нажатие), dismiss (системная отмена или жест, только нажатие) |
+
 ### Быстрый ввод финансов
 
 В [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) [показы](../app/src/main/java/com/breckneck/debtbook/finance/QuickEntryTracking.kt) зависят от активности маршрута, фокуса окна и видимой части элемента. Для меню одно открытие заканчивается при закрытии или выборе категории. Повторное раскрытие подробностей внутри одного листа не повторяет показы.

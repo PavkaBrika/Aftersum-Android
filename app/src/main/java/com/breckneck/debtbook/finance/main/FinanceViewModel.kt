@@ -336,6 +336,12 @@ class FinanceViewModel @Inject constructor(
         }
     }
 
+    internal fun showOverview(code: String, range: com.breckneck.debtbook.overview.OverviewRange) {
+        setCurrency(code)
+        rememberPeriod(FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end))
+        refresh()
+    }
+
     private var quickLoad: Job? = null
     private val frequent = MutableStateFlow<Map<Pair<String, FinanceCategoryState>, FinanceShortcuts>>(emptyMap())
     internal val shortcuts = frequent.asStateFlow()

@@ -40,6 +40,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -68,6 +69,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.overview.Action
+import com.breckneck.debtbook.overview.OverviewRange
+import com.breckneck.debtbook.overview.OverviewAnalytics
+import com.breckneck.debtbook.overview.Placement
+import com.breckneck.debtbook.overview.SurfaceName
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
@@ -124,6 +130,8 @@ internal fun DebtBookHost(
     DebtBookTheme {
         // The hint belongs to this session, including restored tabs and editors.
         val financeVisit = rememberSaveable { java.util.UUID.randomUUID().toString() }
+        // Only an explicit multi-day feed selection may replace the chart range.
+        var pendingRange by rememberSaveable { mutableStateOf<OverviewRange?>(null) }
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val showSnackbar: (String) -> Unit = { message ->
@@ -151,7 +159,11 @@ internal fun DebtBookHost(
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
                         if (!searching) {
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
-                                if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
+                                if (nav.currentBackStackEntry != entry) return@HostedTabBar
+                                if (selected == MainTab.OVERVIEW && tab != selected) {
+                                    OverviewAnalytics(SurfaceName.OVERVIEW).press(Action.OPEN_OVERVIEW, Placement.BOTTOM_BAR)
+                                }
+                                if (nav.selectTab(selected)) {
                                     nav.currentBackStackEntry?.let(activity::onUserNavigation)
                                 }
                             }
@@ -193,8 +205,9 @@ internal fun DebtBookHost(
                 ) {
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
+                    overviewDestination(nav, screenInsets, activity) { pendingRange.also { pendingRange = null } }
                     debtDestinations(nav, screenInsets, activity)
-                    financeDestinations(nav, screenInsets, activity, visit = financeVisit)
+                    financeDestinations(nav, screenInsets, activity, visit = financeVisit) { pendingRange = it }
                     goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
@@ -202,7 +215,7 @@ internal fun DebtBookHost(
             }
             val controls = when (currentEntry?.destination.mainTab()) {
                 null -> bubbleAddFabSize // Leave the bottom action accessible in editors.
-                MainTab.SETTINGS -> tabHeight
+                MainTab.SETTINGS, MainTab.OVERVIEW -> tabHeight
                 else -> tabHeight + bubbleAddFabSize + 16.dp
             }
             SnackbarHost(
@@ -316,6 +329,7 @@ private fun BoxScope.HostedTabBar(
 
 internal fun NavDestination?.mainTab(): MainTab? = when {
     this == null -> null
+    isScreen<Overview>() -> MainTab.OVERVIEW
     isScreen<Debts>() -> MainTab.DEBTS
     isScreen<Finances>() -> MainTab.FINANCES
     isScreen<Goals>() -> MainTab.GOALS
@@ -345,10 +359,13 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
         }
     }
     // Restoring a tab also restores its impressions. Selecting it again starts a new visit.
-    if (tab == MainTab.FINANCES) {
-        currentBackStackEntry?.savedStateHandle?.let { state ->
-            state[FINANCE_TAB_VISIT] = (state.get<Int>(FINANCE_TAB_VISIT) ?: 0) + 1
-        }
+    val visitKey = when (tab) {
+        MainTab.OVERVIEW -> OVERVIEW_VISIT
+        MainTab.FINANCES -> FINANCE_TAB_VISIT
+        else -> null
+    }
+    if (visitKey != null) currentBackStackEntry?.savedStateHandle?.let { state ->
+        state[visitKey] = (state.get<Int>(visitKey) ?: 0) + 1
     }
     return true
 }

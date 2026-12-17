@@ -96,13 +96,22 @@ internal fun FinanceDatePicker(
     day: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    allowed: ClosedRange<String>? = null,
+    confirmModifier: @Composable (Boolean) -> Modifier = { Modifier },
 ) = WithRegionalCalendarLocale { dateFormatter ->
     val compact = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
-    val picker = rememberDatePickerState(initialSelectedDateMillis = LedgerDate.pickerMillis(day),
+    val dates = androidx.compose.runtime.remember(allowed) {
+        if (allowed == null) DatePickerDefaults.AllDates else object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = LedgerDate.dayFromPickerMillis(utcTimeMillis) in allowed
+            override fun isSelectableYear(year: Int) = year in allowed.start.take(4).toInt()..allowed.endInclusive.take(4).toInt()
+        }
+    }
+    val picker = rememberDatePickerState(selectableDates = dates, initialSelectedDateMillis = LedgerDate.pickerMillis(day),
         initialDisplayMode = if (compact) DisplayMode.Input else DisplayMode.Picker)
+    val selected = picker.selectedDateMillis?.let(LedgerDate::dayFromPickerMillis)
+        ?.takeIf { allowed == null || it in allowed }
     DatePickerDialog(onDismissRequest = onDismiss, confirmButton = {
-        TextButton({ picker.selectedDateMillis?.let { onSelect(LedgerDate.dayFromPickerMillis(it)) } },
-            enabled = picker.selectedDateMillis != null) { Text(stringResource(android.R.string.ok)) }
+        TextButton({ selected?.let(onSelect) }, confirmModifier(selected != null), enabled = selected != null) { Text(stringResource(android.R.string.ok)) }
     }, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }) {
         DatePicker(picker, dateFormatter = dateFormatter, showModeToggle = !compact)
     }

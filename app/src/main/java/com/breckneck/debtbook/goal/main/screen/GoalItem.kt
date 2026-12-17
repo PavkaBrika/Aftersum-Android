@@ -213,7 +213,6 @@ private fun GoalBalanceContent(
 private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (() -> Unit)?) {
     val colors = bubbleColors()
     val listCard = onOpen != null
-    val accent = if (listCard) colors.action else colors.onMint
     val secondary = if (listCard) colors.muted else colors.onMint
     val cardModifier = if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)
     val bodyPadding = if (listCard) goalListCardContentPadding else 16.dp
@@ -255,24 +254,11 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
             )
         }
         if (listCard) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AnimatedLinearProgressIndicator(
-                    progress = progress, modifier = Modifier.weight(1f).height(8.dp),
-                    color = accent, trackColor = colors.fill,
-                )
-                GoalProgressPercent(
-                    goal, progress,
-                    Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
+            GoalListProgress(goal, progress)
         } else {
             AnimatedLinearProgressIndicator(
                 progress = progress, modifier = Modifier.fillMaxWidth(),
-                color = accent, trackColor = accent.copy(alpha = 0.16f),
+                color = colors.onMint, trackColor = colors.onMint.copy(alpha = 0.16f),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -284,6 +270,25 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
                 GoalProgressPercent(goal, progress)
             }
         }
+    }
+}
+
+@Composable
+internal fun GoalListProgress(goal: GoalUi, progress: State<Float>) {
+    val colors = bubbleColors()
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AnimatedLinearProgressIndicator(
+            progress = progress, modifier = Modifier.weight(1f).height(8.dp),
+            color = colors.action, trackColor = colors.fill,
+        )
+        GoalProgressPercent(
+            goal, progress,
+            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 

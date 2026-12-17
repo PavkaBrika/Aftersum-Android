@@ -73,6 +73,7 @@ internal fun FinanceScreen(
     onSearch: () -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
+    onPeriodSelected: (FinancePeriod) -> Unit,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
 ) {
     val state by vm.summary.collectAsState()
@@ -286,6 +287,7 @@ internal fun FinanceScreen(
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
             vm.choosePeriod(it)
+            onPeriodSelected(it)
             choosingPeriod = false
         }, onDismiss = { choosingPeriod = false })
     }

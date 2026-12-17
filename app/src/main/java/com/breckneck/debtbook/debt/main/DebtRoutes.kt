@@ -19,6 +19,10 @@ import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
 import com.breckneck.debtbook.core.navigation.EditDebtPerson
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.OVERVIEW_FILTER
+import com.breckneck.debtbook.core.navigation.Overview
+import com.breckneck.debtbook.core.navigation.ScreenNavigator
+import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.debtbook.core.navigation.destination
 import com.breckneck.debtbook.core.navigation.finishOnboarding
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -38,6 +42,10 @@ internal fun NavGraphBuilder.debtDestinations(
         RefreshOnStart {
             entry.savedStateHandle.remove<String>(CURRENCY_RESULT)?.let(vm::selectCurrencyFromPicker)
             entry.savedStateHandle.remove<String>(DEBT_LIST_CURRENCY)?.let(vm::selectCurrency)
+            entry.savedStateHandle.remove<Filter>(OVERVIEW_FILTER)?.let { filter ->
+                vm.onStopSearch()
+                vm.onSetHumanSort(filter, requireNotNull(vm.humanOrder.value))
+            }
             vm.setListStateLoading()
         }
         DebtListScreen(
@@ -87,7 +95,12 @@ internal fun NavGraphBuilder.debtDestinations(
                 return@CreateDebtScreen
             }
             activity.onRecordSaved(entry)
-            nav.getBackStackEntry<Debts>().savedStateHandle[DEBT_LIST_CURRENCY] = owner.currency
+            val root = nav.navigatorProvider.getNavigator(ScreenNavigator::class.java).backStack.value.first()
+            if (root.destination.hasRoute<Debts>()) root.savedStateHandle[DEBT_LIST_CURRENCY] = owner.currency
+            if (nav.previousBackStackEntry?.destination?.hasRoute<Overview>() == true) {
+                back()
+                return@CreateDebtScreen
+            }
             if (nav.previousBackStackEntry?.destination?.hasRoute<DebtPerson>() == true) {
                 val direction = if (route.idDebt <= 0 && !owner.journalEntry) if (positive) 1 else -1 else 0
                 returnResult(DEBT_PERSON_RESULT, direction)

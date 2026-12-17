@@ -49,7 +49,6 @@ import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.math.BigDecimal
-import kotlinx.coroutines.delay
 
 private val debtSearchButtonSize = 48.dp
 
@@ -249,7 +248,7 @@ internal fun DebtListScreen(
                 }
             }
             if (failed) item(key = "retry") { DebtListRetry(vm::setListStateLoading) }
-            if (balance == null && !failed) item(key = "loading") { DebtListProgress() }
+            if (balance == null && !failed) item(key = "loading") { BubbleListProgress() }
             if (balance != null && people.isEmpty() && !failed) item(key = "empty") {
                 BubbleGroup { Text(stringResource(if (searching && query.isNotBlank()) R.string.debt_empty_search else R.string.debt_empty_currency),
                     Modifier.fillMaxWidth().padding(22.dp), textAlign = TextAlign.Center, color = colors.muted) }
@@ -341,16 +340,6 @@ private fun DebtPersonRow(
             if (!inlineAmount) Box(Modifier.padding(top = 4.dp)) { amountText() }
         }
     }
-}
-
-@Composable
-private fun DebtListProgress() {
-    var showProgress by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(200)
-        showProgress = true
-    }
-    if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
 }
 
 @Composable

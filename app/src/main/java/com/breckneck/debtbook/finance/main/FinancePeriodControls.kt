@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -82,11 +84,7 @@ internal fun FinancePeriodControls(
                         Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp), tint = colors.muted)
                     Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
                         contentAlignment = Alignment.Center) {
-                        AnimatedPeriodLabel(period, Alignment.Center) { label ->
-                            Text(label, textAlign = TextAlign.Center, maxLines = 2,
-                                style = MaterialTheme.typography.titleSmall,
-                                autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
-                        }
+                        FinancePeriodLabel(period)
                     }
                 }
                 if (reset) {
@@ -101,6 +99,25 @@ internal fun FinancePeriodControls(
             color = colors.paper, contentColor = colors.ink) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next),
                 Modifier.padding(12.dp))
+        }
+    }
+}
+
+@Composable
+internal fun FinancePeriodLabel(period: FinancePeriod, inline: Boolean = false) {
+    val style = MaterialTheme.typography.titleSmall
+    val numeric = regionalDateLocale().language == "ru" &&
+        (period.interval == FinanceInterval.DATE_RANGE || period.interval == FinanceInterval.WEEK)
+    val measurer = rememberTextMeasurer()
+    AnimatedPeriodLabel(period, Alignment.Center) { label ->
+        BoxWithConstraints {
+            // Keep each day and month together, even with large text on a compact card.
+            val minimum = if (inline) style.copy(fontSize = 12.sp) else style
+            val text = if (numeric && measurer.measure(label, minimum, softWrap = false).size.width > constraints.maxWidth) {
+                if (" – " in label) label.replace(" – ", " –\n") else label.replace(' ', '\n')
+            } else label
+            Text(text, textAlign = TextAlign.Center, maxLines = if (inline && numeric && '\n' !in text) 1 else 2, style = style,
+                autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
         }
     }
 }
@@ -124,7 +141,7 @@ internal fun AnimatedPeriodLabel(
                 else "${short(start)}.${start.substring(2, 4)} – ${short(end)}.${end.substring(2, 4)}"
             }
             locale.language == "ru" && period.interval == FinanceInterval.MONTH ->
-                full.removeSuffix(" г.").replaceFirstChar { it.titlecase(locale) }
+                full.removeSuffix("г.").trimEnd().replaceFirstChar { it.titlecase(locale) }
             else -> full
         }
         PeriodLabelContent(full, visible, days.start, days.endInclusive)

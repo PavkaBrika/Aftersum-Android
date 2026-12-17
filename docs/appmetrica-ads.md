@@ -32,7 +32,7 @@
 
 Загрузки имеют `load_type=initial|retry|refresh`. Для первых двух есть `attempt=0|1|2|3`. Штатное обновление баннера наблюдается только по результату. Для каждой попытки делите успехи на запросы с тем же форматом и номером. Отменённые запросы могут остаться без результата. Успехи refresh исключайте из этой дроби. Нельзя восстановить точную цепочку отдельного пользователя по агрегатам.
 
-Поле `screen` для показов, замен, закрытий и пропусков принимает debts, debt_person, finances, finance_history, goals, goal_details, settings, appearance или other. Поле `show_index` обозначает место 1–4 в процессе. Причины `reason` включают cooldown, limit, showing, no_ad, loading, ineligible_screen, target_changed и ui_busy. Пропуски не измеряют упущенную выручку.
+Поле `screen` для показов, замен, закрытий и пропусков принимает overview, debts, debt_person, finances, finance_history, goals, goal_details, settings, appearance или other. Поле `show_index` обозначает место 1–4 в процессе. Причины `reason` включают cooldown, limit, showing, no_ad, loading, ineligible_screen, target_changed и ui_busy. Пропуски не измеряют упущенную выручку.
 
 Воронка межстраничной рекламы начинается с 10 учитываемых действий. Готовность сохраняется до onAdShown или открытия автоматической панели. После закрытия сетевого объявления нужны 30 секунд и следующее подходящее действие. Для первого показа паузы нет. Повторы через 5, 15 и 30 секунд после очередной ошибки только загружают объявление. У баннера они действуют до первого успеха, затем обновлениями управляет SDK. См. [рекомендации Яндекса](https://ads.yandex.com/helpcenter/ru/dev/android/interstitial) и [sticky-баннер Compose](https://ads.yandex.com/helpcenter/ru/dev/android/compose/adaptive-sticky-banner).
 
