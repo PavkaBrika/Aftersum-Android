@@ -4,12 +4,12 @@
     <string name="remove_ads_test_mode">Test mode. No money will be charged.</string>
     <string name="remove_ads_unavailable">Purchase is currently unavailable</string>
     <string name="remove_ads_offer">Remove all ads</string>
-    <string name="remove_ads_purchase_type">One-time purchase for up to two devices. No subscription.</string>
+    <string name="remove_ads_purchase_type">One-time purchase for up to two devices.</string>
     <string name="remove_ads_buy">Buy for %1$s ₽</string>
     <string name="remove_ads_continue">Continue payment · %1$s ₽</string>
     <string name="remove_ads_check">Check status</string>
-    <string name="remove_ads_pending">Waiting for payment confirmation.</string>
-    <string name="remove_ads_payment_unconfirmed">Payment hasn’t been confirmed yet.</string>
+    <string name="remove_ads_pending">Waiting for payment confirmation</string>
+    <string name="remove_ads_payment_unconfirmed">Payment hasn’t been confirmed yet</string>
     <string name="remove_ads_refunded">Purchase refunded.</string>
     <string name="remove_ads_manage">Ad removal</string>
     <string name="remove_ads_owned">Ads are turned off</string>
@@ -27,7 +27,7 @@
     <string name="remove_ads_recovery_email_subject">Aftersum — Purchase recovery</string>
     <string name="remove_ads_recovery_email_body">I would like to restore my Remove ads purchase in Aftersum.\n\nOrder number from the Robokassa email — ____\nAftersum version — %1$s</string>
     <string name="remove_ads_request_refund">Request a refund</string>
-    <string name="remove_ads_payment_problem">Having trouble with payment?</string>
+    <string name="remove_ads_payment_problem">Payment issue</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — Payment issue</string>
     <string name="remove_ads_payment_problem_email_body">Please check my payment to remove ads in Aftersum.</string>
     <string name="remove_ads_payment_problem_instructions">If you were charged, enter the date and time. Your email app will open a draft addressed to %1$s. Send it so we can check the payment and reply.</string>
@@ -50,15 +50,18 @@
     <string name="remove_ads_support_version">Aftersum version — %1$s</string>
     <string name="remove_ads_restore_not_found">No active purchase found for this code.</string>
     <string name="remove_ads_connection_error">Could not check the purchase. Try again when connected.</string>
+    <string name="remove_ads_check_failed">Could not check the purchase</string>
+    <string name="remove_ads_check_retry">Check your connection and try again.</string>
+    <string name="remove_ads_payment_status_hint">If you were charged, check the status before paying again.</string>
     <string name="remove_ads_price_changed">The price has changed. Check the new price before paying.</string>
     <string name="remove_ads_offer_consent">By paying, you agree to the &lt;a href=\"%1$s\">terms of purchase (in Russian)&lt;/a>.</string>
+    <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
     <string name="remove_ads_promo_title">Aftersum%1$swithout ads</string>
     <string name="remove_ads_promo_description">Track debts, expenses and goals without banners or ad breaks.</string>
-    <string name="remove_ads_promo_one_time">One-time purchase</string>
-    <string name="remove_ads_promo_no_subscription">Up to two devices</string>
+    <string name="remove_ads_lifetime_price">%1$s for life</string>
+    <string name="remove_ads_device_limit">Up to two devices</string>
     <string name="remove_ads_promo_close">Close offer</string>
     <string name="remove_ads_promo_details">Details</string>
-    <string name="remove_ads_promo_banner_price">One-time purchase · %1$s</string>
     <string name="remove_ads_promo_price" translatable="false">%1$s ₽</string>
     <string name="remove_ads_moved">Access moved to another device. Enter your recovery code to move it back.</string>
     <string name="remove_ads_transfer_title">Transfer access</string>

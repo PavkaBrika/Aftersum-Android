@@ -53,17 +53,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkInteractionListener
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -85,9 +78,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.openSettingsIntent
-import java.text.NumberFormat
 
-internal const val PURCHASE_OFFER_URL = "https://pavkabrika.github.io/Aftersum-Android/offer.html"
 internal const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
 
 @Composable
@@ -116,7 +107,6 @@ private fun PurchaseContent(
     openRestore: Boolean,
     onCheckout: () -> Unit,
 ) {
-    val context = LocalContext.current
     val colors = bubbleColors()
     var restoreSheet by rememberSaveable { mutableStateOf(openRestore) }
     val status = state.purchase
@@ -147,38 +137,20 @@ private fun PurchaseContent(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            val info = state.message ?: when (status?.state) {
-                PurchaseState.Refunded -> R.string.remove_ads_refunded
-                PurchaseState.Moved -> R.string.remove_ads_moved
-                PurchaseState.Owned, PurchaseState.Pending -> null
-                else -> when {
-                    state.canPay -> if (BuildConfig.DEBUG) null else R.string.remove_ads_purchase_type
-                    !state.busy && status != null -> R.string.remove_ads_unavailable
-                    else -> null
-                }
-            }
-            if (status?.state == PurchaseState.Pending) {
-                Column {
-                    PurchaseStatusMessage(
-                        if (state.awaitingPaymentConfirmation) R.string.remove_ads_pending
-                        else R.string.remove_ads_payment_unconfirmed,
-                    )
-                    PurchaseSupportLink(R.string.remove_ads_payment_problem) {
-                        supportSheet = PurchaseSupportTopic.Payment
-                    }
-                }
-            }
-            info?.let { PurchaseStatusMessage(it) }
+            val actionsEnabled = !state.busy && !restoreSheet && supportSheet == null && recoverySheetCode == null
+            PurchaseMessage(
+                state.purchaseMessage(), CheckoutScreen.PurchaseScreen, viewModel.analytics,
+                enabled = actionsEnabled,
+                pendingDetail = state.message,
+                onHelp = { supportSheet = PurchaseSupportTopic.Payment },
+            )
             val checkoutLabel = when (status?.takeIf { state.canPay }?.state) {
                 PurchaseState.Available, PurchaseState.Refunded, PurchaseState.Moved -> R.string.remove_ads_buy
                 PurchaseState.Pending -> R.string.remove_ads_continue
                 else -> null
             }
             if (status != null && checkoutLabel != null) {
-                val price = NumberFormat.getNumberInstance().format(status.priceKopecks / 100.0)
-                BubbleButton(onCheckout, Modifier.fillMaxWidth(), enabled = !state.busy) {
-                    Text(stringResource(checkoutLabel, price))
-                }
+                CheckoutButton(checkoutLabel, status.priceKopecks, actionsEnabled, onCheckout)
             }
             if (!state.canPay || status?.state == PurchaseState.Pending || status?.state == PurchaseState.Owned || state.message != null) {
                 BubbleOutlinedButton(viewModel::refresh, Modifier.fillMaxWidth(), enabled = !state.busy) {
@@ -190,23 +162,8 @@ private fun PurchaseContent(
                     Text(stringResource(R.string.remove_ads_restore))
                 }
             }
-            if (!BuildConfig.DEBUG && checkoutLabel != null) {
-                val consent = AnnotatedString.fromHtml(
-                    htmlString = stringResource(R.string.remove_ads_offer_consent, PURCHASE_OFFER_URL),
-                    linkStyles = TextLinkStyles(
-                        style = SpanStyle(color = colors.action, textDecoration = TextDecoration.Underline),
-                    ),
-                    linkInteractionListener = LinkInteractionListener {
-                        context.openSettingsIntent(Intent(Intent.ACTION_VIEW, PURCHASE_OFFER_URL.toUri()))
-                    },
-                )
-                Text(
-                    text = if (state.busy) AnnotatedString(consent.text) else consent,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                    color = colors.muted,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                )
+            if (checkoutLabel != null) {
+                PurchaseOfferLink(CheckoutScreen.PurchaseScreen, viewModel.analytics, enabled = actionsEnabled)
             }
         }
     }
@@ -247,24 +204,14 @@ private fun PurchaseContent(
         )
     } else if (supportSheet == PurchaseSupportTopic.Refund && status?.state == PurchaseState.Owned) {
         PurchaseSupportSheet(PurchaseSupportTopic.Refund, status.order, onDismiss = { supportSheet = null })
-    } else if (supportSheet == PurchaseSupportTopic.Payment && status?.state == PurchaseState.Pending) {
-        PurchaseSupportSheet(PurchaseSupportTopic.Payment, status.order, onDismiss = { supportSheet = null })
+    } else if (supportSheet == PurchaseSupportTopic.Payment) {
+        PurchaseSupportSheet(PurchaseSupportTopic.Payment, status?.order, onDismiss = { supportSheet = null })
     } else if (recoverySheetCode != null) {
         BubbleBottomSheet(onDismiss = { viewModel.dismissRecoverySheet(recoverySheetCode) }) { enabled, close ->
             BubbleSheetHeader(stringResource(R.string.remove_ads_recovery_title), close, enabled = enabled)
             RecoveryCode(recoverySheetCode, copyEnabled = enabled, onCopied = close)
         }
     }
-}
-
-@Composable
-private fun PurchaseStatusMessage(@StringRes message: Int) {
-    Text(
-        stringResource(message),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color = bubbleColors().muted,
-        style = MaterialTheme.typography.bodyMedium,
-    )
 }
 
 @Composable
