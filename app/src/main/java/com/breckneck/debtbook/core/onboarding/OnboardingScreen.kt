@@ -432,7 +432,7 @@ private fun EntryRow(
     ) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(22.dp),
-                tint = if (title == R.string.finance_add_expense) colors.danger else colors.action)
+                tint = if (title == R.string.finance_add_expense) colors.outgoingOnPaper else colors.incomingOnPaper)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = colors.ink)

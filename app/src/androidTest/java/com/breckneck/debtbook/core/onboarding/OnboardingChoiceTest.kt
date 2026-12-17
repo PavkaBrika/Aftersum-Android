@@ -135,8 +135,8 @@ class OnboardingChoiceTest {
         context.launchFromFirstRunLauncher()
         compose.startFirstEntry(context)
         val amount = compose.onNode(hasText(context.getString(R.string.sum)) and hasSetTextAction())
-        val redFill = listOf(Color(0xFFF9E5D9), Color(0xFF4B352F))
-        val greenFill = listOf(Color(0xFFDBEDCD), Color(0xFF314E39))
+        val outgoingFill = listOf(Color(0xFFF6ECE8), Color(0xFF333236))
+        val incomingFill = listOf(Color(0xFFE0F2EB), Color(0xFF1E403B))
         fun assertFill(expected: List<Color>) {
             val pixels = amount.captureToImage().toPixelMap()
             // Sample the fill below the editor and currency control.
@@ -146,21 +146,21 @@ class OnboardingChoiceTest {
 
         compose.onboardingAction(context, R.string.finance_add_expense).performScrollTo().performClick()
         compose.awaitRoute("FinanceForm")
-        assertFill(redFill)
+        assertFill(outgoingFill)
         pressBack()
         compose.awaitFirstEntryChoice(context)
 
         compose.onboardingAction(context, R.string.finance_add_income).performScrollTo().performClick()
         compose.awaitRoute("FinanceForm")
-        assertFill(greenFill)
+        assertFill(incomingFill)
         pressBack()
         compose.awaitFirstEntryChoice(context)
 
         compose.onboardingAction(context, R.string.first_entry_add_debt).performScrollTo().performClick()
         compose.awaitRoute("DebtForm")
-        assertFill(greenFill)
+        assertFill(incomingFill)
         compose.onNodeWithTag("directionNegative").performClick()
-        assertFill(redFill)
+        assertFill(outgoingFill)
     }
 
     @Test fun keyboardOpensTheFormAndBackRestoresFocusToItsRow() {

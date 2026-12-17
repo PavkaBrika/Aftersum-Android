@@ -36,13 +36,10 @@ internal fun financeRecordLabel(direction: FinanceCategoryState): Int =
 @Composable
 internal fun financeActionColors(direction: FinanceCategoryState): ButtonColors {
     val colors = bubbleColors()
-    if (direction == FinanceCategoryState.INCOME) {
-        return ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onAction)
-    }
-    return if (LocalDebtBookDarkTheme.current) {
-        ButtonDefaults.buttonColors(containerColor = Color(0xFFF1AD99), contentColor = Color(0xFF3F2020))
+    return if (direction == FinanceCategoryState.INCOME) {
+        ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onAction)
     } else {
-        ButtonDefaults.buttonColors(containerColor = Color(0xFF783B39), contentColor = Color(0xFFFFF4EB))
+        ButtonDefaults.buttonColors(containerColor = colors.outgoingOnPaper, contentColor = colors.paper)
     }
 }
 
@@ -51,8 +48,8 @@ internal fun financeOverviewTabColors(direction: FinanceCategoryState): ButtonCo
     if (direction == FinanceCategoryState.EXPENSE) return financeActionColors(direction)
     val colors = bubbleColors()
     return ButtonDefaults.buttonColors(
-        containerColor = colors.selectedTab,
-        contentColor = if (LocalDebtBookDarkTheme.current) colors.onAction else colors.onMint,
+        containerColor = colors.mint,
+        contentColor = colors.onMint,
     )
 }
 

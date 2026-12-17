@@ -67,8 +67,8 @@ internal fun GoalAdjustmentSheet(
             onValueChange = onSumChange,
             acceptEdits = enabled,
             errorMessage = errorMessage,
-            containerColor = if (withdraw) colors.dangerContainer else colors.mint,
-            contentColor = if (withdraw) colors.danger else colors.onMint,
+            containerColor = if (withdraw) colors.outgoingContainer else colors.mint,
+            contentColor = if (withdraw) colors.outgoingOnPaper else colors.onMint,
         )
         if (errorMessage != null) {
             Text(errorMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.danger)
@@ -78,7 +78,7 @@ internal fun GoalAdjustmentSheet(
             enabled = enabled,
             modifier = Modifier.fillMaxWidth().testTag("goal_adjustment_confirm"),
             colors = sheetActionColors(
-                containerColor = if (withdraw) colors.danger else colors.action,
+                containerColor = if (withdraw) colors.outgoingOnPaper else colors.action,
                 contentColor = if (withdraw) colors.paper else colors.onAction,
             ),
         ) {

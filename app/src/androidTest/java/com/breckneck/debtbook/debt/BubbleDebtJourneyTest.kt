@@ -673,9 +673,9 @@ class BubbleDebtJourneyTest {
 
     @Test fun balanceAndLoanColorsFollowTheirOwnDirections() {
         val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
-        val green = if (dark) 0xFF314E39.toInt() else 0xFFDBEDCD.toInt()
-        val red = if (dark) 0xFF4B352F.toInt() else 0xFFF9E5D9.toInt()
-        val neutral = if (dark) 0xFF2C3B30.toInt() else 0xFFE9EDE2.toInt()
+        val incoming = if (dark) 0xFF1E403B.toInt() else 0xFFE0F2EB.toInt()
+        val outgoing = if (dark) 0xFF333236.toInt() else 0xFFF6ECE8.toInt()
+        val neutral = if (dark) 0xFF29343B.toInt() else 0xFFE7EBEE.toInt()
         fun checkFill(tag: String, expected: Int) {
             val node = compose.onNodeWithTag(tag, useUnmergedTree = true)
             node.performScrollTo().assertIsDisplayed()
@@ -708,7 +708,7 @@ class BubbleDebtJourneyTest {
         }
 
         person()
-        checkBalance(R.string.show_positive, "12 400", green)
+        checkBalance(R.string.show_positive, "12 400", incoming)
         pressBack()
         val borrowed = anna + 100
         dao.saveDebt(Debt(borrowed, (-12400).toBigDecimal(), anna, "Borrowed", today, recordedAsLoan = true))
@@ -717,13 +717,13 @@ class BubbleDebtJourneyTest {
         pressBack()
         dao.saveDebt(Debt(borrowed + 1, (-2500).toBigDecimal(), anna, null, today, recordedAsLoan = true))
         person()
-        checkBalance(R.string.show_negative, "2 500", red)
+        checkBalance(R.string.show_negative, "2 500", outgoing)
         capture("balance-debit")
         remainingAmount(anna, "12 400")
-        checkFill("loanRemaining-$anna", green)
+        checkFill("loanRemaining-$anna", incoming)
         capture("remaining-credit")
         remainingAmount(borrowed, "12 400", R.string.debt_remaining_to_repay)
-        checkFill("loanRemaining-$borrowed", red)
+        checkFill("loanRemaining-$borrowed", outgoing)
         capture("remaining-debit")
     }
 

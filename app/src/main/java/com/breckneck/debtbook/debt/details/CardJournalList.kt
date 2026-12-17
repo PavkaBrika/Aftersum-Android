@@ -180,7 +180,7 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
             },
             trailing = {
                 Text(amount, Modifier.widthIn(max = amountWidth), textAlign = TextAlign.End,
-                    color = if (row.amount.signum() < 0) colors.danger else colors.onMint,
+                    color = if (row.amount.signum() < 0) colors.outgoingOnPaper else colors.onMint,
                     fontWeight = FontWeight.SemiBold)
             },
         ) {

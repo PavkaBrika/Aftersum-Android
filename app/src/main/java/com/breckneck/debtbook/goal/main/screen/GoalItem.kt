@@ -237,7 +237,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
                 Text(
                     status,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (goal.isOverdue && !goal.isReached) colors.danger else secondary,
+                    color = if (goal.isOverdue && !goal.isReached) colors.overdue else secondary,
                 )
             }
             if (!listCard) {

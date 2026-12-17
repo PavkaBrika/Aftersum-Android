@@ -335,7 +335,7 @@ private fun DebtPersonRow(
                     else -> stringResource(R.string.debt_no_due)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (person.cardMode == CardMode.DEBTS && dueDay != null && dueDay < today) colors.danger else colors.muted,
+                color = if (person.cardMode == CardMode.DEBTS && dueDay != null && dueDay < today) colors.overdue else colors.muted,
             )
             if (!inlineAmount) Box(Modifier.padding(top = 4.dp)) { amountText() }
         }
