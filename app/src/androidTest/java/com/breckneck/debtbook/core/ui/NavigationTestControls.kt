@@ -28,3 +28,9 @@ internal fun ComposeTestRule.clickSettingsRow(label: String) {
 }
 
 internal fun ComposeTestRule.routeIsVisible(route: String): Boolean = onNodeWithTag(route).isDisplayed()
+
+/** Bubble sheets enable vertical scroll only when the content fills the window. */
+internal fun SemanticsNodeInteraction.revealSheetItem(): SemanticsNodeInteraction {
+    if (hasAnyAncestor(hasScrollAction()).matches(fetchSemanticsNode())) performScrollTo()
+    return assertIsDisplayed()
+}

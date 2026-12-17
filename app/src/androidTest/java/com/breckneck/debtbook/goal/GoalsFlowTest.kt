@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.goal
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.revealSheetItem
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.UiAutomation
 import android.content.Context
@@ -231,8 +232,8 @@ class GoalsFlowTest {
         openGoal(initialName)
         for (label in listOf(R.string.goal_top_up, R.string.goal_withdraw)) {
             val layouts = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(context.getString(label), useUnmergedTree = true)
-                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            compose.onNode(hasText(context.getString(label)) and hasAnyAncestor(hasTestTag("GoalDetails")),
+                useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertEquals(context.getString(label), 1, layouts.single().lineCount)
         }
         capture("active-details")
@@ -241,7 +242,8 @@ class GoalsFlowTest {
         ordinaryBack("Goals")
 
         compose.waitUntil(8000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
-        compose.onNode(topUp).performTouchInput { click(center) }
+        compose.onNode(topUp and hasAnyAncestor(goalCard)).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8000) { node(R.string.goal_add_money).isDisplayed() }
         capture("deposit-sheet")
         textField(R.string.sum).performTextReplacement("99")
@@ -254,7 +256,7 @@ class GoalsFlowTest {
         val confirmAdjustment = compose.onNodeWithTag("goal_adjustment_confirm")
         click(R.string.goal_top_up)
         textField(R.string.sum).performClick().performTextReplacement("2500")
-        confirmAdjustment.performScrollTo().assertIsDisplayed()
+        confirmAdjustment.revealSheetItem()
         capture("deposit-entry")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8000) { dao.getAllGoals().any { it.name == initialName && it.savedSum.compareTo("3500".toBigDecimal()) == 0 } }
@@ -266,7 +268,7 @@ class GoalsFlowTest {
         textField(R.string.sum).performTextReplacement("3501")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         awaitText(R.string.goal_overdrawn)
-        node(R.string.goal_overdrawn).performScrollTo().assertIsDisplayed()
+        node(R.string.goal_overdrawn).revealSheetItem()
         assertBalance(initialName, "3500", 2)
         textField(R.string.sum).performTextReplacement("300")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
@@ -499,7 +501,7 @@ class GoalsFlowTest {
         val percent = NumberFormat.getPercentInstance().format(if (savings.isEmpty()) 0.0 else 0.2)
         compose.onNodeWithText(percent).assertIsDisplayed()
         node(R.string.goal_top_up).assertIsDisplayed()
-        node(R.string.goal_withdraw).assertIsDisplayed()
+        scrollToGoalContent(R.string.goal_withdraw).assertIsDisplayed()
         capture(if (savings.isEmpty()) "onboarding-goal-zero" else "onboarding-goal-savings")
 
         assertBalance(initialName, initialSavings.toPlainString(), if (savings.isEmpty()) 0 else 1)
@@ -995,8 +997,14 @@ class GoalsFlowTest {
     private fun node(id: Int) = compose.onNodeWithText(context.getString(id))
     private fun click(id: Int) = node(id).performClick()
     private fun addGoalButton() = compose.onNodeWithTag("addGoalButton")
-    private fun textField(id: Int): SemanticsNodeInteraction =
-        compose.onNode(hasSetTextAction() and hasText(context.getString(id))).performScrollTo()
+    private fun textField(id: Int): SemanticsNodeInteraction {
+        val matcher = hasSetTextAction() and hasText(context.getString(id))
+        if (id == R.string.sum) {
+            compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
+            return compose.onNode(matcher).revealSheetItem()
+        }
+        return compose.onNode(matcher).performScrollTo()
+    }
 
     private fun awaitGoal(name: String) = compose.waitUntil(8000) {
         compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()

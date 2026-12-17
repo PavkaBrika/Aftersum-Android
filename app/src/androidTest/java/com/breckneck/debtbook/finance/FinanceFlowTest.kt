@@ -152,7 +152,10 @@ class FinanceFlowTest {
 
     private fun chooseSearchCurrency(label: String, count: Int) {
         val option = hasText(label, substring = true) and hasText(count.toString()) and isSelectable()
-        node(hasScrollToIndexAction() and hasAnyDescendant(isSelectable())).performScrollToNode(option)
+        val sheet = hasScrollToIndexAction() and hasAnyDescendant(isSelectable())
+        if (compose.onAllNodes(sheet).fetchSemanticsNodes().isNotEmpty()) {
+            node(sheet).performScrollToNode(option)
+        }
         node(option).assertIsDisplayed().performClick()
         compose.waitUntil(8000) { compose.onAllNodes(option).fetchSemanticsNodes().isEmpty() }
     }
@@ -1477,6 +1480,7 @@ class FinanceFlowTest {
         compose.awaitRoute("FinanceHistory")
         awaitText(str(R.string.finance_empty_period))
         assertEquals(original.copy(financeCategoryId = targetId), dao.getAllFinances().single { it.info == note })
+        compose.hideKeyboardBeforeBack(activity { it.window })
         returnToFeed()
         total("128")
         compose.onNodeWithText(source).assertDoesNotExist()
@@ -1538,6 +1542,12 @@ class FinanceFlowTest {
             }
             compose.onNodeWithText(cafe).assertDoesNotExist()
             capture("comparison-free")
+            act(R.string.plus_plans)
+            compose.awaitRoute("Plus")
+            node(hasText(str(R.string.plus_comparison))).assertIsDisplayed()
+            capture("plus-comparison")
+            back()
+            compose.awaitRoute("FinanceComparison")
             back()
             compose.awaitRoute("Finances")
             subscription(true)

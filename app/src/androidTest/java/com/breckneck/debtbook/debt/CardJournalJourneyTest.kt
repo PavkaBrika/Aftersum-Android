@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.debt
 
+import com.breckneck.debtbook.core.ui.revealSheetItem
+
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -221,7 +223,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").assertTextContains("450")
             compose.awaitTag("journalComment").assertTextContains("Доставка заказа")
             val entryDay = "2026-11-15"
-            compose.awaitTag("journalDate").performScrollTo().performClick()
+            compose.awaitTag("journalDate").revealSheetItem().performClick()
             compose.enterDebtDate(scenario, entryDay)
             compose.awaitTag("dueSaveButton").assertIsEnabled().performClick()
             compose.awaitTag("journalDate").assertTextContains(LedgerDate.display(entryDay))
@@ -432,14 +434,19 @@ class CardJournalJourneyTest {
                 field("debtSumEditText").assertTextContains("200")
                 field("debtInfoEditText").assertTextContains("Loan comment")
                 compose.awaitTag("setFinanceButton").assertTextContains(scenario.screenString(R.string.debt_save)).performClick()
-                compose.awaitTag("cardJournal")
-                balance(-300)
+                // A newly created loan opens its own record. Reopening the person restores the journal.
+                compose.awaitTag("personHistory")
                 val newLoan = dao.getAllDebtsById(person.id).single()
+                compose.record(newLoan.id).assertIsDisplayed()
                 assertTrue(newLoan.recordedAsLoan)
                 assertEquals("Loan comment", newLoan.info)
                 assertEquals(entryDay, newLoan.date)
                 assertEquals("JOURNAL", dao.getHuman(person.id)?.cardMode)
                 assertEquals(2, dao.getJournalEntries(person.id).size)
+                backToPeople()
+                openPerson(person.id)
+                compose.awaitTag("cardJournal")
+                balance(-300)
             }
         } finally {
             dao.getAllHuman().filter { it.name == name }.forEach {
@@ -575,7 +582,7 @@ class CardJournalJourneyTest {
             compose.onNodeWithContentDescription(scenario.screenString(R.string.cancel)).performClick()
 
             row("entry-$early").performClick()
-            compose.awaitTag("journalDelete").performScrollTo().performClick()
+            compose.awaitTag("journalDelete").revealSheetItem().performClick()
             compose.awaitTag("journalDeleteConfirmation")
             compose.onNodeWithText(scenario.screenString(R.string.cancel)).performClick()
             compose.waitUntil(8_000) {
@@ -598,7 +605,7 @@ class CardJournalJourneyTest {
     }
 
     private fun confirmJournalDelete(scenario: ActivityScenario<MainActivity>) {
-        compose.awaitTag("journalDelete").performScrollTo().performClick()
+        compose.awaitTag("journalDelete").revealSheetItem().performClick()
         compose.awaitTag("journalDeleteConfirmation")
         compose.onNodeWithText(scenario.screenString(R.string.journal_entry_delete_question)).assertIsDisplayed()
         compose.onNode(hasText(scenario.screenString(R.string.delete)) and

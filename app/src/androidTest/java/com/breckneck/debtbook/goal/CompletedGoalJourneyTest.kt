@@ -18,6 +18,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.revealSheetItem
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import database.AppDataBase
 import entity.GoalData
@@ -148,7 +149,8 @@ class CompletedGoalJourneyTest {
         dao.addGoalDeposit(GoalDepositData(0, (-500).toBigDecimal(), Date(), id))
         openGoals(name)
 
-        val photoNode = compose.onNodeWithContentDescription(str(R.string.goal_s_photo), useUnmergedTree = true)
+        val image = hasContentDescription(str(R.string.goal_s_photo))
+        var photoNode = compose.onNode(image and hasAnyAncestor(hasTestTag("Goals")), useUnmergedTree = true)
         @androidx.annotation.RequiresApi(26)
         fun stripe(): IntRange {
             // A focused list card tints its cover. Compare the crop, independent of the focus overlay.
@@ -180,6 +182,7 @@ class CompletedGoalJourneyTest {
         val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasContentDescription(str(R.string.goal_s_photo))))
         val viewportHeight = form.fetchSemanticsNode().boundsInRoot.height
         form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, viewportHeight) }
+        photoNode = compose.onNode(image and hasAnyAncestor(hasTestTag("GoalForm")), useUnmergedTree = true)
         val preview = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals(photo.width, preview.width, 1f)
         assertEquals(photo.height, preview.height, 1f)
@@ -584,8 +587,8 @@ class CompletedGoalJourneyTest {
     }
 
     private fun confirmAdjustment() {
-        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo()
-            .assertIsDisplayed().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("goal_adjustment_confirm").revealSheetItem()
+            .assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes().isEmpty() }
     }
 
