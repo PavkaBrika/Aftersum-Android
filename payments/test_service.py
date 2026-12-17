@@ -290,6 +290,23 @@ class PaymentsTest(unittest.TestCase):
         reopened = create_app(self.database, self.gateway).test_client()
         self.assertEqual(self.checkout(client=reopened), first)
 
+    def test_status_and_late_payment_after_leaving_checkout(self):
+        body = {"device": self.device(1), "priceKopecks": PRICE_KOPECKS}
+        first = self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json=body).get_json()
+        invoice = first["orderNumber"]
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("UPDATE robokassa_orders SET created_at = datetime('now', '-1 day') WHERE invoice_id = ?",
+                       (invoice,))
+
+        pending = self.activate(1, action="status")
+        self.assertEqual(pending["state"], "pending")
+        self.assertEqual(pending["orderNumber"], invoice)
+        self.assertNotIn("checkoutUrl", pending)
+        retry = self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json=body).get_json()
+        self.assertEqual(retry["orderNumber"], invoice)
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        self.assertEqual(self.activate(1, action="status")["state"], "owned")
+
     def test_concurrent_checkout_creates_one_invoice(self):
         with ThreadPoolExecutor(max_workers=6) as executor:
             results = list(executor.map(lambda _: self.checkout(client=self.app.test_client()), range(12)))
