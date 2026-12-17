@@ -61,4 +61,5 @@
     <string name="plus_stop_waiting">Новых запросов на списание не будет. Уже переданный в банк платёж может пройти.</string>
     <string name="plus_code_replaced">Код Plus заменён</string>
     <string name="plus_code_replaced_help">Старым кодом отключить автопродление нельзя. Восстановите покупку с новым кодом или напишите в поддержку.</string>
+    <string name="plus_upcoming">Автопродление Plus</string>
 </resources>

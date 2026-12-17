@@ -5,6 +5,7 @@ import com.breckneck.deptbook.domain.util.Filter
 internal sealed interface OverviewTarget {
     data class Checks(val currency: String) : OverviewTarget
     data class Limit(val currency: String, val category: Int = -1) : OverviewTarget
+    data object ManagePlus : OverviewTarget
     data object Expense : OverviewTarget
     data object Debt : OverviewTarget
     data object Goal : OverviewTarget

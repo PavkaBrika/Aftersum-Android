@@ -6,6 +6,20 @@ import org.junit.Test
 class PlusProtocolTest {
     private val lease = PlusLease(60_000, 60_000 + 3 * DAY_MS, 600_000, 2_000)
 
+    @Test fun reminderUsesTheVerifiedRenewalPriceAndNeverShowsForExpiredOrCancelledPlans() {
+        val now = 1800000000000L
+        val due = PlusStatus(now, now + 3 * DAY_MS, "active", PlusPlan.MONTH, "21", true,
+            PlusPlan.MONTH, 9900, null, emptyMap(), false, null, false, null)
+        assertEquals(UpcomingCharge(due.validUntil, 9900), due.upcomingCharge())
+        assertNull(due.copy(renewing = false).upcomingCharge())
+        assertNull(due.copy(validUntil = now + 3 * DAY_MS + 1).upcomingCharge())
+        assertNull(due.copy(validUntil = now).upcomingCharge())
+        assertNull(due.copy(state = "expired").upcomingCharge())
+        assertNull(due.copy(pending = order.copy(automatic = true)).upcomingCharge())
+        assertNull(due.copy(blocked = true).upcomingCharge())
+        assertNull(due.copy(problem = "code_replaced").upcomingCharge())
+    }
+
     @Test fun renewalDoesNotDependOnTheUsersTimezoneOrWallClockOffset() {
         assertEquals(3 * DAY_MS, lease.remaining(600_000, 2_000))
         assertEquals(2 * DAY_MS, lease.remaining(600_000 + DAY_MS, 0))

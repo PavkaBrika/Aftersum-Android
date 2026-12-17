@@ -61,4 +61,5 @@
     <string name="plus_stop_waiting">Aucun nouveau paiement ne sera demandé. Un paiement déjà transmis à la banque peut encore être effectué.</string>
     <string name="plus_code_replaced">Votre code Plus a changé</string>
     <string name="plus_code_replaced_help">L’ancien code ne permet plus de désactiver le renouvellement. Restaurez votre achat avec le nouveau code ou contactez l’assistance.</string>
+    <string name="plus_upcoming">Renouvellement automatique de Plus</string>
 </resources>

@@ -140,6 +140,45 @@ class PlusJourneyTest : PlanningJourney() {
         }
     }
 
+    @Test fun overviewShowsAnUpcomingChargeUntilRenewalIsStopped() {
+        openTools()
+        lateinit var account: PlusAccount
+        onResumedLauncherActivity { account = it.plusAccount }
+        check(!account.isActive.value && !account.hasPending)
+        val order = runBlocking { requireNotNull(account.checkout(PlusOffer(PlusPlan.MONTH, 9900, true), "settings").status.pending) }
+        try {
+            fixture("result", order.number)
+            assertTrue(runBlocking { account.refresh() }.renewing)
+            back()
+            compose.awaitRoute("Settings")
+            tab("overview")
+            node(hasTestTag("overviewList"))
+            compose.onNodeWithTag("overviewRenewal").assertDoesNotExist()
+            fixture("upcoming", order.number)
+            val verified = runBlocking { account.refresh() }
+            val date = com.breckneck.debtbook.settings.plus.paymentDate(verified.validUntil)
+            val row = ready("overviewRenewal")
+            row.assertTextContains(str(R.string.plus_next_payment, price(9900), date))
+            capture("renewal")
+            row.performClick()
+            compose.awaitRoute("Plus")
+            text(R.string.plus_active)
+            act(R.string.plus_stop)
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+            text(R.string.plus_cancelled)
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            assertTrue(account.isActive.value)
+            assertEquals(verified.validUntil, account.validUntil)
+            back()
+            compose.awaitRoute("Overview")
+            node(hasTestTag("overviewList"))
+            compose.onNodeWithTag("overviewRenewal").assertDoesNotExist()
+        } finally {
+            fixture("refund", order.number)
+            runBlocking { account.refresh() }
+        }
+    }
+
     @Test fun signedResultUnlocksPlusAndStoppingRenewalKeepsThePaidPeriod() {
         openTools()
         lateinit var account: PlusAccount
@@ -158,6 +197,8 @@ class PlusJourneyTest : PlanningJourney() {
             ready("plus-year").performClick().assertIsSelected()
             ready("plusRenewal").assertIsOff().performClick().assertIsOn()
             ready("plusBuy").assertTextContains(str(R.string.plus_buy, price(79000)))
+            compose.mainClock.advanceTimeBy(600)
+            instrumentation.uiAutomation.waitForIdle(750, 3500)
             capture("plus-year")
             ready("plusBuy").performScrollTo().performClick()
             text(R.string.plus_pending)

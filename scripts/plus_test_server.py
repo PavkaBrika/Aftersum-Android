@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "payments"))
 from flask import abort, request
@@ -33,6 +34,19 @@ def main():
                 return client.post("/webhooks/robokassa/result", data={
                     "OutSum": amount, "InvId": invoice, "SignatureValue": signature,
                 })
+
+        @app.post("/fixture/upcoming")
+        def upcoming():
+            # Move a synthetic active mandate into the reminder window without
+            # changing the clock on the emulator or starting a renewal worker.
+            with sqlite3.connect(path) as db:
+                changed = db.execute("""
+                    UPDATE plus_accounts SET valid_until = ?
+                    WHERE parent = ? AND parent = last_paid AND pending IS NULL
+                """, (int(time.time()) + 2 * 86400, request.form.get("invoice")))
+                if changed.rowcount != 1:
+                    abort(409)
+            return "ok"
 
         @app.post("/fixture/recover")
         def fixture_recover():

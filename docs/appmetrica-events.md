@@ -102,7 +102,7 @@
 
 [Открытие и действия](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) · [Запрос и управление](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusViewModel.kt) · [Серверная выручка](../payments/appmetrica.py).
 
-`screen=plus` включает управление подпиской и возврат из браузера. `placement` указывает источник из списка `settings`, `limits`, `purchase`, `comparison`, `weekly`, `orders`, `checks`, `split`. Для предложения из сверок, открытых через «Обзор», используется `overview`. Вход в инструмент измеряйте отдельно по кнопке `overview/open_loan_checks`. Тот же источник используется в `plus_restore` и `plus_cancel`. Перенос имеет собственный экран без `placement`.
+`screen=plus` включает управление подпиской и возврат из браузера. `placement` указывает источник из списка `settings`, `limits`, `purchase`, `comparison`, `weekly`, `orders`, `checks`, `split`. Для предложения из сверок, открытых через «Обзор», и перехода к управлению предстоящим платежом используется `overview`. Вход в инструмент измеряйте отдельно по кнопке `overview/open_loan_checks`. Тот же источник используется в `plus_restore` и `plus_cancel`. Перенос имеет собственный экран без `placement`.
 
 | Событие | Условие | Дополнительные параметры |
 | --- | --- | --- |
@@ -132,6 +132,7 @@
 | overview | add_expense, add_debt, add_goal | empty_state. Там же |
 | overview | open_loan, open_goal | urgent_debts, urgent_goals, goal_card. [Сроки](../app/src/main/java/com/breckneck/debtbook/overview/Deadlines.kt) |
 | overview | expand, collapse | urgent_debts, urgent_goals. Там же |
+| overview | manage_plus | [Сумма и дата ближайшего автопродления](../app/src/main/java/com/breckneck/debtbook/overview/PlanningCard.kt) за 72 часа до платежа. Нажатие открывает управление подпиской |
 | overview | open_loan_checks, open_limit, choose_limit | [Сверки и лимит месяца](../app/src/main/java/com/breckneck/debtbook/overview/PlanningCard.kt) в зависимости от доступных данных |
 | overview | retry | Ошибка чтения книги |
 | overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Действие finance_currencies доступно только при двух и более валютах с ненулевыми расходами или доходами за выбранные даты. Одно чтение на принятый жест или шаг доступности. При смене периода или валюты предыдущий график недоступен для нажатий и не даёт повторного показа |

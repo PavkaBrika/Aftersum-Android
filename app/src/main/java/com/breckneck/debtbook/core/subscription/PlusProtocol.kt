@@ -48,6 +48,15 @@ internal data class PlusStatus(
     val canBuy get() = !codeReplaced && prices.isNotEmpty() && !blocked && !renewing && pending?.automatic != true
 }
 
+internal data class UpcomingCharge(val time: Long, val price: Int)
+
+/** Shown only for a verified, still active mandate in the last 72 hours. */
+internal fun PlusStatus.upcomingCharge(): UpcomingCharge? {
+    if (!active || !renewing || pending != null || problem != null || renewalPrice == null) return null
+    if (validUntil - now !in 1L..3 * DAY_MS) return null
+    return UpcomingCharge(validUntil, renewalPrice)
+}
+
 internal data class PlusResponse(val status: PlusStatus, val checkout: String? = null)
 internal data class PlusOffer(val plan: PlusPlan, val price: Int, val recurring: Boolean)
 

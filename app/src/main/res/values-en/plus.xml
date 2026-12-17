@@ -61,4 +61,5 @@
     <string name="plus_stop_waiting">We will stop new payment requests. A payment already sent to the bank may still go through.</string>
     <string name="plus_code_replaced">Your Plus code has changed</string>
     <string name="plus_code_replaced_help">The old code cannot stop renewal. Restore your purchase with the new code or contact support.</string>
+    <string name="plus_upcoming">Plus auto-renewal</string>
 </resources>

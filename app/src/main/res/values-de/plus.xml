@@ -61,4 +61,5 @@
     <string name="plus_stop_waiting">Es werden keine neuen Abbuchungen angefordert. Eine bereits übermittelte Zahlung kann noch ausgeführt werden.</string>
     <string name="plus_code_replaced">Dein Plus-Code wurde ersetzt</string>
     <string name="plus_code_replaced_help">Mit dem alten Code lässt sich die Verlängerung nicht stoppen. Stelle den Kauf mit dem neuen Code wieder her oder wende dich an den Support.</string>
+    <string name="plus_upcoming">Automatische Verlängerung von Plus</string>
 </resources>

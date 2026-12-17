@@ -12,6 +12,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.planning.PlusPlace
+import com.breckneck.debtbook.core.subscription.upcomingCharge
 import com.breckneck.debtbook.overview.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.io.Serializable
@@ -31,6 +33,8 @@ internal fun NavGraphBuilder.overviewDestination(
     destination<Overview>(nav) {
         val vm = hiltViewModel<OverviewViewModel>(entry)
         val state by vm.state.collectAsStateWithLifecycle()
+        val status by activity.plusAccount.status.collectAsStateWithLifecycle()
+        val paid by activity.plusAccount.isActive.collectAsStateWithLifecycle()
         val visit by entry.savedStateHandle.getStateFlow(OVERVIEW_VISIT, 0).collectAsState()
         val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
         val book = activity.habitReminders.bookId
@@ -58,11 +62,16 @@ internal fun NavGraphBuilder.overviewDestination(
             }
         }
 
-        OverviewScreen(state, insets(), active, visit, retry = { vm.refresh(book) },
+        LaunchedEffect(active) {
+            if (active && paid) activity.plusAccount.refreshSaved()
+        }
+        val charge = if (paid) status?.upcomingCharge() else null
+        OverviewScreen(state, insets(), active, visit, retry = { vm.refresh(book) }, upcomingCharge = charge,
             selectCurrency = vm::selectCurrency, selectRange = vm::selectRange,
             navigate = { target ->
                 val data = state.data ?: return@OverviewScreen
                 when (target) {
+                    OverviewTarget.ManagePlus -> open(Plus(PlusPlace.OVERVIEW))
                     is OverviewTarget.Checks -> openFromUser(LoanChecks(target.currency, fromOverview = true), activity)
                     is OverviewTarget.Limit -> openFromUser(FinanceLimits(target.currency, target.category), activity)
                     OverviewTarget.Expense -> openFromUser(FinanceForm(

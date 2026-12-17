@@ -43,7 +43,7 @@ import java.util.Date
 internal fun price(kopecks: Int): String =
     NumberFormat.getNumberInstance().format(kopecks.toBigDecimal().movePointLeft(2)) + " ₽"
 
-private fun date(time: Long) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time))
+internal fun paymentDate(time: Long) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time))
 
 internal val PlusPlace.copyIds get() = when (this) {
     PlusPlace.SETTINGS -> R.string.plus_title to R.string.plus_description
@@ -174,7 +174,7 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
             message = when {
                 !renewal -> stringResource(R.string.plus_abandon_message)
                 !active || pending?.automatic == true -> stringResource(R.string.plus_stop_waiting)
-                else -> stringResource(R.string.plus_stop_message, date(requireNotNull(status).validUntil))
+                else -> stringResource(R.string.plus_stop_message, paymentDate(requireNotNull(status).validUntil))
             },
             confirmText = stringResource(if (renewal) R.string.plus_stop else R.string.plus_abandon),
             dismissText = stringResource(R.string.cancel),
@@ -242,7 +242,7 @@ private fun AccountSummary(ui: PlusUi, active: Boolean) {
         Text(stringResource(R.string.plus_cached), color = colors.muted)
         return
     }
-    val until = date(status.validUntil)
+    val until = paymentDate(status.validUntil)
     val pending = status.pending
     BubbleGroup {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

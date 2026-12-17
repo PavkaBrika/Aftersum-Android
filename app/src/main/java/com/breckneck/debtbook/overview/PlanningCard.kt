@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,6 +18,9 @@ import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.tools.LimitRow
+import com.breckneck.debtbook.core.subscription.UpcomingCharge
+import com.breckneck.debtbook.settings.plus.price
+import com.breckneck.debtbook.settings.plus.paymentDate
 
 internal val OverviewData.hasPlanning get() = checkCurrency != null || priorityLimit != null || chooseLimit
 
@@ -55,6 +59,24 @@ internal fun PlanningCard(data: OverviewData, navigate: (OverviewTarget) -> Unit
                     navigate(OverviewTarget.Limit(row.limit.currency, row.category.id))
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun RenewalRow(charge: UpcomingCharge, modifier: Modifier, navigate: (OverviewTarget) -> Unit) {
+    val colors = bubbleColors()
+    BubbleGroup(modifier) {
+        BubbleListRow(
+            Modifier.testTag("overviewRenewal").action(Action.MANAGE_PLUS) {
+                navigate(OverviewTarget.ManagePlus)
+            }.padding(14.dp),
+            leading = { Icon(Icons.Outlined.EventRepeat, null, tint = colors.action) },
+            trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
+        ) {
+            Text(stringResource(R.string.plus_upcoming), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.plus_next_payment, price(charge.price), paymentDate(charge.time)),
+                style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
     }
 }
