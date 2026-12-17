@@ -56,7 +56,10 @@ class CreateFinanceViewModelTest {
     private val setFinance = mock<SetFinance>()
     private val categories = mock<ManageFinanceCategories>()
     private val updateFinance = mock<UpdateFinance>()
-    private val duplicates = mock<FinanceCategoryDuplicates> { on { describe(any()) } doAnswer { it.getArgument(0) } }
+    private val duplicates = mock<FinanceCategoryDuplicates> {
+        on { describe(any()) } doAnswer { it.getArgument(0) }
+        on { label(any()) } doAnswer { it.getArgument<FinanceCategory>(0).name }
+    }
     private val ratingPrompt = mock<AppRatingPrompt>()
     private val interstitialActions = mock<InterstitialActionCounter>()
     private val events = mutableListOf<Pair<String, Map<String, String>>>()
@@ -116,6 +119,7 @@ class CreateFinanceViewModelTest {
             assertTrue(events.isEmpty())
             awaitState(CreateFinanceViewModel.SaveState.SAVED) { release.countDown() }
             vm.save()
+            assertEquals(null, vm.entryResult?.otherCategory)
             verify(setFinance, times(1)).execute(org.mockito.kotlin.check { assertEquals("12.34".toBigDecimal(), it.sum) })
             verify(ratingPrompt).recordSave()
             verify(interstitialActions).recordAction()
@@ -219,6 +223,30 @@ class CreateFinanceViewModelTest {
         })
     }
 
+    @Test fun `another category is confirmed only after a successful retry`() {
+        prepareExpense(EntrySource.MAIN)
+        val other = FinanceCategory(17, "Other", FinanceCategoryState.EXPENSE, "#ffffff", 65)
+        whenever(duplicates.label(other)).thenReturn("Прочее")
+        val options = listOf(FinanceCategoryOption(other, hasTransactions = false))
+        whenever(categories.list(any())).thenReturn(options)
+        vm.categories.value = options
+        vm.categoryId.value = other.id
+        doThrow(IllegalStateException("database unavailable")).doNothing().whenever(setFinance).execute(any())
+
+        awaitState(CreateFinanceViewModel.SaveState.ERROR) { vm.save() }
+        awaitCategoryReload()
+        assertFalse(vm.takeSaveCompletion())
+        assertEquals(null, vm.entryResult)
+        assertTrue(events.isEmpty())
+
+        vm.changeAmount("2.25")
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        assertEquals(OtherCategorySave("Прочее", "2.25".toBigDecimal()), vm.entryResult?.otherCategory)
+        assertTrue(vm.takeSaveCompletion())
+        assertFalse(vm.takeSaveCompletion())
+        assertEquals(listOf("entry_saved" to mapOf("type" to "expense", "source" to "main")), events)
+    }
+
     @Test fun `saved result restores the actual direction and date without creating a second transaction`() {
         val income = FinanceCategory(8, "Salary", FinanceCategoryState.INCOME, "#ffffff", 65)
         vm.direction.value = FinanceCategoryState.INCOME
@@ -231,7 +259,11 @@ class CreateFinanceViewModelTest {
             snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
             entryAnalytics, duplicates, newEntry, EntrySource.ONBOARDING,
         )
-        assertEquals(FinanceEntryResult(FinanceCategoryState.INCOME, "2024-02-29", "EUR"), vm.entryResult)
+        assertEquals(
+            FinanceEntryResult(FinanceCategoryState.INCOME, "2024-02-29", "EUR",
+                OtherCategorySave("Salary", "12.34".toBigDecimal())),
+            vm.entryResult,
+        )
         assertTrue(vm.takeSaveCompletion())
         assertFalse(vm.takeSaveCompletion())
         vm.save()

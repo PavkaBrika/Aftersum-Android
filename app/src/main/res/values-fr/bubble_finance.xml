@@ -19,6 +19,8 @@
     <string name="finance_save_another">Enregistrer et ajouter une opération</string>
     <string name="finance_expense_saved">Dépense de %1$s enregistrée</string>
     <string name="finance_income_saved">Revenu de %1$s enregistré</string>
+    <string name="finance_expense_saved_in">Dépense de %1$s enregistrée dans « %2$s »</string>
+    <string name="finance_income_saved_in">Revenu de %1$s enregistré dans « %2$s »</string>
     <string name="finance_save_category">Enregistrer la catégorie</string>
     <string name="finance_repeat_today">Répéter aujourd’hui</string>
     <string name="finance_edit_entry">Modifier l’opération</string>

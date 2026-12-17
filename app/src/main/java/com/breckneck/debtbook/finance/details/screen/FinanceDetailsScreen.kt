@@ -37,6 +37,7 @@ internal fun FinanceDetailsScreen(
     vm: FinanceDetailsViewModel,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
+    snackbar: SnackbarHostState,
     addEnabled: Boolean,
     onOpenForm: (Finance, FinanceEntryAction) -> Unit,
     add: () -> Unit,
@@ -61,6 +62,7 @@ internal fun FinanceDetailsScreen(
 
     BubbleScaffold(
         hostInsets = hostInsets,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             val layout = LocalLayoutDirection.current
             Column {
