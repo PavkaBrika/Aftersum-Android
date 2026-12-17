@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
@@ -32,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
@@ -138,6 +140,12 @@ internal fun RepaymentEntrySheet(
             shouldDismissOnClickOutside = interactive
         )
     ) {
+        // Dismiss the IME from its owning dialog before the activity regains focus.
+        // On Android 6 the activity can otherwise retain the keyboard inset after resume.
+        val keyboard = LocalSoftwareKeyboardController.current
+        LaunchedEffect(saved) {
+            if (saved) keyboard?.hide()
+        }
         val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val verticalPadding = if (keyboardVisible) spacing.space12 else spacing.space24
         val sectionSpacing = if (keyboardVisible) spacing.space8 else spacing.space12
