@@ -15,6 +15,7 @@ data class Receivable(
 )
 
 /** Only explicitly identified loans made to this person can receive the transfer. */
+@ConsistentCopyVisibility
 data class Receivables private constructor(
     val humanId: Int,
     val name: String,
