@@ -117,7 +117,7 @@
 
 <header>
     <h1>Aftersum Privacy Policy</h1>
-    <p>Last updated: December 16, 2026</p>
+    <p>Last updated December 17, 2026</p>
 </header>
 
 <div class="container">
@@ -132,7 +132,7 @@
             You can track income, expenses, debts and savings goals without an account.
             Aftersum keeps these records on your device. You choose when to export a file,
             share a debt statement or back up your records to Google Drive.
-            Aftersum can send purchase information to our payments server to verify and restore ad removal.
+            Aftersum can send purchase information to our payments server to verify and restore ad removal or Plus.
         </div>
     </div>
 
@@ -218,11 +218,18 @@
             transaction dates, comments, and record identifiers.
         </p>
         <p>
-            For optional ad removal purchases, the App records when an offer is opened or
+            For planning tools, the App measures screen visits, visible actions and button presses
+            with fixed labels. It does not include ledger values, dates, currency choices, names,
+            comments, copied drafts or recovery keys in those events.
+        </p>
+        <p>
+            For optional ad removal and Plus purchases, the App records when an offer is opened or
             closed, when checkout is attempted, and whether the payment link is opened or a
             known error occurs. To measure purchases by install source, the payment service
             links the originating AppMetrica device identifier hash to the order and sends
             AppMetrica the confirmed amount, currency, order number, and offer context.
+            For Plus, purchase analytics also include the plan, manual or automatic renewal choice,
+            subscription starts and renewals, and completed restoration or cancellation actions.
             Recovery codes, payment URLs, email addresses, and card details are not sent to
             AppMetrica as purchase analytics.
         </p>
@@ -248,13 +255,25 @@
     </div>
 
     <div class="card">
-        <h2>Ad Removal Purchases</h2>
+        <h2>Ad Removal and Plus Purchases</h2>
         <p>
             The App sends a randomly generated recovery code to our payments server over HTTPS to
-            check, restore, or create an ad removal purchase. The server keeps a hash of that code,
+            check, restore, or create a purchase. The server keeps a hash of that code,
             the invoice number and amount, and purchase or refund status. We keep these records to
             restore purchases, reconcile refunds, and support customers. The App keeps your code and
             the last confirmed purchase status on your device, outside its backups.
+        </p>
+        <p>
+            For Plus purchases, our service keeps the plan and price, order history, request
+            identifiers, paid periods and, if you opt in, the version and time of your renewal
+            consent and any cancellation. It uses the original invoice number to request renewals
+            from Robokassa. To stop renewal, open Settings → Subscription → Manage Plus and turn off
+            renewal, or email us. Uninstalling the App does not cancel a subscription.
+            <a href="offer.html#plus">Plus terms and refund instructions (in Russian)</a>.
+        </p>
+        <p>
+            If you copy a follow-up message, the App puts its text, including the outstanding
+            amount and due date, on your system clipboard. You decide whether to share it.
         </p>
         <p>
             Payment takes place on Robokassa's payment page. Robokassa processes the payment details
@@ -279,7 +298,7 @@
         <ul>
             <li>We do <strong>not</strong> use crash reporting services.</li>
             <li>We do <strong>not</strong> sell or share your data with any third parties,
-                except as described in the sections on advertising, analytics, and ad removal purchases.</li>
+                except as described in the sections on advertising, analytics, and purchases.</li>
         </ul>
     </div>
 
