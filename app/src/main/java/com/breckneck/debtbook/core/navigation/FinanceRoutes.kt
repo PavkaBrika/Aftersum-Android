@@ -27,6 +27,8 @@ import com.breckneck.debtbook.overview.PeriodChoice
 import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.finance.rememberQuickEntryTracking
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.planning.PlanEvents
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.finance.comparison.ExpenseComparisonScreen
 import com.breckneck.debtbook.finance.comparison.ExpenseComparisonViewModel
@@ -125,6 +127,23 @@ internal fun NavGraphBuilder.financeDestinations(
             entry.savedStateHandle.remove<FinanceEntryResult>(FINANCE_ENTRY_RESULT)?.let(vm::applyEntryResult)
             val request = entry.savedStateHandle.remove<FeedRequest>(OVERVIEW_RANGE)
             if (request != null) vm.showOverview(request.currency, request.range) else vm.refresh()
+        }
+        WhileResumed {
+            val handle = entry.savedStateHandle
+            handle.getStateFlow(EXPENSE_SHORTCUT, false).collect { requested ->
+                if (!requested || !isCurrent || !activity.canAccessApp()) return@collect
+                if (quick.quickOpen.value == true) {
+                    handle[EXPENSE_SHORTCUT] = false
+                    ExpenseShortcut.resumeDraft(activity)
+                } else {
+                    val summary = vm.summary.first { !it.loading }
+                    if (!isCurrent || !activity.canAccessApp()) return@collect
+                    handle[EXPENSE_SHORTCUT] = false
+                    open(FinanceForm(FinanceCategoryState.EXPENSE.name, summary.currency,
+                        LedgerDate.today(), fromShortcut = true))
+                    PlanEvents.expenseShortcutOpened(continued = false)
+                }
+            }
         }
         WhileResumed {
             // Notification resolution can finish after this tab has already resumed.

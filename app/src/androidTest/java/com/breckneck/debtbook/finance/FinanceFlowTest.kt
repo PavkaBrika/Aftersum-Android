@@ -46,6 +46,7 @@ import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.finance.main.label
@@ -573,6 +574,98 @@ class FinanceFlowTest {
         node(shortcut).performClick()
         act(R.string.finance_quick_details)
         node(comment).assert(!hasText("New book"))
+    }
+
+    @Test fun shortcutMenuFollowsTheCurrentLauncher() {
+        desc(R.string.csv_finance_menu)
+        val pin = hasText(str(R.string.expense_shortcut_pin)) and hasClickAction()
+        if (ExpenseShortcut.supported(context)) {
+            node(pin).assertIsEnabled().assertIsDisplayed()
+            instrumentation.uiAutomation.waitForIdle(400, 4000)
+            capture("shortcut-menu")
+        } else {
+            compose.onNode(pin).assertDoesNotExist()
+        }
+        back()
+        compose.awaitRoute("Finances")
+        assertEquals(baselineEntries, dao.getAllFinances().map { it.id })
+    }
+
+    private fun launchExpense() {
+        val intent = ExpenseShortcut.intent(context)
+        assertNull(intent.data)
+        assertNull(intent.extras)
+        instrumentation.startActivitySync(intent)
+        compose.awaitRoute("FinanceForm")
+    }
+
+    @Test fun expenseShortcutUsesTodayAndPreservesBothTheOldReportAndDraft() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 26)
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        addSearchEntry(books, 0x1F4DA, today, 120, "RUB", "Ранее")
+        addSearchEntry("Аванс", 0x1F4BC, yesterday, 7000, "RUB", "Оплата", type = FinanceCategoryStateData.INCOME)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        direction(R.string.revenues)
+        desc(R.string.finance_previous)
+        total("7000")
+        val before = dao.getAllFinances().size
+        launchExpense()
+        awaitText(str(R.string.finance_new_expense))
+        node(hasText(str(R.string.expenses)) and isSelected())
+        categoryField()
+        awaitText(LedgerDate.display(today))
+        node(hasText(str(R.string.finance_save_entry)) and hasClickAction()).assertIsNotEnabled()
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
+        node(hasText(str(R.string.revenues)) and isSelected())
+        total("7000")
+        assertEquals(before, dao.getAllFinances().size)
+
+        launchExpense()
+        input(R.string.sum, "180")
+        input(R.string.comment, "На обеде")
+        pickCategory(books)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        launchExpense()
+        categoryField(books)
+        node(hasSetTextAction() and hasText("180"))
+        node(hasSetTextAction() and hasText("На обеде"))
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("shortcut-draft")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        node(hasText(str(R.string.expenses)) and isSelected())
+        total("300")
+        assertEquals(before + 1, dao.getAllFinances().size)
+        val saved = dao.getAllFinances().single { it.info == "На обеде" }
+        assertEquals(today, saved.calendarDay)
+        assertEquals("RUB", saved.currency)
+    }
+
+    @Test fun shortcutDoesNotReplaceAnUnfinishedIncomeFromYesterday() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 26)
+        val yesterday = FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day
+        direction(R.string.revenues)
+        desc(R.string.finance_previous)
+        awaitText(LedgerDate.display(yesterday))
+        node(hasTestTag("addFinanceButton")).performClick()
+        compose.awaitRoute("FinanceForm")
+        input(R.string.sum, "970")
+        input(R.string.comment, "Предоплата")
+        launchExpense()
+        awaitText(str(R.string.finance_new_income))
+        awaitText(LedgerDate.display(yesterday))
+        node(hasSetTextAction() and hasText("970"))
+        node(hasSetTextAction() and hasText("Предоплата"))
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
+        assertEquals(baselineEntries, dao.getAllFinances().map { it.id })
     }
 
     @Test fun repeatYesterdayExpenseFromFeedCreatesOnlyTheEditedCopyToday() {

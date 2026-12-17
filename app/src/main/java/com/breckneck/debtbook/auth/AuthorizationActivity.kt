@@ -16,6 +16,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.screen.AuthorizationScreen
 import com.breckneck.debtbook.auth.util.BiometricPromptManager
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.deptbook.domain.util.PINCodeAction.CHECK
 import dagger.hilt.android.AndroidEntryPoint
@@ -82,12 +83,16 @@ class AuthorizationActivity : AppCompatActivity() {
             val paymentReturn = intent.action == Intent.ACTION_VIEW &&
                 intent.dataString in setOf("aftersum://payment-return", "aftersum://plus-return")
             val plus = paymentReturn && intent.dataString == "aftersum://plus-return"
+            val expense = intent.action == ExpenseShortcut.ACTION && android.os.Build.VERSION.SDK_INT >= 26
             startActivity(Intent(this, MainActivity::class.java).apply {
-                action = if (plus) MainActivity.ACTION_OPEN_PLUS_RETURN
-                    else if (paymentReturn) MainActivity.ACTION_OPEN_PAYMENT_RETURN
-                    else MainActivity.ACTION_OPEN_FROM_LAUNCHER
+                action = when {
+                    expense -> ExpenseShortcut.ACTION
+                    plus -> MainActivity.ACTION_OPEN_PLUS_RETURN
+                    paymentReturn -> MainActivity.ACTION_OPEN_PAYMENT_RETURN
+                    else -> MainActivity.ACTION_OPEN_FROM_LAUNCHER
+                }
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                if (paymentReturn) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (paymentReturn || expense) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
         }
         finish()

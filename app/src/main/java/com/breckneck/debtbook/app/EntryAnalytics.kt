@@ -69,11 +69,17 @@ internal class EntryAnalytics(
 
     fun actionPressed(action: EntryAction) = report("action_pressed", action.parameters)
 
-    fun entrySaved(type: EntryType, source: EntrySource, action: EntryAction? = null) = report(
+    fun entrySaved(
+        type: EntryType,
+        source: EntrySource,
+        action: EntryAction? = null,
+        fromShortcut: Boolean = false,
+    ) = report(
         "entry_saved",
         buildMap {
             put("type", type.eventValue)
             put("source", source.eventValue)
+            if (fromShortcut) put("origin", "expense_shortcut")
             if (action != null) putAll(action.parameters)
         },
     )

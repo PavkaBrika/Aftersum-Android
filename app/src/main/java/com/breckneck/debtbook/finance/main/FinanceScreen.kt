@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.WorkOutline
@@ -171,6 +172,15 @@ internal fun FinanceScreen(
                                     onOrders(state.currency)
                                 }, modifier = Modifier.planExposure(PlanAction.OPEN_ORDERS),
                             )
+                            val context = LocalContext.current
+                            if (remember(context) { ExpenseShortcut.supported(context) }) {
+                                BubbleActionItem(stringResource(R.string.expense_shortcut_pin), Icons.AutoMirrored.Outlined.AddToHomeScreen,
+                                    onClick = planClick(PlanAction.PIN_EXPENSE) {
+                                        dismiss()
+                                        ExpenseShortcut.request(context)
+                                    }, modifier = Modifier.planExposure(PlanAction.PIN_EXPENSE),
+                                )
+                            }
                             BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
                                 dismiss()
                                 onImportCsv()

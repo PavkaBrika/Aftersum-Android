@@ -49,6 +49,8 @@ import com.breckneck.debtbook.core.navigation.Goals
 import com.breckneck.debtbook.core.navigation.Overview
 import com.breckneck.debtbook.overview.OverviewGreetings
 import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
+import com.breckneck.debtbook.core.navigation.openExpenseShortcut
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.Plus
@@ -237,8 +239,7 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                openReminderWhenUnlocked()
-                openPaymentReturnWhenUnlocked()
+                openExternalDestination()
             }
         }
         lifecycleScope.launch {
@@ -257,6 +258,7 @@ class MainActivity : AppCompatActivity() {
                 replayOnboarding
             }
             val launchTab = if (showOnboarding || restoreNavigation) null else when (intent.action) {
+                ExpenseShortcut.ACTION -> MainTab.FINANCES
                 DebtReminders.ACTION_OPEN -> MainTab.DEBTS
                 HabitReminders.OPEN -> when (intent.reminderKind()) {
                     ReminderKind.DEBT_REVIEW -> MainTab.DEBTS
@@ -314,8 +316,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun onGraphReady(controller: NavHostController) {
         navController = controller
-        openReminderWhenUnlocked()
-        openPaymentReturnWhenUnlocked()
+        openExternalDestination()
         updateBannerPlacement()
     }
 
@@ -400,8 +401,19 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         authGate.cancelSystemPicker()
         setIntent(intent)
-        openReminderWhenUnlocked()
-        openPaymentReturnWhenUnlocked()
+        openExternalDestination()
+    }
+
+    private fun openExternalDestination() {
+        if (intent.action == ExpenseShortcut.ACTION) {
+            val nav = navController ?: return
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
+            intent.action = null
+            nav.openExpenseShortcut(this)
+        } else {
+            openReminderWhenUnlocked()
+            openPaymentReturnWhenUnlocked()
+        }
     }
 
     private fun openPaymentReturnWhenUnlocked() {

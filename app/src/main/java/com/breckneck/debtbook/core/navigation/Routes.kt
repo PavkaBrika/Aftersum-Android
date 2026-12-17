@@ -78,6 +78,7 @@ internal data class FinanceForm(
     val financeId: Int = -1,
     val repeatFromId: Int = -1,
     val fromReminder: Boolean = false,
+    val fromShortcut: Boolean = false,
 )
 
 @Serializable internal data class FinanceCategoryForm(val categoryState: String, val categoryId: Int = -1)

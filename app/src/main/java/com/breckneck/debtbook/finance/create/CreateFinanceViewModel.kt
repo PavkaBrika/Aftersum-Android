@@ -353,6 +353,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             else -> null
         }
         status.value = SaveState.SAVING
+        val fromShortcut = route.fromShortcut && draftNumber.value == 0
         if (action == EntryAction.SAVE) entryAnalytics.actionPressed(action)
         viewModelScope.launch {
             try {
@@ -363,7 +364,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                             FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
                             FinanceCategoryState.INCOME -> EntryType.INCOME
                         }
-                        entryAnalytics.entrySaved(type, entrySource, action)
+                        entryAnalytics.entrySaved(type, entrySource, action, fromShortcut)
                     }
                     if (original == null || selectedId != original.financeCategoryId || !sameDay ||
                         original.sum.compareTo(sum) != 0 ||

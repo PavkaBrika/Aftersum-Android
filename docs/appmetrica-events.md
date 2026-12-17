@@ -62,7 +62,7 @@
 | [settings](../app/src/main/java/com/breckneck/debtbook/settings/main/SettingsScreen.kt) | open_tools | Открыть раздел подписки |
 | [subscription_tools](../app/src/main/java/com/breckneck/debtbook/settings/main/SubscriptionToolsScreen.kt) | back, currency, open_plus, open_limits, open_comparison, open_purchase, open_split, open_checks, open_orders | Инструмент или его предложение в зависимости от доступа |
 | [debts](../app/src/main/java/com/breckneck/debtbook/debt/main/DebtListScreen.kt) | open_checks | Переход к сверкам |
-| [finances](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceScreen.kt) | open_comparison, open_week, open_limits, open_purchase, open_orders | Точка входа на вкладке. Для недели нужны предыдущие данные |
+| [finances](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceScreen.kt) | open_comparison, open_week, open_limits, open_purchase, open_orders, pin_expense | Точка входа на вкладке. Для недели нужны предыдущие данные |
 | [goals](../app/src/main/java/com/breckneck/debtbook/goal/main/screen/GoalsScreen.kt) | open_split, show_archive, hide_archive, open_goal | Распределение и архив. open_goal только из раскрытого архива |
 | [goal_details](../app/src/main/java/com/breckneck/debtbook/goal/details/GoalDetailsScreen.kt) | archive, restore_goal | После изменения состояния `goal_archive_saved` |
 | [expense_comparison, weekly_comparison](../app/src/main/java/com/breckneck/debtbook/finance/comparison/ExpenseComparisonScreen.kt) | back, retry, open_plus, view_category | Бесплатный итог, предложение или переход в разбор категории |
@@ -144,6 +144,8 @@
 В [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) [показы](../app/src/main/java/com/breckneck/debtbook/finance/QuickEntryTracking.kt) зависят от активности маршрута, фокуса окна и видимой части элемента. Для меню одно открытие заканчивается при закрытии или выборе категории. Повторное раскрытие подробностей внутри одного листа не повторяет показы.
 
 Если из истории записали операцию в другую категорию, подтверждение при возврате не отправляет повторный `entry_saved`. Событие по-прежнему относится к успешной записи в форме. Сумма, категория и комментарий в него не передаются.
+
+Для [ярлыка расхода](../app/src/main/java/com/breckneck/debtbook/finance/main/ExpenseShortcut.kt) учитываем показ и нажатие `finances/pin_expense` только при поддержке рабочего стола. Системное подтверждение даёт `expense_shortcut_pinned`. После разблокировки `expense_shortcut_opened` с `mode=new` означает запуск формы, `mode=continue` — сохранение текущего ввода. Первый созданный из ярлыка расход или доход получает `origin=expense_shortcut` в обычном `entry_saved`. Отмена и возврат к старому черновику не создают запись.
 
 Для воронки быстрого ввода отфильтруй `entry_saved` по `screen=finance_quick_entry` и `action=save`. Параметры `type` и `source` сохранены. У обычной формы и старых версий новых параметров нет. Не считай их отсутствие отменой. [Проверка кнопок](../app/src/androidTest/java/com/breckneck/debtbook/finance/FinanceFlowTest.kt) и [проверка сохранения](../app/src/test/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModelTest.kt).
 

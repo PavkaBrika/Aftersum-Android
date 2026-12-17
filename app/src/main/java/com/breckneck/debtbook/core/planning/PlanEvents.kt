@@ -30,7 +30,7 @@ internal enum class PlanScreen(val place: PlusPlace? = null) {
 
 @Keep
 internal enum class PlanAction {
-    COMPARE_BACKUP, OPEN_PLUS, OPEN_TOOLS, OPEN_LIMITS, OPEN_COMPARISON, OPEN_WEEK, OPEN_PURCHASE, OPEN_ORDERS, OPEN_CHECKS, OPEN_SPLIT,
+    PIN_EXPENSE, COMPARE_BACKUP, OPEN_PLUS, OPEN_TOOLS, OPEN_LIMITS, OPEN_COMPARISON, OPEN_WEEK, OPEN_PURCHASE, OPEN_ORDERS, OPEN_CHECKS, OPEN_SPLIT,
     BACK, CLOSE, RETRY, CURRENCY, OPEN_ACTIONS, SELECT_CATEGORY, VIEW_CATEGORY, OPEN_ENTRY, EDIT_ENTRY, REPEAT_ENTRY, DELETE_ENTRY,
     NEW_LIMIT, EDIT_LIMIT, REMOVE_LIMIT, SELECT_LIMIT, SAVE_LIMIT, VIEW_LIMIT, CHOOSE_DATE, REMOVE_SELECTION, CHOOSE_LIMIT,
     ARCHIVE, RESTORE_GOAL, SHOW_ARCHIVE, HIDE_ARCHIVE, CHOOSE_FIRST, CHOOSE_SECOND, SELECT_GOAL, DISTRIBUTE, OPEN_GOAL,
@@ -125,6 +125,12 @@ internal class PlanEvents(
     fun result(action: PlanAction) = report("plus_management_completed", action)
 
     companion object {
+        fun expenseShortcutPinned() = PlanEvents(PlanScreen.FINANCES, arrayListOf())
+            .report("expense_shortcut_pinned", PlanAction.PIN_EXPENSE)
+
+        fun expenseShortcutOpened(continued: Boolean) = PlanEvents(PlanScreen.FINANCES, arrayListOf())
+            .report("expense_shortcut_opened", extra = mapOf("mode" to if (continued) "continue" else "new"))
+
         fun saved(write: SavedPlan, reporter: (String, Map<String, String>) -> Unit = ::reportPlanEvent) {
             PlanEvents(write.screen, arrayListOf(), write.source, reporter).report(write.event, write.action)
         }
