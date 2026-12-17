@@ -6,6 +6,7 @@ import json
 import os
 import re
 from urllib.parse import quote, urlencode
+from xml.etree import ElementTree
 
 CHECKOUT_URL = "https://auth.robokassa.ru/Merchant/Index.aspx"
 PRODUCT = "Отключение рекламы в Aftersum"
@@ -92,6 +93,40 @@ class Robokassa:
             return response.status == 200 and response.read(256).strip() == f"OK{invoice}".encode()
         except (OSError, http.client.HTTPException):
             return False
+        finally:
+            conn.close()
+
+    def operation_state(self, invoice):
+        """Read-only reconciliation of live operations. Never follow redirects or log the URL."""
+        if self.mode != "live":
+            raise ValueError("OpStateExt is available only in live mode")
+        invoice = str(invoice)
+        query = urlencode({
+            "MerchantLogin": self.shop_id,
+            "InvoiceID": invoice,
+            "Signature": self._signature(self.shop_id, invoice, self._password2),
+        })
+        conn = http.client.HTTPSConnection("auth.robokassa.ru", timeout=10)
+        try:
+            conn.request("GET", "/Merchant/WebService/Service.asmx/OpStateExt?" + query)
+            response = conn.getresponse()
+            if response.status != 200:
+                return None
+            raw = response.read(65_537)
+            if len(raw) > 65_536 or b"<!" in raw:
+                return None
+            root = ElementTree.fromstring(raw.decode("utf-8-sig"))
+            namespace = "{http://merchant.roboxchange.com/WebService/}"
+            if root.tag != namespace + "OperationStateResponse":
+                return None
+            def code(section):
+                fields = root.findall(f"{namespace}{section}/{namespace}Code")
+                return fields[0].text if len(fields) == 1 else None
+            if code("Result") == "0":
+                return code("State")
+            return None
+        except (OSError, http.client.HTTPException, UnicodeError, ElementTree.ParseError):
+            return None
         finally:
             conn.close()
 

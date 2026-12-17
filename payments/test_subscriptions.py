@@ -278,3 +278,92 @@ class PlusTest(unittest.TestCase):
             conn.request.side_effect = TimeoutError()
             self.assertFalse(self.gateway.renew(24, 11, 9900, "Plus"))
             self.assertEqual(conn.request.call_count, 3)
+
+    def test_support_can_cancel_a_mandate_without_exposing_or_rotating_the_key(self):
+        invoice = self.pay()
+        self.cli("stop-plus-renewal", invoice, ok=False)
+        self.cli("stop-plus-renewal", "1", "--verified", ok=False)
+        self.assertTrue(self.status()["renewing"])
+        self.cli("stop-plus-renewal", invoice, "--verified")
+        self.cli("stop-plus-renewal", invoice, "--verified")
+        self.assertFalse(self.status()["renewing"])
+        self.assertEqual(self.status()["validUntil"], epoch("2028-02-29"))
+
+    def test_a_delayed_child_preserves_the_anchor_after_february(self):
+        self.pay()
+        self.now.return_value = epoch("2028-02-29") + 120
+        with patch.object(self.gateway, "renew", return_value=True):
+            self.cli("renew-plus")
+        self.notify(self.status()["pending"]["number"])
+        self.assertEqual(self.status()["validUntil"], epoch("2028-03-31") + 120)
+
+    def test_reconciliation_checks_only_live_mature_invoices_and_never_grants_access(self):
+        self.pay()
+        self.now.return_value = epoch("2028-02-29")
+        with patch.object(self.gateway, "renew", return_value=False):
+            self.cli("renew-plus", ok=False)
+        child = self.status()["pending"]["number"]
+        with patch.object(self.gateway, "operation_state") as state:
+            self.cli("reconcile-plus", ok=False)
+            with patch.object(self.gateway, "mode", "live"):
+                self.cli("reconcile-plus")
+                state.assert_not_called()
+                self.now.return_value += 300
+                for status in (None, "5", "20", "50", "80", "100"):
+                    state.return_value = status
+                    self.cli("reconcile-plus", ok=status != "100")
+                    self.assertEqual(self.status()["pending"]["number"], child)
+                    self.assertEqual(self.status()["state"], "expired")
+                state.return_value = "10"
+                self.cli("reconcile-plus")
+                state.assert_called_with(int(child))
+            self.assertNotIn("pending", self.status())
+            self.assertFalse(self.status()["renewing"])
+            self.notify(child)
+            self.assertEqual(self.status()["state"], "active")
+            self.assertFalse(self.status()["renewing"])
+
+    def test_reconciliation_does_not_override_a_concurrent_success(self):
+        self.pay()
+        self.now.return_value = epoch("2028-02-29")
+        with patch.object(self.gateway, "renew", return_value=True):
+            self.cli("renew-plus")
+        child = self.status()["pending"]["number"]
+        self.now.return_value += 600
+
+        def late_result(invoice):
+            self.assertEqual(str(invoice), child)
+            self.assertEqual(200, self.notify(child).status_code)
+            return "60"
+
+        with patch.object(self.gateway, "mode", "live"), patch.object(self.gateway, "operation_state", late_result):
+            self.cli("reconcile-plus")
+        self.assertEqual(self.status()["state"], "active")
+        self.assertTrue(self.status()["renewing"])
+
+    def test_operation_state_checks_signature_namespace_and_ambiguous_responses(self):
+        gateway = Robokassa("test-shop", "live", "fixture", "result-pass")
+        with patch("robokassa.http.client.HTTPSConnection") as connector:
+            with self.assertRaises(ValueError):
+                self.gateway.operation_state(123)
+            connector.assert_not_called()
+            conn = connector.return_value
+            response = conn.getresponse.return_value
+            response.status = 200
+            valid = (b'<OperationStateResponse xmlns="http://merchant.roboxchange.com/WebService/">'
+                     b'<Result><Code>0</Code></Result><State><Code>60</Code></State></OperationStateResponse>')
+            for raw in (b"oops", valid.replace(b">0<", b">3<"), valid.replace(b"merchant.", b"other."),
+                        b"<!DOCTYPE test>" + valid, valid.replace(b"</State>", b"<Code>10</Code></State>")):
+                response.read.return_value = raw
+                self.assertIsNone(gateway.operation_state(123))
+            response.read.return_value = valid
+            self.assertEqual("60", gateway.operation_state(123))
+            method, url = conn.request.call_args.args
+            self.assertEqual("GET", method)
+            query = parse_qs(urlsplit(url).query)
+            self.assertEqual(query["InvoiceID"], ["123"])
+            self.assertEqual(query["Signature"], [hashlib.sha256(b"test-shop:123:result-pass").hexdigest()])
+            response.status = 302
+            self.assertIsNone(gateway.operation_state(123))
+            conn.request.side_effect = TimeoutError()
+            self.assertIsNone(gateway.operation_state(123))

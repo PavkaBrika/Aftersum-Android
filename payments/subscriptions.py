@@ -18,7 +18,7 @@ PLANS = {
 }
 TERMS = "plus-1"
 CHECKOUT_SECONDS = 30 * 60
-SOURCES = {"settings", "limits", "purchase", "comparison", "orders", "checks", "split", "overview"}
+SOURCES = {"settings", "limits", "purchase", "comparison", "weekly", "orders", "checks", "split", "overview"}
 KEY = re.compile(r"[0-9a-f]{32}")
 
 
@@ -112,9 +112,12 @@ def reserve(db, account, plan, request_id, when, recurring, parent=None):
     return invoice
 
 
-def extend(until, anchor, confirmed, plan):
+def extend(until, anchor, confirmed, plan, *, automatic=False):
     start = max(until, confirmed)
-    if not anchor or confirmed > until:
+    # A worker or the signed result may arrive a few minutes after midnight UTC.
+    # Preserve the billing day across a short February for a same-day renewal.
+    same_day = automatic and confirmed // 86_400 == until // 86_400
+    if not anchor or (confirmed > until and not same_day):
         anchor = datetime.fromtimestamp(start, timezone.utc).day
     return add_months(start, PLANS[plan][0], anchor), anchor
 
@@ -126,7 +129,8 @@ def paid(db, invoice):
         return
     account = db.execute("SELECT * FROM plus_accounts WHERE id = ?", (order["account"],)).fetchone()
     confirmed = now()
-    until, anchor = extend(account["valid_until"], account["anchor_day"], confirmed, order["plan"])
+    until, anchor = extend(account["valid_until"], account["anchor_day"], confirmed, order["plan"],
+                           automatic=order["parent"] is not None)
     db.execute("INSERT INTO plus_grants(invoice_id, confirmed) VALUES (?, ?)", (invoice, confirmed))
     db.execute("UPDATE plus_orders SET renewal = ? WHERE invoice_id = ?",
                (bool(order["parent"]) or account["valid_until"] > confirmed, invoice))
@@ -161,11 +165,12 @@ def refunded(db, invoice):
     # can arrive out of order and must not remove a later separately paid term.
     until, anchor, last = 0, None, None
     for grant in db.execute("""
-        SELECT p.plan, g.confirmed, g.invoice_id FROM plus_grants g
+        SELECT p.plan, p.parent, g.confirmed, g.invoice_id FROM plus_grants g
           JOIN plus_orders p USING(invoice_id) JOIN robokassa_orders o USING(invoice_id)
         WHERE p.account = ? AND o.refunded_amount < o.amount ORDER BY g.id
     """, (account,)):
-        until, anchor = extend(until, anchor, grant["confirmed"], grant["plan"])
+        until, anchor = extend(until, anchor, grant["confirmed"], grant["plan"],
+                               automatic=grant["parent"] is not None)
         last = grant["invoice_id"]
     db.execute("UPDATE plus_accounts SET valid_until = ?, anchor_day = ?, last_paid = ? WHERE id = ?",
                (until, anchor, last, account))
@@ -178,6 +183,29 @@ def pending_order(db, account, when):
     if order["parent"] or when < order["created"] + CHECKOUT_SECONDS:
         return order
     return None
+
+
+def cancel_account(db, account, when):
+    stop_renewal(db, account["id"], when)
+    pending = pending_order(db, account, when)
+    if pending and not pending["parent"]:
+        db.execute("UPDATE plus_accounts SET pending = NULL WHERE id = ?", (account["id"],))
+
+
+def close_unpaid(connection, invoice):
+    """Recheck under a write lock in case ResultURL won the race."""
+    with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        order = order_for(connection, invoice)
+        if not order or not order["parent"] or order["paid_at"]:
+            return False
+        changed = connection.execute("UPDATE plus_accounts SET pending = NULL WHERE id = ? AND pending = ?",
+                                     (order["account"], invoice))
+        if not changed.rowcount:
+            return False
+        stop_renewal(connection, order["account"], now())
+        connection.execute("UPDATE plus_orders SET dispatch = 'unpaid' WHERE invoice_id = ?", (invoice,))
+        return True
 
 
 def register(app, db, gateway, incoming_code_hash):
@@ -284,11 +312,26 @@ def register(app, db, gateway, incoming_code_hash):
             account = account_for(connection, code)
             when = now()
             if account:
-                stop_renewal(connection, account["id"], when)
-                pending = pending_order(connection, account, when)
-                if pending and not pending["parent"]:
-                    connection.execute("UPDATE plus_accounts SET pending = NULL WHERE id = ?", (account["id"],))
+                cancel_account(connection, account, when)
             return status(account_for(connection, code), when)
+
+    @app.cli.command("stop-plus-renewal")
+    @click.argument("invoice", type=click.IntRange(1, 10**16 - 1))
+    @click.option("--verified", is_flag=True, required=True)
+    def stop_plus_renewal(invoice, verified):
+        """Honor a verified request when the customer no longer has the app or code."""
+        connection = db()
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            account = connection.execute("""
+                SELECT a.* FROM plus_accounts a JOIN plus_orders p ON p.account = a.id
+                    JOIN plus_grants g ON g.invoice_id = p.invoice_id
+                WHERE p.invoice_id = ?
+            """, (invoice,)).fetchone()
+            if not account:
+                raise click.ClickException("No paid Plus invoice")
+            cancel_account(connection, account, now())
+            click.echo("Renewal disabled. Check plus-pending for an already submitted payment.")
 
     @app.cli.command("issue-plus-code")
     @click.argument("invoice", type=click.IntRange(1, 10**16 - 1))
@@ -362,14 +405,33 @@ def register(app, db, gateway, incoming_code_hash):
     @click.option("--verified", is_flag=True, required=True)
     def plus_confirm_unpaid(invoice, verified):
         """Only after a final failure in the merchant cabinet. Do not reattempt a charge."""
+        if not close_unpaid(db(), invoice):
+            raise click.ClickException("No unresolved renewal")
+
+    @app.cli.command("reconcile-plus")
+    @click.option("--limit", type=click.IntRange(1, 1000), default=100)
+    def reconcile_plus(limit):
+        """Resolve declined renewals. Only a signed ResultURL may credit a payment."""
+        if gateway.mode != "live":
+            raise click.ClickException("OpStateExt is available only in live mode")
         connection = db()
-        with connection:
-            connection.execute("BEGIN IMMEDIATE")
-            order = order_for(connection, invoice)
-            if not order or not order["parent"] or order["paid_at"]:
-                raise click.ClickException("No unresolved renewal")
-            changed = connection.execute("UPDATE plus_accounts SET pending = NULL WHERE id = ? AND pending = ?",
-                                         (order["account"], invoice))
-            if changed.rowcount:
-                stop_renewal(connection, order["account"], now())
-                connection.execute("UPDATE plus_orders SET dispatch = 'unpaid' WHERE invoice_id = ?", (invoice,))
+        unresolved = 0
+        # Rotate through old invoices so that a prolonged outage cannot starve later failures.
+        rows = connection.execute("""
+            SELECT p.invoice_id, p.created FROM plus_accounts a JOIN plus_orders p ON a.pending = p.invoice_id
+            WHERE p.parent IS NOT NULL AND p.created <= ? ORDER BY p.created, p.invoice_id
+        """, (now() - 300,)).fetchall()
+        if not rows:
+            return
+        start = ((now() // 300) * limit) % len(rows)
+        for row in (rows[start:] + rows[:start])[:limit]:
+            invoice = row["invoice_id"]
+            state = gateway.operation_state(invoice)
+            if state in ("10", "60"):
+                if close_unpaid(connection, invoice):
+                    click.echo(f"{invoice} declined, renewal disabled")
+            elif state == "100" or now() - row["created"] >= 3600:
+                click.echo(f"{invoice} missing signed result, check the merchant cabinet")
+                unresolved += 1
+        if unresolved:
+            raise click.ClickException(f"{unresolved} invoice(s) to check. Do not retry a debit.")
