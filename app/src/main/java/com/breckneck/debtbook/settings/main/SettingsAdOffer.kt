@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +47,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import kotlin.math.PI
 import kotlin.math.cos
@@ -89,8 +89,7 @@ internal fun SettingsAdOffer(onClick: () -> Unit) {
         ) {
             Text(
                 stringResource(R.string.remove_ads),
-                style = MaterialTheme.typography.titleLarge.copy(lineHeight = 24.sp),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge.bubbleHeading().copy(lineHeight = 24.sp),
                 color = colors.onHero,
             )
             Text(

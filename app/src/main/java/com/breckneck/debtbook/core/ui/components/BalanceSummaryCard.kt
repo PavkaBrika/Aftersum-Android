@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import java.math.BigDecimal
 
 internal val bubbleRootBalanceSpacing = 8.dp
@@ -57,7 +58,7 @@ internal fun BalanceSummaryCard(
         Column(headingModifier) {
             Text(
                 title, Modifier.semantics { heading() },
-                color = palette.muted, style = MaterialTheme.typography.labelMedium,
+                color = palette.muted, style = MaterialTheme.typography.labelMedium.bubbleHeading(),
             )
             if (balance == null) {
                 Text(formattedBalance, style = balanceStyle)

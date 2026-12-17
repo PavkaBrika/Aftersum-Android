@@ -41,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -54,6 +53,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
 import com.breckneck.debtbook.core.ui.components.bubbleRootTitleTopPadding
 import com.breckneck.debtbook.core.ui.components.currencyLabel
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.settings.SettingsRow
 
 private val SectionInset = 14.dp
@@ -187,8 +187,7 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
                 title,
                 Modifier.padding(start = SectionInset, top = SectionInset, end = SectionInset, bottom = 12.dp)
                     .semantics { heading() },
-                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium.bubbleHeading().copy(lineHeight = 20.sp),
             )
             content()
         }
@@ -278,8 +277,7 @@ private fun WideSettingsTile(title: String, value: String, art: Int, onClick: ()
 private fun TileText(title: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 20.sp),
-            fontWeight = FontWeight.Bold,
+            title, style = MaterialTheme.typography.titleMedium.bubbleHeading().copy(fontSize = 17.sp, lineHeight = 20.sp),
         )
         Text(value, color = bubbleColors().muted, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp))
     }

@@ -102,6 +102,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.app.EntryType
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.settings.synchronization.OnboardingBackupActions
 
 internal const val FirstRunMotionDuration = 1100
@@ -435,7 +436,7 @@ private fun EntryRow(
                 tint = if (title == R.string.finance_add_expense) colors.outgoingOnPaper else colors.incomingOnPaper)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = colors.ink)
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink)
             if (description != null) {
                 Text(stringResource(description), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             }

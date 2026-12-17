@@ -42,6 +42,7 @@ import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.finance.*
 import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
@@ -334,7 +335,7 @@ internal fun LazyListScope.financeDays(
             Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.labelLarge.bubbleHeading())
                 val total = remember(rows) { rows.signedTotal() }
                 val sign = when (total.signum()) {
                     1 -> "+"

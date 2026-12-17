@@ -56,6 +56,7 @@ import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.debt.DebtOrderSheet
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.PersonAvatar
@@ -548,7 +549,7 @@ internal fun LoanCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(row.historyTitle()), color = accent,
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.bubbleHeading())
                         row.info?.takeIf(String::isNotBlank)?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                         }

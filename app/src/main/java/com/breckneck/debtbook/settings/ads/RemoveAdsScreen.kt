@@ -56,7 +56,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -77,6 +76,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.settings.openSettingsIntent
 
 internal const val PURCHASE_SUPPORT_EMAIL = "p.brichkin@gmail.com"
@@ -123,7 +124,6 @@ private fun PurchaseContent(
                 text = stringResource(headline),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
             )
             PurchaseProgressIndicator(state.busy)
             if (!viewModel.available) {
@@ -178,8 +178,7 @@ private fun PurchaseContent(
                 Text(
                     stringResource(R.string.remove_ads_recovery_title),
                     Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium.bubbleHeading(),
                 )
                 RecoveryCode(code)
                 if (status?.state == PurchaseState.Owned && status.order != null) {

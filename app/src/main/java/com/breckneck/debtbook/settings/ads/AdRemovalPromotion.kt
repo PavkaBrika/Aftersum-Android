@@ -86,6 +86,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
 
 @Composable
@@ -213,7 +215,6 @@ private fun PaywallOfferPanel(
                     stringResource(R.string.remove_ads_promo_title, " "),
                     Modifier.padding(top = 12.dp).semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     stringResource(R.string.remove_ads_promo_description),
@@ -400,8 +401,7 @@ internal fun AdRemovalBanner(onClick: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.remove_ads_promo_title, " "),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge.bubbleHeading(),
                     )
                     Text(
                         lifetimePrice(DEFAULT_REMOVE_ADS_PRICE_KOPECKS),

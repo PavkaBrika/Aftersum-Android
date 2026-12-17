@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.core.ui.theme.spacing
@@ -123,7 +124,7 @@ internal fun BubbleBalanceCard(
                             horizontalArrangement = Arrangement.spacedBy(spacing.space8),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
+                            Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge.bubbleHeading())
                             if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                         }
                         val balanceStyle = MaterialTheme.typography.displaySmall.copy(

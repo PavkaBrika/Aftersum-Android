@@ -55,6 +55,7 @@ import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
@@ -129,7 +130,7 @@ private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Un
                 }, tint = colors.onMint,
             )
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                Text(goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.ink)
+                Text(goal.name, style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink)
                 Text(stringResource(R.string.goal_balance, goal.savedAmount), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
@@ -229,7 +230,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (onOpen != null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(goal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(goal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.bubbleHeading())
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = secondary)
                 }
             }

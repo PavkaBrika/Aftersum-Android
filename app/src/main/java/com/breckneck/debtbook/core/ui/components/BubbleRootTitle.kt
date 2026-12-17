@@ -11,18 +11,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 
 internal val bubbleRootTitleTopPadding = 12.dp
 internal val bubbleRootTitleMinHeight = 48.dp
 
 @Composable
 internal fun bubbleRootTitleStyle() = MaterialTheme.typography.headlineLarge.copy(
-    fontFamily = bubbleDisplayFont, fontWeight = FontWeight.SemiBold,
     fontSize = 32.sp, lineHeight = 42.sp, letterSpacing = (-0.9).sp,
 )
 
