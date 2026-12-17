@@ -8,7 +8,7 @@
 
 ## Проверки 12 декабря 2026
 
-Открыт [черновик PR №156](https://github.com/PavkaBrika/Aftersum-Android/pull/156) в `develop_main`. Ожидает слияния PR №155.
+Сравнение подготовлено в [№156](https://github.com/PavkaBrika/Aftersum-Android/pull/156). 17 декабря №155 и №156 закрыты после переноса в [общий PR №157](https://github.com/PavkaBrika/Aftersum-Android/pull/157) в `develop_main`. [Общий план](subscription-features.md) включает также разбор недели.
 
 - На JDK 17 прошли сборки debug и androidTest, 328 модульных тестов, `lintDebug` и `git diff --check`. Release и Hilt скомпилированы без проверки ключей подписи и AppMetrica. Подписанный APK не собирался.
 - На API 23 с отключёнными анимациями прошли 6 проверок, на API 37 со штатными анимациями прошли 8. В общем прогоне на API 37 тест не нашёл вкладку по подписи. После перехода на идентификатор вкладки оба повторных прогона прошли.

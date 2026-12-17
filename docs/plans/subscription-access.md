@@ -1,11 +1,11 @@
 # Тестовый доступ к подписке
 
-[PR №155](https://github.com/PavkaBrika/Aftersum-Android/pull/155) в `develop_main`.
+Первоначальный [PR №155](https://github.com/PavkaBrika/Aftersum-Android/pull/155) закрыт после переноса коммитов в [общий PR №157](https://github.com/PavkaBrika/Aftersum-Android/pull/157) в `develop_main`. Дальнейшие проверки и состояние оплаты описаны в [общем плане](subscription-features.md).
 
 - [x] Дать будущим функциям общий источник доступа. ViewModel получает [SubscriptionAccess](../../app/src/main/java/com/breckneck/debtbook/core/subscription/SubscriptionAccess.kt) через Hilt и наблюдает за `isActive`. Для проверки действия доступно текущее значение `isActive.value`.
 - [x] В debug добавить «Настройки → Dev меню → Покупки → Тестовая подписка». По умолчанию доступ выключен. Переключатель сохраняет выбор, не меняя рекламу и её разовую покупку.
 - [x] В release оставить доступ закрытым до подключения проверки реальной подписки. Платные функции и оплата в этот этап не входят.
-- [ ] Отметить этап влитым после мерджа PR.
+- [ ] Отметить этап влитым после слияния №157.
 
 ## Проверки
 

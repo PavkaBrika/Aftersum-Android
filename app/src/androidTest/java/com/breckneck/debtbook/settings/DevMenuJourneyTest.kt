@@ -303,7 +303,7 @@ class DevMenuJourneyTest {
                     action(R.string.finance_analytics).performClick()
                     compose.awaitRoute("FinanceAnalytics")
                     await(hasText(app.getString(R.string.finance_category_shares)))
-                    captureFinanceScroll("finance-ring-${direction.name}")
+                    captureScreen("finance-ring-${direction.name}")
                     await(hasTestTag("financeCategories-${direction.name}")).performScrollToNode(hasText(category.name))
                     await(hasText(category.name) and hasClickAction()).assertIsDisplayed()
                         .performSemanticsAction(SemanticsActions.OnClick)
@@ -363,7 +363,7 @@ class DevMenuJourneyTest {
                     val bounds = await(control).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     assertTrue("No row behind $bounds in $rows", rows.any { it.overlaps(bounds) })
                 }
-                captureFinanceScroll("finance-under-header")
+                captureScreen("finance-under-header")
                 action(R.string.expenses).performTouchInput { click() }
                 await(hasText(app.getString(R.string.expenses)) and isSelected()).assertIsDisplayed()
                 await(date).performTouchInput { click() }
@@ -392,11 +392,11 @@ class DevMenuJourneyTest {
         val after = balance.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Expected a partially scrolled card: $before -> $after", after.bottom < before.height)
         assertEquals("The card must reach the window edge", 0f, after.top, 1f)
-        captureFinanceScroll(balanceTag)
+        captureScreen(balanceTag)
         return before.top
     }
 
-    private fun captureFinanceScroll(name: String) {
+    private fun captureScreen(name: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.waitForIdle(400, 4000)
         val image = automation.takeScreenshot()
@@ -536,7 +536,9 @@ class DevMenuJourneyTest {
             compose.awaitRoute("DevMenu")
             toggle.performScrollTo()
             assertAccess(!previous)
-            toggle.performClick()
+            action(R.string.dev_plus_preview).performScrollTo().assertIsDisplayed()
+            captureScreen("plans-dev-access")
+            toggle.performScrollTo().performClick()
             assertAccess(previous)
         }
     }
