@@ -20,10 +20,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import java.math.BigDecimal
 
 internal val bubbleRootBalanceSpacing = 8.dp
@@ -51,12 +50,7 @@ internal fun BalanceSummaryCard(
     val palette = bubbleBalancePalette()
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 720.dp }
     val amountStyle = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge
-    val balanceStyle = amountStyle.copy(
-        fontFamily = bubbleDisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontFeatureSettings = "tnum",
-        letterSpacing = (-0.7).sp,
-    )
+    val balanceStyle = amountStyle.bubbleAmount().copy(letterSpacing = (-0.7).sp)
     val valueStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
 
     val heading: @Composable (Modifier) -> Unit = { headingModifier ->

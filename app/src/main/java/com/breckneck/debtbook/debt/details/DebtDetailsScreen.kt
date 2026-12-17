@@ -54,8 +54,8 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.debt.DebtOrderSheet
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.PersonAvatar
@@ -462,9 +462,7 @@ internal fun PersonDebtBalance(
                 Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
                 val typography = MaterialTheme.typography
                 val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
-                AnimatedAmount(amount, formatted, style = amountStyle.copy(
-                    fontFamily = bubbleDisplayFont, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
-                ))
+                AnimatedAmount(amount, formatted, style = amountStyle.bubbleAmount())
                 if (adjustment.signum() != 0) {
                     val value = MoneyDisplay.formatExact(adjustment, currency)
                     Text(
@@ -602,9 +600,7 @@ internal fun LoanCard(
                             style = MaterialTheme.typography.labelLarge)
                         val typography = MaterialTheme.typography
                         val amountStyle = if (compact) typography.titleLarge else typography.headlineMedium
-                        AnimatedAmount(rest, rest.financeMoney(currency), style = amountStyle.copy(
-                    fontFamily = bubbleDisplayFont, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
-                ))
+                        AnimatedAmount(rest, rest.financeMoney(currency), style = amountStyle.bubbleAmount())
                     }
                 }
                 val paid = principal - rest

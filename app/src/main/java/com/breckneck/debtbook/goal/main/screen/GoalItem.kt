@@ -53,8 +53,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
@@ -246,9 +246,8 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
             AnimatedAmount(
                 value = goal.savedValue,
                 formattedText = goal.savedAmount,
-                style = if (listCard) MaterialTheme.typography.headlineMedium.copy(
-                    fontFamily = bubbleDisplayFont, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
-                ) else MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                style = if (listCard) MaterialTheme.typography.headlineMedium.bubbleAmount()
+                    else MaterialTheme.typography.displaySmall.bubbleAmount(),
             )
         }
         if (listCard) {

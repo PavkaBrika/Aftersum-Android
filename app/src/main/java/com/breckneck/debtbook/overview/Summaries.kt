@@ -34,8 +34,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.bubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.debt.main.DebtListBalance
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.main.FinancePeriodLabel
@@ -77,9 +77,7 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
                 selected = null
                 show(SurfaceName.OVERVIEW_PERIOD)
             }
-            val amountStyle = MaterialTheme.typography.headlineLarge.copy(
-                fontFamily = bubbleDisplayFont, color = colors.onHero, fontWeight = FontWeight.SemiBold,
-            )
+            val amountStyle = MaterialTheme.typography.headlineLarge.bubbleAmount().copy(color = colors.onHero)
             val total = data.spending.total
             val label = total.financeMoney(data.currency)
             val line = rememberTextMeasurer().measure(label, style = amountStyle, maxLines = 1)

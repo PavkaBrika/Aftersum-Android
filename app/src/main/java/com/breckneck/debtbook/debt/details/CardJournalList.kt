@@ -44,6 +44,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.deptbook.domain.model.CardJournal
@@ -82,7 +83,7 @@ internal fun CardJournalList(
                     }
                     val balance = journal.displayBalance
                     AnimatedAmount(balance, balance.signedMoney(currency),
-                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
+                        style = MaterialTheme.typography.displaySmall.bubbleAmount())
                 }
             }
         }
