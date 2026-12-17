@@ -68,9 +68,9 @@ internal fun FinancePeriodControls(
     Surface(
         modifier = Modifier.dropShadow(shape, BubbleElevation.PillShadow),
         shape = shape,
-        color = colors.mint,
-        contentColor = colors.onMint,
-        border = BorderStroke(1.dp, colors.onMint.copy(alpha = .6f)),
+        color = colors.paper,
+        contentColor = colors.ink,
+        border = BorderStroke(1.dp, colors.muted.copy(alpha = .72f)),
     ) {
         Row(
             Modifier.fillMaxWidth(),
@@ -90,7 +90,8 @@ internal fun FinancePeriodControls(
                             .clickable(role = Role.Button, onClick = onSelectPeriod),
                     ) {
                         Icon(Icons.Outlined.DateRange, null,
-                            Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp))
+                            Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp),
+                            tint = colors.muted)
                         Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
                             contentAlignment = Alignment.Center) {
                             FinancePeriodLabel(period)

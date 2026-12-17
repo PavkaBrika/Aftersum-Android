@@ -8,6 +8,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -80,13 +81,13 @@ class FinancePeriodControlsTest {
 
     @Test
     @SdkSuppress(minSdkVersion = 26)
-    fun periodHasItsOwnSurfaceOverOperationRows() {
+    fun neutralPeriodOutlineContrastsWithOperationRows() {
+        fun paper(night: Boolean) = if (night) Color(0xFF1C2329) else Color.White
         val dark = mutableStateOf(false)
         val period = FinancePeriod(FinanceInterval.MONTH, LedgerDate.today())
         compose.setContent {
             DebtBookTheme(darkTheme = dark.value) {
-                val paper = if (dark.value) Color(0xFF1C2329) else Color.White
-                Column(Modifier.width(288.dp).background(paper).testTag("period")) {
+                Column(Modifier.width(288.dp).background(paper(dark.value)).testTag("period")) {
                     FinancePeriodControls(period, {}, {}, {})
                 }
             }
@@ -94,9 +95,13 @@ class FinancePeriodControlsTest {
         for (night in listOf(false, true)) {
             compose.runOnIdle { dark.value = night }
             val pixels = compose.onNodeWithTag("period").captureToImage().toPixelMap()
-            val fill = Color(if (night) 0xFF314E39 else 0xFFDBEDCD)
+            val fill = paper(night)
             for (x in listOf(pixels.width / 12, pixels.width / 2, pixels.width * 11 / 12)) {
                 assertEquals(fill, pixels[x, pixels.height / 6])
+                val edge = pixels[x, 0].luminance()
+                val row = fill.luminance()
+                val contrast = (maxOf(edge, row) + .05f) / (minOf(edge, row) + .05f)
+                assertTrue("Period border contrast at x=$x is $contrast", contrast >= 3f)
             }
         }
     }
