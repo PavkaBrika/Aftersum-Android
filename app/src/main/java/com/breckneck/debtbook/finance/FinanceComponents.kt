@@ -2,14 +2,12 @@ package com.breckneck.debtbook.finance
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -18,7 +16,6 @@ import androidx.core.graphics.toColorInt
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
-import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -75,19 +72,11 @@ internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLang
 
 @Composable
 internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modifier) {
-    val symbol = category.defaultSymbol()
-    if (symbol == null) {
-        Box(modifier.size(38.dp).background(category.badgeColor, CircleShape), contentAlignment = Alignment.Center) {
-            Text(categoryGlyph(category.image), color = Color.Black)
-        }
-        return
-    }
-    val hue = category.badgeColor
-    val dark = LocalDebtBookDarkTheme.current
-    val tile = lerp(bubbleColors().paper, hue, if (dark) .18f else .31f)
-    val tint = if (dark) lerp(hue, Color.White, .25f) else lerp(hue, Color.Black, .55f)
-    Box(modifier.size(38.dp).background(tile, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-        Icon(symbol, contentDescription = null, modifier = Modifier.size(21.dp), tint = tint)
+    Box(
+        modifier.size(38.dp).background(category.badgeColor, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(categoryGlyph(category.image), color = Color.Black)
     }
 }
 
