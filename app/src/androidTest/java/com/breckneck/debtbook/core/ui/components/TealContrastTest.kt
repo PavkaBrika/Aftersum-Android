@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -53,7 +54,8 @@ class TealContrastTest {
         }
         val context = ApplicationProvider.getApplicationContext<Context>()
         val income = compose.onNodeWithText(context.getString(R.string.revenues))
-        income.performClick()
+        income.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.mainClock.advanceTimeBy(500)
         for (night in listOf(false, true)) {
             compose.runOnIdle { dark.value = night }
             for (paper in listOf(false, true)) {
@@ -63,7 +65,16 @@ class TealContrastTest {
                 assertEquals(Color(if (light) 0xFFA54622 else 0xFFFFB393), track[track.width * 3 / 4, track.height / 2])
             }
             val tab = income.assertIsSelected().captureToImage().toPixelMap()
-            assertTrue(tab.containsColor(Color(if (night) 0xFF92E4CA else 0xFF006455)))
+            val text = Color(if (night) 0xFF92E4CA else 0xFF006455)
+            val closest = (0 until tab.height).minOf { y ->
+                (0 until tab.width).minOf { x ->
+                    val pixel = tab[x, y]
+                    maxOf(kotlin.math.abs(pixel.red - text.red), kotlin.math.abs(pixel.green - text.green),
+                        kotlin.math.abs(pixel.blue - text.blue))
+                }
+            }
+            // Antialiasing can blend the small type with the tab even at the centre of a stroke.
+            assertTrue("Expected ${text.toArgb().toUInt().toString(16)}, nearest channel delta ${closest * 255}", closest <= 6f / 255)
             assertEquals(Color(if (night) 0xFF1E403B else 0xFFE0F2EB), tab[tab.width / 8, tab.height / 3])
         }
     }

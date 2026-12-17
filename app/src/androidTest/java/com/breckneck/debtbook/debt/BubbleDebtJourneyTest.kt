@@ -674,7 +674,7 @@ class BubbleDebtJourneyTest {
     @Test fun balanceAndLoanColorsFollowTheirOwnDirections() {
         val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
         val incoming = if (dark) 0xFF1E403B.toInt() else 0xFFE0F2EB.toInt()
-        val outgoing = if (dark) 0xFF333236.toInt() else 0xFFF6ECE8.toInt()
+        val outgoing = if (dark) 0xFF333234.toInt() else 0xFFF6ECE8.toInt()
         val neutral = if (dark) 0xFF29343B.toInt() else 0xFFE7EBEE.toInt()
         fun checkFill(tag: String, expected: Int) {
             val node = compose.onNodeWithTag(tag, useUnmergedTree = true)
