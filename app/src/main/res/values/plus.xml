@@ -59,4 +59,6 @@
     <string name="plus_offline">Use Plus offline for up to 7 days after a successful check, within your paid period.</string>
     <string name="plus_device_unavailable">This device could not be verified. You can still stop renewal or contact support.</string>
     <string name="plus_stop_waiting">We will stop new payment requests. A payment already sent to the bank may still go through.</string>
+    <string name="plus_code_replaced">Your Plus code has changed</string>
+    <string name="plus_code_replaced_help">The old code cannot stop renewal. Restore your purchase with the new code or contact support.</string>
 </resources>

@@ -131,7 +131,7 @@ internal class PlusViewModel @Inject constructor(
             val pending = result.status.pending
             if (result.checkout == null || pending == null) {
                 events?.checkout(offer, null, "offer_changed")
-                accept(result.status, message = R.string.plus_changed)
+                accept(result.status, message = R.string.plus_changed.takeUnless { result.status.codeReplaced })
             } else {
                 accept(result.status)
                 browser.send(PlusLink(result.checkout, offer, pending.number, events))
@@ -147,7 +147,11 @@ internal class PlusViewModel @Inject constructor(
     fun cancel(events: PlanEvents?) = runOnce {
         val abandoned = current.value.status?.pending?.automatic == false
         val result = account.cancel()
-        check(!result.renewing)
+        if (result.codeReplaced) {
+            accept(result)
+            return@runOnce
+        }
+        check(!result.renewing && result.problem != "unknown")
         events?.result(PlanAction.CONFIRM_STOP)
         accept(result, message = when {
             result.pending?.automatic == true -> R.string.plus_already_sent

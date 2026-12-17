@@ -66,6 +66,7 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
     var stopping by rememberSaveable { mutableStateOf(false) }
     var extending by rememberSaveable(status?.lastInvoice) { mutableStateOf(false) }
     val blocked = status?.blocked == true
+    val replaced = status?.codeReplaced == true
     val stale = status?.active == true && !active
     val managed = active || status?.renewing == true || blocked || stale
     val pending = status?.pending
@@ -78,6 +79,7 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
     PlusPanel(vm.place, scroll, close) {
         val (title, detail) = vm.place.copyIds
         val headerId = when {
+            replaced -> R.string.plus_code_replaced
             blocked && status.problem == "no_device" -> R.string.plus_device_unavailable
             blocked -> R.string.plus_moved
             stale -> R.string.plus_cached
@@ -95,7 +97,9 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
         if (status?.state == "refunded" && pending == null) {
             Text(stringResource(R.string.plus_refunded), color = colors.action)
         }
-        if (pending == null && !managed) {
+        if (replaced) {
+            Text(stringResource(R.string.plus_code_replaced_help), color = colors.muted)
+        } else if (pending == null && !managed) {
             Text(stringResource(detail), color = colors.muted)
         }
         if (!stale && (managed || pending != null || status?.state == "expired")) {
@@ -116,7 +120,7 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
                 Modifier.fillMaxWidth().planExposure(PlanAction.RENEW, !ui.busy), enabled = !ui.busy) {
                 Text(stringResource(R.string.plus_extend))
             }
-        } else if (!managed && pending == null && status != null && ui.message == null) {
+        } else if (!replaced && !managed && pending == null && status != null && ui.message == null) {
             Text(stringResource(R.string.plus_unavailable), color = colors.muted)
         }
         if (pending != null || !hasOffer || ui.message != null) {
@@ -177,12 +181,12 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
             enabled = !ui.busy,
             onConfirm = { if (!ui.busy) { stopEvents?.press(PlanAction.CONFIRM_STOP); vm.cancel(stopEvents) } },
             onDismiss = {
-                if (ui.message !in listOf(R.string.plus_cancelled, R.string.plus_already_sent, R.string.plus_abandoned)) {
+                if (!replaced && ui.message !in listOf(R.string.plus_cancelled, R.string.plus_already_sent, R.string.plus_abandoned)) {
                     stopEvents?.press(PlanAction.DISMISS)
                 }
                 stopping = false
             },
-            hideRequested = ui.message in listOf(R.string.plus_cancelled, R.string.plus_already_sent, R.string.plus_abandoned),
+            hideRequested = replaced || ui.message in listOf(R.string.plus_cancelled, R.string.plus_already_sent, R.string.plus_abandoned),
             errorMessage = if (ui.message == R.string.plus_network) stringResource(R.string.plus_network) else null,
         )
     }

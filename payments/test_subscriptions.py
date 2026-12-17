@@ -260,6 +260,26 @@ class PlusTest(unittest.TestCase):
         self.assertEqual(self.client.get("/v1/remove-ads", headers=headers).json["state"], "available")
         self.assertFalse(self.client.post("/v1/plus/cancel", headers=headers).json["renewing"])
 
+    def test_lost_key_cannot_resubscribe_or_claim_it_cancelled_a_live_mandate(self):
+        self.assertEqual("unknown", self.cancel()["problem"])
+        invoice = self.pay()
+        new_code = self.cli("issue-plus-code", invoice).replace("-", "")
+        headers = {"Authorization": f"Bearer {new_code}"}
+        self.build("recurring")
+        for denied in (self.status(), self.status(action="restore"), self.cancel(), self.buy(key="b").json):
+            self.assertEqual("code_replaced", denied["problem"])
+            self.assertEqual({}, denied["prices"])
+            self.assertNotIn("checkoutUrl", denied)
+            self.assertNotIn("orderNumber", denied)
+        self.assertTrue(self.status(headers)["renewing"])
+        with closing(sqlite3.connect(self.database)) as connection:
+            self.assertEqual(1, connection.execute("SELECT count(*) FROM plus_accounts").fetchone()[0])
+            self.assertEqual(1, connection.execute("SELECT count(*) FROM plus_orders").fetchone()[0])
+        cancellation = self.client.post("/v1/plus/cancel", headers=headers, json={"device": PHONE}).json
+        self.assertNotIn("problem", cancellation)
+        self.assertFalse(cancellation["renewing"])
+        self.assertEqual("active", cancellation["state"])
+
     def test_price_change_or_outage_cannot_charge(self):
         self.pay()
         self.now.return_value = epoch("2028-02-29")

@@ -40,6 +40,9 @@ def install_schema(connection):
             code_hash TEXT PRIMARY KEY NOT NULL,
             account INTEGER NOT NULL REFERENCES plus_accounts(id)
         );
+        CREATE TABLE IF NOT EXISTS plus_revoked_keys (
+            code_hash TEXT PRIMARY KEY NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS plus_orders (
             invoice_id INTEGER PRIMARY KEY REFERENCES robokassa_orders(invoice_id),
             account INTEGER NOT NULL REFERENCES plus_accounts(id),
@@ -247,6 +250,10 @@ def register(app, db, gateway, incoming_code_hash):
         }
         if problem:
             data["problem"] = problem
+        if problem == "code_replaced":
+            # Never sell a second plan, disclose details or confirm a cancellation
+            # to a client that is presenting an invalidated key.
+            data.update(sales="off", prices={})
         if account:
             current = order_for(db(), account["last_paid"])
             if current:
@@ -274,6 +281,9 @@ def register(app, db, gateway, incoming_code_hash):
                     )
         return jsonify(data)
 
+    def key_replaced(connection, code):
+        return connection.execute("SELECT 1 FROM plus_revoked_keys WHERE code_hash = ?", (code,)).fetchone() is not None
+
     @app.get("/v1/plus")
     def plus_catalog():
         # No Android ID or installation record needed to see the offers.
@@ -298,6 +308,8 @@ def register(app, db, gateway, incoming_code_hash):
             connection.execute("BEGIN IMMEDIATE")
             account = account_for(connection, code)
             when = now()
+            if account is None and key_replaced(connection, code):
+                return status(None, when, problem="code_replaced")
             blocked = device_access_for(connection, account, when, device, action, slot)
             return status(account, when, blocked=blocked,
                           problem="no_device" if device is None else None)
@@ -319,6 +331,8 @@ def register(app, db, gateway, incoming_code_hash):
             connection.execute("BEGIN IMMEDIATE")
             account = account_for(connection, code)
             when = now()
+            if account is None and key_replaced(connection, code):
+                return status(None, when, problem="code_replaced")
             blocked = device_access_for(connection, account, when, device, "status")
             if blocked:
                 return status(account, when, problem="device", blocked=blocked)
@@ -368,8 +382,9 @@ def register(app, db, gateway, incoming_code_hash):
             connection.execute("BEGIN IMMEDIATE")
             account = account_for(connection, code)
             when = now()
-            if account:
-                cancel_account(connection, account, when)
+            if account is None:
+                return status(None, when, problem="code_replaced" if key_replaced(connection, code) else "unknown")
+            cancel_account(connection, account, when)
             updated = account_for(connection, code)
             body = request.get_json(silent=True)
             device = device_access.read_device(body) if isinstance(body, dict) and "device" in body else None
@@ -407,6 +422,8 @@ def register(app, db, gateway, incoming_code_hash):
                 raise click.ClickException("No paid, non-refunded Plus invoice")
             code = secrets.token_hex(16)
             digest = sha256(code.encode("ascii")).hexdigest()
+            connection.execute("INSERT INTO plus_revoked_keys SELECT code_hash FROM plus_keys WHERE account = ?",
+                               (order["account"],))
             connection.execute("UPDATE plus_keys SET code_hash = ? WHERE account = ?", (digest, order["account"]))
             clear_devices(connection, order["account"])
         click.echo("-".join(code[i:i + 8] for i in range(0, 32, 8)))

@@ -177,7 +177,14 @@ class PlusJourneyTest : PlanningJourney() {
             assertTrue(runBlocking { account.refresh() }.renewing)
 
             val replacement = fixture("recover", order.number)
-            act(R.string.remove_ads_check)
+            // Support rotated the key while this phone still shows an active mandate.
+            act(R.string.plus_stop)
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+            text(R.string.plus_code_replaced)
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithText(str(R.string.plus_cancelled)).assertDoesNotExist()
+            compose.onNodeWithTag("plusBuy").assertDoesNotExist()
+            assertFalse(account.isActive.value)
             ready("plusRestore").performScrollTo().performClick()
             node(hasSetTextAction()).performTextReplacement("wrong")
             act(R.string.remove_ads_restore_action)

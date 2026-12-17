@@ -44,7 +44,8 @@ internal data class PlusStatus(
     val transfer: TransferOptions?,
 ) {
     val active get() = state == "active" && !blocked
-    val canBuy get() = prices.isNotEmpty() && !blocked && !renewing && pending?.automatic != true
+    val codeReplaced get() = problem == "code_replaced"
+    val canBuy get() = !codeReplaced && prices.isNotEmpty() && !blocked && !renewing && pending?.automatic != true
 }
 
 internal data class PlusResponse(val status: PlusStatus, val checkout: String? = null)

@@ -59,4 +59,6 @@
     <string name="plus_offline">После проверки Plus работает без интернета до 7 дней в пределах оплаченного срока.</string>
     <string name="plus_device_unavailable">Не удалось проверить устройство. Можно отключить продление или написать в поддержку.</string>
     <string name="plus_stop_waiting">Новых запросов на списание не будет. Уже переданный в банк платёж может пройти.</string>
+    <string name="plus_code_replaced">Код Plus заменён</string>
+    <string name="plus_code_replaced_help">Старым кодом отключить автопродление нельзя. Восстановите покупку с новым кодом или напишите в поддержку.</string>
 </resources>
