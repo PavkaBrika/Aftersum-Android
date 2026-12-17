@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.Activity
 import android.app.Instrumentation
@@ -8,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.PatternMatcher
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -54,8 +56,13 @@ class BackupScreenTest {
         compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         return compose.onNode(matcher)
     }
+    private fun openBackup() {
+        // A coordinate tap at the bottom of the viewport can hit the floating tab bar.
+        action(R.string.synchronization).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+    }
+
     private fun closeSheet() = compose.onNodeWithContentDescription(context.getString(R.string.cancel))
-        .performScrollTo().performClick()
+        .scrollIntoViewIfNeeded().performClick()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val prefs get() = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
     private lateinit var originalPrefs: Map<String, *>
@@ -145,7 +152,7 @@ class BackupScreenTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 val signIn = action(R.string.sign_in_with_google)
                 lateinit var vm: SynchronizationViewModel
                 scenario.onActivity { activity ->
@@ -176,7 +183,7 @@ class BackupScreenTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             action(R.string.settings).performClick()
-            action(R.string.synchronization).performScrollTo().performClick()
+            openBackup()
             action(R.string.backup_export_file).assertIsEnabled()
             compose.awaitRoute("Backup")
             for (cancel in listOf(true, false)) {
@@ -239,13 +246,13 @@ class BackupScreenTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 val cases = listOf(empty to emptyDetails, mixed to mixedDetails, withAnotherRepayment to mixedDetails)
                 for ((data, details) in cases) {
                     file.writeText(codec.encode(data))
                     action(R.string.backup_import_file).performClick()
-                    action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
-                    compose.onNodeWithText(details, substring = true).performScrollTo().assertIsDisplayed()
+                    action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
+                    compose.onNodeWithText(details, substring = true).scrollIntoViewIfNeeded()
                     closeSheet()
                     action(R.string.backup_import_file).assertIsEnabled()
                 }
@@ -268,7 +275,7 @@ class BackupScreenTest {
             repo.replaceAllAppData(current)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 val restore = action(R.string.backup_import_file)
                 file.writeText("""{"export":""")
                 val invalid = Uri.fromFile(file)
@@ -287,7 +294,7 @@ class BackupScreenTest {
                 file.writeText(BackupCodec().encode(incoming))
                 restore.assertIsEnabled()
                 scenario.onActivity { it.backupFixtureModel().restoreFile(invalid) }
-                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
                 compose.onNodeWithText(context.getString(R.string.backup_file_read_failed)).assertDoesNotExist()
                 closeSheet()
                 assertEquals(current, repo.getAllAppData())
@@ -326,7 +333,7 @@ class BackupScreenTest {
                 .performScrollTo().assertIsDisplayed()
             assertEquals(empty, repository.getAllAppData())
             selectOnboardingFile(BackupCodec().encode(snapshot(900027, "19")), R.string.backup_confirm_restore)
-            action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+            action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
             assertEquals(empty, repository.getAllAppData())
             closeSheet()
             compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
@@ -344,7 +351,7 @@ class BackupScreenTest {
         withEmptyBookForFirstRunBackup(context, repository) { empty ->
             compose.openFirstRunRestore(context)
             selectOnboardingFile(BackupCodec().encode(empty), R.string.backup_confirm_restore)
-            action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+            action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
             compose.recreateLauncherActivity()
             action(R.string.backup_confirm_restore).performScrollTo().performClick()
             compose.awaitRoute("Finances")
@@ -416,7 +423,7 @@ class BackupScreenTest {
             repo.replaceAllAppData(a)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 action(R.string.backup_import_file).assertIsEnabled()
                 action(R.string.backup_export_file).assertIsEnabled()
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -427,14 +434,14 @@ class BackupScreenTest {
                 }
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
                 assertEquals(a, repo.getAllAppData())
-                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
                 capture("fix-backup-preview.png")
                 closeSheet()
                 compose.waitUntil(5000) { vm.restorePreview.value == null }
                 assertEquals(a, repo.getAllAppData())
                 scenario.onActivity { vm.restoreFile(Uri.fromFile(file)) }
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
-                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
                 scenario.recreate()
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 scenario.onActivity { activity ->

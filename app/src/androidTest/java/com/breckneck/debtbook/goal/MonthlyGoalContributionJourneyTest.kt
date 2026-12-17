@@ -24,7 +24,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -36,6 +35,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
@@ -221,7 +221,7 @@ class MonthlyGoalContributionJourneyTest {
         sheetText(amount.toBigDecimal().formatGoalMoney("RUB", exact = true)).assertIsDisplayed()
         sheetText(context.resources.getQuantityString(R.plurals.goal_contribution_count, count, count))
             .assertIsDisplayed()
-        sheetText(period).performScrollTo().assertIsDisplayed()
+        sheetText(period).scrollIntoViewIfNeeded()
     }
 
     private fun sheetText(label: String) = compose.onNode(hasText(label) and hasAnyAncestor(isDialog()))
@@ -229,7 +229,7 @@ class MonthlyGoalContributionJourneyTest {
     private fun topUp() {
         scrollToDetails(R.string.goal_top_up).performClick()
         awaitNode(hasSetTextAction()).performTextReplacement("6000")
-        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo().assertIsEnabled()
+        compose.onNodeWithTag("goal_adjustment_confirm").scrollIntoViewIfNeeded().assertIsEnabled()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8_000) { !exists(hasText(str(R.string.goal_add_money))) }
     }

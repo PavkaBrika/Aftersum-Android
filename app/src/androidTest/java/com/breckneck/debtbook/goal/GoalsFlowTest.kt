@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.goal
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.UiAutomation
 import android.content.Context
@@ -254,7 +255,7 @@ class GoalsFlowTest {
         val confirmAdjustment = compose.onNodeWithTag("goal_adjustment_confirm")
         click(R.string.goal_top_up)
         textField(R.string.sum).performClick().performTextReplacement("2500")
-        confirmAdjustment.reveal()
+        confirmAdjustment.scrollIntoViewIfNeeded()
         capture("deposit-entry")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8000) { dao.getAllGoals().any { it.name == initialName && it.savedSum.compareTo("3500".toBigDecimal()) == 0 } }
@@ -266,7 +267,7 @@ class GoalsFlowTest {
         textField(R.string.sum).performTextReplacement("3501")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         awaitText(R.string.goal_overdrawn)
-        node(R.string.goal_overdrawn).reveal()
+        node(R.string.goal_overdrawn).scrollIntoViewIfNeeded()
         assertBalance(initialName, "3500", 2)
         textField(R.string.sum).performTextReplacement("300")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
@@ -996,13 +997,7 @@ class GoalsFlowTest {
     private fun click(id: Int) = node(id).performClick()
     private fun addGoalButton() = compose.onNodeWithTag("addGoalButton")
     private fun textField(id: Int): SemanticsNodeInteraction =
-        compose.onNode(hasSetTextAction() and hasText(context.getString(id))).reveal()
-
-    // A compact adjustment sheet fits its content and has no scroll action.
-    private fun SemanticsNodeInteraction.reveal(): SemanticsNodeInteraction {
-        if (!isDisplayed()) performScrollTo()
-        return assertIsDisplayed()
-    }
+        compose.onNode(hasSetTextAction() and hasText(context.getString(id))).scrollIntoViewIfNeeded()
 
     private fun awaitGoal(name: String) = compose.waitUntil(8000) {
         compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()

@@ -43,6 +43,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.FinancePeriod
@@ -2074,10 +2075,10 @@ class FinanceFlowTest {
         openCategoryPicker()
         compose.onNodeWithContentDescription(categoryActionsDescription(books)).assertDoesNotExist()
         node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
-            .performScrollTo().performClick()
+            .scrollIntoViewIfNeeded().performClick()
         node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
-            .performScrollTo().performClick()
-        node(hasText(books) and hasClickAction()).performScrollTo().performClick()
+            .scrollIntoViewIfNeeded().performClick()
+        node(hasText(books) and hasClickAction()).scrollIntoViewIfNeeded().performClick()
         categoryField(books).assertExists()
         assertFalse(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
     }
@@ -2811,7 +2812,8 @@ class FinanceFlowTest {
     }
     private fun categoryActionsDescription(label: String) = context.getString(R.string.finance_category_actions, label)
     private fun requestCategoryRemoval(label: String) {
-        node(hasContentDescription(categoryActionsDescription(label)) and hasClickAction()).performScrollTo().performClick()
+        node(hasContentDescription(categoryActionsDescription(label)) and hasClickAction())
+            .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         val remove = node(hasText(str(R.string.finance_remove_category)) and hasClickAction())
         compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
         compose.onNodeWithText(str(R.string.finance_archive_category)).assertDoesNotExist()

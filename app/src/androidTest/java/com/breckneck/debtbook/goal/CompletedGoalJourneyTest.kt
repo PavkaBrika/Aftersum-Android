@@ -18,6 +18,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import database.AppDataBase
 import entity.GoalData
@@ -169,15 +170,19 @@ class CompletedGoalJourneyTest {
         val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasContentDescription(str(R.string.goal_s_photo))))
         val viewportHeight = form.fetchSemanticsNode().boundsInRoot.height
         form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, viewportHeight) }
-        val preview = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val formPhoto = compose.onNode(
+            hasContentDescription(str(R.string.goal_s_photo)) and hasAnyAncestor(hasTestTag("GoalForm")),
+            useUnmergedTree = true,
+        )
+        val preview = formPhoto.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals(photo.width, preview.width, 1f)
         assertEquals(photo.height, preview.height, 1f)
         if (listPixels != null) {
             compose.waitUntil(8000) {
-                val pixels = photoNode.captureToImage().toPixelMap()
+                val pixels = formPhoto.captureToImage().toPixelMap()
                 pixels[pixels.width / 2, pixels.height / 2].blue > .9f
             }
-            val previewPixels = photoNode.captureToImage().toPixelMap()
+            val previewPixels = formPhoto.captureToImage().toPixelMap()
             for (sample in listOf(1, 2, 3)) {
                 val listColor = listPixels[listPixels.width / 2, listPixels.height * sample / 4]
                 val previewColor = previewPixels[previewPixels.width / 2, previewPixels.height * sample / 4]
@@ -571,8 +576,8 @@ class CompletedGoalJourneyTest {
     }
 
     private fun confirmAdjustment() {
-        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo()
-            .assertIsDisplayed().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("goal_adjustment_confirm").scrollIntoViewIfNeeded()
+            .assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes().isEmpty() }
     }
 
