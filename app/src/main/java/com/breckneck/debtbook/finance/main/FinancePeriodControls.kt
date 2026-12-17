@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +49,6 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
-import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -64,21 +62,18 @@ internal fun FinancePeriodControls(
 ) {
     val colors = bubbleColors()
     val today = LedgerDate.today()
-    val onTab = LocalMainTabStyle.current
-    val border = if (onTab) null else BorderStroke(1.dp, colors.border)
-    val shape = RoundedCornerShape(if (onTab) 14.dp else 24.dp)
-    val surface = if (onTab) Modifier.clip(shape).background(colors.paper) else Modifier
+    val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().then(surface),
+        Modifier.fillMaxWidth().clip(shape).background(colors.paper),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface({ onStep(-1) }, Modifier.size(48.dp), shape = shape, border = border,
+        Surface({ onStep(-1) }, Modifier.size(48.dp), shape = shape,
             color = colors.paper, contentColor = colors.ink) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous),
                 Modifier.padding(12.dp))
         }
-        Surface(Modifier.weight(1f), shape = shape, border = border, color = colors.paper, contentColor = colors.ink) {
+        Surface(Modifier.weight(1f), shape = shape, color = colors.paper, contentColor = colors.ink) {
             val reset = !period.isCurrent(today)
             Box(Modifier.height(48.dp)) {
                 Box(
@@ -100,7 +95,7 @@ internal fun FinancePeriodControls(
                 }
             }
         }
-        Surface({ onStep(1) }, Modifier.size(48.dp), shape = shape, border = border,
+        Surface({ onStep(1) }, Modifier.size(48.dp), shape = shape,
             color = colors.paper, contentColor = colors.ink) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next),
                 Modifier.padding(12.dp))

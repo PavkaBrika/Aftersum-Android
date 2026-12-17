@@ -53,7 +53,6 @@ import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
 import com.breckneck.debtbook.core.ui.components.bubbleRootTitleTopPadding
 import com.breckneck.debtbook.core.ui.components.currencyLabel
-import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
 
@@ -75,7 +74,7 @@ internal fun SettingsScreen(
     onRemoveAds: (() -> Unit)?,
     devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
-) = MainTabTheme {
+) {
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 16.dp),

@@ -30,7 +30,6 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.*
-import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -54,7 +53,7 @@ internal fun OverviewScreen(
     selectCurrency: (String) -> Unit,
     selectRange: (OverviewRange) -> Unit,
     navigate: (OverviewTarget) -> Unit,
-) = MainTabTheme {
+) {
     var sheet by rememberSaveable { mutableStateOf<SurfaceName?>(null) }
     val data = state.data
     val list = rememberLazyListState()

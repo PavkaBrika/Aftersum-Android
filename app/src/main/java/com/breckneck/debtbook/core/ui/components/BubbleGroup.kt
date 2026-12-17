@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.BubbleContainer
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.LocalBubbleContainer
-import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
@@ -34,7 +33,7 @@ internal fun BubbleGroup(
     content: @Composable () -> Unit,
 ) {
     val colors = bubbleColors()
-    val flat = LocalMainTabStyle.current && LocalBubbleContainer.current != BubbleContainer.BottomSheet
+    val flat = LocalBubbleContainer.current != BubbleContainer.BottomSheet
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(if (flat) 20.dp else 24.dp),
@@ -49,7 +48,7 @@ internal fun BubbleGroup(
     }
 }
 
-internal val bubbleListCornerRadius @Composable get() = if (LocalMainTabStyle.current) 18.dp else 23.dp
+internal val bubbleListCornerRadius = 18.dp
 
 /** Keeps a single continuous surface while LazyColumn composes each row independently. */
 @Composable
@@ -58,11 +57,11 @@ internal fun BubbleGroupedRow(index: Int, count: Int, modifier: Modifier = Modif
     val top = if (index == 0) bubbleListCornerRadius else 0.dp
     val bottom = if (index == count - 1) bubbleListCornerRadius else 0.dp
     val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-    val surface = if (LocalMainTabStyle.current) {
+    val surface = if (LocalBubbleContainer.current != BubbleContainer.BottomSheet) {
         Modifier.background(colors.paper).drawBehind {
             if (index < count - 1) {
                 val inset = 16.dp.toPx()
-                val y = size.height - .5.dp.toPx()
+                val y = size.height - .5f
                 drawLine(colors.border, Offset(inset, y), Offset(size.width - inset, y), 1f)
             }
         }

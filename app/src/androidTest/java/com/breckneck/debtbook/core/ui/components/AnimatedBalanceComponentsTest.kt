@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.filters.SdkSuppress
-import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import java.math.BigDecimal
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -33,7 +32,7 @@ class AnimatedBalanceComponentsTest {
     @SdkSuppress(minSdkVersion = 26)
     fun rollsBothBreakdownAmountsAndMovesTheSplitBoundary() {
         val amounts = mutableStateOf(40 to 60)
-        val trackColor = Color(0xFFE9EDE2)
+        val trackColor = Color(0xFF50777B)
         compose.setContent {
             val (incoming, outgoing) = amounts.value
             Column {
@@ -45,13 +44,11 @@ class AnimatedBalanceComponentsTest {
                     BalanceFlow("Expenses", outgoing.toBigDecimal(), "$outgoing\u00a0₽", BalanceDirection.Outgoing),
                     Color.Black,
                 )
-                MainTabTheme {
-                    BalanceSplitTrack(
-                        incoming.toBigDecimal(), BalanceDirection.Incoming,
-                        outgoing.toBigDecimal(), BalanceDirection.Outgoing,
-                        trackColor, Modifier.testTag("split-track"),
-                    )
-                }
+                BalanceSplitTrack(
+                    incoming.toBigDecimal(), BalanceDirection.Incoming,
+                    outgoing.toBigDecimal(), BalanceDirection.Outgoing,
+                    trackColor, Modifier.testTag("split-track"),
+                )
             }
         }
 
@@ -66,7 +63,7 @@ class AnimatedBalanceComponentsTest {
             // The dark fold belongs to the incoming segment. Measure its outer boundary.
             val boundary = (0 until pixels.width).firstOrNull {
                 val color = pixels[it, pixels.height / 2]
-                color == BalanceDirection.Outgoing.tabColor || color == trackColor
+                color == Color(0xFFFFB393) || color == trackColor
             } ?: pixels.width
             return boundary / pixels.width.toFloat()
         }
@@ -75,8 +72,8 @@ class AnimatedBalanceComponentsTest {
         val expensesTop = top("60")
         assertEquals(.4f, greenShare(), .01f)
         val initial = track()
-        assertEquals(BalanceDirection.Incoming.tabColor, initial[initial.width / 10, initial.height / 2])
-        assertEquals(BalanceDirection.Outgoing.tabColor, initial[initial.width * 9 / 10, initial.height / 2])
+        assertEquals(Color(0xFF92E4CA), initial[initial.width / 10, initial.height / 2])
+        assertEquals(Color(0xFFFFB393), initial[initial.width * 9 / 10, initial.height / 2])
 
         compose.mainClock.autoAdvance = false
         try {

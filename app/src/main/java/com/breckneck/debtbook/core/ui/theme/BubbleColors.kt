@@ -1,7 +1,5 @@
 package com.breckneck.debtbook.core.ui.theme
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -92,9 +90,3 @@ internal val darkPalette = BubbleColors(
 @Composable
 internal fun bubbleColors(): BubbleColors =
     if (LocalDebtBookDarkTheme.current) darkPalette else lightPalette
-internal val LocalMainTabStyle = staticCompositionLocalOf { false }
-
-@Composable
-internal fun MainTabTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalMainTabStyle provides true, content = content)
-}

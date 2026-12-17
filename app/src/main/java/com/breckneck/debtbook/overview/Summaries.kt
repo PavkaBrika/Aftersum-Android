@@ -99,7 +99,7 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
                     val pattern = if (LocalDensity.current.fontScale > 1.15f) "dMMM" else "dMMMM"
                     val day = displayDay(range.start.shiftDays(index), pattern)
                     Readout(stringResource(R.string.overview_daily, day), point.daily.financeMoney(data.currency),
-                        chartLine, Modifier.weight(1f))
+                        colors.outgoingOnHero, Modifier.weight(1f))
                     Readout(stringResource(R.string.overview_cumulative), point.cumulative.financeMoney(data.currency),
                         colors.onHero, Modifier.weight(1.1f))
                     PeriodButton(period, compact = true, openPeriod)
@@ -178,7 +178,7 @@ internal fun DebtCard(totals: List<DebtListBalance>, show: (SurfaceName) -> Unit
                         BalanceSplitTrack(
                             balance.receivable, BalanceDirection.Incoming,
                             balance.payable, BalanceDirection.Outgoing,
-                            trackColor = bubbleColors().fill,
+                            trackColor = bubbleColors().fill, onPaper = true,
                         )
                     }
                 }
@@ -204,7 +204,7 @@ internal fun TableHeader(debt: Boolean) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.End)) {
                 Icon(direction.icon, null,
-                    Modifier.size(17.dp), tint = if (outgoing) bubbleColors().danger else bubbleColors().action)
+                    Modifier.size(17.dp), tint = direction.onPaper())
                 Text(stringResource(label), color = muted, textAlign = TextAlign.End, lineHeight = 16.sp,
                     maxLines = if (debt) 3 else 1, autoSize = MaxFirstTextAutoSize(9.sp, 13.sp))
             }

@@ -19,7 +19,6 @@ import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
-import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -79,7 +78,7 @@ internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLang
 
 @Composable
 internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modifier) {
-    val symbol = if (LocalMainTabStyle.current) category.defaultSymbol() else null
+    val symbol = category.defaultSymbol()
     if (symbol == null) {
         Box(modifier.size(38.dp).background(category.badgeColor, CircleShape), contentAlignment = Alignment.Center) {
             Text(categoryGlyph(category.image), color = Color.Black)

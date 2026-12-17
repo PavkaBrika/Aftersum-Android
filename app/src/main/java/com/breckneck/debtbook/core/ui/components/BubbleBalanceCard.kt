@@ -3,7 +3,6 @@ package com.breckneck.debtbook.core.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,9 +47,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
-import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.core.ui.theme.spacing
 import kotlin.math.roundToInt
 
@@ -127,6 +126,7 @@ internal fun BubbleBalanceCard(
                             if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                         }
                         val balanceStyle = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = bubbleDisplayFont,
                             fontSize = when (size) {
                                 BubbleBalanceCardSize.Compact -> 26.sp
                                 BubbleBalanceCardSize.Regular -> 34.sp
@@ -180,11 +180,8 @@ internal fun BubbleBalanceCurrencyButton(
             .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val treatment = if (LocalMainTabStyle.current) {
-            Modifier.background(palette.border.copy(alpha = .45f), CircleShape)
-        } else Modifier.border(1.dp, palette.border, CircleShape)
         Row(
-            Modifier.clip(CircleShape).then(treatment)
+            Modifier.clip(CircleShape).background(palette.border.copy(alpha = .45f))
                 .indication(interactions, ripple(color = palette.content))
                 .padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,

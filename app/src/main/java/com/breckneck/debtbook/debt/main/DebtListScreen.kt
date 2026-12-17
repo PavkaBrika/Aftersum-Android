@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
-import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
@@ -93,7 +92,7 @@ internal fun DebtListScreen(
     onAdd: () -> Unit,
     onFilterLongClick: () -> Unit,
     onTick: () -> Unit,
-) = MainTabTheme {
+) {
     val colors = bubbleColors()
     val today = localDay()
     val balance = vm.balance.observeAsState().value

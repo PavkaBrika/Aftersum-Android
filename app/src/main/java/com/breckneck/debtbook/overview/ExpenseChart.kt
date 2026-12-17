@@ -20,7 +20,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -41,8 +40,6 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-internal val chartLine = Color(0xFFDDF58A)
 
 @Composable
 private fun Modifier.chartInput(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit): Modifier {
@@ -146,7 +143,7 @@ private fun Plot(series: SpendingSeries, selected: Int?, modifier: Modifier = Mo
     }
     val locale = regionalDateLocale()
     val formatter = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 } }
-    val line = chartLine
+    val line = colors.outgoingOnHero
     val marked = rememberUpdatedState(selected)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {

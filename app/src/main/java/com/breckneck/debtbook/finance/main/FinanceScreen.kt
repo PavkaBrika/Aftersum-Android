@@ -41,8 +41,6 @@ import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
-import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
-import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
@@ -77,7 +75,7 @@ internal fun FinanceScreen(
     claimAddTip: () -> Boolean,
     onPeriodSelected: (FinancePeriod) -> Unit,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
-) = MainTabTheme {
+) {
     val state by vm.summary.collectAsState()
     val colors = bubbleColors()
     val today = LedgerDate.today()
@@ -346,7 +344,7 @@ internal fun LazyListScope.financeDays(
                 Text(sign + total.abs().financeMoney(rows.first().entry.currency),
                     Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
                     style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
-                    color = if (LocalMainTabStyle.current) colors.muted else colors.muted.copy(alpha = .87f),
+                    color = colors.muted,
                     textAlign = TextAlign.End)
             }
         }
@@ -370,7 +368,6 @@ internal fun FinanceRow.categoryWithArchiveLabel(): String {
 @Composable
 private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
     val colors = bubbleColors()
-    val onTab = LocalMainTabStyle.current
     val expense = row.category.state == FinanceCategoryState.EXPENSE
     val name = if (showEntryType) row.categoryWithArchiveLabel() else row.category.localizedName()
     val note = row.entry.info?.takeIf { it.isNotBlank() }
@@ -381,20 +378,16 @@ private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate:
         Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
             if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
             autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
-            color = when {
-                !expense -> colors.action
-                onTab -> colors.ink
-                else -> colors.danger
-            },
-            fontWeight = if (onTab) FontWeight.SemiBold else FontWeight.Bold,
-            style = if (onTab) MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum") else LocalTextStyle.current)
+            color = if (expense) colors.ink else colors.incomingOnPaper,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
     }
     BubbleListRow(
         Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = if (inlineDate == null) 12.dp else 5.dp),
         leading = { CategoryBadge(row.category) },
         trailing = if (stackAmount) null else ({ amount() }),
     ) {
-        Text(note ?: name, fontWeight = if (onTab) FontWeight.Medium else FontWeight.SemiBold)
+        Text(note ?: name, fontWeight = FontWeight.Medium)
         if (note != null) {
             val label = if (showEntryType) {
                 val type = stringResource(if (expense) R.string.operation_expense else R.string.operation_income)
