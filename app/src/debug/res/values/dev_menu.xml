@@ -111,4 +111,7 @@
     <string name="dev_subscription_detail">Simulates access without payment. Does not affect ads.</string>
     <string name="dev_show_purchase_screen">Open purchase screen</string>
     <string name="dev_ads_interstitial_retry">Waiting for the next automatic load attempt.</string>
+    <string name="dev_plus_preview">Preview Plus offers</string>
+    <string name="dev_plus_preview_hint">Compare prices and renewal terms offline. Payment is disabled.</string>
+    <string name="dev_plus_next">Next example (%1$d/%2$d)</string>
 </resources>

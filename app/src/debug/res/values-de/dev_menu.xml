@@ -14,4 +14,7 @@
     <string name="dev_subscription">Testabo</string>
     <string name="dev_subscription_detail">Simuliert den Zugriff ohne Zahlung. Die Werbung bleibt unverändert.</string>
     <string name="dev_show_purchase_screen">Kaufbildschirm öffnen</string>
+    <string name="dev_plus_preview">Plus-Angebote ansehen</string>
+    <string name="dev_plus_preview_hint">Preise und Verlängerung offline vergleichen. Zahlungen sind deaktiviert.</string>
+    <string name="dev_plus_next">Nächstes Beispiel (%1$d von %2$d)</string>
 </resources>

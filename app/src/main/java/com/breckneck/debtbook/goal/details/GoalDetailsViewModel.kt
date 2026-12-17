@@ -10,6 +10,8 @@ import com.breckneck.debtbook.app.GoalMovementKind
 import com.breckneck.debtbook.app.SavedOperationAnalytics
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.InterstitialActionCounter
+import com.breckneck.debtbook.core.planning.PlanEvents
+import com.breckneck.debtbook.core.planning.SavedPlan
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.debtbook.goal.main.GoalAdjustment
@@ -106,6 +108,7 @@ class GoalDetailsViewModel @Inject constructor(
         reduce { state.copy(changingArchive = true, archiveFailed = false) }
         try {
             withContext(Dispatchers.IO) { plans.setArchived(goal.id, goal.archivedDay == null) }
+            PlanEvents.saved(if (goal.archivedDay == null) SavedPlan.ARCHIVE else SavedPlan.RESTORE)
             postSideEffect(GoalDetailsEffect.ArchiveChanged)
         } catch (cancelled: CancellationException) {
             throw cancelled

@@ -14,4 +14,7 @@
     <string name="dev_subscription">Abonnement de test</string>
     <string name="dev_subscription_detail">Simule l’accès sans paiement. Aucun effet sur la publicité.</string>
     <string name="dev_show_purchase_screen">Ouvrir l’écran d’achat</string>
+    <string name="dev_plus_preview">Aperçu des offres Plus</string>
+    <string name="dev_plus_preview_hint">Tarifs et renouvellement hors ligne. Paiement désactivé.</string>
+    <string name="dev_plus_next">Exemple suivant (%1$d sur %2$d)</string>
 </resources>

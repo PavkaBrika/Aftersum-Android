@@ -51,6 +51,67 @@
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Запись расхода или дохода | `finance_quick_entry` / `save` / — | `action_shown` → `action_pressed`. Доступная кнопка при корректной сумме и категории → принятая попытка → `entry_saved` после записи | [CreateFinanceViewModel](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) |
 | [PR #194](https://github.com/PavkaBrika/Aftersum-Android/pull/194) | Доля выбравших «Сохранить и добавить ещё» среди получивших доступ к кнопке | `finance_form` / `save_and_add_another` / — | `action_shown` при первой доступности → `action_pressed` за каждую принятую попытку → `entry_saved` после записи | [Форма и обработчик](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceScreen.kt) → [маршрут](../app/src/main/java/com/breckneck/debtbook/core/navigation/FinanceRoutes.kt) → [результат](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) → [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
 
+### Подписка и планирование
+
+[PR #157](https://github.com/PavkaBrika/Aftersum-Android/pull/157) · [Маршруты](../app/src/main/java/com/breckneck/debtbook/core/navigation/Destination.kt) · [Типы экранов, действий и результатов](../app/src/main/java/com/breckneck/debtbook/core/planning/PlanEvents.kt).
+
+Каждая строка задаёт значения `screen` и `action`. Открытие даёт `screen_shown`. Нажатие даёт `action_pressed`. Для условных действий перед нажатием ожидаем `action_shown` при первом видимом и доступном элементе. Для кнопок навигации и постоянных кнопок подтверждения достаточно показа экрана. Одинаковые действия в повторяющихся строках учитываются один раз за открытие. Вкладка `finances` сохраняет отправителя из #195. События `overview` остаются у [OverviewAnalytics](../app/src/main/java/com/breckneck/debtbook/overview/OverviewAnalytics.kt).
+
+| Экран | Действия | Условия и результат |
+| --- | --- | --- |
+| [settings](../app/src/main/java/com/breckneck/debtbook/settings/main/SettingsScreen.kt) | open_tools | Открыть раздел подписки |
+| [subscription_tools](../app/src/main/java/com/breckneck/debtbook/settings/main/SubscriptionToolsScreen.kt) | back, currency, open_plus, open_limits, open_comparison, open_purchase, open_split, open_checks, open_orders | Инструмент или его предложение в зависимости от доступа |
+| [debts](../app/src/main/java/com/breckneck/debtbook/debt/main/DebtListScreen.kt) | open_checks | Переход к сверкам |
+| [finances](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceScreen.kt) | open_comparison, open_week, open_limits, open_purchase, open_orders | Точка входа на вкладке. Для недели нужны предыдущие данные |
+| [goals](../app/src/main/java/com/breckneck/debtbook/goal/main/screen/GoalsScreen.kt) | open_split, show_archive, hide_archive, open_goal | Распределение и архив. open_goal только из раскрытого архива |
+| [goal_details](../app/src/main/java/com/breckneck/debtbook/goal/details/GoalDetailsScreen.kt) | archive, restore_goal | После изменения состояния `goal_archive_saved` |
+| [expense_comparison, weekly_comparison](../app/src/main/java/com/breckneck/debtbook/finance/comparison/ExpenseComparisonScreen.kt) | back, retry, open_plus, view_category | Бесплатный итог, предложение или переход в разбор категории |
+| comparison_details | close | Лист покупок, `placement=comparison` или `weekly` |
+| [monthly_limits](../app/src/main/java/com/breckneck/debtbook/finance/tools/MonthlyLimitsScreen.kt) | back, retry, currency, new_limit, view_limit, select_limit, open_plus | После выбора одного из сохранённых лимитов `limit_choice_saved` |
+| limit_details | back, retry, open_purchase, edit_limit, remove_limit, open_entry | Действия по доступному лимиту |
+| limit_editor | close, select_category, save_limit | После записи `expense_limit_saved` |
+| delete_limit | confirm_delete | Подтверждение удаления |
+| [purchase_check](../app/src/main/java/com/breckneck/debtbook/finance/tools/PurchaseCheckScreen.kt) | back, retry, currency, choose_date, choose_limit, open_plus | Планируемая покупка до дохода |
+| [purchase_limits](../app/src/main/java/com/breckneck/debtbook/finance/tools/PurchaseLimit.kt) | close, select_limit, remove_selection | Выбор необязательной категории |
+| [work_orders](../app/src/main/java/com/breckneck/debtbook/finance/orders/WorkOrdersScreen.kt) | back, retry, currency, new_order, open_order, open_plus | Первый заказ доступен бесплатно |
+| order_details | back, retry, open_actions, rename_order, remove_order, attach, unlink, open_entry, open_plus | Управление заказом и его записями |
+| order_editor | close, save_order | Создание и переименование дают `work_order_saved` после записи |
+| order_links | close, link | После привязки `order_link_saved` |
+| delete_order | confirm_delete | Удаляются заказ и его связи |
+| [book_entry](../app/src/main/java/com/breckneck/debtbook/finance/tools/BookEntries.kt) | close, repeat_entry, edit_entry, delete_entry, confirm_delete, dismiss | Лист исходной операции из лимита или заказа. `placement=limits` или `orders` |
+| [goal_split](../app/src/main/java/com/breckneck/debtbook/goal/split/GoalSplitScreen.kt) | back, retry, choose_first, choose_second, distribute, open_goal, open_plus | Одна успешная транзакция с двумя взносами даёт один `goal_split_saved` |
+| goal_choices | close, select_goal | Выбор цели |
+| [loan_checks](../app/src/main/java/com/breckneck/debtbook/debt/checks/LoanChecksScreen.kt) | back, retry, currency, open_loan, postpone, return_today, record_payment, draft, open_plus | После возврата сверки на сегодня `loan_check_saved` |
+| check_message | close, copy_draft | Копирование текста. Содержание сообщения не отправляется |
+| check_payment | close, full_payment, save_payment | Результат фиксирует действующий `debt_repayment_saved` |
+| calendar | confirm_date | `placement=purchase` для расчёта или `checks` для сверки. Только в сверке после записи `loan_check_saved` |
+| [plus](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) | close, month, year, auto_renew_on, auto_renew_off, benefits, hide_benefits, terms, help | Выбор периода и согласия, просмотр условий и обращение за помощью |
+| plus | buy, continue, renew, refresh, copy_code, restore, abandon, stop_renewal | Состояние покупки определяет доступные действия. Воронка описана ниже |
+| [plus_restore](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusHelp.kt) | close, confirm_restore, help | Подтверждённое восстановление без переноса даёт `plus_management_completed` |
+| [plus_transfer](../app/src/main/java/com/breckneck/debtbook/settings/ads/TransferContent.kt) | close, select_device, transfer_access | После подтверждённого переноса `purchase_transferred`. Для отдельной покупки сохранён `purchase_transfer` |
+| plus_cancel | confirm_stop, dismiss | Подтверждение остановки продления или закрытия заказа даёт `plus_management_completed` после ответа сервера |
+| [dev_menu](../app/src/debug/java/com/breckneck/debtbook/settings/dev/DevMenuScreen.kt) | test_subscription, preview_plus | Только debug |
+| [plus_preview](../app/src/debug/java/com/breckneck/debtbook/core/navigation/PlusPreview.kt) | next_offer, close, month, year, auto_renew_on, auto_renew_off, benefits, hide_benefits | Только debug. Переключение варианта открывает новый пример. Покупки и показы предложения исключены |
+
+События успешной записи содержат `screen` и `action` исходной кнопки. Для `calendar` и экранов предложения также передаётся `placement`. Значения и содержание полей, названия, суммы, даты, настройки телефона и коды в события интерфейса не попадают.
+
+#### Воронка Plus
+
+[Открытие и действия](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) · [Запрос и управление](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusViewModel.kt) · [Серверная выручка](../payments/appmetrica.py).
+
+`screen=plus` включает управление подпиской и возврат из браузера. `placement` указывает источник из списка `settings`, `limits`, `purchase`, `comparison`, `weekly`, `orders`, `checks`, `split`. Сверки, открытые через «Обзор», дают `checks`. Вход в инструмент измеряйте отдельно по кнопке `overview/open_loan_checks`. Тот же источник используется в `plus_restore` и `plus_cancel`. Перенос имеет собственный экран без `placement`.
+
+| Событие | Условие | Дополнительные параметры |
+| --- | --- | --- |
+| `plus_offer_shown` | Впервые видна доступная кнопка оплаты на этом открытии. Не считать простой просмотр статуса | `action=buy` или `continue` |
+| `plus_checkout_requested` | Принят запрос покупки или продолжения | `plan=month/year`, `renewal=manual/automatic` |
+| `plus_checkout_opened` | Android передал проверенную ссылку обработчику | Тариф, способ продления, `order_id` для связи с чеком |
+| `plus_checkout_error` | Запрос или передача не завершились | Тариф, продление, `category=request/unavailable/offer_changed/browser`. При известном счёте также `order_id` |
+| `plus_management_completed` | Сервер подтвердил отмену или восстановление | `action=confirm_stop/confirm_restore` |
+| `purchase_transferred` | Сервер подключил это устройство взамен выбранного | `screen=plus_transfer`, `action=transfer_access` |
+
+Переход в браузер не подтверждает оплату. Для конверсии нужны записи [In-App Revenue](appmetrica-purchases.md) с `product_id=plus_month` или `plus_year`, типами `subscription_started` и `subscription_renewed`. Повторный `ResultURL` не добавляет выручку. У автоматического продления собственный заказ без открытия браузера. Черновики, код восстановления, ссылки, модели устройств и банковские данные в воронку не входят.
+
 ### Сохранить и добавить ещё
 
 Один показ на открытие формы создания расхода или дохода, включая повтор операции. Кнопка должна быть видна и доступна на активной форме. Переход к следующему черновику, смена направления и возврат из выбора валюты не дают новый показ. При редактировании и в первом сценарии онбординга кнопки нет.
@@ -68,6 +129,7 @@
 | overview | add_expense, add_debt, add_goal | empty_state. Там же |
 | overview | open_loan, open_goal | urgent_debts, urgent_goals, goal_card. [Сроки](../app/src/main/java/com/breckneck/debtbook/overview/Deadlines.kt) |
 | overview | expand, collapse | urgent_debts, urgent_goals. Там же |
+| overview | open_loan_checks, open_limit, choose_limit | [Сверки и лимит месяца](../app/src/main/java/com/breckneck/debtbook/overview/PlanningCard.kt) в зависимости от доступных данных |
 | overview | retry | Ошибка чтения книги |
 | overview | finance_currencies, debt_currencies, choose_period, read_chart | [Сводки](../app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt). Действие finance_currencies доступно только при двух и более валютах с ненулевыми расходами или доходами за выбранные даты. Одно чтение на принятый жест или шаг доступности. При смене периода или валюты предыдущий график недоступен для нажатий и не даёт повторного показа |
 | overview_finances | select_currency | [Листы](../app/src/main/java/com/breckneck/debtbook/overview/OverviewSheets.kt) |

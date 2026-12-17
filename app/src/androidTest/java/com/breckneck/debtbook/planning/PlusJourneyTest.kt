@@ -55,6 +55,25 @@ class PlusJourneyTest : PlanningJourney() {
         }
     }
 
+    @Test fun developerPreviewWorksOfflineAndCannotOpenCheckout() {
+        tab("settings")
+        act(R.string.dev_menu)
+        compose.awaitRoute("DevMenu")
+        node(hasText(str(R.string.dev_plus_preview)) and hasClickAction()).performScrollTo().performClick()
+        compose.awaitRoute("Plus")
+        for (index in 1..8) {
+            ready("plus-month").assertIsSelected()
+            ready("plus-year").performClick()
+            ready("plusRenewal").assertIsOff().performClick().assertIsOn()
+            node(hasTestTag("plusBuy")).assertIsNotEnabled().assertTextContains(str(R.string.plus_buy, price(79000)))
+            val next = str(R.string.dev_plus_next, index, 8)
+            node(hasText(next) and hasClickAction()).performScrollTo().performClick()
+        }
+        text(R.string.plus_title)
+        back()
+        compose.awaitRoute("DevMenu")
+    }
+
     @Test fun offerExplainsTheSelectedToolAndDoesNotAssumeConsent() {
         openTools()
         for ((key, title, caption) in listOf(

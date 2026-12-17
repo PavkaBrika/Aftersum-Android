@@ -108,6 +108,11 @@ internal fun NavGraphBuilder.settingsDestinations(
     }
 
     destination<Plus>(nav) {
+        if (BuildConfig.DEBUG && entry.toRoute<Plus>().preview) {
+            PaywallStatusBar(activity)
+            PlusPreview(::back)
+            return@destination
+        }
         val vm = hiltViewModel<PlusViewModel>(entry)
         WhileResumed {
             activity.onPlusOpened()

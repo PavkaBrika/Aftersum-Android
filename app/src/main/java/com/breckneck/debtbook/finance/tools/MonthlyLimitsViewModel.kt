@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.FinanceLimits
 import com.breckneck.debtbook.core.planning.LedgerViewModel
+import com.breckneck.debtbook.core.planning.SavedPlan
 import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import com.breckneck.deptbook.domain.model.BookEntry
 import com.breckneck.deptbook.domain.model.ExpenseLimit
@@ -55,8 +56,8 @@ internal class MonthlyLimitsViewModel @Inject constructor(
         return MonthlyLimits(today, active, paused, expenses.filterNot { it.archived })
     }
 
-    fun save(limit: ExpenseLimit) = change { repository.saveLimit(limit) }
-    fun select(limit: ExpenseLimit) = change { repository.selectLimit(limit) }
+    fun save(limit: ExpenseLimit) = change(SavedPlan.LIMIT) { repository.saveLimit(limit) }
+    fun select(limit: ExpenseLimit) = change(SavedPlan.LIMIT_CHOICE) { repository.selectLimit(limit) }
     fun remove(limit: ExpenseLimit) = change { repository.removeLimit(limit) }
     fun delete(entry: BookEntry) = change { deleteFinance.execute(entry.finance) }
 }

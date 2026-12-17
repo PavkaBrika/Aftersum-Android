@@ -45,7 +45,7 @@ internal fun price(kopecks: Int): String =
 
 private fun date(time: Long) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time))
 
-private val PlusPlace.copyIds get() = when (this) {
+internal val PlusPlace.copyIds get() = when (this) {
     PlusPlace.SETTINGS -> R.string.plus_title to R.string.plus_description
     PlusPlace.CHECKS, PlusPlace.OVERVIEW -> R.string.plus_checks to R.string.subscription_checks
     PlusPlace.SPLIT -> R.string.plus_split to R.string.subscription_split
@@ -75,117 +75,88 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
     val scroll = rememberScrollState()
     LaunchedEffect(status?.lastInvoice) { if (status?.active == true) scroll.scrollTo(0) }
 
-    Surface(Modifier.fillMaxSize(), color = colors.hero, contentColor = colors.onHero) {
-        BoxWithConstraints(Modifier.fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .background(colors.background)
-            .navigationBarsPadding()
-            .background(colors.hero)) {
-            val art = (maxHeight * .235f).coerceIn(122.dp, 244.dp)
-            val panelHeight = (maxHeight - art + 18.dp).coerceAtLeast(0.dp)
-            Column(Modifier.fillMaxWidth().verticalScroll(scroll).testTag("plusScroll"),
-                verticalArrangement = Arrangement.spacedBy((-18).dp)) {
-                PlusIllustration(vm.place, Modifier.fillMaxWidth().height(art))
-                Surface(
-                    Modifier.fillMaxWidth().heightIn(min = panelHeight),
-                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-                    color = colors.background, contentColor = colors.ink,
-                ) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val (title, detail) = vm.place.copyIds
-                            val headerId = when {
-                                blocked && status.problem == "no_device" -> R.string.plus_device_unavailable
-                                blocked -> R.string.plus_moved
-                                stale -> R.string.plus_cached
-                                pending?.automatic == true || (status?.renewing == true && !active) -> R.string.plus_waiting_renewal
-                                pending != null -> R.string.plus_pending
-                                active -> R.string.plus_active
-                                status?.state == "expired" -> R.string.plus_expired
-                                else -> title
-                            }
-                            Text(stringResource(headerId), Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            if (blocked && status.problem != "no_device") {
-                                Text(stringResource(R.string.plus_moved_help), color = colors.muted)
-                            }
-                            if (status?.state == "refunded" && pending == null) {
-                                Text(stringResource(R.string.plus_refunded), color = colors.action)
-                            }
-                            if (pending == null && !managed) {
-                                Text(stringResource(detail), color = colors.muted)
-                            }
-                            if (!stale && (managed || pending != null || status?.state == "expired")) {
-                                AccountSummary(ui, active)
-                            }
-                            if (status == null && ui.message == null) {
-                                LinearProgressIndicator(Modifier.fillMaxWidth())
-                            }
-                            if (ui.message != null) {
-                                Text(stringResource(requireNotNull(ui.message)),
-                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                    color = if (ui.message == R.string.plus_network) colors.danger else colors.action)
-                            }
-                            if (hasOffer) {
-                                Offers(requireNotNull(status), ui.busy) { vm.buy(it, events) }
-                            } else if (active && ui.canPay && status?.canBuy == true) {
-                                BubbleButton(planClick(PlanAction.RENEW) { extending = true },
-                                    Modifier.fillMaxWidth().planExposure(PlanAction.RENEW, !ui.busy), enabled = !ui.busy) {
-                                    Text(stringResource(R.string.plus_extend))
-                                }
-                            } else if (!managed && pending == null && status != null && ui.message == null) {
-                                Text(stringResource(R.string.plus_unavailable), color = colors.muted)
-                            }
-                            if (pending != null || !hasOffer || ui.message != null) {
-                                BubbleOutlinedButton(planClick(PlanAction.REFRESH, vm::refresh),
-                                    Modifier.fillMaxWidth().planExposure(PlanAction.REFRESH, !ui.busy), enabled = !ui.busy) {
-                                    Text(stringResource(R.string.remove_ads_check))
-                                }
-                            }
-                            if (status?.renewing == true || pending?.automatic == false) {
-                                val action = if (status.renewing) PlanAction.STOP_RENEWAL else PlanAction.ABANDON
-                                BubbleOutlinedButton(planClick(action) { stopping = true },
-                                    Modifier.fillMaxWidth().planExposure(action, !ui.busy), enabled = !ui.busy) {
-                                    Text(stringResource(if (action == PlanAction.ABANDON) R.string.plus_abandon else R.string.plus_stop))
-                                }
-                            }
-                            if (!blocked && ui.code != null && (status?.lastInvoice != null || active || pending != null)) {
-                                BubbleGroup {
-                                    Column(Modifier.padding(14.dp).planExposure(PlanAction.COPY_CODE)) {
-                                        RecoveryCode(requireNotNull(ui.code), hint = R.string.plus_keep_code) {
-                                            events?.press(PlanAction.COPY_CODE)
-                                        }
-                                    }
-                                }
-                            }
-                            Benefits()
-                            if (managed || pending != null || (ui.canPay && !status?.prices.isNullOrEmpty())) {
-                                TextButton(planClick(PlanAction.TERMS) {
-                                    context.openSettingsIntent(Intent(Intent.ACTION_VIEW, PLUS_OFFER.toUri()))
-                                }, Modifier.fillMaxWidth().planExposure(PlanAction.TERMS)) {
-                                    Text(stringResource(R.string.plus_terms), color = colors.action, textAlign = TextAlign.Center)
-                                }
-                            }
-                            if (blocked || !managed && pending == null) {
-                                TextButton(planClick(PlanAction.RESTORE) { vm.editCode(); restoring = true },
-                                    Modifier.fillMaxWidth().testTag("plusRestore").planExposure(PlanAction.RESTORE, !ui.busy),
-                                    enabled = !ui.busy) {
-                                    Text(stringResource(R.string.remove_ads_restore), color = colors.action)
-                                }
-                            }
-                            PlusHelp()
-                        }
+    PlusPanel(vm.place, scroll, close) {
+        val (title, detail) = vm.place.copyIds
+        val headerId = when {
+            blocked && status.problem == "no_device" -> R.string.plus_device_unavailable
+            blocked -> R.string.plus_moved
+            stale -> R.string.plus_cached
+            pending?.automatic == true || (status?.renewing == true && !active) -> R.string.plus_waiting_renewal
+            pending != null -> R.string.plus_pending
+            active -> R.string.plus_active
+            status?.state == "expired" -> R.string.plus_expired
+            else -> title
+        }
+        Text(stringResource(headerId), Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        if (blocked && status.problem != "no_device") {
+            Text(stringResource(R.string.plus_moved_help), color = colors.muted)
+        }
+        if (status?.state == "refunded" && pending == null) {
+            Text(stringResource(R.string.plus_refunded), color = colors.action)
+        }
+        if (pending == null && !managed) {
+            Text(stringResource(detail), color = colors.muted)
+        }
+        if (!stale && (managed || pending != null || status?.state == "expired")) {
+            AccountSummary(ui, active)
+        }
+        if (status == null && ui.message == null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        if (ui.message != null) {
+            Text(stringResource(requireNotNull(ui.message)),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (ui.message == R.string.plus_network) colors.danger else colors.action)
+        }
+        if (hasOffer) {
+            Offers(requireNotNull(status), ui.busy) { vm.buy(it, events) }
+        } else if (active && ui.canPay && status?.canBuy == true) {
+            BubbleButton(planClick(PlanAction.RENEW) { extending = true },
+                Modifier.fillMaxWidth().planExposure(PlanAction.RENEW, !ui.busy), enabled = !ui.busy) {
+                Text(stringResource(R.string.plus_extend))
+            }
+        } else if (!managed && pending == null && status != null && ui.message == null) {
+            Text(stringResource(R.string.plus_unavailable), color = colors.muted)
+        }
+        if (pending != null || !hasOffer || ui.message != null) {
+            BubbleOutlinedButton(planClick(PlanAction.REFRESH, vm::refresh),
+                Modifier.fillMaxWidth().planExposure(PlanAction.REFRESH, !ui.busy), enabled = !ui.busy) {
+                Text(stringResource(R.string.remove_ads_check))
+            }
+        }
+        if (status?.renewing == true || pending?.automatic == false) {
+            val action = if (status.renewing) PlanAction.STOP_RENEWAL else PlanAction.ABANDON
+            BubbleOutlinedButton(planClick(action) { stopping = true },
+                Modifier.fillMaxWidth().planExposure(action, !ui.busy), enabled = !ui.busy) {
+                Text(stringResource(if (action == PlanAction.ABANDON) R.string.plus_abandon else R.string.plus_stop))
+            }
+        }
+        if (!blocked && ui.code != null && (status?.lastInvoice != null || active || pending != null)) {
+            BubbleGroup {
+                Column(Modifier.padding(14.dp).planExposure(PlanAction.COPY_CODE)) {
+                    RecoveryCode(requireNotNull(ui.code), hint = R.string.plus_keep_code) {
+                        events?.press(PlanAction.COPY_CODE)
                     }
                 }
             }
-            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 10.dp)) {
-                BubbleIconButton(onClick = planClick(PlanAction.CLOSE, close),
-                    modifier = Modifier.planExposure(PlanAction.CLOSE), containerColor = colors.heroBorder) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.remove_ads_promo_close), tint = colors.onHero)
-                }
+        }
+        Benefits()
+        if (managed || pending != null || (ui.canPay && !status?.prices.isNullOrEmpty())) {
+            TextButton(planClick(PlanAction.TERMS) {
+                context.openSettingsIntent(Intent(Intent.ACTION_VIEW, PLUS_OFFER.toUri()))
+            }, Modifier.fillMaxWidth().planExposure(PlanAction.TERMS)) {
+                Text(stringResource(R.string.plus_terms), color = colors.action, textAlign = TextAlign.Center)
             }
         }
+        if (blocked || !managed && pending == null) {
+            TextButton(planClick(PlanAction.RESTORE) { vm.editCode(); restoring = true },
+                Modifier.fillMaxWidth().testTag("plusRestore").planExposure(PlanAction.RESTORE, !ui.busy),
+                enabled = !ui.busy) {
+                Text(stringResource(R.string.remove_ads_restore), color = colors.action)
+            }
+        }
+        PlusHelp()
     }
 
     if (restoring) PlanTracking(PlanScreen.PLUS_RESTORE, vm.place) {
@@ -214,6 +185,48 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
             hideRequested = ui.message in listOf(R.string.plus_cancelled, R.string.plus_already_sent, R.string.plus_abandoned),
             errorMessage = if (ui.message == R.string.plus_network) stringResource(R.string.plus_network) else null,
         )
+    }
+}
+
+@Composable
+internal fun PlusPanel(
+    place: PlusPlace,
+    scroll: androidx.compose.foundation.ScrollState,
+    close: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = bubbleColors()
+    Surface(Modifier.fillMaxSize(), color = colors.hero, contentColor = colors.onHero) {
+        BoxWithConstraints(Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .background(colors.background)
+            .navigationBarsPadding()
+            .background(colors.hero)) {
+            val art = (maxHeight * .235f).coerceIn(122.dp, 244.dp)
+            val panelHeight = (maxHeight - art + 18.dp).coerceAtLeast(0.dp)
+            Column(Modifier.fillMaxWidth().verticalScroll(scroll).testTag("plusScroll"),
+                verticalArrangement = Arrangement.spacedBy((-18).dp)) {
+                PlusIllustration(place, Modifier.fillMaxWidth().height(art))
+                Surface(
+                    Modifier.fillMaxWidth().heightIn(min = panelHeight),
+                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                    color = colors.background, contentColor = colors.ink,
+                ) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            content()
+                        }
+                    }
+                }
+            }
+            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 10.dp)) {
+                BubbleIconButton(onClick = planClick(PlanAction.CLOSE, close),
+                    modifier = Modifier.planExposure(PlanAction.CLOSE), containerColor = colors.heroBorder) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.remove_ads_promo_close), tint = colors.onHero)
+                }
+            }
+        }
     }
 }
 
@@ -251,7 +264,7 @@ private fun AccountSummary(ui: PlusUi, active: Boolean) {
 }
 
 @Composable
-private fun Offers(status: PlusStatus, busy: Boolean, buy: (PlusOffer) -> Unit) {
+internal fun Offers(status: PlusStatus, busy: Boolean, buy: ((PlusOffer) -> Unit)?) {
     val colors = bubbleColors()
     val pending = status.pending
     val monthly = status.prices.getValue(PlusPlan.MONTH)
@@ -324,8 +337,9 @@ private fun Offers(status: PlusStatus, busy: Boolean, buy: (PlusOffer) -> Unit) 
     val action = if (pending == null) PlanAction.BUY else PlanAction.CONTINUE
     val valid = status.prices[plan] == cost && (!auto || status.recurringAllowed)
     if (!valid) Text(stringResource(R.string.plus_changed), color = colors.danger)
-    BubbleButton({ buy(offer) }, Modifier.fillMaxWidth().testTag("plusBuy").planExposure(action, !busy && valid),
-        enabled = !busy && valid) {
+    val enabled = buy != null && !busy && valid
+    BubbleButton({ buy?.invoke(offer) }, Modifier.fillMaxWidth().testTag("plusBuy").planExposure(action, enabled),
+        enabled = enabled) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         else Text(stringResource(if (pending == null) R.string.plus_buy else R.string.plus_continue, price(cost)),
             textAlign = TextAlign.Center)
@@ -333,7 +347,7 @@ private fun Offers(status: PlusStatus, busy: Boolean, buy: (PlusOffer) -> Unit) 
 }
 
 @Composable
-private fun Benefits() {
+internal fun Benefits() {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val action = if (expanded) PlanAction.HIDE_BENEFITS else PlanAction.BENEFITS
     val colors = bubbleColors()

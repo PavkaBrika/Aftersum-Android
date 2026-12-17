@@ -73,7 +73,7 @@ internal abstract class LedgerViewModel<T : Any>(
         current.value = current.value.copy(changeFailed = false)
     }
 
-    protected fun change(block: suspend () -> Unit) {
+    protected fun change(result: SavedPlan? = null, block: suspend () -> Unit) {
         val old = current.value
         if (old.saving || old.data == null) return
         loading?.cancel()
@@ -87,6 +87,7 @@ internal abstract class LedgerViewModel<T : Any>(
             } catch (_: Exception) {
                 false
             }
+            if (saved && result != null) PlanEvents.saved(result)
             // A failed re-read must not turn a committed contribution into a retryable write.
             reload(if (saved) old.revision + 1 else old.revision, changeFailed = !saved)
         }

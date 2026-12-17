@@ -34,7 +34,7 @@ class PlanEventsTest {
             "action_shown" to plan,
             "action_pressed" to plan,
             "action_shown" to buy,
-            "plus_offer_shown" to fields,
+            "plus_offer_shown" to buy,
             "action_shown" to fields + ("action" to "continue"),
             "screen_shown" to fields,
         ), reports)
@@ -73,6 +73,20 @@ class PlanEventsTest {
         val broken = PlanEvents(PlanScreen.ORDER_EDITOR, arrayListOf()) { _, _ -> error("Offline") }
         broken.click(PlanAction.SAVE_ORDER) { calls++ }.invoke()
         assertEquals(1, calls)
+    }
+
+    @Test fun completedWritesReportOnlyTheOriginalActionAndScreen() {
+        for (write in SavedPlan.entries) {
+            PlanEvents.saved(write) { name, fields -> reports.add(name to fields) }
+        }
+        assertEquals(SavedPlan.entries.size, reports.size)
+        assertTrue(reports.all { it.first.endsWith("_saved") && it.second.keys.all { key ->
+            key in setOf("screen", "action", "placement")
+        } })
+        assertEquals(mapOf("screen" to "calendar", "action" to "confirm_date", "placement" to "checks"),
+            reports.first { it.first == "loan_check_saved" }.second)
+        assertEquals(setOf("archive", "restore_goal"), reports.filter { it.first == "goal_archive_saved" }
+            .map { it.second["action"] }.toSet())
     }
 
     @Test fun successfulManagementHasOneSeparateResult() {

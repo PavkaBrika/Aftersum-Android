@@ -115,4 +115,7 @@
     <string name="dev_subscription_detail">Имитирует доступ без оплаты. На рекламу не влияет.</string>
     <string name="dev_show_purchase_screen">Открыть экран покупки</string>
     <string name="dev_ads_interstitial_retry">Ожидаем следующей попытки загрузки.</string>
+    <string name="dev_plus_preview">Просмотр предложений Plus</string>
+    <string name="dev_plus_preview_hint">Тарифы и условия продления без подключения к магазину. Оплата отключена.</string>
+    <string name="dev_plus_next">Следующий пример (%1$d из %2$d)</string>
 </resources>

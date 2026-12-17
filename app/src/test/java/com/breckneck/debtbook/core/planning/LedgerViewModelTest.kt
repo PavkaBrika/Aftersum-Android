@@ -33,7 +33,7 @@ class LedgerViewModelTest {
             check(!failRead)
             return if (subscribed) value else "free"
         }
-        fun save(block: suspend () -> Unit) = change(block)
+        fun save(block: suspend () -> Unit) = change(block = block)
     }
 
     private fun withBook(test: TestScope.(Book) -> Unit) = runTest {

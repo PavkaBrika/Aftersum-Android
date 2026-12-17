@@ -2,6 +2,7 @@ package com.breckneck.debtbook.goal.split
 
 import androidx.lifecycle.SavedStateHandle
 import com.breckneck.debtbook.core.planning.LedgerViewModel
+import com.breckneck.debtbook.core.planning.SavedPlan
 import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalSplit
@@ -59,6 +60,6 @@ internal class GoalSplitViewModel @Inject constructor(
         val current = state.value
         if (!current.subscribed || current.saving || current.data?.receipt?.isEmpty() != true) return
         saved["splitUnallocated"] = preview.unallocated.toPlainString()
-        change { repository.confirmSplit(preview, requestId) }
+        change(SavedPlan.SPLIT) { repository.confirmSplit(preview, requestId) }
     }
 }

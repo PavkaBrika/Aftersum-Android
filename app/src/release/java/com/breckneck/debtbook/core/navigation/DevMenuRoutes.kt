@@ -13,3 +13,6 @@ internal fun NavGraphBuilder.devMenuDestination(
     insets: @Composable () -> PaddingValues,
     activity: MainActivity,
 ) = Unit
+
+@Composable
+internal fun PlusPreview(close: () -> Unit) = Unit

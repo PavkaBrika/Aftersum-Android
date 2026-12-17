@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.FinanceOrders
 import com.breckneck.debtbook.core.planning.LedgerViewModel
+import com.breckneck.debtbook.core.planning.SavedPlan
 import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import com.breckneck.deptbook.domain.model.BookEntry
 import com.breckneck.deptbook.domain.model.FinanceBook
@@ -54,13 +55,13 @@ internal class WorkOrdersViewModel @Inject constructor(
     private var createdId: Int? = null
     fun takeCreated(): Int? = createdId.also { createdId = null }
 
-    fun saveName(name: String) = change {
+    fun saveName(name: String) = change(SavedPlan.ORDER) {
         if (orderId > 0) repository.renameOrder(orderId, name)
         else createdId = repository.createOrder(name, currency.value)
     }
 
     fun remove() = change { repository.deleteOrder(orderId) }
-    fun link(entry: BookEntry) = change { repository.linkEntry(orderId, entry.finance.id) }
+    fun link(entry: BookEntry) = change(SavedPlan.LINK) { repository.linkEntry(orderId, entry.finance.id) }
     fun unlink(entry: BookEntry) = change { repository.unlinkEntry(orderId, entry.finance.id) }
     fun delete(entry: BookEntry) = change { deleteFinance.execute(entry.finance) }
 }

@@ -25,7 +25,7 @@ internal enum class PlanScreen(val place: PlusPlace? = null) {
     PURCHASE_CHECK(PlusPlace.PURCHASE), PURCHASE_LIMITS, LOAN_CHECKS(PlusPlace.CHECKS), CHECK_PAYMENT,
     CHECK_MESSAGE, CALENDAR, BOOK_ENTRY, DELETE_LIMIT, DELETE_ORDER, GOAL_CHOICES,
     GOAL_SPLIT(PlusPlace.SPLIT), WORK_ORDERS(PlusPlace.ORDERS), ORDER_DETAILS(PlusPlace.ORDERS),
-    ORDER_EDITOR, ORDER_LINKS, PLUS, PLUS_RESTORE, PLUS_CANCEL,
+    ORDER_EDITOR, ORDER_LINKS, PLUS, PLUS_RESTORE, PLUS_CANCEL, DEV_MENU, PLUS_PREVIEW,
 }
 
 @Keep
@@ -38,19 +38,38 @@ internal enum class PlanAction {
     OPEN_LOAN, POSTPONE, RETURN_TODAY, RECORD_PAYMENT, FULL_PAYMENT, SAVE_PAYMENT, DRAFT, COPY_DRAFT,
     MONTH, YEAR, AUTO_RENEW_ON, AUTO_RENEW_OFF, BUY, CONTINUE, REFRESH, RENEW, ABANDON,
     STOP_RENEWAL, CONFIRM_STOP, RESTORE, CONFIRM_RESTORE, COPY_CODE, HELP, TERMS, BENEFITS, HIDE_BENEFITS,
-    CONFIRM_DELETE, DISMISS, CONFIRM_DATE,
+    CONFIRM_DELETE, DISMISS, CONFIRM_DATE, TEST_SUBSCRIPTION, PREVIEW_PLUS, NEXT_OFFER,
+}
+
+/** A committed write has its own result, even if the user already left the sheet. */
+internal enum class SavedPlan(
+    val event: String,
+    val screen: PlanScreen,
+    val action: PlanAction,
+    val source: PlusPlace? = null,
+) {
+    LIMIT("expense_limit_saved", PlanScreen.LIMIT_EDITOR, PlanAction.SAVE_LIMIT),
+    LIMIT_CHOICE("limit_choice_saved", PlanScreen.MONTHLY_LIMITS, PlanAction.SELECT_LIMIT),
+    ORDER("work_order_saved", PlanScreen.ORDER_EDITOR, PlanAction.SAVE_ORDER),
+    LINK("order_link_saved", PlanScreen.ORDER_LINKS, PlanAction.LINK),
+    SPLIT("goal_split_saved", PlanScreen.GOAL_SPLIT, PlanAction.DISTRIBUTE),
+    ARCHIVE("goal_archive_saved", PlanScreen.GOAL_DETAILS, PlanAction.ARCHIVE),
+    RESTORE("goal_archive_saved", PlanScreen.GOAL_DETAILS, PlanAction.RESTORE_GOAL),
+    CHECK("loan_check_saved", PlanScreen.CALENDAR, PlanAction.CONFIRM_DATE, PlusPlace.CHECKS),
+    TODAY("loan_check_saved", PlanScreen.LOAN_CHECKS, PlanAction.RETURN_TODAY),
+}
+
+private fun reportPlanEvent(name: String, params: Map<String, String>) {
+    if (BuildConfig.APPMETRICA_API_KEY.isEmpty()) return
+    AppMetrica.reportEvent(name, params)
+    if (name == "plus_checkout_requested" || name == "plus_management_completed") AppMetrica.sendEventsBuffer()
 }
 
 internal class PlanEvents(
     val screen: PlanScreen,
     private val seen: ArrayList<String>,
     private val source: PlusPlace? = null,
-    private val send: (String, Map<String, String>) -> Unit = { name, params ->
-        if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) {
-            AppMetrica.reportEvent(name, params)
-            if (name == "plus_checkout_requested" || name == "plus_management_completed") AppMetrica.sendEventsBuffer()
-        }
-    },
+    private val send: (String, Map<String, String>) -> Unit = ::reportPlanEvent,
 ) {
     private fun report(event: String, action: PlanAction? = null, extra: Map<String, String> = emptyMap()) {
         val fields = buildMap {
@@ -80,7 +99,7 @@ internal class PlanEvents(
         report("action_shown", action)
         if (screen == PlanScreen.PLUS && action in setOf(PlanAction.BUY, PlanAction.CONTINUE) && "offer" !in seen) {
             seen += "offer"
-            report("plus_offer_shown")
+            report("plus_offer_shown", action)
         }
     }
 
@@ -102,6 +121,12 @@ internal class PlanEvents(
     }
 
     fun result(action: PlanAction) = report("plus_management_completed", action)
+
+    companion object {
+        fun saved(write: SavedPlan, reporter: (String, Map<String, String>) -> Unit = ::reportPlanEvent) {
+            PlanEvents(write.screen, arrayListOf(), write.source, reporter).report(write.event, write.action)
+        }
+    }
 }
 
 internal val LocalPlanEvents = staticCompositionLocalOf<PlanEvents?> { null }

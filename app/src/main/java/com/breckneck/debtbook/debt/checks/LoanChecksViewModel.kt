@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.LoanChecks
 import com.breckneck.debtbook.core.planning.LedgerViewModel
+import com.breckneck.debtbook.core.planning.SavedPlan
 import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import com.breckneck.debtbook.debt.details.RecordLoanPayment
 import com.breckneck.deptbook.domain.model.DatedLoan
@@ -46,7 +47,8 @@ internal class LoanChecksViewModel @Inject constructor(
         return FollowUps(today, DebtBook(persons, rows).followUps(checks, today), recorded)
     }
 
-    fun schedule(id: Int, day: String?) = change { plans.scheduleCheck(id, day) }
+    fun schedule(id: Int, day: String?) =
+        change(if (day == null) SavedPlan.TODAY else SavedPlan.CHECK) { plans.scheduleCheck(id, day) }
 
     fun record(loan: DatedLoan, amount: BigDecimal, request: String) {
         if (state.value.saving) return
