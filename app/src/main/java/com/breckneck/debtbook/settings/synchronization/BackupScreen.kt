@@ -21,7 +21,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -58,10 +57,11 @@ internal fun BackupScreen(
     val copies by vm.driveBackups.observeAsState()
     val preview by vm.restorePreview.observeAsState()
     val email by vm.emailAddress.observeAsState("")
-    val lastSaved by vm.lastSyncDate.observeAsState("")
+    val comparison by vm.comparison.observeAsState()
+    DisposableEffect(vm) { onDispose { vm.clearComparison() } }
     val name by vm.userName.observeAsState("")
     val busy = savingTo != null || restoring
-    val enabled = !busy && copies == null && preview == null
+    val enabled = !busy && copies == null && preview == null && comparison != DriveComparison.Reading
     val connecting = signingIn || (authorized && !ready && !failed)
     val driveActionsEnabled = enabled && ready && !connecting
     var confirm by rememberSaveable { mutableIntStateOf(0) }
@@ -84,6 +84,10 @@ internal fun BackupScreen(
                 BubbleGroup {
                     SettingsRow(name, email)
                     HorizontalDivider(color = colors.border)
+                    if (ready && !connecting && !failed) {
+                        CompareDriveRow(comparison, driveActionsEnabled, vm::compareDrive)
+                        HorizontalDivider(color = colors.border)
+                    }
                     when {
                         connecting -> SettingsRow(
                             title = stringResource(R.string.backup_drive_connecting),
@@ -97,7 +101,6 @@ internal fun BackupScreen(
                         )
                         else -> SettingsRow(
                             title = stringResource(R.string.synchronize),
-                            detail = if (lastSaved.isNotBlank()) "${stringResource(R.string.last_synchronization)} ${regionalDate(lastSaved)}" else null,
                             enabled = driveActionsEnabled,
                             supportingContent = if (savingTo == SaveDestination.DRIVE) rowProgress else null,
                             onClick = { confirm = R.string.synchronize },

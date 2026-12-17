@@ -1,0 +1,16 @@
+<resources>
+    <string name="backup_compare">Сверить с телефоном</string>
+    <string name="backup_compare_scope">Проверим записи из последней копии. Фото, настройки и расписания напоминаний в сверку не входят.</string>
+    <string name="backup_compared_same">Записи совпадают</string>
+    <string name="backup_compared_same_hint">Ещё одно сохранение заменит резервную копию. Если хотите оставить обе версии, пока ничего не сохраняйте.</string>
+    <string name="backup_compared_different">Есть расхождения</string>
+    <string name="backup_compared_warning">Ничего не заменили. Перед выбором версии можно сохранить отдельный файл.</string>
+    <string name="backup_compared_finances">Финансы отличаются</string>
+    <string name="backup_compared_debts">Долги или записи журнала отличаются</string>
+    <string name="backup_compared_goals">Цели или движения по ним отличаются</string>
+    <string name="backup_compared_plans">Планы или заказы отличаются</string>
+    <string name="backup_compared_at">Копия · %1$s\nСверка · %2$s</string>
+    <string name="backup_comparison_missing">В этом аккаунте нет последней копии. Можно посмотреть другие версии в Google Drive.</string>
+    <string name="backup_comparison_failed">Нет доступа к записям. Проверьте подключение и аккаунт, затем повторите сверку.</string>
+    <string name="backup_comparison_damaged">Последнюю копию не удалось прочитать. Проверьте резервную версию в Google Drive.</string>
+</resources>

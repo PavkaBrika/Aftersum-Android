@@ -354,7 +354,9 @@ internal fun NavGraphBuilder.settingsDestinations(
     }
 
     destination<Backup>(nav) {
-        BackupRoute(hiltViewModel(entry), insets(), activity, ::back)
+        PlanTracking(PlanScreen.BACKUP) {
+            BackupRoute(hiltViewModel(entry), insets(), activity, ::back)
+        }
     }
 
     devMenuDestination(nav, insets, activity)

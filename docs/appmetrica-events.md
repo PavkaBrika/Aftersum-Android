@@ -87,6 +87,7 @@
 | calendar | confirm_date | `placement=purchase` для расчёта или `checks` для сверки. Только в сверке после записи `loan_check_saved` |
 | [plus](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) | close, month, year, auto_renew_on, auto_renew_off, benefits, hide_benefits, terms, help | Выбор периода и согласия, просмотр условий и обращение за помощью |
 | plus | buy, continue, renew, refresh, copy_code, restore, abandon, stop_renewal | Состояние покупки определяет доступные действия. Воронка описана ниже |
+| [backup](../app/src/main/java/com/breckneck/debtbook/settings/synchronization/DriveComparison.kt) | compare_backup | Сверка с последней копией в выбранном аккаунте. После успешного сравнения приходит `backup_compared`, без результата, дат, имён и чисел. Отмена и ошибки не дают события успеха |
 | [plus_restore](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusHelp.kt) | close, confirm_restore, help | Подтверждённое восстановление без переноса даёт `plus_management_completed` |
 | [plus_transfer](../app/src/main/java/com/breckneck/debtbook/settings/ads/TransferContent.kt) | close, select_device, transfer_access | После подтверждённого переноса `purchase_transferred`. Для отдельной покупки сохранён `purchase_transfer` |
 | plus_cancel | confirm_stop, dismiss | Подтверждение остановки продления или закрытия заказа даёт `plus_management_completed` после ответа сервера |

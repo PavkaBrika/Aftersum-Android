@@ -322,6 +322,6 @@ private fun SynchronizationViewModel.connectDrive(activity: Activity, account: G
     val helper = DriveServiceHelper(drive)
     setDriveServiceHelper(helper)
     helper.queryFiles(SynchronizationViewModel.BACKUP_FILE_NAME)
-        .addOnSuccessListener { if (driveServiceHelper.value === helper) setFileId(it.files.firstOrNull()?.id) }
+        .addOnSuccessListener { if (driveServiceHelper.value === helper) driveConnected() }
         .addOnFailureListener { if (driveServiceHelper.value === helper) failDriveConnection(it) }
 }

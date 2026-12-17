@@ -1,0 +1,16 @@
+<resources>
+    <string name="backup_compare">Mit diesem Gerät vergleichen</string>
+    <string name="backup_compare_scope">Prüft die Einträge der letzten Sicherung ohne Fotos, Einstellungen und Erinnerungszeiten.</string>
+    <string name="backup_compared_same">Einträge stimmen überein</string>
+    <string name="backup_compared_same_hint">Erneutes Speichern ersetzt die vorherige Sicherung. Speichere jetzt nicht, wenn du beide Versionen behalten möchtest.</string>
+    <string name="backup_compared_different">Abweichungen gefunden</string>
+    <string name="backup_compared_warning">Nichts wurde ersetzt. Vor der Auswahl kannst du eine separate Datei speichern.</string>
+    <string name="backup_compared_finances">Buchungen oder Kategorien unterscheiden sich</string>
+    <string name="backup_compared_debts">Personen, Schulden, Rückzahlungen oder Journaleinträge unterscheiden sich</string>
+    <string name="backup_compared_goals">Ziele oder Einzahlungen unterscheiden sich</string>
+    <string name="backup_compared_plans">Pläne oder Aufträge unterscheiden sich</string>
+    <string name="backup_compared_at">Sicherung · %1$s\nVergleich · %2$s</string>
+    <string name="backup_comparison_missing">Keine aktuelle Sicherung in diesem Konto. Prüfe andere Versionen in Google Drive.</string>
+    <string name="backup_comparison_failed">Kein Zugriff auf die Einträge. Prüfe Verbindung und Konto und versuche es erneut.</string>
+    <string name="backup_comparison_damaged">Die aktuelle Sicherung ist nicht lesbar. Prüfe die vorherige Version in Google Drive.</string>
+</resources>
