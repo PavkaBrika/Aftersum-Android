@@ -2,7 +2,6 @@ package com.breckneck.debtbook.finance
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +15,7 @@ import androidx.core.graphics.toColorInt
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
+import com.breckneck.debtbook.core.ui.theme.bubbleBadgeShape
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -73,7 +73,7 @@ internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLang
 @Composable
 internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(38.dp).background(category.badgeColor, RoundedCornerShape(12.dp)),
+        modifier.size(38.dp).background(category.badgeColor, bubbleBadgeShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(categoryGlyph(category.image), color = Color.Black)

@@ -7,7 +7,9 @@ import android.util.Base64
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,6 +34,7 @@ import coil3.size.Precision
 import coil3.size.Scale
 import coil3.toBitmap
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
+import com.breckneck.debtbook.core.ui.theme.bubbleBadgeShape
 import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import java.io.ByteArrayOutputStream
@@ -39,24 +42,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun PersonAvatar(id: Int, photo: String?, size: Dp = 38.dp, name: String = "") {
+internal fun PersonAvatar(id: Int, name: String, photo: String?, size: Dp = 38.dp) {
     val bytes = remember(photo) { photo?.let { runCatching { Base64.decode(it, Base64.NO_WRAP) }.getOrNull() } }
     val letters = remember(name) { initials(name) }
-    Box(Modifier.size(size).clip(CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+    val hue = avatarColors[id.mod(avatarColors.size)]
+    val dark = LocalDebtBookDarkTheme.current
+    val background = lerp(hue, if (dark) Color.Black else Color.White, if (dark) .43f else .85f)
+    val ink = if (dark) lerp(hue, Color.White, .78f) else hue
+    Box(
+        Modifier.size(size).clip(bubbleBadgeShape).background(background).clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
         if (letters.isEmpty()) {
-            PersonMotif(id, Modifier.matchParentSize())
+            Icon(Icons.Outlined.Person, null, Modifier.size(size * .55f), tint = ink)
         } else {
-            val hue = avatarColors[id.mod(avatarColors.size)]
-            val dark = LocalDebtBookDarkTheme.current
-            val background = lerp(hue, if (dark) Color.Black else Color.White, if (dark) .43f else .85f)
-            val ink = if (dark) lerp(hue, Color.White, .78f) else hue
-            Box(Modifier.matchParentSize().background(background), contentAlignment = Alignment.Center) {
-                Text(
-                    letters, color = ink, maxLines = 1, fontFamily = bubbleDisplayFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = with(LocalDensity.current) { (size * if (letters.length == 1) .45f else .36f).toSp() },
-                )
-            }
+            val single = letters.codePointCount(0, letters.length) == 1
+            Text(
+                letters, color = ink, maxLines = 1, fontFamily = bubbleDisplayFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = with(LocalDensity.current) { (size * if (single) .45f else .36f).toSp() },
+            )
         }
         if (bytes != null) {
             AsyncImage(bytes, contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)

@@ -169,7 +169,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                 leadingTitle = {
                     vm.humanId?.let {
                         if (sum == null) Spacer(Modifier.size(28.dp))
-                        else PersonAvatar(it, photo, size = 28.dp)
+                        else PersonAvatar(it, name, photo, size = 28.dp)
                     }
                 }) { size ->
                 BubbleActionsMenu(

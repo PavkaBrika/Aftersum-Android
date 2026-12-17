@@ -95,6 +95,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
+import com.breckneck.debtbook.core.ui.theme.bubbleBadgeShape
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.spacing
 import com.breckneck.debtbook.finance.CategoryBadge
@@ -432,7 +433,7 @@ private fun CategoryPreview(selectedImage: Int?, selectedColor: String?) {
     val background by animateColorAsState(
         selectedColor?.let { Color(it.toColorInt()) } ?: colors.fill, tween(180), label = "Category color",
     )
-    Box(Modifier.size(34.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(34.dp).background(background, bubbleBadgeShape), contentAlignment = Alignment.Center) {
         AnimatedContent(targetState = selectedImage, transitionSpec = {
             fadeIn(tween(180)) togetherWith fadeOut(tween(120))
         }, label = "Category icon") { image ->

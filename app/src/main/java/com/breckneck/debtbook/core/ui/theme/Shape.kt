@@ -12,3 +12,6 @@ val Shapes = Shapes(
     large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
+
+// Keep the 12 dp corners of a 38 dp badge proportional in headers and photo previews.
+internal val bubbleBadgeShape = RoundedCornerShape(percent = 32)

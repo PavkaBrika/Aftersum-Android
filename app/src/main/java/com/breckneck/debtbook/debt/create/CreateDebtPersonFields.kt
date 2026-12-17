@@ -190,7 +190,7 @@ internal fun CreateDebtPersonFields(
                 },
                 modifier = Modifier.testTag("pickDebtPhoto"),
                 enabled = !saving && !loadingPhoto,
-                thumbnail = photo?.let { { PersonAvatar(1, it, 34.dp) } },
+                thumbnail = photo?.let { { PersonAvatar(1, query, it, size = 34.dp) } },
                 onRemove = photo?.let { { vm.setPhoto { null } } },
             )
             if (loadingPhoto) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -234,7 +234,7 @@ private fun DebtPersonChoices(
                 BubbleListRow(
                     Modifier.clickable(enabled = enabled, role = Role.Button) { onSelect(person) }
                         .testTag("debtPerson-${person.id}").heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 6.dp),
-                    leading = { PersonAvatar(person.id, person.photo, 32.dp) },
+                    leading = { PersonAvatar(person.id, person.name, person.photo, size = 32.dp) },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val balance = balances[person.id] ?: person.sumDebt

@@ -320,7 +320,7 @@ private fun DebtPersonRow(
         ).hasVisualOverflow
         BubbleListRow(
             spacing = spacing,
-            leading = { PersonAvatar(person.id, person.photo, size = avatarSize, name = person.name) },
+            leading = { PersonAvatar(person.id, person.name, person.photo, size = avatarSize) },
             trailing = {
                 if (inlineAmount) amountText()
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(chevronSize), tint = colors.muted)

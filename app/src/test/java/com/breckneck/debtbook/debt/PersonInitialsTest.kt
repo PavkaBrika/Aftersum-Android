@@ -11,7 +11,7 @@ class PersonInitialsTest {
         assertEquals("山", initials("山本"))
     }
 
-    @Test fun namesWithoutLettersOrNumbersKeepTheMotif() {
+    @Test fun namesWithoutLettersOrNumbersHaveNoInitials() {
         assertEquals("", initials(" \t "))
         assertEquals("", initials("🌼 ‒ ❤️"))
     }
