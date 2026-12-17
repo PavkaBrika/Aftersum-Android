@@ -4,7 +4,7 @@
     <string name="remove_ads_test_mode">Test mode. No money will be charged.</string>
     <string name="remove_ads_unavailable">Purchase is currently unavailable</string>
     <string name="remove_ads_offer">Remove all ads</string>
-    <string name="remove_ads_purchase_type">One-time purchase. Ads are removed permanently. No recurring payments.</string>
+    <string name="remove_ads_purchase_type">One-time purchase for up to two devices. No subscription.</string>
     <string name="remove_ads_buy">Buy for %1$s ₽</string>
     <string name="remove_ads_continue">Continue payment · %1$s ₽</string>
     <string name="remove_ads_check">Check status</string>
@@ -14,7 +14,7 @@
     <string name="remove_ads_manage">Ad removal</string>
     <string name="remove_ads_owned">Ads are turned off</string>
     <string name="remove_ads_recovery_title">Recovery code</string>
-    <string name="remove_ads_recovery_hint">Save this code somewhere safe to restore your purchase after reinstalling or on a new device.</string>
+    <string name="remove_ads_recovery_hint">Keep this code safe. Anyone with the code can transfer access to another device.</string>
     <string name="remove_ads_copy">Copy code</string>
     <string name="remove_ads_copied">Code copied</string>
     <string name="remove_ads_restore">Restore purchase</string>
@@ -55,9 +55,17 @@
     <string name="remove_ads_promo_title">Aftersum%1$swithout ads</string>
     <string name="remove_ads_promo_description">Track debts, expenses and goals without banners or ad breaks.</string>
     <string name="remove_ads_promo_one_time">One-time purchase</string>
-    <string name="remove_ads_promo_no_subscription">No subscription</string>
+    <string name="remove_ads_promo_no_subscription">Up to two devices</string>
     <string name="remove_ads_promo_close">Close offer</string>
     <string name="remove_ads_promo_details">Details</string>
     <string name="remove_ads_promo_banner_price">One-time purchase · %1$s</string>
     <string name="remove_ads_promo_price" translatable="false">%1$s ₽</string>
+    <string name="remove_ads_moved">Access moved to another device. Enter your recovery code to move it back.</string>
+    <string name="remove_ads_transfer_title">Transfer access</string>
+    <string name="remove_ads_transfer_paid">Ads are already off on two devices. Choose which one to replace.</string>
+    <string name="remove_ads_transfer_gift">This gift covers one device. Transfer access from the device below?</string>
+    <string name="remove_ads_transfer_since">Activated %1$s</string>
+    <string name="remove_ads_transfer_warning">Ads will return on the old device at its next online check. You can transfer again in 7 days.</string>
+    <string name="remove_ads_transfer_wait">You can transfer once every 7 days. Enter your code again after %1$s local time.</string>
+    <string name="remove_ads_transfer_action">Transfer to this device</string>
 </resources>

@@ -149,6 +149,7 @@ private fun PurchaseContent(
             }
             val info = state.message ?: when (status?.state) {
                 PurchaseState.Refunded -> R.string.remove_ads_refunded
+                PurchaseState.Moved -> R.string.remove_ads_moved
                 PurchaseState.Owned, PurchaseState.Pending -> null
                 else -> when {
                     state.canPay -> if (BuildConfig.DEBUG) null else R.string.remove_ads_purchase_type
@@ -169,7 +170,7 @@ private fun PurchaseContent(
             }
             info?.let { PurchaseStatusMessage(it) }
             val checkoutLabel = when (status?.takeIf { state.canPay }?.state) {
-                PurchaseState.Available, PurchaseState.Refunded -> R.string.remove_ads_buy
+                PurchaseState.Available, PurchaseState.Refunded, PurchaseState.Moved -> R.string.remove_ads_buy
                 PurchaseState.Pending -> R.string.remove_ads_continue
                 else -> null
             }
@@ -224,7 +225,7 @@ private fun PurchaseContent(
                     fontWeight = FontWeight.SemiBold,
                 )
                 RecoveryCode(code)
-                if (status?.state == PurchaseState.Owned) {
+                if (status?.state == PurchaseState.Owned && status.order != null) {
                     PurchaseSupportLink(R.string.remove_ads_request_refund) { supportSheet = PurchaseSupportTopic.Refund }
                 }
             }
@@ -237,6 +238,8 @@ private fun PurchaseContent(
             error = state.restoreMessage?.let { stringResource(it) },
             onEdit = viewModel::clearRestoreMessage,
             onRestore = viewModel::restore,
+            transfer = state.transfer,
+            analytics = viewModel.analytics,
             onDismiss = {
                 restoreSheet = false
                 viewModel.clearRestoreMessage()
@@ -327,7 +330,9 @@ private fun RestorePurchaseSheet(
     restored: Boolean,
     error: String?,
     onEdit: () -> Unit,
-    onRestore: (String) -> Unit,
+    onRestore: (String, String?) -> Unit,
+    transfer: TransferOptions?,
+    analytics: PurchaseAnalytics,
     onDismiss: () -> Unit,
 ) {
     val code = rememberTextFieldState()
@@ -351,6 +356,14 @@ private fun RestorePurchaseSheet(
         dismissEnabled = !busy,
         hideRequested = restored || openingHelp,
     ) { enabled, close ->
+        if (transfer != null) {
+            TransferContent(
+                options = transfer, enabled = enabled, busy = busy, error = error,
+                analytics = analytics, close = close,
+                onConfirm = { onRestore(code.text.toString(), it) },
+            )
+            return@BubbleBottomSheet
+        }
         BubbleSheetHeader(stringResource(R.string.remove_ads_restore), close, enabled = enabled)
         BubbleGroup {
             BubbleTextFieldRow(
@@ -374,7 +387,7 @@ private fun RestorePurchaseSheet(
             onClick = {
                 keyboard?.hide()
                 focus.clearFocus()
-                onRestore(code.text.toString())
+                onRestore(code.text.toString(), null)
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled && code.text.isNotBlank(),

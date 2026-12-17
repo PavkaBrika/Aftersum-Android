@@ -9,6 +9,21 @@ class PurchaseAnalyticsTest {
     private var flushes = 0
     private val analytics = PurchaseAnalytics({ name, params -> events += name to params }, { flushes++ })
 
+    @Test fun `transfer events never include codes or device details`() {
+        analytics.transferShown()
+        analytics.transferAction(TransferAction.Confirm, pressed = false)
+        analytics.transferAction(TransferAction.Confirm, pressed = true)
+        analytics.transferCompleted()
+        val screen = mapOf("screen" to "purchase_transfer")
+        val action = screen + ("action" to "transfer_access")
+        assertEquals(listOf(
+            "screen_shown" to screen,
+            "action_shown" to action,
+            "action_pressed" to action,
+            "purchase_transferred" to action,
+        ), events)
+    }
+
     @Test fun `paywall show and explicit dismissal are recorded once per navigation entry`() {
         val first = SavedStateHandle()
         analytics.paywallShown(first, PaywallPlacement.Banner)
