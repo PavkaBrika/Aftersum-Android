@@ -11,7 +11,7 @@
 | Фон карточки `fill` | `#E7EBEE` | `#29343B` |
 | Поверхность секции `paper` | `#FFFFFF` | `#1C2329` |
 
-Это целевая палитра [варианта 05 «Бирюза»](plans/aftersum-teal.md). При реализации сверь её с [BubbleColors.kt](../app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt). Оба фона в таблице нужны для проверки одного комплекта PNG. При обновлении меняй цвет акцентного материала существующего объекта, сохраняя его пропорции, светотень и нейтральные поверхности.
+Это палитра [варианта 05 «Бирюза»](plans/aftersum-teal.md). Её значения заданы в [BubbleColors.kt](../app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt). [Исходники](../design/bubble/art/settings/) · [Проверка на Android](../design/five-tabs/variants/07-teal-android17/). Оба фона в таблице нужны для проверки одного комплекта PNG. При обновлении меняй цвет акцентного материала существующего объекта, сохраняя его пропорции, светотень и нейтральные поверхности.
 
 ## Мастер-промпт
 
