@@ -1,6 +1,6 @@
 # Перенос отключения рекламы
 
-[PR #209](https://github.com/PavkaBrika/Aftersum-Android/pull/209) открыт в `develop_main`. Изменения ещё не выпущены.
+[PR #209](https://github.com/PavkaBrika/Aftersum-Android/pull/209) влит в `develop_main` 17.12.2026. Изменения ещё не выпущены.
 
 ## Решение
 
