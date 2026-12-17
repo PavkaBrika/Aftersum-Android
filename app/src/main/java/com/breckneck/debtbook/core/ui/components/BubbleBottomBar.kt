@@ -127,7 +127,7 @@ internal fun BubbleBottomBar(
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
                     barTabs.forEach { tab ->
                         val selected = tab.destination == destination
-                        val tint = if (selected) colors.onMint else colors.muted
+                        val tint = if (selected) colors.onSelectedTab else colors.muted
                         Column(
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 50.dp)
                                 .clip(RoundedCornerShape(14.dp))

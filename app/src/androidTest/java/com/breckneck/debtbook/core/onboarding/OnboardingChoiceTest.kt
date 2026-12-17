@@ -138,7 +138,7 @@ class OnboardingChoiceTest {
         compose.startFirstEntry(context)
         val amount = compose.onNode(hasText(context.getString(R.string.sum)) and hasSetTextAction())
         val outgoingFill = listOf(Color(0xFFF6ECE8), Color(0xFF333234))
-        val incomingFill = listOf(Color(0xFFE0F2EB), Color(0xFF1E403B))
+        val incomingFill = listOf(Color(0xFFDBEDCD), Color(0xFF314E39))
         fun assertFill(expected: List<Color>) {
             val pixels = amount.captureToImage().toPixelMap()
             // Sample the fill below the editor and currency control.

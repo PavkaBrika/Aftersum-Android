@@ -32,7 +32,7 @@ class AnimatedBalanceComponentsTest {
     @SdkSuppress(minSdkVersion = 26)
     fun rollsBothBreakdownAmountsAndMovesTheSplitBoundary() {
         val amounts = mutableStateOf(40 to 60)
-        val trackColor = Color(0xFF50777B)
+        val trackColor = Color(0xFF47735C)
         compose.setContent {
             val (incoming, outgoing) = amounts.value
             Column {
@@ -72,7 +72,7 @@ class AnimatedBalanceComponentsTest {
         val expensesTop = top("60")
         assertEquals(.4f, greenShare(), .01f)
         val initial = track()
-        assertEquals(Color(0xFF92E4CA), initial[initial.width / 10, initial.height / 2])
+        assertEquals(Color(0xFFDDF58A), initial[initial.width / 10, initial.height / 2])
         assertEquals(Color(0xFFFFB393), initial[initial.width * 9 / 10, initial.height / 2])
 
         compose.mainClock.autoAdvance = false

@@ -1,17 +1,17 @@
 # 3D-иллюстрации DebtBook
 
-При генерации новой или обновлении существующей 3D-иконки DebtBook используй мастер-промпт ниже. Подставь описание в `SUBJECT`. Для перехода на «Бирюзу» приложи [исходный замок](https://github.com/PavkaBrika/Aftersum-Android/blob/34b90f31ea5419eb90a842549d7d7fb510ab8586/app/src/main/res/drawable-nodpi/settings_lock.png) как референс ракурса, материалов и света. Цвет бери из таблицы. Для набора сохраняй один и тот же референс во всех запросах.
+При генерации новой или обновлении существующей 3D-иконки DebtBook используй мастер-промпт ниже. Подставь описание в `SUBJECT`. Приложи [исходный замок](https://github.com/PavkaBrika/Aftersum-Android/blob/34b90f31ea5419eb90a842549d7d7fb510ab8586/app/src/main/res/drawable-nodpi/settings_lock.png) как референс ракурса, материалов и света. Цвет бери из таблицы. Для набора сохраняй один и тот же референс во всех запросах.
 
 ## Палитра карточек настроек
 
 | Роль в Bubble | Светлая тема | Тёмная тема |
 | --- | --- | --- |
-| Акцент `action` | `#006455` | `#92E4CA` |
-| `mint` | `#E0F2EB` | `#1E403B` |
+| Акцент `action` | `#204D39` | `#C5E8AC` |
+| `mint` | `#DBEDCD` | `#314E39` |
 | Фон карточки `fill` | `#E7EBEE` | `#29343B` |
 | Поверхность секции `paper` | `#FFFFFF` | `#1C2329` |
 
-Это палитра [варианта 05 «Бирюза»](plans/aftersum-teal.md). Её значения заданы в [BubbleColors.kt](../app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt). [Исходники](../design/bubble/art/settings/) · [Проверка на Android](../design/five-tabs/variants/07-teal-android17/). Оба фона в таблице нужны для проверки одного комплекта PNG. При обновлении меняй цвет акцентного материала существующего объекта, сохраняя его пропорции, светотень и нейтральные поверхности.
+Это палитра [варианта 09](plans/aftersum-teal.md#green). Её значения заданы в [BubbleColors.kt](../app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt). [Исходники](../design/bubble/art/settings/) · [Проверка на Android](../design/five-tabs/variants/09-green-android17/). Для [колокольчика](../app/src/main/res/drawable-nodpi/settings_reminders.png) сохранён готовый PNG из основной ветки. Оба фона в таблице нужны для проверки одного комплекта PNG. При обновлении меняй цвет акцентного материала существующего объекта, сохраняя его пропорции, светотень и нейтральные поверхности.
 
 ## Мастер-промпт
 
@@ -42,9 +42,9 @@ Camera and composition:
 - If provided, use the existing padlock illustration as the style and camera reference.
 
 Colors:
-- Use deep teal #006455 as the base accent material, with mint #92E4CA
-  for light accents and pale mint #E0F2EB for soft transitions as needed.
-  Use the reference for geometry, lighting and material, overriding its old color.
+- Use deep green #204D39 as the base accent material, with mint #C5E8AC
+  for light accents and pale mint #DBEDCD for soft transitions as needed.
+  Use the reference for geometry, lighting and material and color.
 - Secondary material: warm off-white #F5F5F2. Preserve its natural shading.
 - For updates, preserve the existing accent placement and area.
   For new subjects, aim for roughly 30–40% accent coverage.
@@ -73,11 +73,11 @@ The final result should look like part of one cohesive, professionally designed
 
 | Настройка | Описание для `SUBJECT` |
 | --- | --- |
-| Тема | A thick upright circular disk with off-white and teal halves and embossed sun and crescent moon symbols in the opposite color. |
-| Валюта | Two overlapping coins, an off-white rear coin with an embossed teal euro symbol and a teal front coin with an embossed off-white dollar symbol. |
-| Напоминания | A tilted off-white bell with a teal clapper and two short rounded teal sound marks above its right side. |
-| Резервная копия | A rounded off-white cloud with a teal circular badge and two embossed off-white sync arrows at the bottom right. |
-| PIN и биометрия | A rounded padlock with a deep teal face, a warm off-white shackle and an embossed off-white fingerprint. |
+| Тема | A thick upright circular disk with off-white and green halves and embossed sun and crescent moon symbols in the opposite color. |
+| Валюта | Two overlapping coins, an off-white rear coin with an embossed green euro symbol and a green front coin with an embossed off-white dollar symbol. |
+| Напоминания | A tilted off-white bell with a green clapper and two short rounded green sound marks above its right side. |
+| Резервная копия | A rounded off-white cloud with a green circular badge and two embossed off-white sync arrows at the bottom right. |
+| PIN и биометрия | A rounded padlock with a deep green face, a warm off-white shackle and an embossed off-white fingerprint. |
 
 ## Подготовка для Android
 

@@ -30,7 +30,7 @@ import org.junit.Rule
 import org.junit.Test
 
 @SdkSuppress(minSdkVersion = 26)
-class TealContrastTest {
+class BubbleContrastTest {
     @get:Rule val compose = createComposeRule()
     private val dark = mutableStateOf(false)
 
@@ -61,11 +61,16 @@ class TealContrastTest {
             for (paper in listOf(false, true)) {
                 val track = pixels("track-$paper")
                 val light = paper && !night
-                assertEquals(Color(if (light) 0xFF006455 else 0xFF92E4CA), track[track.width / 4, track.height / 2])
+                val incoming = when {
+                    !paper -> 0xFFDDF58A
+                    night -> 0xFFC5E8AC
+                    else -> 0xFF204D39
+                }
+                assertEquals(Color(incoming), track[track.width / 4, track.height / 2])
                 assertEquals(Color(if (light) 0xFFA54622 else 0xFFFFB393), track[track.width * 3 / 4, track.height / 2])
             }
             val tab = income.assertIsSelected().captureToImage().toPixelMap()
-            val text = Color(if (night) 0xFF92E4CA else 0xFF006455)
+            val text = Color(if (night) 0xFFD3EDC7 else 0xFF244C30)
             val closest = (0 until tab.height).minOf { y ->
                 (0 until tab.width).minOf { x ->
                     val pixel = tab[x, y]
@@ -75,7 +80,7 @@ class TealContrastTest {
             }
             // Antialiasing can blend the small type with the tab even at the centre of a stroke.
             assertTrue("Expected ${text.toArgb().toUInt().toString(16)}, nearest channel delta ${closest * 255}", closest <= 6f / 255)
-            assertEquals(Color(if (night) 0xFF1E403B else 0xFFE0F2EB), tab[tab.width / 8, tab.height / 3])
+            assertEquals(Color(if (night) 0xFF314E39 else 0xFFDBEDCD), tab[tab.width / 8, tab.height / 3])
         }
     }
 
@@ -91,14 +96,14 @@ class TealContrastTest {
             compose.mainClock.advanceTimeBy(1600)
             val art = pixels("phone")
             // Inner area of the moving badge, away from the screen and shadow.
-            val ink = Color(if (night) 0xFF123842 else 0xFF103842)
+            val ink = Color(if (night) 0xFF123D30 else 0xFF164837)
             var tick = 0
             var mint = 0
             for (y in art.height * 54 / 100..art.height * 66 / 100) {
                 for (x in art.width * 64 / 100..art.width * 76 / 100) {
                     when (art[x, y]) {
                         ink -> tick++
-                        Color(0xFF92E4CA) -> mint++
+                        Color(0xFFD9F3AD) -> mint++
                     }
                 }
             }
