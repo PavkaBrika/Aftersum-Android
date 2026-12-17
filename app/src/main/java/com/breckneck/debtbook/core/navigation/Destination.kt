@@ -24,10 +24,15 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
+import androidx.navigation.toRoute
+import com.breckneck.debtbook.core.planning.PlanScreen
+import com.breckneck.debtbook.core.planning.PlanTracking
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.common.registerCalendarListener
 import com.breckneck.debtbook.core.MainActivity
 import kotlinx.coroutines.launch
+
+internal const val PLAN_TAB_VISIT = "planTabVisit"
 
 internal inline fun <reified T : Any> NavGraphBuilder.destination(
     nav: NavController,
@@ -43,7 +48,32 @@ internal inline fun <reified T : Any> NavGraphBuilder.destination(
                 testTagsAsResourceId = true
                 this[RouteResumed] = active && lifecycle == Lifecycle.State.RESUMED
             }) {
-            scope.content()
+            val metrics = remember(entry) {
+                when (T::class) {
+                    Settings::class -> PlanScreen.SETTINGS
+                    Debts::class -> PlanScreen.DEBTS
+                    Goals::class -> PlanScreen.GOALS
+                    GoalDetails::class -> PlanScreen.GOAL_DETAILS
+                    Finances::class -> PlanScreen.FINANCES
+                    FinanceComparison::class -> if (entry.toRoute<FinanceComparison>().weekly) PlanScreen.WEEKLY_COMPARISON
+                        else PlanScreen.EXPENSE_COMPARISON
+                    FinanceLimits::class -> if (entry.toRoute<FinanceLimits>().categoryId > 0) PlanScreen.LIMIT_DETAILS
+                        else PlanScreen.MONTHLY_LIMITS
+                    FinanceOrders::class -> if (entry.toRoute<FinanceOrders>().orderId > 0) PlanScreen.ORDER_DETAILS
+                        else PlanScreen.WORK_ORDERS
+                    LoanChecks::class -> PlanScreen.LOAN_CHECKS
+                    PurchaseCheck::class -> PlanScreen.PURCHASE_CHECK
+                    SplitContribution::class -> PlanScreen.GOAL_SPLIT
+                    SubscriptionTools::class -> PlanScreen.SUBSCRIPTION_TOOLS
+                    else -> null
+                }
+            }
+            if (metrics == null) {
+                scope.content()
+            } else {
+                val key = if (metrics == PlanScreen.FINANCES) FINANCE_TAB_VISIT else PLAN_TAB_VISIT
+                PlanTracking(metrics, visit = entry.savedStateHandle[key] ?: 0) { scope.content() }
+            }
             overlay()
         }
     })

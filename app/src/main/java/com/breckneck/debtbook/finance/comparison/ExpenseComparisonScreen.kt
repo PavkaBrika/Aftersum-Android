@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
-import com.breckneck.debtbook.core.planning.SubscriptionNote
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
@@ -43,20 +43,25 @@ internal fun ExpenseComparisonScreen(
 
     BubbleScaffold(
         hostInsets = hostInsets,
-        topBar = { BubbleTopBar(stringResource(R.string.finance_comparison_title), onBack, hostInsets) },
+        topBar = {
+            val title = if (report?.weekly == true) R.string.weekly_title else R.string.finance_comparison_title
+            BubbleTopBar(stringResource(title), planClick(PlanAction.BACK, onBack), hostInsets)
+        },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             when (state) {
                 ComparisonState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 ComparisonState.Failed -> item {
-                    BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
+                    BubbleOutlinedButton(planClick(PlanAction.RETRY, retry), Modifier.planExposure(PlanAction.RETRY)) { Text(stringResource(R.string.history_retry)) }
                 }
                 is ComparisonState.Ready -> comparisonItems(state.report) { selectedId = it }
             }
         }
     }
     if (selected != null) {
-        ChangeSheet(selected, report) { selectedId = null }
+        PlanTracking(PlanScreen.COMPARISON_DETAILS, LocalPlanEvents.current?.screen?.place) {
+            ChangeSheet(selected, report) { selectedId = null }
+        }
     } else if (report != null && selectedId != null) {
         // Do not reopen a previous selection if access is later restored.
         LaunchedEffect(report) { selectedId = null }
@@ -79,8 +84,8 @@ private fun LazyListScope.comparisonItems(report: ExpenseComparison, onSelect: (
             Text(stringResource(R.string.finance_comparison_unchanged), color = bubbleColors().muted)
         }
         else -> itemsIndexed(changes, key = { _, row -> row.category.id }) { index, row ->
-            BubbleGroupedRow(index, changes.size) {
-                ChangeRow(row, report.currency) { onSelect(row.category.id) }
+            BubbleGroupedRow(index, changes.size, Modifier.planExposure(PlanAction.VIEW_CATEGORY)) {
+                ChangeRow(row, report.currency, planClick(PlanAction.VIEW_CATEGORY) { onSelect(row.category.id) })
             }
         }
     }
@@ -91,8 +96,13 @@ private fun ComparisonSummary(report: ExpenseComparison) {
     val currency = report.currency
     val empty = stringResource(R.string.finance_comparison_empty, currency)
     val totals: @Composable () -> Unit = {
-        BubbleValueRow(report.current.label(), report.current.total?.financeMoney(currency) ?: empty)
-        BubbleValueRow(report.previous.label(), report.previous.total?.financeMoney(currency) ?: empty)
+        for (period in listOf(report.current, report.previous)) {
+            val dates = period.label()
+            val label = if (report.weekly) {
+                dates + "\n" + stringResource(R.string.weekly_days, period.daysWithExpenses)
+            } else dates
+            BubbleValueRow(label, period.total?.financeMoney(currency) ?: empty)
+        }
     }
     if (report.difference == null) {
         BubbleGroup { totals() }
@@ -102,6 +112,9 @@ private fun ComparisonSummary(report: ExpenseComparison) {
             balance = report.difference.signedMoney(currency),
             size = BubbleBalanceCardSize.Regular,
         ) { totals() }
+    }
+    if (report.weekly && report.difference == null) {
+        PlanHint(stringResource(R.string.weekly_sparse), Modifier.padding(top = 12.dp))
     }
     if (report.shortened) {
         Text(
@@ -132,8 +145,8 @@ private fun ChangeRow(row: CategoryChange, currency: String, onClick: () -> Unit
         Text(
             stringResource(
                 R.string.finance_comparison_amounts,
-                row.previousTotal.financeMoney(currency),
-                row.currentTotal.financeMoney(currency),
+                if (row.previous.isEmpty()) stringResource(R.string.comparison_no_entries) else row.previousTotal.financeMoney(currency),
+                if (row.current.isEmpty()) stringResource(R.string.comparison_no_entries) else row.currentTotal.financeMoney(currency),
             ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.muted,
@@ -145,7 +158,7 @@ private fun ChangeRow(row: CategoryChange, currency: String, onClick: () -> Unit
 private fun ChangeSheet(row: CategoryChange, report: ExpenseComparison, onDismiss: () -> Unit) {
     val title = row.category.localizedName()
     BubbleBottomSheet(onDismiss, scrollState = null) { enabled, close ->
-        BubbleSheetHeader(title, close, enabled = enabled)
+        BubbleSheetHeader(title, planClick(PlanAction.CLOSE, close), enabled = enabled)
         LazyColumn {
             periodEntries(title, report.current, row.currentTotal.financeMoney(report.currency), row.current)
             periodEntries(title, report.previous, row.previousTotal.financeMoney(report.currency), row.previous)
@@ -159,7 +172,7 @@ private fun LazyListScope.periodEntries(
     amount: String,
     entries: List<Finance>,
 ) {
-    item { BubbleValueRow(period.label(), amount) }
+    item { BubbleValueRow(period.label(), if (entries.isEmpty()) stringResource(R.string.comparison_no_entries) else amount) }
     itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
         BubbleGroupedRow(index, entries.size) {
             BubbleListRow(Modifier.padding(12.dp), trailing = {

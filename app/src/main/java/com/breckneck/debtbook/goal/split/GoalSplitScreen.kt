@@ -46,7 +46,7 @@ internal fun GoalSplitScreen(
                     result.receipt.isNotEmpty() -> {
                         BubbleSectionTitle(stringResource(R.string.split_done), Modifier.padding(bottom = 12.dp))
                         SplitAmounts(result.receipt, result.unallocated, openHistory)
-                        BubbleButton(onBack, Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                        BubbleButton(planClick(PlanAction.BACK, onBack), Modifier.fillMaxWidth().padding(top = 16.dp)) {
                             Text(stringResource(R.string.goals))
                         }
                     }
@@ -78,11 +78,11 @@ internal fun GoalSplitScreen(
                 PlanHint(stringResource(R.string.split_changed), Modifier.padding(bottom = 12.dp))
             }
             BubbleGroup {
-                GoalChoice(stringResource(R.string.split_first), first, share, !state.saving) {
+                GoalChoice(PlanAction.CHOOSE_FIRST, stringResource(R.string.split_first), first, share, !state.saving) {
                     focus.clearFocus()
                     picking = 1
                 }
-                GoalChoice(stringResource(R.string.split_second), second, share?.let { 100 - it }, !state.saving) {
+                GoalChoice(PlanAction.CHOOSE_SECOND, stringResource(R.string.split_second), second, share?.let { 100 - it }, !state.saving) {
                     focus.clearFocus()
                     picking = 2
                 }
@@ -111,26 +111,29 @@ internal fun GoalSplitScreen(
                 PlanHint(stringResource(R.string.split_retry), Modifier.padding(bottom = 12.dp), error = true)
             }
             BubbleButton(
-                onClick = {
+                onClick = planClick(PlanAction.DISTRIBUTE) {
                     focus.clearFocus()
                     preview?.let { vm.confirm(it) }
                 },
                 enabled = preview != null && !tooSmall && !state.saving,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().planExposure(
+                    PlanAction.DISTRIBUTE, preview != null && !tooSmall && !state.saving,
+                ),
             ) { Text(stringResource(R.string.split_confirm)) }
         }
     }
-    if (picking != 0) {
+    if (picking != 0) PlanTracking(PlanScreen.GOAL_CHOICES) {
         val choices = if (picking == 1) options.choices else candidates
         BubbleBottomSheet({ picking = 0 }, scrollState = null) { enabled, close ->
             BubbleSheetHeader(
-                stringResource(if (picking == 1) R.string.split_first else R.string.split_second), close, enabled = enabled,
+                stringResource(if (picking == 1) R.string.split_first else R.string.split_second),
+                planClick(PlanAction.CLOSE, close), enabled = enabled,
             )
             LazyColumn {
                 itemsIndexed(choices, key = { _, goal -> goal.id }) { index, goal ->
                     BubbleGroupedRow(index, choices.size) {
                         BubbleListRow(
-                            Modifier.clickable(enabled = enabled, role = Role.Button) {
+                            Modifier.clickable(enabled = enabled, role = Role.Button, onClick = planClick(PlanAction.SELECT_GOAL) {
                                 if (picking == 1) {
                                     firstId = goal.id
                                     if (second.id == goal.id) secondId = first.id
@@ -138,7 +141,7 @@ internal fun GoalSplitScreen(
                                     secondId = goal.id
                                 }
                                 close()
-                            }.padding(14.dp),
+                            }).padding(14.dp),
                         ) {
                             Text("${goal.name} · ${goal.currency}")
                             PlanHint("${stringResource(R.string.goal_remaining)} · ${(goal.sum - goal.savedSum).formatGoalMoney(goal.currency)}")
@@ -151,10 +154,10 @@ internal fun GoalSplitScreen(
 }
 
 @Composable
-private fun GoalChoice(label: String, goal: Goal, percent: Int?, enabled: Boolean, onClick: () -> Unit) {
+private fun GoalChoice(action: PlanAction, label: String, goal: Goal, percent: Int?, enabled: Boolean, onClick: () -> Unit) {
     BubbleFieldRow(
         Icons.Outlined.Savings, "$label · ${goal.currency}",
-        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier.planExposure(action, enabled).clickable(enabled = enabled, role = Role.Button, onClick = planClick(action, onClick)),
         trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
     ) {
         Text(if (percent != null) stringResource(R.string.split_amount, goal.name, percent) else goal.name)
@@ -174,7 +177,8 @@ private fun SplitAmounts(
                 BubbleValueRow(goal.name, money)
             } else {
                 BubbleListRow(
-                    Modifier.clickable(role = Role.Button) { openHistory(goal.id) }.padding(14.dp),
+                    Modifier.planExposure(PlanAction.OPEN_GOAL).clickable(role = Role.Button,
+                        onClick = planClick(PlanAction.OPEN_GOAL) { openHistory(goal.id) }).padding(14.dp),
                     trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                 ) {
                     Text(goal.name)

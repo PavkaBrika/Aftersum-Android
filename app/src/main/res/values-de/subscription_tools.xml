@@ -3,8 +3,8 @@
     <string name="subscription_tools">Abonnement</string>
     <string name="subscription_summary">Leistungen und kostenlose Funktionen</string>
     <string name="subscription_available">Alle Funktionen sind freigeschaltet</string>
-    <string name="subscription_unavailable">Du nutzt die kostenlose Version. Ein Abo ist in dieser Version noch nicht erhältlich.</string>
-    <string name="subscription_ads">Werbefreiheit ist ein separater Kauf.</string>
+    <string name="subscription_unavailable">Du nutzt den kostenlosen Tarif.</string>
+    <string name="subscription_ads">Mit Plus bleibt die App im bezahlten Zeitraum werbefrei. Ein separater dauerhafter Kauf gilt auch danach.</string>
     <string name="subscription_try">Kostenlos ausprobieren</string>
     <string name="subscription_only">Mit Abonnement</string>
     <string name="subscription_currency">Währung für Berechnungen</string>

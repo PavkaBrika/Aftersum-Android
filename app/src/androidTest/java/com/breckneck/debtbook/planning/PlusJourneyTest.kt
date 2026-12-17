@@ -1,0 +1,134 @@
+package com.breckneck.debtbook.planning
+
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.subscription.PlusAccount
+import com.breckneck.debtbook.core.subscription.PlusPlan
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.clickSettingsRow
+import com.breckneck.debtbook.settings.plus.price
+import com.breckneck.debtbook.testing.onResumedLauncherActivity
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+/** Only for a disposable emulator with scripts/plus_test_server.py. No external checkout. */
+class PlusJourneyTest : PlanningJourney() {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    private fun openTools() {
+        assumeTrue(BuildConfig.DEBUG && BuildConfig.PAYMENTS_URL == "http://10.0.2.2:18765")
+        subscription(false)
+        compose.clickSettingsRow(str(R.string.subscription_tools))
+        compose.awaitRoute("SubscriptionTools")
+    }
+
+    private fun ready(tag: String) = node(hasTestTag(tag) and isEnabled())
+
+    private fun fixture(path: String, invoice: String) {
+        val connection = URL(BuildConfig.PAYMENTS_URL + "/fixture/" + path).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 3000
+            connection.readTimeout = 5000
+            connection.requestMethod = "POST"
+            connection.instanceFollowRedirects = false
+            connection.doOutput = true
+            connection.outputStream.use { it.write("invoice=$invoice".toByteArray()) }
+            assertEquals(200, connection.responseCode)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    @Test fun offerExplainsTheSelectedToolAndDoesNotAssumeConsent() {
+        openTools()
+        for ((key, title, caption) in listOf(
+            Triple("checks", R.string.loan_checks, R.string.plus_checks),
+            Triple("split", R.string.split_title, R.string.plus_split),
+            Triple("purchase", R.string.purchase_check, R.string.plus_purchase),
+        )) {
+            scrollTo(hasText(str(title)))
+            act(title)
+            compose.awaitRoute("Plus")
+            text(caption)
+            ready("plusRenewal").assertIsOff()
+            capture("plus-$key")
+            back()
+            compose.awaitRoute("SubscriptionTools")
+        }
+    }
+
+    @Test fun signedResultUnlocksPlusAndStoppingRenewalKeepsThePaidPeriod() {
+        openTools()
+        lateinit var account: PlusAccount
+        onResumedLauncherActivity { account = it.plusAccount }
+        check(!account.isActive.value && !account.hasPending) { "Use a fresh disposable emulator" }
+        val browser = instrumentation.addMonitor(
+            IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("https") }, null, true,
+        )
+        var invoice: String? = null
+        try {
+            act(R.string.plus_plans)
+            compose.awaitRoute("Plus")
+            ready("plus-month").assertIsSelected()
+            capture("plus")
+            ready("plusRenewal").assertIsOff().performClick()
+            ready("plus-year").performClick().assertIsSelected()
+            ready("plusRenewal").assertIsOff().performClick().assertIsOn()
+            ready("plusBuy").assertTextContains(str(R.string.plus_buy, price(79000)))
+            capture("plus-year")
+            ready("plusBuy").performScrollTo().performClick()
+            text(R.string.plus_pending)
+            compose.waitUntil(8000) { browser.hits == 1 }
+            assertFalse(account.isActive.value)
+            val order = requireNotNull(runBlocking { account.refresh() }.pending)
+            assertTrue(order.recurring)
+            assertEquals(PlusPlan.YEAR, order.plan)
+            assertEquals(79000, order.price)
+            invoice = order.number
+            fixture("result", order.number)
+            fixture("result", order.number)
+            act(R.string.remove_ads_check)
+            text(R.string.plus_active)
+            assertTrue(account.isActive.value)
+            val until = account.validUntil
+            assertTrue(runBlocking { account.refresh() }.renewing)
+            act(R.string.plus_stop)
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+            text(R.string.plus_cancelled)
+            assertFalse(runBlocking { account.refresh() }.renewing)
+            assertEquals(until, account.validUntil)
+            assertTrue(account.isActive.value)
+            back()
+            compose.awaitRoute("SubscriptionTools")
+            text(R.string.subscription_available)
+            scrollTo(hasText(str(R.string.loan_checks)))
+            act(R.string.loan_checks)
+            compose.awaitRoute("LoanChecks")
+            text(R.string.checks_today)
+            back()
+            compose.awaitRoute("SubscriptionTools")
+            fixture("refund", order.number)
+            invoice = null
+            assertEquals("refunded", runBlocking { account.refresh() }.state)
+            scrollTo(hasText(str(R.string.subscription_unavailable)))
+            text(R.string.subscription_unavailable).assertIsDisplayed()
+            assertFalse(account.isActive.value)
+            assertEquals(1, browser.hits)
+        } finally {
+            instrumentation.removeMonitor(browser)
+            invoice?.let { fixture("refund", it) }
+            runBlocking {
+                if (account.hasPending) account.cancel()
+                account.refresh()
+            }
+        }
+    }
+}

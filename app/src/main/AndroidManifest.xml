@@ -87,6 +87,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="aftersum" android:host="payment-return" />
+                <data android:scheme="aftersum" android:host="plus-return" />
             </intent-filter>
         </activity>
 

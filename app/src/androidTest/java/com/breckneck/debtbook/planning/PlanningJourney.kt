@@ -15,6 +15,7 @@ import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
@@ -41,6 +42,7 @@ abstract class PlanningJourney {
     private val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
     private val saved = prefs.all
     private val subscribed = DebugSubscriptionAccess(context).isActive.value
+    protected open val weeklyFeed = false
     protected val today = LedgerDate.today()
     protected fun day(delta: Int) = LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(today) + delta * 86_400_000L)
     protected fun rub(value: Int) = value.toBigDecimal().financeMoney("RUB")
@@ -85,6 +87,7 @@ abstract class PlanningJourney {
         prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putString("app_theme", if (dark) "DARK" else "LIGHT")
             .putString("finance_currency", "RUB").putString("default_currency", "RUB")
+            .putString(FINANCE_FEED_INTERVAL, if (weeklyFeed) "WEEK" else "MONTH")
             .remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.launchFromFirstRunLauncher()
@@ -103,7 +106,7 @@ abstract class PlanningJourney {
             val edit = prefs.edit()
             for (key in listOf(
                 "ads_disabled", "pin_code_is_enabled", "app_theme", "finance_currency", "default_currency",
-                "debts_quantity_for_app_rate_dialog_show", LAST_FINANCE_ENTRY_DIRECTION,
+                "debts_quantity_for_app_rate_dialog_show", LAST_FINANCE_ENTRY_DIRECTION, FINANCE_FEED_INTERVAL,
             )) {
                 when (val old = saved[key]) {
                     is String -> edit.putString(key, old)
@@ -123,7 +126,7 @@ abstract class PlanningJourney {
         val toggle = node(hasText(str(R.string.dev_subscription)) and hasClickAction()).performScrollTo()
         if (DebugSubscriptionAccess(context).isActive.value != paid) toggle.performClick()
         if (paid) toggle.assertIsOn() else toggle.assertIsOff()
-        back()
+        act(R.string.back)
         compose.awaitRoute("Settings")
     }
 
@@ -154,7 +157,9 @@ abstract class PlanningJourney {
     }
     protected fun text(id: Int) = node(hasText(str(id)))
     protected fun input(id: Int, value: String) {
-        node(hasSetTextAction() and hasText(str(id))).performScrollTo().performTextReplacement(value)
+        val input = node(hasSetTextAction() and hasText(str(id)))
+        if (!input.isDisplayed()) input.performScrollTo()
+        input.performTextReplacement(value)
     }
     protected fun scrollTo(matcher: SemanticsMatcher) {
         node(hasScrollToIndexAction()).performScrollToNode(matcher)

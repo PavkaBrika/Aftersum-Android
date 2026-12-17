@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.navigation
 
 import com.breckneck.debtbook.settings.ads.PaywallPlacement
 import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
+import com.breckneck.debtbook.core.planning.PlusPlace
 import kotlinx.serialization.Serializable
 
 internal enum class MainTab(val key: String, val route: Any, val persisted: Boolean = true) {
@@ -20,7 +21,7 @@ internal enum class MainTab(val key: String, val route: Any, val persisted: Bool
 @Serializable internal data class FinanceOrders(val currency: String, val orderId: Int = -1)
 @Serializable internal data class FinanceLimits(val currency: String, val categoryId: Int = -1)
 @Serializable internal data class PurchaseCheck(val currency: String, val categoryId: Int = -1)
-@Serializable internal data class FinanceComparison(val currency: String)
+@Serializable internal data class FinanceComparison(val currency: String, val weekly: Boolean = false)
 @Serializable
 internal data class FinanceAnalytics(
     val direction: String,
@@ -35,6 +36,7 @@ internal data class FinanceAnalytics(
 @Serializable internal data object SplitContribution
 @Serializable internal data object Settings
 @Serializable internal data object SubscriptionTools
+@Serializable internal data class Plus(val place: PlusPlace = PlusPlace.SETTINGS)
 @Serializable internal data object OnboardingWelcome
 @Serializable internal data object OnboardingChoice
 @Serializable internal data object OnboardingExample

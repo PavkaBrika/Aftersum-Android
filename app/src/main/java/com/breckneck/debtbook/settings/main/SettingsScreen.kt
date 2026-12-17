@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -132,13 +133,15 @@ internal fun SettingsScreen(
                         )
                     }
                     HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
-                    SettingsRow(
-                        title = stringResource(R.string.subscription_tools),
-                        detail = stringResource(R.string.subscription_summary),
-                        leadingContent = { SettingsIcon(Icons.Outlined.WorkspacePremium) },
-                        horizontalPadding = SectionInset,
-                        onClick = onSubscription,
-                    )
+                    Box(Modifier.planExposure(PlanAction.OPEN_TOOLS)) {
+                        SettingsRow(
+                            title = stringResource(R.string.subscription_tools),
+                            detail = stringResource(R.string.subscription_summary),
+                            leadingContent = { SettingsIcon(Icons.Outlined.WorkspacePremium) },
+                            horizontalPadding = SectionInset,
+                            onClick = planClick(PlanAction.OPEN_TOOLS, onSubscription),
+                        )
+                    }
                     if (adManagement != null) {
                         HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
                         SettingsRow(

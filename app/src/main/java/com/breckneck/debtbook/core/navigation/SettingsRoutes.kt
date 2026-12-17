@@ -53,6 +53,10 @@ import com.breckneck.debtbook.settings.main.SettingsViewModel
 import com.breckneck.debtbook.settings.main.SubscriptionTool
 import com.breckneck.debtbook.settings.main.SubscriptionToolsScreen
 import com.breckneck.debtbook.settings.main.SubscriptionToolsViewModel
+import com.breckneck.debtbook.settings.plus.PlusScreen
+import com.breckneck.debtbook.settings.plus.PlusViewModel
+import com.breckneck.debtbook.core.planning.PlanTracking
+import com.breckneck.debtbook.core.planning.PlanScreen
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.security.AppSecurityScreen
 import com.breckneck.debtbook.settings.synchronization.BackupRoute
@@ -76,6 +80,7 @@ internal fun NavGraphBuilder.settingsDestinations(
         val theme by main.appTheme.observeAsState()
         val pinEnabled by main.isPINCodeEnabled.observeAsState(false)
         val adRemovalPurchased by activity.removeAdsPurchase.owned.collectAsStateWithLifecycle()
+        val paidPlus by activity.plusAccount.isActive.collectAsStateWithLifecycle()
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 hostInsets = insets(),
@@ -89,7 +94,7 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onAppSecurity = { openFromUser(AppSecurity, activity) },
                 onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
                 onAppearance = { openFromUser(Appearance, activity) },
-                onRemoveAds = if (activity.removeAdsPurchase.available) ({
+                onRemoveAds = if (activity.removeAdsPurchase.available && (!paidPlus || adRemovalPurchased)) ({
                     open(
                         if (activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
                         else RemoveAds(placement = PaywallPlacement.Settings),
@@ -99,6 +104,28 @@ internal fun NavGraphBuilder.settingsDestinations(
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
+        }
+    }
+
+    destination<Plus>(nav) {
+        val vm = hiltViewModel<PlusViewModel>(entry)
+        WhileResumed {
+            activity.onPlusOpened()
+            vm.observe()
+        }
+        WhileResumed {
+            vm.links.collect { link ->
+                val opened = isCurrent && activity.canAccessApp() && try {
+                    activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, link.url.toUri()))
+                } catch (_: SecurityException) {
+                    false
+                }
+                vm.browserResult(link, opened)
+            }
+        }
+        PaywallStatusBar(activity)
+        PlanTracking(PlanScreen.PLUS, vm.place) {
+            PlusScreen(vm, ::back)
         }
     }
 
@@ -181,14 +208,7 @@ internal fun NavGraphBuilder.settingsDestinations(
             vm.state.first { it.purchase?.state == PurchaseState.Owned }
             replacePaywall(RemoveAds(PurchaseScreenReason.StatusCheck, placement))
         }
-        if (isResumed() && LocalRouteActive.current) {
-            DisposableEffect(activity) {
-                val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-                val lightStatusBars = insetsController.isAppearanceLightStatusBars
-                insetsController.isAppearanceLightStatusBars = false
-                onDispose { insetsController.isAppearanceLightStatusBars = lightStatusBars }
-            }
-        }
+        PaywallStatusBar(activity)
         AdRemovalPaywall(
             vm,
             openingBrowser = openingBrowser,
@@ -355,4 +375,16 @@ private fun MainActivity.openSettingsLink(action: Int) {
         else -> Intent(Intent.ACTION_VIEW, getString(R.string.privacy_policy_url).toUri())
     }
     openSettingsIntent(intent)
+}
+
+@Composable
+private fun Destination.PaywallStatusBar(activity: MainActivity) {
+    if (isResumed() && LocalRouteActive.current) {
+        DisposableEffect(activity) {
+            val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+            val lightStatusBars = insetsController.isAppearanceLightStatusBars
+            insetsController.isAppearanceLightStatusBars = false
+            onDispose { insetsController.isAppearanceLightStatusBars = lightStatusBars }
+        }
+    }
 }

@@ -8,4 +8,9 @@
     <string name="finance_comparison_unchanged">Die Ausgaben sind in allen Kategorien gleich geblieben.</string>
     <string name="finance_comparison_locked">Mit einem Abo siehst du die Änderungen je Kategorie und die einzelnen Einkäufe in beiden Zeiträumen.</string>
     <string name="finance_comparison_amounts">Von %1$s auf %2$s</string>
+    <string name="weekly_title">Ausgaben der letzten Woche</string>
+    <string name="weekly_benefit">Vergleiche zwei ganze Wochen und sieh, welche Käufe den Unterschied machen.</string>
+    <string name="weekly_days">Tage mit Ausgaben — %1$d von 7</string>
+    <string name="weekly_sparse">Für einen Vergleich sind Ausgaben an mindestens zwei Tagen pro Woche nötig.</string>
+    <string name="comparison_no_entries">Keine Einträge</string>
 </resources>

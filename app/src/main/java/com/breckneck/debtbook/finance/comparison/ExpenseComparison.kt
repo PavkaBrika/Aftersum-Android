@@ -9,7 +9,7 @@ import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.math.BigDecimal
 
-internal data class ExpensePeriod(val days: ClosedRange<String>, val total: BigDecimal?)
+internal data class ExpensePeriod(val days: ClosedRange<String>, val total: BigDecimal?, val daysWithExpenses: Int)
 
 internal data class CategoryChange(
     val category: FinanceCategory,
@@ -26,24 +26,45 @@ internal data class ExpenseComparison(
     val current: ExpensePeriod,
     val previous: ExpensePeriod,
     val shortened: Boolean,
+    val weekly: Boolean,
     // Only subscribers receive the breakdown and the underlying transactions.
     val changes: List<CategoryChange>?,
 ) {
-    val difference = if (current.total != null && previous.total != null) current.total - previous.total else null
+    val difference = if (current.total != null && previous.total != null &&
+        (!weekly || minOf(current.daysWithExpenses, previous.daysWithExpenses) >= 2)
+    ) current.total - previous.total else null
+}
+
+internal data class ComparisonRanges(
+    val current: ClosedRange<String>,
+    val previous: ClosedRange<String>,
+    val weekly: Boolean,
+    val shortened: Boolean,
+)
+
+internal fun expenseRanges(today: String, weekly: Boolean): ComparisonRanges {
+    if (weekly) {
+        val week = FinancePeriod(FinanceInterval.WEEK, today)
+        return ComparisonRanges(week.shifted(-1).days(), week.shifted(-2).days(), true, false)
+    }
+    val month = FinancePeriod(FinanceInterval.MONTH, today)
+    val previous = month.shifted(-1).days()
+    // Ledger days are ISO dates. Clamp both ranges to the same inclusive day.
+    val lastDay = minOf(today.takeLast(2), previous.endInclusive.takeLast(2))
+    val end = today.dropLast(2) + lastDay
+    return ComparisonRanges(
+        month.days().start..end, previous.start..(previous.start.dropLast(2) + lastDay), false, end < today,
+    )
 }
 
 internal fun compareExpenses(
     categories: List<FinanceCategoryWithFinances>,
     currency: String,
-    today: String,
+    ranges: ComparisonRanges,
     subscribed: Boolean,
 ): ExpenseComparison {
-    val month = FinancePeriod(FinanceInterval.MONTH, today)
-    val previousMonth = month.shifted(-1).days()
-    // Ledger days are ISO dates. Clamp both ranges to the same inclusive day.
-    val lastDay = minOf(today.takeLast(2), previousMonth.endInclusive.takeLast(2))
-    val currentDays = month.days().start..(today.dropLast(2) + lastDay)
-    val previousDays = previousMonth.start..(previousMonth.start.dropLast(2) + lastDay)
+    val currentDays = mutableSetOf<String>()
+    val previousDays = mutableSetOf<String>()
     var currentTotal: BigDecimal? = null
     var previousTotal: BigDecimal? = null
     val changes = if (subscribed) mutableListOf<CategoryChange>() else null
@@ -55,12 +76,14 @@ internal fun compareExpenses(
         val previous = mutableListOf<Finance>()
         for (entry in group.financeList) {
             if (entry.currency != currency) continue
-            when (entry.ledgerDay) {
-                in currentDays -> {
+            when (val day = entry.ledgerDay) {
+                in ranges.current -> {
+                    currentDays.add(day)
                     currentTotal = (currentTotal ?: BigDecimal.ZERO) + entry.sum
                     if (subscribed) current.add(entry)
                 }
-                in previousDays -> {
+                in ranges.previous -> {
+                    previousDays.add(day)
                     previousTotal = (previousTotal ?: BigDecimal.ZERO) + entry.sum
                     if (subscribed) previous.add(entry)
                 }
@@ -73,14 +96,16 @@ internal fun compareExpenses(
         previous.sortWith(newestFirst)
         changes.add(change)
     }
-    val comparable = currentTotal != null && previousTotal != null
-    return ExpenseComparison(
+    val report = ExpenseComparison(
         currency = currency,
-        current = ExpensePeriod(currentDays, currentTotal),
-        previous = ExpensePeriod(previousDays, previousTotal),
-        shortened = currentDays.endInclusive < today,
-        changes = if (comparable) changes?.sortedByDescending { it.difference.abs() } else null,
+        current = ExpensePeriod(ranges.current, currentTotal, currentDays.size),
+        previous = ExpensePeriod(ranges.previous, previousTotal, previousDays.size),
+        shortened = ranges.shortened,
+        weekly = ranges.weekly,
+        changes = null,
     )
+    if (report.difference == null || changes == null) return report
+    return report.copy(changes = changes.sortedByDescending { it.difference.abs() })
 }
 
 private val Finance.ledgerDay get() = calendarDay ?: LedgerDate.fromDate(date)

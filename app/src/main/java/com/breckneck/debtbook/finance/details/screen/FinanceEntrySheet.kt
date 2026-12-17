@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -54,23 +55,24 @@ internal fun FinanceEntrySheet(
         dismissEnabled = !deleting,
         hideRequested = pendingAction != null,
     ) { enabled, close ->
+        val events = LocalPlanEvents.current?.takeIf { it.screen == PlanScreen.BOOK_ENTRY }
         if (confirmDelete) {
             ConfirmationContent(
                 title = stringResource(R.string.finance_delete_entry),
                 message = stringResource(R.string.finance_delete_entry_message),
                 confirmText = stringResource(R.string.delete),
                 dismissText = stringResource(R.string.cancel),
-                onConfirm = onDelete,
-                onDismiss = close,
+                onConfirm = { events?.press(PlanAction.CONFIRM_DELETE); onDelete() },
+                onDismiss = { events?.press(PlanAction.DISMISS); close() },
                 enabled = enabled,
                 errorMessage = if (deleteFailed) stringResource(R.string.history_change_failed) else null,
             )
         } else {
-            BubbleSheetHeader(entry.sum.financeMoney(entry.currency), close, enabled = enabled)
+            BubbleSheetHeader(entry.sum.financeMoney(entry.currency), { events?.press(PlanAction.CLOSE); close() }, enabled = enabled)
             Text("$categoryName · ${regionalDate(entry.calendarDay ?: LedgerDate.fromDate(entry.date))}", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
             entry.info?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             BubbleButton(
-                onClick = { pendingAction = FinanceEntryAction.REPEAT_TODAY },
+                onClick = { events?.press(PlanAction.REPEAT_ENTRY); pendingAction = FinanceEntryAction.REPEAT_TODAY },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = enabled,
                 colors = financeActionColors(direction),
@@ -79,7 +81,7 @@ internal fun FinanceEntrySheet(
                 Text(stringResource(R.string.finance_repeat_today), Modifier.padding(start = 8.dp))
             }
             BubbleOutlinedButton(
-                onClick = { pendingAction = FinanceEntryAction.EDIT },
+                onClick = { events?.press(PlanAction.EDIT_ENTRY); pendingAction = FinanceEntryAction.EDIT },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = enabled,
             ) {
@@ -87,7 +89,7 @@ internal fun FinanceEntrySheet(
                 Text(stringResource(R.string.finance_edit_entry), Modifier.padding(start = 8.dp))
             }
             BubbleButton(
-                onClick = { confirmDelete = true },
+                onClick = { events?.press(PlanAction.DELETE_ENTRY); confirmDelete = true },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = enabled,
                 colors = sheetActionColors(colors.dangerContainer, colors.danger),

@@ -31,7 +31,7 @@ internal class ExpenseComparisonViewModel @Inject constructor(
     private val getEntries: GetAllCategoriesWithFinances,
     private val access: SubscriptionAccess,
 ) : ViewModel() {
-    private val currency = saved.toRoute<FinanceComparison>().currency
+    private val route = saved.toRoute<FinanceComparison>()
     private val current = MutableStateFlow<ComparisonState>(ComparisonState.Loading)
     val state = current.asStateFlow()
     private var load: Job? = null
@@ -43,9 +43,9 @@ internal class ExpenseComparisonViewModel @Inject constructor(
                 current.value = ComparisonState.Loading
                 current.value = try {
                     withContext(Dispatchers.IO) {
-                        ComparisonState.Ready(
-                            compareExpenses(getEntries.execute(), currency, LedgerDate.today(), subscribed),
-                        )
+                        val ranges = expenseRanges(LedgerDate.today(), route.weekly)
+                        val data = getEntries.forPeriod(ranges.previous.start..ranges.current.endInclusive)
+                        ComparisonState.Ready(compareExpenses(data.categories, route.currency, ranges, subscribed))
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

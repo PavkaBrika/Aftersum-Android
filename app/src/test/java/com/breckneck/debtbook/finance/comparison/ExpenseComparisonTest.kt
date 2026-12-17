@@ -11,6 +11,45 @@ import java.math.BigDecimal
 import java.util.Date
 
 class ExpenseComparisonTest {
+    private fun compareExpenses(
+        groups: List<FinanceCategoryWithFinances>, currency: String, day: String, subscribed: Boolean,
+    ) = compareExpenses(groups, currency, expenseRanges(day, weekly = false), subscribed)
+
+    @Test fun weeksUseTwoCompleteMondayToSundayPeriodsAcrossYears() {
+        val ranges = expenseRanges("2027-01-04", weekly = true)
+        assertEquals("2026-12-28".."2027-01-03", ranges.current)
+        assertEquals("2026-12-21".."2026-12-27", ranges.previous)
+        assertEquals(ranges, expenseRanges("2027-01-10", weekly = true))
+        val data = listOf(
+            group(1, "2026-12-21" to "400", "2026-12-25" to "400", "2026-12-28" to "400",
+                "2026-12-28" to "400", "2027-01-03" to "1600", "2027-01-04" to "5000"),
+            group(2, "2026-12-27" to "1600", "2026-12-20" to "100"),
+            group(3, "2027-01-02" to "700", income = true),
+        )
+        val paid = compareExpenses(data, "RUB", ranges, true)
+        assertEquals(paid.copy(changes = null), compareExpenses(data, "RUB", ranges, false))
+        assertEquals(2, paid.current.daysWithExpenses)
+        assertEquals(3, paid.previous.daysWithExpenses)
+        assertEquals(2400.toBigDecimal(), paid.current.total)
+        assertEquals(BigDecimal.ZERO, paid.difference)
+        assertEquals(listOf(1600, -1600), requireNotNull(paid.changes).map { it.difference.toInt() })
+        assertNull(compareExpenses(data, "EUR", ranges, true).current.total)
+    }
+
+    @Test fun aSingleRecordedDayOrEmptyWeekShowsTotalsOnly() {
+        val ranges = expenseRanges("2026-11-18", weekly = true)
+        val cafe = group(1, "2026-11-09" to "150", "2026-11-09" to "10")
+        val missing = compareExpenses(listOf(cafe), "RUB", ranges, true)
+        assertNull(missing.previous.total)
+        assertEquals(160.toBigDecimal(), missing.current.total)
+        val data = listOf(cafe, group(2, "2026-11-02" to "900", "2026-11-03" to "300"))
+        val report = compareExpenses(data, "RUB", ranges, true)
+        assertEquals(1, report.current.daysWithExpenses)
+        assertEquals(1200.toBigDecimal(), report.previous.total)
+        assertNull(report.difference)
+        assertNull(report.changes)
+    }
+
     private fun group(id: Int, vararg entries: Pair<String, String>, income: Boolean = false) =
         FinanceCategoryWithFinances(
             FinanceCategory(

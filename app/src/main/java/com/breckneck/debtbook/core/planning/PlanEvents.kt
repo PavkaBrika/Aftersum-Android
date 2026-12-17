@@ -1,0 +1,135 @@
+package com.breckneck.debtbook.core.planning
+
+import androidx.annotation.Keep
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.core.navigation.LocalRouteActive
+import com.breckneck.debtbook.core.subscription.PlusOffer
+import io.appmetrica.analytics.AppMetrica
+
+@Keep
+internal enum class PlusPlace { SETTINGS, LIMITS, PURCHASE, COMPARISON, WEEKLY, ORDERS, CHECKS, SPLIT, OVERVIEW }
+
+internal enum class PlanScreen(val place: PlusPlace? = null) {
+    SETTINGS, DEBTS, FINANCES, GOALS, GOAL_DETAILS, SUBSCRIPTION_TOOLS(PlusPlace.SETTINGS),
+    EXPENSE_COMPARISON(PlusPlace.COMPARISON), WEEKLY_COMPARISON(PlusPlace.WEEKLY), COMPARISON_DETAILS,
+    MONTHLY_LIMITS(PlusPlace.LIMITS), LIMIT_DETAILS(PlusPlace.LIMITS), LIMIT_EDITOR,
+    PURCHASE_CHECK(PlusPlace.PURCHASE), PURCHASE_LIMITS, LOAN_CHECKS(PlusPlace.CHECKS), CHECK_PAYMENT,
+    CHECK_MESSAGE, CALENDAR, BOOK_ENTRY, DELETE_LIMIT, DELETE_ORDER, GOAL_CHOICES,
+    GOAL_SPLIT(PlusPlace.SPLIT), WORK_ORDERS(PlusPlace.ORDERS), ORDER_DETAILS(PlusPlace.ORDERS),
+    ORDER_EDITOR, ORDER_LINKS, PLUS, PLUS_RESTORE, PLUS_CANCEL,
+}
+
+internal enum class PlanAction {
+    OPEN_PLUS, OPEN_TOOLS, OPEN_LIMITS, OPEN_COMPARISON, OPEN_WEEK, OPEN_PURCHASE, OPEN_ORDERS, OPEN_CHECKS, OPEN_SPLIT,
+    BACK, CLOSE, RETRY, CURRENCY, OPEN_ACTIONS, SELECT_CATEGORY, VIEW_CATEGORY, OPEN_ENTRY, EDIT_ENTRY, REPEAT_ENTRY, DELETE_ENTRY,
+    NEW_LIMIT, EDIT_LIMIT, REMOVE_LIMIT, SELECT_LIMIT, SAVE_LIMIT, VIEW_LIMIT, CHOOSE_DATE, REMOVE_SELECTION, CHOOSE_LIMIT,
+    ARCHIVE, RESTORE_GOAL, SHOW_ARCHIVE, HIDE_ARCHIVE, CHOOSE_FIRST, CHOOSE_SECOND, SELECT_GOAL, DISTRIBUTE, OPEN_GOAL,
+    NEW_ORDER, OPEN_ORDER, RENAME_ORDER, REMOVE_ORDER, SAVE_ORDER, ATTACH, LINK, UNLINK,
+    OPEN_LOAN, POSTPONE, RETURN_TODAY, RECORD_PAYMENT, FULL_PAYMENT, SAVE_PAYMENT, DRAFT, COPY_DRAFT,
+    MONTH, YEAR, AUTO_RENEW_ON, AUTO_RENEW_OFF, BUY, CONTINUE, REFRESH, RENEW, ABANDON,
+    STOP_RENEWAL, CONFIRM_STOP, RESTORE, CONFIRM_RESTORE, COPY_CODE, HELP, TERMS, BENEFITS, HIDE_BENEFITS,
+    CONFIRM_DELETE, DISMISS, CONFIRM_DATE,
+}
+
+internal class PlanEvents(
+    val screen: PlanScreen,
+    private val seen: ArrayList<String>,
+    private val source: PlusPlace? = null,
+    private val send: (String, Map<String, String>) -> Unit = { name, params ->
+        if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) {
+            AppMetrica.reportEvent(name, params)
+            if (name == "plus_checkout_requested" || name == "plus_management_completed") AppMetrica.sendEventsBuffer()
+        }
+    },
+) {
+    private fun report(event: String, action: PlanAction? = null, extra: Map<String, String> = emptyMap()) {
+        val fields = buildMap {
+            put("screen", screen.name.lowercase())
+            source?.let { put("placement", it.name.lowercase()) }
+            action?.let { put("action", it.name.lowercase()) }
+            putAll(extra)
+        }
+        try {
+            send(event, fields)
+        } catch (_: Exception) {
+            // Analytics must not affect a purchase or a financial record.
+        }
+    }
+
+    fun show() {
+        // The finance pager owns its screen event.
+        if (screen == PlanScreen.FINANCES || "shown" in seen) return
+        seen += "shown"
+        report("screen_shown")
+    }
+
+    fun visible(action: PlanAction) {
+        if (action.name in seen) return
+        show()
+        seen += action.name
+        report("action_shown", action)
+        if (screen == PlanScreen.PLUS && action in setOf(PlanAction.BUY, PlanAction.CONTINUE) && "offer" !in seen) {
+            seen += "offer"
+            report("plus_offer_shown")
+        }
+    }
+
+    fun press(action: PlanAction) = report("action_pressed", action)
+    fun click(action: PlanAction, block: () -> Unit): () -> Unit = { press(action); block() }
+
+    fun checkout(offer: PlusOffer, order: String?, failure: String? = null) {
+        val event = when {
+            failure != null -> "plus_checkout_error"
+            order != null -> "plus_checkout_opened"
+            else -> "plus_checkout_requested"
+        }
+        report(event, extra = buildMap {
+            put("plan", offer.plan.id)
+            put("renewal", if (offer.recurring) "automatic" else "manual")
+            if (order != null) put("order_id", order)
+            if (failure != null) put("category", failure)
+        })
+    }
+
+    fun result(action: PlanAction) = report("plus_management_completed", action)
+}
+
+internal val LocalPlanEvents = staticCompositionLocalOf<PlanEvents?> { null }
+internal val LocalOpenPlus = staticCompositionLocalOf<(PlusPlace) -> Unit> { {} }
+
+@Composable
+internal fun PlanTracking(
+    screen: PlanScreen,
+    source: PlusPlace? = null,
+    visit: Int = 0,
+    content: @Composable () -> Unit,
+) {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val active = LocalRouteActive.current && lifecycle == Lifecycle.State.RESUMED
+    val seen = key(visit) { rememberSaveable(screen, source) { arrayListOf<String>() } }
+    val events = remember(screen, source, seen) { PlanEvents(screen, seen, source) }
+    LaunchedEffect(events, active) { if (active) events.show() }
+    CompositionLocalProvider(LocalPlanEvents provides events.takeIf { active }, content = content)
+}
+
+@Composable
+internal fun Modifier.planExposure(action: PlanAction, enabled: Boolean = true): Modifier {
+    val events = LocalPlanEvents.current
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(events, visible, enabled, action) {
+        if (enabled && visible) events?.visible(action)
+    }
+    return onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }
+}
+
+@Composable
+internal fun planClick(action: PlanAction, block: () -> Unit): () -> Unit =
+    LocalPlanEvents.current?.click(action, block) ?: block

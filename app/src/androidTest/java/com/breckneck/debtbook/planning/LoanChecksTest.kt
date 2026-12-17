@@ -42,6 +42,14 @@ class LoanChecksTest : PlanningJourney() {
         node(hasText("Анна Соколова") and hasText(rub(10000)))
         compose.waitUntil(8000) { compose.onAllNodesWithTag("repaymentSaveButton").fetchSemanticsNodes().isEmpty() }
         capture("check-paid")
+        act(R.string.checks_draft)
+        val message = node(hasText(rub(10000), substring = true) and hasAnyAncestor(isDialog()))
+        message.assertTextContains(rub(10000), substring = true)
+        compose.onNode(hasText("Анна", substring = true) and hasAnyAncestor(isDialog())).assertDoesNotExist()
+        compose.onNode(hasText("Доставка", substring = true) and hasAnyAncestor(isDialog())).assertDoesNotExist()
+        capture("check-draft")
+        act(R.string.checks_copy)
+        compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
         act(R.string.debt_repay)
         node(hasTestTag("repaymentFullButton")).performClick()
         node(hasTestTag("repaymentSaveButton")).performClick()

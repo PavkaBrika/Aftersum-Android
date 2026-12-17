@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.planning.*
+import com.breckneck.debtbook.core.copySensitiveText
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.PersonAvatar
@@ -45,9 +46,11 @@ internal fun LoanChecksScreen(
     val code by vm.currency.collectAsState()
     var scheduling by rememberSaveable(state.revision) { mutableStateOf<Int?>(null) }
     var payment by rememberSaveable { mutableStateOf<Int?>(null) }
+    var drafting by rememberSaveable { mutableStateOf<Int?>(null) }
     val data = state.data
     val visible = remember(data, code) { data?.loans.orEmpty().filter { it.debt.person.currency == code } }
     val schedule: (Int) -> Unit = { vm.clearError(); scheduling = it }
+    val draft: (Int) -> Unit = { drafting = it }
     val pay: (Int) -> Unit = { vm.clearError(); payment = it }
 
     LedgerScreen(stringResource(R.string.loan_checks), insets, onBack, state, vm::refresh) { list ->
@@ -63,33 +66,47 @@ internal fun LoanChecksScreen(
                 PlanHint(stringResource(R.string.history_change_failed), error = true)
             }
             BubbleSectionTitle(stringResource(R.string.checks_today), Modifier.padding(bottom = 8.dp))
+            if (now.size > 1) {
+                val total = now.sumOf { it.debt.loan.remaining }
+                PlanHint(stringResource(R.string.checks_total, now.size, total.financeMoney(code)),
+                    Modifier.padding(bottom = 10.dp))
+            }
             if (now.isEmpty()) {
                 PlanHint(stringResource(if (later.isEmpty()) R.string.checks_empty else R.string.checks_none_now))
             }
         }
-        checkRows(now, state.saving, openLoan, schedule, pay)
+        checkRows(now, state.saving, openLoan, schedule, pay, draft)
         if (later.isNotEmpty()) {
             item { BubbleSectionTitle(stringResource(R.string.checks_later), Modifier.padding(vertical = 8.dp)) }
-            checkRows(later, state.saving, openLoan, schedule, pay) { vm.schedule(it, null) }
+            checkRows(later, state.saving, openLoan, schedule, pay, draft) { vm.schedule(it, null) }
         }
         item { PlanHint(stringResource(R.string.checks_explain), Modifier.padding(top = 10.dp)) }
     }
     if (data == null || !state.subscribed) return
+    val draftLoan = visible.find { it.debt.id == drafting }?.debt
+    if (draftLoan != null) PlanTracking(PlanScreen.CHECK_MESSAGE) {
+        CheckMessage(draftLoan) { drafting = null }
+    }
     scheduling?.let { id ->
         val tomorrow = LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(data.today) + 86_400_000L)
         val initial = visible.find { it.debt.id == id }?.checkDay?.takeIf { it > data.today } ?: tomorrow
-        FinanceDatePicker(
-            initial, allowed = tomorrow.."2100-12-31", onSelect = { day ->
-                scheduling = null
-                vm.schedule(id, day)
-            },
-            onDismiss = { scheduling = null },
-        )
+        PlanTracking(PlanScreen.CALENDAR, PlusPlace.CHECKS) {
+            val events = LocalPlanEvents.current
+            FinanceDatePicker(
+                initial, allowed = tomorrow.."2100-12-31", onSelect = { day ->
+                    events?.press(PlanAction.CONFIRM_DATE)
+                    scheduling = null
+                    vm.schedule(id, day)
+                },
+                onDismiss = { scheduling = null },
+            )
+        }
+
     }
     payment?.let { id ->
         // Keep the original amount visible until the sheet has slid out, even after full repayment.
         val debt = remember(id) { visible.find { it.debt.id == id }?.debt }
-        if (debt != null) {
+        if (debt != null) PlanTracking(PlanScreen.CHECK_PAYMENT) {
             PaymentSheet(vm, state, debt) { recorded ->
                 payment = null
                 if (recorded) onRecordSaved()
@@ -104,6 +121,7 @@ private fun LazyListScope.checkRows(
     open: (DatedLoan) -> Unit,
     schedule: (Int) -> Unit,
     pay: (Int) -> Unit,
+    draft: (Int) -> Unit,
     today: ((Int) -> Unit)? = null,
 ) {
     items(rows, key = { it.debt.id }) { row ->
@@ -112,7 +130,8 @@ private fun LazyListScope.checkRows(
         val colors = bubbleColors()
         BubbleGroup(Modifier.animateItem().padding(bottom = 10.dp)) {
             BubbleListRow(
-                Modifier.clickable(enabled = !busy, role = Role.Button) { open(debt) }.padding(14.dp),
+                Modifier.planExposure(PlanAction.OPEN_LOAN, !busy).clickable(enabled = !busy, role = Role.Button,
+                    onClick = planClick(PlanAction.OPEN_LOAN) { open(debt) }).padding(14.dp),
                 leading = { PersonAvatar(person.id, person.photo) },
                 trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
             ) {
@@ -126,10 +145,23 @@ private fun LazyListScope.checkRows(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                BubbleButton({ pay(debt.id) }, enabled = !busy) { Text(stringResource(R.string.debt_repay)) }
-                BubbleOutlinedButton({ schedule(debt.id) }, enabled = !busy) { Text(stringResource(R.string.checks_schedule)) }
+                BubbleButton(planClick(PlanAction.RECORD_PAYMENT) { pay(debt.id) },
+                    Modifier.planExposure(PlanAction.RECORD_PAYMENT, !busy), enabled = !busy) {
+                    Text(stringResource(R.string.debt_repay))
+                }
+                BubbleOutlinedButton(planClick(PlanAction.POSTPONE) { schedule(debt.id) },
+                    Modifier.planExposure(PlanAction.POSTPONE, !busy), enabled = !busy) {
+                    Text(stringResource(R.string.checks_schedule))
+                }
+                TextButton(planClick(PlanAction.DRAFT) { draft(debt.id) },
+                    Modifier.planExposure(PlanAction.DRAFT, !busy), enabled = !busy) {
+                    Text(stringResource(R.string.checks_draft), color = colors.action)
+                }
                 if (today != null) {
-                    TextButton({ today(debt.id) }, enabled = !busy) { Text(stringResource(R.string.checks_now)) }
+                    TextButton(planClick(PlanAction.RETURN_TODAY) { today(debt.id) },
+                        Modifier.planExposure(PlanAction.RETURN_TODAY, !busy), enabled = !busy) {
+                        Text(stringResource(R.string.checks_now))
+                    }
                 }
             }
         }
@@ -159,11 +191,31 @@ private fun PaymentSheet(
         busy = state.saving,
         saved = recorded,
         onAmountChange = { vm.clearError(); error = null; text = it },
-        onSave = {
+        onSave = planClick(PlanAction.SAVE_PAYMENT) {
             val amount = DecimalInput.parse(text, code, previous = remaining)
             error = repaymentValidationError(amount, remaining)
             if (error == null && amount != null) vm.record(debt, amount, request)
         },
         onDismiss = { dismiss(recorded) },
     )
+}
+
+@Composable
+private fun CheckMessage(debt: DatedLoan, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    // Keep private names, notes, phone numbers and internal follow-up dates off the clipboard.
+    val draft = stringResource(R.string.checks_template,
+        debt.loan.remaining.financeMoney(debt.person.currency), regionalDate(debt.dueDay))
+    BubbleBottomSheet(onDismiss) { enabled, close ->
+        BubbleSheetHeader(stringResource(R.string.checks_draft), planClick(PlanAction.CLOSE, close), enabled = enabled)
+        BubbleGroup { Text(draft, Modifier.fillMaxWidth().padding(16.dp)) }
+        PlanHint(stringResource(R.string.checks_copy_hint))
+        BubbleButton(
+            planClick(PlanAction.COPY_DRAFT) {
+                context.copySensitiveText(R.string.checks_draft, draft, R.string.checks_copied)
+                close()
+            },
+            Modifier.fillMaxWidth().planExposure(PlanAction.COPY_DRAFT, enabled), enabled = enabled,
+        ) { Text(stringResource(R.string.checks_copy)) }
+    }
 }

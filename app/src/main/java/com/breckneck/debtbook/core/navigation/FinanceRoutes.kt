@@ -155,7 +155,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     period.day, period.endDay), activity)
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
-            onCompare = { currency -> openFromUser(FinanceComparison(currency), activity) },
+            onCompare = { currency, weekly -> openFromUser(FinanceComparison(currency, weekly), activity) },
             onLimits = { openFromUser(FinanceLimits(it), activity) },
             onCheckPurchase = { openFromUser(PurchaseCheck(it), activity) },
             onSearch = { openFromUser(EntrySearch, activity) },

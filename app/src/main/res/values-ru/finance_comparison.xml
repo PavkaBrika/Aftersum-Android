@@ -8,4 +8,9 @@
     <string name="finance_comparison_unchanged">Расходы во всех категориях остались прежними.</string>
     <string name="finance_comparison_locked">С подпиской можно сравнить расходы по категориям и посмотреть покупки за оба периода.</string>
     <string name="finance_comparison_amounts">Было %1$s · Стало %2$s</string>
+    <string name="weekly_title">Итоги прошлой недели</string>
+    <string name="weekly_benefit">Сравните две полные недели и найдите покупки, из-за которых изменились расходы.</string>
+    <string name="weekly_days">Дней с расходами — %1$d из 7</string>
+    <string name="weekly_sparse">Покажем разницу, когда в каждой неделе есть расходы хотя бы за два дня.</string>
+    <string name="comparison_no_entries">Нет записей</string>
 </resources>

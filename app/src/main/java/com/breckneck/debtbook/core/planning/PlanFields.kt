@@ -32,7 +32,7 @@ internal fun PlanCurrency(text: String, currency: String, onClick: () -> Unit) {
     ) {
         PlanHint(text, Modifier.weight(1f))
         BubbleBalanceCurrencyButton(
-            currency, onClick, BubbleBalancePalette(colors.headerBubble, colors.ink, colors.muted, colors.border),
+            currency, planClick(PlanAction.CURRENCY, onClick), BubbleBalancePalette(colors.headerBubble, colors.ink, colors.muted, colors.border),
         )
     }
 }
@@ -58,7 +58,7 @@ internal fun TextFieldState.amount(currency: String) =
 @Composable
 internal fun PlanDate(label: String, day: String?, onClick: () -> Unit) {
     BubbleFieldRow(
-        Icons.Outlined.DateRange, label, Modifier.clickable(role = Role.Button, onClick = onClick),
+        Icons.Outlined.DateRange, label, Modifier.planExposure(PlanAction.CHOOSE_DATE).clickable(role = Role.Button, onClick = planClick(PlanAction.CHOOSE_DATE, onClick)),
         trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
     ) { Text(day?.let { regionalDate(it) } ?: stringResource(R.string.plan_pick_date)) }
 }

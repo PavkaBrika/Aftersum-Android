@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.planning.PlanHint
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
@@ -39,27 +39,38 @@ internal fun PurchaseLimitChoice(
     val none = stringResource(R.string.purchase_without_limit)
     BubbleFieldRow(
         Icons.Outlined.PieChartOutline, title,
-        Modifier.clickable(role = Role.Button) {
+        Modifier.planExposure(PlanAction.CHOOSE_LIMIT).clickable(role = Role.Button, onClick = planClick(PlanAction.CHOOSE_LIMIT) {
             focus.clearFocus()
             picking = true
-        },
+        }),
         trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
     ) { Text(selected?.category?.localizedName() ?: none) }
     if (!picking) return
-    BubbleBottomSheet({ picking = false }, scrollState = null) { enabled, close ->
-        BubbleSheetHeader(title, close, enabled = enabled)
-        LazyColumn {
-            item {
-                BubbleOutlinedButton({ select(null); close() }, Modifier.fillMaxWidth(), enabled = enabled) { Text(none) }
-                Spacer(Modifier.height(10.dp))
-            }
-            itemsIndexed(limits, key = { _, row -> row.category.id }) { index, row ->
-                BubbleGroupedRow(index, limits.size) {
-                    LimitRow(row) { if (enabled) { select(row.category.id); close() } }
+    PlanTracking(PlanScreen.PURCHASE_LIMITS) {
+        BubbleBottomSheet({ picking = false }, scrollState = null) { enabled, close ->
+            BubbleSheetHeader(title, planClick(PlanAction.CLOSE, close), enabled = enabled)
+            LazyColumn {
+                item {
+                    BubbleOutlinedButton(planClick(PlanAction.REMOVE_SELECTION) { select(null); close() },
+                        Modifier.fillMaxWidth(), enabled = enabled) { Text(none) }
+                    Spacer(Modifier.height(10.dp))
+                }
+                itemsIndexed(limits, key = { _, row -> row.category.id }) { index, row ->
+                    BubbleGroupedRow(index, limits.size) {
+                        val events = LocalPlanEvents.current
+                        LimitRow(row) {
+                            if (enabled) {
+                                events?.press(PlanAction.SELECT_LIMIT)
+                                select(row.category.id)
+                                close()
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+
 }
 
 /** A second, independent comparison. A limit is not another bill to deduct from available cash. */

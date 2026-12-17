@@ -14,9 +14,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.common.regionalDate
-import com.breckneck.debtbook.core.planning.LedgerState
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
@@ -28,6 +28,8 @@ import com.breckneck.deptbook.domain.model.BookEntry
 internal fun LazyListScope.bookEntries(
     entries: List<BookEntry>,
     trailingAction: (@Composable (BookEntry) -> Unit)? = null,
+    action: PlanAction = PlanAction.OPEN_ENTRY,
+    enabled: Boolean = true,
     onOpen: (BookEntry) -> Unit,
 ) {
     itemsIndexed(entries, key = { _, entry -> "entry-${entry.finance.id}" }) { index, entry ->
@@ -35,7 +37,8 @@ internal fun LazyListScope.bookEntries(
         val direction = stringResource(if (entry.expense) R.string.expenses else R.string.revenues)
         BubbleGroupedRow(index, entries.size) {
             BubbleListRow(
-                Modifier.clickable(role = Role.Button) { onOpen(entry) }.padding(12.dp),
+                Modifier.planExposure(action, enabled).clickable(enabled = enabled, role = Role.Button,
+                    onClick = planClick(action) { onOpen(entry) }).padding(12.dp),
                 leading = { CategoryBadge(entry.category) },
                 trailing = {
                     if (trailingAction == null) {
@@ -64,11 +67,14 @@ internal fun BookEntrySheet(
     onDelete: (BookEntry) -> Unit,
     dismiss: () -> Unit,
 ) {
-    FinanceEntrySheet(
-        entry.finance, entry.category.localizedName(), entry.category.state,
-        deleting = state.saving, deleteFailed = state.changeFailed,
-        onOpenForm = { action -> dismiss(); onEdit(entry, action) },
-        onDelete = { onDelete(entry) },
-        onDismiss = dismiss,
-    )
+    PlanTracking(PlanScreen.BOOK_ENTRY, LocalPlanEvents.current?.screen?.place) {
+        FinanceEntrySheet(
+            entry.finance, entry.category.localizedName(), entry.category.state,
+            deleting = state.saving, deleteFailed = state.changeFailed,
+            onOpenForm = { action -> dismiss(); onEdit(entry, action) },
+            onDelete = { onDelete(entry) },
+            onDismiss = dismiss,
+        )
+    }
+
 }

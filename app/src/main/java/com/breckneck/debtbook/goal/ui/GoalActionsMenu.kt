@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.BubbleActionItem
 import com.breckneck.debtbook.core.ui.components.BubbleActionsMenu
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -27,7 +28,8 @@ internal fun GoalActionsMenu(
     BubbleActionsMenu(stringResource(R.string.goal_actions), diameter) { dismiss ->
         BubbleActionItem(stringResource(R.string.goal_edit), Icons.Outlined.Edit, { dismiss(); onEdit() })
         if (onArchive != null) {
-            BubbleActionItem(stringResource(R.string.goal_archive), Icons.Outlined.Archive, { dismiss(); onArchive() })
+            BubbleActionItem(stringResource(R.string.goal_archive), Icons.Outlined.Archive,
+                planClick(PlanAction.ARCHIVE) { dismiss(); onArchive() }, Modifier.planExposure(PlanAction.ARCHIVE))
         }
         BubbleActionItem(stringResource(R.string.goal_delete), Icons.Outlined.DeleteOutline,
             { dismiss(); onDelete() }, destructive = true)

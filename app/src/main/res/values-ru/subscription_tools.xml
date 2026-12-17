@@ -3,8 +3,8 @@
     <string name="subscription_tools">Подписка</string>
     <string name="subscription_summary">Что входит и что можно попробовать бесплатно</string>
     <string name="subscription_available">Все возможности открыты</string>
-    <string name="subscription_unavailable">Сейчас у вас бесплатный доступ. В этой версии купить подписку пока нельзя.</string>
-    <string name="subscription_ads">Отключение рекламы оплачивается отдельно.</string>
+    <string name="subscription_unavailable">У вас бесплатный тариф.</string>
+    <string name="subscription_ads">Plus отключает рекламу на оплаченный срок. Бессрочная покупка действует и после окончания Plus.</string>
     <string name="subscription_try">Можно попробовать бесплатно</string>
     <string name="subscription_only">По подписке</string>
     <string name="subscription_currency">Валюта для расчётов</string>

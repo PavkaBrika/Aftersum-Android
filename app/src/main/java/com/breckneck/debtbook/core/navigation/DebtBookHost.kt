@@ -75,6 +75,7 @@ import com.breckneck.debtbook.overview.OverviewAnalytics
 import com.breckneck.debtbook.overview.Placement
 import com.breckneck.debtbook.overview.SurfaceName
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.planning.LocalOpenPlus
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
@@ -145,6 +146,11 @@ internal fun DebtBookHost(
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(
                 LocalHostedTabBarHeight provides tabHeight,
+                LocalOpenPlus provides { place ->
+                    if (activity.canAccessApp() && nav.currentDestination?.isScreen<Plus>() != true &&
+                        nav.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED
+                    ) nav.navigate(Plus(place)) { launchSingleTop = true }
+                },
                 LocalShowSnackbar provides showSnackbar,
                 LocalSnackbarVisible provides (snackbar.currentSnackbarData != null),
             ) {
@@ -172,7 +178,7 @@ internal fun DebtBookHost(
                     enterTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
-                            targetState.destination.isScreen<RemoveAdsPaywall>() ->
+                            targetState.destination.isScreen<RemoveAdsPaywall>() || targetState.destination.isScreen<Plus>() ->
                                 slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
@@ -181,7 +187,7 @@ internal fun DebtBookHost(
                     exitTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
-                            targetState.destination.isScreen<RemoveAdsPaywall>() ->
+                            targetState.destination.isScreen<RemoveAdsPaywall>() || targetState.destination.isScreen<Plus>() ->
                                 ExitTransition.KeepUntilTransitionsFinished
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> fadeOut(tween(280), targetAlpha = .65f)
@@ -189,14 +195,14 @@ internal fun DebtBookHost(
                     },
                     popEnterTransition = {
                         when {
-                            initialState.destination.isScreen<RemoveAdsPaywall>() -> EnterTransition.None
+                            initialState.destination.isScreen<RemoveAdsPaywall>() || initialState.destination.isScreen<Plus>() -> EnterTransition.None
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> fadeIn(tween(280), initialAlpha = .65f)
                         }
                     },
                     popExitTransition = {
                         when {
-                            initialState.destination.isScreen<RemoveAdsPaywall>() ->
+                            initialState.destination.isScreen<RemoveAdsPaywall>() || initialState.destination.isScreen<Plus>() ->
                                 slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
@@ -265,7 +271,7 @@ internal fun DebtBookHost(
 }
 
 private fun NavDestination?.hidesBanner(): Boolean = this?.run {
-    isScreen<RemoveAdsPaywall>() || isScreen<RemoveAds>() ||
+    isScreen<RemoveAdsPaywall>() || isScreen<RemoveAds>() || isScreen<Plus>() || isScreen<SubscriptionTools>() ||
         isOnboardingRoot() || isScreen<OnboardingExample>()
 } == true
 
@@ -362,9 +368,9 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     val visitKey = when (tab) {
         MainTab.OVERVIEW -> OVERVIEW_VISIT
         MainTab.FINANCES -> FINANCE_TAB_VISIT
-        else -> null
+        else -> PLAN_TAB_VISIT
     }
-    if (visitKey != null) currentBackStackEntry?.savedStateHandle?.let { state ->
+    currentBackStackEntry?.savedStateHandle?.let { state ->
         state[visitKey] = (state.get<Int>(visitKey) ?: 0) + 1
     }
     return true

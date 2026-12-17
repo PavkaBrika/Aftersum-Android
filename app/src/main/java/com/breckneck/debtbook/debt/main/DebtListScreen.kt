@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -199,7 +200,8 @@ internal fun DebtListScreen(
             if (!searching) {
                 item(key = "checks") {
                     BubbleOutlinedButton(
-                        { onChecks(currency) }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                        planClick(PlanAction.OPEN_CHECKS) { onChecks(currency) },
+                        Modifier.fillMaxWidth().padding(top = 10.dp).planExposure(PlanAction.OPEN_CHECKS),
                     ) { Text(stringResource(R.string.loan_checks)) }
                 }
                 item(key = "upgradeCurrencyHint") {

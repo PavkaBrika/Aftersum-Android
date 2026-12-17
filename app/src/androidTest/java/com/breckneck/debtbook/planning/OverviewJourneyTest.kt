@@ -21,7 +21,9 @@ class OverviewJourneyTest : PlanningJourney() {
         tab("overview")
         show("overviewLimit")
         node(hasText(str(R.string.limit_over, rub(160)))).assertIsDisplayed()
+        node(hasTestTag("overviewList")).performTouchInput { swipeUp() }
         capture("overview-planning")
+        show("overviewLimit")
         act("Кафе")
         compose.awaitRoute("FinanceLimits")
         node(hasText("Кофемашина в кафе"))
@@ -47,7 +49,7 @@ class OverviewJourneyTest : PlanningJourney() {
         show("overviewPlanning")
         act(R.string.limit_choose)
         compose.awaitRoute("FinanceLimits")
-        node(hasText("Кафе")).performScrollTo().performClick()
+        act("Кафе · RUB")
         node(hasText(str(R.string.limit_over, rub(160))))
         back()
         compose.awaitRoute("Overview")

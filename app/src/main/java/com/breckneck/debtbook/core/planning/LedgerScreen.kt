@@ -29,12 +29,12 @@ internal fun <T : Any> LedgerScreen(
 ) {
     BubbleScaffold(
         hostInsets = insets,
-        topBar = { BubbleTopBar(title, onBack, insets, action = action) },
+        topBar = { BubbleTopBar(title, planClick(PlanAction.BACK, onBack), insets, action = action) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = padding) {
             when {
                 state.failed -> item {
-                    BubbleOutlinedButton(retry) { Text(stringResource(R.string.history_retry)) }
+                    BubbleOutlinedButton(planClick(PlanAction.RETRY, retry), Modifier.planExposure(PlanAction.RETRY)) { Text(stringResource(R.string.history_retry)) }
                 }
                 state.data == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 else -> content(state.data)
@@ -53,12 +53,17 @@ internal fun LedgerState<*>.savedSinceOpen(): Boolean {
 @Composable
 internal fun SubscriptionNote(@StringRes message: Int, modifier: Modifier = Modifier) {
     val colors = bubbleColors()
+    val showPlus = LocalOpenPlus.current
+    val source = LocalPlanEvents.current?.screen?.place ?: PlusPlace.SETTINGS
     BubbleGroup(modifier) {
-        BubbleListRow(
-            Modifier.padding(16.dp),
-            leading = { Icon(Icons.Outlined.Lock, null, tint = colors.muted) },
-        ) {
-            Text(stringResource(message), color = colors.muted)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BubbleListRow(leading = { Icon(Icons.Outlined.Lock, null, tint = colors.muted) }) {
+                Text(stringResource(message), color = colors.muted)
+            }
+            BubbleButton(
+                planClick(PlanAction.OPEN_PLUS) { showPlus(source) },
+                Modifier.fillMaxWidth().planExposure(PlanAction.OPEN_PLUS),
+            ) { Text(stringResource(R.string.plus_plans)) }
         }
     }
 }

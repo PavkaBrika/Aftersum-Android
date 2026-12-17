@@ -3,8 +3,8 @@
     <string name="subscription_tools">Subscription</string>
     <string name="subscription_summary">What’s included and what you can try for free</string>
     <string name="subscription_available">All features are unlocked</string>
-    <string name="subscription_unavailable">You’re on the free plan. This version doesn’t offer subscription purchases yet.</string>
-    <string name="subscription_ads">Removing ads is a separate purchase.</string>
+    <string name="subscription_unavailable">You’re on the free plan.</string>
+    <string name="subscription_ads">Plus removes ads for the paid period. A separate lifetime purchase stays valid after Plus ends.</string>
     <string name="subscription_try">Try for free</string>
     <string name="subscription_only">Included with a subscription</string>
     <string name="subscription_currency">Currency for calculations</string>

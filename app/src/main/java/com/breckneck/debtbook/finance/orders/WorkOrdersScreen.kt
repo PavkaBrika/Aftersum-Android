@@ -61,7 +61,8 @@ internal fun WorkOrdersScreen(
             if (trial || state.subscribed) {
                 PlanCurrency(stringResource(R.string.orders_explain), code) { chooseCurrency(code) }
                 BubbleButton(
-                    { vm.clearError(); creating = true }, Modifier.fillMaxWidth(), enabled = !state.saving,
+                    planClick(PlanAction.NEW_ORDER) { vm.clearError(); creating = true },
+                    Modifier.fillMaxWidth().planExposure(PlanAction.NEW_ORDER, !state.saving), enabled = !state.saving,
                 ) { Text(stringResource(R.string.orders_new)) }
                 if (trial && !state.subscribed) {
                     PlanHint(stringResource(R.string.orders_trial), Modifier.padding(top = 10.dp))
@@ -72,10 +73,12 @@ internal fun WorkOrdersScreen(
             Spacer(Modifier.height(14.dp))
         }
         itemsIndexed(data.reports, key = { _, row -> row.order.id }) { index, report ->
-            BubbleGroupedRow(index, data.reports.size, Modifier.animateItem()) { OrderRow(report) { open(report.order.id, report.order.currency) } }
+            BubbleGroupedRow(index, data.reports.size, Modifier.animateItem().planExposure(PlanAction.OPEN_ORDER)) {
+                OrderRow(report, planClick(PlanAction.OPEN_ORDER) { open(report.order.id, report.order.currency) })
+            }
         }
     }
-    if (creating && state.data != null) {
+    if (creating && state.data != null) PlanTracking(PlanScreen.ORDER_EDITOR) {
         NameSheet(null, code, state, vm::saveName) { creating = false }
     }
 }
@@ -111,7 +114,7 @@ private fun NameSheet(
     BubbleBottomSheet(dismiss, dismissEnabled = !state.saving, hideRequested = state.savedSinceOpen()) { enabled, close ->
         val focus = LocalFocusManager.current
         val title = stringResource(if (order == null) R.string.orders_new else R.string.order_rename)
-        BubbleSheetHeader("$title · $currency", close, enabled = enabled)
+        BubbleSheetHeader("$title · $currency", planClick(PlanAction.CLOSE, close), enabled = enabled)
         BubbleGroup {
             BubbleTextFieldRow(
                 Icons.Outlined.WorkOutline, stringResource(R.string.order_name), name,
@@ -122,7 +125,8 @@ private fun NameSheet(
         }
         if (state.changeFailed) PlanHint(stringResource(R.string.history_change_failed), error = true)
         BubbleButton(
-            { focus.clearFocus(); save(name.text.toString()) }, Modifier.fillMaxWidth(),
+            planClick(PlanAction.SAVE_ORDER) { focus.clearFocus(); save(name.text.toString()) },
+            Modifier.fillMaxWidth().planExposure(PlanAction.SAVE_ORDER, enabled && name.text.isNotBlank()),
             enabled = enabled && name.text.isNotBlank(),
         ) {
             Text(stringResource(R.string.save))
@@ -151,19 +155,20 @@ private fun OrderDetails(
     LedgerScreen(
         selected?.order?.name ?: stringResource(R.string.orders_title), insets, onBack, state, vm::refresh,
         action = { diameter ->
-            BubbleActionsMenu(stringResource(R.string.orders_title), diameter, enabled = !state.saving) { close ->
+            BubbleActionsMenu(stringResource(R.string.orders_title), diameter, enabled = !state.saving,
+                onOpen = planClick(PlanAction.OPEN_ACTIONS) {}) { close ->
                 if (data?.editable == true) {
-                    BubbleActionItem(stringResource(R.string.order_rename), Icons.Outlined.Edit, {
+                    BubbleActionItem(stringResource(R.string.order_rename), Icons.Outlined.Edit, planClick(PlanAction.RENAME_ORDER) {
                         close()
                         vm.clearError()
                         renaming = true
-                    })
+                    }, Modifier.planExposure(PlanAction.RENAME_ORDER))
                 }
-                BubbleActionItem(stringResource(R.string.order_delete), Icons.Outlined.DeleteOutline, {
+                BubbleActionItem(stringResource(R.string.order_delete), Icons.Outlined.DeleteOutline, planClick(PlanAction.REMOVE_ORDER) {
                     close()
                     vm.clearError()
                     removing = true
-                }, destructive = true)
+                }, Modifier.planExposure(PlanAction.REMOVE_ORDER), destructive = true)
             }
         },
     ) { book ->
@@ -179,7 +184,8 @@ private fun OrderDetails(
             }
             if (book.editable) {
                 BubbleButton(
-                    { vm.clearError(); linking = true }, Modifier.fillMaxWidth().padding(top = 12.dp),
+                    planClick(PlanAction.ATTACH) { vm.clearError(); linking = true },
+                    Modifier.fillMaxWidth().padding(top = 12.dp).planExposure(PlanAction.ATTACH, !state.saving),
                     enabled = !state.saving,
                 ) { Text(stringResource(R.string.order_attach)) }
             } else {
@@ -194,7 +200,8 @@ private fun OrderDetails(
         bookEntries(
             report.entries,
             trailingAction = if (!book.editable) null else { entry ->
-                IconButton({ vm.unlink(entry) }, enabled = !state.saving) {
+                IconButton(planClick(PlanAction.UNLINK) { vm.unlink(entry) },
+                    Modifier.planExposure(PlanAction.UNLINK, !state.saving), enabled = !state.saving) {
                     Icon(Icons.Outlined.LinkOff, stringResource(R.string.order_detach), tint = bubbleColors().muted)
                 }
             },
@@ -205,16 +212,18 @@ private fun OrderDetails(
     }
     if (data == null || selected == null) return
     val order = selected.order
-    if (renaming && data.editable) NameSheet(order, order.currency, state, vm::saveName) { renaming = false }
-    if (removing) {
+    if (renaming && data.editable) PlanTracking(PlanScreen.ORDER_EDITOR) {
+        NameSheet(order, order.currency, state, vm::saveName) { renaming = false }
+    }
+    if (removing) PlanTracking(PlanScreen.DELETE_ORDER) {
         ConfirmationBottomSheet(
             stringResource(R.string.order_delete), stringResource(R.string.order_delete_explain),
-            vm::remove, { removing = false }, enabled = !state.saving,
+            planClick(PlanAction.CONFIRM_DELETE, vm::remove), { removing = false }, enabled = !state.saving,
             confirmText = stringResource(R.string.delete), dismissText = stringResource(R.string.cancel),
             errorMessage = if (state.changeFailed) stringResource(R.string.history_change_failed) else null,
         )
     }
-    if (linking && data.editable) {
+    if (linking && data.editable) PlanTracking(PlanScreen.ORDER_LINKS) {
         // Keep the chosen entry in view during the closing animation.
         val choices = remember(order.id) { data.available }
         LinkSheet(choices, order.currency, state, vm::link) { linking = false }
@@ -241,7 +250,7 @@ private fun LinkSheet(
         value = if (term.isBlank()) available else withContext(Dispatchers.Default) { available.filter { it.matches(term) } }
     }
     BubbleBottomSheet(dismiss, dismissEnabled = !state.saving, hideRequested = state.savedSinceOpen(), scrollState = null) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.order_attach), close, enabled = enabled)
+        BubbleSheetHeader(stringResource(R.string.order_attach), planClick(PlanAction.CLOSE, close), enabled = enabled)
         val focus = LocalFocusManager.current
         LazyColumn(Modifier.testTag("orderChoices")) {
             item {
@@ -260,7 +269,7 @@ private fun LinkSheet(
                 }
                 if (state.changeFailed) PlanHint(stringResource(R.string.history_change_failed), error = true)
             }
-            bookEntries(matches.orEmpty()) {
+            bookEntries(matches.orEmpty(), action = PlanAction.LINK, enabled = enabled) {
                 if (enabled) {
                     focus.clearFocus()
                     link(it)

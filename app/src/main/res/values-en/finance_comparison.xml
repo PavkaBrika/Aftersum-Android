@@ -8,4 +8,9 @@
     <string name="finance_comparison_unchanged">Spending was the same in every category.</string>
     <string name="finance_comparison_locked">With a subscription, you can compare spending by category and see purchases from both periods.</string>
     <string name="finance_comparison_amounts">From %1$s to %2$s</string>
+    <string name="weekly_title">Last week’s expenses</string>
+    <string name="weekly_benefit">Compare two full weeks and see which purchases made the difference.</string>
+    <string name="weekly_days">Days with expenses — %1$d of 7</string>
+    <string name="weekly_sparse">A difference is shown when each week has expenses on at least two days.</string>
+    <string name="comparison_no_entries">No entries</string>
 </resources>

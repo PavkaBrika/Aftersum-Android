@@ -3,8 +3,8 @@
     <string name="subscription_tools">Abonnement</string>
     <string name="subscription_summary">Fonctions incluses et essais gratuits</string>
     <string name="subscription_available">Toutes les fonctions sont accessibles</string>
-    <string name="subscription_unavailable">Vous utilisez la version gratuite. L’achat d’un abonnement n’est pas encore disponible dans cette version.</string>
-    <string name="subscription_ads">La suppression des publicités est un achat séparé.</string>
+    <string name="subscription_unavailable">Vous utilisez la formule gratuite.</string>
+    <string name="subscription_ads">Plus désactive les publicités pour la période payée. Un achat permanent reste valable après la fin de Plus.</string>
     <string name="subscription_try">À essayer gratuitement</string>
     <string name="subscription_only">Avec l’abonnement</string>
     <string name="subscription_currency">Devise des calculs</string>

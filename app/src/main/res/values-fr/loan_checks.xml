@@ -11,4 +11,10 @@
     <string name="checks_now">Remettre à aujourd’hui</string>
     <string name="checks_explain">Seuls les prêts accordés échus à ce jour figurent ici. Reporter la vérification conserve l’échéance et le rappel.</string>
     <string name="overview_check_count">À vérifier aujourd’hui · %1$d · %2$s</string>
+    <string name="checks_draft">Préparer un message</string>
+    <string name="checks_template">Bonjour ! D’après mes notes, il reste %1$s à rembourser sur le prêt à échéance du %2$s. Pouvez-vous confirmer ce montant ou me dire si vous avez fait un autre versement ?</string>
+    <string name="checks_copy_hint">Vérifiez le montant avant de copier. Vous choisissez où coller et envoyer le message.</string>
+    <string name="checks_copy">Copier le message</string>
+    <string name="checks_copied">Message copié</string>
+    <string name="checks_total">Prêts à vérifier — %1$d · Solde dû — %2$s</string>
 </resources>

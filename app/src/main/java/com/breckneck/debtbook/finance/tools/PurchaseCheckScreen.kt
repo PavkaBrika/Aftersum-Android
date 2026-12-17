@@ -155,11 +155,13 @@ internal fun PurchaseCheckScreen(
                 PlanHint(stringResource(R.string.purchase_no_save), Modifier.padding(top = 12.dp))
             }
         }
-        if (picking) {
+        if (picking) PlanTracking(PlanScreen.CALENDAR, PlusPlace.PURCHASE) {
+            val events = LocalPlanEvents.current
             FinanceDatePicker(
                 day ?: LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(data.today) + 86_400_000L),
                 allowed = LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(data.today) + 86_400_000L).."2100-12-31",
-                onSelect = { payday = it; picking = false }, onDismiss = { picking = false },
+                onSelect = { events?.press(PlanAction.CONFIRM_DATE); payday = it; picking = false },
+                onDismiss = { picking = false },
             )
         }
     }

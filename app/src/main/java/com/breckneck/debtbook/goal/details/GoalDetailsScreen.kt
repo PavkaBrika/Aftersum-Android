@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.common.localDay
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -204,7 +205,8 @@ private fun GoalDetailsContent(
                         BubbleValueRow(stringResource(R.string.goal_created), regionalDate(goal.creationDate))
                         BubbleValueRow(stringResource(R.string.goal_archived_on), regionalDate(goal.archivedDay))
                     }
-                    BubbleButton(onArchive, Modifier.fillMaxWidth().padding(top = 12.dp), enabled = !state.changingArchive) {
+                    BubbleButton(planClick(PlanAction.RESTORE_GOAL, onArchive), Modifier.fillMaxWidth().padding(top = 12.dp)
+                        .planExposure(PlanAction.RESTORE_GOAL, !state.changingArchive), enabled = !state.changingArchive) {
                         Text(stringResource(R.string.goal_restore))
                     }
                 }

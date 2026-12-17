@@ -11,4 +11,10 @@
     <string name="checks_now">Heute prüfen</string>
     <string name="checks_explain">Nur heute fällige oder überfällige verliehene Beträge. Die Prüfung ändert weder Fälligkeit noch Erinnerung.</string>
     <string name="overview_check_count">Heute zu prüfen · %1$d · %2$s</string>
+    <string name="checks_draft">Nachricht vorbereiten</string>
+    <string name="checks_template">Hallo! Laut meinen Aufzeichnungen sind vom Darlehen mit Fälligkeit am %2$s noch %1$s offen. Stimmt das oder gab es schon eine weitere Zahlung?</string>
+    <string name="checks_copy_hint">Prüfe den Betrag vor dem Kopieren. Du entscheidest, wo du die Nachricht einfügst und sendest.</string>
+    <string name="checks_copy">Nachricht kopieren</string>
+    <string name="checks_copied">Nachricht kopiert</string>
+    <string name="checks_total">Zu prüfen — %1$d · Ausstehend — %2$s</string>
 </resources>

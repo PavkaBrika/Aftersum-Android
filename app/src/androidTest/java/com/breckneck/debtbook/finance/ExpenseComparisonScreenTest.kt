@@ -11,6 +11,7 @@ import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.finance.comparison.ComparisonState
 import com.breckneck.debtbook.finance.comparison.ExpenseComparisonScreen
 import com.breckneck.debtbook.finance.comparison.compareExpenses
+import com.breckneck.debtbook.finance.comparison.expenseRanges
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
@@ -33,7 +34,7 @@ class ExpenseComparisonScreenTest {
     )
 
     @Test fun revokingAccessClosesTheSheetAndDoesNotRestoreItOnRenewal() {
-        val paid = compareExpenses(data, "USD", "2026-03-31", subscribed = true)
+        val paid = compareExpenses(data, "USD", expenseRanges("2026-03-31", false), subscribed = true)
         val state = mutableStateOf(ComparisonState.Ready(paid))
         compose.setContent {
             DebtBookTheme { ExpenseComparisonScreen(state.value, PaddingValues(0.dp), {}, {}) }
@@ -51,7 +52,7 @@ class ExpenseComparisonScreenTest {
     }
 
     @Test fun missingMonthShowsTheRecordedTotalWithoutSuggestingAnIncrease() {
-        val report = compareExpenses(data, "USD", "2026-04-29", subscribed = true)
+        val report = compareExpenses(data, "USD", expenseRanges("2026-04-29", false), subscribed = true)
         compose.setContent {
             DebtBookTheme { ExpenseComparisonScreen(ComparisonState.Ready(report), PaddingValues(0.dp), {}, {}) }
         }

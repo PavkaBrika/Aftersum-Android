@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -98,7 +99,8 @@ internal fun GoalsScreen(
                 ) {
                     BubbleRootTitle(stringResource(R.string.goals), Modifier.padding(end = 8.dp))
                     if (canSplit) {
-                        BubbleOutlinedButton(onSplit, Modifier.align(Alignment.CenterVertically)) {
+                        BubbleOutlinedButton(planClick(PlanAction.OPEN_SPLIT, onSplit),
+                            Modifier.align(Alignment.CenterVertically).planExposure(PlanAction.OPEN_SPLIT)) {
                             Text(stringResource(R.string.split_title))
                         }
                     }
@@ -132,7 +134,9 @@ internal fun GoalsScreen(
             }
             if (state.archived.isNotEmpty()) {
                 item(key = "archive") {
-                    BubbleOutlinedButton({ showArchive = !showArchive }, Modifier.fillMaxWidth().animateItem()) {
+                    val action = if (showArchive) PlanAction.HIDE_ARCHIVE else PlanAction.SHOW_ARCHIVE
+                    BubbleOutlinedButton(planClick(action) { showArchive = !showArchive },
+                        Modifier.fillMaxWidth().animateItem().planExposure(action)) {
                         Text(stringResource(R.string.goal_archive_count, state.archived.size))
                         Icon(if (showArchive) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                     }
@@ -141,7 +145,8 @@ internal fun GoalsScreen(
                     items(state.archived, key = { "archived-${it.goalId}" }) { goal ->
                         BubbleGroup(Modifier.animateItem()) {
                             BubbleListRow(
-                                Modifier.clickable(role = Role.Button) { onOpen(goal.goalId) }.padding(16.dp),
+                                Modifier.planExposure(PlanAction.OPEN_GOAL).clickable(role = Role.Button,
+                                    onClick = planClick(PlanAction.OPEN_GOAL) { onOpen(goal.goalId) }).padding(16.dp),
                             ) {
                                 Text(goal.name)
                                 Text("${goal.totalAmount} · ${regionalDate(requireNotNull(goal.archivedDay))}", color = colors.muted)

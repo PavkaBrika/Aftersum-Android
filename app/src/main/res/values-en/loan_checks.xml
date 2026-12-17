@@ -11,4 +11,10 @@
     <string name="checks_now">Move to today</string>
     <string name="checks_explain">Only loans you issued that are due today or overdue. Changing a check date keeps the agreed deadline and reminder.</string>
     <string name="overview_check_count">Due for review today · %1$d · %2$s</string>
+    <string name="checks_draft">Draft a message</string>
+    <string name="checks_template">Hello! My records show a remaining balance of %1$s on the loan due on %2$s. Could you confirm the balance or let me know if you’ve made another payment?</string>
+    <string name="checks_copy_hint">Check the amount before copying. You choose where to paste and send the message.</string>
+    <string name="checks_copy">Copy message</string>
+    <string name="checks_copied">Message copied</string>
+    <string name="checks_total">Loans to check — %1$d · Total outstanding — %2$s</string>
 </resources>

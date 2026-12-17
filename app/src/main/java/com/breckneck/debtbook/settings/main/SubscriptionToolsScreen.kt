@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -16,8 +17,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.planning.PlanCurrency
-import com.breckneck.debtbook.core.planning.PlanHint
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.settings.SettingsRow
@@ -71,9 +71,10 @@ internal fun SubscriptionToolsScreen(
 ) {
     val active by vm.active.collectAsStateWithLifecycle()
     val currency by vm.currency.collectAsStateWithLifecycle()
+    val showPlus = LocalOpenPlus.current
     BubbleScaffold(
         hostInsets = insets,
-        topBar = { BubbleTopBar(stringResource(R.string.subscription_tools), onBack, insets) },
+        topBar = { BubbleTopBar(stringResource(R.string.subscription_tools), planClick(PlanAction.BACK, onBack), insets) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {
@@ -81,6 +82,12 @@ internal fun SubscriptionToolsScreen(
                     BubbleSectionTitle(stringResource(R.string.subscription_available))
                 } else {
                     PlanHint(stringResource(R.string.subscription_unavailable))
+                }
+                BubbleButton(
+                    planClick(PlanAction.OPEN_PLUS) { showPlus(PlusPlace.SETTINGS) },
+                    Modifier.padding(vertical = 12.dp).fillMaxWidth().planExposure(PlanAction.OPEN_PLUS),
+                ) {
+                    Text(stringResource(if (active) R.string.plus_manage else R.string.plus_plans))
                 }
                 PlanCurrency(stringResource(R.string.subscription_currency), currency) { chooseCurrency(currency) }
             }
@@ -92,12 +99,22 @@ internal fun SubscriptionToolsScreen(
                 }
                 itemsIndexed(section, key = { _, tool -> tool.name }) { index, tool ->
                     val available = active || tool.hasFreeAccess
-                    BubbleGroupedRow(index, section.size) {
+                    val action = when (tool) {
+                        SubscriptionTool.PURCHASE -> PlanAction.OPEN_PURCHASE
+                        SubscriptionTool.ORDERS -> PlanAction.OPEN_ORDERS
+                        SubscriptionTool.LIMITS -> PlanAction.OPEN_LIMITS
+                        SubscriptionTool.CHECKS -> PlanAction.OPEN_CHECKS
+                        SubscriptionTool.COMPARISON -> PlanAction.OPEN_COMPARISON
+                        SubscriptionTool.SPLIT -> PlanAction.OPEN_SPLIT
+                    }
+                    BubbleGroupedRow(index, section.size, Modifier.planExposure(action)) {
                         SettingsRow(
                             title = stringResource(tool.title),
                             detail = stringResource(if (active) tool.unlockedDetail else tool.detail),
                             leadingContent = { SettingsIcon(if (available) tool.icon else Icons.Outlined.Lock) },
-                            onClick = if (available) ({ open(tool, currency) }) else null,
+                            onClick = planClick(action) {
+                                if (available) open(tool, currency) else showPlus(PlusPlace.valueOf(tool.name))
+                            },
                         )
                     }
                 }

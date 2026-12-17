@@ -2,13 +2,19 @@ package com.breckneck.debtbook.core.subscription
 
 import android.content.Context
 import androidx.core.content.edit
-import dagger.Binds
+import dagger.Provides
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -28,6 +34,13 @@ internal class DebugSubscriptionAccess @Inject constructor(
 
 @Module
 @InstallIn(SingletonComponent::class)
-internal interface SubscriptionModule {
-    @Binds fun bindSubscriptionAccess(access: DebugSubscriptionAccess): SubscriptionAccess
+internal object SubscriptionModule {
+    @Provides
+    @Singleton
+    fun access(debug: DebugSubscriptionAccess, account: PlusAccount): SubscriptionAccess = object : SubscriptionAccess {
+        override val isActive = combine(debug.isActive, account.isActive) { preview, purchased ->
+            preview || purchased
+        }.stateIn(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), SharingStarted.Eagerly,
+            debug.isActive.value || account.isActive.value)
+    }
 }

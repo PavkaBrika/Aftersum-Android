@@ -79,6 +79,7 @@ internal data class FinanceSummary(
     val direction: FinanceCategoryState?,
     val period: FinancePeriod,
     val selection: FinanceSelection = FinanceSelection(),
+    val weeklyRecap: ClosedRange<String>? = null,
     val deleting: Boolean = false,
     val deleteFailed: Boolean = false,
     val failed: Boolean = false,
@@ -274,7 +275,7 @@ class FinanceViewModel @Inject constructor(
         saved["direction"] = direction
         saved[FINANCE_RESULT_VERSION] = version
         current.value = current.value.copy(
-            direction = direction, resultVersion = version, period = requestedPeriod, selection = FinanceSelection(),
+            direction = direction, resultVersion = version, period = requestedPeriod, selection = FinanceSelection(), weeklyRecap = null,
         )
         updateSummaries()
     }
@@ -306,7 +307,7 @@ class FinanceViewModel @Inject constructor(
         saved["direction"] = result.direction
         saved[FINANCE_RESULT_VERSION] = version
         current.value = current.value.copy(
-            currency = result.currency, direction = result.direction, period = period,
+            currency = result.currency, direction = result.direction, period = period, weeklyRecap = null,
             resultVersion = version, selection = FinanceSelection(), failed = false,
         )
     }
@@ -383,14 +384,28 @@ class FinanceViewModel @Inject constructor(
         val period = requestedPeriod
         val requested = requestedCurrency
         read {
-            val data = withContext(Dispatchers.IO) { getEntries.forPeriod(period.days()) }
+            val days = period.days()
+            val lastWeek = if (period.interval == FinanceInterval.WEEK && LedgerDate.today() in days) {
+                period.shifted(-1).days()
+            } else null
+            val data = withContext(Dispatchers.IO) {
+                getEntries.forPeriod((lastWeek?.start ?: days.start)..days.endInclusive)
+            }
             val currency = if (requested in data.currencies) requested else {
                 val default = defaultCurrency()
                 if (default in data.currencies) default else data.currencies.firstOrNull() ?: default
             }
-            val selection = withContext(Dispatchers.Default) { summarizeFinances(data.categories, currency, period) }
+            val (selection, recap) = withContext(Dispatchers.Default) {
+                val recap = lastWeek?.takeIf { previous ->
+                    data.categories.any { group ->
+                        group.financeCategory.state == FinanceCategoryState.EXPENSE &&
+                            group.financeList.any { it.currency == currency && it.inPeriod(previous) }
+                    }
+                }
+                summarizeFinances(data.categories, currency, period) to recap
+            }
             current.value = current.value.copy(
-                period = period, currency = currency, selection = selection,
+                period = period, currency = currency, selection = selection, weeklyRecap = recap,
                 availableCurrencies = data.currencies, failed = false,
             )
         }
