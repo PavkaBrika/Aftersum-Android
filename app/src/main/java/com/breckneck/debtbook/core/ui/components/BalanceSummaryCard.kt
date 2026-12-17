@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
+import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import java.math.BigDecimal
 
 internal val bubbleRootBalanceSpacing = 8.dp
@@ -49,9 +51,11 @@ internal fun BalanceSummaryCard(
     singleLineAmounts: Boolean = false,
 ) {
     val palette = bubbleBalancePalette()
+    val onTab = LocalMainTabStyle.current
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 720.dp }
     val amountStyle = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge
     val balanceStyle = amountStyle.copy(
+        fontFamily = if (onTab) bubbleDisplayFont else amountStyle.fontFamily,
         fontWeight = FontWeight.SemiBold,
         fontFeatureSettings = "tnum",
         letterSpacing = (-0.7).sp,
@@ -84,12 +88,17 @@ internal fun BalanceSummaryCard(
         }
     }
 
+    val radius = when {
+        compact && onTab -> 16.dp
+        compact || onTab -> 20.dp
+        else -> 28.dp
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (compact) 20.dp else 28.dp),
+        shape = RoundedCornerShape(radius),
         color = palette.container,
         contentColor = palette.content,
-        shadowElevation = BubbleElevation.Balance,
+        shadowElevation = if (onTab) 0.dp else BubbleElevation.Balance,
     ) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(

@@ -2,12 +2,14 @@ package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
@@ -20,17 +22,19 @@ internal fun BubbleFilterChip(
     labelModifier: Modifier = Modifier,
 ) {
     val colors = bubbleColors()
+    val onTab = LocalMainTabStyle.current
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label, modifier = labelModifier) },
         modifier = modifier,
         enabled = enabled,
-        shape = CircleShape,
+        shape = if (onTab) RoundedCornerShape(11.dp) else CircleShape,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colors.paper, labelColor = colors.muted,
-            selectedContainerColor = colors.mint, selectedLabelColor = colors.onMint,
+            selectedContainerColor = if (onTab) colors.ink else colors.mint,
+            selectedLabelColor = if (onTab) colors.paper else colors.onMint,
         ),
-        border = BorderStroke(1.dp, if (selected) colors.mint else colors.border),
+        border = if (onTab) null else BorderStroke(1.dp, if (selected) colors.mint else colors.border),
     )
 }

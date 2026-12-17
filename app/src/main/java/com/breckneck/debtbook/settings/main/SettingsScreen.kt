@@ -53,6 +53,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
 import com.breckneck.debtbook.core.ui.components.bubbleRootTitleTopPadding
 import com.breckneck.debtbook.core.ui.components.currencyLabel
+import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
 
@@ -74,7 +75,7 @@ internal fun SettingsScreen(
     onRemoveAds: (() -> Unit)?,
     devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
-) {
+) = MainTabTheme {
     BubbleScaffold(
         hostInsets = hostInsets,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 16.dp),
@@ -170,10 +171,10 @@ private fun SettingsCard(content: @Composable () -> Unit) {
     val colors = bubbleColors()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = colors.paper,
         contentColor = colors.ink,
-        shadowElevation = 3.dp,
+        shadowElevation = 0.dp,
         content = content,
     )
 }
@@ -247,7 +248,7 @@ private fun SettingsIcon(icon: ImageVector) {
 @Composable
 private fun SettingsTile(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
-        modifier.clip(RoundedCornerShape(20.dp)).background(bubbleColors().fill)
+        modifier.clip(RoundedCornerShape(14.dp)).background(bubbleColors().fill)
             .clickable(role = Role.Button, onClick = onClick),
     ) { content() }
 }

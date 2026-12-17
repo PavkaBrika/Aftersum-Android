@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -49,12 +47,14 @@ import androidx.compose.ui.unit.lerp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
+import com.breckneck.debtbook.core.ui.components.RibbonProgress
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
-import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
@@ -87,11 +87,9 @@ internal fun GoalItem(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
+        shape = RoundedCornerShape(lerp(20.dp, 16.dp, fold)),
         color = lerp(colors.paper, colors.mint, fold),
         contentColor = colors.ink,
-        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.62f)),
-        shadowElevation = BubbleElevation.Card,
     ) {
         RaisedCardContent {
             completion.AnimatedContent(
@@ -187,7 +185,7 @@ private fun GoalBalanceContent(
                 FilledTonalButton(
                     onClick = onTopUp,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.mint, contentColor = colors.onMint),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     enabled = !goal.isReached,
@@ -249,7 +247,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
                 value = goal.savedValue,
                 formattedText = goal.savedAmount,
                 style = if (listCard) MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
+                    fontFamily = bubbleDisplayFont, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
                 ) else MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
             )
         }
@@ -281,10 +279,7 @@ internal fun GoalListProgress(goal: GoalUi, progress: State<Float>) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedLinearProgressIndicator(
-            progress = progress, modifier = Modifier.weight(1f).height(8.dp),
-            color = colors.action, trackColor = colors.fill,
-        )
+        RibbonProgress(progress, colors.action, colors.fill, Modifier.weight(1f))
         GoalProgressPercent(
             goal, progress,
             Modifier.padding(horizontal = 8.dp, vertical = 2.dp),

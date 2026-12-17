@@ -1,6 +1,8 @@
 package com.breckneck.debtbook.core.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 internal data class BubbleColors(
@@ -65,6 +67,62 @@ private val darkBubble = BubbleColors(
     heroBorder = Color(0xFF456953),
 )
 
+private val lightTab = BubbleColors(
+    background = Color(0xFFF1F3F5),
+    paper = Color(0xFFFFFFFF),
+    ink = Color(0xFF141E27),
+    muted = Color(0xFF586570),
+    border = Color(0xFFDFE4E7),
+    fill = Color(0xFFE7EBEE),
+    mint = Color(0xFFE0F2EB),
+    onMint = Color(0xFF005947),
+    action = Color(0xFF006455),
+    onAction = Color(0xFFFFFFFF),
+    danger = Color(0xFFB73540),
+    dangerContainer = Color(0xFFFCE8E7),
+    selectedTab = Color(0xFFDDF3EB),
+    hero = Color(0xFF103842),
+    onHero = Color(0xFFFFFFFF),
+    heroMuted = Color(0xFFC3DADB),
+    heroBorder = Color(0xFF50777B),
+)
+
+private val darkTab = BubbleColors(
+    background = Color(0xFF101519),
+    paper = Color(0xFF1C2329),
+    ink = Color(0xFFF5F7F8),
+    muted = Color(0xFFB2BFC9),
+    border = Color(0xFF343F46),
+    fill = Color(0xFF29343B),
+    mint = Color(0xFF1E403B),
+    onMint = Color(0xFFABEFDA),
+    action = Color(0xFF92E4CA),
+    onAction = Color(0xFF0A332C),
+    danger = Color(0xFFFFACAC),
+    dangerContainer = Color(0xFF48292F),
+    selectedTab = Color(0xFF185149),
+    hero = Color(0xFF123842),
+    onHero = Color(0xFFFFFFFF),
+    heroMuted = Color(0xFFC3DADB),
+    heroBorder = Color(0xFF50777B),
+)
+
+// Keep the prototype local to each root. A detail route can be composed beside its
+// parent during Back, so this must not be derived from the current back stack entry.
+internal val LocalMainTabStyle = staticCompositionLocalOf { false }
+
 @Composable
-internal fun bubbleColors(): BubbleColors =
-    if (LocalDebtBookDarkTheme.current) darkBubble else lightBubble
+internal fun MainTabTheme(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalMainTabStyle provides true, content = content)
+}
+
+@Composable
+internal fun mainTabColors(): BubbleColors =
+    if (LocalDebtBookDarkTheme.current) darkTab else lightTab
+
+@Composable
+internal fun bubbleColors(): BubbleColors = when {
+    LocalMainTabStyle.current -> mainTabColors()
+    LocalDebtBookDarkTheme.current -> darkBubble
+    else -> lightBubble
+}

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
@@ -72,11 +73,14 @@ internal fun <T> BubbleDirectionTabs(
             }
         }
     } else {
+        val onTab = LocalMainTabStyle.current
+        val shape = if (onTab) RoundedCornerShape(16.dp) else CircleShape
+        val segment = if (onTab) RoundedCornerShape(12.dp) else CircleShape
         val indicator by animateColorAsState(indicatorColor, tween(200), label = "Direction color")
         BoxWithConstraints(
             modifier.fillMaxWidth()
-                .shadow(BubbleElevation.Card, CircleShape, clip = false)
-                .clip(CircleShape)
+                .shadow(if (onTab) 0.dp else BubbleElevation.Card, shape, clip = false)
+                .clip(shape)
                 .background(colors.fill)
                 .padding(4.dp),
         ) {
@@ -85,11 +89,11 @@ internal fun <T> BubbleDirectionTabs(
             Box(Modifier.matchParentSize()) {
                 Box(
                     Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(width).fillMaxHeight()
-                        .drawBehind { drawRoundRect(indicator, cornerRadius = CornerRadius(size.minDimension / 2)) },
+                        .drawBehind { drawRoundRect(indicator, cornerRadius = CornerRadius(if (onTab) 12.dp.toPx() else size.minDimension / 2)) },
                 )
             }
             Row(Modifier.fillMaxWidth().selectableGroup()) {
-                directions.forEach { tab(it, Modifier.weight(1f).clip(CircleShape)) }
+                directions.forEach { tab(it, Modifier.weight(1f).clip(segment)) }
             }
         }
     }

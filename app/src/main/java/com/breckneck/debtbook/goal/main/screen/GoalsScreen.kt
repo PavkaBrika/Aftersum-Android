@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +27,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.ShimmerListPlaceholder
 import com.breckneck.debtbook.core.ui.components.bubbleRootTitleTopPadding
+import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsViewModel
@@ -42,7 +42,7 @@ internal fun GoalsScreen(
     claimAddTip: () -> Boolean,
     onAdd: () -> Unit,
     onOpen: (Int) -> Unit,
-) {
+) = MainTabTheme {
     val state by vm.collectAsState()
     val onAction = vm::onAction
     val colors = bubbleColors()

@@ -27,12 +27,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import java.math.BigDecimal
 import java.math.MathContext
 
-internal enum class BalanceDirection(val icon: ImageVector, val color: Color) {
-    Incoming(Icons.Outlined.SouthWest, Color(0xFFDDF58A)),
-    Outgoing(Icons.Outlined.NorthEast, Color(0xFFFFB297)),
+internal enum class BalanceDirection(val icon: ImageVector, val color: Color, val tabColor: Color) {
+    Incoming(Icons.Outlined.SouthWest, Color(0xFFDDF58A), Color(0xFFD8EE7D)),
+    Outgoing(Icons.Outlined.NorthEast, Color(0xFFFFB297), Color(0xFFFFB393)),
 }
 
 /** Labels and amounts alongside the track convey the same information as its segments. */
@@ -52,8 +53,14 @@ internal fun BalanceSplitTrack(
     val startShare = rememberAnimatedProgress(share)
     val endShare = rememberAnimatedProgress(if (hasAmounts) 1f - share else 0f)
 
+    val track = modifier.fillMaxWidth().height(8.dp)
+    if (LocalMainTabStyle.current) {
+        Spacer(track.ribbon(startDirection.tabColor, trackColor, startShare, endDirection.tabColor, endShare))
+        return
+    }
+
     Spacer(
-        modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(trackColor).drawBehind {
+        track.clip(CircleShape).background(trackColor).drawBehind {
             val leftToRight = layoutDirection == LayoutDirection.Ltr
             val startWidth = size.width * startShare.value
             val endWidth = size.width * endShare.value
@@ -84,7 +91,8 @@ internal fun BalanceFlowValue(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(flow.direction.icon, contentDescription = null, Modifier.size(16.dp), tint = flow.direction.color)
+            val tint = if (LocalMainTabStyle.current) flow.direction.tabColor else flow.direction.color
+            Icon(flow.direction.icon, contentDescription = null, Modifier.size(16.dp), tint = tint)
             Text(flow.label, style = MaterialTheme.typography.labelMedium, color = labelColor)
         }
         val style = valueStyle.copy(fontFeatureSettings = "tnum")

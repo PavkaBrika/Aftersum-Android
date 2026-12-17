@@ -55,7 +55,7 @@ import kotlin.math.cos
 internal fun SettingsAdOffer(onClick: () -> Unit) {
     val colors = bubbleColors()
     val shape = RoundedCornerShape(20.dp)
-    val shadowAlpha = if (LocalDebtBookDarkTheme.current) .30f else .28f
+    val shadowAlpha = if (LocalDebtBookDarkTheme.current) .14f else .07f
     val artShare = if (LocalDensity.current.fontScale > 1.3f) .26f else .43f
     Row(
         Modifier.fillMaxWidth().heightIn(min = 144.dp)

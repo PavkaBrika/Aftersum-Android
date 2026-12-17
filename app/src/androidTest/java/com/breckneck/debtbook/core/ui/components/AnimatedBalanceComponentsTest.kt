@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.filters.SdkSuppress
+import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import java.math.BigDecimal
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -44,11 +45,13 @@ class AnimatedBalanceComponentsTest {
                     BalanceFlow("Expenses", outgoing.toBigDecimal(), "$outgoing\u00a0₽", BalanceDirection.Outgoing),
                     Color.Black,
                 )
-                BalanceSplitTrack(
-                    incoming.toBigDecimal(), BalanceDirection.Incoming,
-                    outgoing.toBigDecimal(), BalanceDirection.Outgoing,
-                    trackColor, Modifier.testTag("split-track"),
-                )
+                MainTabTheme {
+                    BalanceSplitTrack(
+                        incoming.toBigDecimal(), BalanceDirection.Incoming,
+                        outgoing.toBigDecimal(), BalanceDirection.Outgoing,
+                        trackColor, Modifier.testTag("split-track"),
+                    )
+                }
             }
         }
 
@@ -60,15 +63,20 @@ class AnimatedBalanceComponentsTest {
         fun track() = compose.onNodeWithTag("split-track").captureToImage().toPixelMap()
         fun greenShare(): Float {
             val pixels = track()
-            return (0 until pixels.width).count { pixels[it, pixels.height / 2] == BalanceDirection.Incoming.color } /
-                pixels.width.toFloat()
+            // The dark fold belongs to the incoming segment. Measure its outer boundary.
+            val boundary = (0 until pixels.width).firstOrNull {
+                val color = pixels[it, pixels.height / 2]
+                color == BalanceDirection.Outgoing.tabColor || color == trackColor
+            } ?: pixels.width
+            return boundary / pixels.width.toFloat()
         }
 
         val incomeTop = top("40")
         val expensesTop = top("60")
         assertEquals(.4f, greenShare(), .01f)
         val initial = track()
-        assertEquals(BalanceDirection.Outgoing.color, initial[initial.width * 9 / 10, initial.height / 2])
+        assertEquals(BalanceDirection.Incoming.tabColor, initial[initial.width / 10, initial.height / 2])
+        assertEquals(BalanceDirection.Outgoing.tabColor, initial[initial.width * 9 / 10, initial.height / 2])
 
         compose.mainClock.autoAdvance = false
         try {

@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
+import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -61,10 +64,12 @@ internal fun FinancePeriodControls(
 ) {
     val colors = bubbleColors()
     val today = LedgerDate.today()
-    val border = BorderStroke(1.dp, colors.border)
-    val shape = RoundedCornerShape(24.dp)
+    val onTab = LocalMainTabStyle.current
+    val border = if (onTab) null else BorderStroke(1.dp, colors.border)
+    val shape = RoundedCornerShape(if (onTab) 14.dp else 24.dp)
+    val surface = if (onTab) Modifier.clip(shape).background(colors.paper) else Modifier
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().then(surface),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

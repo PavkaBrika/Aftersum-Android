@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.MainTabTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
@@ -92,7 +93,7 @@ internal fun DebtListScreen(
     onAdd: () -> Unit,
     onFilterLongClick: () -> Unit,
     onTick: () -> Unit,
-) {
+) = MainTabTheme {
     val colors = bubbleColors()
     val today = localDay()
     val balance = vm.balance.observeAsState().value
@@ -230,11 +231,11 @@ internal fun DebtListScreen(
                     Row(Modifier.clip(CircleShape).combinedClickable(onClick = vm::onHumanSortDialogOpen,
                         onLongClick = onFilterLongClick).testTag("filterHumanButton")
                         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.dropShadow(CircleShape, BubbleElevation.PillShadow)
-                            .background(colors.paper, CircleShape).border(1.dp, colors.border, CircleShape)
+                        Row(Modifier
                             .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp), tint = colors.muted)
-                            Text(stringResource(R.string.order_by), Modifier.padding(start = 4.dp), color = colors.muted)
+                            Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp), tint = colors.action)
+                            Text(stringResource(R.string.order_by), Modifier.padding(start = 4.dp), color = colors.action,
+                                style = MaterialTheme.typography.titleSmall)
                         }
                     }
                 }
@@ -300,9 +301,9 @@ private fun DebtPersonRow(
 ) {
     val colors = bubbleColors()
     val amount = balance.signedMoney(person.currency)
-    val amountStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)
+    val amountStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     val amountText: @Composable () -> Unit = {
-        Text(amount, style = amountStyle, color = if (balance.signum() < 0) colors.danger else colors.onMint)
+        Text(amount, style = amountStyle, color = if (balance.signum() <= 0) colors.ink else colors.action)
     }
     val avatarSize = 38.dp
     val chevronSize = 18.dp
@@ -320,13 +321,13 @@ private fun DebtPersonRow(
         ).hasVisualOverflow
         BubbleListRow(
             spacing = spacing,
-            leading = { PersonAvatar(person.id, person.photo, size = avatarSize) },
+            leading = { PersonAvatar(person.id, person.photo, size = avatarSize, name = person.name) },
             trailing = {
                 if (inlineAmount) amountText()
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(chevronSize), tint = colors.muted)
             },
         ) {
-            Text(person.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(person.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
             Text(
                 when {
                     person.cardMode == CardMode.JOURNAL -> stringResource(R.string.card_journal)
