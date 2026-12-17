@@ -697,8 +697,10 @@ class BubbleDebtJourneyTest {
             }
         }
         fun checkBalance(label: Int, amount: String, expectedColor: Int) {
-            val card = compose.awaitTag("personBalanceCard")
-            card.assertIsDisplayed()
+            // A longer history can open with its first loan visible and the balance offscreen.
+            compose.awaitTag("addDebtButton")
+            compose.awaitTag("personHistory").performScrollToIndex(0)
+            compose.awaitTag("personBalanceCard").assertIsDisplayed()
             val panel = hasAnyAncestor(hasTestTag("personBalanceCard"))
             compose.onNode(panel and hasText(context.getString(label) + " · RUB"), useUnmergedTree = true).assertExists()
             compose.onNode(panel and hasText("$amount\u00a0₽"), useUnmergedTree = true).assertExists()
