@@ -122,13 +122,13 @@
         <p class="description">В приложении можно проверить статус или продолжить оплату того же заказа.</p>
         {% elif outcome == "success" %}
         <h1>Проверьте статус покупки</h1>
-        <p class="description">Откройте Aftersum. Реклама отключится, когда придёт подтверждение оплаты.</p>
+        <p class="description">Откройте Aftersum. Покупка станет доступна, когда придёт подтверждение оплаты.</p>
         {% else %}
         <h1>Вернитесь в Aftersum</h1>
         <p class="description">Проверьте статус покупки в приложении.</p>
         {% endif %}
-        <a class="button" href="intent://payment-return#Intent;scheme=aftersum;package=com.breckneck.debtbook;end">Открыть Aftersum</a>
-        <p class="fallback">Если кнопка не сработала, откройте Aftersum вручную и перейдите в «Настройки → Отключить рекламу».</p>
+        <a class="button" href="intent://{{ 'plus-return' if plus else 'payment-return' }}#Intent;scheme=aftersum;package=com.breckneck.debtbook;end">Открыть Aftersum</a>
+        <p class="fallback">Если кнопка не сработала, откройте Aftersum вручную и проверьте покупку в настройках Plus или отключения рекламы.</p>
     </main>
 </body>
 </html>

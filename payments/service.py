@@ -11,6 +11,7 @@ from flask import Flask, Response, abort, g, jsonify, render_template, request
 
 from appmetrica import appmetrica_credentials, checkout_context, claim_revenue, post_revenue, revenue_fields
 from robokassa import Robokassa
+import subscriptions
 
 PRICE_KOPECKS = 29_900
 RECOVERY_CODE = re.compile(r"[0-9a-f]{32}")
@@ -78,6 +79,7 @@ def create_app(database_path=None, gateway=None):
             );
             CREATE INDEX IF NOT EXISTS appmetrica_revenue_by_state ON appmetrica_revenue_outbox(state);
         """)
+        subscriptions.install_schema(connection)
         connection.execute("INSERT OR IGNORE INTO robokassa_merchant VALUES (1, ?, ?)",
                            (gateway.shop_id, gateway.mode))
         merchant = connection.execute("SELECT shop_id, mode FROM robokassa_merchant").fetchone()
@@ -106,6 +108,8 @@ def create_app(database_path=None, gateway=None):
         if not header.startswith("Bearer ") or not RECOVERY_CODE.fullmatch(header[7:]):
             abort(401)
         return sha256(header[7:].encode("ascii")).hexdigest()
+
+    subscriptions.register(app, db, gateway, incoming_code_hash)
 
     def latest_order(code_hash):
         return db().execute(
@@ -216,6 +220,7 @@ def create_app(database_path=None, gateway=None):
                 "WHERE invoice_id = ? AND paid_at IS NULL", (order["invoice_id"],),
             )
             if updated.rowcount:
+                subscriptions.paid(connection, order["invoice_id"])
                 connection.execute(
                     "INSERT INTO appmetrica_revenue_outbox (invoice_id) "
                     "SELECT invoice_id FROM appmetrica_order_context WHERE invoice_id = ? AND device_id IS NOT NULL",
@@ -226,7 +231,11 @@ def create_app(database_path=None, gateway=None):
     @app.route("/payment-return", methods=["GET", "POST"], defaults={"outcome": "return"})
     @app.route("/payment-return/<any(success,fail):outcome>", methods=["GET", "POST"])
     def payment_return(outcome):
-        return render_template("payment_return.html", outcome=outcome)
+        # Browser fields can select the landing page only. Access is still
+        # exclusively granted by the signed webhook above.
+        invoice = request.values.get("InvId", "")
+        plus = bool(INVOICE.fullmatch(invoice) and subscriptions.order_for(db(), int(invoice)))
+        return render_template("payment_return.html", outcome=outcome, plus=plus)
 
     @app.cli.command("send-appmetrica-revenue")
     @click.option("--limit", type=click.IntRange(1, 1000), default=100, show_default=True)
@@ -282,6 +291,8 @@ def create_app(database_path=None, gateway=None):
             order = order_by_invoice(invoice_id)
             if order is None or order["paid_at"] is None:
                 raise click.ClickException("Invoice has no confirmed payment")
+            if subscriptions.order_for(connection, invoice_id):
+                raise click.ClickException("Use issue-plus-code for a Plus invoice")
             if order["refunded_amount"] == order["amount"]:
                 raise click.ClickException("Invoice has been fully refunded")
             code, code_hash = unused_code()
@@ -325,6 +336,8 @@ def create_app(database_path=None, gateway=None):
                 "UPDATE robokassa_orders SET refunded_amount = ? WHERE invoice_id = ?",
                 (total_kopecks, invoice_id),
             )
+            if total_kopecks == order["amount"]:
+                subscriptions.refunded(connection, invoice_id)
         click.echo("Purchase revoked" if total_kopecks == order["amount"] else "Partial refund recorded")
 
     return app
