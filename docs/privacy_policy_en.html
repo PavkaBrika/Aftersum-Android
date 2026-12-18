@@ -27,7 +27,7 @@
             You can track income, expenses, debts and savings goals without an account.
             Aftersum keeps these records on your device. You choose when to export a file,
             share a debt statement or back up your records to Google Drive.
-            Aftersum can send purchase information to our payments server to verify and restore ad removal or Plus.
+            Aftersum can send purchase information to our payments server to verify and restore ad removal.
         </div>
     </div>
 
@@ -125,15 +125,13 @@
             You decide whether to share it.
         </p>
         <p>
-            For optional ad removal and Plus purchases, the App records when an offer is opened or
+            For optional ad removal purchases, the App records when an offer is opened or
             closed, when checkout is attempted, and whether the payment link is opened or a
             known error occurs. We record when the purchase terms link and payment help button
             are shown or tapped. We exclude the contents of the support form from analytics.
             Transfer events record when the transfer screen and its controls
             appear, which actions you take, and whether the transfer succeeds. They exclude the
             recovery code, device hash, device list, activation times, and transfer tokens.
-            For Plus, we also measure the plan and renewal choice, confirmed subscription
-            starts and renewals, completed restorations and renewal cancellations.
             To measure purchases by install source, the payment service
             links the originating AppMetrica device identifier hash to the order and sends
             AppMetrica the confirmed amount, currency, order number, and offer context.
@@ -162,27 +160,18 @@
     </div>
 
     <div class="card">
-        <h2>Ad Removal and Plus Purchases</h2>
+        <h2>Ad Removal Purchases</h2>
         <p>
             The App sends a randomly generated recovery code to our payments server over HTTPS to
-            check, restore, or create a purchase. The server keeps a hash of that code,
+            check, restore, or create an ad removal purchase. The server keeps a hash of that code,
             the invoice number and amount, and purchase or refund status. We keep these records to
             restore purchases, reconcile refunds, and support customers. The App keeps your code and
             the last confirmed purchase status on your device, outside its backups.
         </p>
         <p>
-            For Plus, our service keeps the plan, price, order history, request identifiers
-            and paid periods. If you choose automatic renewal, it saves when you consented,
-            which terms you accepted and when you cancelled. It sends Robokassa the original
-            invoice number to request renewals. Turn off renewal under Settings → Subscription
-            → Manage Plus or email us. Uninstalling the App does not cancel renewal.
-            <a href="offer.html#plus">Plus terms and refunds (in Russian)</a>.
-        </p>
-        <p>
-            Plus and permanent ad removal each support two devices. A gift supports one.
-            The App sends the payments server your device model and a separate hash derived
-            from your Android ID for each product when you start checkout, check access,
-            cancel renewal, restore access or transfer it.
+            To manage ad removal on up to two devices per purchase or one per gift, the App sends
+            the payments server your device model and a hash derived from the Android ID when you
+            start checkout, check an existing entitlement, restore access, or transfer it.
             The original Android ID stays on your device. The server hashes the value again for
             each purchase or gift and stores it with the model, activation time, and a random
             reference while the device is linked. We keep the last transfer time to enforce the
@@ -212,7 +201,7 @@
         <ul>
             <li>We do <strong>not</strong> use crash reporting services.</li>
             <li>We do <strong>not</strong> sell or share your data with any third parties,
-                except as described in the sections on advertising, analytics, and purchases.</li>
+                except as described in the sections on advertising, analytics, and ad removal purchases.</li>
         </ul>
     </div>
 
