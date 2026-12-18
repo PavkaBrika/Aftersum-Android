@@ -21,16 +21,18 @@ import org.json.JSONObject
 internal class PlusApi @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val analytics: PurchaseAnalytics,
-) {
+) : PlusBilling {
+    override val origin get() = BuildConfig.PAYMENTS_URL
+
     private val legacyTls by lazy {
         context.resources.openRawResource(R.raw.isrg_root_x1).use(::legacyPaymentSocketFactory)
     }
 
     private fun device() = purchaseDevice(context, DeviceProduct.PLUS)
 
-    fun catalog() = request(randomKey(), "").status
+    override fun catalog() = request(randomKey(), "").status
 
-    fun status(code: String, restore: Boolean = false, replace: String? = null): PlusStatus {
+    override fun status(code: String, restore: Boolean, replace: String?): PlusStatus {
         val action = when {
             replace != null -> "transfer"
             restore -> "restore"
@@ -48,10 +50,10 @@ internal class PlusApi @Inject constructor(
         null
     }
 
-    fun cancel(code: String): PlusStatus =
+    override fun cancel(code: String): PlusStatus =
         request(code, "/cancel", JSONObject().put("device", optionalDevice())).status
 
-    suspend fun checkout(code: String, offer: PlusOffer, key: String, source: String): PlusResponse {
+    override suspend fun checkout(code: String, offer: PlusOffer, key: String, source: String): PlusResponse {
         val contextParams = JSONObject().put("screen", "plus").put("placement", source)
             .put("appMetricaDeviceId", analytics.checkoutDeviceId(context))
         val data = JSONObject().put("plan", offer.plan.id).put("priceKopecks", offer.price)
@@ -62,8 +64,8 @@ internal class PlusApi @Inject constructor(
     }
 
     private fun request(code: String, path: String, data: JSONObject? = null, offer: PlusOffer? = null): PlusResponse {
-        check(BuildConfig.PAYMENTS_URL.isNotEmpty())
-        val connection = URI.create(BuildConfig.PAYMENTS_URL + "/v1/plus" + path).toURL().openConnection() as HttpURLConnection
+        check(origin.isNotEmpty())
+        val connection = URI.create(origin + "/v1/plus" + path).toURL().openConnection() as HttpURLConnection
         try {
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 && connection is HttpsURLConnection) {
                 connection.sslSocketFactory = legacyTls

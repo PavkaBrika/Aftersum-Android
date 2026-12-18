@@ -57,6 +57,7 @@ import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.Plus
 import com.breckneck.debtbook.core.navigation.SubscriptionTools
 import com.breckneck.debtbook.core.subscription.PlusAccount
+import com.breckneck.debtbook.core.subscription.preparePlusDemo
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
 import com.breckneck.debtbook.core.navigation.Settings
 import com.breckneck.debtbook.core.navigation.allowsInterstitial
@@ -248,6 +249,8 @@ class MainActivity : AppCompatActivity() {
             val updated = wasUpdated()
             val existingInstallation = lastTab != null || (updated && hadPreviousVisit)
             val coldLauncherEntry = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER
+            val newDemo = BuildConfig.DEBUG && coldLauncherEntry && !existingInstallation &&
+                canAccessApp() && preparePlusDemo()
             val replayOnboarding = coldLauncherEntry && canAccessApp() && consumeDevOnboardingReplay()
             val needsFirstRunCheck = coldLauncherEntry && !replayOnboarding &&
                 onboarding.couldShowChoice(existingInstallation)
@@ -268,6 +271,7 @@ class MainActivity : AppCompatActivity() {
                     null -> null
                 }
                 else -> when {
+                    newDemo -> MainTab.SETTINGS
                     !fromLauncher -> null
                     lastTab != null -> MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
                         ?: MainTab.FINANCES

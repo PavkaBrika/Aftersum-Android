@@ -129,7 +129,12 @@ internal class PlusViewModel @Inject constructor(
             }
             val result = account.checkout(offer, place.name.lowercase())
             val pending = result.status.pending
-            if (result.checkout == null || pending == null) {
+            if (pending == null && result.status.active && result.status.problem == null &&
+                result.status.lastInvoice != null && result.status.lastInvoice != status.lastInvoice
+            ) {
+                // A completed order needs no browser, including after a retry.
+                accept(result.status)
+            } else if (result.checkout == null || pending == null) {
                 events?.checkout(offer, null, "offer_changed")
                 accept(result.status, message = R.string.plus_changed.takeUnless { result.status.codeReplaced })
             } else {

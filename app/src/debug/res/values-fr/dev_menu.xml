@@ -17,4 +17,16 @@
     <string name="dev_plus_preview">Aperçu des offres Plus</string>
     <string name="dev_plus_preview_hint">Tarifs et renouvellement hors ligne. Paiement désactivé.</string>
     <string name="dev_plus_next">Exemple suivant (%1$d sur %2$d)</string>
+    <string name="dev_plus_local">Cette démo reste sur cet appareil. Aucun débit ne sera effectué.</string>
+    <string name="dev_plus_reminder">Simuler un renouvellement dans deux jours</string>
+    <string name="dev_plus_overview">Le rappel figure dans la vue d’ensemble.</string>
+    <string name="dev_plus_expire">Terminer la période de démo</string>
+    <string name="dev_plus_try">Cette démo contient des exemples. Choisissez une formule et appuyez sur Payer pour essayer Plus. Aucun débit ne sera effectué.</string>
+    <string name="demo_lunch">Déjeuner</string>
+    <string name="demo_groceries">Courses de la semaine</string>
+    <string name="demo_order">Séance photo</string>
+    <string name="demo_customer">Emma Martin</string>
+    <string name="demo_delivery">Livraison</string>
+    <string name="demo_headphones">Casque audio</string>
+    <string name="demo_trip">Voyage</string>
 </resources>

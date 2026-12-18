@@ -29,6 +29,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.navigation.PlusDemoControls
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.subscription.*
 import com.breckneck.debtbook.core.ui.components.*
@@ -135,6 +136,9 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
                 Modifier.fillMaxWidth().planExposure(action, !ui.busy), enabled = !ui.busy) {
                 Text(stringResource(if (action == PlanAction.ABANDON) R.string.plus_abandon else R.string.plus_stop))
             }
+        }
+        if (BuildConfig.DEBUG && status?.active == true && active) {
+            PlusDemoControls(status, !ui.busy, vm::refresh)
         }
         if (!blocked && ui.code != null && (status?.lastInvoice != null || active || pending != null)) {
             BubbleGroup {

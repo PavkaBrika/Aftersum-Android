@@ -118,4 +118,16 @@
     <string name="dev_plus_preview">Просмотр предложений Plus</string>
     <string name="dev_plus_preview_hint">Тарифы и условия продления без подключения к магазину. Оплата отключена.</string>
     <string name="dev_plus_next">Следующий пример (%1$d из %2$d)</string>
+    <string name="dev_plus_local">Демо работает только на этом устройстве. Деньги не спишутся.</string>
+    <string name="dev_plus_reminder">Оставить два дня до продления</string>
+    <string name="dev_plus_overview">Напоминание появилось в «Обзоре».</string>
+    <string name="dev_plus_expire">Завершить тестовый период</string>
+    <string name="dev_plus_try">В демо уже есть примеры записей. Выберите тариф и нажмите «Оплатить», чтобы попробовать Plus. Деньги не спишутся.</string>
+    <string name="demo_lunch">Обед</string>
+    <string name="demo_groceries">Продукты на неделю</string>
+    <string name="demo_order">Съёмка в студии</string>
+    <string name="demo_customer">Анна Соколова</string>
+    <string name="demo_delivery">Доставка</string>
+    <string name="demo_headphones">Наушники</string>
+    <string name="demo_trip">Путешествие</string>
 </resources>

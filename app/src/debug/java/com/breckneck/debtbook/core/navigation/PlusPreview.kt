@@ -7,13 +7,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.planning.*
-import com.breckneck.debtbook.core.subscription.PlusPlan
+import com.breckneck.debtbook.core.subscription.DemoPlusBilling
+import com.breckneck.debtbook.core.subscription.demoPrices
+import com.breckneck.debtbook.core.subscription.upcomingCharge
 import com.breckneck.debtbook.core.subscription.PlusStatus
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -26,7 +31,7 @@ import com.breckneck.debtbook.settings.plus.copyIds
 private val sample = PlusStatus(
     now = 0, validUntil = 0, state = "available", plan = null, lastInvoice = null,
     renewing = false, renewalPlan = null, renewalPrice = null, pending = null,
-    prices = mapOf(PlusPlan.MONTH to 9900, PlusPlan.YEAR to 79000),
+    prices = demoPrices,
     recurringAllowed = true, problem = null, blocked = false, transfer = null,
 )
 
@@ -56,4 +61,34 @@ internal fun PlusPreview(close: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+internal fun PlusDemoControls(status: PlusStatus, enabled: Boolean, refresh: () -> Unit) {
+    if (!BuildConfig.PLUS_DEMO) return
+    val context = LocalContext.current
+    val demo = remember(context) { DemoPlusBilling(context) }
+    Text(stringResource(R.string.dev_plus_local), color = bubbleColors().muted,
+        style = MaterialTheme.typography.bodyMedium)
+    if (status.renewing) {
+        if (status.upcomingCharge() == null) {
+            BubbleOutlinedButton(
+                planClick(PlanAction.DEMO_REMINDER) { demo.showReminder(); refresh() },
+                Modifier.fillMaxWidth().testTag("demoReminder").planExposure(PlanAction.DEMO_REMINDER, enabled),
+                enabled = enabled,
+            ) { Text(stringResource(R.string.dev_plus_reminder)) }
+        } else {
+            Text(stringResource(R.string.dev_plus_overview), color = bubbleColors().action)
+        }
+    }
+    BubbleOutlinedButton(
+        planClick(PlanAction.DEMO_EXPIRE) { demo.expire(); refresh() },
+        Modifier.fillMaxWidth().testTag("demoExpire").planExposure(PlanAction.DEMO_EXPIRE, enabled),
+        enabled = enabled,
+    ) { Text(stringResource(R.string.dev_plus_expire)) }
+}
+
+@Composable
+internal fun PlusDemoNotice() {
+    if (BuildConfig.PLUS_DEMO) PlanHint(stringResource(R.string.dev_plus_try))
 }

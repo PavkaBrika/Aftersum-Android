@@ -47,10 +47,10 @@
 
     <application
         android:name=".app.App"
-        android:allowBackup="true"
+        android:allowBackup="${backupAllowed}"
         android:fullBackupContent="@xml/full_backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Debtbook"
@@ -86,7 +86,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="aftersum" />
+                <data android:scheme="${paymentScheme}" />
                 <data android:host="payment-return" />
                 <data android:host="plus-return" />
             </intent-filter>
@@ -124,7 +124,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.breckneck.debtbook.provider"
+            android:authorities="${applicationId}.provider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

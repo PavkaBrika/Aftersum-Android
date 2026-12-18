@@ -3,7 +3,6 @@ package com.breckneck.debtbook.core.subscription
 import android.content.Context
 import android.os.SystemClock
 import android.util.AtomicFile
-import com.breckneck.debtbook.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -27,7 +26,7 @@ import org.json.JSONObject
 @Singleton
 internal class PlusAccount @Inject constructor(
     @ApplicationContext context: Context,
-    private val api: PlusApi,
+    private val api: PlusBilling,
 ) : SubscriptionAccess {
     private data class Local(
         val code: String,
@@ -47,7 +46,7 @@ internal class PlusAccount @Inject constructor(
     val status = latest.asStateFlow()
     private val active = MutableStateFlow(false)
     override val isActive = active.asStateFlow()
-    val configured get() = BuildConfig.PAYMENTS_URL.isNotBlank()
+    val configured get() = api.origin.isNotBlank()
     val validUntil get() = local?.lease?.validUntil ?: 0L
     val hasPending get() = local?.pending == true
     val recoveryCode get() = local?.takeIf { it.pending || it.lease != null || it.blocked }?.code?.displayCode()
@@ -152,7 +151,7 @@ internal class PlusAccount @Inject constructor(
     private fun read(): Local? = try {
         val json = JSONObject(file.readFully().toString(Charsets.UTF_8))
         val code = parseCode(json.getString("code"))
-        if (json.getString("origin") != BuildConfig.PAYMENTS_URL || code == null) null else Local(
+        if (json.getString("origin") != api.origin || code == null) null else Local(
             code, if (json.has("until")) PlusLease(json.getLong("server"), json.getLong("until"),
                 json.getLong("wall"), json.getLong("elapsed")) else null,
             json.optBoolean("pending"), json.optBoolean("renewing"), parseCode(json.optString("request")),
@@ -163,7 +162,7 @@ internal class PlusAccount @Inject constructor(
     }
 
     private fun save(value: Local) {
-        val data = JSONObject().put("origin", BuildConfig.PAYMENTS_URL).put("code", value.code)
+        val data = JSONObject().put("origin", api.origin).put("code", value.code)
             .put("pending", value.pending).put("renewing", value.renewing).put("request", value.requestId)
             .put("blocked", value.blocked)
         value.lease?.let {

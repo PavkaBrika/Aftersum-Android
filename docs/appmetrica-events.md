@@ -98,6 +98,7 @@
 | [plus_transfer](../app/src/main/java/com/breckneck/debtbook/settings/ads/TransferContent.kt) | close, select_device, transfer_access | После подтверждённого переноса `purchase_transferred`. Для отдельной покупки сохранён `purchase_transfer` |
 | plus_cancel | confirm_stop, dismiss | Подтверждение остановки продления или закрытия заказа даёт `plus_management_completed` после ответа сервера |
 | [dev_menu](../app/src/debug/java/com/breckneck/debtbook/settings/dev/DevMenuScreen.kt) | test_subscription, preview_plus | Только debug |
+| [plus в отдельной демосборке](../app/src/debug/java/com/breckneck/debtbook/core/navigation/PlusPreview.kt) | demo_reminder, demo_expire | Только для действующего демопериода. Напоминание доступно при включённом продлении за пределами 72 часов. Используются те же локальные обработчики показа и нажатия. В этой сборке нет ключа AppMetrica, события и тестовые покупки не уходят в аналитику. |
 | [plus_preview](../app/src/debug/java/com/breckneck/debtbook/core/navigation/PlusPreview.kt) | next_offer, close, month, year, auto_renew_on, auto_renew_off, benefits, hide_benefits | Только debug. Переключение варианта открывает новый пример. Покупки и показы предложения исключены |
 
 События успешной записи содержат `screen` и `action` исходной кнопки. Для `calendar` и экранов предложения также передаётся `placement`. Значения и содержание полей, названия, суммы, даты, настройки телефона и коды в события интерфейса не попадают.

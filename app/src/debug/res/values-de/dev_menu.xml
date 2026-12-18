@@ -17,4 +17,16 @@
     <string name="dev_plus_preview">Plus-Angebote ansehen</string>
     <string name="dev_plus_preview_hint">Preise und Verlängerung offline vergleichen. Zahlungen sind deaktiviert.</string>
     <string name="dev_plus_next">Nächstes Beispiel (%1$d von %2$d)</string>
+    <string name="dev_plus_local">Die Demo gilt nur auf diesem Gerät. Es wird nichts abgebucht.</string>
+    <string name="dev_plus_reminder">Zwei Tage bis zur Verlängerung simulieren</string>
+    <string name="dev_plus_overview">Die Erinnerung ist in der Übersicht zu sehen.</string>
+    <string name="dev_plus_expire">Testzeitraum beenden</string>
+    <string name="dev_plus_try">Die Demo enthält Beispiele. Wähle einen Tarif und tippe auf Bezahlen, um Plus zu testen. Es wird nichts abgebucht.</string>
+    <string name="demo_lunch">Mittagessen</string>
+    <string name="demo_groceries">Wocheneinkauf</string>
+    <string name="demo_order">Studioaufnahmen</string>
+    <string name="demo_customer">Anna Schmidt</string>
+    <string name="demo_delivery">Lieferung</string>
+    <string name="demo_headphones">Kopfhörer</string>
+    <string name="demo_trip">Reise</string>
 </resources>

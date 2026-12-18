@@ -17,6 +17,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.navigation.PlusDemoNotice
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import com.breckneck.debtbook.core.ui.components.*
@@ -89,6 +90,7 @@ internal fun SubscriptionToolsScreen(
                 ) {
                     Text(stringResource(if (active) R.string.plus_manage else R.string.plus_plans))
                 }
+                PlusDemoNotice()
                 PlanCurrency(stringResource(R.string.subscription_currency), currency) { chooseCurrency(currency) }
             }
             for (free in listOf(true, false)) {

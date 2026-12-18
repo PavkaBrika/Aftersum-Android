@@ -114,4 +114,16 @@
     <string name="dev_plus_preview">Preview Plus offers</string>
     <string name="dev_plus_preview_hint">Compare prices and renewal terms offline. Payment is disabled.</string>
     <string name="dev_plus_next">Next example (%1$d/%2$d)</string>
+    <string name="dev_plus_local">This demo only runs on this device. No money is charged.</string>
+    <string name="dev_plus_reminder">Simulate two days until renewal</string>
+    <string name="dev_plus_overview">Open Overview to see the reminder.</string>
+    <string name="dev_plus_expire">End demo period</string>
+    <string name="dev_plus_try">This demo includes sample records. Pick a plan and tap Pay to try Plus locally. No money will be charged.</string>
+    <string name="demo_lunch">Lunch</string>
+    <string name="demo_groceries">Groceries</string>
+    <string name="demo_order">Studio photos</string>
+    <string name="demo_customer">Alex Morgan</string>
+    <string name="demo_delivery">Delivery</string>
+    <string name="demo_headphones">Headphones</string>
+    <string name="demo_trip">Holiday</string>
 </resources>

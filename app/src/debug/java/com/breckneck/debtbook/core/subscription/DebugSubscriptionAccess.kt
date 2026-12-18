@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.subscription
 
 import android.content.Context
 import androidx.core.content.edit
+import com.breckneck.debtbook.BuildConfig
 import dagger.Provides
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -35,6 +36,11 @@ internal class DebugSubscriptionAccess @Inject constructor(
 @Module
 @InstallIn(SingletonComponent::class)
 internal object SubscriptionModule {
+    @Provides
+    @Singleton
+    fun billing(@ApplicationContext context: Context, api: PlusApi): PlusBilling =
+        if (BuildConfig.PLUS_DEMO) DemoPlusBilling(context) else api
+
     @Provides
     @Singleton
     fun access(debug: DebugSubscriptionAccess, account: PlusAccount): SubscriptionAccess = object : SubscriptionAccess {
