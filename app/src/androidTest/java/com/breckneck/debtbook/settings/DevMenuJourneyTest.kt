@@ -36,6 +36,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
@@ -507,7 +508,7 @@ class DevMenuJourneyTest {
         }
     }
 
-    @Test fun subscriptionSwitchPersistsIndependentlyOfAds() {
+    @Test fun developerSubscriptionControlsFollowBuildPolicyWithoutChangingAds() {
         val previous = DebugSubscriptionAccess(app).isActive.value
         val adsEnabled = app.testAdsEnabled.value
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -515,6 +516,14 @@ class DevMenuJourneyTest {
             scenario.onActivity { purchase = it.removeAdsPurchase }
             val owned = purchase.owned.value
             openDevMenu()
+            if (!BuildConfig.PLUS_ENABLED) {
+                compose.onNodeWithText(app.getString(R.string.dev_subscription)).assertDoesNotExist()
+                compose.onNodeWithText(app.getString(R.string.dev_plus_preview)).assertDoesNotExist()
+                action(R.string.dev_test_purchase).performScrollTo().assertIsDisplayed()
+                assertEquals(adsEnabled, app.testAdsEnabled.value)
+                assertEquals(owned, purchase.owned.value)
+                return@use
+            }
             val toggle = action(R.string.dev_subscription).performScrollTo().assertIsDisplayed()
             fun assertAccess(active: Boolean) {
                 if (active) toggle.assertIsOn() else toggle.assertIsOff()

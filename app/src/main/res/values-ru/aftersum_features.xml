@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="features_title">Возможности Aftersum</string>
+    <string name="features_summary">Лимиты, сверки, сравнение расходов и другие инструменты</string>
+    <string name="features_heading">Бесплатные инструменты</string>
+    <string name="features_example">Пример «%1$s»</string>
+    <string name="features_checks">Откройте список займов, по которым подошёл срок возврата. Выберите человека и скопируйте сообщение с суммой и датой.</string>
+    <string name="features_month">Сравните одни и те же дни двух месяцев. Откройте категорию, чтобы увидеть покупки за оба периода.</string>
+    <string name="features_purchase">Укажите, сколько у вас денег, когда ждать доход и какой запас оставить. Aftersum учтёт долги и покажет остаток после покупки.</string>
+    <string name="features_limits">Задайте лимит для каждой категории. По мере добавления расходов вы увидите остаток или сумму перерасхода.</string>
+    <string name="features_orders">Привяжите к заказу оплату и расходы из журнала. В каждом заказе будет видно, сколько денег осталось.</string>
+    <string name="features_split">Выберите две цели и задайте доли. При следующем пополнении Aftersum предложит те же цели и пропорции.</string>
+    <string name="features_week">Сравните две завершённые недели. В примере расходы на кафе выросли, а на продукты удалось потратить меньше.</string>
+    <string name="features_open_checks">Открыть сверки</string>
+    <string name="features_open_month">Сравнить месяцы</string>
+    <string name="features_open_purchase">Проверить покупку</string>
+    <string name="features_open_limits">Открыть лимиты</string>
+    <string name="features_open_orders">Открыть заказы</string>
+    <string name="features_open_split">Распределить взнос</string>
+    <string name="features_open_week">Сравнить недели</string>
+</resources>

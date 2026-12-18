@@ -35,6 +35,7 @@ internal data class FinanceAnalytics(
 @Serializable internal data object Goals
 @Serializable internal data object SplitContribution
 @Serializable internal data object Settings
+@Serializable internal data class AftersumFeatures(val currency: String)
 @Serializable internal data object SubscriptionTools
 @Serializable internal data class Plus(val place: PlusPlace = PlusPlace.SETTINGS, val preview: Boolean = false)
 @Serializable internal data object OnboardingWelcome

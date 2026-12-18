@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.planning
 
 import androidx.compose.ui.test.*
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.clickSettingsRow
@@ -8,7 +9,7 @@ import org.junit.Test
 
 class SubscriptionToolsTest : PlanningJourney() {
     private fun openTools(active: Boolean) {
-        subscription(active)
+        settings(legacyPlus = active)
         compose.clickSettingsRow(str(R.string.subscription_tools))
         compose.awaitRoute("SubscriptionTools")
         text(if (active) R.string.subscription_available else R.string.subscription_unavailable)
@@ -24,6 +25,7 @@ class SubscriptionToolsTest : PlanningJourney() {
     }
 
     @Test fun freeToolsAndSubscriberShortcutsRespectTheAccessSwitch() {
+        org.junit.Assume.assumeTrue(BuildConfig.PLUS_ENABLED)
         openTools(false)
         visit(R.string.limits_title, "FinanceLimits")
         visit(R.string.orders_title, "FinanceOrders")

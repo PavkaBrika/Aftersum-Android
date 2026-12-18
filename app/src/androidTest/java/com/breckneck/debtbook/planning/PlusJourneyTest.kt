@@ -33,8 +33,8 @@ class PlusJourneyTest : PlanningJourney() {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     private fun openTools() {
-        assumeTrue(BuildConfig.DEBUG && BuildConfig.PAYMENTS_URL == "http://10.0.2.2:18765")
-        subscription(false)
+        assumeTrue(BuildConfig.PLUS_ENABLED && BuildConfig.DEBUG && BuildConfig.PAYMENTS_URL == "http://10.0.2.2:18765")
+        settings()
         compose.clickSettingsRow(str(R.string.subscription_tools))
         compose.awaitRoute("SubscriptionTools")
     }
@@ -58,6 +58,7 @@ class PlusJourneyTest : PlanningJourney() {
     }
 
     @Test fun developerPreviewWorksOfflineAndCannotOpenCheckout() {
+        assumeTrue(BuildConfig.PLUS_ENABLED)
         tab("settings")
         act(R.string.dev_menu)
         compose.awaitRoute("DevMenu")

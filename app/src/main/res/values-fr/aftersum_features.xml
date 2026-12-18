@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="features_title">Découvrir Aftersum</string>
+    <string name="features_summary">Budgets, remboursements, comparaison des dépenses et plus</string>
+    <string name="features_heading">Outils gratuits</string>
+    <string name="features_example">Exemple « %1$s »</string>
+    <string name="features_checks">Consultez les prêts arrivés à échéance. Choisissez une personne et copiez un rappel avec le montant et la date.</string>
+    <string name="features_month">Comparez les mêmes jours du mois en cours et du mois dernier. Ouvrez une catégorie pour voir les achats des deux périodes.</string>
+    <string name="features_purchase">Indiquez le prix et la réserve à conserver. Vérifiez ce qui restera après les remboursements prévus sans enregistrer de dépense.</string>
+    <string name="features_limits">Fixez un budget par catégorie. Chaque dépense actualise le montant restant ou le dépassement.</string>
+    <string name="features_orders">Associez les paiements et les frais du journal à chaque mission pour voir ce qu’elle vous a rapporté.</string>
+    <string name="features_split">Choisissez deux objectifs et indiquez les parts. Aftersum retiendra ces objectifs et la répartition pour le prochain versement.</string>
+    <string name="features_week">Comparez les deux dernières semaines complètes. Dans cet exemple, les sorties ont coûté plus cher, mais les courses ont coûté moins cher.</string>
+    <string name="features_open_checks">Voir les échéances</string>
+    <string name="features_open_month">Comparer les mois</string>
+    <string name="features_open_purchase">Évaluer un achat</string>
+    <string name="features_open_limits">Voir les budgets</string>
+    <string name="features_open_orders">Voir les missions</string>
+    <string name="features_open_split">Répartir un versement</string>
+    <string name="features_open_week">Comparer les semaines</string>
+</resources>

@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.planning
 
 import androidx.compose.ui.test.*
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.testing.recreateLauncherActivity
@@ -30,9 +31,9 @@ class OrderJourneyTest : PlanningJourney() {
         compose.waitUntil(8000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
     }
 
-    @Test fun renamingAndDeletingTheTrialOrderKeepsTheOriginalIncome() {
+    @Test fun renamingAndDeletingAnOrderKeepsTheOriginalIncome() {
         val before = repo.getAllAppData()
-        subscription(false)
+        settings()
         open()
         create("Монтаж")
         attach("аванс", "Аванс за монтаж")
@@ -55,7 +56,7 @@ class OrderJourneyTest : PlanningJourney() {
 
     @Test fun ordersLinkExistingRowsAndRecalculateAfterEditingTheOriginal() {
         val before = repo.getAllAppData()
-        subscription(false)
+        settings()
         open()
         create("Монтаж кухни")
         attach("аванс", "Аванс за монтаж")
@@ -83,12 +84,17 @@ class OrderJourneyTest : PlanningJourney() {
         assertEquals(4, repo.getAllAppData().financeList.size)
         node(hasText(rub(0)))
         act(R.string.back)
-        text(R.string.orders_more)
-        checkOffer(R.string.plus_orders, "orders", "FinanceOrders")
-        compose.onNodeWithText(str(R.string.orders_new)).assertDoesNotExist()
-        back()
-        subscription(true)
-        open()
+        if (BuildConfig.PLUS_ENABLED) {
+            text(R.string.orders_more)
+            checkOffer(R.string.plus_orders, "orders", "FinanceOrders")
+            compose.onNodeWithText(str(R.string.orders_new)).assertDoesNotExist()
+            back()
+            settings(legacyPlus = true)
+            open()
+        } else {
+            compose.onNodeWithText(str(R.string.orders_more)).assertDoesNotExist()
+            text(R.string.orders_new)
+        }
         create("Ремонт студии")
         act(R.string.order_attach)
         val choices = node(hasTestTag("orderChoices"))
@@ -108,13 +114,20 @@ class OrderJourneyTest : PlanningJourney() {
         node(hasText("Монтаж кухни · RUB"))
         capture("orders")
         back()
-        subscription(false)
+        settings()
         open()
         act("Ремонт студии · RUB")
         node(hasText(rub(-3650)))
-        text(R.string.orders_more)
-        compose.onNodeWithText(str(R.string.order_attach)).assertDoesNotExist()
-        scrollTo(hasText("Покупки в супермаркете"))
-        compose.onNodeWithContentDescription(str(R.string.order_detach)).assertDoesNotExist()
+        if (BuildConfig.PLUS_ENABLED) {
+            text(R.string.orders_more)
+            compose.onNodeWithText(str(R.string.order_attach)).assertDoesNotExist()
+            scrollTo(hasText("Покупки в супермаркете"))
+            compose.onNodeWithContentDescription(str(R.string.order_detach)).assertDoesNotExist()
+        } else {
+            text(R.string.order_attach)
+            compose.onNodeWithText(str(R.string.orders_more)).assertDoesNotExist()
+            scrollTo(hasText("Покупки в супермаркете"))
+            node(hasContentDescription(str(R.string.order_detach))).assertIsDisplayed()
+        }
     }
 }

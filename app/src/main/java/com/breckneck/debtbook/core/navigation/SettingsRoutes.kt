@@ -46,6 +46,8 @@ import com.breckneck.debtbook.settings.ads.PurchaseSource
 import com.breckneck.debtbook.settings.ads.PurchaseState
 import com.breckneck.debtbook.settings.ads.RemoveAdsScreen
 import com.breckneck.debtbook.settings.ads.RemoveAdsViewModel
+import com.breckneck.debtbook.settings.features.AftersumFeaturesScreen
+import com.breckneck.debtbook.settings.features.AftersumTool
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.main.AppearanceScreen
 import com.breckneck.debtbook.settings.main.SettingsScreen
@@ -81,6 +83,8 @@ internal fun NavGraphBuilder.settingsDestinations(
         val pinEnabled by main.isPINCodeEnabled.observeAsState(false)
         val adRemovalPurchased by activity.removeAdsPurchase.owned.collectAsStateWithLifecycle()
         val paidPlus by activity.plusAccount.isActive.collectAsStateWithLifecycle()
+        // Offline demos can inspect the lifetime offer. The payment VM disables checkout and restore.
+        val adPreview = BuildConfig.PLUS_DEMO && !BuildConfig.PLUS_ENABLED
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 hostInsets = insets(),
@@ -94,20 +98,50 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onAppSecurity = { openFromUser(AppSecurity, activity) },
                 onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
                 onAppearance = { openFromUser(Appearance, activity) },
-                onRemoveAds = if (activity.removeAdsPurchase.available && (!paidPlus || adRemovalPurchased)) ({
+                onRemoveAds = if (adPreview || activity.removeAdsPurchase.available && (!paidPlus || adRemovalPurchased)) ({
                     open(
-                        if (activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
+                        if (adPreview || activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
                         else RemoveAds(placement = PaywallPlacement.Settings),
                     )
                 }) else null,
-                onSubscription = { openFromUser(SubscriptionTools, activity) },
+                onTools = {
+                    openFromUser(if (BuildConfig.PLUS_ENABLED) SubscriptionTools else AftersumFeatures(defaultCurrency), activity)
+                },
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
         }
     }
 
+    destination<AftersumFeatures>(nav) {
+        val initial = entry.toRoute<AftersumFeatures>().currency
+        val currency by entry.savedStateHandle.getStateFlow("toolsCurrency", initial).collectAsStateWithLifecycle()
+        Result<String>(CURRENCY_RESULT) { entry.savedStateHandle["toolsCurrency"] = it }
+        PaywallStatusBar(activity)
+        AftersumFeaturesScreen(
+            currency = currency,
+            onBack = ::back,
+            chooseCurrency = { openFromUser(Currencies(currency), activity) },
+        ) { tool ->
+            val route = when (tool) {
+                AftersumTool.CHECKS -> LoanChecks(currency)
+                AftersumTool.COMPARISON -> FinanceComparison(currency)
+                AftersumTool.WEEKLY -> FinanceComparison(currency, weekly = true)
+                AftersumTool.PURCHASE -> PurchaseCheck(currency)
+                AftersumTool.LIMITS -> FinanceLimits(currency)
+                AftersumTool.ORDERS -> FinanceOrders(currency)
+                AftersumTool.SPLIT -> SplitContribution
+            }
+            openFromUser(route, activity)
+        }
+    }
+
     destination<Plus>(nav) {
+        // A previous build may have saved a payment route. Never create its VM while hidden.
+        if (!BuildConfig.PLUS_ENABLED) {
+            WhileResumed { back() }
+            return@destination
+        }
         if (BuildConfig.DEBUG && entry.toRoute<Plus>().preview) {
             PaywallStatusBar(activity)
             PlusPreview(::back)
@@ -135,6 +169,10 @@ internal fun NavGraphBuilder.settingsDestinations(
     }
 
     destination<SubscriptionTools>(nav) {
+        if (!BuildConfig.PLUS_ENABLED) {
+            WhileResumed { back() }
+            return@destination
+        }
         val vm = hiltViewModel<SubscriptionToolsViewModel>(entry)
         Result<String>(CURRENCY_RESULT, vm::selectCurrency)
         SubscriptionToolsScreen(

@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.planning
 
 import androidx.compose.ui.test.*
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.centerIn
@@ -13,7 +14,7 @@ import org.junit.Test
 class WeeklyExpensesTest : PlanningJourney() {
     override val weeklyFeed = true
 
-    @Test fun previousCompletedWeekKeepsTheTotalFreeAndShowsBothListsWithPlus() {
+    @Test fun previousCompletedWeekShowsBothListsAndLeavesTheBookUnchanged() {
         val ranges = expenseRanges(today, true)
         val data = fixture()
         fun entry(id: Int, date: String, sum: Int, label: String, category: Int = 1) = Finance(
@@ -28,7 +29,7 @@ class WeeklyExpensesTest : PlanningJourney() {
         )))
         val original = repo.getAllAppData().financeList
         fun open(paid: Boolean) {
-            subscription(paid)
+            settings(legacyPlus = paid)
             tab("finances")
             node(hasText(str(R.string.expenses)) and hasClickAction()).performClick()
             val recap = node(hasTestTag("weeklyRecap")).centerIn(node(hasTestTag("financeFeed-EXPENSE")))
@@ -40,19 +41,23 @@ class WeeklyExpensesTest : PlanningJourney() {
             node(hasText(rub(7200)))
         }
         open(false)
-        scrollTo(hasText(str(R.string.plus_plans)))
-        text(R.string.finance_comparison_locked).assertIsDisplayed()
-        compose.onNodeWithText("Кафе").assertDoesNotExist()
-        capture("weekly-free")
-        act(R.string.plus_plans)
-        compose.awaitRoute("Plus")
-        text(R.string.weekly_benefit)
-        capture("weekly-plus")
-        back()
-        compose.awaitRoute("FinanceComparison")
-        back()
-        compose.awaitRoute("Finances")
-        open(true)
+        if (BuildConfig.PLUS_ENABLED) {
+            scrollTo(hasText(str(R.string.plus_plans)))
+            text(R.string.finance_comparison_locked).assertIsDisplayed()
+            compose.onNodeWithText("Кафе").assertDoesNotExist()
+            capture("weekly-free")
+            act(R.string.plus_plans)
+            compose.awaitRoute("Plus")
+            text(R.string.weekly_benefit)
+            capture("weekly-plus")
+            back()
+            compose.awaitRoute("FinanceComparison")
+            back()
+            compose.awaitRoute("Finances")
+            open(true)
+        } else {
+            compose.onNodeWithText(str(R.string.finance_comparison_locked)).assertDoesNotExist()
+        }
         val cafe = hasText("Кафе") and hasText("+" + rub(1600))
         scrollTo(cafe)
         node(cafe).assertIsDisplayed()

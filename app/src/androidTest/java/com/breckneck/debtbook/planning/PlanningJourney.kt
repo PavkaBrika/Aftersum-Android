@@ -8,6 +8,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -97,10 +98,10 @@ abstract class PlanningJourney {
 
     @After fun finish() {
         try {
-            if (DebugSubscriptionAccess(context).isActive.value != subscribed) {
+            if (BuildConfig.PLUS_ENABLED && DebugSubscriptionAccess(context).isActive.value != subscribed) {
                 finishLauncherActivities()
                 context.launchFromFirstRunLauncher()
-                subscription(subscribed)
+                settings(legacyPlus = subscribed)
             }
         } finally {
             finishLauncherActivities()
@@ -121,8 +122,10 @@ abstract class PlanningJourney {
         }
     }
 
-    protected fun subscription(paid: Boolean) {
+    protected fun settings(legacyPlus: Boolean = false) {
         tab("settings")
+        if (!BuildConfig.PLUS_ENABLED) return
+        val paid = legacyPlus
         act(R.string.dev_menu)
         compose.awaitRoute("DevMenu")
         val toggle = node(hasText(str(R.string.dev_subscription)) and hasClickAction()).performScrollTo()

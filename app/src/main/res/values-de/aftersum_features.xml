@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="features_title">Aftersum entdecken</string>
+    <string name="features_summary">Limits, Rückzahlungen, Ausgabenvergleiche und mehr</string>
+    <string name="features_heading">Kostenlose Werkzeuge</string>
+    <string name="features_example">Beispiel für „%1$s“</string>
+    <string name="features_checks">Sieh nach, welche Rückzahlungen fällig sind. Wähle eine Person und kopiere die Erinnerung mit Betrag und Datum.</string>
+    <string name="features_month">Vergleiche dieselben Tage dieses Monats und des Vormonats. Öffne eine Kategorie, um die Einkäufe beider Zeiträume zu sehen.</string>
+    <string name="features_purchase">Gib den Preis und deine Rücklage ein. Prüfe, was nach den anstehenden Zahlungen bleibt, ohne eine Ausgabe zu buchen.</string>
+    <string name="features_limits">Lege für jede Kategorie ein Limit fest. Mit jeder Ausgabe siehst du, wie viel übrig ist oder um wie viel du das Limit überschritten hast.</string>
+    <string name="features_orders">Ordne einem Auftrag Zahlungen und Ausgaben aus deinem Buch zu. So siehst du, wie viel pro Auftrag übrig bleibt.</string>
+    <string name="features_split">Wähle zwei Ziele und lege ihre Anteile fest. Aftersum merkt sich die Ziele und die Aufteilung für deine nächste Einzahlung.</string>
+    <string name="features_week">Vergleiche die letzten beiden vollen Wochen. Im Beispiel stiegen die Ausgaben im Café, während die für Lebensmittel sanken.</string>
+    <string name="features_open_checks">Rückzahlungen ansehen</string>
+    <string name="features_open_month">Monate vergleichen</string>
+    <string name="features_open_purchase">Kauf prüfen</string>
+    <string name="features_open_limits">Limits öffnen</string>
+    <string name="features_open_orders">Aufträge öffnen</string>
+    <string name="features_open_split">Einzahlung aufteilen</string>
+    <string name="features_open_week">Wochen vergleichen</string>
+</resources>

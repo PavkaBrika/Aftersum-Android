@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.planning
 
 import androidx.compose.ui.test.*
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
 import org.junit.Assert.*
@@ -8,16 +9,20 @@ import org.junit.Test
 
 class LoanChecksTest : PlanningJourney() {
     @Test fun scheduleAndRecordTwoPaymentsFromTheQueue() {
-        subscription(false)
+        settings()
         tab("debts")
         act(R.string.loan_checks)
         compose.awaitRoute("LoanChecks")
-        text(R.string.checks_locked)
-        back()
-        subscription(true)
-        tab("debts")
-        act(R.string.loan_checks)
-        compose.awaitRoute("LoanChecks")
+        if (BuildConfig.PLUS_ENABLED) {
+            text(R.string.checks_locked)
+            back()
+            settings(legacyPlus = true)
+            tab("debts")
+            act(R.string.loan_checks)
+            compose.awaitRoute("LoanChecks")
+        } else {
+            compose.onNodeWithText(str(R.string.checks_locked)).assertDoesNotExist()
+        }
         node(hasText("Анна Соколова") and hasText(rub(12400)))
         compose.onNodeWithText("Михаил Орлов").assertDoesNotExist()
         act(R.string.checks_schedule)

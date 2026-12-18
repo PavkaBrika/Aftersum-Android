@@ -12,6 +12,22 @@ class PlanEventsTest {
     private fun tracker(screen: PlanScreen, source: PlusPlace? = null, seen: ArrayList<String> = impressions) =
         PlanEvents(screen, seen, source) { name, fields -> reports.add(name to fields) }
 
+    @Test fun toolExamplesCountOneVisibleActionAndOneLaunchWithoutAnOffer() {
+        val guide = tracker(PlanScreen.AFTERSUM_FEATURES)
+        repeat(2) { guide.visible(PlanAction.PREVIEW_LIMITS) }
+        guide.press(PlanAction.PREVIEW_LIMITS)
+        val example = PlanEvents(PlanScreen.FEATURE_EXAMPLE, arrayListOf(), feature = PlanAction.PREVIEW_LIMITS) {
+            event, params -> reports.add(event to params)
+        }
+        repeat(2) { example.visible(PlanAction.OPEN_LIMITS) }
+        example.press(PlanAction.OPEN_LIMITS)
+        val steps = listOf("screen_shown", "action_shown", "action_pressed")
+        assertEquals(steps + steps, reports.map { it.first })
+        assertEquals(mapOf("screen" to "aftersum_features", "action" to "preview_limits"), reports[2].second)
+        assertEquals(mapOf("screen" to "feature_example", "feature" to "limits", "action" to "open_limits"),
+            reports.last().second)
+    }
+
     @Test fun oneAllocationReportsOnlyWhetherItCoveredMultipleLoans() {
         for (multiple in listOf(true, false)) {
             PlanEvents.allocationSaved(multiple) { event, fields -> reports.add(event to fields) }

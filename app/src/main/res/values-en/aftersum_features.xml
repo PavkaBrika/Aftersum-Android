@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="features_title">Aftersum features</string>
+    <string name="features_summary">Limits, repayments, spending comparisons and more</string>
+    <string name="features_heading">Free tools</string>
+    <string name="features_example">Example of %1$s</string>
+    <string name="features_checks">See which loans are due. Choose a person and copy a reminder with the amount and due date.</string>
+    <string name="features_month">Compare the same days of this month and last month. Open a category to see the purchases in each period.</string>
+    <string name="features_purchase">Enter a price and a reserve. See what would be left after upcoming repayments without recording an expense.</string>
+    <string name="features_limits">Set a limit for each category. As you add expenses, see how much is left or how far you’ve gone over.</string>
+    <string name="features_orders">Link payments and expenses from your ledger to each job to see how much you kept.</string>
+    <string name="features_split">Pick two goals and set their shares. Aftersum remembers both goals and the split for your next deposit.</string>
+    <string name="features_week">Compare the last two complete weeks. In this example, eating out cost more while grocery spending fell.</string>
+    <string name="features_open_checks">See repayments due</string>
+    <string name="features_open_month">Compare months</string>
+    <string name="features_open_purchase">Check a purchase</string>
+    <string name="features_open_limits">Open limits</string>
+    <string name="features_open_orders">Open jobs</string>
+    <string name="features_open_split">Split a deposit</string>
+    <string name="features_open_week">Compare weeks</string>
+</resources>

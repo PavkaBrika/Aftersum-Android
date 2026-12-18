@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.AdPromotionStatus
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
@@ -63,7 +64,6 @@ internal fun DevMenuScreen(
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
     val bannerEnabled by vm.adRemovalBannerEnabled.collectAsStateWithLifecycle()
     val interstitialPaywallEnabled by vm.interstitialPaywallEnabled.collectAsStateWithLifecycle()
-    val subscriptionActive by vm.subscriptionActive.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var adStatus by remember { mutableStateOf(readAdPromotionStatus()) }
     LaunchedEffect(lifecycle) {
@@ -148,23 +148,26 @@ internal fun DevMenuScreen(
             }
             BubbleSectionTitle(stringResource(R.string.dev_purchases_section))
             BubbleGroup {
-                Column(Modifier.planExposure(PlanAction.TEST_SUBSCRIPTION)) {
-                    SettingsRow(
-                        stringResource(R.string.dev_subscription),
-                        detail = stringResource(R.string.dev_subscription_detail),
-                        checked = subscriptionActive,
-                        onClick = planClick(PlanAction.TEST_SUBSCRIPTION) { vm.setSubscriptionActive(!subscriptionActive) },
-                    )
+                if (BuildConfig.PLUS_ENABLED) {
+                    val subscriptionActive by vm.subscriptionActive.collectAsStateWithLifecycle()
+                    Column(Modifier.planExposure(PlanAction.TEST_SUBSCRIPTION)) {
+                        SettingsRow(
+                            stringResource(R.string.dev_subscription),
+                            detail = stringResource(R.string.dev_subscription_detail),
+                            checked = subscriptionActive,
+                            onClick = planClick(PlanAction.TEST_SUBSCRIPTION) { vm.setSubscriptionActive(!subscriptionActive) },
+                        )
+                    }
+                    HorizontalDivider(color = colors.border)
+                    Column(Modifier.planExposure(PlanAction.PREVIEW_PLUS)) {
+                        SettingsRow(
+                            stringResource(R.string.dev_plus_preview),
+                            detail = stringResource(R.string.dev_plus_preview_hint),
+                            onClick = planClick(PlanAction.PREVIEW_PLUS, onShowPlus),
+                        )
+                    }
+                    HorizontalDivider(color = colors.border)
                 }
-                HorizontalDivider(color = colors.border)
-                Column(Modifier.planExposure(PlanAction.PREVIEW_PLUS)) {
-                    SettingsRow(
-                        stringResource(R.string.dev_plus_preview),
-                        detail = stringResource(R.string.dev_plus_preview_hint),
-                        onClick = planClick(PlanAction.PREVIEW_PLUS, onShowPlus),
-                    )
-                }
-                HorizontalDivider(color = colors.border)
                 SettingsRow(
                     stringResource(R.string.dev_test_purchase),
                     detail = stringResource(purchaseDetail),

@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.planning
 
 import androidx.compose.ui.test.*
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.testing.recreateLauncherActivity
@@ -15,8 +16,8 @@ class FinancePlanningTest : PlanningJourney() {
         compose.awaitRoute(name)
     }
 
-    @Test fun freeLimitPaidLimitsAndChoiceOnExpiry() {
-        subscription(false)
+    @Test fun limitsRemainEditableWhenReopeningTheBook() {
+        settings()
         tab("finances")
         act(R.string.expenses)
         fun add(name: String, value: String) {
@@ -29,14 +30,19 @@ class FinancePlanningTest : PlanningJourney() {
         open(R.string.limits_title, "FinanceLimits")
         add("Продукты", "5000")
         node(hasText(str(R.string.limit_left, rub(1350))))
-        text(R.string.limits_more)
-        hideKeyboard()
-        checkOffer(R.string.plus_limits, "limits", "FinanceLimits")
-        act(R.string.back)
-        compose.awaitRoute("Finances")
-        subscription(true)
-        tab("finances")
-        open(R.string.limits_title, "FinanceLimits")
+        if (BuildConfig.PLUS_ENABLED) {
+            text(R.string.limits_more)
+            hideKeyboard()
+            checkOffer(R.string.plus_limits, "limits", "FinanceLimits")
+            act(R.string.back)
+            compose.awaitRoute("Finances")
+            settings(legacyPlus = true)
+            tab("finances")
+            open(R.string.limits_title, "FinanceLimits")
+        } else {
+            compose.onNodeWithText(str(R.string.limits_more)).assertDoesNotExist()
+            hideKeyboard()
+        }
         add("Кафе", "800")
         node(hasText(str(R.string.limit_over, rub(160))))
         capture("limits")
@@ -50,18 +56,24 @@ class FinancePlanningTest : PlanningJourney() {
         back()
         node(hasText(str(R.string.limit_left, rub(1440))))
         back()
-        subscription(false)
+        settings()
         tab("finances")
         open(R.string.limits_title, "FinanceLimits")
-        text(R.string.limit_choose)
-        act("Продукты · RUB")
-        node(hasText(str(R.string.limit_left, rub(1350))))
-        compose.onNodeWithText(str(R.string.limit_left, rub(1440))).assertDoesNotExist()
+        if (BuildConfig.PLUS_ENABLED) {
+            text(R.string.limit_choose)
+            act("Продукты · RUB")
+            node(hasText(str(R.string.limit_left, rub(1350))))
+            compose.onNodeWithText(str(R.string.limit_left, rub(1440))).assertDoesNotExist()
+        } else {
+            compose.onNodeWithText(str(R.string.limit_choose)).assertDoesNotExist()
+            node(hasText(str(R.string.limit_left, rub(1350))))
+            node(hasText(str(R.string.limit_left, rub(1440))))
+        }
         assertEquals(2, repo.getAllAppData().expenseLimits.size)
     }
 
     @Test fun longCategoryPickerKeepsTheLastOptionAndCloseButtonReachable() {
-        subscription(false)
+        settings()
         val data = fixture()
         val extra = (11..65).map { data.financeCategoryList.first().copy(id = it, name = "Транспорт $it") }
         repo.replaceAllAppData(data.copy(financeCategoryList = data.financeCategoryList + extra))
@@ -92,7 +104,7 @@ class FinancePlanningTest : PlanningJourney() {
     }
 
     @Test fun aNewExpenseReducesTheLimitAndSurvivesLimitRemoval() {
-        subscription(false)
+        settings()
         repo.replaceAllAppData(fixture().copy(expenseLimits = listOf(ExpenseLimit(1, "RUB", 2400.toBigDecimal()))))
         tab("finances")
         act(R.string.expenses)
@@ -123,7 +135,7 @@ class FinancePlanningTest : PlanningJourney() {
     }
 
     @Test fun purchaseShowsTheCategoryOverrunWithoutChargingTheLimitAgainstCash() {
-        subscription(true)
+        settings(legacyPlus = true)
         repo.replaceAllAppData(fixture().copy(expenseLimits = listOf(
             ExpenseLimit(1, "RUB", 1800.toBigDecimal()),
             ExpenseLimit(2, "RUB", 5000.toBigDecimal()),
@@ -157,16 +169,20 @@ class FinancePlanningTest : PlanningJourney() {
         node(hasText(rub(840)))
     }
 
-    @Test fun purchaseCheckRequiresAccessAndNeverCreatesTransactions() {
-        subscription(false)
+    @Test fun purchaseCheckNeverCreatesTransactions() {
+        settings()
         tab("finances")
         act(R.string.expenses)
         open(R.string.purchase_check, "PurchaseCheck")
-        text(R.string.purchase_locked)
-        back()
-        subscription(true)
-        tab("finances")
-        open(R.string.purchase_check, "PurchaseCheck")
+        if (BuildConfig.PLUS_ENABLED) {
+            text(R.string.purchase_locked)
+            back()
+            settings(legacyPlus = true)
+            tab("finances")
+            open(R.string.purchase_check, "PurchaseCheck")
+        } else {
+            compose.onNodeWithText(str(R.string.purchase_locked)).assertDoesNotExist()
+        }
         val before = repo.getAllAppData()
         input(R.string.purchase_balance, "18000")
         input(R.string.purchase_reserve, "8000")

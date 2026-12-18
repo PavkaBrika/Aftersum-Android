@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -74,7 +75,7 @@ internal fun SettingsScreen(
     onDefaultCurrency: () -> Unit,
     onAppearance: () -> Unit,
     onRemoveAds: (() -> Unit)?,
-    onSubscription: () -> Unit,
+    onTools: () -> Unit,
     devMenuRow: (@Composable () -> Unit)?,
     onExternal: (Int) -> Unit,
 ) {
@@ -135,11 +136,13 @@ internal fun SettingsScreen(
                     HorizontalDivider(Modifier.padding(horizontal = SectionInset), color = bubbleColors().border)
                     Box(Modifier.planExposure(PlanAction.OPEN_TOOLS)) {
                         SettingsRow(
-                            title = stringResource(R.string.subscription_tools),
-                            detail = stringResource(R.string.subscription_summary),
-                            leadingContent = { SettingsIcon(Icons.Outlined.WorkspacePremium) },
+                            title = stringResource(if (BuildConfig.PLUS_ENABLED) R.string.subscription_tools else R.string.features_title),
+                            detail = stringResource(if (BuildConfig.PLUS_ENABLED) R.string.subscription_summary else R.string.features_summary),
+                            leadingContent = {
+                                SettingsIcon(if (BuildConfig.PLUS_ENABLED) Icons.Outlined.WorkspacePremium else Icons.Outlined.AutoAwesome)
+                            },
                             horizontalPadding = SectionInset,
-                            onClick = planClick(PlanAction.OPEN_TOOLS, onSubscription),
+                            onClick = planClick(PlanAction.OPEN_TOOLS, onTools),
                         )
                     }
                     if (adManagement != null) {

@@ -32,6 +32,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.app.EntryAction
@@ -1645,7 +1646,7 @@ class FinanceFlowTest {
         awaitText(note)
     }
 
-    @Test fun comparisonKeepsTotalsFreeAndUnlocksOnlyTheTwoPeriodsOfPurchases() {
+    @Test fun comparisonShowsTotalsAndOnlyTheTwoPeriodsOfPurchases() {
         val today = LedgerDate.today()
         val month = FinancePeriod(FinanceInterval.MONTH, today)
         val first = month.days().start
@@ -1669,6 +1670,7 @@ class FinanceFlowTest {
         val before = dao.getAllFinances()
         val originalAccess = DebugSubscriptionAccess(context).isActive.value
         fun subscription(active: Boolean) {
+            if (!BuildConfig.PLUS_ENABLED) return
             act(R.string.settings)
             compose.awaitRoute("Settings")
             node(hasText(str(R.string.dev_menu)) and hasClickAction()).performScrollTo().performClick()
@@ -1693,22 +1695,24 @@ class FinanceFlowTest {
             capture("comparison-entry")
             node(hasText(str(R.string.finance_compare_month))).performClick()
             compose.awaitRoute("FinanceComparison")
-            node(hasText(str(R.string.finance_comparison_locked))).assertIsDisplayed()
+            if (BuildConfig.PLUS_ENABLED) node(hasText(str(R.string.finance_comparison_locked))).assertIsDisplayed()
             for (amount in listOf(rub(18400), rub(15000), "+" + rub(3400))) {
                 compose.onNodeWithText(amount).assertIsDisplayed()
             }
-            compose.onNodeWithText(cafe).assertDoesNotExist()
-            capture("comparison-free")
-            act(R.string.plus_plans)
-            compose.awaitRoute("Plus")
-            node(hasText(str(R.string.plus_comparison))).assertIsDisplayed()
-            capture("plus-comparison")
-            back()
-            compose.awaitRoute("FinanceComparison")
-            back()
-            compose.awaitRoute("Finances")
-            subscription(true)
-            openReport()
+            if (BuildConfig.PLUS_ENABLED) {
+                compose.onNodeWithText(cafe).assertDoesNotExist()
+                capture("comparison-free")
+                act(R.string.plus_plans)
+                compose.awaitRoute("Plus")
+                node(hasText(str(R.string.plus_comparison))).assertIsDisplayed()
+                capture("plus-comparison")
+                back()
+                compose.awaitRoute("FinanceComparison")
+                back()
+                compose.awaitRoute("Finances")
+                subscription(true)
+                openReport()
+            }
             val change = hasText(cafe) and hasText("+" + rub(3200)) and hasClickAction()
             node(change).assertIsDisplayed()
             compose.onNodeWithText(str(R.string.finance_comparison_locked)).assertDoesNotExist()
@@ -1733,7 +1737,7 @@ class FinanceFlowTest {
             compose.awaitRoute("Finances")
             subscription(originalAccess)
         } finally {
-            DebugSubscriptionAccess(context).setActive(originalAccess)
+            if (BuildConfig.PLUS_ENABLED) DebugSubscriptionAccess(context).setActive(originalAccess)
         }
     }
 

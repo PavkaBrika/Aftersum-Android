@@ -25,6 +25,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.toRoute
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.core.planning.PlanScreen
 import com.breckneck.debtbook.core.planning.PlanTracking
 import com.breckneck.debtbook.app.EntrySource
@@ -66,7 +67,8 @@ internal inline fun <reified T : Any> NavGraphBuilder.destination(
                     LoanChecks::class -> PlanScreen.LOAN_CHECKS
                     PurchaseCheck::class -> PlanScreen.PURCHASE_CHECK
                     SplitContribution::class -> PlanScreen.GOAL_SPLIT
-                    SubscriptionTools::class -> PlanScreen.SUBSCRIPTION_TOOLS
+                    AftersumFeatures::class -> PlanScreen.AFTERSUM_FEATURES
+                    SubscriptionTools::class -> PlanScreen.SUBSCRIPTION_TOOLS.takeIf { BuildConfig.PLUS_ENABLED }
                     else -> null
                 }
             }

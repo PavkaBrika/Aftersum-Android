@@ -1,0 +1,176 @@
+package com.breckneck.debtbook.planning
+
+import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.centerIn
+import com.breckneck.debtbook.core.ui.clickSettingsRow
+import com.breckneck.debtbook.testing.onResumedLauncherActivity
+import com.breckneck.debtbook.testing.recreateLauncherActivity
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+class AftersumFeaturesTest : PlanningJourney() {
+    private fun guide() {
+        assumeTrue(!BuildConfig.PLUS_ENABLED)
+        tab("settings")
+        compose.onNodeWithText(str(R.string.subscription_tools)).assertDoesNotExist()
+        compose.clickSettingsRow(str(R.string.features_title))
+        compose.awaitRoute("AftersumFeatures")
+        text(R.string.features_heading).assertIsDisplayed()
+        noPlus()
+    }
+
+    private fun noPlus() {
+        compose.onNodeWithTag("Plus").assertDoesNotExist()
+        compose.onNodeWithTag("plusBuy").assertDoesNotExist()
+        compose.onNodeWithTag("exampleBuy").assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.plus_plans)).assertDoesNotExist()
+        compose.onNodeWithText("Aftersum Plus", substring = true).assertDoesNotExist()
+    }
+
+    private fun row(tag: String) = node(hasTestTag("features-$tag") and isEnabled())
+        .centerIn(node(hasTestTag("featuresScroll")))
+
+    @Test fun allSevenToolsOpenDirectlyAndLeaveTheLedgerUntouched() {
+        val before = repo.getAllAppData()
+        guide()
+        capture("features")
+        val routes = listOf(
+            "checks" to "LoanChecks", "comparison" to "FinanceComparison", "purchase" to "PurchaseCheck",
+            "limits" to "FinanceLimits", "orders" to "FinanceOrders", "split" to "SplitContribution",
+            "week" to "FinanceComparison",
+        )
+        for ((action, route) in routes) {
+            val target = row("open_$action")
+            if (action == "week") capture("features-end")
+            target.performClick()
+            compose.awaitRoute(route)
+            if (action == "week") text(R.string.weekly_title).assertIsDisplayed()
+            if (action == "comparison") text(R.string.finance_comparison_title).assertIsDisplayed()
+            noPlus()
+            back()
+            compose.awaitRoute("AftersumFeatures")
+        }
+        back()
+        compose.awaitRoute("Settings")
+        assertEquals(before, repo.getAllAppData())
+        onResumedLauncherActivity {
+            assertFalse(it.plusAccount.configured)
+            assertFalse(it.plusAccount.isActive.value)
+            assertFalse(it.plusAccount.hasPending)
+        }
+    }
+
+    @Test fun examplesPageInBothDirectionsAndLaunchOnlyTheSelectedTool() {
+        val original = repo.getAllAppData()
+        guide()
+        row("preview_checks").performClick()
+        val launch = node(hasTestTag("featureLaunch"))
+        val labels = listOf(
+            R.string.features_open_checks, R.string.features_open_month, R.string.features_open_purchase,
+            R.string.features_open_limits, R.string.features_open_orders, R.string.features_open_split, R.string.features_open_week,
+        )
+        for ((index, label) in labels.withIndex()) {
+            if (index == 1) node(hasTestTag("featurePages")).performTouchInput { swipeLeft() }
+            if (index > 1) act(R.string.plus_next_example)
+            node(hasTestTag("featureLaunch") and hasText(str(label)) and isEnabled()).assertIsDisplayed()
+            noPlus()
+            if (index == 0) capture("features-checks")
+            if (index == 3) {
+                val detail = node(hasContentDescription(str(R.string.features_limits), substring = true))
+                val controls = node(hasContentDescription(str(R.string.plus_next_example)))
+                val body = hasAnyDescendant(hasTestTag("featurePages")) and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+                if (detail.fetchSemanticsNode().boundsInRoot.bottom > controls.fetchSemanticsNode().boundsInRoot.top) {
+                    node(body).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 2000f) }
+                }
+                assertTrue(detail.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom <=
+                    controls.fetchSemanticsNode().boundsInRoot.top + 1f)
+                capture("features-limits")
+            }
+        }
+        act(R.string.plus_previous_example)
+        launch.assertTextContains(str(R.string.features_open_split))
+        compose.recreateLauncherActivity()
+        compose.awaitRoute("AftersumFeatures")
+        node(hasTestTag("featureLaunch") and hasText(str(R.string.features_open_split))).assertIsDisplayed().performClick()
+        compose.awaitRoute("SplitContribution")
+        back()
+        compose.awaitRoute("AftersumFeatures")
+        compose.onNodeWithTag("featureExample").assertDoesNotExist()
+        row("preview_weekly").performClick()
+        node(hasTestTag("featureLaunch") and hasText(str(R.string.features_open_week))).assertIsDisplayed()
+        back()
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("featureExample").fetchSemanticsNodes().isEmpty() }
+        row("preview_orders").performClick()
+        act(R.string.cancel)
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("featureExample").fetchSemanticsNodes().isEmpty() }
+        assertEquals(original, repo.getAllAppData())
+    }
+
+    @Test fun currencyFlowsToTheChosenToolAndSurvivesRecreation() {
+        guide()
+        act("RUB")
+        compose.awaitRoute("Currencies")
+        val usd = hasText("USD", substring = true) and hasClickAction()
+        scrollTo(usd)
+        node(usd).performClick()
+        compose.awaitRoute("AftersumFeatures")
+        compose.recreateLauncherActivity()
+        compose.awaitRoute("AftersumFeatures")
+        node(hasText("USD")).assertIsDisplayed()
+        row("preview_limits").performClick()
+        node(hasTestTag("featureLaunch") and isEnabled()).performClick()
+        compose.awaitRoute("FinanceLimits")
+        node(hasText(str(R.string.limit_add, "USD"))).assertIsDisplayed()
+        back()
+        compose.awaitRoute("AftersumFeatures")
+        // On short screens the guide restores its scroll position at the selected tool.
+        node(hasText("USD")).performScrollTo().assertIsDisplayed()
+        back()
+        compose.awaitRoute("Settings")
+        compose.clickSettingsRow(str(R.string.features_title))
+        compose.awaitRoute("AftersumFeatures")
+        node(hasText("RUB")).assertIsDisplayed()
+    }
+
+    @Test fun aStalePlusReturnCannotOpenEitherCheckoutOrChangeAdOwnership() {
+        guide()
+        var owned = false
+        onResumedLauncherActivity {
+            owned = it.removeAdsPurchase.owned.value
+            it.startActivity(Intent(it, MainActivity::class.java).apply {
+                action = MainActivity.ACTION_OPEN_PLUS_RETURN
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            })
+        }
+        compose.awaitRoute("AftersumFeatures")
+        noPlus()
+        compose.onNodeWithTag("RemoveAds").assertDoesNotExist()
+        onResumedLauncherActivity { assertEquals(owned, it.removeAdsPurchase.owned.value) }
+    }
+
+    @Test fun offlineDemoShowsTheIndependentLifetimePriceWithNoCheckout() {
+        assumeTrue(BuildConfig.PLUS_DEMO && !BuildConfig.PLUS_ENABLED)
+        assertTrue(BuildConfig.PAYMENTS_URL.isEmpty())
+        assertTrue(BuildConfig.APPMETRICA_API_KEY.isEmpty())
+        tab("settings")
+        capture("features-settings")
+        compose.clickSettingsRow(str(R.string.remove_ads))
+        compose.awaitRoute("RemoveAdsPaywall")
+        node(hasText(str(R.string.remove_ads_lifetime_price, str(R.string.remove_ads_promo_price, "299")))).assertIsDisplayed()
+        node(hasText(str(R.string.remove_ads)) and hasClickAction()).assertIsNotEnabled()
+        text(R.string.remove_ads_restore).assertIsNotEnabled()
+        noPlus()
+        capture("features-ads")
+        back()
+        compose.awaitRoute("Settings")
+    }
+}

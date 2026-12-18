@@ -38,6 +38,7 @@ internal fun PlanCurrencyRow(currency: String, onClick: () -> Unit, label: @Comp
         Box(Modifier.weight(1f)) { label() }
         BubbleBalanceCurrencyButton(
             currency, planClick(PlanAction.CURRENCY, onClick), BubbleBalancePalette(colors.headerBubble, colors.ink, colors.muted, colors.border),
+            modifier = Modifier.planExposure(PlanAction.CURRENCY),
         )
     }
 }

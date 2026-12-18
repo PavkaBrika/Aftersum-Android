@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core
 
+import com.breckneck.debtbook.core.navigation.AftersumFeatures
 import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -339,7 +340,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         DebtReminders.get(this).refresh()
         habitReminders.refresh()
-        if (navController?.currentDestination?.isScreen<Plus>() != true) {
+        if (BuildConfig.PLUS_ENABLED && navController?.currentDestination?.isScreen<Plus>() != true) {
             lifecycleScope.launch { plusAccount.refreshSaved() }
         }
         if (removeAdsPurchase.available && navController?.currentDestination?.isScreen<RemoveAds>() != true) {
@@ -429,6 +430,7 @@ class MainActivity : AppCompatActivity() {
         ) return
         intent.action = null
         if (plusReturn) {
+            if (!BuildConfig.PLUS_ENABLED) return
             if (plusAccount.configured && nav.currentDestination?.isScreen<Plus>() != true) {
                 nav.navigate(Plus()) { launchSingleTop = true }
             } else lifecycleScope.launch { plusAccount.refreshSaved(force = true) }
@@ -591,7 +593,7 @@ class MainActivity : AppCompatActivity() {
     internal fun updateBannerPlacement() {
         val destination = navController?.currentDestination ?: return
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp() ||
-            destination.isScreen<Plus>() || destination.isScreen<SubscriptionTools>() ||
+            destination.isScreen<Plus>() || destination.isScreen<SubscriptionTools>() || destination.isScreen<AftersumFeatures>() ||
             destination.isScreen<RemoveAdsPaywall>() || destination.isScreen<RemoveAds>()
         ) return
         _bannerPlacement.value = when {

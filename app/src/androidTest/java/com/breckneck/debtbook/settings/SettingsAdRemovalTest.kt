@@ -46,7 +46,7 @@ class SettingsAdRemovalTest {
                     onDefaultCurrency = {},
                     onAppearance = {},
                     onRemoveAds = { openings++ },
-                    onSubscription = {},
+                    onTools = {},
                     devMenuRow = null,
                     onExternal = {},
                 )

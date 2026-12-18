@@ -49,7 +49,7 @@ class PlusDemoJourneyTest {
     }
 
     @Test fun examplePersistsThroughRenewalCancellationAndExpiryWithoutCheckout() {
-        assumeTrue(BuildConfig.PLUS_DEMO)
+        assumeTrue(BuildConfig.PLUS_DEMO && BuildConfig.PLUS_ENABLED)
         assertTrue(BuildConfig.PAYMENTS_URL.isEmpty())
         assertTrue(BuildConfig.APPMETRICA_API_KEY.isEmpty())
         assertEquals("com.breckneck.debtbook.plusdemo", context.packageName)

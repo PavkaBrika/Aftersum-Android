@@ -2,6 +2,7 @@ package com.breckneck.debtbook.planning
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.testing.recreateLauncherActivity
@@ -47,16 +48,20 @@ class GoalPlanningTest : PlanningJourney() {
     }
 
     @Test fun splitRemembersPairCapsTheSecondPaymentAndKeepsHistory() {
-        subscription(false)
+        settings()
         tab("goals")
         act(R.string.split_title)
         compose.awaitRoute("SplitContribution")
-        text(R.string.split_locked)
-        back()
-        subscription(true)
-        tab("goals")
-        act(R.string.split_title)
-        compose.awaitRoute("SplitContribution")
+        if (BuildConfig.PLUS_ENABLED) {
+            text(R.string.split_locked)
+            back()
+            settings(legacyPlus = true)
+            tab("goals")
+            act(R.string.split_title)
+            compose.awaitRoute("SplitContribution")
+        } else {
+            compose.onNodeWithText(str(R.string.split_locked)).assertDoesNotExist()
+        }
         act(str(R.string.split_first) + " · RUB")
         act("Путешествие · RUB")
         input(R.string.split_percent, "70")

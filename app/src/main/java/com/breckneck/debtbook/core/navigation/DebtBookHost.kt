@@ -68,6 +68,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.overview.Action
 import com.breckneck.debtbook.overview.OverviewRange
@@ -147,7 +148,7 @@ internal fun DebtBookHost(
             CompositionLocalProvider(
                 LocalHostedTabBarHeight provides tabHeight,
                 LocalOpenPlus provides { place ->
-                    if (activity.canAccessApp() && nav.currentDestination?.isScreen<Plus>() != true &&
+                    if (BuildConfig.PLUS_ENABLED && activity.canAccessApp() && nav.currentDestination?.isScreen<Plus>() != true &&
                         nav.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED
                     ) nav.navigate(Plus(place)) { launchSingleTop = true }
                 },
@@ -178,7 +179,7 @@ internal fun DebtBookHost(
                     enterTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
-                            targetState.destination.isScreen<RemoveAdsPaywall>() || targetState.destination.isScreen<Plus>() ->
+                            targetState.destination.opensVertically() ->
                                 slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
@@ -187,7 +188,7 @@ internal fun DebtBookHost(
                     exitTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
-                            targetState.destination.isScreen<RemoveAdsPaywall>() || targetState.destination.isScreen<Plus>() ->
+                            targetState.destination.opensVertically() ->
                                 ExitTransition.KeepUntilTransitionsFinished
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> fadeOut(tween(280), targetAlpha = .65f)
@@ -195,14 +196,14 @@ internal fun DebtBookHost(
                     },
                     popEnterTransition = {
                         when {
-                            initialState.destination.isScreen<RemoveAdsPaywall>() || initialState.destination.isScreen<Plus>() -> EnterTransition.None
+                            initialState.destination.opensVertically() -> EnterTransition.None
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> fadeIn(tween(280), initialAlpha = .65f)
                         }
                     },
                     popExitTransition = {
                         when {
-                            initialState.destination.isScreen<RemoveAdsPaywall>() || initialState.destination.isScreen<Plus>() ->
+                            initialState.destination.opensVertically() ->
                                 slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
@@ -270,8 +271,11 @@ internal fun DebtBookHost(
     }
 }
 
+private fun NavDestination.opensVertically() =
+    isScreen<RemoveAdsPaywall>() || isScreen<Plus>() || isScreen<AftersumFeatures>()
+
 private fun NavDestination?.hidesBanner(): Boolean = this?.run {
-    isScreen<RemoveAdsPaywall>() || isScreen<RemoveAds>() || isScreen<Plus>() || isScreen<SubscriptionTools>() ||
+    opensVertically() || isScreen<RemoveAds>() || isScreen<SubscriptionTools>() ||
         isOnboardingRoot() || isScreen<OnboardingExample>()
 } == true
 

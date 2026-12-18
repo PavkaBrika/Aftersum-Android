@@ -55,29 +55,34 @@
 | [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) | Запись расхода или дохода | `finance_quick_entry` / `save` / — | `action_shown` → `action_pressed`. Доступная кнопка при корректной сумме и категории → принятая попытка → `entry_saved` после записи | [CreateFinanceViewModel](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) |
 | [PR #194](https://github.com/PavkaBrika/Aftersum-Android/pull/194) | Доля выбравших «Сохранить и добавить ещё» среди получивших доступ к кнопке | `finance_form` / `save_and_add_another` / — | `action_shown` при первой доступности → `action_pressed` за каждую принятую попытку → `entry_saved` после записи | [Форма и обработчик](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceScreen.kt) → [маршрут](../app/src/main/java/com/breckneck/debtbook/core/navigation/FinanceRoutes.kt) → [результат](../app/src/main/java/com/breckneck/debtbook/finance/create/CreateFinanceViewModel.kt) → [EntryAnalytics](../app/src/main/java/com/breckneck/debtbook/app/EntryAnalytics.kt) |
 
-### Подписка и планирование
+### Планирование и возможности Aftersum
 
 [PR #157](https://github.com/PavkaBrika/Aftersum-Android/pull/157) · [Маршруты](../app/src/main/java/com/breckneck/debtbook/core/navigation/Destination.kt) · [Типы экранов, действий и результатов](../app/src/main/java/com/breckneck/debtbook/core/planning/PlanEvents.kt).
+
+В обычных сборках и отдельном APK «Aftersum Demo» все инструменты доступны сразу. `settings/open_tools` открывает `aftersum_features`. Нажатие на строку ведёт к рабочим данным. Кнопка воспроизведения открывает `feature_example` на вымышленных данных. Внутри примера `feature` принимает значения `checks`, `comparison`, `purchase`, `limits`, `orders`, `split`, `weekly`. Переход из примера использует то же действие открытия, что и строка, с другим `screen`. Вложенные иллюстрации событий не отправляют.
 
 Каждая строка задаёт значения `screen` и `action`. Открытие даёт `screen_shown`. Нажатие даёт `action_pressed`. Для условных действий перед нажатием ожидаем `action_shown` при первом видимом и доступном элементе. Для кнопок навигации и постоянных кнопок подтверждения достаточно показа экрана. Одинаковые действия в повторяющихся строках учитываются один раз за открытие. Вкладка `finances` сохраняет отправителя из #195. События `overview` остаются у [OverviewAnalytics](../app/src/main/java/com/breckneck/debtbook/overview/OverviewAnalytics.kt).
 
 | Экран | Действия | Условия и результат |
 | --- | --- | --- |
-| [settings](../app/src/main/java/com/breckneck/debtbook/settings/main/SettingsScreen.kt) | open_tools | Открыть раздел подписки |
-| [subscription_tools](../app/src/main/java/com/breckneck/debtbook/settings/main/SubscriptionToolsScreen.kt) | back, currency, open_plus, open_limits, open_comparison, open_purchase, open_split, open_checks, open_orders | Инструмент или его предложение в зависимости от доступа |
+| [settings](../app/src/main/java/com/breckneck/debtbook/settings/main/SettingsScreen.kt) | open_tools | Открыть «Возможности Aftersum» |
+| [aftersum_features](../app/src/main/java/com/breckneck/debtbook/settings/features/AftersumFeaturesScreen.kt) | back, currency, open_checks, open_comparison, open_purchase, open_limits, open_orders, open_split, open_week | Выход, выбор валюты или переход в инструмент. Для валюты и каждой строки фиксируем первый видимый показ |
+| aftersum_features | preview_checks, preview_comparison, preview_purchase, preview_limits, preview_orders, preview_split, preview_weekly | Кнопка примера учитывается отдельно от строки. Нажатие не открывает инструмент |
+| [feature_example](../app/src/main/java/com/breckneck/debtbook/settings/features/FeatureExampleSheet.kt) | previous_example, next_example, close, open_checks, open_comparison, open_purchase, open_limits, open_orders, open_split, open_week | Смена страницы стрелкой или свайпом даёт одно нажатие у исходного примера и отдельный показ нового. При переходе в инструмент `close` не дублирует нажатие |
+| [subscription_tools](../app/src/main/java/com/breckneck/debtbook/settings/main/SubscriptionToolsScreen.kt) | back, currency, open_plus, open_limits, open_comparison, open_purchase, open_split, open_checks, open_orders | Только архивная сборка Plus. Инструмент или предложение в зависимости от доступа |
 | [debts](../app/src/main/java/com/breckneck/debtbook/debt/main/DebtListScreen.kt) | open_checks | Переход к сверкам |
 | [finances](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceScreen.kt) | open_comparison, open_week, open_limits, open_purchase, open_orders, pin_expense | Точка входа на вкладке. Для недели нужны предыдущие данные |
 | [goals](../app/src/main/java/com/breckneck/debtbook/goal/main/screen/GoalsScreen.kt) | open_split, show_archive, hide_archive, open_goal | Распределение и архив. open_goal только из раскрытого архива |
 | [goal_details](../app/src/main/java/com/breckneck/debtbook/goal/details/GoalDetailsScreen.kt) | archive, restore_goal | После изменения состояния `goal_archive_saved` |
-| [expense_comparison, weekly_comparison](../app/src/main/java/com/breckneck/debtbook/finance/comparison/ExpenseComparisonScreen.kt) | back, retry, open_plus, view_category | Бесплатный итог, предложение или переход в разбор категории |
+| [expense_comparison, weekly_comparison](../app/src/main/java/com/breckneck/debtbook/finance/comparison/ExpenseComparisonScreen.kt) | back, retry, open_plus, view_category | Итоги и переход к покупкам по категориям доступны без подписки |
 | comparison_details | close | Лист покупок, `placement=comparison` или `weekly` |
-| [monthly_limits](../app/src/main/java/com/breckneck/debtbook/finance/tools/MonthlyLimitsScreen.kt) | back, retry, currency, new_limit, view_limit, select_limit, open_plus | После выбора одного из сохранённых лимитов `limit_choice_saved` |
+| [monthly_limits](../app/src/main/java/com/breckneck/debtbook/finance/tools/MonthlyLimitsScreen.kt) | back, retry, currency, new_limit, view_limit, select_limit, open_plus | Все лимиты активны. `select_limit` и `limit_choice_saved` относятся к выбору одного лимита в архивной сборке |
 | limit_details | back, retry, open_purchase, edit_limit, remove_limit, open_entry | Действия по доступному лимиту |
 | limit_editor | close, select_category, save_limit | После записи `expense_limit_saved` |
 | delete_limit | confirm_delete | Подтверждение удаления |
 | [purchase_check](../app/src/main/java/com/breckneck/debtbook/finance/tools/PurchaseCheckScreen.kt) | back, retry, currency, choose_date, choose_limit, open_plus | Планируемая покупка до дохода |
 | [purchase_limits](../app/src/main/java/com/breckneck/debtbook/finance/tools/PurchaseLimit.kt) | close, select_limit, remove_selection | Выбор необязательной категории |
-| [work_orders](../app/src/main/java/com/breckneck/debtbook/finance/orders/WorkOrdersScreen.kt) | back, retry, currency, new_order, open_order, open_plus | Первый заказ доступен бесплатно |
+| [work_orders](../app/src/main/java/com/breckneck/debtbook/finance/orders/WorkOrdersScreen.kt) | back, retry, currency, new_order, open_order, open_plus | Можно создавать и менять несколько заказов |
 | order_details | back, retry, open_actions, rename_order, remove_order, attach, unlink, open_entry, open_plus | Управление заказом и его записями |
 | order_editor | close, save_order | Создание и переименование дают `work_order_saved` после записи |
 | order_links | close, link | После привязки `order_link_saved` |
@@ -107,6 +112,8 @@
 События успешной записи содержат `screen` и `action` исходной кнопки. Для `calendar` и экранов предложения также передаётся `placement`. Значения и содержание полей, названия, суммы, даты, настройки телефона и коды в события интерфейса не попадают.
 
 #### Воронка Plus
+
+**Скрыта с 18 декабря.** Действия `open_plus`, экраны `subscription_tools` и `plus*`, тестовый переключатель и предложения доступны только в изолированном debug с `-PaftersumPlusPreview=true`. В обычной сборке подборка и примеры не отправляют `paywall_shown`, `plus_offer_shown` или `plus_checkout_*`. Экран бессрочного отключения рекламы сохраняет свои события. Описание ниже относится к прежней версии и изолированным тестам.
 
 [Открытие и действия](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) · [Запрос и управление](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusViewModel.kt) · [Серверная выручка](../payments/appmetrica.py).
 
