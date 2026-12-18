@@ -55,7 +55,7 @@ internal fun LoanChecksScreen(
     val pay: (Int) -> Unit = { vm.clearError(); payment = it }
 
     LedgerScreen(stringResource(R.string.loan_checks), insets, onBack, state, vm::refresh) { list ->
-        if (!state.subscribed) {
+        if (!state.unrestricted) {
             item {
                 SubscriptionNote(R.string.checks_locked,
                     source = if (vm.fromOverview) PlusPlace.OVERVIEW else PlusPlace.CHECKS)
@@ -86,7 +86,7 @@ internal fun LoanChecksScreen(
         }
         item { PlanHint(stringResource(R.string.checks_explain), Modifier.padding(top = 10.dp)) }
     }
-    if (data == null || !state.subscribed) return
+    if (data == null || !state.unrestricted) return
     val draftLoan = visible.find { it.debt.id == drafting }?.debt
     if (draftLoan != null) PlanTracking(PlanScreen.CHECK_MESSAGE) {
         CheckMessage(draftLoan) { drafting = null }

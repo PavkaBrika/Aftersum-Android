@@ -15,7 +15,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.PurchaseCheck
 import com.breckneck.debtbook.core.planning.*
-import com.breckneck.debtbook.core.subscription.SubscriptionAccess
+import com.breckneck.debtbook.core.planning.PlanningAccess
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.FinanceDatePicker
@@ -44,7 +44,7 @@ internal data class PurchaseInputs(
 
 @HiltViewModel
 internal class PurchaseCheckViewModel @Inject constructor(
-    access: SubscriptionAccess,
+    access: PlanningAccess,
     private val saved: SavedStateHandle,
     private val transaction: DataTransaction,
     private val people: GetAllHumansUseCase,
@@ -56,9 +56,9 @@ internal class PurchaseCheckViewModel @Inject constructor(
     val currency = saved.getStateFlow("currencyCode", route.currency)
     fun selectCurrency(code: String) { saved["currencyCode"] = code }
 
-    override fun read(subscribed: Boolean): PurchaseInputs {
+    override fun read(unrestricted: Boolean): PurchaseInputs {
         val today = LedgerDate.today()
-        if (!subscribed) return PurchaseInputs(today)
+        if (!unrestricted) return PurchaseInputs(today)
         val (persons, rows, plans) = transaction.run {
             val savedLimits = limits.limits()
             val groups = if (savedLimits.isEmpty()) emptyList() else categories.execute()
@@ -67,7 +67,7 @@ internal class PurchaseCheckViewModel @Inject constructor(
         val (savedLimits, groups) = plans
         return PurchaseInputs(
             today, DebtBook(persons, rows).dated.filter { it.payable },
-            FinanceBook(groups).progress(savedLimits, subscribed, today),
+            FinanceBook(groups).progress(savedLimits, unrestricted, today),
         )
     }
 }
@@ -83,7 +83,7 @@ internal fun PurchaseCheckScreen(
     val state by vm.state.collectAsState()
     val data = state.data
     val title = stringResource(R.string.purchase_check)
-    if (data == null || !state.subscribed) {
+    if (data == null || !state.unrestricted) {
         LedgerScreen(title, insets, onBack, state, vm::refresh) {
             item { SubscriptionNote(R.string.purchase_locked) }
         }

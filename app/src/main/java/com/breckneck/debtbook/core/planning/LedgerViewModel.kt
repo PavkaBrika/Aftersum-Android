@@ -2,7 +2,6 @@ package com.breckneck.debtbook.core.planning
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.breckneck.debtbook.core.subscription.SubscriptionAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +13,7 @@ import kotlinx.coroutines.withContext
 
 internal data class LedgerState<T>(
     val data: T? = null,
-    val subscribed: Boolean = false,
+    val unrestricted: Boolean = false,
     val failed: Boolean = false,
     val saving: Boolean = false,
     val changeFailed: Boolean = false,
@@ -23,25 +22,25 @@ internal data class LedgerState<T>(
 
 /** Refresh on return from the original entry and on access changes. Writes outlive a paused destination. */
 internal abstract class LedgerViewModel<T : Any>(
-    private val access: SubscriptionAccess,
+    private val access: PlanningAccess,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val current = MutableStateFlow(LedgerState<T>())
     val state = current.asStateFlow()
     private var loading: Job? = null
 
-    protected abstract fun read(subscribed: Boolean): T
+    protected abstract fun read(unrestricted: Boolean): T
 
     suspend fun observe() {
-        access.isActive.collect { refresh() }
+        access.unrestricted.collect { refresh() }
     }
 
     fun refresh() {
         val old = current.value
-        val subscribed = access.isActive.value
+        val unrestricted = access.unrestricted.value
         current.value = old.copy(
-            data = old.data.takeIf { old.subscribed == subscribed },
-            subscribed = subscribed,
+            data = old.data.takeIf { old.unrestricted == unrestricted },
+            unrestricted = unrestricted,
             failed = false,
         )
         if (old.saving) return // The writer reloads before it enables actions again.
@@ -51,18 +50,18 @@ internal abstract class LedgerViewModel<T : Any>(
 
     private suspend fun reload(revision: Int, changeFailed: Boolean? = null) {
         while (true) {
-            val subscribed = access.isActive.value
+            val unrestricted = access.unrestricted.value
             val data = try {
-                withContext(io) { read(subscribed) }
+                withContext(io) { read(unrestricted) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null
             }
-            // A write can outlive the destination's subscription collector.
-            if (subscribed != access.isActive.value) continue
+            // A write can outlive the destination's access collector.
+            if (unrestricted != access.unrestricted.value) continue
             current.value = LedgerState(
-                data = data, subscribed = subscribed, failed = data == null,
+                data = data, unrestricted = unrestricted, failed = data == null,
                 changeFailed = changeFailed ?: current.value.changeFailed, revision = revision,
             )
             return

@@ -23,7 +23,7 @@ import java.util.Date
 /** Check access and the source rows again under the write lock, including after a restore. */
 class PlanningStore(
     private val db: AppDataBase,
-    private val subscribed: () -> Boolean,
+    private val unrestricted: () -> Boolean,
 ) : ExpenseLimitRepository, GoalPlanRepository, LoanCheckRepository, WorkOrderRepository {
     private val dao = db.appDao()
     private val plans = db.planDao()
@@ -33,13 +33,13 @@ class PlanningStore(
     override fun saveLimit(limit: ExpenseLimit) {
         db.runInTransaction {
             val all = limits()
-            val paid = subscribed()
+            val fullAccess = unrestricted()
             val existing = all.firstOrNull(limit::sameLimit)
-            check(paid || all.isEmpty() || existing in all.activeLimits(false))
+            check(fullAccess || all.isEmpty() || existing in all.activeLimits(false))
             val category = dao.getAllFinanceCategories().single { it.id == limit.categoryId }
             check(category.state == FinanceCategoryStateData.EXPENSE && (!category.archived || existing != null))
-            if (paid) plans.clearSelection()
-            plans.saveLimits(listOf(limit.copy(selected = !paid).toEntity()))
+            if (fullAccess) plans.clearSelection()
+            plans.saveLimits(listOf(limit.copy(selected = !fullAccess).toEntity()))
         }
     }
 
@@ -71,7 +71,7 @@ class PlanningStore(
 
     override fun confirmSplit(preview: GoalSplit, requestId: String) {
         db.runInTransaction {
-            check(subscribed())
+            check(unrestricted())
             require(splitRequestId.matches(requestId))
             val rule = preview.rule
             val shares = mapOf(
@@ -99,7 +99,7 @@ class PlanningStore(
 
     override fun scheduleCheck(debtId: Int, day: String?) {
         db.runInTransaction {
-            check(subscribed())
+            check(unrestricted())
             val today = LedgerDate.today()
             val owner = requireNotNull(plans.loanOwner(debtId))
             val entries = dao.getAllDebtsById(owner).map { it.toDomain() }
@@ -118,14 +118,14 @@ class PlanningStore(
     override fun links() = plans.links().map { it.toDomain() }
 
     override fun createOrder(name: String, currency: String): Int = db.runInTransaction<Int> {
-        check(subscribed() || plans.orders().isEmpty())
+        check(unrestricted() || plans.orders().isEmpty())
         val order = WorkOrder(0, name.trim(), currency)
         plans.insertOrder(WorkOrderData(0, order.name, order.currency)).toInt()
     }
 
     private fun editableOrder(orderId: Int): WorkOrderData {
         val orders = plans.orders()
-        check(subscribed() || orders.firstOrNull()?.id == orderId)
+        check(unrestricted() || orders.firstOrNull()?.id == orderId)
         return orders.single { it.id == orderId }
     }
 

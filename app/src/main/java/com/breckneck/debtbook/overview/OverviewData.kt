@@ -86,7 +86,7 @@ internal class OverviewSnapshot(
     val finances: List<FinanceCategoryWithFinances>,
     val limits: List<ExpenseLimit> = emptyList(),
     val checks: List<LoanCheck> = emptyList(),
-    val subscribed: Boolean = false,
+    val unrestricted: Boolean = false,
 )
 
 private class ActivityRank {
@@ -188,7 +188,7 @@ internal class OverviewData(
         financePreview = financeTotals.take(2)
         spending = SpendingSeries(range, expenses[currency].orEmpty())
         // Limits are always month-to-date, independent of the chart interval.
-        val activeLimits = snapshot.limits.activeLimits(snapshot.subscribed)
+        val activeLimits = snapshot.limits.activeLimits(snapshot.unrestricted)
         chooseLimit = snapshot.limits.isNotEmpty() && activeLimits.isEmpty()
         val limitCode = activeLimits.firstOrNull { it.currency == currency }?.currency
             ?: activeLimits.firstOrNull()?.currency

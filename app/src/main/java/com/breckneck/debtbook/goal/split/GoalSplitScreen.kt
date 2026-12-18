@@ -37,11 +37,11 @@ internal fun GoalSplitScreen(
     val state by vm.state.collectAsState()
     val options = state.data
     val title = stringResource(R.string.split_title)
-    if (options == null || !state.subscribed || options.receipt.isNotEmpty() || options.choices.isEmpty()) {
+    if (options == null || !state.unrestricted || options.receipt.isNotEmpty() || options.choices.isEmpty()) {
         LedgerScreen(title, insets, onBack, state, vm::refresh) { result ->
             item {
                 when {
-                    !state.subscribed -> SubscriptionNote(R.string.split_locked)
+                    !state.unrestricted -> SubscriptionNote(R.string.split_locked)
                     result.receipt.isNotEmpty() -> {
                         BubbleSectionTitle(stringResource(R.string.split_done), Modifier.padding(bottom = 12.dp))
                         SplitAmounts(result.receipt, result.unallocated, openHistory)

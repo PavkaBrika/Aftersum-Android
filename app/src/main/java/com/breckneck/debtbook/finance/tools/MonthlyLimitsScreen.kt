@@ -47,7 +47,7 @@ internal fun MonthlyLimitsScreen(
     }
     var adding by rememberSaveable { mutableStateOf(false) }
     val data = state.data
-    val canAdd = data != null && (state.subscribed || data.empty)
+    val canAdd = data != null && (state.unrestricted || data.empty)
     LedgerScreen(stringResource(R.string.limits_title), insets, onBack, state, vm::refresh) { list ->
         item {
             PlanCurrencyRow(currency, { chooseCurrency(currency) }) {
@@ -152,7 +152,7 @@ private fun LimitDetails(
                 FinancePeriodLabel(FinancePeriod(FinanceInterval.MONTH, list.today))
             }
             LimitSummary(progress)
-            if (state.subscribed) {
+            if (state.unrestricted) {
                 BubbleButton(planClick(PlanAction.OPEN_PURCHASE) { checkPurchase(progress.limit) },
                     Modifier.fillMaxWidth().padding(top = 12.dp).planExposure(PlanAction.OPEN_PURCHASE)) {
                     Text(stringResource(R.string.limit_try_purchase))

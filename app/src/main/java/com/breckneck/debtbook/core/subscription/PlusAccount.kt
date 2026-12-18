@@ -40,7 +40,8 @@ internal class PlusAccount @Inject constructor(
     private val file = AtomicFile(File(context.noBackupFilesDir, "aftersum-plus.json"))
     private val mutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    @Volatile private var local = read()
+    // A disabled build leaves any earlier account untouched, including a demo lease.
+    @Volatile private var local = if (api.origin.isNotBlank()) read() else null
     private var expiry: Job? = null
     private val latest = MutableStateFlow<PlusStatus?>(null)
     val status = latest.asStateFlow()
@@ -106,6 +107,7 @@ internal class PlusAccount @Inject constructor(
 
     suspend fun checkout(offer: PlusOffer, source: String): PlusResponse = withContext(Dispatchers.IO) {
         mutex.withLock {
+            check(configured)
             val saved = local ?: Local(randomKey())
             val key = saved.requestId ?: randomKey()
             // Persist first. Killing the process after the POST must not lose

@@ -5,7 +5,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.FinanceOrders
 import com.breckneck.debtbook.core.planning.LedgerViewModel
 import com.breckneck.debtbook.core.planning.SavedPlan
-import com.breckneck.debtbook.core.subscription.SubscriptionAccess
+import com.breckneck.debtbook.core.planning.PlanningAccess
 import com.breckneck.deptbook.domain.model.BookEntry
 import com.breckneck.deptbook.domain.model.FinanceBook
 import com.breckneck.deptbook.domain.model.OrderReport
@@ -25,7 +25,7 @@ internal data class OrderBook(
 
 @HiltViewModel
 internal class WorkOrdersViewModel @Inject constructor(
-    access: SubscriptionAccess,
+    access: PlanningAccess,
     private val saved: SavedStateHandle,
     private val transaction: DataTransaction,
     private val categories: GetAllCategoriesWithFinances,
@@ -37,14 +37,14 @@ internal class WorkOrdersViewModel @Inject constructor(
     val orderId = route.orderId
     fun selectCurrency(code: String) { saved["currencyCode"] = code }
 
-    override fun read(subscribed: Boolean): OrderBook {
+    override fun read(unrestricted: Boolean): OrderBook {
         val (groups, orders, links) = transaction.run {
             Triple(categories.execute(), repository.orders(), repository.links())
         }
         val book = FinanceBook(groups)
         val reports = book.reports(orders, links)
         val selected = reports.find { it.order.id == orderId }
-        val editable = subscribed || orders.firstOrNull()?.id == orderId
+        val editable = unrestricted || orders.firstOrNull()?.id == orderId
         val available = if (selected != null && editable) {
             val assigned = links.mapTo(hashSetOf()) { it.financeId }
             book.newestFirst.filter { it.finance.currency == selected.order.currency && it.finance.id !in assigned }

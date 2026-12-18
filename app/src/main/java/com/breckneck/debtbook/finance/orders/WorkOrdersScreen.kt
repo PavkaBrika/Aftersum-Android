@@ -58,13 +58,13 @@ internal fun WorkOrdersScreen(
     LedgerScreen(stringResource(R.string.orders_title), insets, onBack, state, vm::refresh) { data ->
         item {
             val trial = data.reports.isEmpty()
-            if (trial || state.subscribed) {
+            if (trial || state.unrestricted) {
                 PlanCurrency(stringResource(R.string.orders_explain), code) { chooseCurrency(code) }
                 BubbleButton(
                     planClick(PlanAction.NEW_ORDER) { vm.clearError(); creating = true },
                     Modifier.fillMaxWidth().planExposure(PlanAction.NEW_ORDER, !state.saving), enabled = !state.saving,
                 ) { Text(stringResource(R.string.orders_new)) }
-                if (trial && !state.subscribed) {
+                if (trial && !state.unrestricted) {
                     PlanHint(stringResource(R.string.orders_trial), Modifier.padding(top = 10.dp))
                 }
             } else {

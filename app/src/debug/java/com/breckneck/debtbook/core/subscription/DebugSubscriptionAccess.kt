@@ -39,7 +39,7 @@ internal object SubscriptionModule {
     @Provides
     @Singleton
     fun billing(@ApplicationContext context: Context, api: PlusApi): PlusBilling =
-        if (BuildConfig.PLUS_DEMO) DemoPlusBilling(context) else api
+        if (BuildConfig.PLUS_ENABLED && BuildConfig.PLUS_DEMO) DemoPlusBilling(context) else api
 
     @Provides
     @Singleton

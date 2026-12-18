@@ -11,6 +11,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.planning.PlusPlace
 import com.breckneck.debtbook.core.subscription.upcomingCharge
@@ -39,7 +40,7 @@ internal fun NavGraphBuilder.overviewDestination(
         val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
         val book = activity.habitReminders.bookId
         RefreshOnStart { vm.enter(book, takeRange()) }
-        WhileResumed { vm.subscribed.drop(1).collect { vm.refresh(book) } }
+        WhileResumed { vm.unrestricted.drop(1).collect { vm.refresh(book) } }
         if (active) DisposableEffect(book) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
@@ -63,15 +64,15 @@ internal fun NavGraphBuilder.overviewDestination(
         }
 
         LaunchedEffect(active) {
-            if (active && paid) activity.plusAccount.refreshSaved()
+            if (BuildConfig.PLUS_ENABLED && active && paid) activity.plusAccount.refreshSaved()
         }
-        val charge = if (paid) status?.upcomingCharge() else null
+        val charge = if (BuildConfig.PLUS_ENABLED && paid) status?.upcomingCharge() else null
         OverviewScreen(state, insets(), active, visit, retry = { vm.refresh(book) }, upcomingCharge = charge,
             selectCurrency = vm::selectCurrency, selectRange = vm::selectRange,
             navigate = { target ->
                 val data = state.data ?: return@OverviewScreen
                 when (target) {
-                    OverviewTarget.ManagePlus -> open(Plus(PlusPlace.OVERVIEW))
+                    OverviewTarget.ManagePlus -> if (BuildConfig.PLUS_ENABLED) open(Plus(PlusPlace.OVERVIEW))
                     is OverviewTarget.Checks -> openFromUser(LoanChecks(target.currency, fromOverview = true), activity)
                     is OverviewTarget.Limit -> openFromUser(FinanceLimits(target.currency, target.category), activity)
                     OverviewTarget.Expense -> openFromUser(FinanceForm(

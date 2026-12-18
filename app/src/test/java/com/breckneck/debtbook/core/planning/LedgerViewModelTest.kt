@@ -24,14 +24,14 @@ class LedgerViewModelTest {
         override val isActive = MutableStateFlow(true)
     }
 
-    private class Book(val access: Access, io: CoroutineDispatcher) : LedgerViewModel<String>(access, io) {
+    private class Book(val access: Access, io: CoroutineDispatcher) : LedgerViewModel<String>(PlanningAccess(access.isActive), io) {
         var value = "initial"
         var failRead = false
         var beforeRead: () -> Unit = {}
-        override fun read(subscribed: Boolean): String {
+        override fun read(unrestricted: Boolean): String {
             beforeRead()
             check(!failRead)
-            return if (subscribed) value else "free"
+            return if (unrestricted) value else "free"
         }
         fun save(block: suspend () -> Unit) = change(block = block)
     }
@@ -62,7 +62,7 @@ class LedgerViewModelTest {
         runCurrent()
         assertTrue(checked)
         assertFalse(secondWrite)
-        assertEquals(LedgerState("updated", subscribed = true, revision = 1), book.state.value)
+        assertEquals(LedgerState("updated", unrestricted = true, revision = 1), book.state.value)
     }
 
     @Test fun losingAccessDuringAWriteHidesPaidDataAndReloadsTheFreeBook() = withBook { book ->
@@ -82,18 +82,18 @@ class LedgerViewModelTest {
         var writes = 0
         book.save { writes++; book.value = "posted"; book.failRead = true }
         runCurrent()
-        assertEquals(LedgerState<String>(subscribed = true, failed = true, revision = 1), book.state.value)
+        assertEquals(LedgerState<String>(unrestricted = true, failed = true, revision = 1), book.state.value)
         book.save { writes++ }
         book.failRead = false
         book.refresh()
         runCurrent()
         assertEquals(1, writes)
-        assertEquals(LedgerState("posted", subscribed = true, revision = 1), book.state.value)
+        assertEquals(LedgerState("posted", unrestricted = true, revision = 1), book.state.value)
     }
 
     @Test fun rejectedWriteKeepsRevisionAndRefreshesTheSourceRows() = withBook { book ->
         book.save { book.value = "external change"; error("stale preview") }
         runCurrent()
-        assertEquals(LedgerState("external change", subscribed = true, changeFailed = true), book.state.value)
+        assertEquals(LedgerState("external change", unrestricted = true, changeFailed = true), book.state.value)
     }
 }

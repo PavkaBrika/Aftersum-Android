@@ -5,7 +5,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.FinanceLimits
 import com.breckneck.debtbook.core.planning.LedgerViewModel
 import com.breckneck.debtbook.core.planning.SavedPlan
-import com.breckneck.debtbook.core.subscription.SubscriptionAccess
+import com.breckneck.debtbook.core.planning.PlanningAccess
 import com.breckneck.deptbook.domain.model.BookEntry
 import com.breckneck.deptbook.domain.model.ExpenseLimit
 import com.breckneck.deptbook.domain.model.FinanceBook
@@ -31,7 +31,7 @@ internal data class MonthlyLimits(
 
 @HiltViewModel
 internal class MonthlyLimitsViewModel @Inject constructor(
-    access: SubscriptionAccess,
+    access: PlanningAccess,
     private val saved: SavedStateHandle,
     private val transaction: DataTransaction,
     private val categories: GetAllCategoriesWithFinances,
@@ -42,11 +42,11 @@ internal class MonthlyLimitsViewModel @Inject constructor(
     val currency = saved.getStateFlow("currencyCode", route.currency)
     fun selectCurrency(code: String) { saved["currencyCode"] = code }
 
-    override fun read(subscribed: Boolean): MonthlyLimits {
+    override fun read(unrestricted: Boolean): MonthlyLimits {
         val (groups, limits) = transaction.run { categories.execute() to repository.limits() }
         val today = LedgerDate.today()
         val book = FinanceBook(groups)
-        val active = book.progress(limits, subscribed, today)
+        val active = book.progress(limits, unrestricted, today)
         val expenses = book.categories.filter { it.state == FinanceCategoryState.EXPENSE }
         val byId = expenses.associateBy { it.id }
         val monitored = active.mapTo(mutableSetOf()) { it.limit }

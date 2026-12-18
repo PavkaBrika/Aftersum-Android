@@ -22,7 +22,7 @@ internal class PlusApi @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val analytics: PurchaseAnalytics,
 ) : PlusBilling {
-    override val origin get() = BuildConfig.PAYMENTS_URL
+    override val origin get() = if (BuildConfig.PLUS_ENABLED) BuildConfig.PAYMENTS_URL else ""
 
     private val legacyTls by lazy {
         context.resources.openRawResource(R.raw.isrg_root_x1).use(::legacyPaymentSocketFactory)

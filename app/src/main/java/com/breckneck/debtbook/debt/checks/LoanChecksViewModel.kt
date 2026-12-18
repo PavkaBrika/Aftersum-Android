@@ -5,7 +5,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.navigation.LoanChecks
 import com.breckneck.debtbook.core.planning.LedgerViewModel
 import com.breckneck.debtbook.core.planning.SavedPlan
-import com.breckneck.debtbook.core.subscription.SubscriptionAccess
+import com.breckneck.debtbook.core.planning.PlanningAccess
 import com.breckneck.debtbook.debt.details.RecordLoanPayment
 import com.breckneck.deptbook.domain.model.DatedLoan
 import com.breckneck.deptbook.domain.model.DebtBook
@@ -27,7 +27,7 @@ internal data class FollowUps(
 
 @HiltViewModel
 internal class LoanChecksViewModel @Inject constructor(
-    private val access: SubscriptionAccess,
+    private val access: PlanningAccess,
     private val saved: SavedStateHandle,
     private val transaction: DataTransaction,
     private val people: GetAllHumansUseCase,
@@ -41,9 +41,9 @@ internal class LoanChecksViewModel @Inject constructor(
     val currency = saved.getStateFlow("currencyCode", route.currency)
     fun selectCurrency(code: String) { saved["currencyCode"] = code }
 
-    override fun read(subscribed: Boolean): FollowUps {
+    override fun read(unrestricted: Boolean): FollowUps {
         val today = LedgerDate.today()
-        if (!subscribed) return FollowUps(today, emptyList())
+        if (!unrestricted) return FollowUps(today, emptyList())
         val (persons, rows, checks) = transaction.run { Triple(people.execute(), debts.execute(), plans.checks()) }
         val recorded = paymentRequest.value?.takeIf { request -> rows.any { it.operationId == request } }
         return FollowUps(today, DebtBook(persons, rows).followUps(checks, today), recorded)
@@ -56,7 +56,7 @@ internal class LoanChecksViewModel @Inject constructor(
         if (state.value.saving) return
         saved["paymentRequest"] = request
         change {
-            check(access.isActive.value)
+            check(access.unrestricted.value)
             payments.record(loan.loan.original, amount, LedgerDate.today(), request)
         }
     }

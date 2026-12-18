@@ -3,7 +3,7 @@ package com.breckneck.debtbook.goal.split
 import androidx.lifecycle.SavedStateHandle
 import com.breckneck.debtbook.core.planning.LedgerViewModel
 import com.breckneck.debtbook.core.planning.SavedPlan
-import com.breckneck.debtbook.core.subscription.SubscriptionAccess
+import com.breckneck.debtbook.core.planning.PlanningAccess
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.GoalSplit
 import com.breckneck.deptbook.domain.model.GoalSplitRule
@@ -32,7 +32,7 @@ internal class SplitOptions(
 
 @HiltViewModel
 internal class GoalSplitViewModel @Inject constructor(
-    access: SubscriptionAccess,
+    access: PlanningAccess,
     private val saved: SavedStateHandle,
     private val transaction: DataTransaction,
     private val goals: GetAllGoals,
@@ -44,8 +44,8 @@ internal class GoalSplitViewModel @Inject constructor(
     }
     private val unallocated = saved.getStateFlow<String?>("splitUnallocated", null)
 
-    override fun read(subscribed: Boolean): SplitOptions {
-        if (!subscribed) return SplitOptions(emptyList(), null)
+    override fun read(unrestricted: Boolean): SplitOptions {
+        if (!unrestricted) return SplitOptions(emptyList(), null)
         return transaction.run {
             val available = goals.execute()
             // After process recreation, show what actually posted, even if one goal has reached its target.
@@ -58,7 +58,7 @@ internal class GoalSplitViewModel @Inject constructor(
 
     fun confirm(preview: GoalSplit) {
         val current = state.value
-        if (!current.subscribed || current.saving || current.data?.receipt?.isEmpty() != true) return
+        if (!current.unrestricted || current.saving || current.data?.receipt?.isEmpty() != true) return
         saved["splitUnallocated"] = preview.unallocated.toPlainString()
         change(SavedPlan.SPLIT) { repository.confirmSplit(preview, requestId) }
     }
