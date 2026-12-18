@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,6 +86,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !busy, shouldDismissOnClickOutside = !busy),
     ) {
         val focus = LocalFocusManager.current
+        val doubleTapTimeout = LocalViewConfiguration.current.doubleTapTimeoutMillis
         Column(
             Modifier.fillMaxWidth().padding(16.dp).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -152,7 +154,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                 Text(stringResource(R.string.history_change_failed), color = colors.danger, style = MaterialTheme.typography.bodySmall)
             }
             BubbleButton(
-                { vm.saveJournalDraft(amount.text.toString(), comment.text.toString()) },
+                { vm.saveJournalDraft(amount.text.toString(), comment.text.toString(), doubleTapTimeout) },
                 Modifier.fillMaxWidth().testTag("journalSave"), enabled = !busy,
             ) {
                 Text(stringResource(R.string.journal_save_entry))

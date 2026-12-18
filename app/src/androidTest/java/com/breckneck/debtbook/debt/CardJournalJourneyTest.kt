@@ -6,6 +6,9 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.graphics.toPixelMap
@@ -61,7 +64,7 @@ class CardJournalJourneyTest {
             .putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         dao.insertHuman(Human(store, "Магазин", BigDecimal.ZERO, "RUB"))
-        dao.insertHuman(Human(other, "Другая карточка", BigDecimal.ZERO, "RUB"))
+        dao.insertHuman(Human(other, "Oleg", BigDecimal.ZERO, "RUB"))
         dao.saveDebt(Debt(early, 18000.toBigDecimal(), store, "Выручка за неделю", "2026-11-09"))
         dao.saveDebt(Debt(early + 1, (-3200).toBigDecimal(), store, "Закупка упаковки", "2026-11-11"))
         dao.saveDebt(Debt(early + 2, 5400.toBigDecimal(), store, "Оплата заказа", "2026-11-16"))
@@ -143,6 +146,51 @@ class CardJournalJourneyTest {
             }
         } finally {
             automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
+        }
+    }
+
+    @Test fun doubleTapSaveReturnsToJournal() {
+        dao.saveDebt(Debt(0, 100.toBigDecimal(), other, null, testDay(0), recordedAsLoan = true))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            openPerson(other)
+            compose.awaitTag("personHistory")
+            balance(100)
+            switchMode(scenario, R.string.card_switch_to_journal)
+            compose.awaitTag("addJournalEntry").performClick()
+            compose.awaitTag("journalMinus").performClick()
+            compose.awaitTag("journalAmount").performTouchInput { click() }
+            compose.awaitTag("journalAmount").performTextInput("130")
+            closeSoftKeyboard()
+            val save = compose.awaitTag("journalSave").assertIsDisplayed().fetchSemanticsNode()
+            val x = save.positionOnScreen.x + save.size.width / 2f
+            val y = save.positionOnScreen.y + save.size.height / 2f
+            capture("before-save")
+            // A second tap can land in the activity after the dialog window disappears.
+            fun tap() {
+                val down = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+                    try {
+                        event.source = InputDevice.SOURCE_TOUCHSCREEN
+                        assertTrue(instrumentation.uiAutomation.injectInputEvent(event, false))
+                    } finally {
+                        event.recycle()
+                    }
+                }
+            }
+            val start = SystemClock.uptimeMillis()
+            tap()
+            compose.waitUntil(2_000) { SystemClock.uptimeMillis() - start >= 160 }
+            tap()
+            balance(-30)
+            capture("after-save")
+            compose.onNodeWithTag("journalEntrySheet").assertDoesNotExist()
+            assertEquals(1, dao.getAllDebtsById(other).size)
+            val entry = dao.getJournalEntries(other).single()
+            assertEquals(0, entry.amount.compareTo((-130).toBigDecimal()))
+            compose.awaitTag("journal-entry-${entry.id}").assertIsDisplayed().performClick()
+            compose.awaitTag("journalAmount").assertTextContains("130")
         }
     }
 
