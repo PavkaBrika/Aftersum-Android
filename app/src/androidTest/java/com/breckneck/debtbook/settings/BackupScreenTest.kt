@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.clickSettingsRow
 import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.Activity
@@ -9,7 +10,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.PatternMatcher
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -56,9 +56,10 @@ class BackupScreenTest {
         compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         return compose.onNode(matcher)
     }
-    private fun openBackup() {
-        // A coordinate tap at the bottom of the viewport can hit the floating tab bar.
-        action(R.string.synchronization).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+    private fun openBackup(summary: String? = null) {
+        val row = action(R.string.synchronization)
+        if (summary != null) row.assertTextContains(summary)
+        compose.clickSettingsRow(context.getString(R.string.synchronization))
     }
 
     private fun closeSheet() = compose.onNodeWithContentDescription(context.getString(R.string.cancel))
@@ -117,7 +118,7 @@ class BackupScreenTest {
                 action(R.string.settings).performClick()
                 val summary = context.getString(R.string.backup_formats)
                 assertTrue(summary.startsWith("Drive / "))
-                action(R.string.synchronization).performScrollTo().assertTextContains(summary).performClick()
+                openBackup(summary)
                 val signIn = action(R.string.sign_in_with_google)
                 val text = HtmlCompat.fromHtml(
                     context.getString(R.string.backup_drive_privacy_notice),
@@ -235,8 +236,6 @@ class BackupScreenTest {
                 id = 5, sum = BigDecimal("-50"), operationId = "preview-payment-3",
             ),
         )
-        val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0).substringAfter('\n')
-        val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0).substringAfter('\n')
         val codec = BackupCodec()
         val file = File(context.cacheDir, "preview-count.json")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -247,6 +246,8 @@ class BackupScreenTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 action(R.string.settings).performClick()
                 openBackup()
+                val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0).substringAfter('\n')
+                val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0).substringAfter('\n')
                 val cases = listOf(empty to emptyDetails, mixed to mixedDetails, withAnotherRepayment to mixedDetails)
                 for ((data, details) in cases) {
                     file.writeText(codec.encode(data))
