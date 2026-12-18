@@ -793,6 +793,10 @@ class GoalsFlowTest {
             assertTrue("The target amount is above the goal name", target.bottom <= name.top)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val window = checkNotNull(onMain { it.window.decorView.height })
+            // Compose can still be applying IME insets after the window reports a hidden keyboard.
+            compose.waitUntil(5_000) {
+                !keyboardVisible() && form.fetchSemanticsNode().boundsInRoot.top <= 1f
+            }
             val viewport = form.fetchSemanticsNode().boundsInRoot
             assertEquals(0f, viewport.top, 1f)
             assertEquals(window.toFloat(), viewport.bottom, 1f)

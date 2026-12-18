@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
 import com.breckneck.debtbook.reminders.*
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -150,6 +151,13 @@ internal fun NavGraphBuilder.goalDestinations(
         ) { uri -> vm.onAction(CreateGoalsAction.ImagePicked(uri)) }
         Result<String>(CURRENCY_RESULT) { vm.onAction(CreateGoalsAction.CurrencySelected(it)) }
         WhileResumed {
+            // Before Android 11, opening Edit during keyboard dismissal can leave the
+            // previous form's IME height in Compose even after the window is clear.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && ime.getBottom(density) > 0 &&
+                ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            ) {
+                view.requestApplyInsets()
+            }
             vm.container.sideEffectFlow.collectLatest { effect ->
                 when (effect) {
                     CreateGoalsSideEffect.NavigateBack -> back()
