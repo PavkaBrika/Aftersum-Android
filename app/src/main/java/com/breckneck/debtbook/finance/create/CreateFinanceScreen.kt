@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -360,6 +361,9 @@ private fun FinanceCategoryField(
                             liveRegion = LiveRegionMode.Polite
                         }
                     },
+                leading = if (selected == null) null else {
+                    { CategoryBadge(selected, Modifier.size(32.dp).clearAndSetSemantics {}) }
+                },
                 trailing = {
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = colors.muted)
                 },
