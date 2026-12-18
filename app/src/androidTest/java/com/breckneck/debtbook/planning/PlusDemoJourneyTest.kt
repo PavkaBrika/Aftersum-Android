@@ -15,6 +15,7 @@ import com.breckneck.debtbook.core.subscription.PlusPlan
 import com.breckneck.debtbook.core.subscription.preparePlusDemo
 import com.breckneck.debtbook.core.subscription.upcomingCharge
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.centerIn
 import com.breckneck.debtbook.core.ui.clickSettingsRow
 import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.testing.finishLauncherActivities
@@ -75,7 +76,11 @@ class PlusDemoJourneyTest {
             button("plus-month").assertIsSelected()
             button("plus-year").performClick()
             button("plusRenewal").assertIsOff().performClick().assertIsOn()
-            button("plus-preview_checks").performClick()
+            // The first feature can be partly visible behind the pinned button at large text sizes.
+            val example = button("plus-preview_checks").centerIn(ready(hasTestTag("plusScroll")))
+            val checkout = button("plusBuy")
+            assertTrue(example.fetchSemanticsNode().boundsInRoot.bottom <= checkout.fetchSemanticsNode().boundsInRoot.top)
+            example.performClick()
             button("exampleBuy").assertIsDisplayed().performClick()
             title(R.string.plus_active)
             assertTrue(account.isActive.value)

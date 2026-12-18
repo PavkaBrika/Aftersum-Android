@@ -16,6 +16,7 @@ import com.breckneck.debtbook.core.subscription.PlusAccount
 import com.breckneck.debtbook.core.subscription.PlusOffer
 import com.breckneck.debtbook.core.subscription.PlusPlan
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.centerIn
 import com.breckneck.debtbook.core.ui.clickSettingsRow
 import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.settings.plus.price
@@ -92,7 +93,7 @@ class PlusJourneyTest : PlanningJourney() {
         ready("plusBack").assertIsDisplayed().assertTop(barY)
         ready("plusBuy").assertIsDisplayed().assertTop(buyY)
         capture("plus-end")
-        ready("plus-preview_checks").performScrollTo().performClick()
+        ready("plus-preview_checks").centerIn(ready("plusScroll")).performClick()
         val labels = listOf(
             R.string.loan_checks, R.string.finance_comparison_title, R.string.purchase_check, R.string.limits_title,
             R.string.plus_feature_orders, R.string.plus_feature_split, R.string.weekly_title,
@@ -119,7 +120,7 @@ class PlusJourneyTest : PlanningJourney() {
         compose.waitUntil(8000) { compose.onAllNodes(hasTestTag("exampleClose")).fetchSemanticsNodes().isEmpty() }
         ready("plus-year").assertIsSelected()
         ready("plusRenewal").assertIsOff()
-        ready("plus-preview_comparison").performScrollTo().performClick()
+        ready("plus-preview_comparison").centerIn(ready("plusScroll")).performClick()
         ready("exampleClose").performClick()
         compose.waitUntil(8000) { compose.onAllNodes(hasTestTag("exampleClose")).fetchSemanticsNodes().isEmpty() }
         ready("plusBuy").assertTextContains(str(R.string.plus_buy, price(79000)))
@@ -283,7 +284,7 @@ class PlusJourneyTest : PlanningJourney() {
             compose.onNodeWithText(str(R.string.plus_cancelled)).assertDoesNotExist()
             compose.onNodeWithTag("plusBuy").assertDoesNotExist()
             assertFalse(account.isActive.value)
-            ready("plusRestore").performScrollTo().performClick()
+            ready("plusRestore").centerIn(ready("plusScroll")).performClick()
             node(hasSetTextAction()).performTextReplacement("wrong")
             act(R.string.remove_ads_restore_action)
             text(R.string.plus_wrong_code)
