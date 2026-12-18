@@ -122,7 +122,7 @@ class CardJournalJourneyTest {
         image.recycle()
     }
 
-    private fun assertSaveAboveKeyboard() {
+    private fun assertSaveAboveKeyboard(scenario: ActivityScenario<MainActivity>) {
         val automation = instrumentation.uiAutomation
         val flags = automation.serviceInfo.flags
         automation.serviceInfo = automation.serviceInfo.apply {
@@ -138,7 +138,16 @@ class CardJournalJourneyTest {
                     ?.let { Rect().also(it::getBoundsInScreen).takeUnless(Rect::isEmpty) }
                 val node = save.fetchSemanticsNode()
                 val bottom = node.positionOnScreen.y + node.size.height
-                stableFrames = if (keyboard != null && bottom == lastBottom && bottom <= keyboard.top + 1f) {
+                // Android 6 can omit the IME from accessibility windows even while it is visible.
+                var keyboardTop = keyboard?.top
+                if (keyboardTop == null) {
+                    scenario.onActivity { activity ->
+                        val decor = activity.window.decorView
+                        val frame = Rect().also(decor::getWindowVisibleDisplayFrame)
+                        if (decor.height - frame.bottom > decor.height / 5) keyboardTop = frame.bottom
+                    }
+                }
+                stableFrames = if (bottom == lastBottom && keyboardTop?.let { bottom <= it + 1f } == true) {
                     stableFrames + 1
                 } else 0
                 lastBottom = bottom
@@ -162,7 +171,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").performTouchInput { click() }
             compose.awaitTag("journalAmount").performTextInput("130")
             if (InstrumentationRegistry.getArguments().getString("verifyJournalKeyboard") == "true") {
-                assertSaveAboveKeyboard()
+                assertSaveAboveKeyboard(scenario)
             } else {
                 closeSoftKeyboard()
             }
@@ -263,7 +272,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").performTextInput("450")
             compose.awaitTag("journalSave").assertIsDisplayed()
             if (InstrumentationRegistry.getArguments().getString("verifyJournalKeyboard") == "true") {
-                assertSaveAboveKeyboard()
+                assertSaveAboveKeyboard(scenario)
             }
             closeSoftKeyboard()
             compose.awaitTag("journalComment").performTextInput("Доставка заказа")
