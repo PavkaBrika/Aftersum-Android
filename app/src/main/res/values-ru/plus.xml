@@ -2,8 +2,8 @@
 <resources>
     <string name="plus_plans">Посмотреть тарифы Plus</string>
     <string name="plus_manage">Управлять Plus</string>
-    <string name="plus_title">Планируйте расходы с Plus</string>
-    <string name="plus_description">Следите за возвратами, задавайте лимиты и разбирайте расходы по покупкам. На время Plus реклама отключается.</string>
+    <string name="plus_title">Что входит в Plus</string>
+    <string name="plus_description">Следите за возвратами, планируйте покупки и сравнивайте расходы без рекламы.</string>
     <string name="plus_checks">Не пропускайте возвраты</string>
     <string name="plus_split">Один взнос на две цели</string>
     <string name="plus_comparison">На что ушло больше денег?</string>
@@ -12,16 +12,14 @@
     <string name="plus_purchase">Хватит ли денег до дохода?</string>
     <string name="plus_month">На месяц</string>
     <string name="plus_year">На год</string>
-    <string name="plus_savings">Выгода %1$s за год</string>
-    <string name="plus_auto_month">Продлевать автоматически за %1$s в месяц</string>
-    <string name="plus_auto_year">Продлевать автоматически за %1$s в год</string>
+    <string name="plus_savings">Выгода %1$s</string>
+    <string name="plus_auto_month">%1$s в месяц</string>
+    <string name="plus_auto_year">%1$s в год</string>
     <string name="plus_recurring_month">Я согласен на списание %1$s каждый месяц. Отключить можно в «Настройки → Подписка → Управлять Plus».</string>
     <string name="plus_recurring_year">Я согласен на списание %1$s каждый год. Отключить можно в «Настройки → Подписка → Управлять Plus».</string>
     <string name="plus_manual">Без автосписаний. Продлить можно вручную.</string>
     <string name="plus_buy">Оплатить %1$s</string>
     <string name="plus_continue">Продолжить оплату %1$s</string>
-    <string name="plus_benefits">Что входит в Plus</string>
-    <string name="plus_collapse">Свернуть список</string>
     <string name="plus_terms">Условия подписки и возврата</string>
     <string name="plus_support">Помощь с подпиской</string>
     <string name="plus_support_message">Нужна помощь с Aftersum Plus.\n\nНомер заказа Robokassa, если известен — ____\nМой вопрос — ____</string>
@@ -55,8 +53,6 @@
     <string name="plus_moved">Plus на других устройствах</string>
     <string name="plus_moved_help">Нажмите «Восстановить покупку», чтобы перенести Plus. Автопродление можно отключить и на этом телефоне.</string>
     <string name="plus_abandoned">Заказ закрыт.</string>
-    <string name="plus_device_limit">Plus работает на двух Android-устройствах. Если оба места заняты, переносить доступ можно раз в 7 дней.</string>
-    <string name="plus_offline">После проверки Plus работает без интернета до 7 дней в пределах оплаченного срока.</string>
     <string name="plus_device_unavailable">Не удалось проверить устройство. Можно отключить продление или написать в поддержку.</string>
     <string name="plus_stop_waiting">Новых запросов на списание не будет. Уже переданный в банк платёж может пройти.</string>
     <string name="plus_code_replaced">Код Plus заменён</string>

@@ -100,6 +100,13 @@ class PlusReportTest(unittest.TestCase):
         self.assertEqual(1, report["placements"]["checks"]["pending_views"])
         self.assertIsNone(report["paid_share"])
 
+    def test_example_checkout_belongs_to_one_parent_offer(self):
+        events = plus_path()[:1] + plus_path(screen="plus_example", ts=6)
+        report = self.measure(events, [plus_sale(ts=7)])
+        self.assertEqual(1, report["buyers"])
+        self.assertEqual(1, report["placements"]["checks"]["offers"])
+        self.assertEqual(0, self.measure(events[1:], [plus_sale(ts=7)])["viewers"])
+
     def test_source_frequency_and_unique_viewers(self):
         events = plus_path() + plus_path(ts=9, action="continue") + plus_path(ts=12)[:1] + plus_path(source="orders", order="missing")
         report = self.measure(events, [plus_sale()])

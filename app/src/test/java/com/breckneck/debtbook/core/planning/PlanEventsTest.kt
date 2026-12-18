@@ -49,6 +49,24 @@ class PlanEventsTest {
         ), reports)
     }
 
+    @Test fun previewIdentifiesTheFeatureWithoutAnotherOfferImpression() {
+        val report = PlanEvents(PlanScreen.PLUS_EXAMPLE, impressions, PlusPlace.SETTINGS,
+            PlanAction.PREVIEW_SPLIT) { event, params -> reports.add(event to params) }
+        val context = mapOf("screen" to "plus_example", "placement" to "settings", "feature" to "split")
+        val buy = context + ("action" to "buy")
+        report.show()
+        report.visible(PlanAction.BUY)
+        report.visible(PlanAction.BUY)
+        report.press(PlanAction.BUY)
+        report.checkout(PlusOffer(PlusPlan.YEAR, 79000, true), null)
+        assertEquals(listOf(
+            "screen_shown" to context,
+            "action_shown" to buy,
+            "action_pressed" to buy,
+            "plus_checkout_requested" to context + mapOf("plan" to "year", "renewal" to "automatic"),
+        ), reports)
+    }
+
     @Test fun aCheckoutErrorAndSuccessfulRetryKeepTheOrderOutOfUnrelatedEvents() {
         val fields = mapOf("screen" to "plus", "placement" to "weekly")
         val checkout = fields + mapOf("plan" to "year", "renewal" to "automatic")

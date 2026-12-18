@@ -168,7 +168,7 @@ internal fun PurchaseCheckScreen(
 }
 
 @Composable
-private fun PurchaseResult(result: UntilIncome, currency: String, hasPrice: Boolean) {
+internal fun PurchaseResult(result: UntilIncome, currency: String, hasPrice: Boolean) {
     val shortage = result.afterPurchase.signum() < 0
     BubbleBalanceCard(
         title = stringResource(when {

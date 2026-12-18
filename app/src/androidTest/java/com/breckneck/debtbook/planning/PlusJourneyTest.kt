@@ -66,13 +66,69 @@ class PlusJourneyTest : PlanningJourney() {
             ready("plus-month").assertIsSelected()
             ready("plus-year").performScrollTo().performClick()
             ready("plusRenewal").performScrollTo().assertIsOff().performClick().assertIsOn()
-            node(hasTestTag("plusBuy")).assertIsNotEnabled().assertTextContains(str(R.string.plus_buy, price(79000)))
+            node(hasTestTag("plusBuy")).assertIsNotEnabled().assertTextContains(str(R.string.plus_buy, str(R.string.plus_auto_year, price(79000))))
             val next = str(R.string.dev_plus_next, index, 8)
             node(hasText(next) and hasClickAction()).performScrollTo().performClick()
         }
         text(R.string.plus_title)
         back()
         compose.awaitRoute("DevMenu")
+    }
+
+    @Test fun examplesPageWithoutChangingTheChosenOfferOrOpeningCheckout() {
+        openTools()
+        act(R.string.plus_plans)
+        compose.awaitRoute("Plus")
+        ready("plus-year").performScrollTo().performClick()
+        ready("plusRenewal").performScrollTo().assertIsOff()
+        val buyY = ready("plusBuy").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        val barY = ready("plusBack").fetchSemanticsNode().boundsInRoot.top
+        ready("plusScroll").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) {
+            it(0f, 10_000f)
+        }
+        val terms = text(R.string.plus_agreement).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("The checkout button must not cover the terms", terms.bottom <= buyY)
+        ready("plusRestore").assertIsDisplayed()
+        ready("plusBack").assertIsDisplayed().assertTop(barY)
+        ready("plusBuy").assertIsDisplayed().assertTop(buyY)
+        capture("plus-end")
+        ready("plus-preview_checks").performScrollTo().performClick()
+        val labels = listOf(
+            R.string.loan_checks, R.string.finance_comparison_title, R.string.purchase_check, R.string.limits_title,
+            R.string.plus_feature_orders, R.string.plus_feature_split, R.string.weekly_title,
+            R.string.plus_feature_ads, R.string.plus_feature_devices, R.string.plus_feature_offline,
+        )
+        val pager = ready("plusExamples")
+        val captures = mapOf(0 to "checks", 1 to "comparison", 5 to "split")
+        for ((i, title) in labels.withIndex()) {
+            node(hasText(str(title)) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+            ready("exampleBuy").assertIsDisplayed().assertTextContains(str(R.string.plus_connect, price(79000)))
+            captures[i]?.let { name ->
+                compose.mainClock.advanceTimeBy(6200)
+                capture("plus-example-$name")
+            }
+            if (i < labels.lastIndex) {
+                pager.performTouchInput {
+                    if (i % 2 == 0) swipeLeft() else click(androidx.compose.ui.geometry.Offset(width * .9f, centerY))
+                }
+            }
+        }
+        pager.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * .1f, centerY)) }
+        node(hasText(str(R.string.plus_feature_devices)) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        back()
+        compose.waitUntil(8000) { compose.onAllNodes(hasTestTag("exampleClose")).fetchSemanticsNodes().isEmpty() }
+        ready("plus-year").assertIsSelected()
+        ready("plusRenewal").assertIsOff()
+        ready("plus-preview_comparison").performScrollTo().performClick()
+        ready("exampleClose").performClick()
+        compose.waitUntil(8000) { compose.onAllNodes(hasTestTag("exampleClose")).fetchSemanticsNodes().isEmpty() }
+        ready("plusBuy").assertTextContains(str(R.string.plus_buy, price(79000)))
+        ready("plusBack").performClick()
+        compose.awaitRoute("SubscriptionTools")
+    }
+
+    private fun SemanticsNodeInteraction.assertTop(y: Float) {
+        assertEquals(y, fetchSemanticsNode().boundsInRoot.top, 1f)
     }
 
     @Test fun offerExplainsTheSelectedToolAndDoesNotAssumeConsent() {
@@ -197,11 +253,11 @@ class PlusJourneyTest : PlanningJourney() {
             ready("plusRenewal").performScrollTo().assertIsOff().performClick()
             ready("plus-year").performScrollTo().performClick().assertIsSelected()
             ready("plusRenewal").performScrollTo().assertIsOff().performClick().assertIsOn()
-            ready("plusBuy").assertTextContains(str(R.string.plus_buy, price(79000)))
+            ready("plusBuy").assertTextContains(str(R.string.plus_buy, str(R.string.plus_auto_year, price(79000))))
             compose.mainClock.advanceTimeBy(600)
             instrumentation.uiAutomation.waitForIdle(750, 3500)
             capture("plus-year")
-            ready("plusBuy").performScrollTo().performClick()
+            ready("plusBuy").assertIsDisplayed().performClick()
             text(R.string.plus_pending)
             compose.waitUntil(8000) { browser.hits == 1 }
             assertFalse(account.isActive.value)

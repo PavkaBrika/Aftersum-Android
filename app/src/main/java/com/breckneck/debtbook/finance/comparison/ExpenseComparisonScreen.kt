@@ -93,7 +93,7 @@ private fun LazyListScope.comparisonItems(report: ExpenseComparison, onSelect: (
 }
 
 @Composable
-private fun ComparisonSummary(report: ExpenseComparison) {
+internal fun ComparisonSummary(report: ExpenseComparison) {
     val currency = report.currency
     val empty = stringResource(R.string.finance_comparison_empty, currency)
     val totals: @Composable () -> Unit = {
@@ -128,7 +128,7 @@ private fun ComparisonSummary(report: ExpenseComparison) {
 }
 
 @Composable
-private fun ChangeRow(row: CategoryChange, currency: String, onClick: () -> Unit) {
+internal fun ChangeRow(row: CategoryChange, currency: String, onClick: () -> Unit) {
     val colors = bubbleColors()
     BubbleListRow(
         Modifier.clickable(role = Role.Button, onClick = onClick).padding(12.dp),
@@ -175,19 +175,13 @@ private fun LazyListScope.periodEntries(
     item { BubbleValueRow(period.label(), if (entries.isEmpty()) stringResource(R.string.comparison_no_entries) else amount) }
     itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
         BubbleGroupedRow(index, entries.size) {
-            BubbleListRow(Modifier.padding(12.dp), trailing = {
-                Text(entry.sum.financeMoney(entry.currency), fontWeight = FontWeight.SemiBold)
-            }) {
-                Text(entry.info?.takeIf { it.isNotBlank() } ?: title, fontWeight = FontWeight.Medium)
-                Text(regionalDate(entry.calendarDay ?: LedgerDate.fromDate(entry.date)),
-                    style = MaterialTheme.typography.bodySmall, color = bubbleColors().muted)
-            }
+            ComparisonEntry(entry, title)
         }
     }
 }
 
 @Composable
-private fun ExpensePeriod.label(): String {
+internal fun ExpensePeriod.label(): String {
     val context = LocalContext.current
     val locale = regionalDateLocale()
     return remember(days, locale) { days.dateRangeLabel(context, locale) }
@@ -195,3 +189,14 @@ private fun ExpensePeriod.label(): String {
 
 private fun BigDecimal.signedMoney(currency: String): String =
     if (signum() > 0) "+" + financeMoney(currency) else financeMoney(currency)
+
+@Composable
+internal fun ComparisonEntry(entry: Finance, title: String) {
+    BubbleListRow(Modifier.padding(12.dp), trailing = {
+        Text(entry.sum.financeMoney(entry.currency), fontWeight = FontWeight.SemiBold)
+    }) {
+        Text(entry.info?.takeIf { it.isNotBlank() } ?: title, fontWeight = FontWeight.Medium)
+        Text(regionalDate(entry.calendarDay ?: LedgerDate.fromDate(entry.date)),
+            style = MaterialTheme.typography.bodySmall, color = bubbleColors().muted)
+    }
+}

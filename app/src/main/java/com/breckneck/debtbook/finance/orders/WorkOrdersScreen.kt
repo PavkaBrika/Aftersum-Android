@@ -84,7 +84,7 @@ internal fun WorkOrdersScreen(
 }
 
 @Composable
-private fun OrderRow(report: OrderReport, open: () -> Unit) {
+internal fun OrderRow(report: OrderReport, open: () -> Unit) {
     val colors = bubbleColors()
     val code = report.order.currency
     BubbleListRow(
@@ -173,15 +173,8 @@ private fun OrderDetails(
         },
     ) { book ->
         val report = book.selected ?: return@LedgerScreen
-        val code = report.order.currency
         item {
-            BubbleBalanceCard(
-                title = stringResource(R.string.order_net) + " · $code",
-                balance = report.difference.financeMoney(code), balanceValue = report.difference, size = BubbleBalanceCardSize.Regular,
-            ) {
-                BubbleValueRow(stringResource(R.string.order_received), report.received.financeMoney(code))
-                BubbleValueRow(stringResource(R.string.order_spent), report.spent.financeMoney(code))
-            }
+            OrderSummary(report)
             if (book.editable) {
                 BubbleButton(
                     planClick(PlanAction.ATTACH) { vm.clearError(); linking = true },
@@ -275,5 +268,17 @@ private fun LinkSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun OrderSummary(report: OrderReport) {
+    val code = report.order.currency
+    BubbleBalanceCard(
+        title = stringResource(R.string.order_net) + " · $code",
+        balance = report.difference.financeMoney(code), balanceValue = report.difference, size = BubbleBalanceCardSize.Regular,
+    ) {
+        BubbleValueRow(stringResource(R.string.order_received), report.received.financeMoney(code))
+        BubbleValueRow(stringResource(R.string.order_spent), report.spent.financeMoney(code))
     }
 }

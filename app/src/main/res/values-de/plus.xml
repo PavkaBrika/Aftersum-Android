@@ -2,8 +2,8 @@
 <resources>
     <string name="plus_plans">Plus-Tarife ansehen</string>
     <string name="plus_manage">Plus verwalten</string>
-    <string name="plus_title">Mit Plus vorausplanen</string>
-    <string name="plus_description">Behalte Rückzahlungen im Blick, setze Limits und vergleiche deine Ausgaben. Mit Plus bleibt die App werbefrei.</string>
+    <string name="plus_title">Das bietet Plus</string>
+    <string name="plus_description">Behalte Rückzahlungen im Blick, plane Einkäufe und vergleiche Ausgaben ohne Werbung.</string>
     <string name="plus_checks">Rückzahlungen im Blick</string>
     <string name="plus_split">Ein Beitrag für zwei Ziele</string>
     <string name="plus_comparison">Was hat sich diesen Monat verändert?</string>
@@ -12,16 +12,14 @@
     <string name="plus_purchase">Passt der Kauf ins Budget?</string>
     <string name="plus_month">Ein Monat</string>
     <string name="plus_year">Ein Jahr</string>
-    <string name="plus_savings">%1$s günstiger als 12 Monatszahlungen</string>
-    <string name="plus_auto_month">Automatisch für %1$s pro Monat verlängern</string>
-    <string name="plus_auto_year">Automatisch für %1$s pro Jahr verlängern</string>
+    <string name="plus_savings">Spare %1$s</string>
+    <string name="plus_auto_month">%1$s pro Monat</string>
+    <string name="plus_auto_year">%1$s pro Jahr</string>
     <string name="plus_recurring_month">Ich stimme der monatlichen Abbuchung von %1$s zu. Kündigung unter Einstellungen → Abo → Plus verwalten.</string>
     <string name="plus_recurring_year">Ich stimme der jährlichen Abbuchung von %1$s zu. Kündigung unter Einstellungen → Abo → Plus verwalten.</string>
     <string name="plus_manual">Keine automatische Abbuchung. Du kannst manuell verlängern.</string>
     <string name="plus_buy">%1$s bezahlen</string>
     <string name="plus_continue">Zahlung über %1$s fortsetzen</string>
-    <string name="plus_benefits">Das bietet Plus</string>
-    <string name="plus_collapse">Vorteile ausblenden</string>
     <string name="plus_terms">Abo- und Erstattungsbedingungen</string>
     <string name="plus_support">Hilfe zu Plus</string>
     <string name="plus_support_message">Ich brauche Hilfe zu Aftersum Plus.\n\nRobokassa-Bestellnummer (falls bekannt) — ____\nMeine Frage — ____</string>
@@ -55,8 +53,6 @@
     <string name="plus_moved">Plus auf anderen Geräten</string>
     <string name="plus_moved_help">Wähle „Kauf wiederherstellen“, um den Zugriff zu übertragen. Hier kannst du auch die Verlängerung ausschalten.</string>
     <string name="plus_abandoned">Bestellung geschlossen.</string>
-    <string name="plus_device_limit">Plus gilt auf zwei Android-Geräten. Sind beide Plätze belegt, ist ein Wechsel alle 7 Tage möglich.</string>
-    <string name="plus_offline">Nach der Prüfung funktioniert Plus bis zu 7 Tage offline, solange der bezahlte Zeitraum läuft.</string>
     <string name="plus_device_unavailable">Dieses Gerät konnte nicht bestätigt werden. Sie können die Verlängerung deaktivieren oder den Support kontaktieren.</string>
     <string name="plus_stop_waiting">Es werden keine neuen Abbuchungen angefordert. Eine bereits übermittelte Zahlung kann noch ausgeführt werden.</string>
     <string name="plus_code_replaced">Dein Plus-Code wurde ersetzt</string>

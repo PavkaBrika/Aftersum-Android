@@ -151,7 +151,7 @@ internal fun GoalSplitScreen(
 }
 
 @Composable
-private fun GoalChoice(action: PlanAction, label: String, goal: Goal, percent: Int?, enabled: Boolean, onClick: () -> Unit) {
+internal fun GoalChoice(action: PlanAction, label: String, goal: Goal, percent: Int?, enabled: Boolean, onClick: () -> Unit) {
     BubbleFieldRow(
         Icons.Outlined.Savings, "$label · ${goal.currency}",
         Modifier.planExposure(action, enabled).clickable(enabled = enabled, role = Role.Button, onClick = planClick(action, onClick)),
@@ -162,7 +162,7 @@ private fun GoalChoice(action: PlanAction, label: String, goal: Goal, percent: I
 }
 
 @Composable
-private fun SplitAmounts(
+internal fun SplitAmounts(
     parts: List<Pair<Goal, BigDecimal>>,
     unallocated: BigDecimal?,
     openHistory: ((Int) -> Unit)? = null,

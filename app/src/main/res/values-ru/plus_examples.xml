@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_auto">Автопродление</string>
+    <string name="plus_agreement">Покупая подписку, вы принимаете условия оплаты и возврата.</string>
+    <string name="plus_help_short">Помощь</string>
+    <string name="plus_demo_payment">Демо без списаний</string>
+    <string name="plus_connect">Подключить Plus за %1$s</string>
+    <string name="plus_see_example">Посмотреть пример</string>
+    <string name="plus_previous_example">Предыдущий пример</string>
+    <string name="plus_next_example">Следующий пример</string>
+    <string name="plus_feature_orders">Доход по заказам</string>
+    <string name="plus_feature_split">Один взнос на две цели</string>
+    <string name="plus_feature_ads">Без рекламы</string>
+    <string name="plus_feature_devices">Plus на двух устройствах</string>
+    <string name="plus_feature_offline">Plus без интернета</string>
+    <string name="plus_name_customer">Анна Соколова</string>
+    <string name="plus_name_lunch">Обед</string>
+    <string name="plus_name_dinner">Праздничный ужин</string>
+    <string name="plus_name_groceries">Продукты</string>
+    <string name="plus_name_cafe">Кафе</string>
+    <string name="plus_name_studio">Ремонт студии</string>
+    <string name="plus_name_trip">Путешествие</string>
+    <string name="plus_name_headphones">Наушники</string>
+    <string name="plus_name_phone">Телефон</string>
+    <string name="plus_name_tablet">Планшет</string>
+    <string name="plus_name_supplies">Закупка</string>
+    <string name="plus_midway_checks">Открываем «Текст для сверки»</string>
+    <string name="plus_midway_weekly">На кафе ушло на %1$s больше</string>
+
+    <string name="plus_row_checks">Посмотрите, кому пора напомнить о возврате долга.</string>
+    <string name="plus_story_checks">Готовое сообщение о долге</string>
+    <string name="plus_description_checks">Plus соберёт в один список тех, кому пора вернуть вам деньги. Выберите человека и скопируйте текст с остатком долга и сроком возврата.</string>
+    <string name="plus_before_checks">Анна вернула %1$s</string>
+    <string name="plus_after_checks">Осталось вернуть %1$s</string>
+
+    <string name="plus_row_comparison">Найдите покупки, из-за которых выросли траты.</string>
+    <string name="plus_story_comparison">Почему на кафе ушло больше?</string>
+    <string name="plus_description_comparison">Общая разница с прошлым месяцем видна бесплатно. С Plus можно открыть категорию и сравнить покупки за те же дни.</string>
+    <string name="plus_before_comparison">На кафе ушло на %1$s больше</string>
+    <string name="plus_after_comparison">Два обеда вместо одного</string>
+
+    <string name="plus_row_purchase">Узнайте, сколько останется после покупки.</string>
+    <string name="plus_story_purchase">Хватит ли денег до зарплаты?</string>
+    <string name="plus_description_purchase">Введите цену покупки. Plus учтёт долги и запас, затем покажет остаток до зарплаты. В журнал расход не попадёт.</string>
+    <string name="plus_before_purchase">Покупка за %1$s</string>
+    <string name="plus_after_purchase">До завтра останется %1$s</string>
+
+    <string name="plus_row_limits">Следите за расходами сразу в нескольких категориях.</string>
+    <string name="plus_story_limits">Сколько ещё можно потратить?</string>
+    <string name="plus_description_limits">Один лимит доступен бесплатно. С Plus видно, сколько осталось в каждой категории и где вы уже вышли за лимит.</string>
+    <string name="plus_before_limits">На продукты осталось %1$s</string>
+    <string name="plus_after_limits">В кафе на %1$s сверх лимита</string>
+
+    <string name="plus_row_orders">Учитывайте оплаты и расходы по нескольким заказам.</string>
+    <string name="plus_story_orders">Сколько принёс каждый заказ?</string>
+    <string name="plus_description_orders">Первый заказ бесплатный. С Plus ведите несколько заказов и смотрите, сколько принёс каждый за вычетом расходов.</string>
+    <string name="plus_before_orders">За монтаж получили %1$s</string>
+    <string name="plus_after_orders">После расходов осталось %1$s</string>
+
+    <string name="plus_row_split">Задайте доли один раз и пополняйте обе цели сразу.</string>
+    <string name="plus_story_split">Пополняйте две цели сразу</string>
+    <string name="plus_description_split">Из %1$s на поездку пойдёт %2$s, на наушники — %3$s. Plus запомнит эти доли для следующего взноса.</string>
+    <string name="plus_before_split" formatted="false">70 % на поездку, 30 % на наушники</string>
+    <string name="plus_after_split">%1$s на поездку, %2$s на наушники</string>
+
+    <string name="plus_row_weekly">Сравните расходы за две полные недели.</string>
+    <string name="plus_story_weekly">Почему расходы выросли на %1$s?</string>
+    <string name="plus_description_weekly">Plus сравнит две полные недели. В этом примере ужин добавил %1$s к расходам, а на продукты ушло на %2$s меньше.</string>
+    <string name="plus_before_weekly">За неделю на %1$s больше</string>
+    <string name="plus_after_weekly">На ужин ушло %1$s</string>
+
+    <string name="plus_row_ads">Баннеры и рекламные паузы исчезнут на срок Plus.</string>
+    <string name="plus_story_ads">Никаких баннеров и пауз</string>
+    <string name="plus_description_ads">Реклама исчезнет на весь срок Plus. Если вы уже отключили её навсегда, эта покупка сохранится и после окончания подписки.</string>
+    <string name="plus_before_ads">Финансы без баннеров</string>
+    <string name="plus_after_ads">В «Обзор» без рекламы</string>
+
+    <string name="plus_row_devices">Подключите второй телефон или планшет Android.</string>
+    <string name="plus_story_devices">Вторая подписка не нужна</string>
+    <string name="plus_description_devices">Введите код Plus на втором устройстве. Если оба места заняты, можно заменить одно из устройств раз в 7 дней. Записи переносятся отдельно.</string>
+    <string name="plus_before_devices">Оба устройства уже подключены</string>
+    <string name="plus_after_devices">Можно заменить одно из них</string>
+
+    <string name="plus_row_offline">До семи дней без подключения к сети.</string>
+    <string name="plus_story_offline">Сверяйте долги даже в дороге</string>
+    <string name="plus_description_offline">После проверки подписки вы можете пользоваться Plus без интернета до 7 дней в пределах оплаченного срока.</string>
+    <string name="plus_before_offline">На телефоне включён авиарежим</string>
+    <string name="plus_after_offline">Сверка открылась без интернета</string>
+</resources>

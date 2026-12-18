@@ -431,7 +431,7 @@ internal fun FinanceRow.categoryWithArchiveLabel(): String {
 }
 
 @Composable
-private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
+internal fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
     val colors = bubbleColors()
     val expense = row.category.state == FinanceCategoryState.EXPENSE
     val name = if (showEntryType) row.categoryWithArchiveLabel() else row.category.localizedName()

@@ -129,43 +129,57 @@ private fun LazyListScope.checkRows(
     today: ((Int) -> Unit)? = null,
 ) {
     items(rows, key = { it.debt.id }) { row ->
-        val debt = row.debt
-        val person = debt.person
-        val colors = bubbleColors()
-        BubbleGroup(Modifier.animateItem().padding(bottom = 10.dp)) {
-            BubbleListRow(
-                Modifier.planExposure(PlanAction.OPEN_LOAN, !busy).clickable(enabled = !busy, role = Role.Button,
-                    onClick = planClick(PlanAction.OPEN_LOAN) { open(debt) }).padding(14.dp),
-                leading = { PersonAvatar(person.id, person.name, person.photo) },
-                trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
-            ) {
-                Text(person.name, style = MaterialTheme.typography.titleMedium)
-                Text(debt.loan.remaining.financeMoney(person.currency), style = MaterialTheme.typography.titleLarge.bubbleAmount())
-                debt.loan.original.info?.takeIf(String::isNotBlank)?.let { Text(it) }
-                PlanHint(stringResource(R.string.due_date, regionalDate(debt.dueDay)))
-                row.checkDay?.let { Text(stringResource(R.string.checks_date, regionalDate(it)), color = colors.action) }
+        LoanCheckCard(row, busy, open, schedule, pay, draft, today, Modifier.animateItem().padding(bottom = 10.dp))
+    }
+}
+
+@Composable
+internal fun LoanCheckCard(
+    row: LoanFollowUp,
+    busy: Boolean,
+    open: (DatedLoan) -> Unit,
+    schedule: (Int) -> Unit,
+    pay: (Int) -> Unit,
+    draft: (Int) -> Unit,
+    today: ((Int) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val debt = row.debt
+    val person = debt.person
+    val colors = bubbleColors()
+    BubbleGroup(modifier) {
+        BubbleListRow(
+            Modifier.planExposure(PlanAction.OPEN_LOAN, !busy).clickable(enabled = !busy, role = Role.Button,
+                onClick = planClick(PlanAction.OPEN_LOAN) { open(debt) }).padding(14.dp),
+            leading = { PersonAvatar(person.id, person.name, person.photo) },
+            trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
+        ) {
+            Text(person.name, style = MaterialTheme.typography.titleMedium)
+            Text(debt.loan.remaining.financeMoney(person.currency), style = MaterialTheme.typography.titleLarge.bubbleAmount())
+            debt.loan.original.info?.takeIf(String::isNotBlank)?.let { Text(it) }
+            PlanHint(stringResource(R.string.due_date, regionalDate(debt.dueDay)))
+            row.checkDay?.let { Text(stringResource(R.string.checks_date, regionalDate(it)), color = colors.action) }
+        }
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            BubbleButton(planClick(PlanAction.RECORD_PAYMENT) { pay(debt.id) },
+                Modifier.planExposure(PlanAction.RECORD_PAYMENT, !busy), enabled = !busy) {
+                Text(stringResource(R.string.debt_repay))
             }
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                BubbleButton(planClick(PlanAction.RECORD_PAYMENT) { pay(debt.id) },
-                    Modifier.planExposure(PlanAction.RECORD_PAYMENT, !busy), enabled = !busy) {
-                    Text(stringResource(R.string.debt_repay))
-                }
-                BubbleOutlinedButton(planClick(PlanAction.POSTPONE) { schedule(debt.id) },
-                    Modifier.planExposure(PlanAction.POSTPONE, !busy), enabled = !busy) {
-                    Text(stringResource(R.string.checks_schedule))
-                }
-                TextButton(planClick(PlanAction.DRAFT) { draft(debt.id) },
-                    Modifier.planExposure(PlanAction.DRAFT, !busy), enabled = !busy) {
-                    Text(stringResource(R.string.checks_draft), color = colors.action)
-                }
-                if (today != null) {
-                    TextButton(planClick(PlanAction.RETURN_TODAY) { today(debt.id) },
-                        Modifier.planExposure(PlanAction.RETURN_TODAY, !busy), enabled = !busy) {
-                        Text(stringResource(R.string.checks_now))
-                    }
+            BubbleOutlinedButton(planClick(PlanAction.POSTPONE) { schedule(debt.id) },
+                Modifier.planExposure(PlanAction.POSTPONE, !busy), enabled = !busy) {
+                Text(stringResource(R.string.checks_schedule))
+            }
+            TextButton(planClick(PlanAction.DRAFT) { draft(debt.id) },
+                Modifier.planExposure(PlanAction.DRAFT, !busy), enabled = !busy) {
+                Text(stringResource(R.string.checks_draft), color = colors.action)
+            }
+            if (today != null) {
+                TextButton(planClick(PlanAction.RETURN_TODAY) { today(debt.id) },
+                    Modifier.planExposure(PlanAction.RETURN_TODAY, !busy), enabled = !busy) {
+                    Text(stringResource(R.string.checks_now))
                 }
             }
         }

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_auto">Auto-renewal</string>
+    <string name="plus_agreement">By subscribing, you accept the payment and refund terms.</string>
+    <string name="plus_help_short">Help</string>
+    <string name="plus_demo_payment">Demo · No charge</string>
+    <string name="plus_connect">Get Plus for %1$s</string>
+    <string name="plus_see_example">View example</string>
+    <string name="plus_previous_example">Previous example</string>
+    <string name="plus_next_example">Next example</string>
+    <string name="plus_feature_orders">Income by job</string>
+    <string name="plus_feature_split">One deposit, two goals</string>
+    <string name="plus_feature_ads">No ads</string>
+    <string name="plus_feature_devices">Plus on two devices</string>
+    <string name="plus_feature_offline">Offline access</string>
+    <string name="plus_name_customer">Anna Smith</string>
+    <string name="plus_name_lunch">Lunch</string>
+    <string name="plus_name_dinner">Birthday dinner</string>
+    <string name="plus_name_groceries">Groceries</string>
+    <string name="plus_name_cafe">Cafés</string>
+    <string name="plus_name_studio">Studio renovation</string>
+    <string name="plus_name_trip">Trip</string>
+    <string name="plus_name_headphones">Headphones</string>
+    <string name="plus_name_phone">Phone</string>
+    <string name="plus_name_tablet">Tablet</string>
+    <string name="plus_name_supplies">Supplies</string>
+    <string name="plus_midway_checks">Open the message draft</string>
+    <string name="plus_midway_weekly">%1$s more at cafés</string>
+
+    <string name="plus_row_checks">See who is due to repay you.</string>
+    <string name="plus_story_checks">A ready-to-send reminder</string>
+    <string name="plus_description_checks">Plus lists everyone whose payment is due. Pick a person and copy a message with the outstanding balance and due date.</string>
+    <string name="plus_before_checks">Anna paid back %1$s</string>
+    <string name="plus_after_checks">%1$s left to repay</string>
+
+    <string name="plus_row_comparison">Find the purchases behind an increase.</string>
+    <string name="plus_story_comparison">Why did café spending go up?</string>
+    <string name="plus_description_comparison">You can see the overall change since last month for free. With Plus, open a category and compare purchases on the same dates.</string>
+    <string name="plus_before_comparison">%1$s more at cafés</string>
+    <string name="plus_after_comparison">Two lunches instead of one</string>
+
+    <string name="plus_row_purchase">Check how much you’ll have left after a purchase.</string>
+    <string name="plus_story_purchase">Will it last until payday?</string>
+    <string name="plus_description_purchase">Enter a price. Plus deducts debts and the money you’ve set aside, then shows what’s left until payday. This won’t add an expense.</string>
+    <string name="plus_before_purchase">A %1$s purchase</string>
+    <string name="plus_after_purchase">%1$s left until tomorrow</string>
+
+    <string name="plus_row_limits">Track several spending categories at once.</string>
+    <string name="plus_story_limits">How much can I still spend?</string>
+    <string name="plus_description_limits">One limit is free. With Plus, see what’s left in each category and where you’ve gone over budget.</string>
+    <string name="plus_before_limits">%1$s left for groceries</string>
+    <string name="plus_after_limits">Cafés are %1$s over budget</string>
+
+    <string name="plus_row_orders">Track payments and costs across several jobs.</string>
+    <string name="plus_story_orders">What did each job earn?</string>
+    <string name="plus_description_orders">Your first job is free. With Plus, track several jobs and see how much you keep after costs for each one.</string>
+    <string name="plus_before_orders">Received %1$s for installation</string>
+    <string name="plus_after_orders">%1$s left after costs</string>
+
+    <string name="plus_row_split">Set the split once and fund both goals together.</string>
+    <string name="plus_story_split">Save for two goals at once</string>
+    <string name="plus_description_split">Of your %1$s deposit, %2$s goes to the trip and %3$s to headphones. Plus remembers the split for next time.</string>
+    <string name="plus_before_split" formatted="false">70% for travel, 30% for headphones</string>
+    <string name="plus_after_split">%1$s for travel, %2$s for headphones</string>
+
+    <string name="plus_row_weekly">Compare two full weeks of spending.</string>
+    <string name="plus_story_weekly">Why did spending go up by %1$s?</string>
+    <string name="plus_description_weekly">Plus compares two full weeks. Here, dinner added %1$s while groceries cost %2$s less.</string>
+    <string name="plus_before_weekly">Up %1$s this week</string>
+    <string name="plus_after_weekly">Dinner cost %1$s</string>
+
+    <string name="plus_row_ads">No banners or interruptions while Plus is active.</string>
+    <string name="plus_story_ads">No banners or ad breaks</string>
+    <string name="plus_description_ads">Ads are hidden throughout your subscription. If you already bought permanent ad removal, you’ll keep it after Plus ends.</string>
+    <string name="plus_before_ads">No banners in Finances</string>
+    <string name="plus_after_ads">Straight to Overview without ads</string>
+
+    <string name="plus_row_devices">Add a second Android phone or tablet.</string>
+    <string name="plus_story_devices">One subscription covers both</string>
+    <string name="plus_description_devices">Enter your Plus code on the second device. If both slots are taken, you can replace one device every 7 days. Transfer records separately.</string>
+    <string name="plus_before_devices">Both devices are connected</string>
+    <string name="plus_after_devices">You can replace one device</string>
+
+    <string name="plus_row_offline">Use Plus offline for up to seven days.</string>
+    <string name="plus_story_offline">Check repayments on the go</string>
+    <string name="plus_description_offline">After an online subscription check, you can use Plus offline for up to 7 days, as long as your paid term is still active.</string>
+    <string name="plus_before_offline">Airplane mode is on</string>
+    <string name="plus_after_offline">Repayments open offline</string>
+</resources>

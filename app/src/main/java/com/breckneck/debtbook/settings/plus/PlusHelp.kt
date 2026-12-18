@@ -25,15 +25,19 @@ import com.breckneck.debtbook.settings.ads.DeviceProduct
 import com.breckneck.debtbook.settings.ads.TransferContent
 
 @Composable
-internal fun PlusHelp(enabled: Boolean = true) {
+internal fun PlusHelp(
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @androidx.annotation.StringRes label: Int = R.string.plus_support,
+) {
     val context = LocalContext.current
     val body = stringResource(R.string.plus_support_message)
     TextButton(
         onClick = planClick(PlanAction.HELP) { context.openPurchaseSupportEmail("Aftersum Plus", body) },
-        modifier = Modifier.fillMaxWidth().planExposure(PlanAction.HELP, enabled),
+        modifier = modifier.planExposure(PlanAction.HELP, enabled),
         enabled = enabled,
     ) {
-        Text(stringResource(R.string.plus_support), color = bubbleColors().action)
+        Text(stringResource(label), color = bubbleColors().action)
     }
 }
 
@@ -92,6 +96,6 @@ internal fun RestorePlus(vm: PlusViewModel, ui: PlusUi, onDismiss: () -> Unit) {
         ) {
             Text(stringResource(R.string.remove_ads_restore_action))
         }
-        PlusHelp(enabled)
+        PlusHelp(Modifier.fillMaxWidth(), enabled)
     }
 }

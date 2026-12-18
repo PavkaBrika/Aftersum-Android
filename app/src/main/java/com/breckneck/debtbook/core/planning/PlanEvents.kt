@@ -26,6 +26,7 @@ internal enum class PlanScreen(val place: PlusPlace? = null) {
     CHECK_MESSAGE, CALENDAR, BOOK_ENTRY, DELETE_LIMIT, DELETE_ORDER, GOAL_CHOICES,
     GOAL_SPLIT(PlusPlace.SPLIT), WORK_ORDERS(PlusPlace.ORDERS), ORDER_DETAILS(PlusPlace.ORDERS),
     ORDER_EDITOR, ORDER_LINKS, PLUS, PLUS_RESTORE, PLUS_CANCEL, DEV_MENU, PLUS_PREVIEW,
+    PLUS_EXAMPLE, PLUS_PREVIEW_EXAMPLE,
 }
 
 @Keep
@@ -38,7 +39,9 @@ internal enum class PlanAction {
     OPEN_ALLOCATION, SELECT_LOAN, DESELECT_LOAN, SAVE_ALLOCATION,
     OPEN_LOAN, POSTPONE, RETURN_TODAY, RECORD_PAYMENT, FULL_PAYMENT, SAVE_PAYMENT, DRAFT, COPY_DRAFT,
     MONTH, YEAR, AUTO_RENEW_ON, AUTO_RENEW_OFF, BUY, CONTINUE, REFRESH, RENEW, ABANDON,
-    STOP_RENEWAL, CONFIRM_STOP, RESTORE, CONFIRM_RESTORE, COPY_CODE, HELP, TERMS, BENEFITS, HIDE_BENEFITS,
+    STOP_RENEWAL, CONFIRM_STOP, RESTORE, CONFIRM_RESTORE, COPY_CODE, HELP, TERMS,
+    PREVIEW_CHECKS, PREVIEW_COMPARISON, PREVIEW_WEEKLY, PREVIEW_LIMITS, PREVIEW_PURCHASE,
+    PREVIEW_ORDERS, PREVIEW_SPLIT, PREVIEW_ADS, PREVIEW_DEVICES, PREVIEW_OFFLINE, PREVIOUS_EXAMPLE, NEXT_EXAMPLE,
     CONFIRM_DELETE, DISMISS, CONFIRM_DATE, TEST_SUBSCRIPTION, PREVIEW_PLUS, NEXT_OFFER, DEMO_REMINDER, DEMO_EXPIRE,
 }
 
@@ -70,12 +73,14 @@ internal class PlanEvents(
     val screen: PlanScreen,
     private val seen: ArrayList<String>,
     private val source: PlusPlace? = null,
+    private val feature: PlanAction? = null,
     private val send: (String, Map<String, String>) -> Unit = ::reportPlanEvent,
 ) {
     private fun report(event: String, action: PlanAction? = null, extra: Map<String, String> = emptyMap()) {
         val fields = buildMap {
             put("screen", screen.name.lowercase())
             source?.let { put("placement", it.name.lowercase()) }
+            feature?.let { put("feature", it.name.removePrefix("PREVIEW_").lowercase()) }
             action?.let { put("action", it.name.lowercase()) }
             putAll(extra)
         }
@@ -138,7 +143,7 @@ internal class PlanEvents(
             .report("expense_shortcut_opened", extra = mapOf("mode" to if (continued) "continue" else "new"))
 
         fun saved(write: SavedPlan, reporter: (String, Map<String, String>) -> Unit = ::reportPlanEvent) {
-            PlanEvents(write.screen, arrayListOf(), write.source, reporter).report(write.event, write.action)
+            PlanEvents(write.screen, arrayListOf(), write.source, send = reporter).report(write.event, write.action)
         }
     }
 }
@@ -151,24 +156,34 @@ internal fun PlanTracking(
     screen: PlanScreen,
     source: PlusPlace? = null,
     visit: Int = 0,
+    feature: PlanAction? = null,
     content: @Composable () -> Unit,
 ) {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = LocalRouteActive.current && lifecycle == Lifecycle.State.RESUMED
-    val seen = key(visit) { rememberSaveable(screen, source) { arrayListOf<String>() } }
-    val events = remember(screen, source, seen) { PlanEvents(screen, seen, source) }
+    val seen = key(visit) { rememberSaveable(screen, source, feature) { arrayListOf<String>() } }
+    val events = remember(screen, source, feature, seen) { PlanEvents(screen, seen, source, feature) }
     LaunchedEffect(events, active) { if (active) events.show() }
     CompositionLocalProvider(LocalPlanEvents provides events.takeIf { active }, content = content)
 }
 
+/** Exclude fixed controls from the visible region of scrollable actions. */
+internal val LocalPlanViewport = staticCompositionLocalOf<IntRange?> { null }
+
 @Composable
 internal fun Modifier.planExposure(action: PlanAction, enabled: Boolean = true): Modifier {
     val events = LocalPlanEvents.current
+    val viewport = LocalPlanViewport.current
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(events, visible, enabled, action) {
         if (enabled && visible) events?.visible(action)
     }
-    return onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }
+    return onGloballyPositioned {
+        val bounds = it.boundsInWindow()
+        visible = !bounds.isEmpty && (viewport == null || !viewport.isEmpty() &&
+            minOf(bounds.bottom, viewport.last.toFloat()) - maxOf(bounds.top, viewport.first.toFloat()) >=
+                minOf(it.size.height / 2f, (viewport.last - viewport.first) / 2f))
+    }
 }
 
 @Composable

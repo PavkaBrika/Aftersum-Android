@@ -151,15 +151,7 @@ private fun LimitDetails(
             Box(Modifier.padding(bottom = 10.dp)) {
                 FinancePeriodLabel(FinancePeriod(FinanceInterval.MONTH, list.today))
             }
-            BubbleBalanceCard(
-                title = stringResource(if (progress.remaining.signum() < 0) R.string.limit_excess else R.string.limit_remaining),
-                balance = progress.remaining.abs().financeMoney(currency),
-                balanceValue = progress.remaining.abs(),
-                size = BubbleBalanceCardSize.Regular,
-            ) {
-                BubbleValueRow(stringResource(R.string.limit_plan), progress.limit.amount.financeMoney(currency))
-                BubbleValueRow(stringResource(R.string.limit_spent), progress.spent.financeMoney(currency))
-            }
+            LimitSummary(progress)
             if (state.subscribed) {
                 BubbleButton(planClick(PlanAction.OPEN_PURCHASE) { checkPurchase(progress.limit) },
                     Modifier.fillMaxWidth().padding(top = 12.dp).planExposure(PlanAction.OPEN_PURCHASE)) {
@@ -256,5 +248,19 @@ private fun LimitEditor(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun LimitSummary(progress: LimitProgress) {
+    val currency = progress.limit.currency
+    BubbleBalanceCard(
+        title = stringResource(if (progress.remaining.signum() < 0) R.string.limit_excess else R.string.limit_remaining),
+        balance = progress.remaining.abs().financeMoney(currency),
+        balanceValue = progress.remaining.abs(),
+        size = BubbleBalanceCardSize.Regular,
+    ) {
+        BubbleValueRow(stringResource(R.string.limit_plan), progress.limit.amount.financeMoney(currency))
+        BubbleValueRow(stringResource(R.string.limit_spent), progress.spent.financeMoney(currency))
     }
 }

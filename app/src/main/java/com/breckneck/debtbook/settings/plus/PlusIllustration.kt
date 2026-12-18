@@ -3,9 +3,7 @@ package com.breckneck.debtbook.settings.plus
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -15,16 +13,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.planning.PlusPlace
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 /** A compact ledger with an illustration for the action that led here. */
 @Composable
@@ -38,10 +33,11 @@ internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
     val star = remember { bubbleSparkPath(10f) }
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
-            val s = minOf(size.width / 300f, size.height / 178f)
+            val artHeight = size.height - 26.dp.toPx()
+            val s = minOf(size.width / 270f, artHeight / 166f)
             if (s <= 0f) return@Canvas
-            drawRect(Brush.radialGradient(listOf(c.heroBorder, c.hero), radius = size.width * .58f))
-            translate(center.x, center.y - 7f * s) {
+            drawRect(Brush.radialGradient(listOf(c.heroBorder, c.hero), radius = minOf(size.width * .68f, size.height / 2)))
+            translate(center.x, artHeight / 2) {
                 scale(s, pivot = Offset.Zero) {
                     rotate(-14f, Offset.Zero) {
                         for (i in 0..2) {
@@ -112,8 +108,6 @@ internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
                 }
             }
         }
-        Text("Aftersum Plus", Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 14.dp),
-            color = c.onHero, style = MaterialTheme.typography.titleMedium.bubbleHeading(), fontSize = 15.sp)
     }
 }
 

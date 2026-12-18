@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_auto">Renouvellement automatique</string>
+    <string name="plus_agreement">En vous abonnant, vous acceptez les conditions de paiement et de remboursement.</string>
+    <string name="plus_help_short">Aide</string>
+    <string name="plus_demo_payment">Démo sans débit</string>
+    <string name="plus_connect">Activer Plus pour %1$s</string>
+    <string name="plus_see_example">Voir un exemple</string>
+    <string name="plus_previous_example">Exemple précédent</string>
+    <string name="plus_next_example">Exemple suivant</string>
+    <string name="plus_feature_orders">Revenus par mission</string>
+    <string name="plus_feature_split">Un versement, deux objectifs</string>
+    <string name="plus_feature_ads">Sans publicité</string>
+    <string name="plus_feature_devices">Plus sur deux appareils</string>
+    <string name="plus_feature_offline">Plus hors ligne</string>
+    <string name="plus_name_customer">Anna Martin</string>
+    <string name="plus_name_lunch">Déjeuner</string>
+    <string name="plus_name_dinner">Dîner de fête</string>
+    <string name="plus_name_groceries">Courses</string>
+    <string name="plus_name_cafe">Cafés</string>
+    <string name="plus_name_studio">Rénovation du studio</string>
+    <string name="plus_name_trip">Voyage</string>
+    <string name="plus_name_headphones">Casque</string>
+    <string name="plus_name_phone">Téléphone</string>
+    <string name="plus_name_tablet">Tablette</string>
+    <string name="plus_name_supplies">Fournitures</string>
+    <string name="plus_midway_checks">Ouvrir le message préparé</string>
+    <string name="plus_midway_weekly">%1$s de plus au café</string>
+
+    <string name="plus_row_checks">Retrouvez les personnes à relancer.</string>
+    <string name="plus_story_checks">Un rappel prêt à envoyer</string>
+    <string name="plus_description_checks">Plus regroupe les remboursements arrivés à échéance. Choisissez une personne et copiez le message avec le solde dû et la date prévue.</string>
+    <string name="plus_before_checks">Anna a remboursé %1$s</string>
+    <string name="plus_after_checks">Il reste %1$s à rembourser</string>
+
+    <string name="plus_row_comparison">Repérez les achats qui expliquent la hausse.</string>
+    <string name="plus_story_comparison">Pourquoi dépenser plus au café ?</string>
+    <string name="plus_description_comparison">L’écart global avec le mois dernier est gratuit. Avec Plus, ouvrez une catégorie pour comparer les achats sur les mêmes jours.</string>
+    <string name="plus_before_comparison">%1$s de plus au café</string>
+    <string name="plus_after_comparison">Deux déjeuners au lieu d’un</string>
+
+    <string name="plus_row_purchase">Vérifiez ce qu’il restera après un achat.</string>
+    <string name="plus_story_purchase">Assez pour tenir jusqu’à la paie ?</string>
+    <string name="plus_description_purchase">Saisissez le prix. Plus déduit vos dettes et votre réserve pour afficher le reste jusqu’à la paie. Aucune dépense ne sera enregistrée.</string>
+    <string name="plus_before_purchase">Achat de %1$s</string>
+    <string name="plus_after_purchase">Il reste %1$s jusqu’à demain</string>
+
+    <string name="plus_row_limits">Suivez plusieurs budgets à la fois.</string>
+    <string name="plus_story_limits">Combien puis-je encore dépenser ?</string>
+    <string name="plus_description_limits">Un plafond est gratuit. Avec Plus, consultez le solde de chaque catégorie et repérez les dépassements.</string>
+    <string name="plus_before_limits">Il reste %1$s pour les courses</string>
+    <string name="plus_after_limits">Dépassement de %1$s au café</string>
+
+    <string name="plus_row_orders">Suivez les paiements et les frais de plusieurs missions.</string>
+    <string name="plus_story_orders">Combien rapporte chaque mission ?</string>
+    <string name="plus_description_orders">La première mission est gratuite. Avec Plus, gérez plusieurs missions et voyez ce qu’il reste pour chacune après déduction des frais.</string>
+    <string name="plus_before_orders">%1$s reçus pour la pose</string>
+    <string name="plus_after_orders">Il reste %1$s après les frais</string>
+
+    <string name="plus_row_split">Choisissez les parts et alimentez vos deux objectifs.</string>
+    <string name="plus_story_split">Épargnez pour deux objectifs à la fois</string>
+    <string name="plus_description_split">Sur %1$s, vous réservez %2$s au voyage et %3$s au casque. Plus mémorise les parts pour le prochain versement.</string>
+    <string name="plus_before_split" formatted="false">70 % voyage, 30 % casque</string>
+    <string name="plus_after_split">%1$s voyage, %2$s casque</string>
+
+    <string name="plus_row_weekly">Comparez vos dépenses sur deux semaines complètes.</string>
+    <string name="plus_story_weekly">Pourquoi cette hausse de %1$s ?</string>
+    <string name="plus_description_weekly">Plus compare deux semaines complètes. Ici, le dîner a ajouté %1$s aux dépenses et les courses ont coûté %2$s de moins.</string>
+    <string name="plus_before_weekly">Hausse de %1$s en une semaine</string>
+    <string name="plus_after_weekly">Le dîner a coûté %1$s</string>
+
+    <string name="plus_row_ads">Aucune bannière ni interruption pendant l’abonnement.</string>
+    <string name="plus_story_ads">Sans coupure publicitaire</string>
+    <string name="plus_description_ads">Plus masque les publicités pendant l’abonnement. Si vous aviez déjà acheté leur suppression définitive, elle restera valable après Plus.</string>
+    <string name="plus_before_ads">Finances sans bannière</string>
+    <string name="plus_after_ads">Accès direct à l’aperçu</string>
+
+    <string name="plus_row_devices">Ajoutez un second téléphone ou une tablette Android.</string>
+    <string name="plus_story_devices">Un abonnement suffit</string>
+    <string name="plus_description_devices">Saisissez votre code Plus sur le second appareil. Si les deux places sont prises, vous pouvez remplacer un appareil tous les 7 jours. Le transfert des données est distinct.</string>
+    <string name="plus_before_devices">Deux appareils connectés</string>
+    <string name="plus_after_devices">Un remplacement est possible</string>
+
+    <string name="plus_row_offline">Profitez de Plus hors ligne jusqu’à sept jours.</string>
+    <string name="plus_story_offline">Vérifiez les dettes en déplacement</string>
+    <string name="plus_description_offline">Après la vérification en ligne, Plus reste accessible hors connexion pendant 7 jours au maximum, dans la limite de la période payée.</string>
+    <string name="plus_before_offline">Mode avion activé</string>
+    <string name="plus_after_offline">Suivi accessible hors ligne</string>
+</resources>

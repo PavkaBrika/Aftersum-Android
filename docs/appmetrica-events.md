@@ -91,7 +91,7 @@
 | check_message | close, copy_draft | Копирование текста. Содержание сообщения не отправляется |
 | check_payment | close, full_payment, save_payment | Результат фиксирует действующий `debt_repayment_saved` |
 | calendar | confirm_date | `placement=purchase` для расчёта или `checks` для сверки. Только в сверке после записи `loan_check_saved` |
-| [plus](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) | close, month, year, auto_renew_on, auto_renew_off, benefits, hide_benefits, terms, help | Выбор периода и согласия, просмотр условий и обращение за помощью |
+| [plus](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) | close, month, year, auto_renew_on, auto_renew_off, terms, help | Выбор периода и согласия, просмотр условий и обращение за помощью |
 | plus | buy, continue, renew, refresh, copy_code, restore, abandon, stop_renewal | Состояние покупки определяет доступные действия. Воронка описана ниже |
 | [backup](../app/src/main/java/com/breckneck/debtbook/settings/synchronization/DriveComparison.kt) | compare_backup | Сверка с последней копией в выбранном аккаунте. После успешного сравнения приходит `backup_compared`, без результата, дат, имён и чисел. Отмена и ошибки не дают события успеха |
 | [plus_restore](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusHelp.kt) | close, confirm_restore, help | Подтверждённое восстановление без переноса даёт `plus_management_completed` |
@@ -99,7 +99,10 @@
 | plus_cancel | confirm_stop, dismiss | Подтверждение остановки продления или закрытия заказа даёт `plus_management_completed` после ответа сервера |
 | [dev_menu](../app/src/debug/java/com/breckneck/debtbook/settings/dev/DevMenuScreen.kt) | test_subscription, preview_plus | Только debug |
 | [plus в отдельной демосборке](../app/src/debug/java/com/breckneck/debtbook/core/navigation/PlusPreview.kt) | demo_reminder, demo_expire | Только для действующего демопериода. Напоминание доступно при включённом продлении за пределами 72 часов. Используются те же локальные обработчики показа и нажатия. В этой сборке нет ключа AppMetrica, события и тестовые покупки не уходят в аналитику. |
-| [plus_preview](../app/src/debug/java/com/breckneck/debtbook/core/navigation/PlusPreview.kt) | next_offer, close, month, year, auto_renew_on, auto_renew_off, benefits, hide_benefits | Только debug. Переключение варианта открывает новый пример. Покупки и показы предложения исключены |
+| [plus_preview](../app/src/debug/java/com/breckneck/debtbook/core/navigation/PlusPreview.kt) | next_offer, close, month, year, auto_renew_on, auto_renew_off | Только debug. Переключение точки входа открывает новое предложение без оплаты |
+| [plus и plus_preview](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusBenefits.kt) | preview_checks, preview_comparison, preview_purchase, preview_limits, preview_orders, preview_split, preview_weekly, preview_ads, preview_devices, preview_offline | Открытие примера из строки преимущества. Строки, скрытые за шапкой или оплатой, не дают показ |
+| [plus_example и plus_preview_example](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusExamples.kt) | previous_example, next_example, close | У каждого примера свой `screen_shown`. Свайп и нажатие на край учитываются один раз после смены страницы у исходного примера. Возврат на страницу даёт новый показ. Повтор анимации не даёт событий |
+| [plus_example](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusPayment.kt) | buy, continue | Та же выбранная цена и период. Кнопка в примере не повторяет `plus_offer_shown`. В `plus_preview_example` оплата отключена |
 
 События успешной записи содержат `screen` и `action` исходной кнопки. Для `calendar` и экранов предложения также передаётся `placement`. Значения и содержание полей, названия, суммы, даты, настройки телефона и коды в события интерфейса не попадают.
 
@@ -108,6 +111,8 @@
 [Открытие и действия](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusScreen.kt) · [Запрос и управление](../app/src/main/java/com/breckneck/debtbook/settings/plus/PlusViewModel.kt) · [Серверная выручка](../payments/appmetrica.py).
 
 `screen=plus` включает управление подпиской и возврат из браузера. `placement` указывает источник из списка `settings`, `limits`, `purchase`, `comparison`, `weekly`, `orders`, `checks`, `split`. Для предложения из сверок, открытых через «Обзор», и перехода к управлению предстоящим платежом используется `overview`. Вход в инструмент измеряйте отдельно по кнопке `overview/open_loan_checks`. Тот же источник используется в `plus_restore` и `plus_cancel`. Перенос имеет собственный экран без `placement`.
+
+Окно примера сохраняет `placement` и добавляет `feature` со значением после `preview_` в имени действия. Например, переход из лимитов к сравнению передаёт `placement=limits` и `feature=comparison`. Для `plus_checkout_requested`, `plus_checkout_opened` и `plus_checkout_error` учитывайте оба источника `screen=plus` и `screen=plus_example`. Просмотр в меню разработчика (`plus_preview`, `plus_preview_example`) в воронку не входит. Демо-APK собирается без ключа AppMetrica.
 
 | Событие | Условие | Дополнительные параметры |
 | --- | --- | --- |

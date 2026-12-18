@@ -10,8 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.planning.*
@@ -21,8 +19,7 @@ import com.breckneck.debtbook.core.subscription.upcomingCharge
 import com.breckneck.debtbook.core.subscription.PlusStatus
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.settings.plus.Benefits
-import com.breckneck.debtbook.settings.plus.Offers
+import com.breckneck.debtbook.settings.plus.PlusHeadline
 import com.breckneck.debtbook.settings.plus.PlusPanel
 import com.breckneck.debtbook.settings.plus.copyIds
 
@@ -39,25 +36,21 @@ internal fun PlusPreview(close: () -> Unit) {
     val places = remember { PlusPlace.entries.filterNot { it == PlusPlace.OVERVIEW } }
     var index by rememberSaveable { mutableIntStateOf(0) }
     val place = places[index]
-    val colors = bubbleColors()
     val scroll = rememberScrollState()
     LaunchedEffect(place) { scroll.scrollTo(0) }
     key(place) {
         PlanTracking(PlanScreen.PLUS_PREVIEW, place) {
-            PlusPanel(place, scroll, close) {
+            PlusPanel(place, scroll, close, offerStatus = sample, intro = {
                 val (title, detail) = place.copyIds
-                Text(stringResource(title), Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(detail), color = colors.muted)
-                Offers(sample, busy = false, buy = null)
+                PlusHeadline(title, detail)
+            }, controls = {
                 BubbleOutlinedButton(
                     planClick(PlanAction.NEXT_OFFER) { index = (index + 1) % places.size },
                     Modifier.fillMaxWidth().planExposure(PlanAction.NEXT_OFFER),
                 ) {
                     Text(stringResource(R.string.dev_plus_next, index + 1, places.size))
                 }
-                Benefits()
-            }
+            })
         }
     }
 }

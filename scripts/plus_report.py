@@ -28,7 +28,11 @@ def summarize(events, revenue, start, end, cutoff):
         if not start <= ts < end + WINDOW_SECONDS:
             continue
         params = json.loads(row["event_json"] or "{}")
-        if params.get("screen") != "plus" or params.get("placement") not in SOURCES:
+        screen = params.get("screen")
+        if screen not in ("plus", "plus_example") or params.get("placement") not in SOURCES:
+            continue
+        # Only the parent paywall owns offer visibility. Its example can initiate checkout.
+        if screen == "plus_example" and event == "plus_offer_shown":
             continue
         if not row["installation_id"]:
             totals["events_without_installation"] += 1
