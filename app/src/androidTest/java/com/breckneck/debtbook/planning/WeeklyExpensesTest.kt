@@ -3,6 +3,7 @@ package com.breckneck.debtbook.planning
 import androidx.compose.ui.test.*
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.centerIn
 import com.breckneck.debtbook.finance.comparison.expenseRanges
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -30,16 +31,17 @@ class WeeklyExpensesTest : PlanningJourney() {
             subscription(paid)
             tab("finances")
             node(hasText(str(R.string.expenses)) and hasClickAction()).performClick()
-            node(hasTestTag("weeklyRecap")).assertIsDisplayed()
+            val recap = node(hasTestTag("weeklyRecap")).centerIn(node(hasTestTag("financeFeed-EXPENSE")))
             if (!paid) capture("weekly-entry")
-            node(hasTestTag("weeklyRecap")).performClick()
+            recap.performClick()
             compose.awaitRoute("FinanceComparison")
             node(hasText("+" + rub(1200)))
             node(hasText(rub(8400)))
             node(hasText(rub(7200)))
         }
         open(false)
-        text(R.string.finance_comparison_locked)
+        scrollTo(hasText(str(R.string.plus_plans)))
+        text(R.string.finance_comparison_locked).assertIsDisplayed()
         compose.onNodeWithText("Кафе").assertDoesNotExist()
         capture("weekly-free")
         act(R.string.plus_plans)
@@ -51,11 +53,17 @@ class WeeklyExpensesTest : PlanningJourney() {
         back()
         compose.awaitRoute("Finances")
         open(true)
-        node(hasText("Кафе") and hasText("+" + rub(1600)))
+        val cafe = hasText("Кафе") and hasText("+" + rub(1600))
+        scrollTo(cafe)
+        node(cafe).assertIsDisplayed()
         capture("weekly")
         act("Кафе")
         node(hasText("Праздничный ужин"))
-        node(hasText("Два обеда"))
+        val sheet = hasScrollToIndexAction() and hasAnyAncestor(isDialog())
+        if (compose.onAllNodes(sheet).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNode(sheet).performTouchInput { swipeUp() }
+        }
+        node(hasText("Два обеда")).assertIsDisplayed()
         compose.onNodeWithText("Кофемашина в кафе").assertDoesNotExist()
         capture("weekly-details")
         assertEquals(original, repo.getAllAppData().financeList)
