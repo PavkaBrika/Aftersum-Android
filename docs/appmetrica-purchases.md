@@ -7,10 +7,10 @@
 | Событие | Когда | Параметры |
 | --- | --- | --- |
 | `paywall_shown` | Один раз, когда открылась панель предложения, не на каждую перерисовку и не при показе промобаннера без открытия | `placement`: `banner`, `settings`, `automatic` |
-| `paywall_dismissed` | Явный крестик или завершённое системное «Назад». Не сворачивание, не переход к оплате, проверке статуса или восстановлению | `placement` |
+| `paywall_dismissed` | Только закрытие крестиком или завершённое системное «Назад». Сворачивание и переходы к оплате, подтверждённой покупке или восстановлению событие не вызывают | `placement` |
 | `action_shown`, `action_pressed` | Ссылка на оферту впервые видна и доступна за открытие экрана, затем каждое нажатие на неё. Переход к оферте не создаёт заказ и не учитывается как попытка оплаты | `screen` равен `paywall` или `purchase_screen`, `action=open_offer` |
 | `action_shown`, `action_pressed` | Первый доступный показ кнопки «Проблема с оплатой» и каждое открытие формы с этой кнопки. Содержимое формы не передаётся. Нажатие не означает отправку письма или отказ банка | `screen` равен `paywall` или `purchase_screen`, `action=open_payment_help` |
-| `purchase_screen_shown` | Один раз на открытие отдельного экрана, после определения исходного состояния | `reason`: `settings`, `browser_return`, `restore`, `banner`, `status_check`, `browser_error`; `state`: `available`, `pending`, `owned`, `unavailable`; `placement`, если известно |
+| `purchase_screen_shown` | Один раз на открытие отдельного экрана, после определения исходного состояния | `reason`: `settings`, `browser_return`, `restore`, `banner`, `status_check`, `browser_error`. С пейвола `status_check` означает автоматический переход при получении `owned` (в старых версиях также нажатие «Проверить статус»). `state`: `available`, `pending`, `owned`, `unavailable`; `placement`, если известно |
 | `purchase_clicked` | Нажатие кнопки покупки или продолжения ожидающего заказа | `screen`: `paywall`, `purchase_screen`; `action`: `new`, `continue`; `placement`: исходное размещение, если известно |
 | `checkout_opened` | Android успешно запустил обработчик платёжной ссылки; не означает загрузку страницы или ввод карты | Как `purchase_clicked`, плюс номер счёта `order_id`, если известен |
 | `checkout_error` | Приложение выявило ошибку | Как `purchase_clicked`, плюс `stage`: `order_creation` (`network`, `timeout`, `service`, `invalid_response`, `price_changed`, `not_available`) или `browser` (`no_browser`, `blocked`), и `category` |

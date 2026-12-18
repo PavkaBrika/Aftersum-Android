@@ -97,7 +97,6 @@ internal fun AdRemovalPaywall(
     close: () -> Unit,
     buy: (Int) -> Unit,
     restore: () -> Unit,
-    checkStatus: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val price = state.purchase?.priceKopecks ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
@@ -117,7 +116,6 @@ internal fun AdRemovalPaywall(
         close = close,
         buy = { buy(price) },
         restore = restore,
-        checkStatus = checkStatus.takeIf { state.purchase?.state == PurchaseState.Pending },
     )
     if (showHelp) {
         PurchaseSupportSheet(PurchaseSupportTopic.Payment, state.purchase?.order, onDismiss = { showHelp = false })
@@ -134,7 +132,6 @@ private fun AdRemovalPaywallContent(
     close: () -> Unit,
     buy: () -> Unit,
     restore: () -> Unit,
-    checkStatus: (() -> Unit)? = null,
     onHelp: () -> Unit = {},
     showingHelp: Boolean = false,
 ) {
@@ -150,7 +147,7 @@ private fun AdRemovalPaywallContent(
                 content = {
                     PaywallIllustration()
                     PaywallOfferPanel(
-                        priceKopecks, analytics, busy, message, canBuy, buy, restore, checkStatus, onHelp, showingHelp,
+                        priceKopecks, analytics, busy, message, canBuy, buy, restore, onHelp, showingHelp,
                         insets = safeArea.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
                 },
@@ -192,7 +189,6 @@ private fun PaywallOfferPanel(
     canBuy: Boolean,
     buy: () -> Unit,
     restore: () -> Unit,
-    checkStatus: (() -> Unit)?,
     onHelp: () -> Unit,
     showingHelp: Boolean,
     insets: WindowInsets,
@@ -237,14 +233,6 @@ private fun PaywallOfferPanel(
                 }
                 if (canBuy) {
                     PurchaseOfferLink(CheckoutScreen.Paywall, analytics, enabled = !busy && !showingHelp)
-                }
-                if (checkStatus != null) {
-                    TextButton(
-                        checkStatus, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.action),
-                    ) {
-                        Text(stringResource(R.string.remove_ads_check), textAlign = TextAlign.Center)
-                    }
                 }
                 TextButton(
                     restore, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = canBuy && !busy,
