@@ -20,6 +20,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
 import com.breckneck.debtbook.common.regionalDate
@@ -139,7 +140,7 @@ private fun ChangeRow(row: CategoryChange, currency: String, onClick: () -> Unit
         Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
         Text(
             row.difference.signedMoney(currency),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.bubbleAmount(),
             color = if (row.difference.signum() > 0) colors.danger else colors.action,
         )
         Text(
@@ -158,8 +159,7 @@ private fun ChangeRow(row: CategoryChange, currency: String, onClick: () -> Unit
 private fun ChangeSheet(row: CategoryChange, report: ExpenseComparison, onDismiss: () -> Unit) {
     val title = row.category.localizedName()
     BubbleBottomSheet(onDismiss, scrollState = null) { enabled, close ->
-        BubbleSheetHeader(title, planClick(PlanAction.CLOSE, close), enabled = enabled)
-        LazyColumn {
+        PlanSheetList(title, enabled, close) {
             periodEntries(title, report.current, row.currentTotal.financeMoney(report.currency), row.current)
             periodEntries(title, report.previous, row.previousTotal.financeMoney(report.currency), row.previous)
         }

@@ -79,3 +79,31 @@ internal fun PlanHint(text: String, modifier: Modifier = Modifier, error: Boolea
         color = if (error) colors.danger else colors.muted,
     )
 }
+
+/** Lists share the pinned header and system insets of the finance category picker. */
+@Composable
+internal fun PlanSheetList(
+    title: String,
+    enabled: Boolean,
+    close: () -> Unit,
+    modifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
+    content: LazyListScope.() -> Unit,
+) {
+    BubbleSheetLayout(
+        header = {
+            BubbleSheetHeader(title, planClick(PlanAction.CLOSE, close), enabled = enabled,
+                floating = LocalFullHeightSheet.current)
+        },
+        footer = footer,
+    ) { padding ->
+        WithScrollClearance(padding) {
+            LazyColumn(
+                modifier = modifier.fillMaxWidth(),
+                contentPadding = padding,
+                userScrollEnabled = LocalFullHeightSheet.current,
+                content = content,
+            )
+        }
+    }
+}

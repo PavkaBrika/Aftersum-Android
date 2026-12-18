@@ -92,10 +92,15 @@ class OrderJourneyTest : PlanningJourney() {
         create("Ремонт студии")
         act(R.string.order_attach)
         val choices = node(hasTestTag("orderChoices"))
-        choices.performScrollToNode(hasText("Кофемашина в кафе"))
+        fun showEntry(name: String) {
+            val label = hasText(name)
+            if (!compose.onNode(label).isDisplayed()) choices.performScrollToNode(label)
+            node(label).assertIsDisplayed()
+        }
+        showEntry("Кофемашина в кафе")
         compose.onNodeWithText("Аванс за монтаж").assertDoesNotExist()
         compose.onNodeWithText("Фильтр кофемашины").assertDoesNotExist()
-        choices.performScrollToNode(hasText("Покупки в супермаркете"))
+        showEntry("Покупки в супермаркете")
         act("Покупки в супермаркете")
         node(hasText(rub(-3650)))
         compose.waitUntil(8000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }

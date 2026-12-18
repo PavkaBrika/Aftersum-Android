@@ -11,12 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.finance.tools.LimitRow
 import com.breckneck.debtbook.core.subscription.UpcomingCharge
 import com.breckneck.debtbook.settings.plus.price
@@ -37,7 +37,7 @@ internal fun PlanningCard(data: OverviewData, navigate: (OverviewTarget) -> Unit
                 leading = { Icon(Icons.Outlined.Checklist, null, tint = colors.action) },
                 trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
             ) {
-                Text(stringResource(R.string.loan_checks), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.loan_checks), style = MaterialTheme.typography.titleMedium.bubbleHeading())
                 Text(stringResource(R.string.overview_check_count, data.checkCount, code),
                     style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             }
@@ -53,7 +53,7 @@ internal fun PlanningCard(data: OverviewData, navigate: (OverviewTarget) -> Unit
         data.priorityLimit?.let { row ->
             Column(Modifier.testTag("overviewLimit").exposure(Action.OPEN_LIMIT)) {
                 Text(stringResource(R.string.limits_title), Modifier.padding(start = 14.dp, top = 12.dp),
-                    style = MaterialTheme.typography.labelLarge, color = colors.muted)
+                    style = MaterialTheme.typography.labelLarge.bubbleHeading(), color = colors.muted)
                 LimitRow(row) {
                     events?.press(Action.OPEN_LIMIT)
                     navigate(OverviewTarget.Limit(row.limit.currency, row.category.id))
@@ -74,7 +74,7 @@ internal fun RenewalRow(charge: UpcomingCharge, modifier: Modifier, navigate: (O
             leading = { Icon(Icons.Outlined.EventRepeat, null, tint = colors.action) },
             trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
         ) {
-            Text(stringResource(R.string.plus_upcoming), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.plus_upcoming), style = MaterialTheme.typography.titleMedium.bubbleHeading())
             Text(stringResource(R.string.plus_next_payment, price(charge.price), paymentDate(charge.time)),
                 style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }

@@ -2,7 +2,6 @@ package com.breckneck.debtbook.finance.orders
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -25,6 +24,7 @@ import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.tools.BookEntrySheet
@@ -95,7 +95,7 @@ private fun OrderRow(report: OrderReport, open: () -> Unit) {
         Text("${report.order.name} · $code", fontWeight = FontWeight.SemiBold)
         Text(
             report.difference.financeMoney(code),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.bubbleAmount(),
             color = if (report.difference.signum() < 0) colors.danger else colors.action,
         )
         PlanHint(stringResource(R.string.order_net))
@@ -250,9 +250,8 @@ private fun LinkSheet(
         value = if (term.isBlank()) available else withContext(Dispatchers.Default) { available.filter { it.matches(term) } }
     }
     BubbleBottomSheet(dismiss, dismissEnabled = !state.saving, hideRequested = state.savedSinceOpen(), scrollState = null) { enabled, close ->
-        BubbleSheetHeader(stringResource(R.string.order_attach), planClick(PlanAction.CLOSE, close), enabled = enabled)
         val focus = LocalFocusManager.current
-        LazyColumn(Modifier.testTag("orderChoices")) {
+        PlanSheetList(stringResource(R.string.order_attach), enabled, close, Modifier.testTag("orderChoices")) {
             item {
                 if (available.isEmpty()) {
                     PlanHint(stringResource(R.string.order_no_entries, code))

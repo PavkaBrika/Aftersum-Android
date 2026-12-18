@@ -19,6 +19,7 @@ import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.copySensitiveText
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.PersonAvatar
 import com.breckneck.debtbook.debt.details.RepaymentEntrySheet
@@ -139,7 +140,7 @@ private fun LazyListScope.checkRows(
                 trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
             ) {
                 Text(person.name, style = MaterialTheme.typography.titleMedium)
-                Text(debt.loan.remaining.financeMoney(person.currency), style = MaterialTheme.typography.titleLarge)
+                Text(debt.loan.remaining.financeMoney(person.currency), style = MaterialTheme.typography.titleLarge.bubbleAmount())
                 debt.loan.original.info?.takeIf(String::isNotBlank)?.let { Text(it) }
                 PlanHint(stringResource(R.string.due_date, regionalDate(debt.dueDay)))
                 row.checkDay?.let { Text(stringResource(R.string.checks_date, regionalDate(it)), color = colors.action) }

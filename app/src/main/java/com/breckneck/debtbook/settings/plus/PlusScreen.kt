@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -33,7 +32,9 @@ import com.breckneck.debtbook.core.navigation.PlusDemoControls
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.subscription.*
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.settings.ads.RecoveryCode
 import com.breckneck.debtbook.settings.main.SubscriptionTool
 import com.breckneck.debtbook.settings.openSettingsIntent
@@ -91,7 +92,7 @@ internal fun PlusScreen(vm: PlusViewModel, close: () -> Unit) {
             else -> title
         }
         Text(stringResource(headerId), Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            style = MaterialTheme.typography.headlineSmall)
         if (blocked && status.problem != "no_device") {
             Text(stringResource(R.string.plus_moved_help), color = colors.muted)
         }
@@ -252,7 +253,7 @@ private fun AccountSummary(ui: PlusUi, active: Boolean) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (status.validUntil > 0) {
                 Text(stringResource(if (status.state == "active") R.string.plus_until else R.string.plus_ended, until),
-                    fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.bodyLarge.bubbleHeading())
             }
             if (status.renewing && pending == null && status.state == "active") {
                 Text(stringResource(R.string.plus_next_payment, price(requireNotNull(status.renewalPrice)), until))
@@ -303,14 +304,13 @@ internal fun Offers(status: PlusStatus, busy: Boolean, buy: ((PlusOffer) -> Unit
                         ))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(if (isYear) R.string.plus_year else R.string.plus_month),
-                                fontWeight = FontWeight.SemiBold)
+                                style = MaterialTheme.typography.bodyLarge.bubbleHeading())
                             if (isYear && annual < monthly * 12) {
                                 Text(stringResource(R.string.plus_savings, price(monthly * 12 - annual)),
                                     style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        Text(price(status.prices.getValue(option)), fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleLarge)
+                        Text(price(status.prices.getValue(option)), style = MaterialTheme.typography.titleLarge.bubbleAmount())
                     }
                 }
             }
@@ -332,7 +332,7 @@ internal fun Offers(status: PlusStatus, busy: Boolean, buy: ((PlusOffer) -> Unit
         }
     } else {
         Text(stringResource(if (plan == PlusPlan.YEAR) R.string.plus_year else R.string.plus_month) + " · " + price(cost),
-            fontWeight = FontWeight.Bold)
+            style = MaterialTheme.typography.titleMedium.bubbleHeading())
     }
     val note = when {
         !auto -> R.string.plus_manual

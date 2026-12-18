@@ -2,7 +2,6 @@ package com.breckneck.debtbook.goal.split
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -125,11 +124,9 @@ internal fun GoalSplitScreen(
     if (picking != 0) PlanTracking(PlanScreen.GOAL_CHOICES) {
         val choices = if (picking == 1) options.choices else candidates
         BubbleBottomSheet({ picking = 0 }, scrollState = null) { enabled, close ->
-            BubbleSheetHeader(
-                stringResource(if (picking == 1) R.string.split_first else R.string.split_second),
-                planClick(PlanAction.CLOSE, close), enabled = enabled,
-            )
-            LazyColumn {
+            PlanSheetList(
+                stringResource(if (picking == 1) R.string.split_first else R.string.split_second), enabled, close,
+            ) {
                 itemsIndexed(choices, key = { _, goal -> goal.id }) { index, goal ->
                     BubbleGroupedRow(index, choices.size) {
                         BubbleListRow(

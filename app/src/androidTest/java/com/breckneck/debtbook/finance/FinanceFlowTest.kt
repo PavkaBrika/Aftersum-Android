@@ -43,6 +43,7 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
@@ -1714,7 +1715,7 @@ class FinanceFlowTest {
             capture("comparison-details")
             node(change).performClick()
             node(hasText("Dinner")).assertIsDisplayed().assertHasNoClickAction()
-            node(hasText("Breakfast")).performScrollTo().assertIsDisplayed()
+            node(hasText("Breakfast")).scrollIntoViewIfNeeded()
             compose.onNodeWithText("Older purchase").assertDoesNotExist()
             capture("comparison-purchases")
             back()

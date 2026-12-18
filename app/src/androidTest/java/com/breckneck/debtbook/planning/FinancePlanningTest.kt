@@ -60,6 +60,37 @@ class FinancePlanningTest : PlanningJourney() {
         assertEquals(2, repo.getAllAppData().expenseLimits.size)
     }
 
+    @Test fun longCategoryPickerKeepsTheLastOptionAndCloseButtonReachable() {
+        subscription(false)
+        val data = fixture()
+        val extra = (11..65).map { data.financeCategoryList.first().copy(id = it, name = "Транспорт $it") }
+        repo.replaceAllAppData(data.copy(financeCategoryList = data.financeCategoryList + extra))
+        tab("finances")
+        act(R.string.expenses)
+        open(R.string.limits_title, "FinanceLimits")
+        val add = str(R.string.limit_add, "RUB")
+        val list = hasScrollToIndexAction() and hasAnyAncestor(isDialog())
+        val last = hasText(extra.last().name)
+        act(add)
+        node(list).performTouchInput { swipeDown() }
+        node(list).performScrollToNode(last)
+        node(last).assertIsDisplayed()
+        node(hasContentDescription(str(R.string.cancel)) and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        compose.onNode(isDialog()).assertDoesNotExist()
+        assertTrue(repo.getAllAppData().expenseLimits.isEmpty())
+
+        act(add)
+        node(list).performScrollToNode(last)
+        node(last).assertIsDisplayed().performClick()
+        input(R.string.limit_plan, "2500")
+        hideKeyboard()
+        act(R.string.save)
+        node(hasText(str(R.string.limit_left, rub(2500)))).assertIsDisplayed()
+        assertEquals(extra.last().id, repo.getAllAppData().expenseLimits.single().categoryId)
+    }
+
     @Test fun aNewExpenseReducesTheLimitAndSurvivesLimitRemoval() {
         subscription(false)
         repo.replaceAllAppData(fixture().copy(expenseLimits = listOf(ExpenseLimit(1, "RUB", 2400.toBigDecimal()))))

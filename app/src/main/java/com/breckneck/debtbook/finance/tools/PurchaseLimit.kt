@@ -2,7 +2,6 @@ package com.breckneck.debtbook.finance.tools
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -48,8 +47,7 @@ internal fun PurchaseLimitChoice(
     if (!picking) return
     PlanTracking(PlanScreen.PURCHASE_LIMITS) {
         BubbleBottomSheet({ picking = false }, scrollState = null) { enabled, close ->
-            BubbleSheetHeader(title, planClick(PlanAction.CLOSE, close), enabled = enabled)
-            LazyColumn {
+            PlanSheetList(title, enabled, close) {
                 item {
                     BubbleOutlinedButton(planClick(PlanAction.REMOVE_SELECTION) { select(null); close() },
                         Modifier.fillMaxWidth(), enabled = enabled) { Text(none) }

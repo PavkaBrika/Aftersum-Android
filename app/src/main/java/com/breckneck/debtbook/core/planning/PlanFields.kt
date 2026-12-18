@@ -24,13 +24,18 @@ import com.breckneck.deptbook.domain.util.DecimalInput
 
 @Composable
 internal fun PlanCurrency(text: String, currency: String, onClick: () -> Unit) {
+    PlanCurrencyRow(currency, onClick) { PlanHint(text) }
+}
+
+@Composable
+internal fun PlanCurrencyRow(currency: String, onClick: () -> Unit, label: @Composable () -> Unit) {
     val colors = bubbleColors()
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        PlanHint(text, Modifier.weight(1f))
+        Box(Modifier.weight(1f)) { label() }
         BubbleBalanceCurrencyButton(
             currency, planClick(PlanAction.CURRENCY, onClick), BubbleBalancePalette(colors.headerBubble, colors.ink, colors.muted, colors.border),
         )

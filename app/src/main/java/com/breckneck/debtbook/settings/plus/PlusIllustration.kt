@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
@@ -24,6 +24,7 @@ import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 /** A compact ledger with an illustration for the action that led here. */
 @Composable
@@ -112,7 +113,7 @@ internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
             }
         }
         Text("Aftersum Plus", Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 14.dp),
-            color = c.onHero, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            color = c.onHero, style = MaterialTheme.typography.titleMedium.bubbleHeading(), fontSize = 15.sp)
     }
 }
 
