@@ -20,8 +20,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +37,7 @@ import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.ui.components.*
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.AllocationResult
@@ -142,7 +145,14 @@ private fun AllocationLine(
     val selected = text != null
     val action = if (selected) PlanAction.DESELECT_LOAN else PlanAction.SELECT_LOAN
     val full = DecimalInput.format(loan.remaining)
-    val toggle = planClick(action) { change(if (selected) null else full) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun select(amount: String?) {
+        focus.clearFocus()
+        keyboard?.hide()
+        change(amount)
+    }
+    val toggle = planClick(action) { select(if (selected) null else full) }
     val colors = bubbleColors()
     BubbleGroup {
         Row(
@@ -176,7 +186,7 @@ private fun AllocationLine(
                             Modifier.testTag("allocationAfter-" + loan.id))
                     }
                     if (paid == null || paid.compareTo(loan.remaining) != 0) {
-                        BubbleOutlinedButton(planClick(PlanAction.FULL_PAYMENT) { change(full) },
+                        BubbleOutlinedButton(planClick(PlanAction.FULL_PAYMENT) { select(full) },
                             Modifier.padding(top = 8.dp).testTag("allocationFull-" + loan.id)
                                 .planExposure(PlanAction.FULL_PAYMENT, enabled && selected),
                             enabled = enabled && selected) { Text(stringResource(R.string.repayment_full)) }
@@ -212,7 +222,7 @@ private fun AmountField(
 private fun AmountLine(label: String, amount: BigDecimal, currency: String, modifier: Modifier = Modifier) {
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium)
-        AnimatedAmount(amount, amount.financeMoney(currency), style = MaterialTheme.typography.titleMedium)
+        AnimatedAmount(amount, amount.financeMoney(currency), style = MaterialTheme.typography.titleMedium.bubbleAmount())
     }
 }
 

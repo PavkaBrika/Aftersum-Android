@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.planning
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
@@ -41,6 +40,11 @@ class AllocationJourneyTest : PlanningJourney() {
 
     private fun item(tag: String): SemanticsNodeInteraction {
         val matcher = hasTestTag(tag)
+        // A pinned footer restores its button after the IME animation. It is never a list item.
+        val pinned = hasTestTag("allocationProgress") and !hasAnyAncestor(hasTestTag("allocationList"))
+        if (tag == "saveAllocation" && compose.onAllNodes(pinned).fetchSemanticsNodes().isNotEmpty()) {
+            return node(matcher).assertIsDisplayed()
+        }
         if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
             node(hasTestTag("allocationList")).performScrollToNode(matcher)
         }
@@ -51,7 +55,7 @@ class AllocationJourneyTest : PlanningJourney() {
     }
 
     private fun toggle(id: Int) {
-        item("allocationLoan-$id").performSemanticsAction(SemanticsActions.OnClick)
+        item("allocationLoan-$id").performTouchInput { click() }
         compose.waitForIdle()
     }
 
@@ -78,7 +82,9 @@ class AllocationJourneyTest : PlanningJourney() {
         item("saveAllocation").assertIsNotEnabled()
         text(R.string.allocation_excess)
         toggle(2)
-        item("allocationFull-3").performClick()
+        item("allocationPart-3").performTouchInput { click() }
+        item("allocationFull-3").performTouchInput { click() }
+        item("allocationPart-3").assertTextContains("1500")
         item("saveAllocation").assertIsEnabled()
         text(R.string.allocation_match)
         item("allocationLoan-4")
