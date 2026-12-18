@@ -32,7 +32,7 @@ class AnimatedBalanceComponentsTest {
     @SdkSuppress(minSdkVersion = 26)
     fun rollsBothBreakdownAmountsAndMovesTheSplitBoundary() {
         val amounts = mutableStateOf(40 to 60)
-        val trackColor = Color(0xFFE9EDE2)
+        val trackColor = Color(0xFF47735C)
         compose.setContent {
             val (incoming, outgoing) = amounts.value
             Column {
@@ -60,15 +60,20 @@ class AnimatedBalanceComponentsTest {
         fun track() = compose.onNodeWithTag("split-track").captureToImage().toPixelMap()
         fun greenShare(): Float {
             val pixels = track()
-            return (0 until pixels.width).count { pixels[it, pixels.height / 2] == BalanceDirection.Incoming.color } /
-                pixels.width.toFloat()
+            // The dark fold belongs to the incoming segment. Measure its outer boundary.
+            val boundary = (0 until pixels.width).firstOrNull {
+                val color = pixels[it, pixels.height / 2]
+                color == Color(0xFFFFB393) || color == trackColor
+            } ?: pixels.width
+            return boundary / pixels.width.toFloat()
         }
 
         val incomeTop = top("40")
         val expensesTop = top("60")
         assertEquals(.4f, greenShare(), .01f)
         val initial = track()
-        assertEquals(BalanceDirection.Outgoing.color, initial[initial.width * 9 / 10, initial.height / 2])
+        assertEquals(Color(0xFFDDF58A), initial[initial.width / 10, initial.height / 2])
+        assertEquals(Color(0xFFFFB393), initial[initial.width * 9 / 10, initial.height / 2])
 
         compose.mainClock.autoAdvance = false
         try {

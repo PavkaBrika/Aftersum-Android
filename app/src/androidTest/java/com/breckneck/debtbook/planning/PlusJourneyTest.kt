@@ -17,7 +17,7 @@ import com.breckneck.debtbook.core.subscription.PlusOffer
 import com.breckneck.debtbook.core.subscription.PlusPlan
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.clickSettingsRow
-import com.breckneck.debtbook.core.ui.revealSheetItem
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.settings.plus.price
 import com.breckneck.debtbook.testing.onResumedLauncherActivity
 import java.net.HttpURLConnection
@@ -165,7 +165,7 @@ class PlusJourneyTest : PlanningJourney() {
             compose.awaitRoute("Plus")
             text(R.string.plus_active)
             act(R.string.plus_stop)
-            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).revealSheetItem().performClick()
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).scrollIntoViewIfNeeded().performClick()
             text(R.string.plus_cancelled)
             compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
             assertTrue(account.isActive.value)
@@ -221,7 +221,7 @@ class PlusJourneyTest : PlanningJourney() {
             val replacement = fixture("recover", order.number)
             // Support rotated the key while this phone still shows an active mandate.
             act(R.string.plus_stop)
-            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).revealSheetItem().performClick()
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).scrollIntoViewIfNeeded().performClick()
             text(R.string.plus_code_replaced)
             compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithText(str(R.string.plus_cancelled)).assertDoesNotExist()
@@ -235,7 +235,7 @@ class PlusJourneyTest : PlanningJourney() {
             act(R.string.remove_ads_restore_action)
             text(R.string.plus_transfer_select)
             node(hasText(str(R.string.remove_ads_transfer_action)) and hasClickAction()).assertIsNotEnabled()
-            node(hasText("Fixture 2") and hasClickAction()).revealSheetItem().performClick()
+            node(hasText("Fixture 2") and hasClickAction()).scrollIntoViewIfNeeded().performClick()
             capture("plus-transfer")
             act(R.string.remove_ads_transfer_action)
             text(R.string.plus_restored)
@@ -243,7 +243,7 @@ class PlusJourneyTest : PlanningJourney() {
             assertTrue(account.isActive.value)
             assertEquals(until, account.validUntil)
             act(R.string.plus_stop)
-            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).revealSheetItem().performClick()
+            node(hasText(str(R.string.plus_stop)) and hasClickAction() and hasAnyAncestor(isDialog())).scrollIntoViewIfNeeded().performClick()
             text(R.string.plus_cancelled)
             assertFalse(runBlocking { account.refresh() }.renewing)
             assertEquals(until, account.validUntil)

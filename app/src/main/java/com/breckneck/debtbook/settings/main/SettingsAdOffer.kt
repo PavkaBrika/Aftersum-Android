@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +47,8 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -55,7 +56,7 @@ import kotlin.math.cos
 internal fun SettingsAdOffer(onClick: () -> Unit) {
     val colors = bubbleColors()
     val shape = RoundedCornerShape(20.dp)
-    val shadowAlpha = if (LocalDebtBookDarkTheme.current) .30f else .28f
+    val shadowAlpha = if (LocalDebtBookDarkTheme.current) .14f else .07f
     val artShare = if (LocalDensity.current.fontScale > 1.3f) .26f else .43f
     Row(
         Modifier.fillMaxWidth().heightIn(min = 144.dp)
@@ -88,8 +89,7 @@ internal fun SettingsAdOffer(onClick: () -> Unit) {
         ) {
             Text(
                 stringResource(R.string.remove_ads),
-                style = MaterialTheme.typography.titleLarge.copy(lineHeight = 24.sp),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge.bubbleHeading().copy(lineHeight = 24.sp),
                 color = colors.onHero,
             )
             Text(
@@ -133,7 +133,7 @@ private fun Modifier.offerStars(phase: State<Float>?) = drawWithCache {
         quadraticTo(-1f, -1f, 0f, -8f)
         close()
     }
-    val starColor = Color(0xFFD9F3AD)
+    val starColor = illustrationMint
     onDrawWithContent {
         drawContent()
         val progress = phase?.value ?: 0f

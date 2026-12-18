@@ -153,10 +153,9 @@ class FinanceFlowTest {
 
     private fun chooseSearchCurrency(label: String, count: Int) {
         val option = hasText(label, substring = true) and hasText(count.toString()) and isSelectable()
-        val sheet = hasScrollToIndexAction() and hasAnyDescendant(isSelectable())
-        if (compose.onAllNodes(sheet).fetchSemanticsNodes().isNotEmpty()) {
-            node(sheet).performScrollToNode(option)
-        }
+        val list = hasScrollToIndexAction() and hasAnyDescendant(isSelectable())
+        // Compact sheets expose the choices directly, without a scroll action.
+        if (!compose.onNode(option).isDisplayed()) node(list).performScrollToNode(option)
         node(option).assertIsDisplayed().performClick()
         compose.waitUntil(8000) { compose.onAllNodes(option).fetchSemanticsNodes().isEmpty() }
     }
@@ -786,6 +785,67 @@ class FinanceFlowTest {
         act(R.string.delete)
         act(R.string.delete)
         checkDay("+" + 3180.toBigDecimal().financeMoney("RUB"))
+    }
+
+    @Test fun returningToCurrentMonthDatesFeedAndCategoryExpensesToday() {
+        val today = LedgerDate.today()
+        val month = FinancePeriod(FinanceInterval.MONTH, today)
+        val locale = context.regionalDateLocale()
+        val todayLabel = LedgerDate.display(today, locale)
+        fun checkEntryDate() {
+            val field = hasText(str(R.string.finance_entry_date)) and hasClickAction()
+            node(field).performScrollTo().assertIsDisplayed().assert(hasText(todayLabel))
+        }
+        fun revisitMonth() {
+            desc(R.string.finance_previous)
+            awaitText(month.shifted(-1).label(locale))
+            desc(R.string.finance_next)
+            awaitText(month.label(locale))
+        }
+
+        direction(R.string.expenses)
+        act(todayLabel)
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        awaitText(month.label(locale))
+        revisitMonth()
+        act(R.string.finance_add_expense)
+        compose.awaitRoute("FinanceForm")
+        checkEntryDate()
+        currency("RUB", R.string.usd, returnRoute = "FinanceForm")
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "6.30")
+        compose.waitForIdle()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("current-month-expense")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("6.30", "USD")
+        assertEquals(today, dao.getAllFinances().single { it.id !in baselineEntries }.calendarDay)
+
+        openPeriod(str(R.string.food))
+        revisitMonth()
+        act(R.string.finance_add_entry)
+        compose.awaitRoute("FinanceForm")
+        categoryField(str(R.string.food))
+        checkEntryDate()
+        input(R.string.sum, "5.55")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("FinanceHistory")
+        val dayTotal = "−" + "11.85".toBigDecimal().financeMoney("USD")
+        node(hasTestTag("dayTotal-$today") and hasText(dayTotal)).assertIsDisplayed()
+        val saved = dao.getAllFinances().filter { it.id !in baselineEntries }
+        assertEquals(listOf(today, today), saved.map { it.calendarDay })
+        capture("current-month-history")
+
+        returnToFeed()
+        act(month.label(locale))
+        act(R.string.day)
+        act(R.string.finance_period_day)
+        chooseCalendarDay(today)
+        act(R.string.finance_apply_period)
+        awaitText(todayLabel)
+        total("11.85", "USD")
     }
 
     @Test fun relaunchUsesTheCurrentWeekButRecreationKeepsThePreviousWeek() {
@@ -2261,11 +2321,9 @@ class FinanceFlowTest {
         act(R.string.finance_add_expense)
         openCategoryPicker()
         compose.onNodeWithContentDescription(categoryActionsDescription(books)).assertDoesNotExist()
-        node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
-            .performScrollTo().performClick()
-        node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
-            .performScrollTo().performClick()
-        node(hasText(books) and hasClickAction()).performScrollTo().performClick()
+        clickCategoryRow(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
+        clickCategoryRow(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
+        clickCategoryRow(hasText(books) and hasClickAction())
         categoryField(books).assertExists()
         assertFalse(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
     }
@@ -2999,7 +3057,7 @@ class FinanceFlowTest {
     }
     private fun categoryActionsDescription(label: String) = context.getString(R.string.finance_category_actions, label)
     private fun requestCategoryRemoval(label: String) {
-        node(hasContentDescription(categoryActionsDescription(label)) and hasClickAction()).performScrollTo().performClick()
+        clickCategoryRow(hasContentDescription(categoryActionsDescription(label)) and hasClickAction())
         val remove = node(hasText(str(R.string.finance_remove_category)) and hasClickAction())
         compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
         compose.onNodeWithText(str(R.string.finance_archive_category)).assertDoesNotExist()
@@ -3013,7 +3071,12 @@ class FinanceFlowTest {
         // IME dismissal can move the field between scrolling and a coordinate tap.
         node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
-        val choice = node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
+        clickCategoryRow(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
+        categoryField(label)
+    }
+
+    private fun clickCategoryRow(matcher: SemanticsMatcher) {
+        val choice = node(matcher)
         val list = node(hasTestTag("categoryChoices"))
         if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {
             // Rows behind either overlay are still inside the scrollable viewport.
@@ -3022,7 +3085,6 @@ class FinanceFlowTest {
             list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
         }
         choice.assertIsDisplayed().performClick()
-        categoryField(label)
     }
     private fun input(label: Int, value: String) {
         node(hasSetTextAction() and hasText(str(label))).performScrollTo().performTextReplacement(value)

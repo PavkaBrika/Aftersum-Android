@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.planning.PlusPlace
 import com.breckneck.debtbook.core.screenAnimationsEnabled
-import com.breckneck.debtbook.core.ui.components.BubbleSparkColor
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
@@ -53,7 +53,7 @@ internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
                     for ((x, y, scale) in listOf(Triple(-106f, -23f, .8f), Triple(93f, -39f, 1.08f),
                         Triple(-94f, 48f, .55f), Triple(108f, 33f, .44f))) {
                         translate(x, y) {
-                            scale(scale * (1f + .15f * t), pivot = Offset.Zero) { drawPath(star, BubbleSparkColor) }
+                            scale(scale * (1f + .15f * t), pivot = Offset.Zero) { drawPath(star, illustrationMint) }
                         }
                     }
                     translate(-9f, -2f + 3f * t) {
@@ -98,7 +98,7 @@ internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
                     translate(53f, 26f - 3f * t) {
                         rotate(10f - 2f * t, Offset.Zero) {
                             drawRoundRect(c.heroBorder, Offset(-28f, -24f), Size(56f, 56f), CornerRadius(17f))
-                            drawRoundRect(BubbleSparkColor, Offset(-28f, -29f), Size(56f, 56f), CornerRadius(17f))
+                            drawRoundRect(illustrationMint, Offset(-28f, -29f), Size(56f, 56f), CornerRadius(17f))
                             if (place == PlusPlace.CHECKS || place == PlusPlace.ORDERS || place == PlusPlace.OVERVIEW) {
                                 drawLine(c.hero, Offset(-12f, -1f), Offset(-3f, 8f), 5f, StrokeCap.Round)
                                 drawLine(c.hero, Offset(-3f, 8f), Offset(13f, -10f), 5f, StrokeCap.Round)

@@ -45,6 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,10 +68,8 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -80,13 +81,14 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.components.BubbleSparkColor
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import java.text.NumberFormat
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
 
 @Composable
 internal fun AdRemovalPaywall(
@@ -99,8 +101,12 @@ internal fun AdRemovalPaywall(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val price = state.purchase?.priceKopecks ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     AdRemovalPaywallContent(
         priceKopecks = price,
+        onHelp = { showHelp = true },
+        showingHelp = showHelp,
+        analytics = viewModel.analytics,
         busy = state.busy || openingBrowser,
         message = state.message ?: when (state.purchase?.state) {
             PurchaseState.Owned -> R.string.remove_ads_owned
@@ -113,11 +119,15 @@ internal fun AdRemovalPaywall(
         restore = restore,
         checkStatus = checkStatus.takeIf { state.purchase?.state == PurchaseState.Pending },
     )
+    if (showHelp) {
+        PurchaseSupportSheet(PurchaseSupportTopic.Payment, state.purchase?.order, onDismiss = { showHelp = false })
+    }
 }
 
 @Composable
 private fun AdRemovalPaywallContent(
     priceKopecks: Int,
+    analytics: PurchaseAnalytics,
     busy: Boolean,
     message: Int?,
     canBuy: Boolean,
@@ -125,6 +135,8 @@ private fun AdRemovalPaywallContent(
     buy: () -> Unit,
     restore: () -> Unit,
     checkStatus: (() -> Unit)? = null,
+    onHelp: () -> Unit = {},
+    showingHelp: Boolean = false,
 ) {
     val colors = bubbleColors()
     val safeArea = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -138,7 +150,7 @@ private fun AdRemovalPaywallContent(
                 content = {
                     PaywallIllustration()
                     PaywallOfferPanel(
-                        priceKopecks, busy, message, canBuy, buy, restore, checkStatus,
+                        priceKopecks, analytics, busy, message, canBuy, buy, restore, checkStatus, onHelp, showingHelp,
                         insets = safeArea.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
                 },
@@ -174,12 +186,15 @@ private fun AdRemovalPaywallContent(
 @Composable
 private fun PaywallOfferPanel(
     priceKopecks: Int,
+    analytics: PurchaseAnalytics,
     busy: Boolean,
     message: Int?,
     canBuy: Boolean,
     buy: () -> Unit,
     restore: () -> Unit,
     checkStatus: (() -> Unit)?,
+    onHelp: () -> Unit,
+    showingHelp: Boolean,
     insets: WindowInsets,
 ) {
     val colors = bubbleColors()
@@ -200,7 +215,6 @@ private fun PaywallOfferPanel(
                     stringResource(R.string.remove_ads_promo_title, " "),
                     Modifier.padding(top = 12.dp).semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     stringResource(R.string.remove_ads_promo_description),
@@ -208,50 +222,21 @@ private fun PaywallOfferPanel(
                     color = colors.muted,
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colors.mint,
-                    contentColor = colors.onMint,
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.remove_ads_promo_one_time),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                stringResource(R.string.remove_ads_promo_no_subscription),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        Text(
-                            formattedOfferPrice(priceKopecks),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
+                AdRemovalPrice(priceKopecks)
                 AnimatedVisibility(busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = colors.action)
                 }
-                val note = message ?: R.string.remove_ads_test_mode.takeIf { BuildConfig.DEBUG }
-                if (note != null) {
-                    Text(
-                        stringResource(note),
-                        Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                        color = colors.muted,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+                PurchaseMessage(
+                    message ?: R.string.remove_ads_test_mode.takeIf { BuildConfig.DEBUG },
+                    CheckoutScreen.Paywall, analytics, enabled = !busy && !showingHelp, onHelp = onHelp,
+                )
                 BubbleButton(
                     buy, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = canBuy && !busy,
                 ) {
                     Text(stringResource(R.string.remove_ads), textAlign = TextAlign.Center)
+                }
+                if (canBuy) {
+                    PurchaseOfferLink(CheckoutScreen.Paywall, analytics, enabled = !busy && !showingHelp)
                 }
                 if (checkStatus != null) {
                     TextButton(
@@ -281,7 +266,7 @@ private fun paywallShimmer(startOffsetMillis: Int = 0) = infiniteRepeatable(
 )
 
 @Composable
-private fun PaywallIllustration() {
+internal fun PaywallIllustration() {
     val colors = bubbleColors()
     val motion = rememberInfiniteTransition(label = "Paywall illustration")
     val screenOffset by motion.animateFloat(
@@ -329,7 +314,7 @@ private fun PaywallIllustration() {
                     drawPaywallStar(smallStar, center + Offset(-102f, 53f) * artScale, secondStar)
                     val dot = dotShimmer
                     drawCircle(
-                        color = BubbleSparkColor.copy(alpha = lerp(.45f, 1f, dot)),
+                        color = illustrationMint.copy(alpha = lerp(.45f, 1f, dot)),
                         radius = artScale * lerp(1.5f, 1.8f, dot),
                         center = Offset(size.width * .81f, size.height * .78f),
                     )
@@ -345,8 +330,8 @@ private fun PaywallIllustration() {
                     rotate(-12f, pivot = Offset.Zero)
                 }) {
                     val phone = Size(105f, 142f)
-                    drawRoundRect(colors.ink.copy(alpha = .5f), Offset(-52f, -61f), phone, CornerRadius(20f))
-                    drawRoundRect(colors.selectedTab, Offset(-58f, -71f), phone, CornerRadius(20f))
+                    drawRoundRect(colors.hero.copy(alpha = .5f), Offset(-52f, -61f), phone, CornerRadius(20f))
+                    drawRoundRect(illustrationMint, Offset(-58f, -71f), phone, CornerRadius(20f))
                     drawRoundRect(colors.onHero, Offset(-55f, -68f), Size(99f, 136f), CornerRadius(18f))
                     drawRoundRect(colors.heroMuted, Offset(-20f, -59f), Size(29f, 4f), CornerRadius(3f))
                     drawRoundRect(colors.hero, Offset(-45f, -45f), Size(79f, 43f), CornerRadius(9f))
@@ -364,7 +349,7 @@ private fun PaywallIllustration() {
                 }) {
                     val badge = Size(65f, 65f)
                     drawRoundRect(colors.heroBorder, Offset(20f, -4f), badge, CornerRadius(20f))
-                    drawRoundRect(colors.selectedTab, Offset(20f, -10f), badge, CornerRadius(20f))
+                    drawRoundRect(illustrationMint, Offset(20f, -10f), badge, CornerRadius(20f))
                     drawLine(colors.hero, Offset(37f, 20f), Offset(49f, 32f), 3f, StrokeCap.Round)
                     drawLine(colors.hero, Offset(49f, 32f), Offset(69f, 12f), 3f, StrokeCap.Round)
                 }
@@ -376,7 +361,7 @@ private fun PaywallIllustration() {
 private val Size.paywallArtScale get() = minOf(width / 255f, height / 218f)
 
 private fun DrawScope.drawPaywallStar(path: Path, center: Offset, shimmer: Float) {
-    val tint = BubbleSparkColor.copy(alpha = lerp(.45f, 1f, shimmer))
+    val tint = illustrationMint.copy(alpha = lerp(.45f, 1f, shimmer))
     val starScale = lerp(.90f, 1.07f, shimmer)
     withTransform({
         translate(center.x, center.y)
@@ -416,12 +401,10 @@ internal fun AdRemovalBanner(onClick: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.remove_ads_promo_title, " "),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge.bubbleHeading(),
                     )
                     Text(
-                        stringResource(R.string.remove_ads_promo_banner_price,
-                            formattedOfferPrice(DEFAULT_REMOVE_ADS_PRICE_KOPECKS)),
+                        lifetimePrice(DEFAULT_REMOVE_ADS_PRICE_KOPECKS),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -438,16 +421,12 @@ internal fun AdRemovalBanner(onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun formattedOfferPrice(priceKopecks: Int): String = stringResource(
-    R.string.remove_ads_promo_price,
-    NumberFormat.getNumberInstance().format(priceKopecks / 100.0),
-)
-
 @Preview
 @Composable
 private fun AdRemovalPaywallPreview() {
     DebtBookTheme {
-        AdRemovalPaywallContent(DEFAULT_REMOVE_ADS_PRICE_KOPECKS, false, null, true, {}, {}, {})
+        AdRemovalPaywallContent(
+            DEFAULT_REMOVE_ADS_PRICE_KOPECKS, PurchaseAnalytics({ _, _ -> }), false, null, true, {}, {}, {},
+        )
     }
 }

@@ -44,7 +44,9 @@ import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.JournalKind
@@ -82,7 +84,7 @@ internal fun CardJournalList(
                     }
                     val balance = journal.displayBalance
                     AnimatedAmount(balance, balance.signedMoney(currency),
-                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
+                        style = MaterialTheme.typography.displaySmall.bubbleAmount())
                 }
             }
         }
@@ -94,7 +96,7 @@ internal fun CardJournalList(
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.journal_all_entries), Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleLarge.bubbleHeading())
                 sortButton()
             }
         }
@@ -180,7 +182,7 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
             },
             trailing = {
                 Text(amount, Modifier.widthIn(max = amountWidth), textAlign = TextAlign.End,
-                    color = if (row.amount.signum() < 0) colors.danger else colors.onMint,
+                    color = if (row.amount.signum() < 0) colors.outgoingOnPaper else colors.onMint,
                     fontWeight = FontWeight.SemiBold)
             },
         ) {

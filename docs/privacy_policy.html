@@ -1,373 +1,203 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy — Aftersum</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
-            background: #f5f5f5;
-            color: #333;
-            line-height: 1.7;
-        }
-
-        header {
-            background: #1a1a1a;
-            color: #fff;
-            padding: 40px 24px;
-            text-align: center;
-        }
-
-        header h1 {
-            font-size: 1.8rem;
-            font-weight: 700;
-            margin-bottom: 8px;
-        }
-
-        header p {
-            color: #aaa;
-            font-size: 0.95rem;
-        }
-
-        .container {
-            max-width: 760px;
-            margin: 40px auto;
-            padding: 0 24px 60px;
-        }
-
-        .card {
-            background: #fff;
-            border-radius: 12px;
-            padding: 32px;
-            margin-bottom: 20px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
-        }
-
-        h2 {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #1a1a1a;
-            margin-bottom: 14px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #f0f0f0;
-        }
-
-        p {
-            margin-bottom: 12px;
-            color: #555;
-        }
-
-        ul {
-            margin: 10px 0 12px 20px;
-            color: #555;
-        }
-
-        ul li {
-            margin-bottom: 6px;
-        }
-
-        .badge {
-            display: inline-block;
-            font-size: 0.75rem;
-            font-weight: 600;
-            padding: 2px 10px;
-            border-radius: 20px;
-            margin-right: 6px;
-            vertical-align: middle;
-        }
-
-        .badge-green  { background: #e6f4ea; color: #1e7e34; }
-        .badge-yellow { background: #fff8e1; color: #b45309; }
-        .badge-blue   { background: #e8f0fe; color: #1a56db; }
-
-        a {
-            color: #1a56db;
-            text-decoration: none;
-        }
-
-        a:hover {
-            text-decoration: underline;
-        }
-
-        .highlight {
-            background: #f0f7ff;
-            border-left: 4px solid #1a56db;
-            padding: 14px 18px;
-            border-radius: 0 8px 8px 0;
-            margin: 14px 0;
-            color: #444;
-        }
-
-        footer {
-            text-align: center;
-            color: #999;
-            font-size: 0.85rem;
-            padding: 20px 24px;
-        }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Политика конфиденциальности — Aftersum</title>
+    <link rel="stylesheet" href="privacy_policy.css">
+    <link rel="alternate" hreflang="en" href="privacy_policy_en.html">
 </head>
 <body>
-
 <header>
-    <h1>Aftersum Privacy Policy</h1>
-    <p>Last updated December 17, 2026</p>
+    <h1>Политика конфиденциальности Aftersum</h1>
+    <p>Обновлено <time datetime="2026-12-18">18 декабря 2026 года</time></p>
+    <a lang="en" hreflang="en" href="privacy_policy_en.html">English</a>
 </header>
 
-<div class="container">
-
-    <div class="card">
-        <h2>Overview</h2>
-        <p>
-            Pavel Brichkin publishes Aftersum for Android under the developer name
-            <strong>Breakneck Apps</strong>. This policy explains how Aftersum handles your data.
-        </p>
+<main class="container">
+    <section class="card">
+        <h2>Как устроено хранение данных</h2>
+        <p>Приложение Aftersum для Android выпускает ИП Бричкин Павел Алексеевич под именем разработчика
+            <strong>Breakneck Apps</strong>. Он отвечает за обработку персональных данных.</p>
         <div class="highlight">
-            You can track income, expenses, debts and savings goals without an account.
-            Aftersum keeps these records on your device. You choose when to export a file,
-            share a debt statement or back up your records to Google Drive.
-            Aftersum can send purchase information to our payments server to verify and restore ad removal or Plus.
+            Для учёта доходов, расходов, долгов и накоплений не нужен аккаунт. Записи хранятся
+            на вашем устройстве. Вы сами решаете, когда сделать резервную копию, отправить выписку
+            или сохранить данные на Google Диске.
         </div>
-    </div>
+        <p>Для показа рекламы, аналитики и проверки покупок приложение обращается к внешним сервисам.
+            Ниже описано, какие данные они получают. Вы можете сразу перейти к разделам
+            <a href="#purchases">о покупках и Plus</a> и <a href="#deletion">об удалении данных</a>.</p>
+    </section>
 
-    <div class="card">
-        <h2>Data We Collect &amp; How We Use It</h2>
+    <section class="card">
+        <h2>Записи, контакты и защита приложения</h2>
+        <p><span class="badge badge-green">На устройстве</span> <strong>Финансовые записи</strong></p>
+        <p>Aftersum хранит записи о доходах, расходах, категориях, долгах, погашениях и целях
+            накопления. Они могут содержать имена, даты, суммы, валюты, заметки и фотографии целей.</p>
+        <p>Вы можете сохранить резервную копию в формате JSON в выбранном месте или отправить историю
+            долгов человека в виде текста или файла Excel. При отправке другое приложение получит
+            содержимое выписки. Очистка данных Aftersum не удалит файлы, которые вы сохранили или отправили.</p>
 
-        <p><span class="badge badge-green">Local only</span> <strong>Financial records</strong></p>
-        <p>
-            Aftersum stores income and expense entries, categories, debts, repayments and savings
-            goals locally. These records can include names, dates, currencies, amounts, notes
-            and photos you add to goals.
-        </p>
-        <p>
-            You can export a JSON backup to a location you choose or share a person's debt
-            history as text or an Excel file. If you send a statement to another app, that app
-            receives the information in the statement. Clearing Aftersum's data leaves exported
-            files and shared copies in their respective locations.
-        </p>
+        <p><span class="badge badge-blue">По желанию</span> <strong>Контакты</strong></p>
+        <p>Когда вы выбираете контакт для нового долга, Aftersum считывает выбранное имя и доступное
+            фото контакта. На Android 16 и более ранних версиях перед открытием списка приложение
+            объясняет, зачем запрашивает доступ к контактам (<code>READ_CONTACTS</code>), если вы ещё
+            не дали разрешение. Можно отказать и использовать выбранное имя.</p>
+        <p>При сохранении карточки человека имя и оставленное вами фото сохраняются на устройстве
+            и попадают в резервные копии, которые вы создаёте. Заменить или удалить фото можно
+            при редактировании карточки.</p>
 
-        <p><span class="badge badge-blue">Optional</span> <strong>Contacts</strong></p>
-        <p>
-            When you pick a contact for a new debt, the App reads the selected name and, when
-            available, the contact photo. On Android 16 and earlier, if access has not been granted,
-            the App explains why it requests <code>READ_CONTACTS</code> before opening the picker.
-            You can decline and still use the selected name. If you save a new person's card, the
-            name and photo you kept are saved on your device and included in any backup you create. You can
-            replace or remove the photo by editing the person's card.
-        </p>
+        <p><span class="badge badge-blue">По желанию</span> <strong>Вход по биометрии</strong></p>
+        <p>Если вы включили вход по отпечатку пальца или лицу, проверку выполняют Android и
+            защищённые компоненты устройства. Aftersum не получает, не хранит и не передаёт
+            ваши биометрические данные.</p>
+    </section>
 
-        <p><span class="badge badge-blue">Optional</span> <strong>Biometric data</strong></p>
-        <p>
-            If you enable biometric lock, the App uses Android's built-in Biometric API.
-            Fingerprint or face data is processed entirely by the Android OS and the device's
-            secure hardware. We never access, store, or transmit any biometric data.
-        </p>
+    <section class="card">
+        <h2>Резервные копии на Google Диске</h2>
+        <p>Если вы хотите сохранить копию на Google Диске, войдите в свой аккаунт Google.
+            Приложение запрашивает доступ к чтению и записи созданных им файлов.</p>
+        <p>Копия хранится в вашем аккаунте. У разработчика нет доступа к вашему аккаунту Google
+            и резервным копиям. Вы можете удалить файл через Google Диск.
+            К хранению данных на Диске применяется
+            <a href="https://policies.google.com/privacy?hl=ru">политика конфиденциальности Google</a>.</p>
+    </section>
 
-        <p><span class="badge badge-yellow">Third-party</span> <strong>Advertising</strong></p>
-        <p>
-            The App displays advertisements provided by <strong>Yandex Mobile Ads</strong>.
-            Yandex may collect certain device information and identifiers to serve relevant ads.
-            Please review Yandex's privacy policy for details:
-            <a href="https://yandex.com/legal/confidential/" target="_blank">yandex.com/legal/confidential</a>.
-        </p>
-
-        <p><span class="badge badge-yellow">Third-party</span> <strong>Install, session, and usage analytics</strong></p>
-        <p>
-            The Google Play and RuStore versions use <strong>Yandex AppMetrica</strong> to count
-            new installs and sessions and measure which app stores and advertising campaigns
-            bring users to the App. Yandex receives installation, session, and event timestamps,
-            the installer and campaign referral information when available, technical
-            identifiers, IP address, and information such as the app version, device model,
-            and Android version.
-        </p>
-        <p>
-            On a new installation, the App records when you first save a debt manually and when
-            you first save another debt, record a repayment, or set or change a reminder on a
-            later calendar day. We use these two events to measure whether people start tracking
-            debts and return to do so. The App sends each event by name only. Names, contacts,
-            amounts, notes, dates entered in debt records, and debt identifiers stay outside
-            analytics.
-            <a href="https://yandex.com/legal/confidential/" target="_blank">Yandex Privacy Policy</a>.
-        </p>
-        <p>
-            The App also records successful manual deposits to savings goals, withdrawals from
-            savings goals, and new partial or full debt repayments. For goal movements, the App
-            sends only the movement type (deposit or withdrawal). The App sends the debt
-            repayment event by name only. These events exclude amounts, currencies, names,
-            goal titles, dates entered in records, and record identifiers.
-        </p>
-        <p>
-            To measure use of quick entry in Finances, the App records when the screen,
-            quick entry sheet and available controls appear, which actions you take, and
-            whether an expense or income entry is saved. Events use fixed labels for the
-            screen, action, entry type and source. They exclude amounts, currencies, category
-            names, dates you select, comments and record identifiers.
-        </p>
-        <p>
-            To measure use of “Save and add another”, the App records when the button first
-            becomes available on an expense or income form, when you press it, and whether a
-            new entry was saved using it. These events identify the screen and action. The
-            save event also includes the entry type and whether the form was opened during
-            onboarding or from the main app. They exclude amounts, currencies, categories,
-            transaction dates, comments, and record identifiers.
-        </p>
-        <p>
-            For planning tools, the App measures screen visits, visible actions and button presses
-            with fixed labels. It does not include ledger values, dates, currency choices, names,
-            comments, copied drafts or recovery keys in those events.
-        </p>
-        <p>
-            For optional ad removal and Plus purchases, the App records when an offer is opened or
-            closed, when checkout is attempted, and whether the payment link is opened or a
-            known error occurs. Transfer events record when the transfer screen and its controls
-            appear, which actions you take, and whether the transfer succeeds. They exclude the
-            recovery code, device hash, device list, activation times, and transfer tokens.
-            To measure purchases by install source, the payment service
-            links the originating AppMetrica device identifier hash to the order and sends
-            AppMetrica the confirmed amount, currency, order number, and offer context.
-            For Plus, purchase analytics also include the plan, manual or automatic renewal choice,
-            subscription starts and renewals, and completed restoration or cancellation actions.
-            Recovery codes, payment URLs, email addresses, and card details are not sent to
-            AppMetrica as purchase analytics.
-        </p>
-    </div>
-
-    <div class="card">
-        <h2>Google Drive Backup (Optional)</h2>
-        <p>
-            The App offers an optional backup feature that saves a copy of your data to your
-            personal Google Drive. This feature requires you to sign in with your Google account.
-        </p>
+    <section class="card">
+        <h2>Реклама и аналитика</h2>
+        <p><strong>Реклама.</strong> Для показа объявлений Aftersum использует Yandex Mobile Ads.
+            Яндекс может получать сведения об устройстве и его идентификаторы для подбора рекламы.</p>
+        <p><strong>Установки и сеансы.</strong> В версиях из Google Play и RuStore мы используем
+            Яндекс AppMetrica. Сервис помогает узнать, как часто открывают приложение и из каких
+            магазинов и рекламных кампаний приходят пользователи. Яндекс получает время установки,
+            сеансов и событий, доступные сведения об источнике установки и рекламе, технические
+            идентификаторы, IP-адрес, модель устройства, версии Android и Aftersum.</p>
+        <p><strong>Использование функций.</strong> Чтобы понять, какие функции полезны, приложение
+            передаёт события с заранее заданными названиями и параметрами.</p>
         <ul>
-            <li>Your backup file is stored <strong>in your own Google Drive account</strong>.</li>
-            <li>We do not have access to your Google account or your backup files.</li>
-            <li>The App requests the minimum necessary Google Drive scope to write and read
-                only files it creates.</li>
-            <li>You can delete your backup at any time directly from Google Drive.</li>
+            <li>При первом запуске учитываем показ приветствия, выбор первого действия или пропуск.</li>
+            <li>После установки отмечаем первое ручное сохранение долга. Отдельно отмечаем, когда
+                в другой день вы впервые добавили ещё один долг, записали погашение, установили или
+                изменили напоминание. Для этих двух событий передаём только их названия.</li>
+            <li>Для ручных операций с целями передаём вид операции — пополнение или снятие.
+                Для нового частичного или полного погашения долга передаём только название события.</li>
+            <li>В «Финансах», сводке, быстром вводе и формах доходов и расходов учитываем показы
+                экранов и доступных действий, нажатия и сохранение записей, в том числе через
+                «Сохранить и добавить ещё». В событиях могут быть обозначения экрана, действия,
+                типа записи и места, откуда вы открыли форму.</li>
+            <li>Для напоминаний учитываем предложение настроить их, настройку, показ и действия
+                с уведомлениями. Для рекламы учитываем загрузки, показы, пропуски и замены объявлений.</li>
         </ul>
-        <p>
-            Google's privacy policy applies to data stored in Google Drive:
-            <a href="https://policies.google.com/privacy" target="_blank">policies.google.com/privacy</a>.
-        </p>
-    </div>
+        <p>В этих событиях нет имён, контактов, сумм и валют ваших записей, названий целей
+            и категорий, заметок, выбранных дат и идентификаторов финансовых записей.</p>
 
-    <div class="card">
-        <h2>Ad Removal and Plus Purchases</h2>
-        <p>
-            The App sends a randomly generated recovery code to our payments server over HTTPS to
-            check, restore, or create a purchase. The server keeps a hash of that code,
-            the invoice number and amount, and purchase or refund status. We keep these records to
-            restore purchases, reconcile refunds, and support customers. The App keeps your code and
-            the last confirmed purchase status on your device, outside its backups.
-        </p>
-        <p>
-            For Plus purchases, our service keeps the plan and price, order history, request
-            identifiers, paid periods and, if you opt in, the version and time of your renewal
-            consent and any cancellation. It uses the original invoice number to request renewals
-            from Robokassa. To stop renewal, open Settings → Subscription → Manage Plus and turn off
-            renewal, or email us. Uninstalling the App does not cancel a subscription.
-            <a href="offer.html#plus">Plus terms and refund instructions (in Russian)</a>.
-        </p>
-        <p>
-            If you copy a follow-up message, the App puts its text, including the outstanding
-            amount and due date, on your system clipboard. You decide whether to share it.
-        </p>
-        <p>
-            A Plus subscription and an ad removal purchase each support up to two devices.
-            An ad removal gift supports one. The App sends the payments server your device model
-            and a separate hash derived from the Android ID for each product when you start
-            checkout, check or cancel renewal, restore access, or transfer it.
-            The original Android ID stays on your device. The server hashes the value again for
-            each purchase or gift and stores it with the model, activation time, and a random
-            reference while the device is linked. We keep the last transfer time to enforce the
-            seven-day interval. When all places are in use, anyone with the code can see the
-            linked models and activation times and can confirm a transfer on a new device.
-        </p>
-        <p>
-            Payment takes place on Robokassa's payment page. Robokassa processes the payment details
-            and the contact you provide for the receipt under its privacy policy. The App and our
-            payments server do not retain the receipt contact provided by Robokassa. You enter card
-            details on Robokassa's payment page.
-            <a href="https://robokassa.com/privacy-policy/">Robokassa Privacy Policy</a>.
-        </p>
-        <p>
-            In the Google Play version, the App asks Google Play for the current account country
-            to determine whether Robokassa checkout is available. The App does not store that country.
-        </p>
-        <p>
-            If you email us about a purchase or refund, we use your email address and the order
-            details you provide to identify the payment, handle your request, and reply.
-            <a href="offer.html#refunds">Refund instructions (in Russian)</a>.
-        </p>
-    </div>
+        <p>Для планирования учитываем открытие экранов, доступность действий и нажатия.
+            Содержимое черновиков и коды восстановления в эти события не входят. Если вы копируете
+            сообщение о долге, текст с остатком и датой попадает в буфер обмена Android.
+            Вы сами решаете, куда его отправить.</p>
+        <p><strong>Отключение рекламы и Plus.</strong> Учитываем открытие и закрытие предложения,
+            попытку оплаты, открытие платёжной страницы и известные ошибки. Отмечаем показы
+            ссылки на оферту и кнопки «Проблема с оплатой» и нажатия на них. Содержимое формы
+            обращения в аналитику не передаём. При переносе доступа учитываем показ экрана и доступных действий,
+            выбор устройства, подтверждение и результат. В события переноса не входят модель
+            и хеш устройства, список устройств, время активации и служебный код привязки.</p>
+        <p>Для Plus также учитываем выбранный срок, способ продления, начало и продление подписки,
+            восстановление доступа и отмену автопродления.</p>
+        <p>Чтобы сопоставить покупки с источниками установок, платёжный сервис связывает с заказом
+            хеш идентификатора устройства AppMetrica, с которого началась покупка. После подтверждения
+            платежа он передаёт в AppMetrica сумму покупки, валюту, номер заказа и сведения о том,
+            где вы увидели предложение. В аналитику покупок не передаём код восстановления,
+            ссылку на оплату, электронную почту и реквизиты карты.</p>
+        <p>Обработку полученных Яндексом данных описывает
+            <a href="https://yandex.ru/legal/confidential/ru/">политика конфиденциальности Яндекса</a>.</p>
+    </section>
 
-    <div class="card">
-        <h2>Data We Do NOT Collect</h2>
+    <section class="card" id="purchases">
+        <h2>Покупка, подарок и перенос доступа</h2>
+        <p>Для создания заказа, проверки или восстановления доступа приложение отправляет
+            случайно сформированный код на платёжный сервер по защищённому соединению HTTPS.
+            Сервер хранит хеш кода. Для платных заказов он также хранит номер счёта, сумму,
+            сведения об оплате и возвратах. Это нужно, чтобы восстановить доступ, сверить
+            возвраты и помочь с покупкой. Код и последний подтверждённый статус хранятся
+            на устройстве отдельно от резервных копий Aftersum.</p>
+
+        <p><strong>Подписка Plus.</strong> Сервер хранит выбранный срок и цену, историю заказов,
+            идентификаторы запросов и оплаченные периоды. Если вы включаете автопродление,
+            он сохраняет время согласия и версию условий, при отключении — время отказа.
+            Для продления сервер передаёт Robokassa номер первой покупки. Отказаться можно
+            в «Настройки → Подписка → Управлять Plus» или по электронной почте.
+            Удаление приложения не отменяет продление.
+            <a href="offer.html#plus">Условия подписки и возврата</a>.</p>
+        <p><strong>Учёт устройств.</strong> Бессрочное отключение рекламы и Plus поддерживают
+            по два устройства, подарок — одно. При оформлении заказа, проверке доступа,
+            отмене автопродления, восстановлении и переносе приложение передаёт платёжному серверу
+            модель устройства и отдельный для каждого продукта хеш, вычисленный из Android ID. Сам Android ID на платёжный сервер не отправляется.
+            Для каждой покупки или подарка сервер повторно хеширует полученное значение и хранит
+            его вместе с моделью, временем активации и случайным идентификатором привязки.</p>
+        <div class="highlight">
+            Храните код восстановления в тайне. Когда все места заняты, человек с кодом может
+            узнать модели и время активации подключённых устройств и подтвердить перенос
+            на новом устройстве без участия владельца старого телефона.
+        </div>
+        <p>Сервер хранит время последнего переноса, чтобы отсчитать семь суток до следующего.
+            После переноса прежнее устройство потеряет перенесённый доступ при следующей успешной
+            онлайн-проверке в версии с поддержкой переноса. Другие покупки сохранятся.</p>
+
+        <p><strong>Оплата.</strong> В версии из Google Play приложение запрашивает у Google Play
+            страну текущего аккаунта, чтобы определить доступность оплаты через Robokassa.
+            Aftersum не сохраняет страну.</p>
+        <p>Данные карты и контакт для чека вы вводите на странице Robokassa. Aftersum и наш
+            платёжный сервер не хранят реквизиты карты и контакт для чека.
+            Подробнее об обработке платёжных данных читайте в
+            <a href="https://robokassa.com/privacy-policy/">политике Robokassa</a>.</p>
+        <p>Если вы обращаетесь по поводу оплаты или возврата, мы используем ваш адрес электронной
+            почты и присланные сведения о заказе, чтобы найти платёж, рассмотреть обращение
+            и ответить. См. <a href="offer.html">условия покупки</a> и
+            <a href="offer.html#refunds">порядок возврата денег</a>.</p>
+    </section>
+
+    <section class="card" id="deletion">
+        <h2>Сроки хранения и удаление данных</h2>
         <ul>
-            <li>We do <strong>not</strong> use crash reporting services.</li>
-            <li>We do <strong>not</strong> sell or share your data with any third parties,
-                except as described in the sections on advertising, analytics, and purchases.</li>
+            <li>Записи в приложении остаются на устройстве, пока вы их не удалите. Чтобы стереть
+                все локальные данные, удалите приложение или откройте настройки Android →
+                «Приложения» → Aftersum → «Очистить данные». Перед этим сохраните нужные записи
+                и код восстановления.</li>
+            <li>Резервные копии, файлы экспорта и отправленные выписки остаются там, где вы их
+                сохранили или куда отправили. Удалите их отдельно, в том числе с Google Диска.</li>
+            <li>Удаление приложения не стирает записи на платёжном сервере. Они нужны на время
+                действия доступа и для рассмотрения возвратов и выполнения требований закона.
+                У заказов и привязок нет автоматического срока удаления. При переносе сервер
+                заменяет запись прежнего устройства записью нового.</li>
+            <li>Переписку с поддержкой используем для рассмотрения обращения и связанных с ним
+                споров. Сроки хранения данных у Яндекса, Google и Robokassa определяют их политики,
+                ссылки на которые приведены выше.</li>
         </ul>
-    </div>
+        <p>Чтобы узнать, какие данные о вас хранятся, исправить или удалить их,
+            <a href="#contact">напишите разработчику</a>. Для поиска покупки укажите номер заказа,
+            если он известен. Не присылайте код восстановления и данные карты.
+            После удаления сведений о покупке восстановление доступа может стать невозможным.</p>
+    </section>
 
-    <div class="card">
-        <h2>Data Retention &amp; Deletion</h2>
-        <p>
-            Your financial records are stored locally on your device. You can delete local App data at any time
-            by uninstalling the App or clearing App data via Android Settings → Apps →
-            Aftersum → Clear Data.
-        </p>
-        <p>
-            If you used the Google Drive backup, delete the backup file directly from your
-            Google Drive to remove it permanently.
-        </p>
-        <p>
-            Yandex handles data already received by AppMetrica under its privacy policy.
-            <a href="https://yandex.com/legal/confidential/" target="_blank">Yandex Privacy Policy</a>.
-        </p>
-    </div>
+    <section class="card">
+        <h2>Дополнительные сведения</h2>
+        <p>Мы не продаём ваши данные. Передача данных внешним сервисам и выбранным вами
+            приложениям описана выше. В Aftersum отключены отчёты AppMetrica о сбоях.</p>
+        <p>Приложение не предназначено для детей младше 13 лет. Мы не запрашиваем у детей
+            персональные данные. Если вы считаете, что ребёнок передал свои данные через
+            приложение, сообщите нам, чтобы мы могли разобраться.</p>
+        <p>Изменения политики публикуем на этой странице. Дата последнего обновления указана вверху.</p>
+    </section>
 
-    <div class="card">
-        <h2>Children's Privacy</h2>
-        <p>
-            Aftersum is not directed at children under the age of 13. We do not
-            knowingly collect personal information from children. If you believe a child has
-            provided personal information through the App, please contact us and we will
-            address it promptly.
-        </p>
-    </div>
-
-    <div class="card">
-        <h2>Changes to This Policy</h2>
-        <p>
-            We may update this Privacy Policy from time to time. The updated version will be
-            indicated by an updated "Last updated" date at the top of this page. Continued use
-            of the App after any changes constitutes your acceptance of the new policy.
-        </p>
-    </div>
-
-    <div class="card">
-        <h2>Contact Us</h2>
-        <p>
-            If you have any questions or concerns about this Privacy Policy, please contact us:
-        </p>
-        <ul>
-            <li><strong>Developer:</strong> Pavel Brichkin / Breakneck Apps</li>
-            <li><strong>Email:</strong> <a href="mailto:pavlikbrichkin11@gmail.com">pavlikbrichkin11@gmail.com</a></li>
-        </ul>
-    </div>
-
-</div>
-
-<footer>
-    &copy; 2026 Breakneck Apps · Pavel Brichkin · All rights reserved.
-</footer>
-
+    <section class="card" id="contact">
+        <h2>Контакты</h2>
+        <p>За обработку персональных данных отвечает ИП Бричкин Павел Алексеевич (Breakneck Apps).
+            По вопросам данных и их удаления пишите на
+            <a href="mailto:pavlikbrichkin11@gmail.com">pavlikbrichkin11@gmail.com</a>.</p>
+        <p>По вопросам оплаты, восстановления и возврата денег пишите на
+            <a href="mailto:p.brichkin@gmail.com">p.brichkin@gmail.com</a>.</p>
+    </section>
+</main>
+<footer>© 2026 Breakneck Apps · Aftersum</footer>
 </body>
 </html>

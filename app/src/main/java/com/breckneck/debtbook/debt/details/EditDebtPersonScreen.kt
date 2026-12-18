@@ -77,7 +77,7 @@ internal fun EditDebtPersonScreen(vm: EditDebtPersonViewModel, insets: PaddingVa
             BubbleGroup {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PersonAvatar(person.id, state.photo, size = 80.dp)
+                    PersonAvatar(person.id, name.text.toString(), state.photo, size = 80.dp)
                     BubbleOutlinedButton({ focus.clearFocus(); pickPhoto() }, Modifier.testTag("editDebtPersonPhoto"), enabled = !busy) {
                         Text(stringResource(if (state.photo == null) R.string.debt_choose_photo else R.string.debt_replace_photo))
                     }

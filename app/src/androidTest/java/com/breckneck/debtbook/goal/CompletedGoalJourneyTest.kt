@@ -18,7 +18,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.core.ui.revealSheetItem
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import database.AppDataBase
 import entity.GoalData
@@ -587,7 +587,7 @@ class CompletedGoalJourneyTest {
     }
 
     private fun confirmAdjustment() {
-        compose.onNodeWithTag("goal_adjustment_confirm").revealSheetItem()
+        compose.onNodeWithTag("goal_adjustment_confirm").scrollIntoViewIfNeeded()
             .assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes().isEmpty() }
     }

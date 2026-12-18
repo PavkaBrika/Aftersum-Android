@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +34,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.bubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.main.DebtListBalance
 import com.breckneck.debtbook.finance.financeMoney
@@ -75,17 +77,19 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
                 selected = null
                 show(SurfaceName.OVERVIEW_PERIOD)
             }
-            val height = with(LocalDensity.current) { 48.dp + 40.sp.toDp() }
+            val amountStyle = MaterialTheme.typography.headlineLarge.bubbleAmount().copy(color = colors.onHero)
+            val total = data.spending.total
+            val label = total.financeMoney(data.currency)
+            val line = rememberTextMeasurer().measure(label, style = amountStyle, maxLines = 1)
+            val height = with(LocalDensity.current) { 48.dp + line.size.height.toDp() }
             Row(Modifier.fillMaxWidth().heightIn(min = height),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (index == null) {
                     Column(Modifier.fillMaxWidth()) {
                         PeriodButton(period, compact = false, openPeriod)
-                        val total = data.spending.total
-                        val style = MaterialTheme.typography.headlineLarge.copy(color = colors.onHero, fontWeight = FontWeight.SemiBold)
                         // Roll totals only within a currency. Mixing old digits and a new unit is misleading.
                         key(data.currency) {
-                            AnimatedAmount(total, total.financeMoney(data.currency), style = style, singleLine = true)
+                            AnimatedAmount(total, label, style = amountStyle, singleLine = true)
                         }
                     }
                 } else {
@@ -93,7 +97,7 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
                     val pattern = if (LocalDensity.current.fontScale > 1.15f) "dMMM" else "dMMMM"
                     val day = displayDay(range.start.shiftDays(index), pattern)
                     Readout(stringResource(R.string.overview_daily, day), point.daily.financeMoney(data.currency),
-                        chartLine, Modifier.weight(1f))
+                        colors.outgoingOnHero, Modifier.weight(1f))
                     Readout(stringResource(R.string.overview_cumulative), point.cumulative.financeMoney(data.currency),
                         colors.onHero, Modifier.weight(1.1f))
                     PeriodButton(period, compact = true, openPeriod)
@@ -172,7 +176,7 @@ internal fun DebtCard(totals: List<DebtListBalance>, show: (SurfaceName) -> Unit
                         BalanceSplitTrack(
                             balance.receivable, BalanceDirection.Incoming,
                             balance.payable, BalanceDirection.Outgoing,
-                            trackColor = bubbleColors().fill,
+                            trackColor = bubbleColors().fill, onPaper = true,
                         )
                     }
                 }
@@ -198,7 +202,7 @@ internal fun TableHeader(debt: Boolean) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.End)) {
                 Icon(direction.icon, null,
-                    Modifier.size(17.dp), tint = if (outgoing) bubbleColors().danger else bubbleColors().action)
+                    Modifier.size(17.dp), tint = direction.onPaper())
                 Text(stringResource(label), color = muted, textAlign = TextAlign.End, lineHeight = 16.sp,
                     maxLines = if (debt) 3 else 1, autoSize = MaxFirstTextAutoSize(9.sp, 13.sp))
             }

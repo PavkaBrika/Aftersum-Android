@@ -302,7 +302,7 @@ private fun GoalHistoryRow(
                 leading = {
                     val (icon, background, tint) = when (row.type) {
                         GoalMovementType.OPENING_ADJUSTMENT -> Triple(Icons.Outlined.Tune, colors.background, colors.muted)
-                        GoalMovementType.WITHDRAWAL -> Triple(Icons.AutoMirrored.Outlined.CallMade, colors.dangerContainer, colors.danger)
+                        GoalMovementType.WITHDRAWAL -> Triple(Icons.AutoMirrored.Outlined.CallMade, colors.outgoingContainer, colors.outgoingOnPaper)
                         else -> Triple(Icons.AutoMirrored.Outlined.CallReceived, colors.mint, colors.onMint)
                     }
                     Icon(icon, null, Modifier.size(36.dp).background(background, CircleShape).padding(10.dp), tint = tint)
@@ -332,7 +332,7 @@ private fun GoalMovementAmount(row: GoalMovement) {
     val colors = bubbleColors()
     Text(
         row.amount,
-        color = if (row.type == GoalMovementType.WITHDRAWAL) colors.danger else colors.ink,
+        color = if (row.type == GoalMovementType.WITHDRAWAL) colors.outgoingOnPaper else colors.ink,
         fontWeight = FontWeight.SemiBold,
     )
 }

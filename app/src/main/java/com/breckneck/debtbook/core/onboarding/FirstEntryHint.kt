@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 @Composable
 internal fun FirstEntryHint(section: FirstEntrySection, modifier: Modifier = Modifier, income: Boolean = false) {
@@ -45,7 +46,7 @@ internal fun FirstEntryHint(section: FirstEntrySection, modifier: Modifier = Mod
             Icon(icon, null, Modifier.size(32.dp), tint = colors.action)
             Text(
                 stringResource(title), textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium, color = colors.ink,
+                style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink,
             )
             Text(
                 stringResource(description), textAlign = TextAlign.Center,

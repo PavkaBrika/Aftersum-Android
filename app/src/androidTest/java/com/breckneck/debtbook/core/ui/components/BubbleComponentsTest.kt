@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -24,10 +26,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
+import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.main.FinanceRow
 import com.breckneck.debtbook.finance.main.financeDays
@@ -42,6 +48,33 @@ import org.junit.Test
 
 class BubbleComponentsTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun rootNestedSectionAndSheetTitlesShareTheDisplayFont() {
+        compose.setContent {
+            DebtBookTheme {
+                Column {
+                    BubbleRootTitle("Finances")
+                    BubbleTopBar("Entry", {}, PaddingValues(0.dp))
+                    BubbleSectionTitle("History")
+                    BubbleSheetHeader("Category", {})
+                    BubbleSheetHeader("Preview", {}, floating = true)
+                    Text("Comment")
+                }
+            }
+        }
+        fun styleOf(text: String) = mutableListOf<TextLayoutResult>().also { layouts ->
+            compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        }.single().layoutInput.style
+
+        for (title in listOf("Finances", "Entry", "History", "Category", "Preview")) {
+            val style = styleOf(title)
+            assertEquals(title, bubbleDisplayFont, style.fontFamily)
+            assertEquals(title, FontWeight.SemiBold, style.fontWeight)
+        }
+        assertTrue(styleOf("Comment").fontFamily != bubbleDisplayFont)
+    }
 
     @Test
     @SdkSuppress(minSdkVersion = 26)

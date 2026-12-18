@@ -20,12 +20,15 @@
     <color name="lighter_black">#262626</color>
 
     <!-- Mint accent -->
-    <color name="mint">#FF2E6F5E</color>
-    <color name="mint_light">#FF8AD8C4</color>
+    <color name="mint">#FF204D39</color>
+    <color name="mint_light">#FFC5E8AC</color>
 
     <!-- Semantic -->
     <color name="green">#59CB72</color>
     <color name="red">#E25D56</color>
     <color name="yellow">#e4cb23</color>
-    <color name="bubble_window_background">#F6F7EF</color>
+    <color name="bubble_window_background">#F1F3F5</color>
+    <color name="bubble_ink">#141E27</color>
+    <color name="bubble_action">@color/mint</color>
+    <color name="bubble_on_action">#F6F9DF</color>
 </resources>

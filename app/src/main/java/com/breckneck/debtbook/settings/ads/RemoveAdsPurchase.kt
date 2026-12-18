@@ -27,7 +27,8 @@ import org.json.JSONObject
 private val recoveryCodePattern = Regex("[0-9a-f]{32}")
 private val orderNumberPattern = Regex("[1-9][0-9]{0,15}")
 internal const val DEFAULT_REMOVE_ADS_PRICE_KOPECKS = 29_900
-private const val PAYMENT_CONFIRMATION_WAIT_MS = 15 * 60_000L
+// Only suppress the paywall. A late confirmation still belongs to the same order.
+private const val PAYMENT_CONFIRMATION_WAIT_MS = 10 * 60_000L
 
 internal fun remainingPaymentConfirmationMillis(
     checkoutStartedAtMillis: Long?,

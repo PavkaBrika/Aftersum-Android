@@ -1,7 +1,7 @@
 package com.breckneck.debtbook.goal
 
 import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.core.ui.revealSheetItem
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.UiAutomation
 import android.content.Context
@@ -232,8 +232,8 @@ class GoalsFlowTest {
         openGoal(initialName)
         for (label in listOf(R.string.goal_top_up, R.string.goal_withdraw)) {
             val layouts = mutableListOf<TextLayoutResult>()
-            compose.onNode(hasText(context.getString(label)) and hasAnyAncestor(hasTestTag("GoalDetails")),
-                useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            compose.onNode(hasText(context.getString(label)) and hasAnyAncestor(hasTestTag("GoalDetails")), useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertEquals(context.getString(label), 1, layouts.single().lineCount)
         }
         capture("active-details")
@@ -256,7 +256,7 @@ class GoalsFlowTest {
         val confirmAdjustment = compose.onNodeWithTag("goal_adjustment_confirm")
         click(R.string.goal_top_up)
         textField(R.string.sum).performClick().performTextReplacement("2500")
-        confirmAdjustment.revealSheetItem()
+        confirmAdjustment.scrollIntoViewIfNeeded()
         capture("deposit-entry")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8000) { dao.getAllGoals().any { it.name == initialName && it.savedSum.compareTo("3500".toBigDecimal()) == 0 } }
@@ -268,7 +268,7 @@ class GoalsFlowTest {
         textField(R.string.sum).performTextReplacement("3501")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         awaitText(R.string.goal_overdrawn)
-        node(R.string.goal_overdrawn).revealSheetItem()
+        node(R.string.goal_overdrawn).scrollIntoViewIfNeeded()
         assertBalance(initialName, "3500", 2)
         textField(R.string.sum).performTextReplacement("300")
         confirmAdjustment.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
@@ -1001,7 +1001,7 @@ class GoalsFlowTest {
         val matcher = hasSetTextAction() and hasText(context.getString(id))
         if (id == R.string.sum) {
             compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
-            return compose.onNode(matcher).revealSheetItem()
+            return compose.onNode(matcher).scrollIntoViewIfNeeded()
         }
         return compose.onNode(matcher).performScrollTo()
     }

@@ -37,8 +37,8 @@ internal fun SemanticsNodeInteraction.centerIn(list: SemanticsNodeInteraction): 
     return assertIsDisplayed()
 }
 
-/** Bubble sheets enable vertical scroll only when the content fills the window. */
-internal fun SemanticsNodeInteraction.revealSheetItem(): SemanticsNodeInteraction {
-    if (hasAnyAncestor(hasScrollAction()).matches(fetchSemanticsNode())) performScrollTo()
+// Compact sheets fit all their content and do not expose a scroll action.
+internal fun SemanticsNodeInteraction.scrollIntoViewIfNeeded(): SemanticsNodeInteraction {
+    if (!isDisplayed()) performScrollTo()
     return assertIsDisplayed()
 }

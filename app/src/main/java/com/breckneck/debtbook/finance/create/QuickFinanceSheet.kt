@@ -33,7 +33,6 @@ import com.breckneck.debtbook.finance.QuickEntryTracking
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
-import com.breckneck.debtbook.finance.financeActionColors
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.financeRecordLabel
 import com.breckneck.debtbook.finance.localizedName
@@ -109,7 +108,6 @@ internal fun QuickFinanceSheet(
                         onClick = { vm.save() },
                         modifier = Modifier.weight(2f).then(tracking.visible(EntryAction.SAVE, canSave)),
                         enabled = canSave,
-                        colors = financeActionColors(direction),
                     ) { Text(stringResource(financeRecordLabel(direction))) }
                 }
             },
@@ -124,8 +122,8 @@ internal fun QuickFinanceSheet(
                 amount, vm.currency, vm::changeAmount, Modifier.focusRequester(focus),
                 acceptEdits = enabled, allowSign = false,
                 verticalPadding = if (compact) 4.dp else 14.dp,
-                containerColor = if (expense) colors.dangerContainer else colors.mint,
-                contentColor = if (expense) colors.danger else colors.onMint,
+                containerColor = if (expense) colors.outgoingContainer else colors.mint,
+                contentColor = if (expense) colors.outgoingOnPaper else colors.onMint,
                 errorMessage = if (amount.text.isNotEmpty() && parsed == null)
                     stringResource(R.string.repayment_invalid) else null,
             )

@@ -47,6 +47,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dagger.assisted.Assisted
@@ -223,7 +225,11 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         if (_isDeleting.value != true) _journalDraft.value = null
     }
 
-    internal fun saveJournalDraft(amountText: String? = null, commentText: String? = null) {
+    internal fun saveJournalDraft(
+        amountText: String? = null,
+        commentText: String? = null,
+        doubleTapTimeoutMillis: Long = 0,
+    ) {
         val id = humanId ?: return
         val current = _journalDraft.value ?: return
         val draft = current.copy(amount = amountText ?: current.amount, comment = commentText ?: current.comment)
@@ -238,7 +244,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         }
         val amount = magnitude?.let { if (draft.positive) it else -it }
         val comment = draft.comment.trim().takeIf { it.isNotEmpty() }
-        mutateJournal(isSave = true) {
+        mutateJournal(isSave = true, doubleTapTimeoutMillis = doubleTapTimeoutMillis) {
             val changed = if (early) transaction.run {
                 val history = PersonDebtHistory.from(getAllDebtsByIdUseCase.execute(id))
                 val original = history.earlyEntries.first { it.id == draft.id && it.idHuman == id }
@@ -274,7 +280,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         }
     }
 
-    private fun mutateJournal(isSave: Boolean, change: () -> Unit) {
+    private fun mutateJournal(isSave: Boolean, doubleTapTimeoutMillis: Long = 0, change: () -> Unit) {
+        val started = TimeSource.Monotonic.markNow()
         _isDeleting.value = true
         _journalError.value = null
         viewModelScope.launch {
@@ -282,6 +289,9 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 withContext(Dispatchers.IO) {
                     change()
                 }
+                // Keep the disabled dialog over the journal until a second tap can no longer
+                // hit Add entry or a row underneath. Time spent writing counts towards the timeout.
+                delay(doubleTapTimeoutMillis - started.elapsedNow().inWholeMilliseconds)
                 _journalDraft.value = null
                 if (isSave) usefulAction.tryEmit(DebtSave.JOURNAL_ENTRY)
             } catch (cancelled: CancellationException) {

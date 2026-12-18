@@ -1,0 +1,182 @@
+--- a/app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt
++++ b/app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt
+@@ -67,6 +67,11 @@
+     heroBorder = Color(0xFF456953),
+ )
+
++internal val emerald = Color(0xFF006455)
++internal val mintOnDark = Color(0xFF92E4CA)
++internal val expenseOnLight = Color(0xFFA54622)
++internal val expenseOnDark = Color(0xFFFFB393)
++
+ private val lightTab = BubbleColors(
+     background = Color(0xFFF1F3F5),
+     paper = Color(0xFFFFFFFF),
+@@ -75,12 +80,12 @@
+     border = Color(0xFFDFE4E7),
+     fill = Color(0xFFE7EBEE),
+     mint = Color(0xFFE0F2EB),
+-    onMint = Color(0xFF005947),
+-    action = Color(0xFF006455),
++    onMint = emerald,
++    action = emerald,
+     onAction = Color(0xFFFFFFFF),
+     danger = Color(0xFFB73540),
+     dangerContainer = Color(0xFFFCE8E7),
+-    selectedTab = Color(0xFFDDF3EB),
++    selectedTab = Color(0xFFE0F2EB),
+     hero = Color(0xFF103842),
+     onHero = Color(0xFFFFFFFF),
+     heroMuted = Color(0xFFC3DADB),
+@@ -95,12 +100,12 @@
+     border = Color(0xFF343F46),
+     fill = Color(0xFF29343B),
+     mint = Color(0xFF1E403B),
+-    onMint = Color(0xFFABEFDA),
+-    action = Color(0xFF92E4CA),
++    onMint = mintOnDark,
++    action = mintOnDark,
+     onAction = Color(0xFF0A332C),
+     danger = Color(0xFFFFACAC),
+     dangerContainer = Color(0xFF48292F),
+-    selectedTab = Color(0xFF185149),
++    selectedTab = Color(0xFF1E403B),
+     hero = Color(0xFF123842),
+     onHero = Color(0xFFFFFFFF),
+     heroMuted = Color(0xFFC3DADB),
+--- a/app/src/main/java/com/breckneck/debtbook/core/ui/components/BalanceBreakdown.kt
++++ b/app/src/main/java/com/breckneck/debtbook/core/ui/components/BalanceBreakdown.kt
+@@ -27,13 +27,25 @@
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
++import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
+ import com.breckneck.debtbook.core.ui.theme.LocalMainTabStyle
++import com.breckneck.debtbook.core.ui.theme.emerald
++import com.breckneck.debtbook.core.ui.theme.expenseOnDark
++import com.breckneck.debtbook.core.ui.theme.expenseOnLight
++import com.breckneck.debtbook.core.ui.theme.mintOnDark
+ import java.math.BigDecimal
+ import java.math.MathContext
+
+ internal enum class BalanceDirection(val icon: ImageVector, val color: Color, val tabColor: Color) {
+-    Incoming(Icons.Outlined.SouthWest, Color(0xFFDDF58A), Color(0xFFD8EE7D)),
+-    Outgoing(Icons.Outlined.NorthEast, Color(0xFFFFB297), Color(0xFFFFB393)),
++    Incoming(Icons.Outlined.SouthWest, Color(0xFFDDF58A), mintOnDark),
++    Outgoing(Icons.Outlined.NorthEast, Color(0xFFFFB297), expenseOnDark),
++}
++
++@Composable
++internal fun BalanceDirection.onPaper(): Color = when {
++    LocalDebtBookDarkTheme.current -> tabColor
++    this == BalanceDirection.Incoming -> emerald
++    else -> expenseOnLight
+ }
+
+ /** Labels and amounts alongside the track convey the same information as its segments. */
+@@ -45,6 +57,7 @@
+     endDirection: BalanceDirection,
+     trackColor: Color,
+     modifier: Modifier = Modifier,
++    onPaper: Boolean = false,
+ ) {
+     val start = startAmount?.abs() ?: BigDecimal.ZERO
+     val total = start + (endAmount?.abs() ?: BigDecimal.ZERO)
+@@ -55,7 +68,9 @@
+
+     val track = modifier.fillMaxWidth().height(8.dp)
+     if (LocalMainTabStyle.current) {
+-        Spacer(track.ribbon(startDirection.tabColor, trackColor, startShare, endDirection.tabColor, endShare))
++        val first = if (onPaper) startDirection.onPaper() else startDirection.tabColor
++        val last = if (onPaper) endDirection.onPaper() else endDirection.tabColor
++        Spacer(track.ribbon(first, trackColor, startShare, last, endShare))
+         return
+     }
+
+--- a/app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt
++++ b/app/src/main/java/com/breckneck/debtbook/overview/Summaries.kt
+@@ -28,6 +28,7 @@
+ import com.breckneck.debtbook.common.regionalDateLocale
+ import com.breckneck.debtbook.core.ui.components.AnimatedAmount
+ import com.breckneck.debtbook.core.ui.components.BalanceDirection
++import com.breckneck.debtbook.core.ui.components.onPaper
+ import com.breckneck.debtbook.core.ui.components.BalanceSplitTrack
+ import com.breckneck.debtbook.core.ui.components.BubbleBalanceCurrencyButton
+ import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
+@@ -178,7 +179,7 @@
+                         BalanceSplitTrack(
+                             balance.receivable, BalanceDirection.Incoming,
+                             balance.payable, BalanceDirection.Outgoing,
+-                            trackColor = bubbleColors().fill,
++                            trackColor = bubbleColors().fill, onPaper = true,
+                         )
+                     }
+                 }
+@@ -204,7 +205,7 @@
+             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.End)) {
+                 Icon(direction.icon, null,
+-                    Modifier.size(17.dp), tint = if (outgoing) bubbleColors().danger else bubbleColors().action)
++                    Modifier.size(17.dp), tint = direction.onPaper())
+                 Text(stringResource(label), color = muted, textAlign = TextAlign.End, lineHeight = 16.sp,
+                     maxLines = if (debt) 3 else 1, autoSize = MaxFirstTextAutoSize(9.sp, 13.sp))
+             }
+--- a/app/src/main/java/com/breckneck/debtbook/overview/ExpenseChart.kt
++++ b/app/src/main/java/com/breckneck/debtbook/overview/ExpenseChart.kt
+@@ -20,7 +20,6 @@
+ import androidx.compose.ui.focus.onFocusChanged
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.Brush
+-import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.Path
+ import androidx.compose.ui.graphics.PathEffect
+ import androidx.compose.ui.graphics.drawscope.Stroke
+@@ -35,6 +34,7 @@
+ import com.breckneck.debtbook.R
+ import com.breckneck.debtbook.common.regionalDateLocale
+ import com.breckneck.debtbook.core.ui.theme.bubbleColors
++import com.breckneck.debtbook.core.ui.theme.expenseOnDark
+ import com.breckneck.debtbook.finance.financeMoney
+ import java.math.BigDecimal
+ import java.math.RoundingMode
+@@ -42,7 +42,7 @@
+ import kotlin.math.abs
+ import kotlin.math.roundToInt
+
+-internal val chartLine = Color(0xFFDDF58A)
++internal val chartLine = expenseOnDark
+
+ @Composable
+ private fun Modifier.chartInput(series: SpendingSeries, code: String, selected: Int?, select: (Int?) -> Unit): Modifier {
+--- a/design/five-tabs/preview.gradle
++++ b/design/five-tabs/preview.gradle
+@@ -6,7 +6,7 @@
+         }
+         p.androidComponents.finalizeDsl { config ->
+             def debug = config.buildTypes.getByName('debug')
+-            debug.applicationIdSuffix = '.preview'
++            debug.applicationIdSuffix = '.teal.preview'
+             debug.buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
+             debug.buildConfigField 'String', 'PAYMENTS_URL', '"https://preview.invalid"'
+             def root = p.rootProject.file('design/five-tabs/preview')
+--- a/design/five-tabs/preview/AndroidManifest.xml
++++ b/design/five-tabs/preview/AndroidManifest.xml
+@@ -1,7 +1,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools">
+     <application
+-        android:label="Aftersum Preview"
++        android:label="Aftersum Teal"
+         android:allowBackup="false"
+         android:networkSecurityConfig="@xml/emulator_network_security"
+         tools:replace="android:label,android:allowBackup">
+--- a/design/five-tabs/preview/PreviewActivity.kt
++++ b/design/five-tabs/preview/PreviewActivity.kt
+@@ -74,5 +74,7 @@
+                 add(today, 760, "Cafés and restaurants", "Обед"),
+             ))
+         }
++        app.getSharedPreferences("com.breckneck.debtbook.core.MainActivity", MODE_PRIVATE)
++            .edit().putString("last_tab", "overview").commit()
+         app.onboarding.skip()
+         FirstEntrySection.entries.forEach { app.onboarding.claimAddTip(it) }

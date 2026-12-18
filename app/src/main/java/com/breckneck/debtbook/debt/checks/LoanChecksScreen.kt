@@ -135,7 +135,7 @@ private fun LazyListScope.checkRows(
             BubbleListRow(
                 Modifier.planExposure(PlanAction.OPEN_LOAN, !busy).clickable(enabled = !busy, role = Role.Button,
                     onClick = planClick(PlanAction.OPEN_LOAN) { open(debt) }).padding(14.dp),
-                leading = { PersonAvatar(person.id, person.photo) },
+                leading = { PersonAvatar(person.id, person.name, person.photo) },
                 trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
             ) {
                 Text(person.name, style = MaterialTheme.typography.titleMedium)

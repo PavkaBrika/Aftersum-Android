@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.core.ui.theme.spacing
 
 /**
@@ -122,7 +123,7 @@ internal fun SortFilterContent(
                     )
                     Text(
                         text = stringResource(R.string.order_by),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.bubbleHeading(),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(start = spacing.space12)
                     )
@@ -197,7 +198,7 @@ internal fun SortFilterContent(
                     )
                     Text(
                         text = stringResource(R.string.filter),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.bubbleHeading(),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(start = spacing.space12)
                     )

@@ -318,10 +318,10 @@ private fun CsvCurrencySelector(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(currencies, key = { it }) { currency ->
-            FilterChip(
+            BubbleFilterChip(
                 selected = currency == selected,
                 onClick = { onSelect(currency) },
-                label = { Text(currency) },
+                label = currency,
                 enabled = enabled,
             )
         }

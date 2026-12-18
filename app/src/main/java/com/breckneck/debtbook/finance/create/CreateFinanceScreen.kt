@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -107,8 +108,8 @@ internal fun CreateFinanceScreen(
     var focusedDraft by rememberSaveable { mutableIntStateOf(if (vm.fromReminder) -1 else 0) }
     val fieldAlpha = remember { Animatable(1f) }
     val expense = direction == FinanceCategoryState.EXPENSE
-    val accentContainer = if (expense) colors.dangerContainer else colors.mint
-    val accentContent = if (expense) colors.danger else colors.onMint
+    val accentContainer = if (expense) colors.outgoingContainer else colors.mint
+    val accentContent = if (expense) colors.outgoingOnPaper else colors.onMint
     val title = if (vm.editing) R.string.finance_edit_entry else if (expense)
         R.string.finance_new_expense else R.string.finance_new_income
     val heading = stringResource(title)
@@ -175,7 +176,6 @@ internal fun CreateFinanceScreen(
                 { submit(false) },
                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 enabled = canSave,
-                colors = financeActionColors(direction),
             ) {
                 Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
                 val label = if (fromOnboarding) financeRecordLabel(direction) else R.string.finance_save_entry
@@ -361,6 +361,9 @@ private fun FinanceCategoryField(
                             liveRegion = LiveRegionMode.Polite
                         }
                     },
+                leading = if (selected == null) null else {
+                    { CategoryBadge(selected, Modifier.size(32.dp).clearAndSetSemantics {}) }
+                },
                 trailing = {
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = colors.muted)
                 },

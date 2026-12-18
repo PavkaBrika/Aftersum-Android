@@ -2,7 +2,7 @@ package com.breckneck.debtbook.settings
 
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.clickSettingsRow
-import com.breckneck.debtbook.core.ui.revealSheetItem
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.settings.synchronization.DriveComparison
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -205,13 +205,13 @@ class DriveBackupScreenTest {
             drive.files[SynchronizationViewModel.PREVIOUS_FILE_NAME] = BackupCodec().encode(previous)
             compose.onboardingAction(context, R.string.first_entry_drive).performClick()
             await { vm.driveBackups.value?.size == 2 && vm.isRestoring.value == false }
-            action(R.string.backup_drive_previous).revealSheetItem().performClick()
-            action(R.string.backup_back_to_copies).revealSheetItem().performClick()
+            action(R.string.backup_drive_previous).scrollIntoViewIfNeeded().performClick()
+            action(R.string.backup_back_to_copies).scrollIntoViewIfNeeded().performClick()
             assertEquals(4, drive.queries)
             assertEquals(2, drive.reads)
             assertEquals(empty, repo.getAllAppData())
-            action(R.string.backup_drive_latest).revealSheetItem().performClick()
-            action(R.string.backup_confirm_restore).revealSheetItem().performClick()
+            action(R.string.backup_drive_latest).scrollIntoViewIfNeeded().performClick()
+            action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded().performClick()
             compose.awaitRoute("Finances")
             compose.onNodeWithTag("OnboardingWelcome").assertDoesNotExist()
             assertEquals(latest, repo.getAllAppData())
@@ -241,7 +241,7 @@ class DriveBackupScreenTest {
         capture("fix-drive-copies.png")
         assertEquals(snapshot(990010), repo.getAllAppData())
         assertEquals(0, drive.writes)
-        val previousCopy = action(R.string.backup_drive_previous).revealSheetItem()
+        val previousCopy = action(R.string.backup_drive_previous).scrollIntoViewIfNeeded()
         // Leave room for the dialog's viewport to resize while its insets are applied.
         if (hasAnyAncestor(hasScrollAction()).matches(previousCopy.fetchSemanticsNode())) {
             compose.onNode(sheetList and hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
@@ -252,16 +252,16 @@ class DriveBackupScreenTest {
         previousCopy.assertIsDisplayed().performClick()
         await { vm.restorePreview.value != null && vm.isRestoring.value == false }
         assertEquals(SynchronizationViewModel.RestoreSource.DRIVE_PREVIOUS, vm.restorePreview.value!!.source)
-        action(R.string.backup_confirm_restore).revealSheetItem()
+        action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
         val reads = drive.reads; val queries = drive.queries
         val copies = vm.driveBackups.value
-        action(R.string.backup_back_to_copies).revealSheetItem().performClick()
+        action(R.string.backup_back_to_copies).scrollIntoViewIfNeeded().performClick()
         await { vm.restorePreview.value == null }
         assertSame("Back must retain the downloaded list", copies, vm.driveBackups.value)
         assertEquals("Returning to the list must keep its scroll position", listScrollY, sheetScroll())
         action(R.string.backup_drive_previous).assertIsDisplayed()
         assertEquals(snapshot(990010), repo.getAllAppData())
-        action(R.string.backup_drive_latest).revealSheetItem().performClick()
+        action(R.string.backup_drive_latest).scrollIntoViewIfNeeded().performClick()
         await { vm.restorePreview.value != null }
         assertEquals("Another preview starts at its source", 0f, sheetScroll())
         // A system Back from details returns to the same list as the explicit action.
@@ -271,16 +271,16 @@ class DriveBackupScreenTest {
         assertSame(copies, vm.driveBackups.value)
         assertEquals(reads, drive.reads)
         assertEquals(queries, drive.queries)
-        action(R.string.backup_drive_latest).revealSheetItem().performClick()
+        action(R.string.backup_drive_latest).scrollIntoViewIfNeeded().performClick()
         await { vm.restorePreview.value != null && vm.isRestoring.value == false }
         scenario.recreate()
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         assertNotNull("Downloaded preview must survive recreation", vm.restorePreview.value)
-        action(R.string.backup_back_to_copies).revealSheetItem().performClick()
+        action(R.string.backup_back_to_copies).scrollIntoViewIfNeeded().performClick()
         await { vm.restorePreview.value == null }
         assertSame("List lost across Activity recreation", copies, vm.driveBackups.value)
-        action(R.string.backup_drive_latest).revealSheetItem().performClick()
-        action(R.string.backup_confirm_restore).revealSheetItem().performClick()
+        action(R.string.backup_drive_latest).scrollIntoViewIfNeeded().performClick()
+        action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded().performClick()
         await { vm.isRestoring.value == false && repo.getAllAppData() == latest }
         assertEquals(0, drive.writes)
         androidx.test.espresso.Espresso.pressBack()
@@ -315,7 +315,7 @@ class DriveBackupScreenTest {
         assertEquals(original, repo.getAllAppData())
         action(R.string.synchronize).performScrollTo().performClick()
         compose.onNode(hasText(context.getString(R.string.synchronize)) and hasClickAction() and hasAnyAncestor(isDialog()))
-            .revealSheetItem().performClick()
+            .scrollIntoViewIfNeeded().performClick()
         await { drive.writes == 2 && vm.savingTo.value == null }
         assertNull(vm.comparison.value)
         assertEquals(before[latest], drive.files[previous])
@@ -385,7 +385,7 @@ class DriveBackupScreenTest {
         closeSheet()
         assertEquals(0, drive.writes)
         action(R.string.synchronize).performScrollTo().performClick()
-        compose.onNode(hasText(context.getString(R.string.synchronize)) and hasClickAction() and hasAnyAncestor(isDialog())).revealSheetItem().performClick()
+        compose.onNode(hasText(context.getString(R.string.synchronize)) and hasClickAction() and hasAnyAncestor(isDialog())).scrollIntoViewIfNeeded().performClick()
         await { drive.writes == 2 && vm.savingTo.value == null }
         assertEquals(2, drive.files.size)
         assertEquals(latest, drive.files[SynchronizationViewModel.PREVIOUS_FILE_NAME])
@@ -414,7 +414,7 @@ class DriveBackupScreenTest {
         assertTrue(vm.isAuthorized.value == true)
         action(R.string.log_out).performScrollTo().performClick()
         compose.onNode(hasText(context.getString(R.string.log_out)) and hasClickAction() and hasAnyAncestor(isDialog()))
-            .revealSheetItem().performClick()
+            .scrollIntoViewIfNeeded().performClick()
         await { vm.isAuthorized.value == false }
         assertNull(vm.driveServiceHelper.value)
         assertEquals(local, repo.getAllAppData())
@@ -436,7 +436,7 @@ class DriveBackupScreenTest {
         drive.pendingWrite = pending.task
         saveToDrive.performScrollTo().performClick()
         compose.onNode(hasText(context.getString(R.string.synchronize)) and hasClickAction() and hasAnyAncestor(isDialog()))
-            .revealSheetItem().performClick()
+            .scrollIntoViewIfNeeded().performClick()
         await { drive.writes == 2 && vm.savingTo.value == SynchronizationViewModel.SaveDestination.DRIVE }
         saveToDrive.assertIsNotEnabled()
         compose.onAllNodes(progress, useUnmergedTree = true).assertCountEquals(1)
@@ -514,7 +514,7 @@ class DriveBackupScreenTest {
         assertNull(vm.driveBackups.value!![0].preview)
         assertNotNull(vm.driveBackups.value!![1].preview)
         assertEquals(0, drive.writes)
-        action(R.string.backup_drive_previous).revealSheetItem().performClick()
+        action(R.string.backup_drive_previous).scrollIntoViewIfNeeded().performClick()
         await { vm.restorePreview.value != null && vm.isRestoring.value == false }
         action(R.string.backup_back_to_copies).performClick()
         closeSheet()

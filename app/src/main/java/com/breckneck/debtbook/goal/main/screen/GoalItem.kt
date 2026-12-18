@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -49,12 +47,15 @@ import androidx.compose.ui.unit.lerp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
+import com.breckneck.debtbook.core.ui.components.RibbonProgress
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
-import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
@@ -87,11 +88,9 @@ internal fun GoalItem(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(lerp(28.dp, 20.dp, fold)),
+        shape = RoundedCornerShape(lerp(20.dp, 16.dp, fold)),
         color = lerp(colors.paper, colors.mint, fold),
         contentColor = colors.ink,
-        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.62f)),
-        shadowElevation = BubbleElevation.Card,
     ) {
         RaisedCardContent {
             completion.AnimatedContent(
@@ -131,7 +130,7 @@ private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Un
                 }, tint = colors.onMint,
             )
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                Text(goal.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.ink)
+                Text(goal.name, style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink)
                 Text(stringResource(R.string.goal_balance, goal.savedAmount), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
@@ -187,7 +186,7 @@ private fun GoalBalanceContent(
                 FilledTonalButton(
                     onClick = onTopUp,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.mint, contentColor = colors.onMint),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     enabled = !goal.isReached,
@@ -231,7 +230,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (onOpen != null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(goal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(goal.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.bubbleHeading())
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = secondary)
                 }
             }
@@ -239,7 +238,7 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
                 Text(
                     status,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (goal.isOverdue && !goal.isReached) colors.danger else secondary,
+                    color = if (goal.isOverdue && !goal.isReached) colors.overdue else secondary,
                 )
             }
             if (!listCard) {
@@ -248,9 +247,8 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
             AnimatedAmount(
                 value = goal.savedValue,
                 formattedText = goal.savedAmount,
-                style = if (listCard) MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
-                ) else MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                style = if (listCard) MaterialTheme.typography.headlineMedium.bubbleAmount()
+                    else MaterialTheme.typography.displaySmall.bubbleAmount(),
             )
         }
         if (listCard) {
@@ -281,10 +279,7 @@ internal fun GoalListProgress(goal: GoalUi, progress: State<Float>) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedLinearProgressIndicator(
-            progress = progress, modifier = Modifier.weight(1f).height(8.dp),
-            color = colors.action, trackColor = colors.fill,
-        )
+        RibbonProgress(progress, colors.action, colors.fill, Modifier.weight(1f))
         GoalProgressPercent(
             goal, progress,
             Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
