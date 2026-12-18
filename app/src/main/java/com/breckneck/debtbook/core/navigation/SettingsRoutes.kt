@@ -182,7 +182,6 @@ internal fun NavGraphBuilder.settingsDestinations(
                 }
             },
             restore = { replacePaywall(RemoveAds(PurchaseScreenReason.Restore, placement)) },
-            checkStatus = { replacePaywall(RemoveAds(PurchaseScreenReason.StatusCheck, placement)) },
         )
     }
 
