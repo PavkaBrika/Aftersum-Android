@@ -35,6 +35,7 @@ internal fun BubbleFieldRow(
     label: String,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = bubbleColors()
@@ -44,7 +45,7 @@ internal fun BubbleFieldRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.size(34.dp).background(colors.background, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(18.dp), tint = colors.muted)
+            if (leading != null) leading() else Icon(icon, null, Modifier.size(18.dp), tint = colors.muted)
         }
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = colors.muted)
