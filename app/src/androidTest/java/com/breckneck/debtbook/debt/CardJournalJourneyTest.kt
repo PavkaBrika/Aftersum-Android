@@ -9,7 +9,6 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
-import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -127,22 +126,23 @@ class CardJournalJourneyTest {
         val automation = instrumentation.uiAutomation
         val flags = automation.serviceInfo.flags
         automation.serviceInfo = automation.serviceInfo.apply {
-            this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
-        fun saveBounds(node: AccessibilityNodeInfo): Rect? {
-            if (node.viewIdResourceName == "journalSave" && node.isVisibleToUser) {
-                return Rect().also(node::getBoundsInScreen).takeUnless(Rect::isEmpty)
-            }
-            return (0 until node.childCount).firstNotNullOfOrNull { index -> node.getChild(index)?.let(::saveBounds) }
-        }
+        val save = compose.onNodeWithTag("journalSave")
+        var stableFrames = 0
+        var lastBottom = 0f
         try {
             compose.waitUntil(8_000) {
                 val windows = automation.windows
                 val keyboard = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
                     ?.let { Rect().also(it::getBoundsInScreen).takeUnless(Rect::isEmpty) }
-                val save = windows.asSequence().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-                    .firstNotNullOfOrNull { it.root?.let(::saveBounds) }
-                keyboard != null && save != null && save.bottom <= keyboard.top
+                val node = save.fetchSemanticsNode()
+                val bottom = node.positionOnScreen.y + node.size.height
+                stableFrames = if (keyboard != null && bottom == lastBottom && bottom <= keyboard.top + 1f) {
+                    stableFrames + 1
+                } else 0
+                lastBottom = bottom
+                stableFrames >= 5
             }
         } finally {
             automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
@@ -161,7 +161,11 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalMinus").performClick()
             compose.awaitTag("journalAmount").performTouchInput { click() }
             compose.awaitTag("journalAmount").performTextInput("130")
-            closeSoftKeyboard()
+            if (InstrumentationRegistry.getArguments().getString("verifyJournalKeyboard") == "true") {
+                assertSaveAboveKeyboard()
+            } else {
+                closeSoftKeyboard()
+            }
             val save = compose.awaitTag("journalSave").assertIsDisplayed().fetchSemanticsNode()
             val x = save.positionOnScreen.x + save.size.width / 2f
             val y = save.positionOnScreen.y + save.size.height / 2f
@@ -276,6 +280,7 @@ class CardJournalJourneyTest {
             capture("entry")
             val save = compose.awaitTag("journalSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
             compose.runOnIdle { save(); save() }
+            awaitJournalClosed()
             compose.waitUntil(8_000) { dao.getJournalEntries(store).size == 1 }
             compose.awaitTag("cardJournal").performScrollToIndex(0)
             balance(21750)
@@ -521,6 +526,8 @@ class CardJournalJourneyTest {
             compose.waitUntil(8_000) { dao.getJournalEntries(other).size == 1 }
             val key = "entry-${dao.getJournalEntries(other).single().id}"
             val tag = "journal-$key"
+            awaitJournalClosed()
+            compose.awaitTag(tag)
             row(key).assertTextContains(note)
 
             switchMode(scenario, R.string.card_switch_to_debts)
@@ -598,6 +605,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").assertTextContains("12,5")
             compose.awaitTag("journalPlus").assertIsSelected()
             compose.awaitTag("journalSave").assertIsDisplayed().performClick()
+            awaitJournalClosed()
             compose.waitUntil(8_000) { dao.getJournalEntries(store).size == 1 }
         }
         ActivityScenario.launch(MainActivity::class.java).use {
@@ -651,6 +659,10 @@ class CardJournalJourneyTest {
         compose.onNodeWithText(scenario.screenString(R.string.journal_entry_delete_question)).assertIsDisplayed()
         compose.onNode(hasText(scenario.screenString(R.string.delete)) and
             hasAnyAncestor(hasTestTag("journalDeleteConfirmation"))).performClick()
+        awaitJournalClosed()
+    }
+
+    private fun awaitJournalClosed() {
         compose.waitUntil(8_000) {
             compose.onAllNodesWithTag("journalEntrySheet").fetchSemanticsNodes().isEmpty()
         }
@@ -671,6 +683,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalComment").performTextReplacement("Early note")
             compose.awaitTag("journalSave").assertIsDisplayed().performClick()
             compose.waitUntil(8_000) { dao.getAllDebtsById(store).single { it.id == early }.info == "Early note" }
+            awaitJournalClosed()
             val debt = dao.getAllDebtsById(store).single { it.id == early }
             assertEquals(old.sum, debt.sum)
             assertEquals(old.date, debt.date)
