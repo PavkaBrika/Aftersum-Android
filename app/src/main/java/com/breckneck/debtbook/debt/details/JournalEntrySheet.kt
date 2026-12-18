@@ -74,10 +74,10 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
     val amountError = if (error == JournalSaveError.AMOUNT) stringResource(R.string.repayment_invalid) else null
     val title = stringResource(if (draft.id == 0) R.string.journal_new_entry else R.string.journal_edit_entry)
     val amountFill by animateColorAsState(
-        if (draft.positive) colors.mint else colors.dangerContainer, tween(200), label = "Journal amount background",
+        if (draft.positive) colors.mint else colors.outgoingContainer, tween(200), label = "Journal amount background",
     )
     val amountInk by animateColorAsState(
-        if (draft.positive) colors.onMint else colors.danger, tween(200), label = "Journal amount color",
+        if (draft.positive) colors.onMint else colors.outgoingOnPaper, tween(200), label = "Journal amount color",
     )
     DebtBookBottomSheet(
         onDismiss = vm::closeJournalDraft,
@@ -98,7 +98,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
             ) {
                 BubbleDirectionTabs(
                     listOf(true, false), draft.positive,
-                    if (draft.positive) colors.action else colors.dangerContainer,
+                    if (draft.positive) colors.action else colors.outgoingContainer,
                     !busy, { positive -> vm.updateJournalDraft { it.copy(positive = positive) } },
                     tabModifier = { positive -> Modifier.testTag(if (positive) "journalPlus" else "journalMinus") },
                 ) { positive, active ->
@@ -106,7 +106,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                         when {
                             !active -> colors.ink
                             positive -> colors.onAction
-                            else -> colors.danger
+                            else -> colors.outgoingOnPaper
                         },
                         tween(200), label = "Journal tab color",
                     )

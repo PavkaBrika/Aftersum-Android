@@ -25,7 +25,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -33,6 +32,7 @@ import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.debtbook.settings.SettingsChoiceRow
@@ -242,8 +242,7 @@ private fun CurrencyHeading(code: String, modifier: Modifier = Modifier) {
         val name = runCatching { Currency.getInstance(code).getDisplayName(locale) }.getOrNull()
         if (name.isNullOrBlank() || name == code) code else "$code · ${name.replaceFirstChar { it.titlecase(locale) }}"
     }
-    Text(label, modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold, color = bubbleColors().ink)
+    Text(label, modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = bubbleColors().ink)
 }
 
 @Composable

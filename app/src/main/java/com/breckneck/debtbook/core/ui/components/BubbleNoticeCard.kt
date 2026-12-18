@@ -22,9 +22,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 @Composable
 internal fun BubbleNoticeCard(
@@ -37,7 +38,7 @@ internal fun BubbleNoticeCard(
     trailing: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val titleStyle = MaterialTheme.typography.titleMedium
+    val titleStyle = MaterialTheme.typography.titleMedium.bubbleHeading()
     val titleLineHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() }
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = containerColor, contentColor = contentColor) {
         Column(
@@ -54,7 +55,7 @@ internal fun BubbleNoticeCard(
                         Box(Modifier.heightIn(min = titleLineHeight), contentAlignment = Alignment.Center) {
                             Icon(icon, null, Modifier.size(20.dp))
                         }
-                        Text(title, Modifier.semantics { heading() }, style = titleStyle, fontWeight = FontWeight.Bold)
+                        Text(title, Modifier.semantics { heading() }, style = titleStyle)
                     }
                     Text(description, style = MaterialTheme.typography.bodyMedium)
                 }

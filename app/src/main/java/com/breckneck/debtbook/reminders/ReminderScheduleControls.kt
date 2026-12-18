@@ -34,6 +34,7 @@ import com.breckneck.debtbook.core.ui.components.inlineEnter
 import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.debt.reminders.formatMinute
 import java.text.DateFormatSymbols
 
@@ -143,7 +144,7 @@ private fun DayHeading(label: String, summary: String) {
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(label, style = MaterialTheme.typography.titleMedium.bubbleHeading())
         Text(
             summary, Modifier.weight(1f).align(Alignment.CenterVertically).testTag("reminderDaySummary"),
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,

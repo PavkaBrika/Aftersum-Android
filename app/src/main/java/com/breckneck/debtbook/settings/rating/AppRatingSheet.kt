@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleButton
@@ -46,6 +45,7 @@ import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.components.sheetVerticalInsets
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 internal data class AppRatingState(
     val fromSettings: Boolean,
@@ -100,8 +100,7 @@ internal fun AppRatingSheet(
                 Text(
                     text = stringResource(title),
                     modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge.bubbleHeading(),
                 )
                 if (LocalFullHeightSheet.current) BubbleSheetCloseButton(onDismiss)
             }

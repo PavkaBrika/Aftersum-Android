@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -21,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -39,7 +37,6 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
-import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
@@ -50,14 +47,12 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 @Composable
-private fun accent(late: Boolean) = if (LocalDebtBookDarkTheme.current) {
-    if (late) Color(0xFFFFAAA9) else Color(0xFFFFCB73)
-} else if (late) Color(0xFFAF2A33) else Color(0xFF8D4906)
+private fun accent(late: Boolean) = with(bubbleColors()) { if (late) overdue else dueSoon }
 
 @Composable
-internal fun deadlineBackground(late: Boolean) = if (LocalDebtBookDarkTheme.current) {
-    if (late) Color(0xFF452629) else Color(0xFF40311D)
-} else if (late) Color(0xFFFFE3E2) else Color(0xFFFFEDC7)
+internal fun deadlineBackground(late: Boolean) = with(bubbleColors()) {
+    if (late) overdueContainer else dueSoonContainer
+}
 
 @Composable
 internal fun <T> DeadlineCard(
@@ -84,14 +79,14 @@ internal fun <T> DeadlineCard(
                 enabled = items.isNotEmpty())
             val resize = if (rowModifier == null) tween<IntSize>(240) else snap()
             Column(Modifier.animateContentSize(resize), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((late, entries) in visible.groupBy { day(it) < today }) {
-                    Column(Modifier.clip(RoundedCornerShape(16.dp)).background(deadlineBackground(late))) {
+                for (entries in visible.groupBy { day(it) < today }.values) {
+                    Column(Modifier.clip(RoundedCornerShape(12.dp))) {
                         entries.forEachIndexed { i, entry ->
                             key(rowKey(entry)) {
                                 val target = entry === items.getOrNull(3)
                                 val modifier = rowModifier?.invoke(entry) ?: Modifier
                                 Column(if (target) modifier.bringIntoViewRequester(anchor) else modifier) {
-                                    if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = accent(late).copy(.2f))
+                                    if (i > 0) HorizontalDivider(Modifier.padding(start = 58.dp, end = 10.dp), thickness = 0.5.dp, color = bubbleColors().border)
                                     row(entry)
                                 }
                             }
@@ -101,15 +96,14 @@ internal fun <T> DeadlineCard(
             }
             if (more > 0) {
                 val late = !expanded && day(items[3]) < today
-                val shape = RoundedCornerShape(16.dp)
+                val shape = RoundedCornerShape(12.dp)
                 val color = if (late) accent(true) else bubbleColors().onMint
                 val rotation by animateFloatAsState(if (expanded) 180f else 0f, tween(240))
                 val description = stringResource(if (expanded) R.string.overview_expanded else R.string.overview_collapsed)
                 val action = if (expanded) Action.COLLAPSE else Action.EXPAND
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
-                    .background(if (late) deadlineBackground(true) else bubbleColors().mint)
-                    .then(if (late) Modifier.border(1.dp, color, shape) else Modifier)
+                    .background(if (late) deadlineBackground(true) else bubbleColors().background)
                     .semantics { stateDescription = description }
                     .action(action, placement) {
                         toggle(!expanded)
@@ -183,7 +177,7 @@ private fun DeadlineRow(
             if (photo != null && !failed) {
                 AsyncImage(photo, regionalDate(day), thumbnail.height(44.dp), contentScale = ContentScale.Crop, onError = { failed = true })
             } else {
-                Column(thumbnail.background(bubbleColors().paper), horizontalAlignment = Alignment.CenterHorizontally,
+                Column(thumbnail.background(deadlineBackground(days < 0)), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center) {
                     Text(day.takeLast(2).toInt().toString(), color = color, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 20.sp)
                     Text(displayDay(day, "MMM").trimEnd('.').take(4), color = color, fontSize = 12.sp, lineHeight = 14.sp)
@@ -194,8 +188,8 @@ private fun DeadlineRow(
                 Text(name, fontWeight = FontWeight.SemiBold, color = bubbleColors().ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (caption != null) Row {
                     if (payable != null) Icon(if (payable) Icons.Outlined.NorthEast else Icons.Outlined.SouthWest,
-                        null, Modifier.size(16.dp), tint = color)
-                    Text(caption, color = color, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3,
+                        null, Modifier.size(16.dp), tint = bubbleColors().muted)
+                    Text(caption, color = bubbleColors().muted, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -217,7 +211,7 @@ private fun DeadlineRow(
                     }
                 }
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = color)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = bubbleColors().muted)
         }
         progress?.invoke()
     }
@@ -228,7 +222,7 @@ private fun GoalProgress(goal: GoalUi) {
     Spacer(Modifier.height(4.dp))
     GoalListProgress(goal, rememberAnimatedProgress(goal.progress))
     AnimatedAmount(goal.savedValue, stringResource(R.string.overview_saved, goal.savedAmount, goal.totalAmount),
-        style = MaterialTheme.typography.bodyMedium.copy(color = bubbleColors().ink))
+        style = MaterialTheme.typography.bodyMedium.copy(color = bubbleColors().muted))
 }
 
 @Composable

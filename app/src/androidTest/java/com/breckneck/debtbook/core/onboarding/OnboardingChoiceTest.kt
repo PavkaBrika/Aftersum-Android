@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.onboarding
 
 import android.content.Context
 import android.view.KeyEvent
+import android.view.Window
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -40,6 +41,7 @@ import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.navigation.OnboardingChoice
 import com.breckneck.debtbook.core.navigation.OnboardingWelcome
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.debtbook.testing.awaitFirstEntryChoice
@@ -135,8 +137,8 @@ class OnboardingChoiceTest {
         context.launchFromFirstRunLauncher()
         compose.startFirstEntry(context)
         val amount = compose.onNode(hasText(context.getString(R.string.sum)) and hasSetTextAction())
-        val redFill = listOf(Color(0xFFF9E5D9), Color(0xFF4B352F))
-        val greenFill = listOf(Color(0xFFDBEDCD), Color(0xFF314E39))
+        val outgoingFill = listOf(Color(0xFFF6ECE8), Color(0xFF333234))
+        val incomingFill = listOf(Color(0xFFDBEDCD), Color(0xFF314E39))
         fun assertFill(expected: List<Color>) {
             val pixels = amount.captureToImage().toPixelMap()
             // Sample the fill below the editor and currency control.
@@ -146,21 +148,21 @@ class OnboardingChoiceTest {
 
         compose.onboardingAction(context, R.string.finance_add_expense).performScrollTo().performClick()
         compose.awaitRoute("FinanceForm")
-        assertFill(redFill)
+        assertFill(outgoingFill)
         pressBack()
         compose.awaitFirstEntryChoice(context)
 
         compose.onboardingAction(context, R.string.finance_add_income).performScrollTo().performClick()
         compose.awaitRoute("FinanceForm")
-        assertFill(greenFill)
+        assertFill(incomingFill)
         pressBack()
         compose.awaitFirstEntryChoice(context)
 
         compose.onboardingAction(context, R.string.first_entry_add_debt).performScrollTo().performClick()
         compose.awaitRoute("DebtForm")
-        assertFill(greenFill)
+        assertFill(incomingFill)
         compose.onNodeWithTag("directionNegative").performClick()
-        assertFill(redFill)
+        assertFill(outgoingFill)
     }
 
     @Test fun keyboardOpensTheFormAndBackRestoresFocusToItsRow() {
@@ -183,6 +185,10 @@ class OnboardingChoiceTest {
         row.performScrollTo().performTouchInput { click() }
         compose.awaitRoute("FinanceForm")
         val form = compose.onNodeWithTag("FinanceForm")
+        // The first system swipe would otherwise be consumed by the amount keyboard.
+        lateinit var window: Window
+        onResumedLauncherActivity { window = it.window }
+        compose.hideKeyboardBeforeBack(window)
         val openBounds = form.getUnclippedBoundsInRoot()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
 

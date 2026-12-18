@@ -66,12 +66,18 @@ internal fun BubbleScaffold(
                         ),
                     ) { bottomAction() }
                 }
-                val scrim = if (bottomBarScrim) {
-                    Modifier.background(
+                val scrim = when {
+                    !bottomBarScrim -> Modifier
+                    tabs != null -> Modifier.background(
+                        Brush.verticalGradient(
+                            0f to colors.background.copy(alpha = 0f),
+                            .6f to colors.background.copy(alpha = .91f),
+                            1f to colors.background.copy(alpha = .91f),
+                        ),
+                    )
+                    else -> Modifier.background(
                         Brush.verticalGradient(listOf(colors.background.copy(alpha = 0f), colors.background.copy(alpha = .9f))),
                     )
-                } else {
-                    Modifier
                 }
                 Column(
                     Modifier.fillMaxWidth().then(scrim)

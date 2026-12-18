@@ -81,12 +81,14 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.components.BubbleSparkColor
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
 
 @Composable
 internal fun AdRemovalPaywall(
@@ -213,7 +215,6 @@ private fun PaywallOfferPanel(
                     stringResource(R.string.remove_ads_promo_title, " "),
                     Modifier.padding(top = 12.dp).semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     stringResource(R.string.remove_ads_promo_description),
@@ -265,7 +266,7 @@ private fun paywallShimmer(startOffsetMillis: Int = 0) = infiniteRepeatable(
 )
 
 @Composable
-private fun PaywallIllustration() {
+internal fun PaywallIllustration() {
     val colors = bubbleColors()
     val motion = rememberInfiniteTransition(label = "Paywall illustration")
     val screenOffset by motion.animateFloat(
@@ -313,7 +314,7 @@ private fun PaywallIllustration() {
                     drawPaywallStar(smallStar, center + Offset(-102f, 53f) * artScale, secondStar)
                     val dot = dotShimmer
                     drawCircle(
-                        color = BubbleSparkColor.copy(alpha = lerp(.45f, 1f, dot)),
+                        color = illustrationMint.copy(alpha = lerp(.45f, 1f, dot)),
                         radius = artScale * lerp(1.5f, 1.8f, dot),
                         center = Offset(size.width * .81f, size.height * .78f),
                     )
@@ -329,8 +330,8 @@ private fun PaywallIllustration() {
                     rotate(-12f, pivot = Offset.Zero)
                 }) {
                     val phone = Size(105f, 142f)
-                    drawRoundRect(colors.ink.copy(alpha = .5f), Offset(-52f, -61f), phone, CornerRadius(20f))
-                    drawRoundRect(colors.selectedTab, Offset(-58f, -71f), phone, CornerRadius(20f))
+                    drawRoundRect(colors.hero.copy(alpha = .5f), Offset(-52f, -61f), phone, CornerRadius(20f))
+                    drawRoundRect(illustrationMint, Offset(-58f, -71f), phone, CornerRadius(20f))
                     drawRoundRect(colors.onHero, Offset(-55f, -68f), Size(99f, 136f), CornerRadius(18f))
                     drawRoundRect(colors.heroMuted, Offset(-20f, -59f), Size(29f, 4f), CornerRadius(3f))
                     drawRoundRect(colors.hero, Offset(-45f, -45f), Size(79f, 43f), CornerRadius(9f))
@@ -348,7 +349,7 @@ private fun PaywallIllustration() {
                 }) {
                     val badge = Size(65f, 65f)
                     drawRoundRect(colors.heroBorder, Offset(20f, -4f), badge, CornerRadius(20f))
-                    drawRoundRect(colors.selectedTab, Offset(20f, -10f), badge, CornerRadius(20f))
+                    drawRoundRect(illustrationMint, Offset(20f, -10f), badge, CornerRadius(20f))
                     drawLine(colors.hero, Offset(37f, 20f), Offset(49f, 32f), 3f, StrokeCap.Round)
                     drawLine(colors.hero, Offset(49f, 32f), Offset(69f, 12f), 3f, StrokeCap.Round)
                 }
@@ -360,7 +361,7 @@ private fun PaywallIllustration() {
 private val Size.paywallArtScale get() = minOf(width / 255f, height / 218f)
 
 private fun DrawScope.drawPaywallStar(path: Path, center: Offset, shimmer: Float) {
-    val tint = BubbleSparkColor.copy(alpha = lerp(.45f, 1f, shimmer))
+    val tint = illustrationMint.copy(alpha = lerp(.45f, 1f, shimmer))
     val starScale = lerp(.90f, 1.07f, shimmer)
     withTransform({
         translate(center.x, center.y)
@@ -400,8 +401,7 @@ internal fun AdRemovalBanner(onClick: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.remove_ads_promo_title, " "),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge.bubbleHeading(),
                     )
                     Text(
                         lifetimePrice(DEFAULT_REMOVE_ADS_PRICE_KOPECKS),

@@ -1,7 +1,6 @@
 package com.breckneck.debtbook.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
@@ -26,11 +25,12 @@ internal fun BubbleFilterChip(
         label = { Text(label, modifier = labelModifier) },
         modifier = modifier,
         enabled = enabled,
-        shape = CircleShape,
+        shape = RoundedCornerShape(11.dp),
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colors.paper, labelColor = colors.muted,
-            selectedContainerColor = colors.mint, selectedLabelColor = colors.onMint,
+            selectedContainerColor = colors.ink,
+            selectedLabelColor = colors.paper,
         ),
-        border = BorderStroke(1.dp, if (selected) colors.mint else colors.border),
+        border = null,
     )
 }

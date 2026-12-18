@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DonutSmall
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 private data class BarTab(val destination: MainTab, val title: Int, val icon: ImageVector)
@@ -94,6 +93,7 @@ internal fun BubbleBottomBar(
     val colors = bubbleColors()
     val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() < 360.dp }
     val labelSize = MaxFirstTextAutoSize(with(LocalDensity.current) { 7.5.dp.toSp().value.coerceAtMost(10f).sp }, 11.sp)
+    val panel = RoundedCornerShape(24.dp)
     val layoutDirection = LocalLayoutDirection.current
     val position by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
@@ -108,10 +108,10 @@ internal fun BubbleBottomBar(
         Surface(
             modifier = Modifier.widthIn(max = 408.dp)
                 .fillMaxWidth()
-                .dropShadow(CircleShape, BubbleElevation.NavigationShadow),
-            shape = CircleShape,
-            color = colors.paper,
-            border = BorderStroke(1.dp, colors.border),
+                .dropShadow(panel, BubbleElevation.NavigationShadow),
+            shape = panel,
+            color = if (LocalDebtBookDarkTheme.current) colors.fill else colors.paper,
+            border = if (LocalDebtBookDarkTheme.current) BorderStroke(.5.dp, colors.muted.copy(alpha = .35f)) else null,
         ) {
             Box(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
                 Box(Modifier.matchParentSize()) {
@@ -121,13 +121,13 @@ internal fun BubbleBottomBar(
                                 val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
                                 translationX = direction * size.width * position
                             }
-                            .background(colors.selectedTab, if (narrow) RoundedCornerShape(17.dp) else CircleShape).testTag("bottomTabIndicator"),
+                            .background(colors.selectedTab, RoundedCornerShape(18.dp)).testTag("bottomTabIndicator"),
                     )
                 }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
                     barTabs.forEach { tab ->
                         val selected = tab.destination == destination
-                        val tint = if (selected) Color(0xFF203D26) else colors.muted
+                        val tint = if (selected) colors.onSelectedTab else colors.muted
                         Column(
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 50.dp)
                                 .clip(RoundedCornerShape(14.dp))
@@ -137,7 +137,7 @@ internal fun BubbleBottomBar(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
-                            Icon(tab.icon, contentDescription = null, modifier = Modifier.size(21.dp), tint = tint)
+                            Icon(tab.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
                             Text(
                                 stringResource(tab.title), color = tint, fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,

@@ -1,15 +1,20 @@
 package com.breckneck.debtbook.finance
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -19,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
@@ -71,6 +77,33 @@ class FinancePeriodControlsTest {
         compose.onNode(hasSetTextAction()).assertIsDisplayed().performTextReplacement(digits)
         compose.onNodeWithText(context.getString(android.R.string.ok)).performClick()
         assertEquals("2026-03-21", selection)
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun neutralPeriodOutlineContrastsWithOperationRows() {
+        fun paper(night: Boolean) = if (night) Color(0xFF1C2329) else Color.White
+        val dark = mutableStateOf(false)
+        val period = FinancePeriod(FinanceInterval.MONTH, LedgerDate.today())
+        compose.setContent {
+            DebtBookTheme(darkTheme = dark.value) {
+                Column(Modifier.width(288.dp).background(paper(dark.value)).testTag("period")) {
+                    FinancePeriodControls(period, {}, {}, {})
+                }
+            }
+        }
+        for (night in listOf(false, true)) {
+            compose.runOnIdle { dark.value = night }
+            val pixels = compose.onNodeWithTag("period").captureToImage().toPixelMap()
+            val fill = paper(night)
+            for (x in listOf(pixels.width / 12, pixels.width / 2, pixels.width * 11 / 12)) {
+                assertEquals(fill, pixels[x, pixels.height / 6])
+                val edge = pixels[x, 0].luminance()
+                val row = fill.luminance()
+                val contrast = (maxOf(edge, row) + .05f) / (minOf(edge, row) + .05f)
+                assertTrue("Period border contrast at x=$x is $contrast", contrast >= 3f)
+            }
+        }
     }
 
     @Test fun arrowsStayPutAcrossYearsAndBalanceChanges() {

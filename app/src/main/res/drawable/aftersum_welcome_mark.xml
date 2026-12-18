@@ -1,0 +1,23 @@
+<!-- Local 432-unit version of the launcher artwork. Matches clipWelcomeMark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="432dp" android:height="432dp"
+    android:viewportWidth="432" android:viewportHeight="432">
+    <path android:fillColor="#FFFAF1" android:fillType="evenOdd"
+        android:pathData="M214,122 C198,122 193,125 187,138 L125,290 Q122,297 130,297 H157 Q165,297 167,287 L215,157 L269,292 Q271,297 277,297 H302 Q309,297 307,291 L242,138 C237,124 229,122 214,122 Z" />
+    <path android:fillColor="#83B883" android:pathData="M175,196 L220,186 L232,239 L187,249 Z" />
+    <path android:strokeColor="#204D39" android:strokeWidth="3" android:pathData="M191,239 L182,201 L216,193 L226,239" />
+    <path android:fillColor="#DBEDCD" android:pathData="M197,199 L255,194 L251,242 H192 Z" />
+    <path android:strokeColor="#204D39" android:strokeWidth="2.8" android:pathData="M198,237 L202,204 L249,200 L246,237" />
+    <path android:strokeColor="#204D39" android:strokeWidth="3"
+        android:pathData="M224,211 C225,206 232,207 231,211 Q231,213 225,219 H232 M239,208 C234,208 233,219 238,219 C243,219 244,208 239,208 Z" />
+    <path android:fillColor="#204D39" android:pathData="M159,253 H176.5 V285.5 L168,280 L159,286 Z" />
+    <path android:fillColor="#669E67" android:pathData="M159,253 H176.5 V269 Z" />
+    <path android:fillColor="#23164837" android:pathData="M250,253 H293 V256 H253 Z" />
+    <path android:pathData="M159,253.5 L176,236 Q178,234 182,234 H286 L295,253.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="159" android:startY="234" android:endX="295" android:endY="254"
+                android:startColor="#C5E8AC" android:endColor="#8CC774" />
+        </aapt:attr>
+    </path>
+</vector>

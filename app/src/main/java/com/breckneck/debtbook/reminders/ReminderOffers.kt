@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.R
@@ -39,6 +38,7 @@ import com.breckneck.debtbook.core.navigation.LocalShowSnackbar
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.debt.reminders.formatMinute
 
 @Composable
@@ -135,7 +135,7 @@ private fun ScheduleOffer(
             ReminderIcon()
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(title, Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.bubbleHeading())
             }
             BubbleIconButton(dismiss, diameter = 32.dp, containerColor = colors.fill) {
                 Icon(Icons.Outlined.Close, stringResource(R.string.reminder_dismiss), Modifier.size(18.dp))
@@ -218,8 +218,7 @@ internal fun DeadlineOffer(section: ReminderSection, choice: Int, enabled: Boole
                     ReminderIcon(answer)
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(if (goal) R.string.all_goal_deadlines else R.string.all_debt_deadlines),
-                            Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold)
+                            Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.bubbleHeading())
                         if (answer != DeadlineChoice.OFFERED) {
                             Text(stringResource(if (answer == DeadlineChoice.ENABLE) R.string.reminder_after_save else R.string.reminder_off),
                                 style = MaterialTheme.typography.bodyMedium,

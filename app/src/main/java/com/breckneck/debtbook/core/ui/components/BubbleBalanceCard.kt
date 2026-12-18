@@ -2,7 +2,7 @@ package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,9 +46,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.debtbook.core.ui.theme.illustrationMint
+import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.core.ui.theme.spacing
 import kotlin.math.roundToInt
 
@@ -121,10 +124,11 @@ internal fun BubbleBalanceCard(
                             horizontalArrangement = Arrangement.spacedBy(spacing.space8),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge)
+                            Text(title, Modifier.weight(1f, fill = false), color = palette.muted, style = MaterialTheme.typography.labelLarge.bubbleHeading())
                             if (currency != null) BubbleBalanceCurrencyButton(currency, onCurrencyClick, palette)
                         }
                         val balanceStyle = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = bubbleDisplayFont,
                             fontSize = when (size) {
                                 BubbleBalanceCardSize.Compact -> 26.sp
                                 BubbleBalanceCardSize.Regular -> 34.sp
@@ -179,8 +183,7 @@ internal fun BubbleBalanceCurrencyButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.clip(CircleShape)
-                .border(1.dp, palette.border, CircleShape)
+            Modifier.clip(CircleShape).background(palette.border.copy(alpha = .45f))
                 .indication(interactions, ripple(color = palette.content))
                 .padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -229,7 +232,7 @@ private fun BalanceCardArtwork(
 private fun CoinStack(background: Color, modifier: Modifier) {
     Canvas(modifier) {
         scale(size.width / 94f, size.height / 80f, Offset.Zero) {
-            drawBubbleCoinStack(background, Color(0xFFB6D98D))
+            drawBubbleCoinStack(background, illustrationMint)
         }
     }
 }

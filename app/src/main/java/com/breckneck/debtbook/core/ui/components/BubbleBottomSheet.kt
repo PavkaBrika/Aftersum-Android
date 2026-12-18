@@ -38,11 +38,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 /** Pass a null [scrollState] for a [BubbleSheetLayout] that owns scrolling and padding. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,8 +112,7 @@ internal fun BubbleSheetHeader(
                 .border(1.dp, colors.border, CircleShape)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
             else label).semantics { heading() },
-            style = if (floating) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = (if (floating) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).bubbleHeading(),
         )
         BubbleSheetCloseButton(onClose, closeModifier, enabled)
     }

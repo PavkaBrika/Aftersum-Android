@@ -42,6 +42,7 @@ import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.finance.*
 import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
@@ -192,10 +193,7 @@ internal fun FinanceScreen(
                         }
                     }
                 }
-                val active = selected?.let { financeActionColors(it) } ?: ButtonDefaults.buttonColors(
-                    containerColor = colors.action, contentColor = colors.onAction,
-                )
-                BubbleDirectionTabs(filters, selected, active.containerColor, true, { filter ->
+                BubbleDirectionTabs(filters, selected, colors.ink, true, { filter ->
                     scope.launch { pager.animateScrollToPage(filters.indexOf(filter)) }
                 }, modifier = Modifier.padding(vertical = 4.dp)) { filter, checked ->
                     val label = when (filter) {
@@ -205,7 +203,8 @@ internal fun FinanceScreen(
                     }
                     Text(stringResource(label), modifier = Modifier.padding(horizontal = 3.dp),
                         maxLines = 1, autoSize = MaxFirstTextAutoSize(9.sp, 14.sp),
-                        color = if (checked) active.contentColor else colors.ink,
+                        color = if (checked) colors.paper else colors.muted,
+                        fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 }
             }
@@ -336,7 +335,7 @@ internal fun LazyListScope.financeDays(
             Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.labelLarge.bubbleHeading())
                 val total = remember(rows) { rows.signedTotal() }
                 val sign = when (total.signum()) {
                     1 -> "+"
@@ -346,7 +345,8 @@ internal fun LazyListScope.financeDays(
                 Text(sign + total.abs().financeMoney(rows.first().entry.currency),
                     Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
                     style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
-                    color = colors.muted.copy(alpha = .87f), textAlign = TextAlign.End)
+                    color = colors.muted,
+                    textAlign = TextAlign.End)
             }
         }
         itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
@@ -379,14 +379,16 @@ private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate:
         Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
             if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
             autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
-            color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
+            color = if (expense) colors.ink else colors.incomingOnPaper,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
     }
     BubbleListRow(
         Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = if (inlineDate == null) 12.dp else 5.dp),
         leading = { CategoryBadge(row.category) },
         trailing = if (stackAmount) null else ({ amount() }),
     ) {
-        Text(note ?: name, fontWeight = FontWeight.SemiBold)
+        Text(note ?: name, fontWeight = FontWeight.Medium)
         if (note != null) {
             val label = if (showEntryType) {
                 val type = stringResource(if (expense) R.string.operation_expense else R.string.operation_income)

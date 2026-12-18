@@ -80,8 +80,12 @@ class OverviewJourneyTest {
     private fun tag(name: String) = await(hasTestTag(name))
     private fun text(id: Int) = hasText(context.getString(id))
     private fun scroll(matcher: SemanticsMatcher): SemanticsNodeInteraction {
-        tag("overviewList").performScrollToNode(matcher)
-        return await(matcher).performScrollTo()
+        val list = tag("overviewList").performScrollToNode(matcher)
+        val item = await(matcher).performScrollTo()
+        // The floating tab bar overlaps the bottom of the lazy list.
+        val offset = item.fetchSemanticsNode().boundsInRoot.center.y - list.fetchSemanticsNode().boundsInRoot.center.y
+        if (offset > 0) list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, offset) }
+        return item
     }
 
     private fun start(example: Example, largeHistory: Boolean = false) {

@@ -20,10 +20,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import java.math.BigDecimal
 
 internal val bubbleRootBalanceSpacing = 8.dp
@@ -51,18 +51,14 @@ internal fun BalanceSummaryCard(
     val palette = bubbleBalancePalette()
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 720.dp }
     val amountStyle = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge
-    val balanceStyle = amountStyle.copy(
-        fontWeight = FontWeight.SemiBold,
-        fontFeatureSettings = "tnum",
-        letterSpacing = (-0.7).sp,
-    )
+    val balanceStyle = amountStyle.bubbleAmount().copy(letterSpacing = (-0.7).sp)
     val valueStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
 
     val heading: @Composable (Modifier) -> Unit = { headingModifier ->
         Column(headingModifier) {
             Text(
                 title, Modifier.semantics { heading() },
-                color = palette.muted, style = MaterialTheme.typography.labelMedium,
+                color = palette.muted, style = MaterialTheme.typography.labelMedium.bubbleHeading(),
             )
             if (balance == null) {
                 Text(formattedBalance, style = balanceStyle)
@@ -84,12 +80,13 @@ internal fun BalanceSummaryCard(
         }
     }
 
+    val radius = if (compact) 16.dp else 20.dp
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (compact) 20.dp else 28.dp),
+        shape = RoundedCornerShape(radius),
         color = palette.container,
         contentColor = palette.content,
-        shadowElevation = BubbleElevation.Balance,
+        shadowElevation = 0.dp,
     ) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(

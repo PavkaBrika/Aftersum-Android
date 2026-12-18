@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -61,44 +64,52 @@ internal fun FinancePeriodControls(
 ) {
     val colors = bubbleColors()
     val today = LedgerDate.today()
-    val border = BorderStroke(1.dp, colors.border)
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = Modifier.dropShadow(shape, BubbleElevation.PillShadow),
+        shape = shape,
+        color = colors.paper,
+        contentColor = colors.ink,
+        border = BorderStroke(1.dp, colors.muted.copy(alpha = .72f)),
     ) {
-        Surface({ onStep(-1) }, Modifier.size(48.dp), shape = shape, border = border,
-            color = colors.paper, contentColor = colors.ink) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous),
-                Modifier.padding(12.dp))
-        }
-        Surface(Modifier.weight(1f), shape = shape, border = border, color = colors.paper, contentColor = colors.ink) {
-            val reset = !period.isCurrent(today)
-            Box(Modifier.height(48.dp)) {
-                Box(
-                    Modifier.fillMaxSize().padding(end = if (reset) 48.dp else 0.dp)
-                        .clickable(role = Role.Button, onClick = onSelectPeriod),
-                ) {
-                    Icon(Icons.Outlined.DateRange, null,
-                        Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp), tint = colors.muted)
-                    Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
-                        contentAlignment = Alignment.Center) {
-                        FinancePeriodLabel(period)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface({ onStep(-1) }, Modifier.size(48.dp), shape = shape,
+                color = Color.Transparent) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous),
+                    Modifier.padding(12.dp))
+            }
+            Surface(Modifier.weight(1f), shape = shape, color = Color.Transparent) {
+                val reset = !period.isCurrent(today)
+                Box(Modifier.height(48.dp)) {
+                    Box(
+                        Modifier.fillMaxSize().padding(end = if (reset) 48.dp else 0.dp)
+                            .clickable(role = Role.Button, onClick = onSelectPeriod),
+                    ) {
+                        Icon(Icons.Outlined.DateRange, null,
+                            Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp),
+                            tint = colors.muted)
+                        Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
+                            contentAlignment = Alignment.Center) {
+                            FinancePeriodLabel(period)
+                        }
                     }
-                }
-                if (reset) {
-                    IconButton({ onReset(period.atToday(LedgerDate.today())) },
-                        Modifier.align(Alignment.CenterEnd).size(48.dp)) {
-                        Icon(Icons.Outlined.Refresh, stringResource(R.string.finance_current_period), Modifier.size(20.dp))
+                    if (reset) {
+                        IconButton({ onReset(period.atToday(LedgerDate.today())) },
+                            Modifier.align(Alignment.CenterEnd).size(48.dp)) {
+                            Icon(Icons.Outlined.Refresh, stringResource(R.string.finance_current_period), Modifier.size(20.dp))
+                        }
                     }
                 }
             }
-        }
-        Surface({ onStep(1) }, Modifier.size(48.dp), shape = shape, border = border,
-            color = colors.paper, contentColor = colors.ink) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next),
-                Modifier.padding(12.dp))
+            Surface({ onStep(1) }, Modifier.size(48.dp), shape = shape,
+                color = Color.Transparent) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next),
+                    Modifier.padding(12.dp))
+            }
         }
     }
 }

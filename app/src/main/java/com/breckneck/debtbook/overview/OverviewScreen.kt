@@ -31,6 +31,7 @@ import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -176,7 +177,8 @@ internal fun SectionHeader(
             .action(section.action, placement, enabled) { navigate(section.target) }.semantics { heading() },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(section.icon, null, Modifier.size(20.dp), tint = color)
-            Text(stringResource(title), Modifier.weight(1f, fill = false), color, fontSize = 20.sp,
+            Text(stringResource(title), Modifier.weight(1f, fill = false), color, fontSize = 19.sp,
+                fontFamily = bubbleDisplayFont,
                 lineHeight = 24.sp, letterSpacing = (-.4).sp, fontWeight = FontWeight.SemiBold)
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(19.dp), tint = color)
         }

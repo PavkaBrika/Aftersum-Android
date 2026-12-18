@@ -103,8 +103,8 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     val directionColors = financeActionColors(if (positive) FinanceCategoryState.INCOME else FinanceCategoryState.EXPENSE)
     val saveFill by animateColorAsState(directionColors.containerColor, tween(200), label = "Save debt background")
     val saveInk by animateColorAsState(directionColors.contentColor, tween(200), label = "Save debt color")
-    val amountContainer by animateColorAsState(if (positive) colors.mint else colors.dangerContainer, tween(200), label = "Debt amount background")
-    val amountInk by animateColorAsState(if (positive) colors.onMint else colors.danger, tween(200), label = "Debt amount color")
+    val amountContainer by animateColorAsState(if (positive) colors.mint else colors.outgoingContainer, tween(200), label = "Debt amount background")
+    val amountInk by animateColorAsState(if (positive) colors.onMint else colors.outgoingOnPaper, tween(200), label = "Debt amount color")
     val active = LocalRouteActive.current
     RouteBackHandler(enabled = busy || savedOwner != null) {}
     LaunchedEffect(savedOwner, active) {

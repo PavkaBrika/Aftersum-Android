@@ -54,7 +54,9 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.debt.DebtOrderSheet
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.PersonAvatar
@@ -167,7 +169,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                 leadingTitle = {
                     vm.humanId?.let {
                         if (sum == null) Spacer(Modifier.size(28.dp))
-                        else PersonAvatar(it, photo, size = 28.dp)
+                        else PersonAvatar(it, name, photo, size = 28.dp)
                     }
                 }) { size ->
                 BubbleActionsMenu(
@@ -443,7 +445,7 @@ internal fun PersonDebtBalance(
     val colors = bubbleColors()
     val (label, container, ink) = when (balance.signum()) {
         1 -> Triple(receivableLabel, colors.mint, colors.onMint)
-        -1 -> Triple(R.string.show_negative, colors.dangerContainer, colors.danger)
+        -1 -> Triple(R.string.show_negative, colors.outgoingContainer, colors.outgoingOnPaper)
         else -> Triple(R.string.debt_person_balance, colors.fill, colors.ink)
     }
     Surface(
@@ -461,7 +463,7 @@ internal fun PersonDebtBalance(
                 Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
                 val typography = MaterialTheme.typography
                 val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
-                AnimatedAmount(amount, formatted, style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
+                AnimatedAmount(amount, formatted, style = amountStyle.bubbleAmount())
                 if (adjustment.signum() != 0) {
                     val value = MoneyDisplay.formatExact(adjustment, currency)
                     Text(
@@ -487,7 +489,7 @@ internal fun HistoryEntry(
     val sign = row.sum.signum()
     val amountColor = when {
         early && sign > 0 -> colors.onMint
-        early && sign < 0 -> colors.danger
+        early && sign < 0 -> colors.outgoingOnPaper
         else -> colors.ink
     }
     BubbleGroup(modifier.padding(start = if (early) 0.dp else 16.dp, top = 2.dp, bottom = 2.dp)) {
@@ -531,8 +533,8 @@ internal fun LoanCard(
     val colors = bubbleColors()
     val principal = row.sum.abs()
     val lent = row.sum.signum() > 0
-    val accent = if (lent) colors.onMint else colors.danger
-    val accentContainer = if (lent) colors.mint else colors.dangerContainer
+    val accent = if (lent) colors.onMint else colors.outgoingOnPaper
+    val accentContainer = if (lent) colors.mint else colors.outgoingContainer
     val actionLabel = stringResource(R.string.debt_record_actions)
     val click = if (actions != null) {
         Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = actionLabel, onClick = actions)
@@ -547,7 +549,7 @@ internal fun LoanCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(row.historyTitle()), color = accent,
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.bubbleHeading())
                         row.info?.takeIf(String::isNotBlank)?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                         }
@@ -570,8 +572,8 @@ internal fun LoanCard(
                             }
                         } else if (due != null) TextButton(due, enabled = enabled, modifier = Modifier.widthIn(max = badgeWidth).testTag("loanDue-${row.id}"),
                             contentPadding = PaddingValues(horizontal = 8.dp), colors = ButtonDefaults.textButtonColors(
-                                containerColor = if (overdue) colors.dangerContainer else colors.fill,
-                                contentColor = if (overdue) colors.danger else colors.onMint)) {
+                                containerColor = if (overdue) colors.overdueContainer else colors.fill,
+                                contentColor = if (overdue) colors.overdue else colors.onMint)) {
                             Icon(Icons.Outlined.DateRange, null, Modifier.size(14.dp))
                             Text(label, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelSmall)
                         }
@@ -599,7 +601,7 @@ internal fun LoanCard(
                             style = MaterialTheme.typography.labelLarge)
                         val typography = MaterialTheme.typography
                         val amountStyle = if (compact) typography.titleLarge else typography.headlineMedium
-                        AnimatedAmount(rest, rest.financeMoney(currency), style = amountStyle.copy(fontWeight = FontWeight.SemiBold))
+                        AnimatedAmount(rest, rest.financeMoney(currency), style = amountStyle.bubbleAmount())
                     }
                 }
                 val paid = principal - rest

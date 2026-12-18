@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.ui.components
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -86,6 +87,8 @@ fun DebtBookBottomSheet(
     val density = LocalDensity.current
     val statusBarHeight = WindowInsets.safeDrawing.getTop(density)
     val topInset = with(density) { statusBarHeight.toDp() }
+    val hostView = LocalView.current
+    val hostWindow = (hostView.parent as? DialogWindowProvider)?.window ?: LocalActivity.current?.window
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -128,7 +131,9 @@ fun DebtBookBottomSheet(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
                 WindowCompat.getInsetsController(window, dialogView).apply {
                     isAppearanceLightNavigationBars = lightSheet
-                    isAppearanceLightStatusBars = if (fullHeight) lightSheet else false
+                    // A compact sheet leaves the host (including dark promo artwork) behind the status bar.
+                    isAppearanceLightStatusBars = if (fullHeight || hostWindow == null) lightSheet
+                    else WindowCompat.getInsetsController(hostWindow, hostView).isAppearanceLightStatusBars
                 }
             }
         }

@@ -27,7 +27,7 @@ internal object BubbleElevation {
     val Card @Composable get() = if (LocalBubbleContainer.current == BubbleContainer.Screen) 2.dp else 0.dp
     val Balance @Composable get() = if (LocalBubbleContainer.current == BubbleContainer.Screen) 4.dp else 0.dp
     val Control = 3.dp
-    val Floating = 6.dp
+    val Floating = 4.dp
     val Menu = 8.dp
 
     val PillShadow = pillShadow(spread = 0.dp)
@@ -40,8 +40,8 @@ internal object BubbleElevation {
     )
 
     val NavigationShadow = Shadow(
-        radius = 9.dp,
-        color = Color(0x47102116),
+        radius = 12.dp,
+        color = Color(0x3210202C),
         offset = DpOffset(0.dp, 3.dp),
     )
 }

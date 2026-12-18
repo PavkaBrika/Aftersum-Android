@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +58,7 @@ import androidx.compose.ui.util.lerp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 @Composable
 internal fun BubbleTopBar(
@@ -75,8 +75,8 @@ internal fun BubbleTopBar(
 ) {
     val colors = bubbleColors()
     val direction = LocalLayoutDirection.current
-    val titleStyle = MaterialTheme.typography.titleMedium.copy(
-        fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+    val titleStyle = MaterialTheme.typography.titleMedium.bubbleHeading().copy(
+        fontSize = 18.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
     )
     val twoLines = rememberTextMeasurer().measure("$title\n$title", style = titleStyle, maxLines = 2)
     val bubbleHeight = with(LocalDensity.current) { maxOf(48.dp, twoLines.size.height.toDp() + 2.dp) }
