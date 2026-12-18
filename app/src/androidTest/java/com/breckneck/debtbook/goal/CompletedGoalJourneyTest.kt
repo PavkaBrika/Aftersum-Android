@@ -571,7 +571,7 @@ class CompletedGoalJourneyTest {
     private fun openGoals(name: String) {
         val launch = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
         context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        val goalsTab = hasText(str(R.string.goals)) and isSelectable()
+        val goalsTab = hasTestTag("bottomTab-goals") and isSelectable()
         compose.waitUntil(30_000) {
             compose.onAllNodes(goalsTab).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }

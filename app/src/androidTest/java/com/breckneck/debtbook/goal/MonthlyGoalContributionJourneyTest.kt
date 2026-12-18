@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
@@ -158,7 +159,7 @@ class MonthlyGoalContributionJourneyTest {
         val launch = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
         context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
         compose.waitUntil(30_000) { resumedActivity()?.let { it !== previousActivity } == true }
-        awaitNode(hasText(str(R.string.goals)) and isSelectable(), timeoutMillis = 30_000).performClick()
+        awaitNode(hasTestTag("bottomTab-goals") and isSelectable(), timeoutMillis = 30_000).performClick()
         compose.awaitRoute("Goals")
     }
 
