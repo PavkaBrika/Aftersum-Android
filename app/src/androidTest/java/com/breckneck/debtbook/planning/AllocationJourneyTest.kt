@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.planning
 
 import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
@@ -82,8 +83,11 @@ class AllocationJourneyTest : PlanningJourney() {
         item("saveAllocation").assertIsNotEnabled()
         text(R.string.allocation_excess)
         toggle(2)
-        item("allocationPart-3").performTouchInput { click() }
-        item("allocationFull-3").performTouchInput { click() }
+        item("allocationPart-3").performTouchInput { click() }.assertIsFocused()
+        // The platform keyboard resizes the list outside Compose's test clock. Let the
+        // window settle before centering the next row, even with a hardware keyboard.
+        InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(350, 4_000)
+        item("allocationFull-3").assertIsEnabled().performTouchInput { click() }
         item("allocationPart-3").assertTextContains("1500")
         item("saveAllocation").assertIsEnabled()
         text(R.string.allocation_match)
