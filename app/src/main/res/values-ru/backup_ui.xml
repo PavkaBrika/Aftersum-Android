@@ -2,6 +2,7 @@
     <string name="backup_undo_hint">Вернуть записи, которые были до последнего восстановления на этом телефоне.</string>
     <string name="backup_confirm_restore">Заменить записи</string>
     <string name="backup_confirm_restore_title">Восстановить эту копию?</string>
+    <string name="backup_goal_reminders_warning">Замена записей сбросит расписания пополнений. Отмена восстановления их не вернёт. Задайте их заново в карточках целей.</string>
     <string name="backup_drive_choose">Выберите копию в Google Drive</string>
     <string name="backup_drive_versions_hint">Здесь можно выбрать последнюю или резервную копию. При сохранении новая копия становится последней, а та, что была до неё, — резервной. Прежняя резервная копия заменяется. Нажмите на карточку, чтобы посмотреть сведения о копии.</string>
     <string name="backup_drive_latest">Последняя копия</string>

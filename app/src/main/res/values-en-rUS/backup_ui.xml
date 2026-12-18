@@ -2,6 +2,7 @@
     <string name="backup_undo_hint">Restore the records that were on this phone before the last restore.</string>
     <string name="backup_confirm_restore">Replace records</string>
     <string name="backup_confirm_restore_title">Restore this backup?</string>
+    <string name="backup_goal_reminders_warning">Replacing records clears top-up schedules. Undoing the restore won’t bring them back. Set up reminders again in each goal’s details.</string>
     <string name="backup_drive_choose">Choose a Google Drive backup</string>
     <string name="backup_drive_versions_hint">Choose the latest backup or the fallback copy. Each new backup becomes the latest. The backup it replaces becomes the fallback copy, overwriting the old fallback copy. Tap a card to see backup details.</string>
     <string name="backup_drive_latest">Latest backup</string>

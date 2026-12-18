@@ -2,6 +2,7 @@
     <string name="backup_undo_hint">Die Einträge vor der letzten Wiederherstellung auf diesem Telefon zurückholen.</string>
     <string name="backup_confirm_restore">Einträge ersetzen</string>
     <string name="backup_confirm_restore_title">Diese Sicherung wiederherstellen?</string>
+    <string name="backup_goal_reminders_warning">Beim Ersetzen der Einträge werden die Zeitpläne für Einzahlungen gelöscht. Das gilt auch, wenn Sie die Wiederherstellung rückgängig machen. Richten Sie die Erinnerungen für jedes Sparziel neu ein.</string>
     <string name="backup_drive_choose">Sicherung in Google Drive auswählen</string>
     <string name="backup_drive_versions_hint">Wählen Sie die neueste Sicherung oder die Ersatzsicherung. Beim Speichern wird die neue Sicherung zur neuesten und die bisher neueste ersetzt die bisherige Ersatzsicherung. Tippen Sie auf eine Karte, um die Details zur Sicherung zu sehen.</string>
     <string name="backup_drive_latest">Neueste Sicherung</string>
