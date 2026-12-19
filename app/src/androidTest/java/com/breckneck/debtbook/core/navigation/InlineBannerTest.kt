@@ -37,6 +37,8 @@ import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.core.ui.components.BubbleAddFab
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
+import com.breckneck.debtbook.core.ui.theme.darkPalette
+import com.breckneck.debtbook.core.ui.theme.lightPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -68,6 +70,26 @@ class InlineBannerTest {
             }
         }
         compose.runOnIdle { assertEquals(8, taps) }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun bannerBackgroundFollowsAppThemeInBothDirections() {
+        val dark = mutableStateOf(false)
+        compose.setContent {
+            DebtBookTheme(darkTheme = dark.value) {
+                BannerFrame(Modifier.testTag("frame"), radius = 16.dp, inset = bottomInset) {
+                    Spacer(Modifier.fillMaxWidth().height(50.dp).background(Color.Blue))
+                }
+            }
+        }
+        for (night in listOf(false, true, false)) {
+            compose.runOnIdle { dark.value = night }
+            val pixels = compose.onNodeWithTag("frame").captureToImage().toPixelMap()
+            val palette = if (night) darkPalette else lightPalette
+            assertEquals(palette.paper, pixels[pixels.width / 2, 1])
+            assertEquals(Color.Blue, pixels[pixels.width / 2, pixels.height / 2])
+        }
     }
 
     @Test fun rowScrollsBehindTheFabWithoutLosingTaps() = checkFloatingActions(withShortcut = false)

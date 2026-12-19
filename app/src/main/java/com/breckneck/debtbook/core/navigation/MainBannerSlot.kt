@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -48,9 +47,11 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.SkipReason
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
-import com.breckneck.debtbook.core.ui.theme.lightPalette
+import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.ads.AdRemovalBanner
 import com.yandex.mobile.ads.common.AdRequest
+import com.yandex.mobile.ads.common.AdTheme
 import com.yandex.mobile.ads.compose.Banner
 import com.yandex.mobile.ads.compose.BannerAdState
 import com.yandex.mobile.ads.compose.BannerEvents
@@ -156,10 +157,11 @@ private fun BannerLoadingLine() {
         starting = false
     }
     if (starting) {
+        val colors = bubbleColors()
         LinearProgressIndicator(
             modifier = Modifier.width(100.dp).height(3.dp).testTag("bannerLoading").clearAndSetSemantics { },
-            color = lightPalette.action,
-            trackColor = lightPalette.mint,
+            color = colors.action,
+            trackColor = colors.mint,
         )
     }
 }
@@ -175,7 +177,7 @@ internal fun BannerFrame(
 ) {
     Box(
         modifier.fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(radius))
+            .background(bubbleColors().paper, RoundedCornerShape(radius))
             .padding(inset),
         contentAlignment = Alignment.Center,
     ) { content() }
@@ -187,8 +189,9 @@ internal fun rememberNetworkBanner(
     size: BannerSize,
     format: AdFormat,
     enabled: Boolean = true,
+    theme: AdTheme = if (LocalDebtBookDarkTheme.current) AdTheme.DARK else AdTheme.LIGHT,
     onRefresh: () -> Unit = {},
-): BannerAdState? = key(activity, size, format) {
+): BannerAdState? = key(activity, size, format, theme) {
     val scope = rememberCoroutineScope()
     val analytics = activity.adAnalytics
     val lifecycle by activity.lifecycle.currentStateAsState()
@@ -209,7 +212,7 @@ internal fun rememberNetworkBanner(
                 format == AdFormat.InlineBanner -> BuildConfig.INLINE_BANNER_ID
                 else -> "R-M-1753297-1"
             }
-            state.loadAd(AdRequest.Builder(id).build())
+            state.loadAd(AdRequest.Builder(id).setPreferredTheme(theme).build())
         }
     }
     DisposableEffect(loads) {
