@@ -7,14 +7,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,8 +25,12 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.components.BubbleAddFab
+import com.breckneck.debtbook.core.ui.components.BubbleScaffold
+import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -58,42 +64,73 @@ class InlineBannerTest {
         compose.runOnIdle { assertEquals(8, taps) }
     }
 
-    @Test fun clippedAreaCannotReceiveClicksAndASliverCannotCountAsAnImpression() {
-        val offset = mutableStateOf(155.dp)
-        var taps = 0
+    @Test fun scrollingPastTheFabKeepsTheRowAttachedAndRoutesTouchesToTheRightTarget() {
+        val compact = mutableStateOf(false)
+        var attachments = 0
+        var rowTaps = 0
+        var fabTaps = 0
         compose.setContent {
-            val density = LocalDensity.current
-            val top = with(density) { 50.dp.roundToPx() }
-            val bottom = with(density) { 200.dp.roundToPx() }
-            Box(Modifier.fillMaxSize().testTag("window")) {
-                Box(Modifier.offset(y = offset.value)) {
-                    InlineBannerViewport(top, bottom) {
-                        Box(Modifier.fillMaxSize().testTag("ad").clickable { taps++ })
+            DebtBookTheme {
+                BubbleScaffold(
+                    hostInsets = PaddingValues(bottom = 90.dp),
+                    tabs = { Spacer(Modifier.height(64.dp)) },
+                    floatingActionButton = {
+                        BubbleAddFab("Add", { fabTaps++ }, Modifier.testTag("fab"), showLabel = !compact.value)
+                    },
+                ) { padding ->
+                    LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = padding) {
+                        item { Spacer(Modifier.fillParentMaxHeight()) }
+                        item { Spacer(Modifier.height(124.dp)) }
+                        inlineAd({
+                            Box(Modifier.fillMaxWidth().testTag("slot")) {
+                                InlineBannerRow(padding.calculateBottomPadding(), { compact.value = it }) {
+                                    DisposableEffect(Unit) {
+                                        attachments++
+                                        onDispose { }
+                                    }
+                                    Box(Modifier.fillMaxSize().testTag("ad").clickable { rowTaps++ })
+                                }
+                            }
+                        })
+                        item { Spacer(Modifier.fillParentMaxHeight()) }
                     }
                 }
             }
         }
+        val list = compose.onNodeWithTag("list")
         val ad = compose.onNodeWithTag("ad")
+        val slot = compose.onNodeWithTag("slot")
+        fun fab() = compose.onNodeWithTag("fab").fetchSemanticsNode().boundsInRoot
+        val origin = list.fetchSemanticsNode().boundsInRoot.topLeft
+        val action = fab()
+        val height = slot.fetchSemanticsNode().boundsInRoot.height
+        // While the row is behind the fixed footer the SDK must not be attached.
         ad.assertDoesNotExist()
-        compose.runOnIdle { offset.value = 125.dp }
-        ad.assertIsDisplayed()
-        compose.onNodeWithTag("window").performTouchInput {
-            click(Offset(centerX, 210.dp.toPx()))
-            click(Offset(centerX, 150.dp.toPx()))
+        fun moveRowTo(y: Float) {
+            val distance = slot.fetchSemanticsNode().boundsInRoot.center.y - y
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+            compose.waitForIdle()
+            val row = slot.fetchSemanticsNode().boundsInRoot
+            assertEquals(y, row.center.y, 1f)
+            assertEquals(height, row.height, 1f)
+            val visible = ad.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(visible.top < y && visible.bottom > y)
+            list.performTouchInput { click(Offset(visible.center.x, y) - origin) }
         }
+        moveRowTo(action.bottom)
+        moveRowTo(action.center.y)
+        assertTrue(ad.fetchSemanticsNode().boundsInRoot.right < fab().left)
+        assertEquals(action.right, fab().right, 1f)
+        val buttonCenter = fab().center
+        list.performTouchInput { click(buttonCenter - origin) }
+        moveRowTo(action.top - height)
+        compose.onNodeWithText("Add").assertIsDisplayed()
+        moveRowTo(action.center.y)
         compose.runOnIdle {
-            assertEquals(1, taps)
-            offset.value = 20.dp
+            assertEquals(1, attachments)
+            assertEquals(4, rowTaps)
+            assertEquals(1, fabTaps)
         }
-        compose.onNodeWithTag("window").performTouchInput {
-            click(Offset(centerX, 35.dp.toPx()))
-            click(Offset(centerX, 100.dp.toPx()))
-        }
-        compose.runOnIdle {
-            assertEquals(2, taps)
-            offset.value = (-10).dp
-        }
-        ad.assertDoesNotExist()
     }
 
     @Test fun oneAdBetweenRowsWithoutAnEmptyItemOnFailure() {

@@ -137,7 +137,8 @@ class BubbleComponentsTest {
     @Test
     @SdkSuppress(minSdkVersion = 26)
     fun contentShowsThroughTheTabRegionAndSystemNavigationInset() {
-        val bottomInset = 24.dp
+        val navigationInset = 24.dp
+        val bottomInset = navigationInset + 68.dp // Sticky banner, including its margins.
         val tabsHeight = 64.dp
         val contentColor = mutableStateOf(Color.White)
         compose.setContent {
@@ -152,21 +153,23 @@ class BubbleComponentsTest {
             }
         }
         val accountForInset = with(compose.density) { bottomInset.roundToPx() }
+        val halfNavigation = with(compose.density) { (navigationInset / 2).roundToPx() }
         val halfTabs = with(compose.density) { (tabsHeight / 2).roundToPx() }
         fun behindBars(): List<Color> {
             val image = compose.onNodeWithTag("scaffold").captureToImage().toPixelMap()
             return listOf(
                 image[image.width / 2, image.height - accountForInset - halfTabs],
                 image[image.width / 2, image.height - accountForInset / 2],
+                image[image.width / 2, image.height - halfNavigation],
             )
         }
         val before = behindBars()
         compose.runOnIdle { contentColor.value = Color.Magenta }
         val after = behindBars()
 
-        for ((withoutMarker, withMarker) in before.zip(after)) {
-            assertTrue(withoutMarker.green - withMarker.green > .08f)
-        }
+        assertTrue(before.first().green - after.first().green > .08f)
+        // Neither the banner's surrounding space nor the navigation inset gets a scrim.
+        for (pixel in after.drop(1)) assertEquals(Color.Magenta, pixel)
     }
 
     @Test fun compactBalanceCardKeepsItsFooterAndCurrencyAction() {

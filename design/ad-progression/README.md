@@ -1,6 +1,6 @@
 # Реклама в основных вкладках
 
-[Текущий вариант в приложении](#04--два-баннера) · [Проверка и этапы](../../docs/plans/ad-progression.md)
+[Текущий вариант в приложении](#05--прокрутка-до-краёв-экрана) · [Проверка и этапы](../../docs/plans/ad-progression.md)
 
 ## 01 · Сравнение вариантов
 
@@ -44,5 +44,16 @@
 | Только нижнее место | [Обзор](04-dual/overview.png) · [Окно 320 × 560 dp](04-dual/compact.png) |
 | Настройки | [Карточка](04-dual/settings.png) · [Шрифт 130%](04-dual/settings-large.png) · [Предложение без баннеров](04-dual/offer.png) |
 | Тёмная тема | [Люди](04-dual/people-dark.png) · [Настройки](04-dual/settings-dark.png) |
+
+## 05 · Прокрутка до краёв экрана
+
+[Запись прокрутки в обе стороны](05-edge/scroll.mp4) с деморекламой на Android 17. Карточка проходит рядом с кнопкой. Название действия возвращается после прокрутки. Фон вокруг нижнего баннера и под системной навигацией прозрачен.
+
+| Состояние | Снимки |
+| --- | --- |
+| До исправления | [Пустая полоса](05-edge/before.png) · [Срез на высоте кнопки](05-edge/cut.png) |
+| Люди | [Рядом с кнопкой](05-edge/near.png) · [Выше кнопки](05-edge/above.png) · [Тёмная тема и три кнопки](05-edge/three-buttons.png) |
+| Две кнопки и одна | [Финансы](05-edge/finance.png) · [Цели](05-edge/goals.png) |
+| Вложенные списки | [Расходы](05-edge/expenses.png) · [Доходы](05-edge/income.png) · [Открытые](05-edge/open.png) · [Погашенные](05-edge/settled.png) · [История цели](05-edge/history.png) |
 
 [Пороги и проверка показов](../../docs/appmetrica-ads.md) · [Расчёт места](../../app/src/main/java/com/breckneck/debtbook/core/navigation/InlinePlacement.kt) · [Встроенный баннер](../../app/src/main/java/com/breckneck/debtbook/core/navigation/ScreenBanner.kt)

@@ -336,7 +336,6 @@ private fun DebtBookLayout(
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
-                .then(if (bannerPixels > 0) Modifier.background(bubbleColors().background) else Modifier)
                 .windowInsetsPadding(bottom),
         ) {
             banner { bannerPixels = it }

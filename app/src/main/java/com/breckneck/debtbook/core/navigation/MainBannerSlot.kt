@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -36,6 +37,7 @@ import com.breckneck.debtbook.core.AdLoads
 import com.breckneck.debtbook.core.BannerPlacement
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.SkipReason
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.settings.ads.AdRemovalBanner
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.compose.Banner
@@ -77,7 +79,8 @@ internal fun MainBannerSlot(
             if (banner != null) {
                 if (framed) {
                     BannerFrame(
-                        Modifier.padding(horizontal = margin, vertical = 3.dp),
+                        Modifier.padding(horizontal = margin, vertical = stickyMargin)
+                            .dropShadow(RoundedCornerShape(16.dp), BubbleElevation.PillShadow),
                         radius = 16.dp,
                         inset = bottomInset,
                     ) {
@@ -103,6 +106,7 @@ internal fun MainBannerSlot(
     }
 }
 
+internal val stickyMargin = 3.dp
 internal val bottomInset = 6.dp
 internal val inlineInset = 8.dp
 

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +17,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+
+/** Actual bottom bar, excluding floating actions and the list’s trailing spacing. */
+internal val LocalBubbleFooterInset = compositionLocalOf { 0.dp }
 
 /** The scrollable fills the window. Apply the supplied padding inside its scroll range. */
 @Composable
@@ -80,8 +85,11 @@ internal fun BubbleScaffold(
                     )
                 }
                 Column(
-                    Modifier.fillMaxWidth().then(scrim)
-                        .padding(start = start, end = end, bottom = hostInsets.calculateBottomPadding()),
+                    // The host inset includes the banner and system navigation. Leave the
+                    // list visible there, even when a screen has no footer of its own.
+                    Modifier.fillMaxWidth()
+                        .padding(start = start, end = end, bottom = hostInsets.calculateBottomPadding())
+                        .then(scrim),
                 ) {
                     if (tabs == null) bottomAction?.invoke() else tabs()
                 }
@@ -93,12 +101,15 @@ internal fun BubbleScaffold(
         Box(Modifier.fillMaxSize()) {
             // Give focus scrolling the unobstructed viewport while editing a field.
             Box(Modifier.fillMaxSize().then(if (insetContentForIme) Modifier.padding(top = top, bottom = bottom) else Modifier)) {
-                content(PaddingValues(
-                    start = start + contentPadding.calculateStartPadding(direction),
-                    top = contentPadding.calculateTopPadding() + if (insetContentForIme) 0.dp else top,
-                    end = end + contentPadding.calculateEndPadding(direction),
-                    bottom = contentPadding.calculateBottomPadding() + fabClearance + if (insetContentForIme) 0.dp else bottom,
-                ))
+                val footer = if (tabs != null) (bottom - bubbleTabVerticalPadding).coerceAtLeast(0.dp) else bottom
+                CompositionLocalProvider(LocalBubbleFooterInset provides footer) {
+                    content(PaddingValues(
+                        start = start + contentPadding.calculateStartPadding(direction),
+                        top = contentPadding.calculateTopPadding() + if (insetContentForIme) 0.dp else top,
+                        end = end + contentPadding.calculateEndPadding(direction),
+                        bottom = contentPadding.calculateBottomPadding() + fabClearance + if (insetContentForIme) 0.dp else bottom,
+                    ))
+                }
             }
             if (statusBarScrim) BubbleStatusBarScrim(hostInsets)
         }

@@ -3,6 +3,9 @@ package com.breckneck.debtbook.goal.main.screen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +24,7 @@ import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
 import com.breckneck.debtbook.core.navigation.rememberInlineBanner
+import com.breckneck.debtbook.core.navigation.showFabLabel
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -53,12 +57,16 @@ internal fun GoalsScreen(
     val sectionReady = state.loadFailed || state.listState != ListState.LOADING
     BubbleScaffold(
         hostInsets = hostInsets,
+        // The editor and sheets own the keyboard. A stale IME inset after returning
+        // on Android 6 must not turn list padding into a clipped viewport.
+        modifier = Modifier.consumeWindowInsets(WindowInsets.ime),
+        scrollBehindBarsWithIme = true,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 8.dp),
         floatingActionButton = {
             FirstAddTip(claimAddTip, sectionReady) { tipVisible ->
                 BubbleAddFab(
                     stringResource(R.string.goal_create), onAdd, Modifier.testTag("addGoalButton"),
-                    showLabel = true, pulse = showEmptyState || tipVisible,
+                    showLabel = showFabLabel(), pulse = showEmptyState || tipVisible,
                 )
             }
         },

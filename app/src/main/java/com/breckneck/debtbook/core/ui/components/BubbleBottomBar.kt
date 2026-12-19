@@ -67,6 +67,7 @@ private val barTabs = listOf(
     BarTab(MainTab.SETTINGS, R.string.settings, Icons.Outlined.Tune),
 )
 
+internal val bubbleTabVerticalPadding = 6.dp
 internal val LocalHostedTabBarHeight = compositionLocalOf<Dp?> { null }
 
 /** Keep the content clear of the shared panel. Previews can render their own panel. */
@@ -102,7 +103,7 @@ internal fun BubbleBottomBar(
     )
 
     Box(
-        modifier.fillMaxWidth().padding(horizontal = if (narrow) 6.dp else 16.dp, vertical = 6.dp).testTag("bubbleBottomBar-${destination.key}"),
+        modifier.fillMaxWidth().padding(horizontal = if (narrow) 6.dp else 16.dp, vertical = bubbleTabVerticalPadding).testTag("bubbleBottomBar-${destination.key}"),
         contentAlignment = Alignment.Center,
     ) {
         Surface(

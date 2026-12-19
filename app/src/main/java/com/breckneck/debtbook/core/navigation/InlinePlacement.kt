@@ -11,8 +11,8 @@ internal object InlinePlacement {
     fun goals(count: Int) = if (count >= 4) 2 else null
 
     // Keep at least two 116 dp inline rows' worth of unobstructed space, plus a gap.
-    fun fits(adWidthDp: Float, windowHeightDp: Float, listHeightDp: Float) =
-        adWidthDp >= 280f && windowHeightDp >= 600f && listHeightDp >= 240f
+    fun fits(slotWidthDp: Float, windowHeightDp: Float, listHeightDp: Float) =
+        slotWidthDp >= 280f && windowHeightDp >= 600f && listHeightDp >= 240f
 
     fun supports(screen: AdScreen) = when (screen) {
         AdScreen.Debts, AdScreen.Person, AdScreen.Finances, AdScreen.Analytics, AdScreen.Goals, AdScreen.Goal -> true

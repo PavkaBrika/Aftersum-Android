@@ -81,6 +81,7 @@ import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 import kotlinx.coroutines.delay
 
+private val actionSpacing = 4.dp
 private val historyOrders = listOf(
     (DebtOrderAttribute.Date to true) to R.string.debt_order_date_newest,
     (DebtOrderAttribute.Date to false) to R.string.debt_order_date_oldest,
@@ -200,7 +201,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             if (sum != null) modeTransition.AnimatedContent(transitionSpec = { cardModeFade() }) { journalAction ->
                 BubbleButton(
                     { if (journalAction) vm.openJournalDraft() else vm.humanId?.let { onAdd(it, currency, name) } },
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = actionSpacing)
                         .testTag(if (journalAction) "addJournalEntry" else "addDebtButton"),
                     enabled = ready && journalAction == inJournal,
                 ) {
@@ -212,7 +213,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     ) { padding ->
         val after = remember(rows) { InlinePlacement.loans(rows) }
         val banner = rememberInlineBanner(
-            AdScreen.Person, padding,
+            AdScreen.Person, padding, footerGap = actionSpacing,
             eligible = !inJournal && !inJournalTab && filter == Filter.ALL &&
                 state == DebtDetailsState.SUCCESS && !refreshFailed && after != null,
         )
