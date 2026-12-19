@@ -11,7 +11,6 @@ import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.centerIn
 import com.breckneck.debtbook.core.ui.clickSettingsRow
 import com.breckneck.debtbook.settings.features.AftersumTool
-import com.breckneck.debtbook.settings.plus.PlusStoryData
 import com.breckneck.debtbook.testing.onResumedLauncherActivity
 import com.breckneck.debtbook.testing.recreateLauncherActivity
 import org.junit.Assert.*
@@ -42,17 +41,8 @@ class AftersumFeaturesTest : PlanningJourney() {
         compose.onNodeWithText("Aftersum Plus", substring = true).assertDoesNotExist()
     }
 
-    private fun row(tag: String): SemanticsNodeInteraction {
-        val tool = AftersumTool.entries.single {
-            it.action.name.equals(tag, ignoreCase = true) || it.example.preview.name.equals(tag, ignoreCase = true)
-        }
-        val target = hasTestTag("features-$tag") and isEnabled()
-        val list = node(hasTestTag("featuresScroll"))
-        if (compose.onAllNodes(target).fetchSemanticsNodes().isEmpty()) {
-            text(tool.example.title).centerIn(list).performClick()
-        }
-        return node(target).centerIn(list)
-    }
+    private fun row(tag: String): SemanticsNodeInteraction =
+        node(hasTestTag("features-$tag") and hasClickAction()).centerIn(node(hasTestTag("featuresScroll")))
 
     @Test fun comparisonRetainsTheSelectionAndSourcesWithoutChangingRecords() {
         val before = repo.getAllAppData()
@@ -70,6 +60,12 @@ class AftersumFeaturesTest : PlanningJourney() {
         text(R.string.features_ads).performScrollTo().assertIsDisplayed()
         node(hasTestTag("featuresScroll")).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 2000f) }
         capture("comparison-wally")
+        // Scroll back until the illustration is partway behind the toolbar.
+        val list = node(hasTestTag("featuresScroll"))
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -4000f) }
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 42f * compose.density.density) }
+        text(R.string.features_title).assertIsDisplayed()
+        capture("features-scroll")
         compose.recreateLauncherActivity()
         compose.awaitRoute("AftersumFeatures")
         node(missing).assertExists()
@@ -77,13 +73,11 @@ class AftersumFeaturesTest : PlanningJourney() {
         text(R.string.features_hide).performScrollTo().performClick()
         compose.onNodeWithText(str(R.string.features_note_wally)).assertDoesNotExist()
         text(R.string.features_examples).performScrollTo().performClick()
-        text(R.string.limits_title).performScrollTo().performClick()
-        text(R.string.features_open_limits).performScrollTo().assertIsDisplayed()
-        val example = PlusStoryData(context)
-        node(hasText(str(R.string.sample_limits, example.money(800), example.money(960)))).assertExists()
-        node(hasText(str(R.string.plus_after_limits, example.money(160)))).assertExists()
-        capture("features-expanded")
-        text(R.string.limits_title).performScrollTo().performClick()
+        compose.onNodeWithTag("featureLaunch").assertDoesNotExist()
+        row("preview_limits").assertTextContains(str(R.string.limits_title)).performTouchInput { click() }
+        node(hasTestTag("featureLaunch") and hasText(str(R.string.features_open_limits))).assertIsDisplayed()
+        back()
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("featureExample").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText(str(R.string.features_open_limits)).assertDoesNotExist()
         text(R.string.features_compare).performScrollTo().performClick()
         node(missing).assertExists()
@@ -94,22 +88,25 @@ class AftersumFeaturesTest : PlanningJourney() {
         assertEquals(before, repo.getAllAppData())
     }
 
-    @Test fun allSevenToolsOpenDirectlyAndLeaveTheLedgerUntouched() {
+    @Test fun eachRowOpensItsOwnSheetAndLaunchesTheMatchingTool() {
         val before = repo.getAllAppData()
         guide()
         capture("features")
-        val routes = listOf(
-            "checks" to "LoanChecks", "comparison" to "FinanceComparison", "purchase" to "PurchaseCheck",
-            "limits" to "FinanceLimits", "orders" to "FinanceOrders", "split" to "SplitContribution",
-            "week" to "FinanceComparison",
+        val routes = mapOf(
+            AftersumTool.CHECKS to "LoanChecks", AftersumTool.COMPARISON to "FinanceComparison",
+            AftersumTool.PURCHASE to "PurchaseCheck", AftersumTool.LIMITS to "FinanceLimits",
+            AftersumTool.ORDERS to "FinanceOrders", AftersumTool.SPLIT to "SplitContribution",
+            AftersumTool.WEEKLY to "FinanceComparison",
         )
-        for ((action, route) in routes) {
-            val target = row("open_$action")
-            if (action == "week") capture("features-end")
+        for (tool in AftersumTool.entries) {
+            val target = row(tool.example.preview.name.lowercase()).assertTextContains(str(tool.example.title))
+            if (tool == AftersumTool.WEEKLY) capture("features-end")
             target.performClick()
-            compose.awaitRoute(route)
-            if (action == "week") text(R.string.weekly_title).assertIsDisplayed()
-            if (action == "comparison") text(R.string.finance_comparison_title).assertIsDisplayed()
+            node(hasTestTag("featureLaunch") and hasText(str(tool.launch)) and isEnabled())
+                .assertIsDisplayed().performClick()
+            compose.awaitRoute(routes.getValue(tool))
+            if (tool == AftersumTool.WEEKLY) text(R.string.weekly_title).assertIsDisplayed()
+            if (tool == AftersumTool.COMPARISON) text(R.string.finance_comparison_title).assertIsDisplayed()
             noPlus()
             back()
             compose.awaitRoute("AftersumFeatures")

@@ -34,7 +34,7 @@ class FeatureComparisonTest {
         val apps = ComparedApp.entries
         val picker = listOf(PlanAction.COMPARE_ALL) + apps.map { it.choose }
         val guide = listOf(PlanAction.SHOW_EXAMPLES, PlanAction.SHOW_COMPARISON, PlanAction.PICK_APP,
-            PlanAction.SHOW_SOURCES, PlanAction.HIDE_SOURCES) + apps.map { it.source } + AftersumTool.entries.map { it.toggle }
+            PlanAction.SHOW_SOURCES, PlanAction.HIDE_SOURCES) + apps.map { it.source } + AftersumTool.entries.map { it.example.preview }
         for ((screen, actions) in listOf(PlanScreen.AFTERSUM_FEATURES to guide, PlanScreen.FEATURE_APP_PICKER to picker)) {
             val reports = mutableListOf<Pair<String, Map<String, String>>>()
             val seen = arrayListOf<String>()

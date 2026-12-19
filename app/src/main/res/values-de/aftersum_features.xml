@@ -58,11 +58,4 @@
     <string name="features_note_baki">Aftersum listet fällige Darlehen zur Prüfung auf. Du sendest die Nachricht selbst. Einfache Erinnerungen sind bei Baki Fast kostenlos.</string>
     <string name="features_note_affordly">In Affordly ist die Prüfung eines einzelnen Kaufs kostenlos. Für mehrere gleichzeitige Sparziele brauchst du Pro.</string>
     <string name="features_note_wally">Aftersum unterstützt Sicherungen in Google Drive. Einträge werden nicht automatisch zwischen Geräten synchronisiert.</string>
-    <string name="sample_checks">Anna hat sich %1$s geliehen und schon %2$s zurückgezahlt. Der Rest ist heute fällig.</string>
-    <string name="sample_comparison">In den ersten 18 Tagen im November kosteten Cafébesuche %1$s, im gleichen Zeitraum im Dezember %2$s.</string>
-    <string name="sample_purchase">Morgen gibt es Gehalt. Von %1$s bleiben %2$s als Reserve und %3$s für eine Rückzahlung. Der Einkauf kostet %4$s.</string>
-    <string name="sample_limits">Für Cafébesuche sind monatlich %1$s eingeplant. Das Mittagessen kostete %2$s.</string>
-    <string name="sample_orders">Der Auftrag brachte %1$s ein. Das Mittagessen kostete %2$s.</string>
-    <string name="sample_split">Von %1$s gehen 70 %% an das Reiseziel und 30 %% an die Kopfhörer.</string>
-    <string name="sample_weekly">Letzte Woche lagen die Ausgaben für Cafébesuche um %1$s höher und für Lebensmittel um %2$s niedriger als in der Vorwoche.</string>
 </resources>

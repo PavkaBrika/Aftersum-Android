@@ -58,11 +58,4 @@
     <string name="features_note_baki">Aftersum lists loans due for review. You send the message yourself. Basic reminders are free in Baki Fast.</string>
     <string name="features_note_affordly">Affordly lets you check a single purchase for free. Tracking several goals at once requires Pro.</string>
     <string name="features_note_wally">Aftersum supports Google Drive backups. Entries do not sync automatically between devices.</string>
-    <string name="sample_checks">Anna borrowed %1$s and has paid back %2$s. The rest is due today.</string>
-    <string name="sample_comparison">Café spending came to %1$s in the first 18 days of November and %2$s over the same days in December.</string>
-    <string name="sample_purchase">Payday is tomorrow. Of %1$s, set aside %2$s for emergencies and %3$s to repay a debt. The purchase costs %4$s.</string>
-    <string name="sample_limits">The monthly café budget is %1$s. Lunch cost %2$s.</string>
-    <string name="sample_orders">The job paid %1$s. Lunch on the job cost %2$s.</string>
-    <string name="sample_split">Split %1$s between two goals. Set aside 70%% for a trip and 30%% for headphones.</string>
-    <string name="sample_weekly">Last week you spent %1$s more at cafés and %2$s less on groceries than the week before.</string>
 </resources>

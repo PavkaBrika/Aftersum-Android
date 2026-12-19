@@ -58,11 +58,4 @@
     <string name="features_note_baki">Aftersum liste les prêts à vérifier. Vous envoyez le message vous-même. Les rappels simples sont gratuits dans Baki Fast.</string>
     <string name="features_note_affordly">Affordly permet de vérifier un achat ponctuel gratuitement. Plusieurs objectifs simultanés nécessitent Pro.</string>
     <string name="features_note_wally">Aftersum sauvegarde vos données dans Google Drive. Les opérations ne sont pas synchronisées automatiquement entre appareils.</string>
-    <string name="sample_checks">Anna a emprunté %1$s et a déjà remboursé %2$s. Le solde est dû aujourd’hui.</string>
-    <string name="sample_comparison">Vous avez dépensé %1$s au café les 18 premiers jours de novembre et %2$s sur la même période en décembre.</string>
-    <string name="sample_purchase">La paie arrive demain. Sur %1$s, gardez %2$s en réserve et %3$s pour rembourser une dette. L’achat coûte %4$s.</string>
-    <string name="sample_limits">Vous avez prévu %1$s pour le café ce mois-ci. Le déjeuner a coûté %2$s.</string>
-    <string name="sample_orders">La prestation a rapporté %1$s. Le déjeuner a coûté %2$s.</string>
-    <string name="sample_split">Répartissez %1$s entre deux projets. Réservez 70 %% au voyage et 30 %% au casque.</string>
-    <string name="sample_weekly">La semaine dernière, vous avez dépensé %1$s de plus au café et %2$s de moins en courses que la semaine précédente.</string>
 </resources>

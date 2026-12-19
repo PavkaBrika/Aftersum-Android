@@ -58,11 +58,4 @@
     <string name="features_note_baki">В Aftersum это список займов к сверке. Сообщение отправляете вы. В Baki Fast обычные напоминания бесплатны.</string>
     <string name="features_note_affordly">В Affordly проверка разовой покупки бесплатна. Для нескольких целей одновременно нужен Pro.</string>
     <string name="features_note_wally">Aftersum сохраняет копии в Google Drive. Автоматического обмена записями между устройствами нет.</string>
-    <string name="sample_checks">Анна заняла %1$s и уже вернула %2$s. Сегодня срок возврата.</string>
-    <string name="sample_comparison">За первые 18 дней ноября на кафе ушло %1$s, за те же дни декабря — %2$s.</string>
-    <string name="sample_purchase">До зарплаты один день. Из %1$s оставим %2$s про запас и %3$s на возврат долга. Покупка стоит %4$s.</string>
-    <string name="sample_limits">На кафе отложили %1$s в месяц. Обед обошёлся в %2$s.</string>
-    <string name="sample_orders">За монтаж заплатили %1$s. На обед во время работы ушло %2$s.</string>
-    <string name="sample_split">Делим взнос в %1$s между двумя целями. На поездку отложим 70 %%, на наушники — 30 %%.</string>
-    <string name="sample_weekly">На прошлой неделе на кафе потратили на %1$s больше, а на продукты — на %2$s меньше, чем неделей ранее.</string>
 </resources>
