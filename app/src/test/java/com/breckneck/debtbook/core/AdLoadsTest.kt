@@ -56,6 +56,32 @@ class AdLoadsTest {
         }
     }
 
+    @Test fun disablingAdsDuringBothLoadsRejectsLateAndRepeatedCallbacks() = runTest {
+        var placement = BannerPlacement.BottomAndInline
+        val pending = mutableListOf<AdLoads.Request>()
+        val bottom = AdLoads(this, analytics, AdFormat.Banner, { placement.hasBottomAd }) { pending += it }
+        val inline = AdLoads(this, analytics, AdFormat.InlineBanner, { placement.hasInlineAd }) { pending += it }
+        val slots = listOf(bottom, inline)
+        slots.forEach { it.foreground(true); it.request() }
+        assertEquals(2, pending.size)
+
+        placement = BannerPlacement.Hidden
+        pending.forEach { request ->
+            assertFalse(request.loaded())
+            assertFalse(request.loaded())
+            request.failed(1)
+        }
+        slots.forEach {
+            it.foreground(false)
+            it.foreground(true)
+            it.request()
+            assertFalse(it.busy)
+        }
+        advanceUntilIdle()
+        assertEquals(listOf("bottom", "inline"), events.map { it.second["placement"] })
+        assertTrue(events.all { it.first == "ad_load_requested" })
+    }
+
     @Test fun backgroundPreservesBudgetAndCancellationInvalidatesCallbacks() = runTest {
         val requests = mutableListOf<AdLoads.Request>()
         var enabled = true

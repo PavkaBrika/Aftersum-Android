@@ -5,8 +5,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +22,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,7 +50,6 @@ internal fun MainBannerSlot(
     inAdRemoval: Boolean,
     placement: BannerPlacement,
     preview: Boolean,
-    screenBanner: ScreenBanner?,
     onSize: (Int) -> Unit,
 ) {
     val lifecycle by activity.lifecycle.currentStateAsState()
@@ -54,15 +60,33 @@ internal fun MainBannerSlot(
         }
     }
     LaunchedEffect(inAdRemoval, placement) {
-        if (inAdRemoval && (placement == BannerPlacement.Ad || placement == BannerPlacement.Adaptive)) {
+        if (inAdRemoval && placement.hasBottomAd) {
             activity.adAnalytics.skipped(SkipReason.Screen, activity.adScreen(), AdFormat.Banner)
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { onSize(it.height) }) {
         if (inAdRemoval || maxWidth < 1.dp) return@BoxWithConstraints
-        if (placement == BannerPlacement.Ad || (placement == BannerPlacement.Adaptive && screenBanner?.bottom != false)) {
-            val banner = rememberNetworkBanner(activity, BannerSize.Sticky(maxWidth), AdFormat.Banner)
-            if (banner != null) Banner(banner, Modifier.fillMaxWidth())
+        if (placement.hasBottomAd) {
+            // Keep one sticky state across tabs, independent of the feed's eligibility or load result.
+            val margin = if (maxWidth >= 356.dp) 12.dp else 4.dp
+            val width = maxWidth - (margin + bottomInset) * 2
+            val framed = width >= 300.dp
+            val banner = rememberNetworkBanner(
+                activity, BannerSize.Sticky(if (framed) width else maxWidth), AdFormat.Banner,
+            )
+            if (banner != null) {
+                if (framed) {
+                    BannerFrame(
+                        Modifier.padding(horizontal = margin, vertical = 3.dp),
+                        radius = 16.dp,
+                        inset = bottomInset,
+                    ) {
+                        Banner(banner, Modifier.fillMaxWidth().testTag("bottomBanner"))
+                    }
+                } else {
+                    Banner(banner, Modifier.fillMaxWidth().testTag("bottomBanner"))
+                }
+            }
         }
         AnimatedVisibility(
             modifier = Modifier.onSizeChanged { visible = it.height > 0 && it.width > 0 },
@@ -77,6 +101,26 @@ internal fun MainBannerSlot(
             )
         }
     }
+}
+
+internal val bottomInset = 6.dp
+internal val inlineInset = 8.dp
+
+// Only the background is rounded. The SDK owns the entire rectangular creative,
+// including its disclosure, menu and hit targets. Never clip or scale its corners.
+@Composable
+internal fun BannerFrame(
+    modifier: Modifier = Modifier,
+    radius: Dp,
+    inset: Dp,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier.fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(radius))
+            .padding(inset),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 @Composable
@@ -94,11 +138,18 @@ internal fun rememberNetworkBanner(
     val loads = remember(state, callbacks, scope) {
         AdLoads(scope, analytics, format, allowed = {
             val placement = activity.bannerPlacement.value
-            !activity.fullscreenReserved && !callbacks.loaded && (placement == BannerPlacement.Adaptive ||
-                (format == AdFormat.Banner && placement == BannerPlacement.Ad))
+            !activity.fullscreenReserved && !callbacks.loaded && when (format) {
+                AdFormat.Banner -> placement.hasBottomAd
+                AdFormat.InlineBanner -> placement.hasInlineAd
+                AdFormat.Interstitial -> false
+            }
         }) { request ->
             callbacks.pending = request
-            val id = if (BuildConfig.DEBUG) "demo-banner-yandex" else "R-M-1753297-1"
+            val id = when {
+                BuildConfig.DEBUG -> "demo-banner-yandex"
+                format == AdFormat.InlineBanner -> BuildConfig.INLINE_BANNER_ID
+                else -> "R-M-1753297-1"
+            }
             state.loadAd(AdRequest.Builder(id).build())
         }
     }

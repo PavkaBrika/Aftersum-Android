@@ -49,10 +49,11 @@ internal fun FinanceAnalyticsScreen(
         var headerHeight by remember { mutableIntStateOf(0) }
         val activePage = pager.settledPage
         val after = InlinePlacement.categories(state.totalsFor(financeDirections[activePage]).categories.size)
-        val banner = rememberInlineBanner(AdScreen.Analytics, padding, when {
-            state.loading -> null
-            else -> !state.failed && after != null
-        }, topOverlay = with(density) { headerHeight.toDp() })
+        val banner = rememberInlineBanner(
+            AdScreen.Analytics, padding,
+            eligible = !state.loading && !state.failed && after != null,
+            topOverlay = with(density) { headerHeight.toDp() },
+        )
         Column(Modifier.fillMaxSize().padding(
             start = padding.calculateStartPadding(layout), end = padding.calculateEndPadding(layout),
             top = padding.calculateTopPadding(),

@@ -243,10 +243,10 @@ internal fun FinanceScreen(
     ) { padding ->
         val allDays = state.selection.days
         val after = remember(allDays) { InlinePlacement.finances(allDays.values) }
-        val banner = rememberInlineBanner(AdScreen.Finances, padding, when {
-            state.loading || filters[pager.settledPage] != null -> null
-            else -> !state.failed && after != null
-        })
+        val banner = rememberInlineBanner(
+            AdScreen.Finances, padding,
+            eligible = !state.loading && !state.failed && filters[pager.settledPage] == null && after != null,
+        )
         HorizontalPager(
             state = pager, modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
             verticalAlignment = Alignment.Top,

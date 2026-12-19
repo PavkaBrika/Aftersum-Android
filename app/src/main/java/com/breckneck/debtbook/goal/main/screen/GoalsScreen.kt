@@ -65,10 +65,10 @@ internal fun GoalsScreen(
         tabs = { BubbleScreenTabs(MainTab.GOALS) },
     ) { padding ->
         val after = InlinePlacement.goals(state.goalList.size)
-        val banner = rememberInlineBanner(AdScreen.Goals, padding, when {
-            !sectionReady -> null
-            else -> !state.loadFailed && state.listState == ListState.RECEIVED && after != null
-        })
+        val banner = rememberInlineBanner(
+            AdScreen.Goals, padding,
+            eligible = sectionReady && !state.loadFailed && state.listState == ListState.RECEIVED && after != null,
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listScroll,

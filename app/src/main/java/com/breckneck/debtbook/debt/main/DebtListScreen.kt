@@ -177,12 +177,12 @@ internal fun DebtListScreen(
     ) { padding ->
         val currency = balance?.currency ?: vm.selectedCurrency
         val after = InlinePlacement.people(people.size)
-        val banner = rememberInlineBanner(AdScreen.Debts, padding, when {
-            searching || filter != Filter.ALL || waitingForBook -> null
-            failed || showEmptyState -> false
-            balance == null -> null
-            else -> after != null
-        }, topOverlay = debtSearchButtonSize)
+        val banner = rememberInlineBanner(
+            AdScreen.Debts, padding,
+            eligible = !searching && filter == Filter.ALL && !waitingForBook && !failed &&
+                !showEmptyState && balance != null && after != null,
+            topOverlay = debtSearchButtonSize,
+        )
         LazyColumn(
             Modifier.fillMaxSize().testTag("peopleList"),
             state = if (searching) searchScroll else peopleScroll,

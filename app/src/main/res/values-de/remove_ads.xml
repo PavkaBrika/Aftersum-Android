@@ -57,6 +57,7 @@
     <string name="remove_ads_offer_consent">Mit der Zahlung stimmen Sie den &lt;a href=\"%1$s\">Kaufbedingungen (auf Russisch)&lt;/a> zu.</string>
     <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
     <string name="remove_ads_promo_title">Aftersum%1$sohne Werbung</string>
+    <string name="remove_ads_settings_benefit">Mehr Platz für Einträge und keine Werbepausen.</string>
     <string name="remove_ads_promo_description">Verwalte Schulden, Ausgaben und Sparziele ohne Banner oder Werbeunterbrechungen.</string>
     <string name="remove_ads_lifetime_price">%1$s für immer</string>
     <string name="remove_ads_device_limit">Bis zu zwei Geräte</string>

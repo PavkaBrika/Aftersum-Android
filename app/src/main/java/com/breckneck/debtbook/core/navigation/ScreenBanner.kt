@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,27 +32,20 @@ import com.breckneck.debtbook.core.MainActivity
 import com.yandex.mobile.ads.compose.Banner
 import com.yandex.mobile.ads.compose.BannerSize
 import kotlin.math.roundToInt
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 
 private val inlineHeight = 100.dp
 
-/** Only the current screen can fall back to a bottom banner. A covered list never claims its slot. */
-internal class ScreenBanner(val activity: MainActivity, val screen: AdScreen) {
-    var bottom by mutableStateOf(false)
-}
+/** Only the active route may own an additional inline ad. */
+internal class ScreenBanner(val activity: MainActivity, val screen: AdScreen)
 
 internal val LocalScreenBanner = compositionLocalOf<ScreenBanner?> { null }
 
-/**
- * The SDK state belongs to the screen, outside both the lazy items and the finance pager.
- * A null decision means loading or searching. No banner may start during that time.
- */
+/** Keep the SDK state outside lazy items and pagers, including while filtering. */
 @Composable
 internal fun rememberInlineBanner(
     screen: AdScreen,
     padding: PaddingValues,
-    eligible: Boolean?,
+    eligible: Boolean,
     topOverlay: Dp = 0.dp,
 ): (@Composable () -> Unit)? {
     val host = LocalScreenBanner.current ?: return null
@@ -62,33 +54,27 @@ internal fun rememberInlineBanner(
     val window = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val available = with(density) { window.width.toDp() }
-    val width = available -
-        padding.calculateLeftPadding(direction) - padding.calculateRightPadding(direction)
-    val inline = eligible == true && width >= 200.dp
-    if (eligible != null && !inline) {
-        LaunchedEffect(host) {
-            // Restored tabs can emit a stale empty collection before refreshing their rows.
-            delay(400)
-            host.bottom = true
-            try {
-                awaitCancellation()
-            } finally {
-                host.bottom = false
-            }
-        }
+    val width = available - padding.calculateLeftPadding(direction) -
+        padding.calculateRightPadding(direction) - inlineInset * 2
+    val top = with(density) { (padding.calculateTopPadding() + topOverlay).roundToPx() }
+    val bottom = window.height - with(density) { padding.calculateBottomPadding().roundToPx() }
+    val fits = with(density) {
+        InlinePlacement.fits(width.value, window.height.toDp().value, (bottom - top).toDp().value)
     }
-    if (width < 200.dp) return null
+    // A collapsing header can cross this threshold several times on the same screen.
+    // Keep the SDK state while it is hidden so that scrolling never reloads a banner.
+    if (width <= 0.dp) return null
     val state = rememberNetworkBanner(
         host.activity,
         BannerSize.Inline(width = width, maxHeight = inlineHeight),
         AdFormat.InlineBanner,
-        enabled = inline,
+        enabled = eligible && fits,
     ) ?: return null
-    val top = with(density) { (padding.calculateTopPadding() + topOverlay).roundToPx() }
-    val bottom = window.height - with(density) { padding.calculateBottomPadding().roundToPx() }
     return {
         InlineBannerViewport(top, bottom) {
-            Banner(state, Modifier.testTag("inlineBanner-${screen.value}"))
+            BannerFrame(radius = 20.dp, inset = inlineInset) {
+                Banner(state, Modifier.testTag("inlineBanner-${screen.value}"))
+            }
         }
     }
 }
@@ -100,7 +86,7 @@ internal fun InlineBannerViewport(top: Int, bottom: Int, content: @Composable ()
     var visible by remember { mutableStateOf(IntRange.EMPTY) }
     var attached by remember { mutableStateOf(false) }
     Box(
-        Modifier.fillMaxWidth().height(inlineHeight)
+        Modifier.fillMaxWidth().height(inlineHeight + inlineInset * 2)
             .onGloballyPositioned {
                 val y = it.positionInRoot().y.roundToInt()
                 val height = it.size.height

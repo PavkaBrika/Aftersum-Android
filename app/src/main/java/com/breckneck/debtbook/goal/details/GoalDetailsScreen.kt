@@ -185,10 +185,10 @@ private fun GoalDetailsContent(
         // A legacy balance correction is always last and is not a deposit.
         val movements = state.history.size - if (state.history.lastOrNull()?.type == GoalMovementType.OPENING_ADJUSTMENT) 1 else 0
         val after = InlinePlacement.goalHistory(movements)
-        val banner = rememberInlineBanner(AdScreen.Goal, padding, when {
-            state.isLoading -> null
-            else -> !state.loadFailed && after != null
-        })
+        val banner = rememberInlineBanner(
+            AdScreen.Goal, padding,
+            eligible = !state.isLoading && !state.loadFailed && after != null,
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = padding,

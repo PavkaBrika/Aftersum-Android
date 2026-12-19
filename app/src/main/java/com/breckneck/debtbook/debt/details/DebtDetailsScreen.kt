@@ -211,11 +211,11 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
         },
     ) { padding ->
         val after = remember(rows) { InlinePlacement.loans(rows) }
-        val banner = rememberInlineBanner(AdScreen.Person, padding, when {
-            inJournal || inJournalTab -> false
-            state == DebtDetailsState.LOADING || filter != Filter.ALL -> null
-            else -> state == DebtDetailsState.SUCCESS && !refreshFailed && after != null
-        })
+        val banner = rememberInlineBanner(
+            AdScreen.Person, padding,
+            eligible = !inJournal && !inJournalTab && filter == Filter.ALL &&
+                state == DebtDetailsState.SUCCESS && !refreshFailed && after != null,
+        )
         val bannerBeforeTarget = banner != null && after != null && repaymentIndex >= after
         LaunchedEffect(section, repaymentToReveal, repaymentIndex, historyHeaderCount, bannerBeforeTarget) {
             val id = repaymentToReveal ?: return@LaunchedEffect

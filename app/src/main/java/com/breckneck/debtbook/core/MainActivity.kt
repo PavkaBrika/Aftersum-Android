@@ -594,8 +594,8 @@ class MainActivity : AppCompatActivity() {
         ) return
         val network = when {
             adNetwork?.banners != true -> BannerPlacement.Hidden
-            adStage == AdStage.Inline -> BannerPlacement.Adaptive
-            else -> BannerPlacement.Ad
+            adStage == AdStage.Inline -> BannerPlacement.BottomAndInline
+            else -> BannerPlacement.Bottom
         }
         _bannerPlacement.value = when {
             !adsEnabled() || adNetwork == null -> BannerPlacement.Hidden
@@ -983,4 +983,9 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-internal enum class BannerPlacement { Hidden, Ad, Adaptive, Promotion }
+internal enum class BannerPlacement {
+    Hidden, Bottom, BottomAndInline, Promotion;
+
+    val hasBottomAd get() = this == Bottom || this == BottomAndInline
+    val hasInlineAd get() = this == BottomAndInline
+}

@@ -167,12 +167,12 @@ internal fun DebtBookHost(
             else -> placement
         }
         val screenBanner = remember(currentEntry, banner, bannerHidden, activity) {
-            if (banner != BannerPlacement.Adaptive || bannerHidden) null
+            if (!banner.hasInlineAd || bannerHidden) null
             else currentEntry?.destination?.adScreen()?.takeIf(InlinePlacement::supports)
                 ?.let { ScreenBanner(activity, it) }
         }
         DebtBookLayout(banner = { onSize ->
-            MainBannerSlot(activity, bannerHidden, banner, promoPreview, screenBanner, onSize)
+            MainBannerSlot(activity, bannerHidden, banner, promoPreview, onSize)
         }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(
@@ -336,6 +336,7 @@ private fun DebtBookLayout(
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+                .then(if (bannerPixels > 0) Modifier.background(bubbleColors().background) else Modifier)
                 .windowInsetsPadding(bottom),
         ) {
             banner { bannerPixels = it }

@@ -2,6 +2,10 @@ package com.breckneck.debtbook.core.navigation
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +32,31 @@ import org.junit.Test
 
 class InlineBannerTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun roundedBackgroundLeavesBothAdRectanglesFullyInteractive() {
+        var taps = 0
+        compose.setContent {
+            Column(Modifier.width(280.dp)) {
+                BannerFrame(radius = 16.dp, inset = bottomInset) {
+                    Box(Modifier.fillMaxWidth().height(50.dp).testTag("sticky").clickable { taps++ })
+                }
+                BannerFrame(radius = 20.dp, inset = inlineInset) {
+                    Box(Modifier.fillMaxWidth().height(100.dp).testTag("inline").clickable { taps++ })
+                }
+            }
+        }
+        compose.onNodeWithTag("sticky").assertWidthIsEqualTo(268.dp).assertHeightIsEqualTo(50.dp)
+        compose.onNodeWithTag("inline").assertWidthIsEqualTo(264.dp).assertHeightIsEqualTo(100.dp)
+        for (tag in listOf("sticky", "inline")) {
+            compose.onNodeWithTag(tag).performTouchInput {
+                click(topLeft)
+                click(topRight)
+                click(bottomLeft)
+                click(bottomRight)
+            }
+        }
+        compose.runOnIdle { assertEquals(8, taps) }
+    }
 
     @Test fun clippedAreaCannotReceiveClicksAndASliverCannotCountAsAnImpression() {
         val offset = mutableStateOf(155.dp)

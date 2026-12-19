@@ -3,7 +3,10 @@ package com.breckneck.debtbook.core.navigation
 import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.deptbook.domain.model.DebtDomain
 import java.math.BigDecimal
+import com.breckneck.debtbook.core.BannerPlacement
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -30,7 +33,21 @@ class InlinePlacementTest {
         assertEquals(6, InlinePlacement.loans(rows + loan(5)))
     }
 
-    @Test fun onlyTheThreeListsAndTheirDetailsReplaceTheBottomBanner() {
+    @Test fun inlineAdsAreAdditionalAndBothNetworkSlotsRespectPromotions() {
+        assertEquals(listOf(BannerPlacement.Bottom, BannerPlacement.BottomAndInline),
+            BannerPlacement.entries.filter { it.hasBottomAd })
+        assertEquals(listOf(BannerPlacement.BottomAndInline),
+            BannerPlacement.entries.filter { it.hasInlineAd })
+    }
+
+    @Test fun smallWindowsAndShortViewportsKeepOnlyTheStickyBanner() {
+        assertTrue(InlinePlacement.fits(280f, 600f, 240f))
+        assertFalse(InlinePlacement.fits(279f, 720f, 420f))
+        assertFalse(InlinePlacement.fits(360f, 599f, 350f))
+        assertFalse(InlinePlacement.fits(310f, 700f, 239f))
+    }
+
+    @Test fun onlyTheThreeListsAndTheirDetailsAllowAnExtraBanner() {
         assertEquals(
             setOf(AdScreen.Finances, AdScreen.Analytics, AdScreen.Debts, AdScreen.Person, AdScreen.Goals, AdScreen.Goal),
             AdScreen.entries.filter(InlinePlacement::supports).toSet(),

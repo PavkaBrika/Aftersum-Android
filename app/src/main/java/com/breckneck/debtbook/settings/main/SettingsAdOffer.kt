@@ -64,7 +64,7 @@ internal fun SettingsAdOffer(
     val shadowAlpha = if (LocalDebtBookDarkTheme.current) .14f else .07f
     val artShare = if (LocalDensity.current.fontScale > 1.3f) .24f else .31f
     Row(
-        modifier.fillMaxWidth().heightIn(min = 88.dp)
+        modifier.fillMaxWidth().heightIn(min = 114.dp)
             // Platform elevation changes its cast shadow with position on screen. Match
             // the sections' visible shadow here without making it heavier than theirs.
             .dropShadow(
@@ -97,11 +97,16 @@ internal fun SettingsAdOffer(
                 style = MaterialTheme.typography.titleLarge.bubbleHeading().copy(fontSize = 19.sp, lineHeight = 23.sp),
                 color = colors.onHero,
             )
+            Text(
+                stringResource(R.string.remove_ads_settings_benefit),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                color = colors.heroMuted,
+            )
             if (priceKopecks != null) {
                 Text(
                     lifetimePrice(priceKopecks),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.heroMuted,
+                    style = MaterialTheme.typography.titleMedium.bubbleHeading(),
+                    color = colors.onHero,
                 )
             }
         }
