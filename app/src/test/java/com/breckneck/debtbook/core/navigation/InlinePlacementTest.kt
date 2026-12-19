@@ -1,9 +1,10 @@
 package com.breckneck.debtbook.core.navigation
 
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.deptbook.domain.model.DebtDomain
+import java.math.BigDecimal
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InlinePlacementTest {
@@ -13,11 +14,27 @@ class InlinePlacementTest {
         assertEquals(6, InlinePlacement.people(800))
         assertNull(InlinePlacement.goals(3))
         assertEquals(2, InlinePlacement.goals(4))
-        assertFalse(InlinePlacement.overview(false, false, false))
-        assertFalse(InlinePlacement.overview(true, false, false))
-        assertTrue(InlinePlacement.overview(true, true, false))
-        assertTrue(InlinePlacement.overview(false, true, true))
-        assertTrue(InlinePlacement.overview(true, false, true))
+        assertNull(InlinePlacement.categories(5))
+        assertEquals(4, InlinePlacement.categories(6))
+        assertNull(InlinePlacement.goalHistory(7))
+        assertEquals(6, InlinePlacement.goalHistory(8))
+    }
+
+    @Test fun repaymentsStayWithTheirLoanAndDoNotCountTowardsTheThreshold() {
+        fun loan(id: Int, repaymentOf: Int? = null) =
+            DebtDomain(id, BigDecimal.ONE, 1, null, "2026-01-01", repaymentOfId = repaymentOf)
+        val loans = (1..5).map { loan(it) }
+        assertEquals(3, InlinePlacement.loans(loans))
+        val rows = listOf(loan(1), loan(6, 1), loan(2), loan(3), loan(7, 3), loan(8, 3), loan(4), loan(9, 4))
+        assertNull(InlinePlacement.loans(rows))
+        assertEquals(6, InlinePlacement.loans(rows + loan(5)))
+    }
+
+    @Test fun onlyTheThreeListsAndTheirDetailsReplaceTheBottomBanner() {
+        assertEquals(
+            setOf(AdScreen.Finances, AdScreen.Analytics, AdScreen.Debts, AdScreen.Person, AdScreen.Goals, AdScreen.Goal),
+            AdScreen.entries.filter(InlinePlacement::supports).toSet(),
+        )
     }
 
     @Test fun financesCountEntriesAndPreferNearbyDayBoundaries() {

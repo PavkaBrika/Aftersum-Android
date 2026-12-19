@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.AdFormat
+import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.MainActivity
 import com.yandex.mobile.ads.compose.Banner
 import com.yandex.mobile.ads.compose.BannerSize
@@ -37,12 +38,12 @@ import kotlinx.coroutines.delay
 
 private val inlineHeight = 100.dp
 
-/** Only the current tab can fall back to a bottom banner. A covered list never claims its slot. */
-internal class TabBanner(val activity: MainActivity, val tab: MainTab) {
+/** Only the current screen can fall back to a bottom banner. A covered list never claims its slot. */
+internal class ScreenBanner(val activity: MainActivity, val screen: AdScreen) {
     var bottom by mutableStateOf(false)
 }
 
-internal val LocalTabBanner = compositionLocalOf<TabBanner?> { null }
+internal val LocalScreenBanner = compositionLocalOf<ScreenBanner?> { null }
 
 /**
  * The SDK state belongs to the screen, outside both the lazy items and the finance pager.
@@ -50,19 +51,18 @@ internal val LocalTabBanner = compositionLocalOf<TabBanner?> { null }
  */
 @Composable
 internal fun rememberInlineBanner(
-    tab: MainTab,
+    screen: AdScreen,
     padding: PaddingValues,
     eligible: Boolean?,
-    maxWidth: Dp = Dp.Infinity,
     topOverlay: Dp = 0.dp,
 ): (@Composable () -> Unit)? {
-    val host = LocalTabBanner.current ?: return null
-    if (host.tab != tab || !LocalRouteActive.current) return null
+    val host = LocalScreenBanner.current ?: return null
+    if (host.screen != screen || !LocalRouteActive.current) return null
     val direction = LocalLayoutDirection.current
     val window = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val available = with(density) { window.width.toDp() }
-    val width = minOf(available, maxWidth) -
+    val width = available -
         padding.calculateLeftPadding(direction) - padding.calculateRightPadding(direction)
     val inline = eligible == true && width >= 200.dp
     if (eligible != null && !inline) {
@@ -88,7 +88,7 @@ internal fun rememberInlineBanner(
     val bottom = window.height - with(density) { padding.calculateBottomPadding().roundToPx() }
     return {
         InlineBannerViewport(top, bottom) {
-            Banner(state, Modifier.testTag("inlineBanner-${tab.key}"))
+            Banner(state, Modifier.testTag("inlineBanner-${screen.value}"))
         }
     }
 }

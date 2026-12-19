@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
@@ -64,7 +65,7 @@ internal fun GoalsScreen(
         tabs = { BubbleScreenTabs(MainTab.GOALS) },
     ) { padding ->
         val after = InlinePlacement.goals(state.goalList.size)
-        val banner = rememberInlineBanner(MainTab.GOALS, padding, when {
+        val banner = rememberInlineBanner(AdScreen.Goals, padding, when {
             !sectionReady -> null
             else -> !state.loadFailed && state.listState == ListState.RECEIVED && after != null
         })

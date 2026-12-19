@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.debt.main
 
 import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
@@ -176,7 +177,7 @@ internal fun DebtListScreen(
     ) { padding ->
         val currency = balance?.currency ?: vm.selectedCurrency
         val after = InlinePlacement.people(people.size)
-        val banner = rememberInlineBanner(MainTab.DEBTS, padding, when {
+        val banner = rememberInlineBanner(AdScreen.Debts, padding, when {
             searching || filter != Filter.ALL || waitingForBook -> null
             failed || showEmptyState -> false
             balance == null -> null

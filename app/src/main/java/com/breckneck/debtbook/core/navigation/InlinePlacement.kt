@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.deptbook.domain.model.DebtDomain
 import kotlin.math.abs
 
 /** Positions refer to actual records, excluding titles, dates, balances and empty cards. */
@@ -8,8 +10,28 @@ internal object InlinePlacement {
 
     fun goals(count: Int) = if (count >= 4) 2 else null
 
-    fun overview(finances: Boolean, debts: Boolean, goals: Boolean) =
-        (finances && debts) || (finances && goals) || (debts && goals)
+    fun supports(screen: AdScreen) = when (screen) {
+        AdScreen.Debts, AdScreen.Person, AdScreen.Finances, AdScreen.Analytics, AdScreen.Goals, AdScreen.Goal -> true
+        else -> false
+    }
+
+    fun categories(count: Int) = if (count >= 6) 4 else null
+
+    // DebtDetailsViewModel keeps each loan and all its repayments together.
+    // Insert before the fourth loan only once the fifth is present.
+    fun loans(rows: List<DebtDomain>): Int? {
+        var loans = 0
+        var boundary: Int? = null
+        for ((index, row) in rows.withIndex()) {
+            if (row.repaymentOfId != null) continue
+            loans++
+            if (loans == 4) boundary = index
+            if (loans == 5) return boundary
+        }
+        return null
+    }
+
+    fun goalHistory(count: Int) = if (count >= 8) 6 else null
 
     fun finances(days: Collection<List<*>>): Int? {
         // At most the first 14 non-empty days matter, even for an all-time report.

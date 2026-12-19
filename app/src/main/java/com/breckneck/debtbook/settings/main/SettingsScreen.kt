@@ -50,7 +50,6 @@ import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.settings.ads.adActionExposure
 import com.breckneck.debtbook.core.navigation.MainTab
-import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
@@ -87,7 +86,6 @@ internal fun SettingsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 16.dp),
         tabs = { BubbleScreenTabs(MainTab.SETTINGS) },
     ) { padding ->
-        val banner = rememberInlineBanner(MainTab.SETTINGS, padding, eligible = true)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             BubbleRootTitle(stringResource(R.string.settings))
             Spacer(Modifier.height(12.dp))
@@ -171,7 +169,6 @@ internal fun SettingsScreen(
                         )
                     }
                 }
-                banner?.invoke()
                 AboutSettingsSection(onRate, onExternal)
             }
         }

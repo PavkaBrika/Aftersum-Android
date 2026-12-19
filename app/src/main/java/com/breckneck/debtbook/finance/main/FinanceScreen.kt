@@ -35,6 +35,7 @@ import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
@@ -242,7 +243,7 @@ internal fun FinanceScreen(
     ) { padding ->
         val allDays = state.selection.days
         val after = remember(allDays) { InlinePlacement.finances(allDays.values) }
-        val banner = rememberInlineBanner(MainTab.FINANCES, padding, when {
+        val banner = rememberInlineBanner(AdScreen.Finances, padding, when {
             state.loading || filters[pager.settledPage] != null -> null
             else -> !state.failed && after != null
         })

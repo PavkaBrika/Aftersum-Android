@@ -76,6 +76,7 @@ import com.breckneck.debtbook.overview.Placement
 import com.breckneck.debtbook.overview.SurfaceName
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.BannerPlacement
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
@@ -165,16 +166,17 @@ internal fun DebtBookHost(
             promoPreview -> BannerPlacement.Promotion
             else -> placement
         }
-        val tabBanner = remember(currentEntry, banner, bannerHidden, activity) {
+        val screenBanner = remember(currentEntry, banner, bannerHidden, activity) {
             if (banner != BannerPlacement.Adaptive || bannerHidden) null
-            else currentEntry?.destination.mainTab()?.let { TabBanner(activity, it) }
+            else currentEntry?.destination?.adScreen()?.takeIf(InlinePlacement::supports)
+                ?.let { ScreenBanner(activity, it) }
         }
         DebtBookLayout(banner = { onSize ->
-            MainBannerSlot(activity, bannerHidden, banner, promoPreview, tabBanner, onSize)
+            MainBannerSlot(activity, bannerHidden, banner, promoPreview, screenBanner, onSize)
         }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(
-                LocalTabBanner provides tabBanner,
+                LocalScreenBanner provides screenBanner,
                 LocalHostedTabBarHeight provides tabHeight,
                 LocalShowSnackbar provides showSnackbar,
                 LocalSnackbarVisible provides (snackbar.currentSnackbarData != null),
@@ -356,6 +358,20 @@ private fun BoxScope.HostedTabBar(
     ) {
         BubbleBottomBar(tab, onTab, Modifier.onSizeChanged { onSize(it.height) })
     }
+}
+
+internal fun NavDestination.adScreen(): AdScreen = when {
+    isScreen<Overview>() -> AdScreen.Overview
+    isScreen<Debts>() -> AdScreen.Debts
+    isScreen<DebtPerson>() -> AdScreen.Person
+    isScreen<Finances>() -> AdScreen.Finances
+    isScreen<FinanceAnalytics>() -> AdScreen.Analytics
+    isScreen<FinanceHistory>() -> AdScreen.History
+    isScreen<Goals>() -> AdScreen.Goals
+    isScreen<GoalDetails>() -> AdScreen.Goal
+    isScreen<Settings>() -> AdScreen.Settings
+    isScreen<Appearance>() -> AdScreen.Appearance
+    else -> AdScreen.Other
 }
 
 internal fun NavDestination?.mainTab(): MainTab? = when {

@@ -43,7 +43,7 @@ internal fun MainBannerSlot(
     inAdRemoval: Boolean,
     placement: BannerPlacement,
     preview: Boolean,
-    tabBanner: TabBanner?,
+    screenBanner: ScreenBanner?,
     onSize: (Int) -> Unit,
 ) {
     val lifecycle by activity.lifecycle.currentStateAsState()
@@ -60,7 +60,7 @@ internal fun MainBannerSlot(
     }
     BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { onSize(it.height) }) {
         if (inAdRemoval || maxWidth < 1.dp) return@BoxWithConstraints
-        if (placement == BannerPlacement.Ad || (placement == BannerPlacement.Adaptive && tabBanner?.bottom != false)) {
+        if (placement == BannerPlacement.Ad || (placement == BannerPlacement.Adaptive && screenBanner?.bottom != false)) {
             val banner = rememberNetworkBanner(activity, BannerSize.Sticky(maxWidth), AdFormat.Banner)
             if (banner != null) Banner(banner, Modifier.fillMaxWidth())
         }

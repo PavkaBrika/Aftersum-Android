@@ -2,7 +2,6 @@ package com.breckneck.debtbook.finance.main
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -11,12 +10,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.InlinePlacement
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.finance.*
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -40,14 +45,24 @@ internal fun FinanceAnalyticsScreen(
         topBar = { BubbleTopBar(stringResource(R.string.finance_analytics), onBack, hostInsets, subtitle = state.currency) },
     ) { padding ->
         val layout = LocalLayoutDirection.current
+        val density = LocalDensity.current
+        var headerHeight by remember { mutableIntStateOf(0) }
+        val activePage = pager.settledPage
+        val after = InlinePlacement.categories(state.totalsFor(financeDirections[activePage]).categories.size)
+        val banner = rememberInlineBanner(AdScreen.Analytics, padding, when {
+            state.loading -> null
+            else -> !state.failed && after != null
+        }, topOverlay = with(density) { headerHeight.toDp() })
         Column(Modifier.fillMaxSize().padding(
             start = padding.calculateStartPadding(layout), end = padding.calculateEndPadding(layout),
             top = padding.calculateTopPadding(),
         )) {
-            FinancePeriodControls(state.period, onStep, { choosingPeriod = true }, onPeriod)
-            Spacer(Modifier.height(8.dp))
-            FinanceDirection(financeDirections[pager.targetPage]) {
-                scope.launch { pager.animateScrollToPage(financeDirections.indexOf(it)) }
+            Column(Modifier.onSizeChanged { headerHeight = it.height }) {
+                FinancePeriodControls(state.period, onStep, { choosingPeriod = true }, onPeriod)
+                Spacer(Modifier.height(8.dp))
+                FinanceDirection(financeDirections[pager.targetPage]) {
+                    scope.launch { pager.animateScrollToPage(financeDirections.indexOf(it)) }
+                }
             }
             HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                 val direction = financeDirections[page]
@@ -75,9 +90,12 @@ internal fun FinanceAnalyticsScreen(
                                     Text(totals.total.financeMoney(state.currency), fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                            itemsIndexed(totals.categories, key = { _, row -> row.category.id }) { index, row ->
-                                BubbleGroupedRow(index, totals.categories.size) {
-                                    FinanceCategoryRow(row, state.currency, compact = true, onClick = { onCategory(row.category) })
+                            adSections(totals.categories.size, after, if (page == activePage) banner else null) { start, count ->
+                                items(count, key = { totals.categories[start + it].category.id }) { index ->
+                                    val row = totals.categories[start + index]
+                                    BubbleGroupedRow(index, count) {
+                                        FinanceCategoryRow(row, state.currency, compact = true, onClick = { onCategory(row.category) })
+                                    }
                                 }
                             }
                         }

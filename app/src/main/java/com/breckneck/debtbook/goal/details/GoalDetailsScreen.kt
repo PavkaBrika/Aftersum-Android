@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +40,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.InlinePlacement
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -179,6 +182,13 @@ private fun GoalDetailsContent(
             }
         },
     ) { padding ->
+        // A legacy balance correction is always last and is not a deposit.
+        val movements = state.history.size - if (state.history.lastOrNull()?.type == GoalMovementType.OPENING_ADJUSTMENT) 1 else 0
+        val after = InlinePlacement.goalHistory(movements)
+        val banner = rememberInlineBanner(AdScreen.Goal, padding, when {
+            state.isLoading -> null
+            else -> !state.loadFailed && after != null
+        })
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = padding,
@@ -232,14 +242,16 @@ private fun GoalDetailsContent(
                     else Text(stringResource(R.string.goal_empty_history), color = colors.muted)
                 }
             }
-            itemsIndexed(state.history, key = { _, row -> row.id ?: "openingAdjustment" }) { index, row ->
-                GoalHistoryRow(
-                    row,
-                    first = index == 0,
-                    last = index == state.history.lastIndex,
-                    onDeleteDeposit = onDeleteDeposit,
-                    modifier = Modifier.animateItem(),
-                )
+            adSections(state.history.size, after, banner) { start, count ->
+                items(count, key = { state.history[start + it].id ?: "openingAdjustment" }) { index ->
+                    GoalHistoryRow(
+                        state.history[start + index],
+                        first = index == 0,
+                        last = index == count - 1,
+                        onDeleteDeposit = onDeleteDeposit,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
         }
     }

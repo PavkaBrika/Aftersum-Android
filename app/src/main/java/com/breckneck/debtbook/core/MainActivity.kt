@@ -42,20 +42,18 @@ import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
-import com.breckneck.debtbook.core.navigation.Appearance
-import com.breckneck.debtbook.core.navigation.FinanceHistory
 import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.core.navigation.Goals
-import com.breckneck.debtbook.core.navigation.Overview
 import com.breckneck.debtbook.overview.OverviewGreetings
 import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
 import com.breckneck.debtbook.core.navigation.Settings
+import com.breckneck.debtbook.core.navigation.adScreen
 import com.breckneck.debtbook.core.navigation.allowsInterstitial
 import com.breckneck.debtbook.core.navigation.mainTab
 import com.breckneck.debtbook.core.navigation.isRecordScreen
@@ -658,20 +656,7 @@ class MainActivity : AppCompatActivity() {
         if (!interstitialPaywallPreviewEnabled()) requestInterstitial { entry }
     }
 
-    internal fun adScreen(): AdScreen = navController?.currentDestination?.run {
-        when {
-            isScreen<Overview>() -> AdScreen.Overview
-            isScreen<Debts>() -> AdScreen.Debts
-            isScreen<DebtPerson>() -> AdScreen.Person
-            isScreen<Finances>() -> AdScreen.Finances
-            isScreen<FinanceHistory>() -> AdScreen.History
-            isScreen<Goals>() -> AdScreen.Goals
-            isScreen<GoalDetails>() -> AdScreen.Goal
-            isScreen<Settings>() -> AdScreen.Settings
-            isScreen<Appearance>() -> AdScreen.Appearance
-            else -> AdScreen.Other
-        }
-    } ?: AdScreen.Other
+    internal fun adScreen(): AdScreen = navController?.currentDestination?.adScreen() ?: AdScreen.Other
 
     private fun interstitialGate(): InterstitialGate {
         val gate = adPolicy.gate(interstitialActions.actionCount)

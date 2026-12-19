@@ -62,9 +62,9 @@ internal fun SettingsAdOffer(
     val colors = bubbleColors()
     val shape = RoundedCornerShape(20.dp)
     val shadowAlpha = if (LocalDebtBookDarkTheme.current) .14f else .07f
-    val artShare = if (LocalDensity.current.fontScale > 1.3f) .26f else .43f
+    val artShare = if (LocalDensity.current.fontScale > 1.3f) .24f else .31f
     Row(
-        modifier.fillMaxWidth().heightIn(min = 144.dp)
+        modifier.fillMaxWidth().heightIn(min = 88.dp)
             // Platform elevation changes its cast shadow with position on screen. Match
             // the sections' visible shadow here without making it heavier than theirs.
             .dropShadow(
@@ -89,34 +89,24 @@ internal fun SettingsAdOffer(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            Modifier.weight(1f - artShare).padding(start = 18.dp, top = 14.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.weight(1f - artShare).padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 stringResource(R.string.remove_ads),
-                style = MaterialTheme.typography.titleLarge.bubbleHeading().copy(lineHeight = 24.sp),
+                style = MaterialTheme.typography.titleLarge.bubbleHeading().copy(fontSize = 19.sp, lineHeight = 23.sp),
                 color = colors.onHero,
-            )
-            Text(
-                stringResource(R.string.remove_ads_promo_description),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = colors.heroMuted,
             )
             if (priceKopecks != null) {
                 Text(
                     lifetimePrice(priceKopecks),
-                    style = MaterialTheme.typography.titleMedium.bubbleHeading(),
-                    color = colors.onHero,
-                )
-                Text(
-                    stringResource(R.string.remove_ads_purchase_type),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = colors.heroMuted,
                 )
             }
         }
         Box(Modifier.weight(artShare), contentAlignment = Alignment.CenterEnd) {
-            AdOfferIllustration(Modifier.widthIn(max = 168.dp).fillMaxWidth().aspectRatio(168f / 136f))
+            AdOfferIllustration(Modifier.widthIn(max = 112.dp).fillMaxWidth().aspectRatio(168f / 136f))
         }
     }
 }

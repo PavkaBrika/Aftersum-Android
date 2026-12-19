@@ -54,7 +54,8 @@ class SettingsAdRemovalTest {
         compose.runOnIdle { price.value = 34_900 }
         val rubles = context.getString(R.string.remove_ads_promo_price, "349")
         offer.assertTextContains(context.getString(R.string.remove_ads_lifetime_price, rubles))
-            .assertTextContains(terms)
+        compose.onNodeWithText(terms).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.remove_ads_promo_description)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.app_version)).performScrollTo()
         offer.performScrollTo()
         compose.runOnIdle {

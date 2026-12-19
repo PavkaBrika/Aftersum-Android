@@ -159,7 +159,8 @@ class SettingsPagesTest {
                 compose.onNode(offer).assertDoesNotExist()
                 action(R.string.settings_theme).assertIsDisplayed()
             } else {
-                compose.onNode(offer).assertTextContains(context.getString(R.string.remove_ads_promo_description))
+                compose.onNode(offer).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.remove_ads_promo_description)).assertDoesNotExist()
                 compose.waitUntil(timeoutMillis = 5_000) {
                     var canOffer = false
                     scenario.onActivity { canOffer = it.canOfferAdRemoval }

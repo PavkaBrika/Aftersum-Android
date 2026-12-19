@@ -59,7 +59,8 @@ class AdAnalyticsTest {
         audience = AdAudience(existing = true, stage = AdStage.Inline)
         analytics.ownBanner(AdScreen.Debts)
         analytics.automatic(AdScreen.Goals, 1)
-        analytics.impression(AdFormat.InlineBanner, AdScreen.Overview)
+        analytics.impression(AdFormat.InlineBanner, AdScreen.Analytics)
+        assertEquals("finance_analytics", events.last()["screen"])
         assertEquals(listOf("new", "existing", "existing", "existing"), events.map { it["ad_cohort"] })
         assertEquals(listOf("banner", "inline", "inline", "inline"), events.map { it["ad_stage"] })
         assertEquals(setOf("distribution", "ad_format", "placement", "source", "screen", "ad_cohort", "ad_stage"),
