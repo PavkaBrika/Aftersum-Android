@@ -52,6 +52,10 @@ internal class InterstitialPolicy(private val elapsed: () -> Long = android.os.S
 }
 
 internal sealed interface InterstitialGate {
+    data object Stage : InterstitialGate
+    data object LowMemory : InterstitialGate
+    data object Frequency : InterstitialGate
+    data object QuietTime : InterstitialGate
     data object Cooldown : InterstitialGate
     data object Ready : InterstitialGate
     data object Showing : InterstitialGate

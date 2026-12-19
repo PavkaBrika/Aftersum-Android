@@ -1,7 +1,11 @@
 package com.breckneck.debtbook.debt.main
 
 import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
@@ -172,6 +176,13 @@ internal fun DebtListScreen(
         tabs = if (searching) null else { { BubbleScreenTabs(MainTab.DEBTS) } },
     ) { padding ->
         val currency = balance?.currency ?: vm.selectedCurrency
+        val after = InlinePlacement.people(people.size)
+        val banner = rememberInlineBanner(
+            AdScreen.Debts, padding,
+            eligible = !searching && filter == Filter.ALL && !waitingForBook && !failed &&
+                !showEmptyState && balance != null && after != null,
+            topOverlay = debtSearchButtonSize,
+        )
         LazyColumn(
             Modifier.fillMaxSize().testTag("peopleList"),
             state = if (searching) searchScroll else peopleScroll,
@@ -253,10 +264,15 @@ internal fun DebtListScreen(
                 BubbleGroup { Text(stringResource(if (searching && query.isNotBlank()) R.string.debt_empty_search else R.string.debt_empty_currency),
                     Modifier.fillMaxWidth().padding(22.dp), textAlign = TextAlign.Center, color = colors.muted) }
             }
-            itemsIndexed(people, key = { _, person -> person.id }, contentType = { _, _ -> "person" }) { index, person ->
-                BubbleGroupedRow(index, people.size, Modifier.animateItem(fadeInSpec = tween(180), placementSpec = null, fadeOutSpec = null)) {
-                    DebtPersonRow(person, cardAmounts[person.id] ?: person.sumDebt, deadlines[person.id],
-                        person.id in settled, today) { onPerson(person.id, person.currency, person.name) }
+            adSections(people.size, after, banner) { start, count ->
+                items(count, key = { people[start + it].id }, contentType = { "person" }) { index ->
+                    val person = people[start + index]
+                    BubbleGroupedRow(index, count, Modifier.animateItem(
+                        fadeInSpec = tween(180), placementSpec = null, fadeOutSpec = null,
+                    )) {
+                        DebtPersonRow(person, cardAmounts[person.id] ?: person.sumDebt, deadlines[person.id],
+                            person.id in settled, today) { onPerson(person.id, person.currency, person.name) }
+                    }
                 }
             }
         }

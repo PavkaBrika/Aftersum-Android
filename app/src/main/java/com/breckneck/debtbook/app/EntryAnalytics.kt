@@ -21,6 +21,8 @@ internal enum class EntrySource(val eventValue: String) {
 internal enum class EntryScreen(val eventValue: String) {
     FINANCES("finances"),
     FINANCE_FORM("finance_form"),
+    SETTINGS("settings"),
+    DEV_MENU("dev_menu"),
     QUICK_ENTRY("finance_quick_entry"),
 }
 
@@ -37,6 +39,8 @@ internal enum class EntryAction(val eventValue: String, val screen: EntryScreen 
     CLOSE("close"),
     SAVE("save"),
     SAVE_ANOTHER("save_and_add_another", EntryScreen.FINANCE_FORM),
+    OPEN_AD_REMOVAL("open_ad_removal", EntryScreen.SETTINGS),
+    TOGGLE_MAX_AD_STAGE("toggle_max_ad_stage", EntryScreen.DEV_MENU),
     ;
 
     val parameters get() = mapOf("screen" to screen.eventValue, "action" to eventValue)

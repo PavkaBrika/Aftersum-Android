@@ -12,4 +12,17 @@
     <string name="dev_clear_records_done">Toutes les écritures ont été supprimées</string>
     <string name="dev_clear_records_failed">Impossible de supprimer les écritures</string>
     <string name="dev_show_purchase_screen">Ouvrir l’écran d’achat</string>
+    <string name="dev_max_ad_stage">Niveau maximal de publicité</string>
+    <string name="dev_max_ad_stage_hint">Tester tous les formats sans attendre dix jours. Le niveau réel est conservé.</string>
+    <string name="dev_ads_stage">Niveau de publicité</string>
+    <string name="dev_ad_stage_quiet">Aucune publicité avant une nouvelle visite un autre jour après la première saisie.</string>
+    <string name="dev_ad_stage_banner">Bannière en bas uniquement.</string>
+    <string name="dev_ad_stage_once">Bannière et au maximum une publicité plein écran en 24 heures.</string>
+    <string name="dev_ad_stage_twice">Bannière et au maximum deux publicités plein écran en 24 heures.</string>
+    <string name="dev_ad_stage_inline">Bannières dans les listes des onglets principaux et au maximum deux publicités plein écran en 24 heures.</string>
+    <string name="dev_ads_stage_block">Aucune publicité plein écran à ce niveau.</string>
+    <string name="dev_ads_frequency">Limite par visite ou sur 24 heures atteinte, ou moins de 4 heures depuis la dernière publicité.</string>
+    <string name="dev_ads_quiet_time">Attendre au moins 30 secondes après l’ouverture et 5 secondes après l’enregistrement.</string>
+    <string name="dev_ads_webview">Cette version d’Android System WebView ne peut pas afficher les bannières publicitaires.</string>
+    <string name="dev_ads_low_memory">La mémoire disponible pour l’application est insuffisante pour les publicités plein écran.</string>
 </resources>

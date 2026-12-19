@@ -85,10 +85,10 @@
     <string name="dev_ads_interstitial_cooldown">После закрытия рекламы подождите 30 секунд. Показ возможен при следующем подходящем действии.</string>
     <string name="dev_ads_interstitial_limit">Исчерпан лимит полноэкранных показов в текущем процессе.</string>
     <string name="dev_ads_interstitial_showing">Идёт полноэкранный показ.</string>
-    <string name="dev_ads_interstitial_ready">Готова к показу при следующем подходящем переходе на экран или после сохранения и закрытия формы.</string>
+    <string name="dev_ads_interstitial_ready">Готова к показу при завершении работы с записью.</string>
     <string name="dev_ads_interstitial_paywall_ready">При следующем подходящем показе откроется тестовый пейволл.</string>
     <string name="dev_ads_interstitial_pending">Ожидаем загрузки межстраничной рекламы.</string>
-    <string name="dev_ads_autopaywall_ready">Заменит межстраничную рекламу при следующем подходящем переходе на экран или после сохранения и закрытия формы.</string>
+    <string name="dev_ads_autopaywall_ready">Заменит следующее подходящее полноэкранное объявление.</string>
     <string name="dev_ads_autopaywall_interstitial_preview">В тестовом режиме условия обычного автопоказа пропускаются.</string>
     <string name="dev_ads_autopaywall_waiting_for_interstitial">Ожидает возможности межстраничного показа.</string>
     <string name="dev_ads_autopaywall_banner_scheduled">На этот визит выбран баннер отключения рекламы.</string>
@@ -113,4 +113,17 @@
     <string name="dev_clear_records_failed">Не удалось удалить записи</string>
     <string name="dev_show_purchase_screen">Открыть экран покупки</string>
     <string name="dev_ads_interstitial_retry">Ожидаем следующей попытки загрузки.</string>
+    <string name="dev_max_ad_stage">Максимальный этап рекламы</string>
+    <string name="dev_max_ad_stage_hint">Проверить все форматы без ожидания десяти дней. Реальный этап сохранится.</string>
+    <string name="dev_ads_stage">Этап рекламы</string>
+    <string name="dev_ad_stage_quiet">Без рекламы до возврата в другой день после первой записи.</string>
+    <string name="dev_ad_stage_banner">Только нижний баннер.</string>
+    <string name="dev_ad_stage_once">Баннер и до одного полноэкранного показа за 24 часа.</string>
+    <string name="dev_ad_stage_twice">Баннер и до двух полноэкранных показов за 24 часа.</string>
+    <string name="dev_ad_stage_inline">Баннеры в списках на главных вкладках и до двух полноэкранных показов за 24 часа.</string>
+    <string name="dev_ads_stage_block">На этом этапе полноэкранных показов нет.</string>
+    <string name="dev_ads_frequency">Исчерпан лимит визита, лимит за 24 часа или ещё не прошло 4 часа с последнего показа.</string>
+    <string name="dev_ads_quiet_time">С начала визита нужно 30 секунд, с последней записи — 5 секунд.</string>
+    <string name="dev_ads_webview">В этой версии Android System WebView рекламные баннеры не отображаются.</string>
+    <string name="dev_ads_low_memory">Устройству не хватает памяти для полноэкранной рекламы.</string>
 </resources>

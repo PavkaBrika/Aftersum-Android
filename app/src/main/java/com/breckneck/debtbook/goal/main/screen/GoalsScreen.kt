@@ -3,10 +3,12 @@ package com.breckneck.debtbook.goal.main.screen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,7 +19,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -50,6 +56,10 @@ internal fun GoalsScreen(
     val sectionReady = state.loadFailed || state.listState != ListState.LOADING
     BubbleScaffold(
         hostInsets = hostInsets,
+        // The editor and sheets own the keyboard. A stale IME inset after returning
+        // on Android 6 must not turn list padding into a clipped viewport.
+        modifier = Modifier.consumeWindowInsets(WindowInsets.ime),
+        scrollBehindBarsWithIme = true,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 8.dp),
         floatingActionButton = {
             FirstAddTip(claimAddTip, sectionReady) { tipVisible ->
@@ -61,6 +71,11 @@ internal fun GoalsScreen(
         },
         tabs = { BubbleScreenTabs(MainTab.GOALS) },
     ) { padding ->
+        val after = InlinePlacement.goals(state.goalList.size)
+        val banner = rememberInlineBanner(
+            AdScreen.Goals, padding,
+            eligible = sectionReady && !state.loadFailed && state.listState == ListState.RECEIVED && after != null,
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listScroll,
@@ -84,14 +99,17 @@ internal fun GoalsScreen(
                         Modifier.fillParentMaxWidth().fillParentMaxHeight(0.72f),
                     )
                 }
-                ListState.RECEIVED -> items(state.goalList, key = { it.goalId }) { goal ->
-                    GoalItem(
-                        goal,
-                        modifier = Modifier.animateItem().testTag("goal-card-${goal.goalId}"),
-                        onOpen = { onOpen(goal.goalId) },
-                        onAdd = { onAction(GoalsAction.ShowAddDepositPopup(goal.goalId)) },
-                        onDelete = { onAction(GoalsAction.ConfirmDelete(goal.goalId)) },
-                    )
+                ListState.RECEIVED -> adSections(state.goalList.size, after, banner, gap = 0.dp) { start, count ->
+                    items(count, key = { state.goalList[start + it].goalId }, contentType = { "goal" }) { index ->
+                        val goal = state.goalList[start + index]
+                        GoalItem(
+                            goal,
+                            modifier = Modifier.animateItem().testTag("goal-card-${goal.goalId}"),
+                            onOpen = { onOpen(goal.goalId) },
+                            onAdd = { onAction(GoalsAction.ShowAddDepositPopup(goal.goalId)) },
+                            onDelete = { onAction(GoalsAction.ConfirmDelete(goal.goalId)) },
+                        )
+                    }
                 }
             }
         }

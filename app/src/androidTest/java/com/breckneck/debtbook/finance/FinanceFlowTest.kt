@@ -2891,6 +2891,10 @@ class FinanceFlowTest {
     private fun clickCategoryRow(matcher: SemanticsMatcher) {
         val choice = node(matcher)
         val list = node(hasTestTag("categoryChoices"))
+        // When the keyboard closes, a short list can lose its scroll action entirely.
+        compose.waitUntil(8_000) {
+            activity { ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == false }
+        }
         if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {
             // Rows behind either overlay are still inside the scrollable viewport.
             val row = choice.fetchSemanticsNode()

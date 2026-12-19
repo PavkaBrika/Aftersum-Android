@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -36,7 +35,11 @@ import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -238,6 +241,12 @@ internal fun FinanceScreen(
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
     ) { padding ->
+        val allDays = state.selection.days
+        val after = remember(allDays) { InlinePlacement.finances(allDays.values) }
+        val banner = rememberInlineBanner(
+            AdScreen.Finances, padding,
+            eligible = !state.loading && !state.failed && filters[pager.settledPage] == null && after != null,
+        )
         HorizontalPager(
             state = pager, modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
             verticalAlignment = Alignment.Top,
@@ -277,7 +286,11 @@ internal fun FinanceScreen(
                         }
                     }
                     days.isEmpty() -> item { EmptyFinancePeriod() }
-                    else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY) { actionId = it.entry.id }
+                    else -> financeDays(
+                        days, today, showDates = state.period.interval != FinanceInterval.DAY,
+                        bannerAfter = after,
+                        banner = if (direction == null) banner else null,
+                    ) { actionId = it.entry.id }
                 }
             }
         }
@@ -326,9 +339,12 @@ internal fun LazyListScope.financeDays(
     today: String,
     showDates: Boolean = true,
     showEntryType: Boolean = false,
+    bannerAfter: Int? = null,
+    banner: (@Composable () -> Unit)? = null,
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
+    var offset = 0
     days.forEach { (day, rows) ->
         if (showDates) item("${rows.first().entry.currency}:$day", contentType = "day") {
             val colors = bubbleColors()
@@ -349,14 +365,18 @@ internal fun LazyListScope.financeDays(
                     textAlign = TextAlign.End)
             }
         }
-        itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
-            // In a short search viewport keep the date in the row instead of a separate heading.
-            val inlineDate = if (showEntryType && !showDates) dayHeading(day, today) else null
-            val gap = if (inlineDate != null && index == rows.lastIndex) 8.dp else 0.dp
-            BubbleGroupedRow(index, rows.size, Modifier.animateItem().padding(bottom = gap)) {
-                FinanceEntryRow(row, showEntryType, inlineDate) { onClick(row) }
+        adSections(rows.size, bannerAfter?.minus(offset), banner) { start, count ->
+            items(count, key = { rows[start + it].entry.id }, contentType = { "entry" }) { index ->
+                val row = rows[start + index]
+                // In a short search viewport keep the date in the row instead of a separate heading.
+                val inlineDate = if (showEntryType && !showDates) dayHeading(day, today) else null
+                val gap = if (inlineDate != null && start + index == rows.lastIndex) 8.dp else 0.dp
+                BubbleGroupedRow(index, count, Modifier.animateItem().padding(bottom = gap)) {
+                    FinanceEntryRow(row, showEntryType, inlineDate) { onClick(row) }
+                }
             }
         }
+        offset += rows.size
     }
 }
 

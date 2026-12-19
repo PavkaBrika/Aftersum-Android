@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -136,36 +137,42 @@ class BubbleComponentsTest {
 
     @Test
     @SdkSuppress(minSdkVersion = 26)
-    fun contentShowsThroughTheTabRegionAndSystemNavigationInset() {
-        val bottomInset = 24.dp
-        val tabsHeight = 64.dp
-        val contentColor = mutableStateOf(Color.White)
+    fun singleFadeSpansTabsBannerAndSystemNavigation() {
+        val tabs = 64.dp
+        val navigation = mutableStateOf(24.dp)
+        val banner = mutableStateOf(68.dp)
         compose.setContent {
             DebtBookTheme(darkTheme = false) {
                 BubbleScaffold(
-                    hostInsets = PaddingValues(bottom = bottomInset),
+                    hostInsets = PaddingValues(bottom = navigation.value + banner.value),
                     modifier = Modifier.testTag("scaffold"),
-                    tabs = { Spacer(Modifier.height(tabsHeight)) },
+                    tabs = { Spacer(Modifier.height(tabs)) },
                 ) {
-                    Box(Modifier.fillMaxSize().background(contentColor.value))
+                    // The green channel difference across the two halves gives the
+                    // fraction of underlying list content still visible at each row.
+                    Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxSize().background(Color.White))
+                        Box(Modifier.weight(1f).fillMaxSize().background(Color.Magenta))
+                    }
                 }
             }
         }
-        val accountForInset = with(compose.density) { bottomInset.roundToPx() }
-        val halfTabs = with(compose.density) { (tabsHeight / 2).roundToPx() }
-        fun behindBars(): List<Color> {
-            val image = compose.onNodeWithTag("scaffold").captureToImage().toPixelMap()
-            return listOf(
-                image[image.width / 2, image.height - accountForInset - halfTabs],
-                image[image.width / 2, image.height - accountForInset / 2],
-            )
-        }
-        val before = behindBars()
-        compose.runOnIdle { contentColor.value = Color.Magenta }
-        val after = behindBars()
 
-        for ((withoutMarker, withMarker) in before.zip(after)) {
-            assertTrue(withoutMarker.green - withMarker.green > .08f)
+        for (nav in listOf(24.dp, 48.dp)) {
+            for (ad in listOf(68.dp, 34.dp, 0.dp)) {
+                compose.runOnIdle {
+                    navigation.value = nav
+                    banner.value = ad
+                }
+                val image = compose.onNodeWithTag("scaffold").captureToImage().toPixelMap()
+                val height = with(compose.density) { (tabs + ad + nav).roundToPx() }
+                for (offset in -1 until height) {
+                    val y = image.height - height + offset
+                    val contrast = image[image.width / 4, y].green - image[image.width * 3 / 4, y].green
+                    val expected = 1f - .9f * offset.coerceAtLeast(0) / height
+                    assertEquals("nav=$nav banner=$ad row=$offset", expected, contrast, .035f)
+                }
+            }
         }
     }
 

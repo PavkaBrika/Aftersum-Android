@@ -27,7 +27,7 @@ import org.json.JSONObject
 private val recoveryCodePattern = Regex("[0-9a-f]{32}")
 private val orderNumberPattern = Regex("[1-9][0-9]{0,15}")
 internal const val DEFAULT_REMOVE_ADS_PRICE_KOPECKS = 29_900
-// Only suppress the paywall. A late confirmation still belongs to the same order.
+// Temporarily pause ads and the paywall. A late confirmation still belongs to the same order.
 private const val PAYMENT_CONFIRMATION_WAIT_MS = 10 * 60_000L
 
 internal fun remainingPaymentConfirmationMillis(
@@ -75,15 +75,19 @@ internal class RemoveAdsPurchase @Inject constructor(
     @Volatile private var local = readLocal()
     private val _owned = MutableStateFlow(local?.let { it.origin == endpoint && it.state == PurchaseState.Owned } == true)
     val owned = _owned.asStateFlow()
+    private val _offerPrice = MutableStateFlow(DEFAULT_REMOVE_ADS_PRICE_KOPECKS)
+    val offerPrice = _offerPrice.asStateFlow()
     val available: Boolean get() = endpoint != null
+    private val _checkoutStartedAt = MutableStateFlow(currentLocal()?.checkoutStartedAtMillis)
+    val checkoutStartedAt = _checkoutStartedAt.asStateFlow()
     val isAwaitingPaymentConfirmation: Boolean
-        get() = remainingPaymentConfirmationMillis(currentLocal()?.checkoutStartedAtMillis) > 0
+        get() = remainingPaymentConfirmationMillis(checkoutStartedAt.value) > 0
 
     suspend fun cachedStatus(): RemoveAdsStatus = withContext(Dispatchers.IO) {
         mutex.withLock {
             val saved = currentLocal()
             val state = saved?.state ?: PurchaseState.Available
-            val price = saved?.order?.amountKopecks?.takeIf { state == PurchaseState.Pending } ?: DEFAULT_REMOVE_ADS_PRICE_KOPECKS
+            val price = saved?.order?.amountKopecks?.takeIf { state == PurchaseState.Pending } ?: offerPrice.value
             RemoveAdsStatus(
                 state,
                 price,
@@ -162,6 +166,7 @@ internal class RemoveAdsPurchase @Inject constructor(
     }
 
     private fun updateStatus(code: String, status: RemoveAdsStatus): RemoveAdsStatus {
+        if (status.state == PurchaseState.Available) _offerPrice.value = status.priceKopecks
         val previous = currentLocal()
         val pending = previous?.pendingCheckout
         val revoked = status.state == PurchaseState.Refunded || status.state == PurchaseState.Moved
@@ -261,6 +266,7 @@ internal class RemoveAdsPurchase @Inject constructor(
         }
         local = next
         _owned.value = next.state == PurchaseState.Owned
+        _checkoutStartedAt.value = next.checkoutStartedAtMillis
     }
 
     private fun readLocal(): LocalPurchase? = try {

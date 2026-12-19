@@ -51,6 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.InlinePlacement
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
@@ -77,6 +81,7 @@ import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 import kotlinx.coroutines.delay
 
+private val actionSpacing = 4.dp
 private val historyOrders = listOf(
     (DebtOrderAttribute.Date to true) to R.string.debt_order_date_newest,
     (DebtOrderAttribute.Date to false) to R.string.debt_order_date_oldest,
@@ -152,13 +157,6 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
     val repaymentIndex = repaymentToReveal?.let { id -> rows.indexOfFirst { it.id == id } } ?: -1
     // Balance, hint and section controls precede the debt rows, with an optional retry item.
     val historyHeaderCount = (if (sum != null) 3 else 0) + (if (refreshFailed) 1 else 0)
-    LaunchedEffect(section, repaymentToReveal, repaymentIndex, historyHeaderCount) {
-        val id = repaymentToReveal ?: return@LaunchedEffect
-        if (section == DebtSection.SETTLED && repaymentIndex >= 0) {
-            debtScroll.requestScrollToItem(historyHeaderCount + repaymentIndex)
-            vm.onRepaymentRevealed(id)
-        }
-    }
     val colors = bubbleColors()
     BubbleScaffold(
         hostInsets = hostInsets,
@@ -203,7 +201,7 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             if (sum != null) modeTransition.AnimatedContent(transitionSpec = { cardModeFade() }) { journalAction ->
                 BubbleButton(
                     { if (journalAction) vm.openJournalDraft() else vm.humanId?.let { onAdd(it, currency, name) } },
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = actionSpacing)
                         .testTag(if (journalAction) "addJournalEntry" else "addDebtButton"),
                     enabled = ready && journalAction == inJournal,
                 ) {
@@ -213,6 +211,20 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
             }
         },
     ) { padding ->
+        val after = remember(rows) { InlinePlacement.loans(rows) }
+        val banner = rememberInlineBanner(
+            AdScreen.Person, padding, footerGap = actionSpacing,
+            eligible = !inJournal && !inJournalTab && filter == Filter.ALL &&
+                state == DebtDetailsState.SUCCESS && !refreshFailed && after != null,
+        )
+        val bannerBeforeTarget = banner != null && after != null && repaymentIndex >= after
+        LaunchedEffect(section, repaymentToReveal, repaymentIndex, historyHeaderCount, bannerBeforeTarget) {
+            val id = repaymentToReveal ?: return@LaunchedEffect
+            if (section == DebtSection.SETTLED && repaymentIndex >= 0) {
+                debtScroll.requestScrollToItem(historyHeaderCount + repaymentIndex + if (bannerBeforeTarget) 1 else 0)
+                vm.onRepaymentRevealed(id)
+            }
+        }
         modeTransition.AnimatedContent(
             Modifier.fillMaxSize(),
             transitionSpec = { cardModeFade() },
@@ -292,25 +304,28 @@ internal fun DebtDetailsScreen(vm: DebtDetailsViewModel, hostInsets: PaddingValu
                         ) { row ->
                             if (row.kind == JournalKind.EARLY) onRecord(row.id) else vm.openJournalDraft(row)
                         }
-                    } else items(rows, key = { it.id }) { row ->
-                        val loan = loans?.loan(row.id)
-                        // Resizing the hint already moves every row in the lazy layout.
-                        val rowMotion = if (historyHint.isRunning || historyHint.currentState != historyHint.targetState) {
-                            Modifier.animateItem(placementSpec = null)
-                        } else {
-                            Modifier.animateItem()
-                        }
-                        if (loan != null) {
-                            LoanCard(
-                                row, loan.remaining, currency, today, ready, rowMotion,
-                                repay = { vm.openRepayment(row) },
-                                actions = { onRecord(row.id) },
-                                due = { onDue(row.id) },
-                                compact = compact,
-                            )
-                        } else {
-                            HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
-                                onRecord(row.id)
+                    } else adSections(rows.size, after, banner, gap = 8.dp) { start, count ->
+                        items(count, key = { rows[start + it].id }) { index ->
+                            val row = rows[start + index]
+                            val loan = loans?.loan(row.id)
+                            // Resizing the hint already moves every row in the lazy layout.
+                            val rowMotion = if (historyHint.isRunning || historyHint.currentState != historyHint.targetState) {
+                                Modifier.animateItem(placementSpec = null)
+                            } else {
+                                Modifier.animateItem()
+                            }
+                            if (loan != null) {
+                                LoanCard(
+                                    row, loan.remaining, currency, today, ready, rowMotion,
+                                    repay = { vm.openRepayment(row) },
+                                    actions = { onRecord(row.id) },
+                                    due = { onDue(row.id) },
+                                    compact = compact,
+                                )
+                            } else {
+                                HistoryEntry(row, currency, enabled = ready, modifier = rowMotion) {
+                                    onRecord(row.id)
+                                }
                             }
                         }
                     }

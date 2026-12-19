@@ -240,6 +240,7 @@ jobs:
           SIMPLEDEBT_KEY_ALIAS: ${{ secrets.SIMPLEDEBT_KEY_ALIAS }}
           SIMPLEDEBT_KEY_PASSWORD: ${{ secrets.SIMPLEDEBT_KEY_PASSWORD }}
           SIMPLEDEBT_APPMETRICA_API_KEY: ${{ secrets.SIMPLEDEBT_APPMETRICA_API_KEY }}
+          SIMPLEDEBT_INLINE_BANNER_ID: ${{ vars.SIMPLEDEBT_INLINE_BANNER_ID }}
         run: bash .github/scripts/build_signed_packages.sh
       - uses: actions/upload-artifact@v4
         with:

@@ -121,14 +121,17 @@ class DebtReliabilityTest {
     }
 
     @Test fun rootInsetsKeepNavigationAndSaveAboveSystemBarsAndKeyboard() {
+        // Search is hidden on an empty book. Use the same isolated fixture as cleanup().
+        dao.insertHuman(Human(0, name, java.math.BigDecimal.ZERO, "RUB"))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             compose.openDebts()
             val list = compose.awaitTag("peopleList").fetchSemanticsNode().boundsInWindow
             val tabs = compose.onNode(hasText(context.getString(R.string.settings)) and isSelectable())
                 .assertIsDisplayed().fetchSemanticsNode().boundsInWindow
-            val search = compose.onNodeWithContentDescription(context.getString(R.string.find_person))
-                .assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            val searchButton = compose.onNodeWithContentDescription(context.getString(R.string.find_person))
+            await("search is not visible") { searchButton.isDisplayed() }
+            val search = searchButton.fetchSemanticsNode().boundsInWindow
             scenario.onActivity { activity ->
                 val decor = activity.window.decorView
                 val bars = ViewCompat.getRootWindowInsets(decor)!!.getInsets(WindowInsetsCompat.Type.systemBars())

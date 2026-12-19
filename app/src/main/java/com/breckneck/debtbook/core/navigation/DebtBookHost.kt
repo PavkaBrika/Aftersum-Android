@@ -74,6 +74,10 @@ import com.breckneck.debtbook.overview.OverviewRange
 import com.breckneck.debtbook.overview.OverviewAnalytics
 import com.breckneck.debtbook.overview.Placement
 import com.breckneck.debtbook.overview.SurfaceName
+import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.BannerPlacement
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
@@ -120,7 +124,17 @@ internal fun DebtBookHost(
     LaunchedEffect(nav) {
         activity.onGraphReady(nav)
         // A restored task or reminder entry can set up the graph without a launcher tab visit.
+        var previous = nav.currentDestination
         nav.currentBackStackEntryFlow.drop(if (launchTab == null) 1 else 0).collect { entry ->
+            // Closing a review is a natural break. Entering a detail or an editor isn't.
+            val finishedReview = previous?.let {
+                it.isScreen<DebtPerson>() || it.isScreen<FinanceAnalytics>() ||
+                    it.isScreen<FinanceHistory>() || it.isScreen<GoalDetails>()
+            } == true
+            previous = entry.destination
+            if (finishedReview && entry.destination.mainTab()?.persisted == true) {
+                activity.onRecordReviewFinished(entry)
+            }
             entry.destination.mainTab()?.takeIf { it.persisted }?.let { selected ->
                 preferences.edit { putString(MainActivity.LAST_TAB, selected.key) }
             }
@@ -139,11 +153,30 @@ internal fun DebtBookHost(
         }
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
+        val placement by activity.bannerPlacement.collectAsStateWithLifecycle()
+        val promoPreview = if (BuildConfig.DEBUG) {
+            val enabled by (activity.application as App)
+                .debugAdRemovalBannerEnabled.collectAsStateWithLifecycle()
+            enabled
+        } else false
+        // Reserve the slot before the navigation transition finishes. Otherwise the SDK
+        // may count a banner on the destination underneath its fullscreen activity.
+        val banner = when {
+            activity.fullscreenReserved -> BannerPlacement.Hidden
+            promoPreview -> BannerPlacement.Promotion
+            else -> placement
+        }
+        val screenBanner = remember(currentEntry, banner, bannerHidden, activity) {
+            if (!banner.hasInlineAd || bannerHidden) null
+            else currentEntry?.destination?.adScreen()?.takeIf(InlinePlacement::supports)
+                ?.let { ScreenBanner(activity, it) }
+        }
         DebtBookLayout(banner = { onSize ->
-            MainBannerSlot(activity, bannerHidden, onSize)
+            MainBannerSlot(activity, bannerHidden, banner, promoPreview, onSize)
         }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(
+                LocalScreenBanner provides screenBanner,
                 LocalHostedTabBarHeight provides tabHeight,
                 LocalShowSnackbar provides showSnackbar,
                 LocalSnackbarVisible provides (snackbar.currentSnackbarData != null),
@@ -327,6 +360,20 @@ private fun BoxScope.HostedTabBar(
     }
 }
 
+internal fun NavDestination.adScreen(): AdScreen = when {
+    isScreen<Overview>() -> AdScreen.Overview
+    isScreen<Debts>() -> AdScreen.Debts
+    isScreen<DebtPerson>() -> AdScreen.Person
+    isScreen<Finances>() -> AdScreen.Finances
+    isScreen<FinanceAnalytics>() -> AdScreen.Analytics
+    isScreen<FinanceHistory>() -> AdScreen.History
+    isScreen<Goals>() -> AdScreen.Goals
+    isScreen<GoalDetails>() -> AdScreen.Goal
+    isScreen<Settings>() -> AdScreen.Settings
+    isScreen<Appearance>() -> AdScreen.Appearance
+    else -> AdScreen.Other
+}
+
 internal fun NavDestination?.mainTab(): MainTab? = when {
     this == null -> null
     isScreen<Overview>() -> MainTab.OVERVIEW
@@ -362,6 +409,7 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     val visitKey = when (tab) {
         MainTab.OVERVIEW -> OVERVIEW_VISIT
         MainTab.FINANCES -> FINANCE_TAB_VISIT
+        MainTab.SETTINGS -> SETTINGS_TAB_VISIT
         else -> null
     }
     if (visitKey != null) currentBackStackEntry?.savedStateHandle?.let { state ->
