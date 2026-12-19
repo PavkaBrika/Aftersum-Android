@@ -111,6 +111,23 @@
     <string name="dev_clear_records_clearing">Удаляем записи…</string>
     <string name="dev_clear_records_done">Все записи удалены</string>
     <string name="dev_clear_records_failed">Не удалось удалить записи</string>
+    <string name="dev_subscription">Тестовая подписка</string>
+    <string name="dev_subscription_detail">Имитирует доступ без оплаты. На рекламу не влияет.</string>
     <string name="dev_show_purchase_screen">Открыть экран покупки</string>
     <string name="dev_ads_interstitial_retry">Ожидаем следующей попытки загрузки.</string>
+    <string name="dev_plus_preview">Просмотр предложений Plus</string>
+    <string name="dev_plus_preview_hint">Тарифы и условия продления без подключения к магазину. Оплата отключена.</string>
+    <string name="dev_plus_next">Следующий пример (%1$d из %2$d)</string>
+    <string name="dev_plus_local">Демо работает только на этом устройстве. Деньги не спишутся.</string>
+    <string name="dev_plus_reminder">Оставить два дня до продления</string>
+    <string name="dev_plus_overview">Напоминание появилось в «Обзоре».</string>
+    <string name="dev_plus_expire">Завершить тестовый период</string>
+    <string name="dev_plus_try">В демо уже есть примеры записей. Выберите тариф и нажмите «Оплатить», чтобы попробовать Plus. Деньги не спишутся.</string>
+    <string name="demo_lunch">Обед</string>
+    <string name="demo_groceries">Продукты на неделю</string>
+    <string name="demo_order">Съёмка в студии</string>
+    <string name="demo_customer">Анна Соколова</string>
+    <string name="demo_delivery">Доставка</string>
+    <string name="demo_headphones">Наушники</string>
+    <string name="demo_trip">Путешествие</string>
 </resources>

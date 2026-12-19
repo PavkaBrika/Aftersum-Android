@@ -17,6 +17,7 @@ data class GoalUi(
     val percent: Int,
     val savedValue: BigDecimal,
     val progress: Float,
+    val archivedDay: String? = null,
 ) {
     val hasSavings: Boolean get() = savedValue.signum() > 0
 }

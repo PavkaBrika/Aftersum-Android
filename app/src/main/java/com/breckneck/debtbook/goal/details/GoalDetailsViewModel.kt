@@ -10,6 +10,8 @@ import com.breckneck.debtbook.app.GoalMovementKind
 import com.breckneck.debtbook.app.SavedOperationAnalytics
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.InterstitialActionCounter
+import com.breckneck.debtbook.core.planning.PlanEvents
+import com.breckneck.debtbook.core.planning.SavedPlan
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.usecase.Goal.GetAllGoals
 import com.breckneck.debtbook.goal.main.GoalAdjustment
@@ -32,6 +34,7 @@ import kotlinx.coroutines.withContext
 import org.orbitmvi.orbit.ContainerHost
 import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.viewmodel.container
+import com.breckneck.deptbook.domain.repository.GoalPlanRepository
 import java.util.Date
 import javax.inject.Inject
 
@@ -43,6 +46,8 @@ data class GoalDetailsState(
     val adjustment: GoalAdjustment? = null,
     val withdraw: Boolean = false,
     val deletion: GoalDeletion? = null,
+    val changingArchive: Boolean = false,
+    val archiveFailed: Boolean = false,
     val depositDeletion: DepositDeletion? = null,
 )
 
@@ -56,6 +61,7 @@ data class DepositDeletion(
 enum class GoalMovementType(@param:StringRes val label: Int, @param:StringRes val deleteLabel: Int) {
     INITIAL_SAVINGS(R.string.already_saved_sum, R.string.goal_delete_initial),
     DEPOSIT(R.string.goal_deposit, R.string.goal_delete_deposit),
+    SPLIT(R.string.goal_split_movement, R.string.goal_delete_deposit),
     WITHDRAWAL(R.string.goal_withdrawal, R.string.goal_delete_withdrawal),
     OPENING_ADJUSTMENT(R.string.goal_opening_adjustment, R.string.goal_delete_adjustment),
 }
@@ -65,6 +71,7 @@ data class GoalMovement(val id: Int?, val amount: String, val date: String?, val
 sealed interface GoalDetailsEffect {
     data class BalanceChanged(val goal: Goal) : GoalDetailsEffect
     data object WithdrawalRejected : GoalDetailsEffect
+    data object ArchiveChanged : GoalDetailsEffect
     data object Deleted : GoalDetailsEffect
     data object Missing : GoalDetailsEffect
 }
@@ -79,6 +86,7 @@ class GoalDetailsViewModel @Inject constructor(
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
     private val deleteGoal: DeleteGoal,
+    private val plans: GoalPlanRepository,
     private val savedOperationAnalytics: SavedOperationAnalytics,
 ) : ViewModel(), ContainerHost<GoalDetailsState, GoalDetailsEffect> {
 
@@ -94,7 +102,24 @@ class GoalDetailsViewModel @Inject constructor(
 
     fun retryHistory() = intent { loadHistory() }
 
+    fun changeArchive() = intent {
+        val goal = state.goal ?: return@intent
+        if (goal.savedSum.signum() != 0 || state.changingArchive || state.adjustment != null) return@intent
+        reduce { state.copy(changingArchive = true, archiveFailed = false) }
+        try {
+            withContext(Dispatchers.IO) { plans.setArchived(goal.id, goal.archivedDay == null) }
+            PlanEvents.saved(if (goal.archivedDay == null) SavedPlan.ARCHIVE else SavedPlan.RESTORE)
+            postSideEffect(GoalDetailsEffect.ArchiveChanged)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            reduce { state.copy(changingArchive = false, archiveFailed = true) }
+            loadHistory()
+        }
+    }
+
     fun openAdjustment(withdraw: Boolean) = intent {
+        if (currentGoal.archivedDay != null || state.changingArchive) return@intent
         val canAdjust = if (withdraw) currentGoal.savedSum.signum() > 0 else currentGoal.savedSum < currentGoal.sum
         if (canAdjust) {
             reduce { state.copy(adjustment = GoalAdjustment(currentGoal.id), withdraw = withdraw) }
@@ -155,6 +180,7 @@ class GoalDetailsViewModel @Inject constructor(
     }
 
     fun openDepositDeletion(movement: GoalMovement) = intent {
+        if (currentGoal.archivedDay != null || state.changingArchive) return@intent
         if (state.isLoading || state.loadFailed || state.depositDeletion != null || movement !in state.history) return@intent
         val preview = DepositRemoval.preview(
             goalId, movement.id, currentGoal.currency, currentGoal.openingAdjustment, deposits,
@@ -244,6 +270,7 @@ class GoalDetailsViewModel @Inject constructor(
         rows.sortedWith(compareByDescending<GoalDeposit> { it.date }.thenByDescending { it.id }).forEach { row ->
             val type = when {
                 row.isInitial -> GoalMovementType.INITIAL_SAVINGS
+                row.splitId != null -> GoalMovementType.SPLIT
                 row.sum.signum() > 0 -> GoalMovementType.DEPOSIT
                 else -> GoalMovementType.WITHDRAWAL
             }

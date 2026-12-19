@@ -2,6 +2,8 @@ package com.breckneck.debtbook.settings.synchronization
 
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.backup.FirstEntryHistory
+import com.breckneck.deptbook.domain.backup.differencesFrom
+import kotlinx.coroutines.CancellationException
 import com.breckneck.deptbook.domain.model.AppDataLists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -42,6 +44,21 @@ internal class BackupTransfer(
         BackupCodec(legacyFinanceCurrency()).decode(content).also { document ->
             require(photos != null || document.photos.isEmpty()) { "Photo storage unavailable" }
             document.photos.values.forEach { photos!!.validate(it) }
+        }
+    }
+
+    suspend fun compare(content: String): DriveComparison = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            if (content.isBlank()) return@withContext DriveComparison.Missing
+            val document = try {
+                BackupCodec(legacyFinanceCurrency()).decode(content)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@withContext DriveComparison.Unreadable
+            }
+            val differences = readCurrentData().differencesFrom(document.data)
+            DriveComparison.Checked(document.createdAt, System.currentTimeMillis(), differences)
         }
     }
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="first_entry_welcome">Добро пожаловать\nв Aftersum</string>
-    <string name="first_entry_welcome_description">Записывайте расходы и доходы, следите за долгами и копите на цели.</string>
+    <string name="first_entry_welcome">Личные финансы\nбез подписки</string>
+    <string name="first_entry_welcome_description">Ведите расходы, следите за долгами и копите на цели. Все инструменты доступны бесплатно с первого дня.</string>
     <string name="first_entry_start">Начать</string>
     <string name="first_entry_restore">Восстановить из копии</string>
     <string name="first_entry_file">Файл</string>

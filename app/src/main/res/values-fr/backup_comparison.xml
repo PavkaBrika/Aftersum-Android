@@ -1,0 +1,16 @@
+<resources>
+    <string name="backup_compare">Comparer avec ce téléphone</string>
+    <string name="backup_compare_scope">Compare les données de la dernière sauvegarde, sauf les photos, les réglages et les horaires de rappel.</string>
+    <string name="backup_compared_same">Les données correspondent</string>
+    <string name="backup_compared_same_hint">Un nouvel enregistrement remplacera la sauvegarde précédente. Pour garder les deux versions, évitez de sauvegarder maintenant.</string>
+    <string name="backup_compared_different">Des données diffèrent</string>
+    <string name="backup_compared_warning">Aucune donnée remplacée. Vous pouvez enregistrer un fichier distinct avant de choisir une version.</string>
+    <string name="backup_compared_finances">Les opérations ou les catégories diffèrent</string>
+    <string name="backup_compared_debts">Les contacts, dettes, remboursements ou écritures du journal diffèrent</string>
+    <string name="backup_compared_goals">Les objectifs ou leurs mouvements diffèrent</string>
+    <string name="backup_compared_plans">Les prévisions ou les commandes diffèrent</string>
+    <string name="backup_compared_at">Sauvegarde · %1$s\nVérification · %2$s</string>
+    <string name="backup_comparison_missing">Aucune sauvegarde récente dans ce compte. Consultez les autres versions dans Google Drive.</string>
+    <string name="backup_comparison_failed">Données inaccessibles. Vérifiez votre connexion et votre compte, puis réessayez.</string>
+    <string name="backup_comparison_damaged">La dernière sauvegarde est illisible. Consultez la version précédente dans Google Drive.</string>
+</resources>

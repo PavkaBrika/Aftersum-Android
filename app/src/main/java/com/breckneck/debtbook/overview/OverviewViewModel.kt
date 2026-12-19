@@ -1,6 +1,9 @@
 package com.breckneck.debtbook.overview
 
 import android.content.Context
+import com.breckneck.debtbook.core.planning.PlanningAccess
+import com.breckneck.deptbook.domain.repository.ExpenseLimitRepository
+import com.breckneck.deptbook.domain.repository.LoanCheckRepository
 import androidx.core.content.edit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -79,7 +82,11 @@ internal class OverviewViewModel @Inject constructor(
     private val categories: GetAllCategoriesWithFinances,
     private val defaultCurrency: GetDefaultCurrency,
     private val greetings: OverviewGreetings,
+    private val access: PlanningAccess,
+    private val limits: ExpenseLimitRepository,
+    private val checks: LoanCheckRepository,
 ) : ViewModel() {
+    val unrestricted = access.unrestricted
     private val current = MutableStateFlow(OverviewState())
     val state = current.asStateFlow()
     private var load: Job? = null
@@ -117,7 +124,7 @@ internal class OverviewViewModel @Inject constructor(
                 val data = withContext(Dispatchers.IO) {
                     val snapshot = transaction.run {
                         OverviewSnapshot(people.execute(), debts.execute(), people.journalTotals(),
-                            goals.execute(), categories.execute())
+                            goals.execute(), categories.execute(), limits.limits(), checks.checks(), unrestricted.value)
                     }
                     OverviewData(snapshot, LedgerDate.today(), defaultCurrency.execute(), range, currency)
                 }
@@ -137,7 +144,7 @@ internal class OverviewViewModel @Inject constructor(
                 withContext(Dispatchers.IO) {
                     if (loan != null) {
                         PersonDebtHistory.from(personDebts.execute(loan.personId)).openLoans.any { it.original.id == loan.id }
-                    } else goals.execute().any { it.id == goalId }
+                    } else goals.execute().any { it.id == goalId && it.archivedDay == null }
                 }
             } catch (e: CancellationException) {
                 throw e

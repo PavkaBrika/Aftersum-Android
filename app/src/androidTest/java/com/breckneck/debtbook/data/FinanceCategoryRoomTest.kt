@@ -211,9 +211,51 @@ class FinanceCategoryRoomTest {
         }
     }
 
-    private fun createSchema(name: String, version: Int, seed: SQLiteDatabase.() -> Unit) {
+    @Test fun upgradeFromReleased25DoesNotReseedRemovedPresets() {
+        val name = "finance-presets-25"
+        context.deleteDatabase(name)
+        try {
+            createSchema(name, 25) {
+                execSQL("INSERT INTO FinanceCategoryData VALUES (71, 'My own', 1, '#112233', 123, 0, 0)")
+            }
+            Room.databaseBuilder(context, AppDataBase::class.java, name)
+                .addMigrations(*DatabaseMigrations.ALL).build().use { db ->
+                    assertEquals("My own", db.appDao().getAllFinanceCategories().single().name)
+                    assertTrue(db.planDao().limits().isEmpty())
+                }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun upgradeFromPlanningPreview25PreservesLimitsAndArchivedGoals() {
+        val name = "planning-preview-25"
+        context.deleteDatabase(name)
+        try {
+            createSchema(name, 25, "planning-preview") {
+                execSQL("INSERT INTO FinanceCategoryData VALUES (71, 'My own', 1, '#112233', 123, 0)")
+                execSQL("INSERT INTO ExpenseLimitData VALUES (71, 'EUR', '345.67', 1)")
+                execSQL("INSERT INTO GoalData VALUES (1,'Trip','42','0','EUR',NULL,0,NULL,'0',NULL,'2026-12-12')")
+            }
+            repeat(2) {
+                Room.databaseBuilder(context, AppDataBase::class.java, name)
+                    .addMigrations(*DatabaseMigrations.ALL).build().use { db ->
+                        assertEquals(4, db.appDao().getAllFinanceCategories().count { it.preset })
+                        val limit = db.planDao().limits().single()
+                        assertEquals(71, limit.categoryId)
+                        assertTrue(limit.selected)
+                        assertEquals("345.67".toBigDecimal(), limit.amount)
+                        assertEquals("2026-12-12", db.appDao().getGoal(1)?.archivedDay)
+                    }
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    private fun createSchema(name: String, version: Int, schemaFile: String = version.toString(), seed: SQLiteDatabase.() -> Unit) {
         val schema = InstrumentationRegistry.getInstrumentation().context.assets
-            .open("database.AppDataBase/$version.json").bufferedReader().use { JsonParser.parseReader(it) }
+            .open("database.AppDataBase/$schemaFile.json").bufferedReader().use { JsonParser.parseReader(it) }
             .asJsonObject.getAsJsonObject("database").getAsJsonArray("entities")
         val path = context.getDatabasePath(name).apply { parentFile!!.mkdirs() }
         SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->

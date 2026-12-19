@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
 import com.breckneck.debtbook.reminders.*
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,8 @@ import com.breckneck.debtbook.goal.details.GoalDetailsViewModel
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
+import com.breckneck.debtbook.goal.split.GoalSplitScreen
+import com.breckneck.debtbook.goal.split.GoalSplitViewModel
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -70,8 +73,15 @@ internal fun NavGraphBuilder.goalDestinations(
             vm, insets(),
             claimAddTip = { activity.canAccessApp() && activity.onboarding.claimAddTip(FirstEntrySection.GOALS) },
             onAdd = { openFromUser(GoalForm(), activity) },
+            onSplit = { openFromUser(SplitContribution, activity) },
             onOpen = { openFromUser(GoalDetails(it), activity) },
         )
+    }
+
+    destination<SplitContribution>(nav) {
+        val vm = hiltViewModel<GoalSplitViewModel>(entry)
+        WhileResumed { vm.observe() }
+        GoalSplitScreen(vm, insets(), ::back) { openFromUser(GoalDetails(it), activity) }
     }
 
     destination<ReminderGoals>(nav) {
@@ -104,7 +114,7 @@ internal fun NavGraphBuilder.goalDestinations(
                             ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                         }
                     }
-                    GoalDetailsEffect.Deleted -> back()
+                    GoalDetailsEffect.Deleted, GoalDetailsEffect.ArchiveChanged -> back()
                     GoalDetailsEffect.Missing -> {
                         Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
                         back()
@@ -141,6 +151,13 @@ internal fun NavGraphBuilder.goalDestinations(
         ) { uri -> vm.onAction(CreateGoalsAction.ImagePicked(uri)) }
         Result<String>(CURRENCY_RESULT) { vm.onAction(CreateGoalsAction.CurrencySelected(it)) }
         WhileResumed {
+            // Before Android 11, opening Edit during keyboard dismissal can leave the
+            // previous form's IME height in Compose even after the window is clear.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && ime.getBottom(density) > 0 &&
+                ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            ) {
+                view.requestApplyInsets()
+            }
             vm.container.sideEffectFlow.collectLatest { effect ->
                 when (effect) {
                     CreateGoalsSideEffect.NavigateBack -> back()

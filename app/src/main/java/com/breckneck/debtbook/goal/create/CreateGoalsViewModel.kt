@@ -117,7 +117,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
     private fun initEditMode(id: Int) = intent {
         val goal = try {
             withContext(Dispatchers.IO) {
-                val current = getGoals.execute().firstOrNull { it.id == id } ?: return@withContext null
+                val current = getGoals.execute().firstOrNull { it.id == id && it.archivedDay == null } ?: return@withContext null
                 // A whole balance can still contain fractional deposits and withdrawals.
                 savingsScale = maxOf(
                     current.savedSum.stripTrailingZeros().scale(),

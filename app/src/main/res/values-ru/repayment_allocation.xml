@@ -1,0 +1,17 @@
+<resources>
+    <string name="allocation_title">Распределить возврат</string>
+    <string name="allocation_total">Сколько получили</string>
+    <string name="allocation_tip">Выберите, за что пришли деньги. Сумму по каждому займу можно изменить.</string>
+    <string name="allocation_before">Остаток</string>
+    <string name="allocation_after">Останется</string>
+    <string name="allocation_left">Осталось распределить</string>
+    <string name="allocation_excess">Сверх перевода</string>
+    <string name="allocation_match">Сумма сходится</string>
+    <string name="allocation_check">Проверьте суммы по займам</string>
+    <string name="allocation_exceeds">Больше остатка по займу</string>
+    <string name="allocation_changed">Займы изменились. Проверьте остатки и выберите займы заново.</string>
+    <string name="allocation_unavailable">Для распределения нужны хотя бы два открытых займа, которые вы выдали этому человеку.</string>
+    <string name="allocation_confirm">Учесть возврат</string>
+    <string name="allocation_overall">Останется получить по займам</string>
+    <string name="allocation_record_many">Учесть возвраты (%1$d)</string>
+</resources>

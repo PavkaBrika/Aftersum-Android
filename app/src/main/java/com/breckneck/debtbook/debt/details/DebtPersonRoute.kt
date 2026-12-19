@@ -1,10 +1,8 @@
 package com.breckneck.debtbook.debt.details
 
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.*
-import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
@@ -28,7 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
+import com.breckneck.debtbook.common.registerCalendarListener
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -38,6 +36,7 @@ import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.DEBT_PERSON_RESULT
+import com.breckneck.debtbook.core.navigation.AllocateRepayment
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.Destination
 import com.breckneck.debtbook.core.navigation.EditDebtPerson
@@ -122,14 +121,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
             if (changed != 0) vm.showAddedDebt(changed > 0)
             vm.retry()
         }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = vm.retry()
-        }
-        ContextCompat.registerReceiver(activity, receiver, IntentFilter().apply {
-            addAction(ACTION_DATE_CHANGED)
-            addAction(ACTION_TIMEZONE_CHANGED)
-            addAction(ACTION_TIME_CHANGED)
-        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        val receiver = activity.registerCalendarListener(vm::retry)
         try {
             vm.repaymentFeedback.collect { event ->
                 val feedback = when (event) {
@@ -165,6 +157,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
         onAdd = { id, currency, name ->
             openFromUser(DebtForm(idHuman = id, currency = currency, name = name), activity)
         },
+        onAllocate = { vm.humanId?.let { openFromUser(AllocateRepayment(it), activity) } },
         editPerson = { vm.humanId?.let { openFromUser(EditDebtPerson(it), activity) } },
         delete = { personSheet = PersonSheet.DELETE },
         share = {
@@ -244,6 +237,7 @@ private fun DebtSheets(
     val repaymentId by vm.repaymentDebtId.observeAsState()
     val debtId by vm.debtActionId.observeAsState()
     val history by vm.history.observeAsState()
+    val loans by vm.loans.observeAsState()
     val selected = repaymentId ?: debtId
     val debt = history?.firstOrNull { it.id == selected }
     if (debt != null && repaymentId != null) {
@@ -269,7 +263,8 @@ private fun DebtSheets(
                     if (debt.repaymentOfId != null) vm.editRepayment(debt)
                     else onEdit(debt, currency, vm.humanName.value.orEmpty(), hasRepayments, dueEditable)
                 },
-                onRemove = { sheet = DebtSheet.REMOVE }
+                onRemove = { sheet = DebtSheet.REMOVE },
+                payments = loans?.loan(debt.id)?.repayments.orEmpty(),
             )
             DebtSheet.DUE -> DebtDateSheet(
                 title = stringResource(R.string.due_settings), debtId = debt.id, initialDay = debt.dueDay,

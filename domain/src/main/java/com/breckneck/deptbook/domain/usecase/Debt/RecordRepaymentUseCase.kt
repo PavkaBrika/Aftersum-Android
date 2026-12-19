@@ -1,5 +1,7 @@
 package com.breckneck.deptbook.domain.usecase.Debt
 
+import com.breckneck.deptbook.domain.model.AllocationResult
+import com.breckneck.deptbook.domain.model.RepaymentAllocation
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.repository.DataTransaction
 import com.breckneck.deptbook.domain.repository.DebtRepository
@@ -10,6 +12,8 @@ class RepaymentExceedsRemaining(val remaining: BigDecimal) : IllegalArgumentExce
 
 class RecordRepaymentUseCase(private val repository: DebtRepository, private val transaction: DataTransaction) {
     enum class Result { ALREADY_RECORDED, RECORDED, SETTLED }
+
+    fun allocate(allocation: RepaymentAllocation): AllocationResult = repository.allocateRepayments(allocation)
 
     /** Returns true if changing the amount settles the loan. */
     fun updateAmount(id: Int, humanId: Int, amount: BigDecimal): Boolean = repository.updateRepaymentAmount(id, humanId, amount)

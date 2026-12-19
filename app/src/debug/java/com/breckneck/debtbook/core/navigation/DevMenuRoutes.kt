@@ -6,6 +6,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.planning.PlanScreen
+import com.breckneck.debtbook.core.planning.PlanTracking
 import com.breckneck.debtbook.settings.ads.PaywallPlacement
 import com.breckneck.debtbook.settings.dev.ClearRecordsStatus
 import com.breckneck.debtbook.settings.dev.DevMenuRow
@@ -39,19 +41,22 @@ internal fun NavGraphBuilder.devMenuDestination(
                 if (status == ClearRecordsStatus.CLEARED) nav.clearBackStack<Finances>()
             }
         }
-        DevMenuScreen(
-            vm, insets(), ::back,
-            readAdPromotionStatus = activity::adPromotionStatus,
-            onPreviewReminders = { open(ReminderPreview) },
-            onShowPaywall = { open(RemoveAdsPaywall(PaywallPlacement.Settings)) },
-            onShowPurchaseScreen = { open(RemoveAds(placement = PaywallPlacement.Settings)) },
-            onReplay = {
-                if (isCurrent) {
-                    vm.replayUpgradeGuidance()
-                    nav.popBackStack()
-                    nav.selectTab(MainTab.DEBTS)
-                }
-            },
-        )
+        PlanTracking(PlanScreen.DEV_MENU) {
+            DevMenuScreen(
+                vm, insets(), ::back,
+                readAdPromotionStatus = activity::adPromotionStatus,
+                onPreviewReminders = { open(ReminderPreview) },
+                onShowPaywall = { open(RemoveAdsPaywall(PaywallPlacement.Settings)) },
+                onShowPlus = { open(Plus(preview = true)) },
+                onShowPurchaseScreen = { open(RemoveAds(placement = PaywallPlacement.Settings)) },
+                onReplay = {
+                    if (isCurrent) {
+                        vm.replayUpgradeGuidance()
+                        nav.popBackStack()
+                        nav.selectTab(MainTab.DEBTS)
+                    }
+                },
+            )
+        }
     }
 }

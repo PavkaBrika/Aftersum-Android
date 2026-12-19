@@ -9,5 +9,6 @@ data class GoalDeposit(
     var sum: BigDecimal,
     var date: Date,
     var goalId: Int,
-    val isInitial: Boolean = false
+    val isInitial: Boolean = false,
+    val splitId: String? = null,
 )

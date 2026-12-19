@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.subscription.UpcomingCharge
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
@@ -53,6 +54,7 @@ internal fun OverviewScreen(
     selectCurrency: (String) -> Unit,
     selectRange: (OverviewRange) -> Unit,
     navigate: (OverviewTarget) -> Unit,
+    upcomingCharge: UpcomingCharge? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf<SurfaceName?>(null) }
     val data = state.data
@@ -127,12 +129,16 @@ internal fun OverviewScreen(
                             state = list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             item("greeting") { GreetingHeader(data, state.greeting) }
+                            if (upcomingCharge != null) item("renewal") {
+                                RenewalRow(upcomingCharge, Modifier.animateItem(), navigate)
+                            }
                             if (wide) {
                                 if (urgent.isNotEmpty()) item("urgent") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                         urgent.forEach { section -> key(section) { Box(Modifier.weight(1f)) { deadlines(section) } } }
                                     }
                                 }
+                                if (data.hasPlanning) item("planning") { PlanningCard(data, navigate) }
                                 item("sections") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                         Box(Modifier.weight(1.12f)) { card(sections.first()) }
@@ -143,6 +149,7 @@ internal fun OverviewScreen(
                                 }
                             } else {
                                 urgent.forEach { section -> item("urgent-$section") { deadlines(section) } }
+                                if (data.hasPlanning) item("planning") { PlanningCard(data, navigate) }
                                 sections.forEach { section -> item(section.name) { card(section) } }
                             }
                         }

@@ -39,8 +39,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.common.localDay
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.navigation.RouteLoadingScreen
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -62,7 +64,6 @@ import com.breckneck.debtbook.goal.main.screen.GoalAdjustmentSheet
 import com.breckneck.debtbook.goal.main.screen.GoalBalanceCard
 import com.breckneck.debtbook.goal.ui.DeleteGoalSheet
 import com.breckneck.debtbook.goal.ui.GoalActionsMenu
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
 import org.orbitmvi.orbit.compose.collectAsState
 
@@ -81,8 +82,10 @@ internal fun GoalDetailsScreen(
         return
     }
     val goal = remember(record) { record.toUi() }
-    val today = LedgerDate.today()
-    val contribution = remember(record, today) { MonthlyGoalContribution.forGoal(record, today) }
+    val today = localDay()
+    val contribution = remember(record, today) {
+        if (record.archivedDay == null) MonthlyGoalContribution.forGoal(record, today) else null
+    }
     var showContribution by rememberSaveable(goal.goalId) { mutableStateOf(false) }
     GoalDetailsContent(
         goal = goal,
@@ -93,6 +96,7 @@ internal fun GoalDetailsScreen(
         onSubtract = { vm.openAdjustment(withdraw = true) },
         onEdit = onEdit,
         onDelete = { vm.openDelete() },
+        onArchive = { vm.changeArchive() },
         onDeleteDeposit = { vm.openDepositDeletion(it) },
         onRetry = { vm.retryHistory() },
         reminder = reminder.takeUnless { goal.isReached },
@@ -163,6 +167,7 @@ private fun GoalDetailsContent(
     onRetry: () -> Unit,
     hostInsets: PaddingValues = PaddingValues(0.dp),
     onCalculateContribution: (() -> Unit)? = null,
+    onArchive: () -> Unit = {},
     reminder: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
@@ -175,7 +180,14 @@ private fun GoalDetailsContent(
                 onBack = onBack,
                 hostInsets = hostInsets,
             ) { diameter ->
-                GoalActionsMenu(onDelete = onDelete, onEdit = onEdit, diameter = diameter)
+                if (goal.archivedDay != null || state.changingArchive) {
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(diameter))
+                } else {
+                    GoalActionsMenu(
+                        onDelete = onDelete, onEdit = onEdit, diameter = diameter,
+                        onArchive = onArchive.takeIf { goal.savedValue.signum() == 0 },
+                    )
+                }
             }
         },
     ) { padding ->
@@ -183,38 +195,55 @@ private fun GoalDetailsContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = padding,
         ) {
-            item { GoalBalanceCard(goal, onTopUp = onAdd) }
-            if (reminder != null) item(key = "topUpReminder") {
-                BubbleGroup(Modifier.padding(top = 8.dp), content = reminder)
+            if (state.archiveFailed) {
+                item { Text(stringResource(R.string.history_change_failed), color = colors.danger) }
             }
-            item {
-                BubbleOutlinedButton(
-                    onClick = onSubtract,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    enabled = goal.hasSavings,
-                ) {
-                    Icon(Icons.AutoMirrored.Outlined.CallMade, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.goal_withdraw), Modifier.padding(start = 6.dp))
-                }
-            }
-            item {
-                BubbleGroup(Modifier.padding(top = 12.dp)) {
-                    BubbleValueRow(stringResource(R.string.goal_remaining), goal.remainingAmount)
-                    if (onCalculateContribution != null) {
-                        BubbleButton(
-                            onClick = onCalculateContribution,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.mint, contentColor = colors.onMint),
-                        ) {
-                            Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(18.dp))
-                            Text(stringResource(R.string.goal_calculate_contribution), Modifier.padding(start = 6.dp))
-                        }
+            if (goal.archivedDay != null) {
+                item {
+                    BubbleGroup {
+                        BubbleValueRow(stringResource(R.string.goal_target_amount), goal.totalAmount)
+                        BubbleValueRow(stringResource(R.string.goal_created), regionalDate(goal.creationDate))
+                        BubbleValueRow(stringResource(R.string.goal_archived_on), regionalDate(goal.archivedDay))
                     }
-                    HorizontalDivider(color = colors.border)
-                    BubbleValueRow(stringResource(R.string.goal_created), regionalDate(goal.creationDate))
-                    if (goal.isReached && goal.deadline != null) {
+                    BubbleButton(planClick(PlanAction.RESTORE_GOAL, onArchive), Modifier.fillMaxWidth().padding(top = 12.dp)
+                        .planExposure(PlanAction.RESTORE_GOAL, !state.changingArchive), enabled = !state.changingArchive) {
+                        Text(stringResource(R.string.goal_restore))
+                    }
+                }
+            } else {
+                item { GoalBalanceCard(goal, onTopUp = onAdd) }
+                if (reminder != null) item(key = "topUpReminder") {
+                    BubbleGroup(Modifier.padding(top = 8.dp), content = reminder)
+                }
+                item {
+                    BubbleOutlinedButton(
+                        onClick = onSubtract,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        enabled = goal.hasSavings,
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.CallMade, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.goal_withdraw), Modifier.padding(start = 6.dp))
+                    }
+                }
+                item {
+                    BubbleGroup(Modifier.padding(top = 12.dp)) {
+                        BubbleValueRow(stringResource(R.string.goal_remaining), goal.remainingAmount)
+                        if (onCalculateContribution != null) {
+                            BubbleButton(
+                                onClick = onCalculateContribution,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = colors.mint, contentColor = colors.onMint),
+                            ) {
+                                Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(18.dp))
+                                Text(stringResource(R.string.goal_calculate_contribution), Modifier.padding(start = 6.dp))
+                            }
+                        }
                         HorizontalDivider(color = colors.border)
-                        BubbleValueRow(stringResource(R.string.goal_deadline), regionalDate(goal.deadline))
+                        BubbleValueRow(stringResource(R.string.goal_created), regionalDate(goal.creationDate))
+                        if (goal.isReached && goal.deadline != null) {
+                            HorizontalDivider(color = colors.border)
+                            BubbleValueRow(stringResource(R.string.goal_deadline), regionalDate(goal.deadline))
+                        }
                     }
                 }
             }
@@ -237,7 +266,7 @@ private fun GoalDetailsContent(
                     row,
                     first = index == 0,
                     last = index == state.history.lastIndex,
-                    onDeleteDeposit = onDeleteDeposit,
+                    onDeleteDeposit = onDeleteDeposit.takeIf { goal.archivedDay == null && !state.changingArchive },
                     modifier = Modifier.animateItem(),
                 )
             }
@@ -250,7 +279,7 @@ private fun GoalHistoryRow(
     row: GoalMovement,
     first: Boolean,
     last: Boolean,
-    onDeleteDeposit: (GoalMovement) -> Unit,
+    onDeleteDeposit: ((GoalMovement) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = bubbleColors()
@@ -266,9 +295,9 @@ private fun GoalHistoryRow(
         Column {
             BubbleListRow(
                 modifier = Modifier
-                    .clickable(role = Role.Button, onClickLabel = stringResource(row.type.deleteLabel)) {
-                        onDeleteDeposit(row)
-                    }
+                    .then(if (onDeleteDeposit == null) Modifier else Modifier.clickable(
+                        role = Role.Button, onClickLabel = stringResource(row.type.deleteLabel),
+                    ) { onDeleteDeposit(row) })
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 leading = {
                     val (icon, background, tint) = when (row.type) {
@@ -282,7 +311,7 @@ private fun GoalHistoryRow(
                     if (!largeText) {
                         Column(Modifier.weight(0.9f), horizontalAlignment = Alignment.End) { GoalMovementAmount(row) }
                     }
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
+                    if (onDeleteDeposit != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
                 },
             ) {
                 Text(

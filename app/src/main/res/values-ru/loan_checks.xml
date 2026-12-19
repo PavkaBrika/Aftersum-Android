@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loan_checks">С кем сверить оплату</string>
+    <string name="checks_locked">По подписке все займы с наступившим сроком собраны в одном списке. Можно назначить следующую сверку или учесть возврат. В карточке человека возвраты доступны бесплатно.</string>
+    <string name="checks_today">К сверке сегодня</string>
+    <string name="checks_later">Позже</string>
+    <string name="checks_empty">В этой валюте пока нет выданных займов с наступившим сроком.</string>
+    <string name="checks_none_now">Все сверки отложены на другие дни.</string>
+    <string name="checks_date">Сверка · %1$s</string>
+    <string name="checks_schedule">Назначить сверку</string>
+    <string name="checks_now">Вернуть на сегодня</string>
+    <string name="checks_explain">Здесь выданные займы со сроком сегодня или раньше. Перенос сверки сохраняет исходный срок и напоминание.</string>
+    <string name="overview_check_count">К проверке сегодня · %1$d · %2$s</string>
+    <string name="checks_draft">Текст для сверки</string>
+    <string name="checks_template">Здравствуйте! По моим записям остаток по займу — %1$s. Срок возврата — %2$s. Подскажите, всё верно или вы уже внесли ещё один платёж?</string>
+    <string name="checks_copy_hint">Сверьте сумму перед копированием. Вы сами выбираете, куда вставить и отправить сообщение.</string>
+    <string name="checks_copy">Скопировать текст</string>
+    <string name="checks_copied">Текст скопирован</string>
+    <string name="checks_total">Займов к сверке — %1$d · Остаток — %2$s</string>
+</resources>

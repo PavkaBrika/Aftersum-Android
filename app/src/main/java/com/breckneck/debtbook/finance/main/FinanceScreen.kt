@@ -14,11 +14,17 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -37,6 +43,7 @@ import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -72,6 +79,10 @@ internal fun FinanceScreen(
     onAnalytics: (FinanceCategoryState) -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
     onSearch: () -> Unit,
+    onCompare: (String, Boolean) -> Unit,
+    onLimits: (String) -> Unit,
+    onCheckPurchase: (String) -> Unit,
+    onOrders: (String) -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
     onPeriodSelected: (FinancePeriod) -> Unit,
@@ -138,6 +149,39 @@ internal fun FinanceScreen(
                                 }
                             },
                         ) { dismiss ->
+                            BubbleActionItem(stringResource(R.string.finance_compare_month), Icons.Outlined.DateRange,
+                                onClick = planClick(PlanAction.OPEN_COMPARISON) {
+                                    dismiss()
+                                    onCompare(state.currency, false)
+                                }, modifier = Modifier.planExposure(PlanAction.OPEN_COMPARISON),
+                            )
+                            BubbleActionItem(stringResource(R.string.limits_title), Icons.Outlined.AccountBalanceWallet,
+                                onClick = planClick(PlanAction.OPEN_LIMITS) {
+                                    dismiss()
+                                    onLimits(state.currency)
+                                }, modifier = Modifier.planExposure(PlanAction.OPEN_LIMITS),
+                            )
+                            BubbleActionItem(stringResource(R.string.purchase_check), Icons.Outlined.Calculate,
+                                onClick = planClick(PlanAction.OPEN_PURCHASE) {
+                                    dismiss()
+                                    onCheckPurchase(state.currency)
+                                }, modifier = Modifier.planExposure(PlanAction.OPEN_PURCHASE),
+                            )
+                            BubbleActionItem(stringResource(R.string.orders_title), Icons.Outlined.WorkOutline,
+                                onClick = planClick(PlanAction.OPEN_ORDERS) {
+                                    dismiss()
+                                    onOrders(state.currency)
+                                }, modifier = Modifier.planExposure(PlanAction.OPEN_ORDERS),
+                            )
+                            val context = LocalContext.current
+                            if (remember(context) { ExpenseShortcut.supported(context) }) {
+                                BubbleActionItem(stringResource(R.string.expense_shortcut_pin), Icons.AutoMirrored.Outlined.AddToHomeScreen,
+                                    onClick = planClick(PlanAction.PIN_EXPENSE) {
+                                        dismiss()
+                                        ExpenseShortcut.request(context)
+                                    }, modifier = Modifier.planExposure(PlanAction.PIN_EXPENSE),
+                                )
+                            }
                             BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
                                 dismiss()
                                 onImportCsv()
@@ -269,6 +313,26 @@ internal fun FinanceScreen(
                 if (state.failed) item {
                     BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
                 }
+                val recap = state.weeklyRecap
+                if (direction == FinanceCategoryState.EXPENSE && recap != null && !state.failed && !state.loading) {
+                    item("weeklyRecap") {
+                        val label = recap.dateRangeLabel(LocalContext.current)
+                        BubbleGroup(Modifier.padding(vertical = 8.dp)) {
+                            BubbleListRow(
+                                Modifier.testTag("weeklyRecap").planExposure(
+                                    PlanAction.OPEN_WEEK, page == pager.settledPage && !pager.isScrollInProgress,
+                                ).clickable(onClick = planClick(PlanAction.OPEN_WEEK) {
+                                    onCompare(state.currency, true)
+                                }).padding(14.dp),
+                                leading = { Icon(Icons.Outlined.DateRange, null, tint = colors.action) },
+                                trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.muted) },
+                            ) {
+                                Text(stringResource(R.string.weekly_title), fontWeight = FontWeight.SemiBold)
+                                Text(label, color = colors.muted, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
                 when {
                     state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     empty -> item {
@@ -367,7 +431,7 @@ internal fun FinanceRow.categoryWithArchiveLabel(): String {
 }
 
 @Composable
-private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
+internal fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
     val colors = bubbleColors()
     val expense = row.category.state == FinanceCategoryState.EXPENSE
     val name = if (showEntryType) row.categoryWithArchiveLabel() else row.category.localizedName()

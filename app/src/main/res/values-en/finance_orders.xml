@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orders_title">Orders</string>
+    <string name="orders_new">Create order</string>
+    <string name="orders_explain">Choose the currency for a new order. Link income and direct expenses already recorded in the journal.</string>
+    <string name="orders_trial">Your first order is free.</string>
+    <string name="orders_more">A subscription lets you manage several orders. You can always read saved orders and manage the first one.</string>
+    <string name="order_name">Order name</string>
+    <string name="order_hint">Kitchen installation</string>
+    <string name="order_rename">Rename</string>
+    <string name="order_delete">Delete order</string>
+    <string name="order_delete_explain">Only the order and its links will be removed. All income and expenses will stay in the journal.</string>
+    <string name="order_received">Received</string>
+    <string name="order_spent">Direct expenses</string>
+    <string name="order_net">Received less expenses</string>
+    <string name="order_journal">Linked transactions</string>
+    <string name="order_attach">Link a transaction</string>
+    <string name="order_detach">Unlink from order</string>
+    <string name="order_empty">Link an existing payment or expense. Expected repayments are not included.</string>
+    <string name="order_no_entries">No unassigned transactions in %1$s. Record a payment or expense in Finances first.</string>
+    <string name="order_link_hint">Only transactions in %1$s that have no order are listed. Each can be linked once.</string>
+</resources>

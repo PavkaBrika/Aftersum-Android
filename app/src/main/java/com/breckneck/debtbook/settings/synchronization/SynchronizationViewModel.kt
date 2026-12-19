@@ -9,13 +9,11 @@ import com.breckneck.debtbook.core.onboarding.FirstRunState
 import com.breckneck.debtbook.settings.synchronization.util.BackupDrive
 import com.breckneck.deptbook.domain.usecase.AppData.GetAllAppData
 import com.breckneck.deptbook.domain.usecase.AppData.ReplaceAllAppData
-import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.usecase.Settings.GetIsAuthorized
-import com.breckneck.deptbook.domain.usecase.Settings.GetLastSyncDate
 import com.breckneck.deptbook.domain.usecase.Settings.SetIsAuthorized
-import com.breckneck.deptbook.domain.usecase.Settings.SetLastSyncDate
 import com.breckneck.deptbook.domain.usecase.Settings.SetUserData
 import com.google.android.gms.tasks.Task
+import com.google.api.client.googleapis.extensions.android.gms.auth.UserRecoverableAuthIOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.Executor
@@ -23,7 +21,6 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import java.util.Date
 import javax.inject.Inject
 import android.content.Context
 import android.net.Uri
@@ -33,6 +30,7 @@ import com.breckneck.debtbook.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -47,8 +45,6 @@ class SynchronizationViewModel @Inject internal constructor(
     private val getAllAppData: GetAllAppData,
     private val replaceAllAppData: ReplaceAllAppData,
     private val setUserData: SetUserData,
-    private val setLastSyncDate: SetLastSyncDate,
-    private val getLastSyncDate: GetLastSyncDate,
     savedStateHandle: SavedStateHandle,
     firstRun: FirstRunState,
 ) : ViewModel() {
@@ -100,9 +96,6 @@ class SynchronizationViewModel @Inject internal constructor(
     private val _emailAddress = MutableLiveData<String>()
     val emailAddress: LiveData<String>
         get() = _emailAddress
-    private val _fileId = MutableLiveData<String?>(null)
-    val fileId: LiveData<String?>
-        get() = _fileId
     private var _driveServiceHelper = MutableLiveData<BackupDrive?>()
     val driveServiceHelper: LiveData<BackupDrive?>
         get() = _driveServiceHelper
@@ -112,24 +105,48 @@ class SynchronizationViewModel @Inject internal constructor(
     private val _isRestoring = MutableLiveData<Boolean>(false)
     val isRestoring: LiveData<Boolean>
         get() = _isRestoring
-    private val _lastSyncDate = MutableLiveData<String>()
-    val lastSyncDate: LiveData<String>
-        get() = _lastSyncDate
+    private val _comparison = MutableLiveData<DriveComparison?>(null)
+    internal val comparison: LiveData<DriveComparison?> get() = _comparison
+    private var comparisonJob: Job? = null
 
     init {
         getIsAuthorized()
-        getLastSyncDate()
     }
 
-    fun setLastSyncDate() {
-        val now = Date()
-        setLastSyncDate.execute(now.time)
-        _lastSyncDate.value = LedgerDate.fromDate(now)
+    internal fun clearComparison() {
+        comparisonJob?.cancel()
+        comparisonJob = null
+        _comparison.value = null
     }
 
-    private fun getLastSyncDate() {
-        val instant = getLastSyncDate.execute()
-        _lastSyncDate.value = if (instant == 0L) "" else LedgerDate.fromDate(Date(instant))
+    /** Read the latest file again. The previous version is never a fallback for comparison. */
+    internal fun compareDrive(onChecked: () -> Unit) {
+        if (busy() || driveReady.value != true || isAuthorized.value != true) return
+        val helper = driveServiceHelper.value ?: return
+        _operationError.value = null
+        _comparison.value = DriveComparison.Reading
+        comparisonJob = viewModelScope.launch {
+            val result = try {
+                val id = helper.queryFiles(BACKUP_FILE_NAME).awaitCompletion().files.firstOrNull()?.id
+                if (id == null) DriveComparison.Missing else {
+                    val (name, content) = helper.readFile(id).awaitCompletion()
+                    if (name == BACKUP_FILE_NAME) backupTransfer.compare(content) else DriveComparison.Unavailable
+                }
+            } catch (cancelled: CancellationException) {
+                if (kotlinx.coroutines.currentCoroutineContext().isActive) DriveComparison.Unavailable
+                else throw cancelled
+            } catch (_: BackupSizeLimitExceededException) {
+                DriveComparison.Unreadable
+            } catch (authorization: UserRecoverableAuthIOException) {
+                _operationError.value = authorization
+                DriveComparison.Unavailable
+            } catch (_: Exception) {
+                DriveComparison.Unavailable
+            }
+            if (helper !== driveServiceHelper.value) return@launch
+            _comparison.value = result
+            if (result is DriveComparison.Checked) onChecked()
+        }
     }
 
     private fun getIsAuthorized() {
@@ -138,10 +155,10 @@ class SynchronizationViewModel @Inject internal constructor(
 
     fun setIsAuthorized(isAuthorized: Boolean) {
         if (!isAuthorized) {
+            clearComparison()
             // Downloaded copies belong to the open restore flow and survive reconnection.
             driveConnectionFailed.value = false
             driveReady.value = false
-            _fileId.value = null
             _driveServiceHelper.value = null
         }
         _isAuthorized.value = isAuthorized
@@ -149,40 +166,32 @@ class SynchronizationViewModel @Inject internal constructor(
     }
 
     fun setUser(name: String?, email: String?) {
-        if (name == null) {
-            _userName.value = ""
-        } else {
-            _userName.value = name!!
-        }
-
-        if (email == null) {
-            _emailAddress.value = ""
-        } else {
-            _emailAddress.value = email!!
-        }
-        setUserData.execute(userName.value!!, emailAddress.value!!)
+        if (_emailAddress.value != email) clearComparison()
+        _userName.value = name.orEmpty()
+        _emailAddress.value = email.orEmpty()
+        setUserData.execute(name.orEmpty(), email.orEmpty())
     }
 
     fun uploadBackup() {
         if (busy() || driveReady.value != true) return
         val helper = driveServiceHelper.value ?: return
-        val existingId = fileId.value
+        clearComparison()
         _savingTo.value = SaveDestination.DRIVE
         _operationError.value = null
         viewModelScope.launch {
             try {
                 backupTransfer.upload { content ->
+                    val existingId = helper.queryFiles(BACKUP_FILE_NAME).awaitCompletion().files.firstOrNull()?.id
                     val old = existingId?.let { helper.readFile(it).awaitCompletion().second }.orEmpty()
                     if (old.isNotBlank()) {
-                        BackupCodec().decode(old) // Refuse to overwrite an unknown/corrupt existing file.
+                        withContext(Dispatchers.IO) { BackupCodec().decode(old) }
                         val previousId = helper.queryFiles(PREVIOUS_FILE_NAME).awaitCompletion().files.firstOrNull()?.id
                             ?: helper.createFile(PREVIOUS_FILE_NAME).awaitCompletion()
                         helper.saveFile(previousId, PREVIOUS_FILE_NAME, old).awaitCompletion()
                     }
-                    val id = existingId ?: helper.createFile(BACKUP_FILE_NAME).awaitCompletion().also { _fileId.value = it }
+                    val id = existingId ?: helper.createFile(BACKUP_FILE_NAME).awaitCompletion()
                     helper.saveFile(id, BACKUP_FILE_NAME, content).awaitCompletion()
                 }
-                setLastSyncDate()
                 operationSucceeded.value = CompletedOperation.DRIVE_SAVED
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -197,7 +206,8 @@ class SynchronizationViewModel @Inject internal constructor(
     private fun transferring() = savingTo.value != null || isRestoring.value == true
     val blocksExit: Boolean get() = transferring() && driveBackups.value == null
 
-    private fun busy() = transferring() || restorePreview.value != null || driveBackups.value != null
+    private fun busy() = transferring() || restorePreview.value != null || driveBackups.value != null ||
+        _comparison.value == DriveComparison.Reading
 
     /** Read-only listing. Opening this sheet never replaces local records or a Drive file. */
     fun loadDriveBackups() {
@@ -309,6 +319,7 @@ class SynchronizationViewModel @Inject internal constructor(
     fun confirmRestore() {
         if (transferring()) return
         val content = pendingRestore ?: return
+        clearComparison()
         dismissDriveBackups()
         dismissRestorePreview()
         _isRestoring.value = true
@@ -326,6 +337,7 @@ class SynchronizationViewModel @Inject internal constructor(
 
     fun exportFile(uri: Uri) {
         if (busy()) return
+        clearComparison()
         _savingTo.value = SaveDestination.FILE
         _operationError.value = null
         viewModelScope.launch {
@@ -358,13 +370,13 @@ class SynchronizationViewModel @Inject internal constructor(
         _operationError.value = null
     }
 
-    fun setFileId(fileId: String?) {
-        _fileId.value = fileId
+    fun driveConnected() {
         driveConnectionFailed.value = false
         driveReady.value = true
     }
 
     fun setDriveServiceHelper(helper: BackupDrive) {
+        clearComparison()
         _operationError.value = null
         driveReady.value = false
         driveConnectionFailed.value = false
@@ -372,6 +384,7 @@ class SynchronizationViewModel @Inject internal constructor(
     }
 
     fun failDriveConnection(error: Exception) {
+        clearComparison()
         driveConnectionFailed.value = true
         _operationError.value = error
     }

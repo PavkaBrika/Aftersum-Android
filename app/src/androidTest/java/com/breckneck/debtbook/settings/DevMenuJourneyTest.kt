@@ -36,13 +36,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.subscription.DebugSubscriptionAccess
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
+import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.deptbook.domain.backup.FirstEntryHistory
@@ -301,7 +304,7 @@ class DevMenuJourneyTest {
                     action(R.string.finance_analytics).performClick()
                     compose.awaitRoute("FinanceAnalytics")
                     await(hasText(app.getString(R.string.finance_category_shares)))
-                    captureFinanceScroll("finance-ring-${direction.name}")
+                    captureScreen("finance-ring-${direction.name}")
                     await(hasTestTag("financeCategories-${direction.name}")).performScrollToNode(hasText(category.name))
                     await(hasText(category.name) and hasClickAction()).assertIsDisplayed()
                         .performSemanticsAction(SemanticsActions.OnClick)
@@ -361,7 +364,7 @@ class DevMenuJourneyTest {
                     val bounds = await(control).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     assertTrue("No row behind $bounds in $rows", rows.any { it.overlaps(bounds) })
                 }
-                captureFinanceScroll("finance-under-header")
+                captureScreen("finance-under-header")
                 action(R.string.expenses).performTouchInput { click() }
                 await(hasText(app.getString(R.string.expenses)) and isSelected()).assertIsDisplayed()
                 await(date).performTouchInput { click() }
@@ -390,11 +393,11 @@ class DevMenuJourneyTest {
         val after = balance.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Expected a partially scrolled card: $before -> $after", after.bottom < before.height)
         assertEquals("The card must reach the window edge", 0f, after.top, 1f)
-        captureFinanceScroll(balanceTag)
+        captureScreen(balanceTag)
         return before.top
     }
 
-    private fun captureFinanceScroll(name: String) {
+    private fun captureScreen(name: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.waitForIdle(400, 4000)
         val image = automation.takeScreenshot()
@@ -502,6 +505,50 @@ class DevMenuJourneyTest {
             }
         } finally {
             repository.replaceAllAppData(previous)
+        }
+    }
+
+    @Test fun developerSubscriptionControlsFollowBuildPolicyWithoutChangingAds() {
+        val previous = DebugSubscriptionAccess(app).isActive.value
+        val adsEnabled = app.testAdsEnabled.value
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var purchase: RemoveAdsPurchase
+            scenario.onActivity { purchase = it.removeAdsPurchase }
+            val owned = purchase.owned.value
+            openDevMenu()
+            if (!BuildConfig.PLUS_ENABLED) {
+                compose.onNodeWithText(app.getString(R.string.dev_subscription)).assertDoesNotExist()
+                compose.onNodeWithText(app.getString(R.string.dev_plus_preview)).assertDoesNotExist()
+                action(R.string.dev_test_purchase).performScrollTo().assertIsDisplayed()
+                assertEquals(adsEnabled, app.testAdsEnabled.value)
+                assertEquals(owned, purchase.owned.value)
+                return@use
+            }
+            val toggle = action(R.string.dev_subscription).performScrollTo().assertIsDisplayed()
+            fun assertAccess(active: Boolean) {
+                if (active) toggle.assertIsOn() else toggle.assertIsOff()
+                // A fresh reader must see the same value after a process restart.
+                assertEquals(active, DebugSubscriptionAccess(app).isActive.value)
+                assertEquals(adsEnabled, app.testAdsEnabled.value)
+                assertEquals(owned, purchase.owned.value)
+            }
+
+            assertAccess(previous)
+            toggle.performClick()
+            assertAccess(!previous)
+
+            scenario.recreate()
+            compose.awaitRoute("DevMenu")
+            activityBack()
+            compose.awaitRoute("Settings")
+            action(R.string.dev_menu).performScrollTo().performClick()
+            compose.awaitRoute("DevMenu")
+            toggle.performScrollTo()
+            assertAccess(!previous)
+            action(R.string.dev_plus_preview).performScrollTo().assertIsDisplayed()
+            captureScreen("plans-dev-access")
+            toggle.performScrollTo().performClick()
+            assertAccess(previous)
         }
     }
 

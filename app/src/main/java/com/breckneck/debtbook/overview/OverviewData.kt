@@ -6,7 +6,12 @@ import com.breckneck.debtbook.goal.main.mapper.toUi
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
+import com.breckneck.deptbook.domain.model.ExpenseLimit
+import com.breckneck.deptbook.domain.model.FinanceBook
 import com.breckneck.deptbook.domain.model.Goal
+import com.breckneck.deptbook.domain.model.LimitProgress
+import com.breckneck.deptbook.domain.model.LoanCheck
+import com.breckneck.deptbook.domain.model.activeLimits
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -79,6 +84,9 @@ internal class OverviewSnapshot(
     val journal: Map<Int, BigDecimal>,
     val goals: List<Goal>,
     val finances: List<FinanceCategoryWithFinances>,
+    val limits: List<ExpenseLimit> = emptyList(),
+    val checks: List<LoanCheck> = emptyList(),
+    val unrestricted: Boolean = false,
 )
 
 private class ActivityRank {
@@ -113,6 +121,10 @@ internal class OverviewData(
     val financeTotals: List<CurrencyTotals>
     val financePreview: List<CurrencyTotals>
     val spending: SpendingSeries
+    val priorityLimit: LimitProgress?
+    val chooseLimit: Boolean
+    val checkCurrency: String?
+    val checkCount: Int
 
     init {
         val limit = today.shiftDays(7)
@@ -133,7 +145,14 @@ internal class OverviewData(
         debtTotals = ranks.ranked().map(debts.balances::getValue)
         urgentLoans = dated.sortedWith(compareBy<DatedLoan> { it.day }.thenByDescending { it.payable }.thenBy { it.id })
 
-        val goals = snapshot.goals.map { it.toUi() }
+        // The due date is independent of the follow-up date. A postponed check
+        // leaves its original loan in the normal deadlines list.
+        val postponed = snapshot.checks.filter { it.day > today }.mapTo(hashSetOf()) { it.debtId }
+        val due = urgentLoans.filter { !it.payable && it.day <= today && it.id !in postponed }
+        checkCurrency = due.firstOrNull()?.currency
+        checkCount = due.count { it.currency == checkCurrency }
+
+        val goals = snapshot.goals.filter { it.archivedDay == null }.map { it.toUi() }
         val active = goals.filterNot { it.isReached }.sortedBy { it.deadline ?: "Z" }
         urgentGoals = active.takeWhile { (it.deadline ?: "Z") <= limit }
         featured = if (active.isEmpty()) goals.firstOrNull() else active.getOrNull(urgentGoals.size)
@@ -168,5 +187,12 @@ internal class OverviewData(
         financeTotals = activeCurrencies.sortedBy { it.code != currency }
         financePreview = financeTotals.take(2)
         spending = SpendingSeries(range, expenses[currency].orEmpty())
+        // Limits are always month-to-date, independent of the chart interval.
+        val activeLimits = snapshot.limits.activeLimits(snapshot.unrestricted)
+        chooseLimit = snapshot.limits.isNotEmpty() && activeLimits.isEmpty()
+        val limitCode = activeLimits.firstOrNull { it.currency == currency }?.currency
+            ?: activeLimits.firstOrNull()?.currency
+        priorityLimit = if (limitCode == null) null else FinanceBook(snapshot.finances)
+            .progress(activeLimits.filter { it.currency == limitCode }, true, today).firstOrNull()
     }
 }

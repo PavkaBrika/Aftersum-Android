@@ -1,5 +1,7 @@
 package database
 
+import com.breckneck.deptbook.domain.model.AllocationResult
+import com.breckneck.deptbook.domain.model.RepaymentAllocation
 import android.content.Context
 import androidx.room.Room
 import com.breckneck.deptbook.data.storage.DebtStorage
@@ -24,6 +26,9 @@ class DataBaseDebtStorageImpl(context: Context): DebtStorage {
         db.appDao().deleteAllDebts()
         db.appDao().insertAllDebts(debtList = debtList)
     }
+
+    override fun allocateRepayments(allocation: RepaymentAllocation): AllocationResult =
+        db.appDao().allocateRepayments(allocation)
 
     override fun setDebt(debt: Debt): Int = db.appDao().saveDebt(debt)
 

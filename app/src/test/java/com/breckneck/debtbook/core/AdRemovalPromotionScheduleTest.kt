@@ -31,6 +31,19 @@ class AdRemovalPromotionScheduleTest {
         assertEquals(4, eligible.bannerVisitsLeft)
     }
 
+    @Test fun plusSuppressesOverlappingOffersWithoutShorteningTheWeeklyLimit() {
+        val paidScreen = AdRemovalPromotionSchedule(
+            returningAfterUsefulVisit = true, actionCompletedInVisit = true, lastPlusAt = firstVisit,
+        )
+        assertTrue(paidScreen.quietAfterPlus(firstVisit + gap - 1))
+        assertEquals(AutomaticPaywallGate.Cooldown, paidScreen.automaticPaywall(firstVisit + gap - 1))
+        assertFalse(paidScreen.quietAfterPlus(firstVisit + gap))
+        assertEquals(AutomaticPaywallGate.Ready, paidScreen.automaticPaywall(firstVisit + gap))
+        val weekly = paidScreen.copy(lastAutomaticPaywallAt = firstVisit - gap)
+        assertEquals(AutomaticPaywallGate.Cooldown, weekly.automaticPaywall(firstVisit + gap))
+        assertEquals(firstVisit - gap + AdRemovalPromotionSchedule.AUTO_PAYWALL_GAP_MS, weekly.autoPaywallAvailableAt)
+    }
+
     @Test fun everyFifthEligibleVisitReplacesTheNetworkBanner() {
         var visit = AdRemovalPromotionSchedule().enterVisit(firstVisit).copy(actionCompletedInVisit = true)
         for (i in 1..11) {

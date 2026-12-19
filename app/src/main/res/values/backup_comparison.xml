@@ -1,0 +1,16 @@
+<resources>
+    <string name="backup_compare">Compare with this phone</string>
+    <string name="backup_compare_scope">Checks records in the latest backup. Photos, settings and reminder schedules are excluded.</string>
+    <string name="backup_compared_same">Records match</string>
+    <string name="backup_compared_same_hint">Saving again replaces the previous backup. To keep both versions, skip saving now.</string>
+    <string name="backup_compared_different">Different records</string>
+    <string name="backup_compared_warning">Nothing was replaced. You can save a separate file before choosing a version.</string>
+    <string name="backup_compared_finances">Transactions or categories differ</string>
+    <string name="backup_compared_debts">People, loans, repayments or journal entries differ</string>
+    <string name="backup_compared_goals">Goals or contributions differ</string>
+    <string name="backup_compared_plans">Plans or orders differ</string>
+    <string name="backup_compared_at">Backup · %1$s\nChecked · %2$s</string>
+    <string name="backup_comparison_missing">No latest backup in this account. Check other versions in Google Drive.</string>
+    <string name="backup_comparison_failed">Could not access the records. Check your connection and account, then try again.</string>
+    <string name="backup_comparison_damaged">Cannot read the latest backup. Check the previous version in Google Drive.</string>
+</resources>

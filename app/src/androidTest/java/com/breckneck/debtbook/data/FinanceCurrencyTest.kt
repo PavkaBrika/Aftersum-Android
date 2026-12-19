@@ -4,6 +4,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.debt.awaitTag
+import com.breckneck.debtbook.finance.financeMoney
 import android.content.Context
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -50,22 +51,24 @@ class FinanceCurrencyTest {
                     compose.waitUntil(8_000) { compose.onNode(hasText(code) and hasClickAction()).isDisplayed() }
                 }
                 compose.awaitRoute("Finances")
+                val euro = "10.01".toBigDecimal().financeMoney("EUR")
+                val dollar = "20.02".toBigDecimal().financeMoney("USD")
                 currency(R.string.eur)
                 compose.onNode(hasText(context.getString(R.string.expenses)) and hasClickAction()).performClick()
                 val currentPeriod = compose.onNodeWithText(context.getString(R.string.finance_current_period))
                 if (currentPeriod.isDisplayed()) currentPeriod.performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("10.01", substring = true)
+                compose.waitUntil(10_000) { compose.onAllNodesWithText(euro, substring = true)
                     .fetchSemanticsNodes().isNotEmpty() }
                 val previous = compose.onNodeWithContentDescription(context.getString(R.string.finance_previous))
                 val next = compose.onNodeWithContentDescription(context.getString(R.string.finance_next))
                 previous.performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("10.01", substring = true)
+                compose.waitUntil(10_000) { compose.onAllNodesWithText(euro, substring = true)
                     .fetchSemanticsNodes().isEmpty() }
                 next.performClick()
                 currency(R.string.usd)
                 currency(R.string.eur)
                 currency(R.string.usd)
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("20.02", substring = true)
+                compose.waitUntil(10_000) { compose.onAllNodesWithText(dollar, substring = true)
                     .fetchSemanticsNodes().isNotEmpty() }
                 assertEquals(listOf("EUR", "USD"), repo.getAllAppData().financeList.sortedBy { it.id }.map { it.currency })
             }

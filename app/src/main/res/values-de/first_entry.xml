@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="first_entry_welcome">Willkommen bei\nAftersum</string>
-    <string name="first_entry_welcome_description">Erfasse Ausgaben und Einnahmen, behalte Schulden im Blick und spare für deine Ziele.</string>
+    <string name="first_entry_welcome">Deine Finanzen\nohne Abo</string>
+    <string name="first_entry_welcome_description">Erfasse Ausgaben, behalte Schulden im Blick und spare für deine Ziele. Alle Werkzeuge sind von Anfang an kostenlos.</string>
     <string name="first_entry_start">Loslegen</string>
     <string name="first_entry_restore">Sicherung wiederherstellen</string>
     <string name="first_entry_file">Datei</string>

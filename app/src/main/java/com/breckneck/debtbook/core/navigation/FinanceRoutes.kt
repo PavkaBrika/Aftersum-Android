@@ -27,7 +27,11 @@ import com.breckneck.debtbook.overview.PeriodChoice
 import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.finance.rememberQuickEntryTracking
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.planning.PlanEvents
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonScreen
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonViewModel
 import com.breckneck.debtbook.finance.create.QuickFinanceSheet
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
@@ -49,6 +53,12 @@ import com.breckneck.debtbook.finance.main.FinanceAnalyticsScreen
 import com.breckneck.debtbook.finance.main.FinanceAnalyticsViewModel
 import com.breckneck.debtbook.finance.main.FinanceScreen
 import com.breckneck.debtbook.finance.main.FinanceViewModel
+import com.breckneck.debtbook.finance.orders.WorkOrdersScreen
+import com.breckneck.debtbook.finance.orders.WorkOrdersViewModel
+import com.breckneck.debtbook.finance.tools.MonthlyLimitsScreen
+import com.breckneck.debtbook.finance.tools.MonthlyLimitsViewModel
+import com.breckneck.debtbook.finance.tools.PurchaseCheckScreen
+import com.breckneck.debtbook.finance.tools.PurchaseCheckViewModel
 import com.breckneck.debtbook.reminders.reminderAnalytics
 import com.breckneck.debtbook.reminders.FinanceReminderOffer
 import com.breckneck.debtbook.reminders.FinanceReminderSheet
@@ -119,6 +129,23 @@ internal fun NavGraphBuilder.financeDestinations(
             if (request != null) vm.showOverview(request.currency, request.range) else vm.refresh()
         }
         WhileResumed {
+            val handle = entry.savedStateHandle
+            handle.getStateFlow(EXPENSE_SHORTCUT, false).collect { requested ->
+                if (!requested || !isCurrent || !activity.canAccessApp()) return@collect
+                if (quick.quickOpen.value == true) {
+                    handle[EXPENSE_SHORTCUT] = false
+                    ExpenseShortcut.resumeDraft(activity)
+                } else {
+                    val summary = vm.summary.first { !it.loading }
+                    if (!isCurrent || !activity.canAccessApp()) return@collect
+                    handle[EXPENSE_SHORTCUT] = false
+                    open(FinanceForm(FinanceCategoryState.EXPENSE.name, summary.currency,
+                        LedgerDate.today(), fromShortcut = true))
+                    PlanEvents.expenseShortcutOpened(continued = false)
+                }
+            }
+        }
+        WhileResumed {
             // Notification resolution can finish after this tab has already resumed.
             val handle = entry.savedStateHandle
             handle.getStateFlow<String?>(FINANCE_REMINDER_DIRECTION, null).filterNotNull().collect { request ->
@@ -148,7 +175,11 @@ internal fun NavGraphBuilder.financeDestinations(
                     period.day, period.endDay), activity)
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
+            onCompare = { currency, weekly -> openFromUser(FinanceComparison(currency, weekly), activity) },
+            onLimits = { openFromUser(FinanceLimits(it), activity) },
+            onCheckPurchase = { openFromUser(PurchaseCheck(it), activity) },
             onSearch = { openFromUser(EntrySearch, activity) },
+            onOrders = { openFromUser(FinanceOrders(it), activity) },
             onImportCsv = { choosingCsv = true },
             reminderOffer = { reveal ->
                 FinanceReminderOffer(activity, isResumed(), visit, reveal) { configuringReminder = true }
@@ -168,6 +199,48 @@ internal fun NavGraphBuilder.financeDestinations(
                 },
             )
         }
+    }
+
+    destination<FinanceOrders>(nav) {
+        val vm = hiltViewModel<WorkOrdersViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        WorkOrdersScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            open = { id, currency -> openFromUser(FinanceOrders(currency, id), activity) },
+            edit = { row, action -> openFromUser(row.finance.form(row.category.state, action), activity) },
+        )
+    }
+
+    destination<FinanceLimits>(nav) {
+        val vm = hiltViewModel<MonthlyLimitsViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
+        MonthlyLimitsScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            open = { openFromUser(FinanceLimits(it.currency, it.categoryId), activity) },
+            checkPurchase = { openFromUser(PurchaseCheck(it.currency, it.categoryId), activity) },
+            edit = { row, action -> openFromUser(row.finance.form(row.category.state, action), activity) },
+        )
+    }
+
+    destination<PurchaseCheck>(nav) {
+        val vm = hiltViewModel<PurchaseCheckViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        WhileResumed { vm.observe() }
+        OnCalendarChange(vm::refresh)
+        PurchaseCheckScreen(vm, insets(), ::back) { openFromUser(Currencies(it), activity) }
+    }
+
+    destination<FinanceComparison>(nav) {
+        val vm = hiltViewModel<ExpenseComparisonViewModel>(entry)
+        WhileResumed { vm.refresh() }
+        OnCalendarChange(vm::refresh)
+        val state by vm.state.collectAsState()
+        ExpenseComparisonScreen(state, insets(), ::back, vm::refresh)
     }
 
     destination<EntrySearch>(nav) {

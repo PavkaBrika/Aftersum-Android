@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_limit">Check a monthly limit</string>
+    <string name="purchase_without_limit">No category selected</string>
+    <string name="purchase_if_today">%1$s if you buy today</string>
+    <string name="purchase_limit_independent">The limit is separate from your cash calculation.</string>
+    <string name="limit_try_purchase">Check a purchase</string>
+    <string name="purchase_before_income">Available until next income</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orders_title">Aufträge</string>
+    <string name="orders_new">Auftrag erstellen</string>
+    <string name="orders_explain">Wähle die Währung des Auftrags. Verknüpfe erfasste Einnahmen und direkte Ausgaben aus dem Journal.</string>
+    <string name="orders_trial">Der erste Auftrag ist kostenlos.</string>
+    <string name="orders_more">Mit einem Abo kannst du mehrere Aufträge verwalten. Der erste bleibt kostenlos und alle gespeicherten Aufträge bleiben lesbar.</string>
+    <string name="order_name">Auftragsname</string>
+    <string name="order_hint">Küchenmontage</string>
+    <string name="order_rename">Umbenennen</string>
+    <string name="order_delete">Auftrag löschen</string>
+    <string name="order_delete_explain">Der Auftrag und seine Verknüpfungen werden gelöscht. Alle Buchungen bleiben im Journal.</string>
+    <string name="order_received">Erhalten</string>
+    <string name="order_spent">Direkte Ausgaben</string>
+    <string name="order_net">Einnahmen abzüglich Ausgaben</string>
+    <string name="order_journal">Verknüpfte Buchungen</string>
+    <string name="order_attach">Buchung verknüpfen</string>
+    <string name="order_detach">Verknüpfung lösen</string>
+    <string name="order_empty">Verknüpfe eine vorhandene Einnahme oder Ausgabe. Erwartete Rückzahlungen zählen nicht mit.</string>
+    <string name="order_no_entries">Keine freien Buchungen in %1$s. Erfasse zuerst eine Einnahme oder Ausgabe in Finanzen.</string>
+    <string name="order_link_hint">Nur Buchungen in %1$s ohne Auftrag. Jede Buchung kann nur einem Auftrag zugeordnet werden.</string>
+</resources>

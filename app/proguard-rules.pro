@@ -31,6 +31,9 @@
 -keepclassmembers,allowoptimization class com.breckneck.deptbook.domain.model.AppDataLists,com.breckneck.deptbook.domain.model.HumanDomain,com.breckneck.deptbook.domain.model.DebtDomain,com.breckneck.deptbook.domain.model.Finance,com.breckneck.deptbook.domain.model.FinanceCategory,com.breckneck.deptbook.domain.model.Goal,com.breckneck.deptbook.domain.model.GoalDeposit,com.breckneck.deptbook.domain.model.JournalEntry {
     !static !transient <fields>;
 }
+-keepclassmembers,allowoptimization class com.breckneck.deptbook.domain.model.ExpenseLimit,com.breckneck.deptbook.domain.model.LoanCheck,com.breckneck.deptbook.domain.model.GoalSplitRule,com.breckneck.deptbook.domain.model.WorkOrder,com.breckneck.deptbook.domain.model.OrderLink {
+    !static !transient <fields>;
+}
 -keepclassmembers,allowoptimization enum com.breckneck.deptbook.domain.model.CardMode,com.breckneck.deptbook.domain.util.FinanceCategoryState {
     public static final ** *;
 }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orders_title">Commandes</string>
+    <string name="orders_new">Créer une commande</string>
+    <string name="orders_explain">Choisissez la devise de la commande. Associez les recettes et les dépenses directes déjà enregistrées.</string>
+    <string name="orders_trial">La première commande est gratuite.</string>
+    <string name="orders_more">Un abonnement permet de gérer plusieurs commandes. La première reste gratuite et toutes les commandes restent consultables.</string>
+    <string name="order_name">Nom de la commande</string>
+    <string name="order_hint">Pose de cuisine</string>
+    <string name="order_rename">Renommer</string>
+    <string name="order_delete">Supprimer la commande</string>
+    <string name="order_delete_explain">La commande et ses liens seront supprimés. Toutes les opérations resteront dans le journal.</string>
+    <string name="order_received">Reçu</string>
+    <string name="order_spent">Dépenses directes</string>
+    <string name="order_net">Recettes moins dépenses</string>
+    <string name="order_journal">Opérations associées</string>
+    <string name="order_attach">Associer une opération</string>
+    <string name="order_detach">Dissocier de la commande</string>
+    <string name="order_empty">Associez une recette ou une dépense existante. Les remboursements attendus sont exclus.</string>
+    <string name="order_no_entries">Aucune opération disponible en %1$s. Enregistrez d’abord une recette ou une dépense dans Finances.</string>
+    <string name="order_link_hint">Seules les opérations en %1$s sans commande sont affichées. Chaque opération peut être associée à une seule commande.</string>
+</resources>

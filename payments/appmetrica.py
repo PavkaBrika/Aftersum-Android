@@ -15,14 +15,14 @@ PLACEMENTS = {"banner", "settings", "automatic"}
 REVENUE_URL = "https://api.appmetrica.yandex.com/logs/v1/import/revenue.csv"
 
 
-def checkout_context(body):
+def checkout_context(body, *, screens=SCREENS, placements=PLACEMENTS):
     context = body.get("analytics")
     if not isinstance(context, dict):
         return None
     screen, placement, device = (context.get(key) for key in ("screen", "placement", "appMetricaDeviceId"))
-    if not isinstance(screen, str) or screen not in SCREENS:
+    if not isinstance(screen, str) or screen not in screens:
         return None
-    if not isinstance(placement, str) or placement not in PLACEMENTS:
+    if not isinstance(placement, str) or placement not in placements:
         placement = None
     # The SDK exposes the unsigned numeric hash as a string. Do not store the raw device ID.
     if not isinstance(device, str) or not re.fullmatch(r"[1-9][0-9]{0,19}", device) or int(device) >= 2**64:
@@ -34,10 +34,11 @@ def claim_revenue(connection):
     with connection:
         connection.execute("BEGIN IMMEDIATE")
         row = connection.execute("""
-            SELECT o.invoice_id, o.amount, o.paid_at, c.screen, c.placement, c.device_id
+            SELECT o.invoice_id, o.amount, o.paid_at, c.screen, c.placement, c.device_id, p.plan, p.renewal
             FROM appmetrica_revenue_outbox AS r
             JOIN robokassa_orders AS o USING (invoice_id)
             JOIN appmetrica_order_context AS c USING (invoice_id)
+            LEFT JOIN plus_orders p USING (invoice_id)
             WHERE r.state = 'pending'
             ORDER BY o.paid_at, o.invoice_id LIMIT 1
         """).fetchone()
@@ -53,6 +54,10 @@ def claim_revenue(connection):
 
 def revenue_fields(order, app_id):
     invoice = order["invoice_id"]
+    plan = order["plan"] if "plan" in order.keys() else None
+    event = "one_time_purchase"
+    if plan:
+        event = "subscription_renewed" if order["renewal"] else "subscription_started"
     context = {"screen": order["screen"]}
     if order["placement"] is not None:
         context["placement"] = order["placement"]
@@ -60,11 +65,11 @@ def revenue_fields(order, app_id):
     return {
         "application_id": app_id,
         "appmetrica_device_id": order["device_id"],
-        "revenue_event_type": "one_time_purchase",
+        "revenue_event_type": event,
         "event_timestamp": int(paid_at.timestamp()),
         "price": f'{Decimal(order["amount"]) / 100:.2f}',
         "currency": "RUB",
-        "product_id": "remove_ads",
+        "product_id": f"plus_{plan}" if plan else "remove_ads",
         "quantity": 1,
         "transaction_id": invoice,
         "order_id": invoice,

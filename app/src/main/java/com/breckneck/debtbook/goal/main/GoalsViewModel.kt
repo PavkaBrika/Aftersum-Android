@@ -89,15 +89,16 @@ class GoalsViewModel @Inject constructor(
     private suspend fun Syntax<GoalsState, GoalsSideEffect>.readGoals() {
         reduce { state.copy(loadFailed = false) }
         try {
-            val (goals, rows) = withContext(Dispatchers.IO) {
-                val items = getAllGoals.execute()
-                items to items.map { it.toUi() }
+            val (goals, rows, archive) = withContext(Dispatchers.IO) {
+                val (active, archived) = getAllGoals.execute().partition { it.archivedDay == null }
+                Triple(active, active.map { it.toUi() }, archived.sortedByDescending { it.archivedDay }.map { it.toUi() })
             }
             domainGoals = goals
             reduce {
                 state.copy(
                     goalList = rows,
-                    listState = if (goals.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
+                    archived = archive,
+                    listState = if (goals.isEmpty() && archive.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
                 )
             }
         } catch (cancelled: CancellationException) {
@@ -165,7 +166,7 @@ class GoalsViewModel @Inject constructor(
         reduce {
             state.copy(
                 goalList = domainGoals.map { it.toUi() },
-                listState = if (domainGoals.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
+                listState = if (domainGoals.isEmpty() && state.archived.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
                 deletion = null,
             )
         }

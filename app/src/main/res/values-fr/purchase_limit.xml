@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_limit">Vérifier un plafond mensuel</string>
+    <string name="purchase_without_limit">Sans catégorie</string>
+    <string name="purchase_if_today">%1$s en cas d’achat aujourd’hui</string>
+    <string name="purchase_limit_independent">Le plafond est vérifié séparément. Seul le prix est déduit du montant disponible.</string>
+    <string name="limit_try_purchase">Simuler un achat</string>
+    <string name="purchase_before_income">Disponible jusqu’à la prochaine rentrée</string>
+</resources>

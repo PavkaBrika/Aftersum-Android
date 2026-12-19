@@ -1,13 +1,9 @@
 package com.breckneck.debtbook.settings.ads
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.PersistableBundle
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -67,6 +63,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.copySensitiveText
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -225,12 +222,17 @@ private fun PurchaseProgressIndicator(visible: Boolean) {
 }
 
 @Composable
-private fun RecoveryCode(code: String, copyEnabled: Boolean = true, onCopied: () -> Unit = {}) {
+internal fun RecoveryCode(
+    code: String,
+    copyEnabled: Boolean = true,
+    hint: Int = R.string.remove_ads_recovery_hint,
+    onCopied: () -> Unit = {},
+) {
     val context = LocalContext.current
     val colors = bubbleColors()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            stringResource(R.string.remove_ads_recovery_hint),
+            stringResource(hint),
             color = colors.muted,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -258,7 +260,7 @@ private fun RecoveryCode(code: String, copyEnabled: Boolean = true, onCopied: ()
         }
         BubbleOutlinedButton(
             onClick = {
-                copyCode(context, code)
+                context.copySensitiveText(R.string.remove_ads_recovery_title, code, R.string.remove_ads_copied)
                 onCopied()
             },
             modifier = Modifier.fillMaxWidth(),
@@ -409,18 +411,4 @@ internal fun Context.openPurchaseSupportEmail(subject: String, body: String) {
             .putExtra(Intent.EXTRA_SUBJECT, subject)
             .putExtra(Intent.EXTRA_TEXT, body),
     )
-}
-
-private fun copyCode(context: Context, code: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clip = ClipData.newPlainText(context.getString(R.string.remove_ads_recovery_title), code)
-    if (Build.VERSION.SDK_INT >= 24) {
-        clip.description.extras = PersistableBundle().apply {
-            putBoolean("android.content.extra.IS_SENSITIVE", true)
-        }
-    }
-    clipboard.setPrimaryClip(clip)
-    if (Build.VERSION.SDK_INT < 33) {
-        Toast.makeText(context, R.string.remove_ads_copied, Toast.LENGTH_SHORT).show()
-    }
 }

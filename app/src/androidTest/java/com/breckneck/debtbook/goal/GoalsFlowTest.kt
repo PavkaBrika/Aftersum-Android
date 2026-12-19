@@ -242,7 +242,8 @@ class GoalsFlowTest {
         ordinaryBack("Goals")
 
         compose.waitUntil(8000) { onMain { it.hasWindowFocus() } == true && !keyboardVisible() }
-        compose.onNode(topUp).performTouchInput { click(center) }
+        compose.onNode(topUp and hasAnyAncestor(goalCard)).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8000) { node(R.string.goal_add_money).isDisplayed() }
         capture("deposit-sheet")
         textField(R.string.sum).performTextReplacement("99")
@@ -500,7 +501,7 @@ class GoalsFlowTest {
         val percent = NumberFormat.getPercentInstance().format(if (savings.isEmpty()) 0.0 else 0.2)
         compose.onNodeWithText(percent).assertIsDisplayed()
         node(R.string.goal_top_up).assertIsDisplayed()
-        node(R.string.goal_withdraw).assertIsDisplayed()
+        scrollToGoalContent(R.string.goal_withdraw).assertIsDisplayed()
         capture(if (savings.isEmpty()) "onboarding-goal-zero" else "onboarding-goal-savings")
 
         assertBalance(initialName, initialSavings.toPlainString(), if (savings.isEmpty()) 0 else 1)
@@ -792,6 +793,10 @@ class GoalsFlowTest {
             assertTrue("The target amount is above the goal name", target.bottom <= name.top)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val window = checkNotNull(onMain { it.window.decorView.height })
+            // Compose can still be applying IME insets after the window reports a hidden keyboard.
+            compose.waitUntil(5_000) {
+                !keyboardVisible() && form.fetchSemanticsNode().boundsInRoot.top <= 1f
+            }
             val viewport = form.fetchSemanticsNode().boundsInRoot
             assertEquals(0f, viewport.top, 1f)
             assertEquals(window.toFloat(), viewport.bottom, 1f)
@@ -996,8 +1001,14 @@ class GoalsFlowTest {
     private fun node(id: Int) = compose.onNodeWithText(context.getString(id))
     private fun click(id: Int) = node(id).performClick()
     private fun addGoalButton() = compose.onNodeWithTag("addGoalButton")
-    private fun textField(id: Int): SemanticsNodeInteraction =
-        compose.onNode(hasSetTextAction() and hasText(context.getString(id))).scrollIntoViewIfNeeded()
+    private fun textField(id: Int): SemanticsNodeInteraction {
+        val matcher = hasSetTextAction() and hasText(context.getString(id))
+        if (id == R.string.sum) {
+            compose.waitUntil(8000) { compose.onAllNodes(matcher).fetchSemanticsNodes(false).isNotEmpty() }
+            return compose.onNode(matcher).scrollIntoViewIfNeeded()
+        }
+        return compose.onNode(matcher).performScrollTo()
+    }
 
     private fun awaitGoal(name: String) = compose.waitUntil(8000) {
         compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()

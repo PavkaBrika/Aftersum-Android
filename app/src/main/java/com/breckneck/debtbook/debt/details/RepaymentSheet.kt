@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.planning.*
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
@@ -100,6 +101,7 @@ internal fun RepaymentEntrySheet(
     canSubmit: Boolean = true,
     paymentDay: String? = null,
 ) {
+    val events = LocalPlanEvents.current?.takeIf { it.screen == PlanScreen.CHECK_PAYMENT }
     val editing = paymentDay != null
     val title = stringResource(if (editing) R.string.repayment_edit_amount else R.string.debt_repay)
     val submit = if (editing) stringResource(R.string.save) else title
@@ -158,7 +160,7 @@ internal fun RepaymentEntrySheet(
                 .semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(sectionSpacing)
         ) {
-            BubbleSheetHeader(title, onDismiss, enabled = interactive)
+            BubbleSheetHeader(title, { events?.press(PlanAction.CLOSE); onDismiss() }, enabled = interactive)
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(
                     scrollState, enabled = LocalFullHeightSheet.current, reverseScrolling = keyboardVisible,
@@ -202,7 +204,10 @@ internal fun RepaymentEntrySheet(
                 )
                 if (!editing && remaining.signum() > 0) {
                     TextButton(
-                        onClick = { onAmountChange(DecimalInput.format(remaining, currency = currency)) },
+                        onClick = {
+                            events?.press(PlanAction.FULL_PAYMENT)
+                            onAmountChange(DecimalInput.format(remaining, currency = currency))
+                        },
                         enabled = ready,
                         modifier = Modifier.testTag("repaymentFullButton"),
                     ) { Text(stringResource(R.string.repayment_full)) }

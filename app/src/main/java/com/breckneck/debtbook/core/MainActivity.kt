@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core
 
+import com.breckneck.debtbook.core.navigation.AftersumFeatures
 import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -36,6 +37,7 @@ import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.SystemPicker
 import com.breckneck.debtbook.core.navigation.isScreen
 import com.breckneck.debtbook.core.navigation.DebtBookHost
+import com.breckneck.debtbook.core.navigation.AllocateRepayment
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
@@ -49,8 +51,14 @@ import com.breckneck.debtbook.core.navigation.Goals
 import com.breckneck.debtbook.core.navigation.Overview
 import com.breckneck.debtbook.overview.OverviewGreetings
 import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
+import com.breckneck.debtbook.core.navigation.openExpenseShortcut
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
+import com.breckneck.debtbook.core.navigation.Plus
+import com.breckneck.debtbook.core.navigation.SubscriptionTools
+import com.breckneck.debtbook.core.subscription.PlusAccount
+import com.breckneck.debtbook.core.subscription.preparePlusDemo
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
 import com.breckneck.debtbook.core.navigation.Settings
 import com.breckneck.debtbook.core.navigation.allowsInterstitial
@@ -96,6 +104,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject internal lateinit var overviewGreetings: OverviewGreetings
+    @Inject internal lateinit var plusAccount: PlusAccount
     @Inject internal lateinit var removeAdsPurchase: RemoveAdsPurchase
 
     @Inject internal lateinit var paymentAvailability: PaymentAvailability
@@ -112,7 +121,7 @@ class MainActivity : AppCompatActivity() {
         AdRemovalPromotionStore(getSharedPreferences("ad_removal_promotions", MODE_PRIVATE))
     }
     private var canPromoteAdRemoval: Boolean? = null
-    private val canPurchaseAdRemoval get() = canPromoteAdRemoval == true && !removeAdsPurchase.owned.value
+    private val canPurchaseAdRemoval get() = canPromoteAdRemoval == true && !removeAdsPurchase.owned.value && !plusAccount.isActive.value
     internal val canOfferAdRemoval get() = canPurchaseAdRemoval && !removeAdsPurchase.isAwaitingPaymentConfirmation
     private var adInitializationJob: Job? = null
     private var interstitialAd: InterstitialAd? = null
@@ -226,14 +235,14 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
+                launch { plusAccount.isActive.collect { updateAds() } }
                 removeAdsPurchase.owned.collect { updateAds() }
             }
         }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                openReminderWhenUnlocked()
-                openPaymentReturnWhenUnlocked()
+                openExternalDestination()
             }
         }
         lifecycleScope.launch {
@@ -241,6 +250,8 @@ class MainActivity : AppCompatActivity() {
             val updated = wasUpdated()
             val existingInstallation = lastTab != null || (updated && hadPreviousVisit)
             val coldLauncherEntry = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER
+            val newDemo = BuildConfig.DEBUG && coldLauncherEntry && !existingInstallation &&
+                canAccessApp() && preparePlusDemo()
             val replayOnboarding = coldLauncherEntry && canAccessApp() && consumeDevOnboardingReplay()
             val needsFirstRunCheck = coldLauncherEntry && !replayOnboarding &&
                 onboarding.couldShowChoice(existingInstallation)
@@ -252,6 +263,7 @@ class MainActivity : AppCompatActivity() {
                 replayOnboarding
             }
             val launchTab = if (showOnboarding || restoreNavigation) null else when (intent.action) {
+                ExpenseShortcut.ACTION -> MainTab.FINANCES
                 DebtReminders.ACTION_OPEN -> MainTab.DEBTS
                 HabitReminders.OPEN -> when (intent.reminderKind()) {
                     ReminderKind.DEBT_REVIEW -> MainTab.DEBTS
@@ -260,6 +272,7 @@ class MainActivity : AppCompatActivity() {
                     null -> null
                 }
                 else -> when {
+                    newDemo -> MainTab.SETTINGS
                     !fromLauncher -> null
                     lastTab != null -> MainTab.entries.firstOrNull { it.persisted && it.key == lastTab }
                         ?: MainTab.FINANCES
@@ -309,8 +322,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun onGraphReady(controller: NavHostController) {
         navController = controller
-        openReminderWhenUnlocked()
-        openPaymentReturnWhenUnlocked()
+        openExternalDestination()
         updateBannerPlacement()
     }
 
@@ -328,6 +340,9 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         DebtReminders.get(this).refresh()
         habitReminders.refresh()
+        if (BuildConfig.PLUS_ENABLED && navController?.currentDestination?.isScreen<Plus>() != true) {
+            lifecycleScope.launch { plusAccount.refreshSaved() }
+        }
         if (removeAdsPurchase.available && navController?.currentDestination?.isScreen<RemoveAds>() != true) {
             lifecycleScope.launch { removeAdsPurchase.refreshSavedPurchase() }
         }
@@ -392,16 +407,35 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         authGate.cancelSystemPicker()
         setIntent(intent)
-        openReminderWhenUnlocked()
-        openPaymentReturnWhenUnlocked()
+        openExternalDestination()
+    }
+
+    private fun openExternalDestination() {
+        if (intent.action == ExpenseShortcut.ACTION) {
+            val nav = navController ?: return
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
+            intent.action = null
+            nav.openExpenseShortcut(this)
+        } else {
+            openReminderWhenUnlocked()
+            openPaymentReturnWhenUnlocked()
+        }
     }
 
     private fun openPaymentReturnWhenUnlocked() {
         val nav = navController ?: return
-        if (intent.action != ACTION_OPEN_PAYMENT_RETURN ||
+        val plusReturn = intent.action == ACTION_OPEN_PLUS_RETURN
+        if ((!plusReturn && intent.action != ACTION_OPEN_PAYMENT_RETURN) ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()
         ) return
         intent.action = null
+        if (plusReturn) {
+            if (!BuildConfig.PLUS_ENABLED) return
+            if (plusAccount.configured && nav.currentDestination?.isScreen<Plus>() != true) {
+                nav.navigate(Plus()) { launchSingleTop = true }
+            } else lifecycleScope.launch { plusAccount.refreshSaved(force = true) }
+            return
+        }
         if (!removeAdsPurchase.available || nav.currentDestination?.isScreen<RemoveAds>() == true) return
         if (!nav.popBackStack<Settings>(inclusive = false)) nav.selectTab(MainTab.SETTINGS)
         nav.navigate(RemoveAds(PurchaseScreenReason.BrowserReturn)) { launchSingleTop = true }
@@ -525,7 +559,9 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    private fun adsEnabled(): Boolean {
+    @VisibleForTesting
+    internal fun adsEnabled(): Boolean {
+        if (plusAccount.isActive.value) return false
         if (BuildConfig.DEBUG && !(application as App).testAdsEnabled.value) return false
         return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true
     }
@@ -557,10 +593,12 @@ class MainActivity : AppCompatActivity() {
     internal fun updateBannerPlacement() {
         val destination = navController?.currentDestination ?: return
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp() ||
+            destination.isScreen<Plus>() || destination.isScreen<SubscriptionTools>() || destination.isScreen<AftersumFeatures>() ||
             destination.isScreen<RemoveAdsPaywall>() || destination.isScreen<RemoveAds>()
         ) return
         _bannerPlacement.value = when {
             !adsEnabled() || interstitialAdLoader == null -> BannerPlacement.Hidden
+            promotions.schedule.quietAfterPlus(System.currentTimeMillis()) -> BannerPlacement.Ad
             !promotions.schedule.returningAfterUsefulVisit || canPromoteAdRemoval == false -> BannerPlacement.Ad
             canPromoteAdRemoval == null -> BannerPlacement.Hidden
             else -> {
@@ -581,6 +619,7 @@ class MainActivity : AppCompatActivity() {
             entry.destination.isScreen<GoalDetails>() || entry.destination.isScreen<GoalForm>() ||
                 entry.destination.isScreen<Goals>() -> ReminderSection.GOALS
             entry.destination.isScreen<DebtForm>() ||
+                entry.destination.isScreen<AllocateRepayment>() ||
                 entry.destination.isScreen<DebtPerson>() -> ReminderSection.DEBTS
             else -> null
         }
@@ -667,12 +706,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal fun onPlusOpened() {
+        promotions.update(promotions.schedule.copy(lastPlusAt = System.currentTimeMillis()))
+        cancelInterstitialRequest()
+    }
+
     private fun showInterstitialIfReady() {
         val target = interstitialTarget ?: return
         interstitialTarget = null
         val recordScreen = target.destination.isRecordScreen()
         val paywallPreview = interstitialPaywallPreviewEnabled()
         blocked()?.let { return skip(it) }
+        if (!paywallPreview && promotions.schedule.quietAfterPlus(System.currentTimeMillis())) {
+            return skip(SkipReason.Busy)
+        }
         if (navController?.currentBackStackEntry != target) return skip(SkipReason.Changed)
         if (!target.destination.allowsInterstitial() ||
             target.lifecycle.currentState != Lifecycle.State.RESUMED ||
@@ -910,6 +957,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         internal const val ACTION_OPEN_FROM_LAUNCHER = "com.breckneck.debtbook.action.OPEN_FROM_LAUNCHER"
+        internal const val ACTION_OPEN_PLUS_RETURN = "com.breckneck.debtbook.action.OPEN_PLUS_RETURN"
         internal const val ACTION_OPEN_PAYMENT_RETURN = "com.breckneck.debtbook.action.OPEN_PAYMENT_RETURN"
         internal const val LAST_TAB = "last_tab"
         internal const val REMINDER_REQUEST = "reminderRequest"

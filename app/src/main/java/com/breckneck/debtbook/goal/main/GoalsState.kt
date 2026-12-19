@@ -5,6 +5,7 @@ import com.breckneck.deptbook.domain.util.ListState
 
 data class GoalsState(
     val goalList: List<GoalUi> = emptyList(),
+    val archived: List<GoalUi> = emptyList(),
     val listState: ListState = ListState.LOADING,
     val loadFailed: Boolean = false,
     val adjustment: GoalAdjustment? = null,

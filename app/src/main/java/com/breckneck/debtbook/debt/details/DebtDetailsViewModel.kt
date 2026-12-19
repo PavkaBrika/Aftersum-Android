@@ -17,7 +17,6 @@ import com.breckneck.debtbook.core.navigation.DebtPerson
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.debtbook.app.DebtUsageAnalytics
-import com.breckneck.debtbook.app.SavedOperationAnalytics
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
 import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.CardMode
@@ -98,7 +97,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     private val debtUsageAnalytics: DebtUsageAnalytics,
     private val ratingPrompt: AppRatingPrompt,
     private val interstitialActions: InterstitialActionCounter,
-    private val savedOperationAnalytics: SavedOperationAnalytics,
+    private val payments: RecordLoanPayment,
     @Assisted private val route: DebtPerson,
     @Assisted createdDebtId: Int = -1,
 ) : ViewModel() {
@@ -471,15 +470,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     val request = savedStateHandle.get<String>("repaymentRequestId") ?: return@launch
                     val day = savedStateHandle.get<String>("repaymentDay") ?: return@launch
                     val repayment = withContext(Dispatchers.IO) {
-                        val result = recordRepayment.execute(debt.id, debt.idHuman, amount, day, request)
-                        if (result != RecordRepaymentUseCase.Result.ALREADY_RECORDED) {
-                            reminderAnalytics.saved(ReminderSection.DEBTS, debt.id)
-                            savedOperationAnalytics.debtRepaymentSaved()
-                            interstitialActions.recordAction()
-                            ratingPrompt.recordSave()
-                            debtUsageAnalytics.existingDebtActionSaved()
-                        }
-                        result
+                        payments.record(debt, amount, day, request)
                     }
                     if (repayment == RecordRepaymentUseCase.Result.SETTLED) {
                         _settledRepaymentRequest.value = request

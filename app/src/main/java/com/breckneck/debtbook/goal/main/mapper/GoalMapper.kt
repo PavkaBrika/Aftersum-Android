@@ -32,6 +32,7 @@ fun Goal.toUi(): GoalUi {
         isOverdue = isPastGoalDay,
         percent = fraction.movePointRight(2).toInt(),
         savedValue = savedSum,
+        archivedDay = archivedDay,
         progress = if (reached) 1f else fraction.toFloat().coerceAtMost(1f.nextDown()),
     )
 }

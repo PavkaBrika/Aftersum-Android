@@ -1,0 +1,6 @@
+<resources>
+    <string name="expense_shortcut">Expense</string>
+    <string name="expense_shortcut_pin">Add an expense shortcut</string>
+    <string name="expense_shortcut_unavailable">Your home screen could not add the shortcut.</string>
+    <string name="expense_shortcut_continue">Continue the entry you started. Your input is still here.</string>
+</resources>

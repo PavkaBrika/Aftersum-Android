@@ -13,18 +13,22 @@ internal data class TransferOptions(val devices: List<ActivatedDevice>, val retr
 
 internal class TransferRequired(val options: TransferOptions) : IOException("Device limit reached")
 
-// Scoped to ad removal. Never use an advertising identifier or depend on the analytics SDK.
-internal fun purchaseDeviceHash(androidId: String): String {
-    val digest = MessageDigest.getInstance("SHA-256").digest("aftersum:remove-ads:v1:$androidId".toByteArray())
+// Distinct product namespaces. Never use an advertising identifier or depend on analytics.
+internal enum class DeviceProduct(val namespace: String, val transferScreen: String) {
+    ADS("remove-ads", "purchase_transfer"), PLUS("plus", "plus_transfer"),
+}
+
+internal fun purchaseDeviceHash(androidId: String, product: DeviceProduct = DeviceProduct.ADS): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest("aftersum:${product.namespace}:v1:$androidId".toByteArray())
     return digest.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
 }
 
 @SuppressLint("HardwareIds") // The same Android profile must keep its slot across reinstalls.
-internal fun purchaseDevice(context: Context): JSONObject {
+internal fun purchaseDevice(context: Context, product: DeviceProduct = DeviceProduct.ADS): JSONObject {
     val id = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
     if (id.isNullOrBlank()) throw IOException("Device ID unavailable")
     return JSONObject()
-        .put("hash", purchaseDeviceHash(id))
+        .put("hash", purchaseDeviceHash(id, product))
         .put("model", Build.MODEL.trim().take(80).ifBlank { "Android" })
 }
 

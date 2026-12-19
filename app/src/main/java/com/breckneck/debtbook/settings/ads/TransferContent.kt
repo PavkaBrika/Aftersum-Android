@@ -48,6 +48,7 @@ internal fun TransferContent(
     error: String?,
     analytics: PurchaseAnalytics,
     close: () -> Unit,
+    product: DeviceProduct = DeviceProduct.ADS,
     onConfirm: (String) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -61,11 +62,11 @@ internal fun TransferContent(
     BubbleSheetHeader(
         title = stringResource(R.string.remove_ads_transfer_title),
         onClose = {
-            analytics.transferAction(TransferAction.Close, pressed = true)
+            analytics.transferAction(TransferAction.Close, pressed = true, product = product)
             close()
         },
         enabled = enabled,
-        modifier = transferImpression(active, analytics, shown),
+        modifier = transferImpression(active, analytics, shown, product),
     )
     if (options.retryAt > 0) {
         Text(
@@ -82,7 +83,11 @@ internal fun TransferContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(
-                if (devices.size == 1) R.string.remove_ads_transfer_gift else R.string.remove_ads_transfer_paid,
+                when {
+                    product == DeviceProduct.PLUS -> R.string.plus_transfer_select
+                    devices.size == 1 -> R.string.remove_ads_transfer_gift
+                    else -> R.string.remove_ads_transfer_paid
+                },
             ))
             val choose = devices.size > 1
             BubbleGroup(if (choose) Modifier.selectableGroup() else Modifier) {
@@ -92,9 +97,9 @@ internal fun TransferContent(
                         Modifier.selectable(checked, enabled, Role.RadioButton) {
                             if (!checked) {
                                 selected = device.slot
-                                analytics.transferAction(TransferAction.Select, pressed = true)
+                                analytics.transferAction(TransferAction.Select, pressed = true, product = product)
                             }
-                        }.then(transferImpression(active && !checked, analytics, shown, TransferAction.Select))
+                        }.then(transferImpression(active && !checked, analytics, shown, product, TransferAction.Select))
                     } else Modifier
                     BubbleListRow(
                         modifier = select.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -114,7 +119,8 @@ internal fun TransferContent(
                 }
             }
             Text(
-                stringResource(R.string.remove_ads_transfer_warning),
+                stringResource(if (product == DeviceProduct.PLUS) R.string.plus_transfer_warning
+                    else R.string.remove_ads_transfer_warning),
                 style = MaterialTheme.typography.bodyMedium, color = colors.muted,
             )
             if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
@@ -122,7 +128,7 @@ internal fun TransferContent(
             BubbleButton(
                 onClick = { selected?.let(onConfirm) },
                 modifier = Modifier.fillMaxWidth().then(
-                    transferImpression(active && canConfirm, analytics, shown, TransferAction.Confirm),
+                    transferImpression(active && canConfirm, analytics, shown, product, TransferAction.Confirm),
                 ),
                 enabled = canConfirm,
             ) { Text(stringResource(R.string.remove_ads_transfer_action)) }
@@ -135,6 +141,7 @@ private fun transferImpression(
     active: Boolean,
     analytics: PurchaseAnalytics,
     shown: MutableList<String>,
+    product: DeviceProduct,
     action: TransferAction? = null,
 ): Modifier {
     var visible by remember { mutableStateOf(false) }
@@ -142,7 +149,8 @@ private fun transferImpression(
         val key = action?.value ?: "screen"
         if (active && visible && key !in shown) {
             shown.add(key)
-            if (action == null) analytics.transferShown() else analytics.transferAction(action, pressed = false)
+            if (action == null) analytics.transferShown(product)
+            else analytics.transferAction(action, pressed = false, product = product)
         }
     }
     return Modifier.onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }

@@ -46,10 +46,19 @@ import com.breckneck.debtbook.settings.ads.PurchaseSource
 import com.breckneck.debtbook.settings.ads.PurchaseState
 import com.breckneck.debtbook.settings.ads.RemoveAdsScreen
 import com.breckneck.debtbook.settings.ads.RemoveAdsViewModel
+import com.breckneck.debtbook.settings.features.AftersumFeaturesScreen
+import com.breckneck.debtbook.settings.features.AftersumTool
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.main.AppearanceScreen
 import com.breckneck.debtbook.settings.main.SettingsScreen
 import com.breckneck.debtbook.settings.main.SettingsViewModel
+import com.breckneck.debtbook.settings.main.SubscriptionTool
+import com.breckneck.debtbook.settings.main.SubscriptionToolsScreen
+import com.breckneck.debtbook.settings.main.SubscriptionToolsViewModel
+import com.breckneck.debtbook.settings.plus.PlusScreen
+import com.breckneck.debtbook.settings.plus.PlusViewModel
+import com.breckneck.debtbook.core.planning.PlanTracking
+import com.breckneck.debtbook.core.planning.PlanScreen
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.security.AppSecurityScreen
 import com.breckneck.debtbook.settings.synchronization.BackupRoute
@@ -73,6 +82,9 @@ internal fun NavGraphBuilder.settingsDestinations(
         val theme by main.appTheme.observeAsState()
         val pinEnabled by main.isPINCodeEnabled.observeAsState(false)
         val adRemovalPurchased by activity.removeAdsPurchase.owned.collectAsStateWithLifecycle()
+        val paidPlus by activity.plusAccount.isActive.collectAsStateWithLifecycle()
+        // Offline demos can inspect the lifetime offer. The payment VM disables checkout and restore.
+        val adPreview = BuildConfig.PLUS_DEMO && !BuildConfig.PLUS_ENABLED
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 hostInsets = insets(),
@@ -86,15 +98,96 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onAppSecurity = { openFromUser(AppSecurity, activity) },
                 onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
                 onAppearance = { openFromUser(Appearance, activity) },
-                onRemoveAds = if (activity.removeAdsPurchase.available) ({
+                onRemoveAds = if (adPreview || activity.removeAdsPurchase.available && (!paidPlus || adRemovalPurchased)) ({
                     open(
-                        if (activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
+                        if (adPreview || activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
                         else RemoveAds(placement = PaywallPlacement.Settings),
                     )
                 }) else null,
+                onTools = {
+                    openFromUser(if (BuildConfig.PLUS_ENABLED) SubscriptionTools else AftersumFeatures(defaultCurrency), activity)
+                },
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
             )
+        }
+    }
+
+    destination<AftersumFeatures>(nav) {
+        val initial = entry.toRoute<AftersumFeatures>().currency
+        val currency by entry.savedStateHandle.getStateFlow("toolsCurrency", initial).collectAsStateWithLifecycle()
+        Result<String>(CURRENCY_RESULT) { entry.savedStateHandle["toolsCurrency"] = it }
+        PaywallStatusBar(activity)
+        AftersumFeaturesScreen(
+            currency = currency,
+            onBack = ::back,
+            chooseCurrency = { openFromUser(Currencies(currency), activity) },
+        ) { tool ->
+            val route = when (tool) {
+                AftersumTool.CHECKS -> LoanChecks(currency)
+                AftersumTool.COMPARISON -> FinanceComparison(currency)
+                AftersumTool.WEEKLY -> FinanceComparison(currency, weekly = true)
+                AftersumTool.PURCHASE -> PurchaseCheck(currency)
+                AftersumTool.LIMITS -> FinanceLimits(currency)
+                AftersumTool.ORDERS -> FinanceOrders(currency)
+                AftersumTool.SPLIT -> SplitContribution
+            }
+            openFromUser(route, activity)
+        }
+    }
+
+    destination<Plus>(nav) {
+        // A previous build may have saved a payment route. Never create its VM while hidden.
+        if (!BuildConfig.PLUS_ENABLED) {
+            WhileResumed { back() }
+            return@destination
+        }
+        if (BuildConfig.DEBUG && entry.toRoute<Plus>().preview) {
+            PaywallStatusBar(activity)
+            PlusPreview(::back)
+            return@destination
+        }
+        val vm = hiltViewModel<PlusViewModel>(entry)
+        WhileResumed {
+            activity.onPlusOpened()
+            vm.observe()
+        }
+        WhileResumed {
+            vm.links.collect { link ->
+                val opened = isCurrent && activity.canAccessApp() && try {
+                    activity.openSettingsIntent(Intent(Intent.ACTION_VIEW, link.url.toUri()))
+                } catch (_: SecurityException) {
+                    false
+                }
+                vm.browserResult(link, opened)
+            }
+        }
+        PaywallStatusBar(activity)
+        PlanTracking(PlanScreen.PLUS, vm.place) {
+            PlusScreen(vm, ::back)
+        }
+    }
+
+    destination<SubscriptionTools>(nav) {
+        if (!BuildConfig.PLUS_ENABLED) {
+            WhileResumed { back() }
+            return@destination
+        }
+        val vm = hiltViewModel<SubscriptionToolsViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        SubscriptionToolsScreen(
+            vm, insets(), ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+        ) { feature, currency ->
+            val route = when (feature) {
+                SubscriptionTool.LIMITS -> FinanceLimits(currency)
+                SubscriptionTool.COMPARISON -> FinanceComparison(currency)
+                SubscriptionTool.ORDERS -> FinanceOrders(currency)
+                SubscriptionTool.PURCHASE -> PurchaseCheck(currency)
+                SubscriptionTool.SPLIT -> SplitContribution
+                SubscriptionTool.CHECKS -> LoanChecks(currency)
+            }
+            openFromUser(route, activity)
         }
     }
 
@@ -158,14 +251,7 @@ internal fun NavGraphBuilder.settingsDestinations(
             vm.state.first { it.purchase?.state == PurchaseState.Owned }
             replacePaywall(RemoveAds(PurchaseScreenReason.StatusCheck, placement))
         }
-        if (isResumed() && LocalRouteActive.current) {
-            DisposableEffect(activity) {
-                val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-                val lightStatusBars = insetsController.isAppearanceLightStatusBars
-                insetsController.isAppearanceLightStatusBars = false
-                onDispose { insetsController.isAppearanceLightStatusBars = lightStatusBars }
-            }
-        }
+        PaywallStatusBar(activity)
         AdRemovalPaywall(
             vm,
             openingBrowser = openingBrowser,
@@ -305,7 +391,9 @@ internal fun NavGraphBuilder.settingsDestinations(
     }
 
     destination<Backup>(nav) {
-        BackupRoute(hiltViewModel(entry), insets(), activity, ::back)
+        PlanTracking(PlanScreen.BACKUP) {
+            BackupRoute(hiltViewModel(entry), insets(), activity, ::back)
+        }
     }
 
     devMenuDestination(nav, insets, activity)
@@ -331,4 +419,16 @@ private fun MainActivity.openSettingsLink(action: Int) {
         else -> Intent(Intent.ACTION_VIEW, getString(R.string.privacy_policy_url).toUri())
     }
     openSettingsIntent(intent)
+}
+
+@Composable
+private fun Destination.PaywallStatusBar(activity: MainActivity) {
+    if (isResumed() && LocalRouteActive.current) {
+        DisposableEffect(activity) {
+            val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+            val lightStatusBars = insetsController.isAppearanceLightStatusBars
+            insetsController.isAppearanceLightStatusBars = false
+            onDispose { insetsController.isAppearanceLightStatusBars = lightStatusBars }
+        }
+    }
 }

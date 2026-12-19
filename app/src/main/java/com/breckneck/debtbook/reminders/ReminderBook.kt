@@ -41,7 +41,7 @@ internal class ReminderBook(
         }.also { cachedOpen = it }
         val effective = open.map { state.effective(it, now, scheduledToken) }
         val due = effective.filter { it.reminderToken != null && it.dueDay != null }
-        val goals = cachedGoals ?: dao.getAllGoals().filter { it.savedSum < it.sum }.also { cachedGoals = it }
+        val goals = cachedGoals ?: dao.getAllGoals().filter { it.archivedDay == null && it.savedSum < it.sum }.also { cachedGoals = it }
         val deposits = cachedDeposits ?: dao.reminderLatestTopUps(now).associate { it.goalId to it.date }.also { cachedDeposits = it }
         return Snapshot(
             ReminderFacts(

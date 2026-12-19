@@ -1,13 +1,8 @@
 package com.breckneck.debtbook.core.ui
 
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollTo
 import com.breckneck.debtbook.core.navigation.RouteResumed
 
 internal fun ComposeTestRule.awaitRoute(route: String, timeoutMillis: Long = 10_000) {
@@ -18,7 +13,29 @@ internal fun ComposeTestRule.awaitRoute(route: String, timeoutMillis: Long = 10_
     }
 }
 
+/** Settings scrolls behind the floating tabs. Scroll until the whole row is tappable. */
+internal fun ComposeTestRule.clickSettingsRow(label: String) {
+    val matcher = hasText(label) and hasClickAction()
+    val row = onNode(matcher).performScrollTo()
+    val bottom = onNodeWithTag("bottomTab-settings").fetchSemanticsNode().boundsInRoot.top
+    val rect = row.fetchSemanticsNode().boundsInRoot
+    if (rect.bottom >= bottom) {
+        onNode(hasScrollAction() and hasAnyDescendant(matcher))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, rect.bottom - bottom + rect.height / 2) }
+    }
+    check(row.fetchSemanticsNode().boundsInRoot.bottom <= bottom)
+    row.performClick()
+}
+
 internal fun ComposeTestRule.routeIsVisible(route: String): Boolean = onNodeWithTag(route).isDisplayed()
+
+/** Bubble tabs and floating actions can cover an item that is technically in the viewport. */
+internal fun SemanticsNodeInteraction.centerIn(list: SemanticsNodeInteraction): SemanticsNodeInteraction {
+    val row = performScrollTo().fetchSemanticsNode()
+    val distance = row.boundsInRoot.center.y - list.fetchSemanticsNode().boundsInRoot.center.y
+    list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+    return assertIsDisplayed()
+}
 
 // Compact sheets fit all their content and do not expose a scroll action.
 internal fun SemanticsNodeInteraction.scrollIntoViewIfNeeded(): SemanticsNodeInteraction {

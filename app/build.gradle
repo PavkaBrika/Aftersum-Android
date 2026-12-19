@@ -59,7 +59,14 @@ def paymentsOrigin = { String property, String legacyProperty, boolean debug ->
     }
     return value
 }
-def testPaymentsOrigin = paymentsOrigin('simpleDebtTestPaymentsUrl', 'simpleDebtRuStoreTestPaymentsUrl', true)
+// A separate debug install for an offline walkthrough. No payment origin or SDK key.
+def plusDemo = providers.gradleProperty('aftersumPlusDemo').getOrElse('false').toBoolean()
+def testPaymentsOrigin = plusDemo ? '' : paymentsOrigin('simpleDebtTestPaymentsUrl', 'simpleDebtRuStoreTestPaymentsUrl', true)
+// The archived Plus UI is opt-in for isolated debug regressions only.
+def plusPreview = providers.gradleProperty('aftersumPlusPreview').getOrElse('false').toBoolean()
+if (plusPreview && testPaymentsOrigin && !testPaymentsOrigin.startsWith('http://10.0.2.2:')) {
+    throw new GradleException('Plus preview requires an offline demo, an empty test origin or the emulator fixture.')
+}
 def livePaymentsOrigin = paymentsOrigin('simpleDebtPaymentsUrl', 'simpleDebtRuStorePaymentsUrl', false)
 if (livePaymentsOrigin && livePaymentsOrigin == testPaymentsOrigin) {
     throw new GradleException('Use separate origins for the test and live payment services.')
@@ -78,7 +85,10 @@ android {
         versionName "5.2.0"
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'String', 'PAYMENTS_URL', '""'
+        manifestPlaceholders = [appLabel: '@string/app_name', paymentScheme: 'aftersum', backupAllowed: 'true']
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
+        buildConfigField 'boolean', 'PLUS_ENABLED', 'false'
+        buildConfigField 'boolean', 'PLUS_DEMO', 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -100,8 +110,14 @@ android {
 
     buildTypes {
         debug {
+            if (plusDemo) {
+                applicationIdSuffix '.plusdemo'
+                manifestPlaceholders = [appLabel: 'Aftersum Demo', paymentScheme: 'aftersum-plus-demo', backupAllowed: 'false']
+            }
+            buildConfigField 'boolean', 'PLUS_ENABLED', plusPreview.toString()
+            buildConfigField 'boolean', 'PLUS_DEMO', plusDemo.toString()
             buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(testPaymentsOrigin)
-            buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaTestApiKey)
+            buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(plusDemo ? '' : appMetricaTestApiKey)
             buildConfigField 'boolean', 'DEMO_ADS', providers.gradleProperty('demoAds').map {
                 Boolean.parseBoolean(it).toString()
             }.orElse('false').get()

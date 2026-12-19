@@ -91,6 +91,9 @@ class OnboardingChoiceTest {
 
     @Test fun touchOpensEachFormAndReturnsWithoutFocusBeforeRelaunch() {
         context.launchFromFirstRunLauncher()
+        compose.awaitRoute("OnboardingWelcome")
+        action(R.string.first_entry_welcome).assertIsDisplayed()
+        action(R.string.first_entry_welcome_description).assertIsDisplayed()
         compose.startFirstEntry(context)
         compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("OnboardingChoicePanel")))
             .assertCountEquals(6) // Back, four first actions, and Skip.

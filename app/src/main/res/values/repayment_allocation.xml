@@ -1,0 +1,17 @@
+<resources>
+    <string name="allocation_title">Split repayment</string>
+    <string name="allocation_total">Amount received</string>
+    <string name="allocation_tip">Select the loans this payment covers. You can change each amount.</string>
+    <string name="allocation_before">Outstanding</string>
+    <string name="allocation_after">After payment</string>
+    <string name="allocation_left">Left to split</string>
+    <string name="allocation_excess">Over by</string>
+    <string name="allocation_match">Total matches</string>
+    <string name="allocation_check">Check the selected amounts</string>
+    <string name="allocation_exceeds">Above the outstanding balance</string>
+    <string name="allocation_changed">The loans changed. Review the balances and select again.</string>
+    <string name="allocation_unavailable">You need two or more outstanding loans to this person.</string>
+    <string name="allocation_confirm">Record payment</string>
+    <string name="allocation_overall">Still due on all loans</string>
+    <string name="allocation_record_many">Record repayments (%1$d)</string>
+</resources>

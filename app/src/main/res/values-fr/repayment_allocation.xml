@@ -1,0 +1,17 @@
+<resources>
+    <string name="allocation_title">Répartir le remboursement</string>
+    <string name="allocation_total">Montant reçu</string>
+    <string name="allocation_tip">Choisissez les prêts remboursés. Vous pouvez modifier chaque montant.</string>
+    <string name="allocation_before">Solde actuel</string>
+    <string name="allocation_after">Après paiement</string>
+    <string name="allocation_left">Reste à répartir</string>
+    <string name="allocation_excess">En trop</string>
+    <string name="allocation_match">Total correct</string>
+    <string name="allocation_check">Vérifiez les montants</string>
+    <string name="allocation_exceeds">Montant supérieur au solde</string>
+    <string name="allocation_changed">Les prêts ont changé. Vérifiez les soldes et refaites votre sélection.</string>
+    <string name="allocation_unavailable">Cette personne doit avoir au moins deux prêts à rembourser.</string>
+    <string name="allocation_confirm">Enregistrer</string>
+    <string name="allocation_overall">Reste à recevoir</string>
+    <string name="allocation_record_many">Enregistrer les remboursements (%1$d)</string>
+</resources>

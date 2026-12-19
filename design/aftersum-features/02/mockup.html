@@ -1,0 +1,241 @@
+<div id="as-preview" class="viz-dotted-background">
+  <section id="as-phone" lang="ru" aria-label="Возможности Aftersum">
+    <header>
+      <div class="as-name">Возможности Aftersum</div>
+      <svg class="as-art" viewBox="0 0 360 110" aria-hidden="true">
+        <g transform="rotate(-12 180 58)" fill="none" stroke="#bddfc0" stroke-opacity=".23">
+          <ellipse cx="180" cy="58" rx="108" ry="36"/>
+          <ellipse cx="180" cy="58" rx="134" ry="46"/>
+          <ellipse cx="180" cy="58" rx="158" ry="57"/>
+        </g>
+        <g fill="#dbf7b5">
+          <path id="as-glint" d="M90 20q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8"/>
+          <use href="#as-glint" transform="translate(167 -6) scale(1.12)"/>
+          <use href="#as-glint" transform="translate(203 58) scale(.69)"/>
+          <use href="#as-glint" transform="translate(48 67) scale(.63)"/>
+        </g>
+        <g class="as-paper">
+          <g transform="rotate(-10 174 56)">
+            <rect x="124" y="18" width="100" height="76" rx="14" fill="#0e3026" opacity=".5"/>
+            <rect x="124" y="14" width="100" height="76" rx="14" fill="#fcfff9" stroke="#d4efae" stroke-width="2.5"/>
+            <circle cx="136" cy="27" r="3.6" fill="#164837"/>
+            <path d="M145 27h19" stroke="#497560" stroke-width="4" stroke-linecap="round"/>
+            <path d="M193 27h17" stroke="#c1d8be" stroke-width="4" stroke-linecap="round"/>
+            <g fill="#164837">
+              <rect x="135" y="66" width="10" height="13" rx="4"/>
+              <rect x="150" y="51" width="10" height="28" rx="4" fill="#497560"/>
+              <rect x="165" y="59" width="10" height="20" rx="4"/>
+              <rect x="180" y="45" width="10" height="34" rx="4" fill="#497560"/>
+              <rect x="195" y="36" width="10" height="43" rx="4"/>
+            </g>
+          </g>
+          <g transform="rotate(11 217 74)">
+            <rect x="197" y="57" width="43" height="43" rx="13" fill="#4b755d"/>
+            <rect x="197" y="53" width="43" height="43" rx="13" fill="#d9f3ad"/>
+            <path d="M209 74l7 7 13-14" fill="none" stroke="#164837" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </svg>
+    </header>
+    <div class="as-body">
+      <h2>Расходы, долги и цели<br>без подписки</h2>
+      <div class="as-switch" role="group" aria-label="Раздел">
+        <button type="button" data-page="tools" aria-pressed="false" aria-controls="as-tools">Примеры</button>
+        <button type="button" data-page="compare" aria-pressed="true" aria-controls="as-compare">Сравнение</button>
+      </div>
+      <section id="as-compare">
+        <div class="as-matrix">
+          <div class="as-column-labels">
+            <span>Возможность</span><span>Aftersum</span>
+            <label class="as-picker">
+              <span id="as-rival" aria-hidden="true">У других</span>
+              <svg width="13" height="9" viewBox="0 0 13 9" aria-hidden="true"><path d="m2 2 4.5 4.5L11 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <select aria-label="С каким приложением сравнить" id="as-choice">
+                <option value="all">У других</option><option value="coin">CoinKeeper</option><option value="money">Money Planner</option>
+                <option value="spendee">Spendee</option><option value="baki">Baki Fast</option><option value="affordly">Affordly</option><option value="wally">Wally</option>
+              </select>
+            </label>
+          </div>
+          <div id="as-rows" aria-live="polite"></div>
+        </div>
+        <div class="as-foot">
+          <span>Android · 18 декабря 2026</span>
+          <button type="button" id="as-more" aria-expanded="false" aria-controls="as-sources">Источники</button>
+        </div>
+        <div id="as-sources" hidden></div>
+      </section>
+      <section id="as-tools" aria-label="Примеры на вымышленных данных" hidden></section>
+      <div class="as-disclosure">В Aftersum есть реклама. Её отключение оплачивается отдельно.</div>
+    </div>
+  </section>
+</div>
+<style>
+#as-preview{padding:14px 3px;container-type:inline-size}
+#as-phone{
+ --as-hero:light-dark(#164837,#123d30);--as-bg:light-dark(#f1f4f5,#172320);--as-card:light-dark(#fff,#23332f);
+ --as-ink:light-dark(#131e26,#f0f5f2);--as-sub:light-dark(#52636c,#b1c3be);--as-rule:light-dark(#e2e8e8,#354942);
+ --as-mark:light-dark(#20583c,#c5e8ac);--as-soft:light-dark(#eaf5e4,#2d4635);--as-switch:light-dark(#dfe6e6,#0e1a17);
+ max-width:395px;margin:auto;overflow:hidden;background:var(--as-hero);border-radius:30px;
+ box-shadow:0 7px 24px #091d1915,0 0 0 1px #65797029;color:var(--as-ink);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif
+}
+#as-phone *{box-sizing:border-box}
+#as-phone [hidden]{display:none!important}
+#as-phone button,#as-phone select{font:inherit;margin:0;color:inherit;border:none;padding:0;background:transparent;cursor:pointer}
+#as-phone header{text-align:center;color:#fff;padding-top:15px;background:radial-gradient(ellipse at 50% 100%,#406954,transparent 69%)}
+#as-phone .as-name{font-weight:650;font-size:18px;letter-spacing:-.4px}
+#as-phone .as-art{width:100%;height:105px;display:block;margin:0 auto}
+#as-phone .as-body{padding:17px 14px 18px;border-radius:26px 26px 0 0;background:var(--as-bg)}
+#as-phone h2{font:700 24px/1.08 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.8px;margin:0;text-align:center;color:var(--as-ink)}
+#as-phone .as-switch{display:flex;border-radius:15px;padding:4px;background:var(--as-switch);margin:16px 0 12px}
+#as-phone .as-switch button{width:50%;min-height:37px;font-weight:600;border-radius:12px;color:var(--as-sub)}
+#as-phone .as-switch [aria-pressed=true]{background:var(--as-card);box-shadow:0 1px 4px #0b302416;color:var(--as-ink)}
+#as-phone .as-matrix,#as-phone #as-tools{background:var(--as-card);border-radius:19px;overflow:hidden}
+#as-phone .as-column-labels,#as-phone .as-line{display:grid;grid-template-columns:42% 24% 34%;align-items:stretch}
+#as-phone .as-column-labels{font-size:12px;color:var(--as-sub);font-weight:600}
+#as-phone .as-column-labels>*,#as-phone .as-line>span{display:flex;align-items:center;justify-content:center;padding:8px 3px;text-align:center;min-width:0;overflow-wrap:break-word}
+#as-phone .as-column-labels>*{min-height:45px}
+#as-phone .as-column-labels>:first-child,#as-phone .as-line>span:first-child{padding-left:13px;padding-right:5px;justify-content:flex-start;text-align:left}
+#as-phone .as-column-labels>:nth-child(2),#as-phone .as-line>span:nth-child(2){background:var(--as-soft);color:var(--as-mark);font-weight:650}
+#as-phone .as-picker{position:relative;gap:4px;color:var(--as-mark);font-size:12px}
+#as-phone .as-picker:focus-within{box-shadow:inset 0 0 0 2px var(--as-mark)}
+#as-phone .as-picker svg{flex-shrink:0}
+#as-phone .as-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;appearance:auto}
+#as-phone .as-line{min-height:53px;border-top:1px solid var(--as-rule);font-size:13px;font-weight:500;line-height:1.23}
+#as-phone .as-line>span:not(:first-child){font-size:12px;flex-direction:column;gap:1px}
+#as-phone .as-line .as-missing{color:var(--as-sub);font-weight:500}
+#as-phone .as-line small{font-size:11px;color:var(--as-sub);line-height:1.2}
+#as-phone .as-line b{font-weight:600}
+#as-phone .as-foot{display:flex;align-items:center;justify-content:space-between;min-height:43px;padding:0 5px;font-size:12px;color:var(--as-sub)}
+#as-phone #as-more{font-weight:600;color:var(--as-mark);min-height:43px}
+#as-phone #as-sources{font-size:12px;padding:0 6px 12px;color:var(--as-sub)}
+#as-phone #as-sources a{display:inline-block;margin:4px 10px 4px 0;text-decoration:underline;text-underline-offset:2px;color:var(--as-mark)}
+#as-phone .as-disclosure{font-size:12px;text-align:center;color:var(--as-sub);margin:0 auto;max-width:290px;line-height:1.4}
+#as-phone .as-example+.as-example{border-top:1px solid var(--as-rule)}
+#as-phone .as-example button{display:flex;width:100%;text-align:left;align-items:center;padding:11px 12px;gap:11px;min-height:53px;font-weight:600}
+#as-phone .as-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;color:white;background:linear-gradient(135deg,#ffffff35,transparent),var(--tone)}
+#as-phone .as-icon svg{width:19px;height:19px}
+#as-phone .as-example .as-end{margin-left:auto;color:var(--as-mark);flex-shrink:0}
+#as-phone .as-example [aria-expanded=true] .as-end{transform:rotate(180deg)}
+#as-phone .as-reveal{font-size:13px;padding:0 15px 16px 55px;color:var(--as-sub);line-height:1.45;font-variant-numeric:tabular-nums}
+#as-phone .as-reveal strong{display:block;color:var(--as-mark);margin-top:6px}
+#as-phone #as-tools:not([hidden])+.as-disclosure{margin-top:14px}
+@container(max-width:355px){
+ #as-phone .as-body{padding-left:8px;padding-right:8px}
+ #as-phone .as-column-labels,#as-phone .as-line{grid-template-columns:40% 25% 35%}
+ #as-phone .as-column-labels>:first-child,#as-phone .as-line>span:first-child{padding-left:9px}
+ #as-phone .as-picker{gap:2px}
+ #as-phone .as-line{font-size:12px}
+ #as-phone .as-column-labels,#as-phone .as-picker,#as-phone .as-line>span:not(:first-child){font-size:11px}
+ #as-phone .as-art{height:88px}
+ #as-phone h2{font-size:22px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #as-phone .as-paper{animation:asDrift 3.6s ease-in-out infinite alternate}
+ @keyframes asDrift{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
+ #as-phone .as-reveal:not([hidden]),#as-phone .as-line{animation:asShow .2s ease-out}
+ @keyframes asShow{from{opacity:.3;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('as-phone')
+ const q=sel=>root.querySelector(sel)
+ const free='Бесплатно', absent='Нет'
+ const rivals={
+  coin:['CoinKeeper','https://coinkeeper.me/',[
+   ['Учёт долгов','Platinum'],['Больше 10 категорий расходов','Platinum'],['Лимиты по категориям',free],['Вход по PIN-коду',free],['Импорт из банков','Platinum',absent],['Экспорт финансов в CSV','Platinum',absent]
+  ]],
+  money:['Money Planner','https://www.moneyplanner.app/premium',[
+   ['Сравнение трат по месяцам','Premium'],['Вход по PIN-коду','Premium'],['Лимиты по категориям',free],['Доходы и расходы вручную',free],['Ввод из уведомлений банка','Premium',absent],['Экспорт финансов в CSV','Premium',absent]
+  ]],
+  spendee:['Spendee','https://www.spendee.com/pricing/',[
+   ['Лимиты на несколько категорий','Plus'],['Доходы и расходы вручную',free],['Синхронизация устройств',free,absent],['Общие кошельки','Plus',absent],['Подключение банка','Premium',absent]
+  ]],
+  baki:['Baki Fast','https://bakifast.com/ru/pricing/',[
+   ['Очередь для напоминаний о долгах','Pro'],['Уведомления о сроке долга','Pro'],['Учёт долгов',free],['Резервная копия в файл',free],['Синхронизация устройств','Pro',absent]
+  ]],
+  affordly:['Affordly','https://play.google.com/store/apps/details?id=app.affordly.android',[
+   ['Несколько целей для накоплений','Pro'],['Проверка покупки до зарплаты',free],['Лимиты по категориям',free],['Сканирование чеков','Pro',absent],['Без рекламы','Pro','Разовый платёж']
+  ]],
+  wally:['Wally','https://www.watch-my-wallet.com/ru/',[
+   ['Учёт долгов',free],['Лимиты по категориям',free],['Сравнение периодов',free],['Ввод из уведомлений банка',free,absent],['Синхронизация устройств',free,absent],['Без рекламы',free,'Разовый платёж']
+  ]]
+ }
+ const selection=[['coin',0],['coin',1],['spendee',0],['money',0],['baki',0],['affordly',0]]
+ const demos=[
+  ['С кем сверить оплату','#198864','M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 15l3 3 5-5','Анна взяла 12 000 ₽ и вернула 5 000 ₽. Сегодня срок возврата.','Осталось 7 000 ₽. Можно сверить сумму или перенести сверку.'],
+  ['Сравнение расходов','#476cda','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18m0-9h9','За первые 10 дней ноября на кафе ушло 1 800 ₽, а за те же дни декабря — 2 500 ₽.','На 700 ₽ больше. В категории видны покупки за оба периода.'],
+  ['До следующего дохода','#7950cf','M4 3h16v18H4zM8 8h8M8 13h2m4 0h2m-8 4h2m4 0h2','До зарплаты 4 дня. Из 18 000 ₽ отложим 8 000 ₽ про запас и 4 200 ₽ на возврат долга. Покупка стоит 1 000 ₽.','Останется 4 800 ₽, по 1 200 ₽ в день.'],
+  ['Лимиты на месяц','#db6a29','M20 8H4V5l13-2v5M4 8v12h16V8m0 4h-6v4h6','На продукты выделили 20 000 ₽, на кафе — 4 000 ₽. Потратили 13 500 ₽ и 3 200 ₽ соответственно.','На продукты осталось 6 500 ₽, на кафе — 800 ₽.'],
+  ['Доход по заказам','#2287a5','M3 7h18v13H3zM9 7V3h6v4M3 13h18m-9-1v3','За съёмку заплатили 25 000 ₽. Аренда студии обошлась в 4 000 ₽, дорога — в 960 ₽.','За вычетом расходов осталось 20 040 ₽.'],
+  ['Один взнос на две цели','#d44878','M5 4v5c0 4 7 3 7 7v5M19 4v5c0 4-7 3-7 7M2 7l3-3 3 3m8 0 3-3 3 3','Взнос 10 000 ₽. На отпуск откладываем 70%, на наушники — 30%.','На отпуск пойдёт 7 000 ₽, на наушники — 3 000 ₽. Пропорции сохранятся.'],
+  ['Итоги прошлой недели','#5161b6','M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1','За прошлую неделю потратили 8 200 ₽, за неделю до неё — 9 600 ₽. На продукты ушло на 1 700 ₽ меньше, на такси — на 300 ₽ больше.','Расходы за неделю снизились на 1 400 ₽.']
+ ]
+ const chooser=q('#as-choice'), tools=q('#as-tools'), tabs=[...root.querySelectorAll('[data-page]')]
+ const state={page:'compare',key:'all',open:-1,sources:false}
+ const design={art:true,headline:'Расходы, долги и цели'}
+ function look(){
+  q('.as-art').hidden=!design.art
+  q('.as-art').style.display=design.art?'block':'none'
+  q('header').style.paddingBottom=design.art?'0':'15px'
+  q('h2').firstChild.nodeValue=design.headline
+ }
+ function save(){
+  if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{screen:state.page,competitor:state.key},privateContent:{...state}}).catch(()=>{})
+ }
+ const icon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+ demos.forEach(([label,color,path,example,result],i)=>{
+  const container=document.createElement('div')
+  container.className='as-example'
+  container.innerHTML='<button type="button" aria-expanded="false" aria-controls="as-example-'+i+'"><span class="as-icon" style="--tone:'+color+'">'+icon(path)+'</span>'+label+'<svg class="as-end" width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><path d="m2 2 6.5 6.5L15 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div hidden class="as-reveal" id="as-example-'+i+'">'+example+'<strong>'+result+'</strong></div>'
+  container.querySelector('button').onclick=()=>{state.open=state.open===i?-1:i;show();save()}
+  tools.append(container)
+ })
+ function compare(){
+  const isAll=state.key==='all'
+  const list=isAll?selection:rivals[state.key][2].map((row,i)=>[state.key,i])
+  chooser.value=state.key
+  q('#as-rival').textContent=isAll?'У других':rivals[state.key][0]
+  q('#as-rows').innerHTML=list.map(([key,i])=>{
+   const [name,url,items]=rivals[key]
+   const [task,tier,here=free]=items[i]
+   return '<div class="as-line"><span>'+task+'</span><span class="'+(here===absent?'as-missing':'')+'">'+here+'</span><span>'+(isAll?'<small>'+name+'</small>':'')+'<b>'+tier+'</b></span></div>'
+  }).join('')
+  const notes={baki:'В Aftersum это список займов к сверке. Сообщение отправляете вы. В Baki Fast обычные напоминания бесплатны.',spendee:'У Aftersum лимиты действуют в пределах календарного месяца. В Spendee бесплатно доступен общий бюджет.',money:'Premium оплачивается на год без автопродления. В Aftersum сравниваются одинаковые части двух месяцев.',coin:'В бесплатном плане CoinKeeper до 10 категорий расходов. Platinum можно купить и бессрочно.',wally:'В Aftersum есть резервные копии в Google Drive. Автоматического обмена записями между телефонами нет.',affordly:'В Affordly проверка разовой покупки бесплатна. Для нескольких целей одновременно нужен Pro.'}
+  q('#as-sources').innerHTML='<div>'+(notes[state.key]||'Примеры платных функций из разных приложений после пробного периода. В Aftersum лимиты месячные, а сообщения для сверки вы отправляете сами.')+'</div>'+[...new Set(list.map(row=>row[0]))].map(key=>'<a href="'+rivals[key][1]+'" target="_blank" rel="noopener noreferrer">'+rivals[key][0]+' ↗</a>').join('')
+ }
+ function show(){
+  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.page===state.page)))
+  q('#as-compare').hidden=state.page!=='compare'
+  tools.hidden=state.page!=='tools'
+  Array.from(tools.children).forEach((node,i)=>{
+   node.firstElementChild.setAttribute('aria-expanded',String(i===state.open))
+   node.lastElementChild.hidden=i!==state.open
+  })
+  q('#as-more').setAttribute('aria-expanded',String(state.sources))
+  q('#as-more').textContent=state.sources?'Скрыть':'Источники'
+  q('#as-sources').hidden=!state.sources
+ }
+ function restore(saved){
+  const s=saved?.privateContent
+  if(s){
+   state.page=s.page==='tools'?'tools':'compare'
+   state.key=Object.hasOwn(rivals,s.key)?s.key:'all'
+   state.open=Number.isInteger(s.open)&&s.open>=0&&s.open<demos.length?s.open:-1
+   state.sources=s.sources===true
+  }
+  compare();show()
+ }
+ tabs.forEach(tab=>tab.onclick=()=>{state.page=tab.dataset.page;show();save()})
+ chooser.onchange=()=>{state.key=chooser.value;compare();save()}
+ q('#as-more').onclick=()=>{state.sources=!state.sources;show();save()}
+ restore(window.openai?.widgetState)
+ window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)restore(e.detail.globals.widgetState)})
+ look()
+ if(globalThis.Tweak){
+  const tweak=new Tweak({container:root,onChange:look})
+  tweak.addToggle(design,'art',{label:'Иллюстрация'})
+  tweak.addSelect(design,'headline',{label:'Заголовок',options:['Расходы, долги и цели','Все инструменты','Личные финансы']})
+ }
+})()
+</script>

@@ -11,10 +11,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.planning.PlusPlace
+import com.breckneck.debtbook.core.subscription.upcomingCharge
 import com.breckneck.debtbook.overview.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.io.Serializable
+import kotlinx.coroutines.flow.drop
 
 internal const val OVERVIEW_VISIT = "overviewVisit"
 internal const val OVERVIEW_RANGE = "overviewRange"
@@ -30,10 +34,13 @@ internal fun NavGraphBuilder.overviewDestination(
     destination<Overview>(nav) {
         val vm = hiltViewModel<OverviewViewModel>(entry)
         val state by vm.state.collectAsStateWithLifecycle()
+        val status by activity.plusAccount.status.collectAsStateWithLifecycle()
+        val paid by activity.plusAccount.isActive.collectAsStateWithLifecycle()
         val visit by entry.savedStateHandle.getStateFlow(OVERVIEW_VISIT, 0).collectAsState()
         val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
         val book = activity.habitReminders.bookId
         RefreshOnStart { vm.enter(book, takeRange()) }
+        WhileResumed { vm.unrestricted.drop(1).collect { vm.refresh(book) } }
         if (active) DisposableEffect(book) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
@@ -56,11 +63,18 @@ internal fun NavGraphBuilder.overviewDestination(
             }
         }
 
-        OverviewScreen(state, insets(), active, visit, retry = { vm.refresh(book) },
+        LaunchedEffect(active) {
+            if (BuildConfig.PLUS_ENABLED && active && paid) activity.plusAccount.refreshSaved()
+        }
+        val charge = if (BuildConfig.PLUS_ENABLED && paid) status?.upcomingCharge() else null
+        OverviewScreen(state, insets(), active, visit, retry = { vm.refresh(book) }, upcomingCharge = charge,
             selectCurrency = vm::selectCurrency, selectRange = vm::selectRange,
             navigate = { target ->
                 val data = state.data ?: return@OverviewScreen
                 when (target) {
+                    OverviewTarget.ManagePlus -> if (BuildConfig.PLUS_ENABLED) open(Plus(PlusPlace.OVERVIEW))
+                    is OverviewTarget.Checks -> openFromUser(LoanChecks(target.currency, fromOverview = true), activity)
+                    is OverviewTarget.Limit -> openFromUser(FinanceLimits(target.currency, target.category), activity)
                     OverviewTarget.Expense -> openFromUser(FinanceForm(
                         FinanceCategoryState.EXPENSE.name, data.defaultCurrency, data.today), activity)
                     OverviewTarget.Debt -> openFromUser(DebtForm(), activity)

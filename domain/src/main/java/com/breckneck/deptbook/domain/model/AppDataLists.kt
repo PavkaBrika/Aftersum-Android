@@ -10,6 +10,11 @@ data class AppDataLists(
     val goalList: List<Goal>,
     val goalDepositList: List<GoalDeposit>,
     val journalEntryList: List<JournalEntry> = emptyList(),
+    val expenseLimits: List<ExpenseLimit> = emptyList(),
+    val loanChecks: List<LoanCheck> = emptyList(),
+    val goalSplitRule: GoalSplitRule? = null,
+    val workOrders: List<WorkOrder> = emptyList(),
+    val orderLinks: List<OrderLink> = emptyList(),
 ) {
     fun validateJournal() {
         val owners = humanList.associateBy { it.id }

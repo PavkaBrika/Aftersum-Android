@@ -9,6 +9,7 @@ class PurchaseDeviceTest {
         val hash = purchaseDeviceHash("0123456789abcdef")
         assertEquals("8104b5a09cf7da3dbebde39cffe69790c5a3c72487974aba6029c0b815287cab", hash)
         assertNotEquals(hash, purchaseDeviceHash("0123456789abcdee"))
+        assertNotEquals(hash, purchaseDeviceHash("0123456789abcdef", DeviceProduct.PLUS))
     }
 
     @Test fun `local transfer time never promises access too early`() {
