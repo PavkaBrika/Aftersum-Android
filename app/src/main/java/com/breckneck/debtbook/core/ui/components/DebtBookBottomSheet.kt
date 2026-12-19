@@ -120,14 +120,6 @@ fun DebtBookBottomSheet(
         SideEffect {
             if (window != null) {
                 // The modal owns a separate window. Its sheet surface already draws under the bar.
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                    @Suppress("DEPRECATION")
-                    window.navigationBarColor = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && lightSheet) {
-                        0x99000000.toInt()
-                    } else {
-                        android.graphics.Color.TRANSPARENT
-                    }
-                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
                 WindowCompat.getInsetsController(window, dialogView).apply {
                     isAppearanceLightNavigationBars = lightSheet
