@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="limits_title">Monatslimits</string>
-    <string name="limits_start">Wähle eine Kategorie, um den Restbetrag für diesen Monat zu sehen. Das erste Limit ist kostenlos.</string>
+    <string name="limits_start">Wähle eine Kategorie und lege ein Monatslimit fest. Du kannst für jede Kategorie ein eigenes Limit festlegen.</string>
     <string name="limits_more">Ein Limit ist kostenlos. Mit Abo siehst du alle gespeicherten Limits gleichzeitig.</string>
     <string name="limit_add">Limit hinzufügen · %1$s</string>
     <string name="limit_choose">Gespeichertes Limit wählen</string>

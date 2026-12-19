@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
-    <string name="first_entry_welcome">Welcome to\nAftersum</string>
-    <string name="first_entry_welcome_description">Track expenses and income, keep tabs on debts, and save towards your goals.</string>
+    <string name="first_entry_welcome">Personal finances\nwithout a subscription</string>
+    <string name="first_entry_welcome_description">Track spending, manage debts and save for your goals. All tools are free from day one.</string>
     <string name="first_entry_start">Get started</string>
     <string name="first_entry_restore">Restore from backup</string>
     <string name="first_entry_file">File</string>

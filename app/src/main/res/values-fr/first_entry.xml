@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="first_entry_welcome">Bienvenue dans\nAftersum</string>
-    <string name="first_entry_welcome_description">Notez vos dépenses et revenus, suivez vos dettes et épargnez pour vos objectifs.</string>
+    <string name="first_entry_welcome">Vos finances\nsans abonnement</string>
+    <string name="first_entry_welcome_description">Suivez vos dépenses et vos dettes et épargnez pour vos projets. Tous les outils sont gratuits dès le premier jour.</string>
     <string name="first_entry_start">Commencer</string>
     <string name="first_entry_restore">Restaurer une sauvegarde</string>
     <string name="first_entry_file">Fichier</string>

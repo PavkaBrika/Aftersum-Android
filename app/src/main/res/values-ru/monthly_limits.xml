@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="limits_title">Лимиты на месяц</string>
-    <string name="limits_start">Выберите категорию, чтобы видеть остаток на месяц. Первый лимит бесплатный.</string>
+    <string name="limits_start">Выберите категорию и задайте лимит на месяц. Для каждой категории можно установить свой лимит.</string>
     <string name="limits_more">Бесплатно можно следить за одним лимитом. По подписке видны остатки по всем сохранённым лимитам.</string>
     <string name="limit_add">Добавить лимит · %1$s</string>
     <string name="limit_choose">Выберите один из сохранённых лимитов</string>

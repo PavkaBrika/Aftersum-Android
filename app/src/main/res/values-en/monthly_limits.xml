@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="limits_title">Monthly limits</string>
-    <string name="limits_start">Choose a category to see how much you have left this month. Your first limit is free.</string>
+    <string name="limits_start">Choose a category and set a monthly limit. You can set a separate limit for each category.</string>
     <string name="limits_more">One limit is free. A subscription tracks all saved limits at once.</string>
     <string name="limit_add">Add limit · %1$s</string>
     <string name="limit_choose">Choose one saved limit</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="limits_title">Plafonds mensuels</string>
-    <string name="limits_start">Choisissez une catégorie pour voir le montant restant ce mois-ci. Le premier plafond est gratuit.</string>
+    <string name="limits_start">Choisissez une catégorie et fixez une limite mensuelle. Chaque catégorie peut avoir sa propre limite.</string>
     <string name="limits_more">Un plafond est gratuit. Un abonnement permet de suivre tous les plafonds enregistrés.</string>
     <string name="limit_add">Ajouter un plafond · %1$s</string>
     <string name="limit_choose">Choisir un plafond enregistré</string>
