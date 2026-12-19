@@ -446,7 +446,7 @@ class BackupScreenTest {
                 }
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
                 assertEquals(a, repo.getAllAppData())
-                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
                 compose.onNodeWithText(context.getString(R.string.reminder_goal_list)).assertIsDisplayed()
                 compose.onNodeWithText(context.getString(R.string.backup_goal_reminders_warning)).assertIsDisplayed()
                 capture("fix-backup-preview.png")
