@@ -56,15 +56,9 @@ internal fun rememberInlineBanner(
     val window = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val available = with(density) { window.width.toDp() }
-    val hasFab = screen == AdScreen.Debts || screen == AdScreen.Finances || screen == AdScreen.Goals
     val width = available - padding.calculateLeftPadding(direction) -
         padding.calculateRightPadding(direction) - inlineInset * 2
     val footer = LocalBubbleFooterInset.current
-    val clearance = when {
-        hasFab -> padding.calculateBottomPadding()
-        screen == AdScreen.Goal || screen == AdScreen.Analytics -> footer - stickyMargin
-        else -> footer - footerGap
-    }
     val fits = with(density) {
         // Count the space between panels independently of the trailing scroll padding.
         val height = window.height.toDp()
@@ -81,7 +75,8 @@ internal fun rememberInlineBanner(
         enabled = eligible && fits,
     ) ?: return null
     return {
-        InlineBannerRow(clearance) {
+        val gap = if (screen == AdScreen.Goal || screen == AdScreen.Analytics) stickyMargin else footerGap
+        InlineBannerRow(footerGap = gap) {
             BannerFrame(radius = 20.dp, inset = inlineInset) {
                 Banner(state, Modifier.testTag("inlineBanner-${screen.value}"))
             }
@@ -90,10 +85,12 @@ internal fun rememberInlineBanner(
 }
 
 // Reserve the full row so the records never move as the ad enters the viewport.
-// Keep scrolling and hit testing out of the docked controls, even with two actions.
+// Only the fixed footer bounds the viewport. Floating actions draw above the
+// list and receive taps in their own bounds, just as they do over other rows.
 @Composable
-internal fun InlineBannerRow(bottomClearance: Dp, content: @Composable () -> Unit) {
-    val clearancePx = with(LocalDensity.current) { bottomClearance.roundToPx() }
+internal fun InlineBannerRow(footerGap: Dp = 0.dp, content: @Composable () -> Unit) {
+    val footer = LocalBubbleFooterInset.current
+    val clearancePx = with(LocalDensity.current) { (footer - footerGap).roundToPx().coerceAtLeast(0) }
     var visibleHeight by remember { mutableIntStateOf(0) }
     val visible by remember { derivedStateOf { visibleHeight > 0 } }
     Box(

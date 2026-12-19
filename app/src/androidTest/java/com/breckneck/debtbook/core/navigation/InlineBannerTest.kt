@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -69,8 +70,13 @@ class InlineBannerTest {
         compose.runOnIdle { assertEquals(8, taps) }
     }
 
-    @Test fun scrollingPastTheFabKeepsTheFullButtonAndTheFullRowWidth() {
+    @Test fun rowScrollsBehindTheFabWithoutLosingTaps() = checkFloatingActions(withShortcut = false)
+
+    @Test fun rowScrollsBehindBothFinanceActions() = checkFloatingActions(withShortcut = true)
+
+    private fun checkFloatingActions(withShortcut: Boolean) {
         var attachments = 0
+        var shortcutTaps = 0
         var rowTaps = 0
         var fabTaps = 0
         compose.setContent {
@@ -79,15 +85,21 @@ class InlineBannerTest {
                     hostInsets = PaddingValues(bottom = 90.dp),
                     tabs = { Spacer(Modifier.height(64.dp)) },
                     floatingActionButton = {
-                        BubbleAddFab("Add", { fabTaps++ }, Modifier.testTag("fab"), showLabel = true)
+                        Column(horizontalAlignment = Alignment.End) {
+                            if (withShortcut) {
+                                BubbleAddFab("Quick", { shortcutTaps++ }, Modifier.testTag("shortcut"))
+                                Spacer(Modifier.height(10.dp))
+                            }
+                            BubbleAddFab("Add", { fabTaps++ }, Modifier.testTag("fab"), showLabel = true)
+                        }
                     },
                 ) { padding ->
                     LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = padding) {
                         item { Spacer(Modifier.fillParentMaxHeight()) }
-                        item { Spacer(Modifier.height(124.dp)) }
+                        item { Spacer(Modifier.height(padding.calculateBottomPadding() - 120.dp)) }
                         inlineAd({
                             Box(Modifier.fillMaxWidth().testTag("slot")) {
-                                InlineBannerRow(padding.calculateBottomPadding()) {
+                                InlineBannerRow {
                                     DisposableEffect(Unit) {
                                         attachments++
                                         onDispose { }
@@ -121,12 +133,22 @@ class InlineBannerTest {
             compose.onNodeWithText("Add").assertIsDisplayed()
         }
         moveRowTo(action.center.y)
-        list.performTouchInput { click(action.center - origin) }
+        val crossing = ad.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(crossing.bottom >= action.bottom)
+        list.performTouchInput {
+            click(Offset((crossing.left + action.left) / 2f, action.center.y) - origin)
+            click(action.center - origin)
+        }
         moveRowTo(action.top - height * .25f)
-        val partial = ad.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(partial.bottom <= action.top)
-        assertEquals(slot.fetchSemanticsNode().boundsInRoot.width, partial.width, 1f)
-        moveRowTo(action.top - height)
+        val row = slot.fetchSemanticsNode().boundsInRoot
+        assertEquals(row, ad.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        if (withShortcut) {
+            val shortcut = compose.onNodeWithTag("shortcut").fetchSemanticsNode().boundsInRoot
+            moveRowTo(shortcut.center.y)
+            assertEquals(height, ad.fetchSemanticsNode().boundsInRoot.height, 1f)
+            list.performTouchInput { click(shortcut.center - origin) }
+        }
+        moveRowTo(action.top - height * 1.5f)
         val full = ad.fetchSemanticsNode().boundsInRoot
         assertEquals(height, full.height, 1f)
         list.performTouchInput { click(full.bottomRight - Offset(2f, 2f) - origin) }
@@ -134,8 +156,9 @@ class InlineBannerTest {
         list.performTouchInput { click(action.center - origin) }
         compose.runOnIdle {
             assertEquals(1, attachments)
-            assertEquals(1, rowTaps)
+            assertEquals(2, rowTaps)
             assertEquals(2, fabTaps)
+            assertEquals(if (withShortcut) 1 else 0, shortcutTaps)
         }
     }
 
