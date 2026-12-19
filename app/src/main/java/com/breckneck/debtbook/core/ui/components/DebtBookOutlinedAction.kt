@@ -19,7 +19,13 @@ fun DebtBookOutlinedAction(
     icon: ImageVector? = null,
     enabled: Boolean = true
 ) {
-    OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+    val interactions = rememberButtonInteractions()
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.buttonPressScale(interactions),
+        interactionSource = interactions,
+        enabled = enabled,
+    ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null)
             Spacer(Modifier.width(MaterialTheme.spacing.space8))

@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.overview
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -102,10 +103,11 @@ internal fun Modifier.action(
     action: Action,
     placement: Placement? = null,
     enabled: Boolean = true,
+    interactions: MutableInteractionSource? = null,
     onClick: () -> Unit,
 ): Modifier {
     val events = LocalEvents.current
-    return exposure(action, placement, enabled).clickable(enabled = enabled, role = Role.Button) {
+    return exposure(action, placement, enabled).clickable(enabled = enabled, role = Role.Button, interactionSource = interactions) {
         events?.press(action, placement)
         onClick()
     }

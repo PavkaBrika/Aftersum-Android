@@ -67,10 +67,12 @@ internal fun BubbleAddFab(
     val shape = RoundedCornerShape(cornerRadius)
     val elevation = FloatingActionButtonDefaults.elevation(defaultElevation = BubbleElevation.Floating)
     val outline = if (pulse) firstEntryFabOutline(colors.action, cornerRadius) else Modifier
+    val interactions = rememberButtonInteractions()
     if (showLabel) {
         ExtendedFloatingActionButton(
             onClick = onClick,
-            modifier = modifier.then(outline),
+            interactionSource = interactions,
+            modifier = modifier.buttonPressScale(interactions).then(outline),
             elevation = elevation,
             shape = shape,
             containerColor = colors.action,
@@ -83,7 +85,8 @@ internal fun BubbleAddFab(
     } else {
         FloatingActionButton(
             onClick = onClick,
-            modifier = modifier.size(bubbleAddFabSize).then(outline),
+            interactionSource = interactions,
+            modifier = modifier.size(bubbleAddFabSize).buttonPressScale(interactions).then(outline),
             elevation = elevation,
             shape = shape,
             containerColor = colors.action,
@@ -132,9 +135,11 @@ internal fun BubbleButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val flat = LocalBubbleContainer.current != BubbleContainer.Screen
+    val interactions = rememberButtonInteractions()
     Button(
+        interactionSource = interactions,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 48.dp).buttonPressScale(interactions),
         enabled = enabled,
         shape = RoundedCornerShape(28.dp),
         colors = colors,
@@ -156,9 +161,11 @@ internal fun BubbleOutlinedButton(
     val colors = bubbleColors()
     val raised = enabled && LocalBubbleContainer.current == BubbleContainer.Screen
     val shape = ButtonDefaults.outlinedShape
+    val interactions = rememberButtonInteractions()
     OutlinedButton(
+        interactionSource = interactions,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp).then(
+        modifier = modifier.heightIn(min = 48.dp).buttonPressScale(interactions).then(
             if (raised) Modifier.shadow(BubbleElevation.Card, shape, clip = false) else Modifier,
         ),
         enabled = enabled,
@@ -185,7 +192,13 @@ internal fun BubbleIconButton(
     val shadow = if (raised) {
         Modifier.dropShadow(CircleShape, BubbleElevation.pillShadow(spread = (diameter - touchSize) / 2))
     } else Modifier
-    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(touchSize).then(shadow)) {
+    val interactions = rememberButtonInteractions()
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactions,
+        modifier = modifier.size(touchSize).buttonPressScale(interactions).then(shadow),
+    ) {
         Surface(
             shape = CircleShape,
             color = containerColor,
