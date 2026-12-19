@@ -17,6 +17,8 @@ internal class DebugAdsSettings(context: Context) {
         }
     )
     val enabled = _enabled.asStateFlow()
+    private val _maxStage = MutableStateFlow(preferences.getBoolean(MAX_STAGE, false))
+    val maxStage = _maxStage.asStateFlow()
     private val _adRemovalBannerEnabled = MutableStateFlow(preferences.getBoolean(AD_REMOVAL_BANNER, false))
     val adRemovalBannerEnabled = _adRemovalBannerEnabled.asStateFlow()
     private val _interstitialPaywallEnabled = MutableStateFlow(preferences.getBoolean(INTERSTITIAL_PAYWALL, false))
@@ -25,6 +27,11 @@ internal class DebugAdsSettings(context: Context) {
     fun setEnabled(enabled: Boolean) {
         preferences.edit { putBoolean(ADS_ENABLED, enabled) }
         _enabled.value = enabled
+    }
+
+    fun setMaxStage(enabled: Boolean) {
+        preferences.edit { putBoolean(MAX_STAGE, enabled) }
+        _maxStage.value = enabled
     }
 
     fun setAdRemovalBannerEnabled(enabled: Boolean) {
@@ -41,5 +48,6 @@ internal class DebugAdsSettings(context: Context) {
         const val AD_REMOVAL_BANNER = "ad_removal_banner_enabled"
         const val INTERSTITIAL_PAYWALL = "interstitial_paywall_enabled"
         const val ADS_ENABLED = "enabled"
+        const val MAX_STAGE = "max_stage"
     }
 }

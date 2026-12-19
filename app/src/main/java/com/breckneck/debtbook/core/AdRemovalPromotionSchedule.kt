@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 
 internal data class AdRemovalPromotionSchedule(
+    val progress: AdProgress = AdProgress(),
     val lastVisitActivityAt: Long = 0L,
     val returningAfterUsefulVisit: Boolean = false,
     val actionCompletedInVisit: Boolean = false,
@@ -12,13 +13,17 @@ internal data class AdRemovalPromotionSchedule(
     val sawPromoBannerInVisit: Boolean = false,
     val lastAutomaticPaywallAt: Long = 0L,
 ) {
-    fun enterVisit(now: Long): AdRemovalPromotionSchedule =
+    fun enterVisit(now: Long, hasEntries: Boolean = false): AdRemovalPromotionSchedule =
         if (lastVisitActivityAt != 0L && now - lastVisitActivityAt < VISIT_GAP_MS) {
-            copy(lastVisitActivityAt = now)
+            // An older version already opened this visit. Preserve its banner rotation.
+            if (progress.visitStartedAt == 0L) copy(lastVisitActivityAt = now, progress = progress.startVisit(now, hasEntries))
+            else copy(lastVisitActivityAt = now)
         } else {
+            val returning = returningAfterUsefulVisit || actionCompletedInVisit || hasEntries
             copy(
+                progress = progress.startVisit(now, returning),
                 lastVisitActivityAt = now,
-                returningAfterUsefulVisit = returningAfterUsefulVisit || actionCompletedInVisit,
+                returningAfterUsefulVisit = returning,
                 actionCompletedInVisit = false,
                 promoteBannerInVisit = null,
                 sawPromoBannerInVisit = false,
@@ -56,7 +61,10 @@ internal data class AdRemovalPromotionSchedule(
 
 internal enum class AutomaticPaywallGate { Ready, FirstUsefulVisit, BannerSeen, BannerScheduled, Cooldown, UsefulAction }
 
-internal class AdRemovalPromotionStore(private val preferences: SharedPreferences) {
+internal class AdRemovalPromotionStore(
+    private val preferences: SharedPreferences,
+    existingInstallation: Boolean = false,
+) {
     init {
         if (!preferences.contains("bannerCycleV5")) {
             val old = preferences.getInt("bannerVisitsLeft", 3)
@@ -68,6 +76,7 @@ internal class AdRemovalPromotionStore(private val preferences: SharedPreference
     }
 
     var schedule = AdRemovalPromotionSchedule(
+        progress = AdProgress.read(preferences, existingInstallation),
         lastVisitActivityAt = preferences.getLong("lastVisitActivityAt", 0L),
         returningAfterUsefulVisit = preferences.getBoolean("returningAfterUsefulVisit", false),
         actionCompletedInVisit = preferences.getBoolean("actionCompletedInVisit", false),
@@ -86,6 +95,7 @@ internal class AdRemovalPromotionStore(private val preferences: SharedPreference
         if (schedule == next) return
         schedule = next
         preferences.edit {
+            next.progress.writeTo(this)
             putLong("lastVisitActivityAt", next.lastVisitActivityAt)
             putBoolean("returningAfterUsefulVisit", next.returningAfterUsefulVisit)
             putBoolean("actionCompletedInVisit", next.actionCompletedInVisit)
@@ -106,6 +116,8 @@ internal data class AdPromotionStatus(
     val interstitialGate: InterstitialGate,
     val now: Long,
     val retryPending: Boolean = false,
+    val stage: AdStage = schedule.progress.stage,
+    val bannersSupported: Boolean = true,
 )
 
 internal enum class AdPromotionAvailability { Ready, AdsOff, Purchased, CheckoutUnavailable, CheckingCheckout }

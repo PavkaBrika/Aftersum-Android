@@ -36,6 +36,12 @@ def appMetricaApiKey = (providers.environmentVariable('SIMPLEDEBT_APPMETRICA_API
     ?: localProperties.getProperty('appMetricaApiKey', '')).trim()
 def appMetricaTestApiKey = providers.environmentVariable('SIMPLEDEBT_APPMETRICA_TEST_API_KEY')
     .getOrElse(localProperties.getProperty('appMetricaTestApiKey', '')).trim()
+def inlineBannerId = providers.gradleProperty('simpleDebtInlineBannerId')
+    .orElse(providers.environmentVariable('SIMPLEDEBT_INLINE_BANNER_ID'))
+    .getOrElse(localProperties.getProperty('simpleDebtInlineBannerId', '')).trim() ?: 'R-M-1753297-1'
+if (!(inlineBannerId ==~ /R-M-1753297-[1-9][0-9]*/) || inlineBannerId == 'R-M-1753297-2') {
+    throw new GradleException('Use a banner ID from Aftersum (1753297) for simpleDebtInlineBannerId.')
+}
 def appMetricaKeyPattern = /(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/
 
 // Keep the Google Play artifact as the default for existing build and CI commands.
@@ -79,6 +85,7 @@ android {
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'String', 'PAYMENTS_URL', '""'
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
+        buildConfigField 'String', 'INLINE_BANNER_ID', groovy.json.JsonOutput.toJson(inlineBannerId)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 

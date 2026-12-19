@@ -21,7 +21,10 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.annotation.VisibleForTesting
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -39,21 +42,20 @@ import com.breckneck.debtbook.core.navigation.DebtBookHost
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.DebtPerson
 import com.breckneck.debtbook.core.navigation.Debts
-import com.breckneck.debtbook.core.navigation.Appearance
-import com.breckneck.debtbook.core.navigation.FinanceHistory
 import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.navigation.Finances
 import com.breckneck.debtbook.core.navigation.GoalDetails
 import com.breckneck.debtbook.core.navigation.GoalForm
 import com.breckneck.debtbook.core.navigation.Goals
-import com.breckneck.debtbook.core.navigation.Overview
 import com.breckneck.debtbook.overview.OverviewGreetings
 import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
 import com.breckneck.debtbook.core.navigation.Settings
+import com.breckneck.debtbook.core.navigation.adScreen
 import com.breckneck.debtbook.core.navigation.allowsInterstitial
+import com.breckneck.debtbook.core.navigation.mainTab
 import com.breckneck.debtbook.core.navigation.isRecordScreen
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.notice.EmergencyNoticeViewModel
@@ -68,6 +70,7 @@ import com.breckneck.debtbook.settings.ads.PaymentAvailability
 import com.breckneck.debtbook.settings.ads.PaywallPlacement
 import com.breckneck.debtbook.settings.ads.PurchaseScreenReason
 import com.breckneck.debtbook.settings.ads.RemoveAdsPurchase
+import com.breckneck.debtbook.settings.ads.remainingPaymentConfirmationMillis
 import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.rating.appReviewIntent
@@ -85,8 +88,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -108,26 +113,38 @@ class MainActivity : AppCompatActivity() {
 
     private val _bannerPlacement = MutableStateFlow(BannerPlacement.Hidden)
     internal val bannerPlacement = _bannerPlacement.asStateFlow()
+    private val updatedInstallation by lazy { wasUpdated() }
     private val promotions by lazy {
-        AdRemovalPromotionStore(getSharedPreferences("ad_removal_promotions", MODE_PRIVATE))
+        AdRemovalPromotionStore(
+            getSharedPreferences("ad_removal_promotions", MODE_PRIVATE),
+            existingInstallation = updatedInstallation || getPreferences(MODE_PRIVATE).contains(LAST_TAB),
+        )
     }
-    private var canPromoteAdRemoval: Boolean? = null
+    private val adStage get() = if (BuildConfig.DEBUG && (application as App).debugMaxAdStage.value) {
+        AdStage.Inline
+    } else promotions.schedule.progress.stage
+    private var canPromoteAdRemoval by mutableStateOf<Boolean?>(null)
     private val canPurchaseAdRemoval get() = canPromoteAdRemoval == true && !removeAdsPurchase.owned.value
     internal val canOfferAdRemoval get() = canPurchaseAdRemoval && !removeAdsPurchase.isAwaitingPaymentConfirmation
     private var adInitializationJob: Job? = null
+    private var adNetwork: AdNetworkSupport? = null
     private var interstitialAd: InterstitialAd? = null
     private var interstitialAdLoader: InterstitialAdLoader? = null
-    internal val adAnalytics = AdAnalytics()
+    internal val adAnalytics = AdAnalytics(audience = {
+        AdAudience(existing = promotions.schedule.progress.existing, stage = adStage)
+    })
     private val loads by lazy {
         AdLoads(lifecycleScope, adAnalytics, AdFormat.Interstitial, allowed = {
             interstitialAdLoader != null && interstitialAd == null && !adPolicy.atLimit &&
-                adsEnabled() && !interstitialPaywallPreviewEnabled()
+                adsEnabled() && !interstitialPaywallPreviewEnabled() &&
+                promotions.schedule.progress.canLoadFullscreen(System.currentTimeMillis(), adStage)
         }, load = ::requestAd)
     }
-    private var pendingOpportunity = false
+    private var pendingOpportunity by mutableStateOf(false)
     private var interstitialRequestJob: Job? = null
     private var interstitialTarget: NavBackStackEntry? = null
-    private var interstitialAttempt: InterstitialPolicy.Attempt? = null
+    private var interstitialAttempt by mutableStateOf<InterstitialPolicy.Attempt?>(null)
+    internal val fullscreenReserved get() = pendingOpportunity || interstitialAttempt != null
     private var vib: Vibrator? = null
 
     private val vm by viewModels<MainViewModel>()
@@ -217,6 +234,7 @@ class MainActivity : AppCompatActivity() {
                 if (BuildConfig.DEBUG) {
                     val app = application as App
                     launch { app.testAdsEnabled.collect { updateAds() } }
+                    launch { app.debugMaxAdStage.collect { updateAds() } }
                     launch {
                         app.debugInterstitialPaywallEnabled.collect { preview ->
                             if (preview) {
@@ -226,7 +244,15 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-                removeAdsPurchase.owned.collect { updateAds() }
+                launch { removeAdsPurchase.owned.collect { updateAds() } }
+                removeAdsPurchase.checkoutStartedAt.collectLatest { started ->
+                    updateAds()
+                    val remaining = remainingPaymentConfirmationMillis(started)
+                    if (remaining > 0) {
+                        delay(remaining)
+                        updateAds()
+                    }
+                }
             }
         }
 
@@ -238,7 +264,7 @@ class MainActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             val lastTab = preferences.getString(LAST_TAB, null)
-            val updated = wasUpdated()
+            val updated = updatedInstallation
             val existingInstallation = lastTab != null || (updated && hadPreviousVisit)
             val coldLauncherEntry = !restoreNavigation && intent.action == ACTION_OPEN_FROM_LAUNCHER
             val replayOnboarding = coldLauncherEntry && canAccessApp() && consumeDevOnboardingReplay()
@@ -315,7 +341,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStart() {
-        promotions.update(promotions.schedule.enterVisit(System.currentTimeMillis()))
+        promotions.update(promotions.schedule.enterVisit(System.currentTimeMillis(), onboarding.history().hasAny))
         super.onStart()
         authGate.onStart()
         loads.foreground(true)
@@ -525,7 +551,10 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    private fun adsEnabled(): Boolean {
+    private fun adsEnabled() =
+        adStage != AdStage.Quiet && !removeAdsPurchase.isAwaitingPaymentConfirmation && adsAllowed()
+
+    private fun adsAllowed(): Boolean {
         if (BuildConfig.DEBUG && !(application as App).testAdsEnabled.value) return false
         return if (removeAdsPurchase.available) !removeAdsPurchase.owned.value else vm.adsDisabled.value != true
     }
@@ -538,18 +567,22 @@ class MainActivity : AppCompatActivity() {
             stopAds()
             return
         }
-        if (interstitialAdLoader != null) {
+        if (adNetwork != null) {
+            if (interstitialAd == null) loads.request()
             updateBannerPlacement()
             return
         }
         if (adInitializationJob?.isActive == true) return
 
         adInitializationJob = lifecycleScope.launch {
-            (application as App).awaitAdsInitialization()
+            val support = withContext(Dispatchers.IO) { AdNetworkSupport.detect(applicationContext) }
+            if (support.banners || support.fullscreen) (application as App).awaitAdsInitialization()
             if (!adsEnabled()) return@launch
-
-            interstitialAdLoader = InterstitialAdLoader(applicationContext)
-            loads.request()
+            adNetwork = support
+            if (support.fullscreen) {
+                interstitialAdLoader = InterstitialAdLoader(applicationContext)
+                loads.request()
+            }
             updateBannerPlacement()
         }
     }
@@ -559,13 +592,18 @@ class MainActivity : AppCompatActivity() {
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp() ||
             destination.isScreen<RemoveAdsPaywall>() || destination.isScreen<RemoveAds>()
         ) return
+        val network = when {
+            adNetwork?.banners != true -> BannerPlacement.Hidden
+            adStage == AdStage.Inline -> BannerPlacement.BottomAndInline
+            else -> BannerPlacement.Bottom
+        }
         _bannerPlacement.value = when {
-            !adsEnabled() || interstitialAdLoader == null -> BannerPlacement.Hidden
-            !promotions.schedule.returningAfterUsefulVisit || canPromoteAdRemoval == false -> BannerPlacement.Ad
+            !adsEnabled() || adNetwork == null -> BannerPlacement.Hidden
+            !promotions.schedule.returningAfterUsefulVisit || canPromoteAdRemoval == false -> network
             canPromoteAdRemoval == null -> BannerPlacement.Hidden
             else -> {
                 promotions.update(promotions.schedule.chooseBanner())
-                if (promotions.schedule.promoteBannerInVisit == true) BannerPlacement.Promotion else BannerPlacement.Ad
+                if (promotions.schedule.promoteBannerInVisit == true) BannerPlacement.Promotion else network
             }
         }
     }
@@ -587,7 +625,14 @@ class MainActivity : AppCompatActivity() {
         section?.let {
             habitReminders.recordUse(it, financeKind, newFinanceEntry = newFinanceEntry)
         }
-        promotions.update(promotions.schedule.copy(actionCompletedInVisit = true))
+        val visit = promotions.schedule
+        promotions.update(visit.copy(
+            actionCompletedInVisit = true,
+            progress = visit.progress.copy(lastSaveAt = System.currentTimeMillis()),
+        ))
+        // The user must see the result first. Only a developer preview may interrupt a save.
+        cancelInterstitialRequest()
+        if (!interstitialPaywallPreviewEnabled()) return
         requestInterstitial { nav ->
             if (awaitSheetDismissal == null) {
                 nav.currentBackStackEntryFlow.first { it != entry }
@@ -600,25 +645,29 @@ class MainActivity : AppCompatActivity() {
 
     internal fun onUserNavigation(entry: NavBackStackEntry) {
         interstitialActions.recordAction()
-        requestInterstitial { entry }
+        if (interstitialPaywallPreviewEnabled() ||
+            (promotions.schedule.actionCompletedInVisit && entry.destination.mainTab() != null &&
+                !entry.destination.isScreen<Settings>())
+        ) requestInterstitial { entry }
+        else cancelInterstitialRequest()
     }
 
-    internal fun adScreen(): AdScreen = navController?.currentDestination?.run {
-        when {
-            isScreen<Overview>() -> AdScreen.Overview
-            isScreen<Debts>() -> AdScreen.Debts
-            isScreen<DebtPerson>() -> AdScreen.Person
-            isScreen<Finances>() -> AdScreen.Finances
-            isScreen<FinanceHistory>() -> AdScreen.History
-            isScreen<Goals>() -> AdScreen.Goals
-            isScreen<GoalDetails>() -> AdScreen.Goal
-            isScreen<Settings>() -> AdScreen.Settings
-            isScreen<Appearance>() -> AdScreen.Appearance
-            else -> AdScreen.Other
-        }
-    } ?: AdScreen.Other
+    internal fun onRecordReviewFinished(entry: NavBackStackEntry) {
+        if (!interstitialPaywallPreviewEnabled()) requestInterstitial { entry }
+    }
 
-    private fun blocked(): SkipReason? = when (adPolicy.gate(interstitialActions.actionCount)) {
+    internal fun adScreen(): AdScreen = navController?.currentDestination?.adScreen() ?: AdScreen.Other
+
+    private fun interstitialGate(): InterstitialGate {
+        val gate = adPolicy.gate(interstitialActions.actionCount)
+        if (gate == InterstitialGate.Showing || interstitialPaywallPreviewEnabled()) return gate
+        if (adNetwork?.fullscreen == false) return InterstitialGate.LowMemory
+        return promotions.schedule.progress.block(System.currentTimeMillis(), adStage) ?: gate
+    }
+
+    private fun blocked(): SkipReason? = when (interstitialGate()) {
+        InterstitialGate.Stage, InterstitialGate.Frequency, InterstitialGate.LowMemory -> SkipReason.Limit
+        InterstitialGate.QuietTime -> SkipReason.Cooldown
         InterstitialGate.SessionLimit -> SkipReason.Limit
         InterstitialGate.Showing -> SkipReason.Showing
         InterstitialGate.Cooldown -> SkipReason.Cooldown
@@ -707,7 +756,7 @@ class MainActivity : AppCompatActivity() {
                         interstitialActions.recordShow()
                         if (!paywallPreview) {
                             adAnalytics.automatic(screen, attempt.index)
-                            promotions.update(promotions.schedule.copy(lastAutomaticPaywallAt = System.currentTimeMillis()))
+                            recordFullscreen(automatic = true)
                         }
                     }
                 } finally {
@@ -731,7 +780,7 @@ class MainActivity : AppCompatActivity() {
         schedule = promotions.schedule,
         availability = when {
             removeAdsPurchase.owned.value -> AdPromotionAvailability.Purchased
-            !adsEnabled() -> AdPromotionAvailability.AdsOff
+            !adsAllowed() -> AdPromotionAvailability.AdsOff
             canPromoteAdRemoval == true -> AdPromotionAvailability.Ready
             canPromoteAdRemoval == false || !removeAdsPurchase.available -> AdPromotionAvailability.CheckoutUnavailable
             else -> AdPromotionAvailability.CheckingCheckout
@@ -739,7 +788,9 @@ class MainActivity : AppCompatActivity() {
         checkoutPending = removeAdsPurchase.isAwaitingPaymentConfirmation,
         interstitialLoaded = interstitialAd != null,
         retryPending = loads.waiting,
-        interstitialGate = adPolicy.gate(interstitialActions.actionCount),
+        interstitialGate = interstitialGate(),
+        stage = adStage,
+        bannersSupported = adNetwork?.banners != false,
         now = System.currentTimeMillis(),
     )
 
@@ -776,6 +827,15 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun recordFullscreen(automatic: Boolean) {
+        val now = System.currentTimeMillis()
+        val visit = promotions.schedule
+        promotions.update(visit.copy(
+            progress = visit.progress.shown(now),
+            lastAutomaticPaywallAt = if (automatic) now else visit.lastAutomaticPaywallAt,
+        ))
+    }
+
     private fun showInterstitialAd(ad: InterstitialAd, attempt: InterstitialPolicy.Attempt) {
         val screen = adScreen()
         fun complete(dismissed: Boolean, exception: Boolean = false) {
@@ -790,7 +850,10 @@ class MainActivity : AppCompatActivity() {
         }
         val listener = object : InterstitialAdEventListener {
             override fun onAdShown() {
-                if (adPolicy.recordShow(attempt)) interstitialActions.recordShow()
+                if (adPolicy.recordShow(attempt)) {
+                    interstitialActions.recordShow()
+                    recordFullscreen(automatic = false)
+                }
             }
 
             override fun onAdFailedToShow(adError: AdError) = complete(dismissed = false)
@@ -822,6 +885,7 @@ class MainActivity : AppCompatActivity() {
         _bannerPlacement.value = BannerPlacement.Hidden
         adInitializationJob?.cancel()
         adInitializationJob = null
+        adNetwork = null
         stopLoadingInterstitials()
         interstitialAttempt?.let(::finishInterstitial)
     }
@@ -919,4 +983,9 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-internal enum class BannerPlacement { Hidden, Ad, Promotion }
+internal enum class BannerPlacement {
+    Hidden, Bottom, BottomAndInline, Promotion;
+
+    val hasBottomAd get() = this == Bottom || this == BottomAndInline
+    val hasInlineAd get() = this == BottomAndInline
+}

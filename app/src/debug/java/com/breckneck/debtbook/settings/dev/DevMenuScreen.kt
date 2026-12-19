@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings.dev
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +27,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.core.AdPromotionStatus
+import com.breckneck.debtbook.settings.ads.adActionExposure
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -57,6 +60,7 @@ internal fun DevMenuScreen(
     onReplay: () -> Unit,
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
+    val maxStage by vm.maxAdStage.collectAsStateWithLifecycle()
     val bannerEnabled by vm.adRemovalBannerEnabled.collectAsStateWithLifecycle()
     val interstitialPaywallEnabled by vm.interstitialPaywallEnabled.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -125,6 +129,17 @@ internal fun DevMenuScreen(
                     checked = adsEnabled,
                 ) {
                     vm.setTestAdsEnabled(!adsEnabled)
+                }
+                HorizontalDivider(color = colors.border)
+                Box(Modifier.adActionExposure(vm.entryAnalytics, EntryAction.TOGGLE_MAX_AD_STAGE)) {
+                    SettingsRow(
+                        stringResource(R.string.dev_max_ad_stage),
+                        detail = stringResource(R.string.dev_max_ad_stage_hint),
+                        checked = maxStage,
+                    ) {
+                        vm.entryAnalytics.actionPressed(EntryAction.TOGGLE_MAX_AD_STAGE)
+                        vm.setMaxAdStage(!maxStage)
+                    }
                 }
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.dev_show_paywall), onClick = onShowPaywall)

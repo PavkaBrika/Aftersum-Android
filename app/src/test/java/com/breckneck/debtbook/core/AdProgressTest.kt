@@ -20,8 +20,13 @@ class AdProgressTest {
         whenever(context.getSharedPreferences(any(), any())).thenReturn(preferences)
         whenever(preferences.edit()).thenReturn(editor)
         whenever(preferences.contains(any())).doAnswer { it.getArgument<String>(0) in values }
+        whenever(preferences.getLong(any(), any())).doAnswer { values[it.getArgument<String>(0)] as? Long ?: it.getArgument(1) }
         whenever(preferences.getInt(any(), any())).doAnswer { values[it.getArgument<String>(0)] as? Int ?: it.getArgument(1) }
         whenever(preferences.getBoolean(any(), any())).doAnswer { values[it.getArgument<String>(0)] as? Boolean ?: it.getArgument(1) }
+        whenever(editor.putLong(any(), any())).doAnswer {
+            values[it.getArgument(0)] = it.getArgument<Long>(1)
+            editor
+        }
         whenever(editor.putInt(any(), any())).doAnswer {
             values[it.getArgument(0)] = it.getArgument<Int>(1)
             editor
@@ -53,6 +58,37 @@ class AdProgressTest {
                 assertFalse("saved_records" in values)
             }
         }
+    }
+
+    @Test fun updatesOfOldInstallsStartAtMaximumAndKeepTheirExistingHistory() {
+        values["lastVisitActivityAt"] = 1_700_000_000_000L
+        values["lastAutomaticPaywallAt"] = 1_690_000_000_000L
+        values["promoteBannerInVisit"] = true
+        val store = AdRemovalPromotionStore(preferences)
+        store.update(store.schedule.enterVisit(1_700_000_000_100L))
+        assertEquals(AdStage.Inline, store.schedule.progress.stage)
+        assertEquals(true, store.schedule.promoteBannerInVisit)
+        assertEquals(1_690_000_000_000L, store.schedule.lastAutomaticPaywallAt)
+        val shown = store.schedule.progress.shown(1_700_000_040_000L)
+        store.update(store.schedule.copy(progress = shown))
+        val restarted = AdRemovalPromotionStore(preferences)
+        assertEquals(shown, restarted.schedule.progress)
+        assertFalse(restarted.schedule.progress.canLoadFullscreen(1_700_000_060_000L))
+        values.clear()
+        val olderApp = AdRemovalPromotionStore(preferences, existingInstallation = true)
+        assertEquals(AdStage.Inline, olderApp.schedule.progress.stage)
+    }
+
+    @Test fun updatingTheAppDuringProgressionDoesNotSkipTheRemainingStages() {
+        val first = AdRemovalPromotionStore(preferences)
+        val now = 1_700_000_000_000L
+        first.update(first.schedule.enterVisit(now).copy(actionCompletedInVisit = true))
+        val updated = AdRemovalPromotionStore(preferences, existingInstallation = true)
+        assertEquals(AdStage.Quiet, updated.schedule.progress.stage)
+        val dayTwo = updated.schedule.enterVisit(now + 86_400_000L)
+        updated.update(dayTwo)
+        assertEquals(AdStage.Banner, dayTwo.progress.stage)
+        assertEquals(dayTwo, AdRemovalPromotionStore(preferences, existingInstallation = true).schedule)
     }
 
     @Test fun migrateOnceKeepingCurrentChoice() {

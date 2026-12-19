@@ -57,6 +57,7 @@
     <string name="remove_ads_offer_consent">By paying, you agree to the &lt;a href=\"%1$s\">terms of purchase (in Russian)&lt;/a>.</string>
     <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
     <string name="remove_ads_promo_title">Aftersum%1$swithout ads</string>
+    <string name="remove_ads_settings_benefit">More room for entries and no ad breaks.</string>
     <string name="remove_ads_promo_description">Track debts, expenses and goals without banners or ad breaks.</string>
     <string name="remove_ads_lifetime_price">%1$s for life</string>
     <string name="remove_ads_device_limit">Up to two devices</string>

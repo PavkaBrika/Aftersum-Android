@@ -505,6 +505,30 @@ class DevMenuJourneyTest {
         }
     }
 
+    @Test fun maxAdStagePreviewSurvivesRecreationWithoutChangingTheCohort() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val previous = app.debugMaxAdStage.value
+        val prefs = app.getSharedPreferences("ad_removal_promotions", Context.MODE_PRIVATE)
+        instrumentation.runOnMainSync { app.setDebugMaxAdStage(false) }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openDevMenu()
+                val existing = prefs.getBoolean("preProgression", false)
+                val days = prefs.getInt("adActiveDays", 0)
+                action(R.string.dev_max_ad_stage).performScrollTo().assertIsOff().performClick()
+                action(R.string.dev_max_ad_stage).assertIsOn()
+                scenario.recreate()
+                compose.awaitRoute("DevMenu")
+                action(R.string.dev_max_ad_stage).performScrollTo().assertIsOn().performClick()
+                action(R.string.dev_max_ad_stage).assertIsOff()
+                assertEquals(existing, prefs.getBoolean("preProgression", false))
+                assertEquals(days, prefs.getInt("adActiveDays", 0))
+            }
+        } finally {
+            instrumentation.runOnMainSync { app.setDebugMaxAdStage(previous) }
+        }
+    }
+
     @Test fun testAdsSwitchChangesImmediatelyAndSurvivesRecreation() {
         val previous = app.testAdsEnabled.value
         InstrumentationRegistry.getInstrumentation().runOnMainSync { app.setTestAdsEnabled(false) }
@@ -663,10 +687,11 @@ class DevMenuJourneyTest {
 
                 action(R.string.finances).performClick()
                 compose.awaitRoute("Finances")
-                val expense = hasText(categoryName) and hasClickAction()
-                val summary = hasScrollToIndexAction() and
-                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-                await(summary).performScrollToNode(expense)
+                action(R.string.finance_analytics).performClick()
+                compose.awaitRoute("FinanceAnalytics")
+                val expense = hasText(categoryName) and hasClickAction() and
+                    !hasText(app.getString(R.string.finance_category_shares))
+                await(hasTestTag("financeCategories-EXPENSE")).performScrollToNode(expense)
                 progress.edit { putInt("action_count", InterstitialPolicy.ACTIONS_REQUIRED - 1) }
                 await(expense).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
                 compose.awaitRoute("RemoveAdsPaywall")

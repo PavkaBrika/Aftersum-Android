@@ -57,6 +57,7 @@
     <string name="remove_ads_offer_consent">Оплата означает принятие &lt;a href=\"%1$s\">публичной\u00a0оферты&lt;/a>.</string>
     <string name="remove_ads_purchase_consent">Оплачивая покупку, вы соглашаетесь с &lt;a href=\"%1$s\">публичной офертой&lt;/a>.</string>
     <string name="remove_ads_promo_title">Aftersum%1$sбез рекламы</string>
+    <string name="remove_ads_settings_benefit">Больше места для записей и никаких пауз на рекламу.</string>
     <string name="remove_ads_promo_description">Ведите долги, расходы и цели без баннеров и рекламных пауз.</string>
     <string name="remove_ads_lifetime_price">%1$s навсегда</string>
     <string name="remove_ads_device_limit">До двух устройств</string>

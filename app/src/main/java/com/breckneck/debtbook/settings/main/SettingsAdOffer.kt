@@ -49,17 +49,22 @@ import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
+import com.breckneck.debtbook.settings.ads.lifetimePrice
 import kotlin.math.PI
 import kotlin.math.cos
 
 @Composable
-internal fun SettingsAdOffer(onClick: () -> Unit) {
+internal fun SettingsAdOffer(
+    priceKopecks: Int?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = bubbleColors()
     val shape = RoundedCornerShape(20.dp)
     val shadowAlpha = if (LocalDebtBookDarkTheme.current) .14f else .07f
-    val artShare = if (LocalDensity.current.fontScale > 1.3f) .26f else .43f
+    val artShare = if (LocalDensity.current.fontScale > 1.3f) .24f else .31f
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 144.dp)
+        modifier.fillMaxWidth().heightIn(min = 114.dp)
             // Platform elevation changes its cast shadow with position on screen. Match
             // the sections' visible shadow here without making it heavier than theirs.
             .dropShadow(
@@ -84,22 +89,29 @@ internal fun SettingsAdOffer(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            Modifier.weight(1f - artShare).padding(start = 18.dp, top = 14.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.weight(1f - artShare).padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 stringResource(R.string.remove_ads),
-                style = MaterialTheme.typography.titleLarge.bubbleHeading().copy(lineHeight = 24.sp),
+                style = MaterialTheme.typography.titleLarge.bubbleHeading().copy(fontSize = 19.sp, lineHeight = 23.sp),
                 color = colors.onHero,
             )
             Text(
-                stringResource(R.string.remove_ads_promo_description),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                stringResource(R.string.remove_ads_settings_benefit),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
                 color = colors.heroMuted,
             )
+            if (priceKopecks != null) {
+                Text(
+                    lifetimePrice(priceKopecks),
+                    style = MaterialTheme.typography.titleMedium.bubbleHeading(),
+                    color = colors.onHero,
+                )
+            }
         }
         Box(Modifier.weight(artShare), contentAlignment = Alignment.CenterEnd) {
-            AdOfferIllustration(Modifier.widthIn(max = 168.dp).fillMaxWidth().aspectRatio(168f / 136f))
+            AdOfferIllustration(Modifier.widthIn(max = 112.dp).fillMaxWidth().aspectRatio(168f / 136f))
         }
     }
 }

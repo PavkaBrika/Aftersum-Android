@@ -10,6 +10,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.AdPromotionAvailability
 import com.breckneck.debtbook.core.AdPromotionStatus
 import com.breckneck.debtbook.core.AdRemovalPromotionSchedule
+import com.breckneck.debtbook.core.AdStage
 import com.breckneck.debtbook.core.AutomaticPaywallGate
 import com.breckneck.debtbook.core.InterstitialGate
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -39,6 +40,17 @@ internal fun AdPromotionStatusRows(status: AdPromotionStatus, bannerPreview: Boo
         schedule.promoteBannerInVisit == null -> stringResource(R.string.dev_ads_banner_slot_pending)
         else -> pluralStringResource(R.plurals.dev_ads_banner_visits_left, schedule.bannerVisitsLeft, schedule.bannerVisitsLeft)
     }
+    HorizontalDivider(color = border)
+    SettingsRow(
+        stringResource(R.string.dev_ads_stage),
+        detail = if (!status.bannersSupported) stringResource(R.string.dev_ads_webview) else stringResource(when (status.stage) {
+            AdStage.Quiet -> R.string.dev_ad_stage_quiet
+            AdStage.Banner -> R.string.dev_ad_stage_banner
+            AdStage.OnceDaily -> R.string.dev_ad_stage_once
+            AdStage.TwiceDaily -> R.string.dev_ad_stage_twice
+            AdStage.Inline -> R.string.dev_ad_stage_inline
+        }),
+    )
     HorizontalDivider(color = border)
     SettingsRow(
         stringResource(R.string.dev_ads_interstitial_status),
@@ -95,6 +107,10 @@ private fun automaticPaywallStatus(status: AdPromotionStatus, bannerPreview: Boo
 
 @Composable
 private fun interstitialStatus(status: AdPromotionStatus, paywallPreview: Boolean): String = when (val gate = status.interstitialGate) {
+    InterstitialGate.Stage -> stringResource(R.string.dev_ads_stage_block)
+    InterstitialGate.LowMemory -> stringResource(R.string.dev_ads_low_memory)
+    InterstitialGate.Frequency -> stringResource(R.string.dev_ads_frequency)
+    InterstitialGate.QuietTime -> stringResource(R.string.dev_ads_quiet_time)
     InterstitialGate.Cooldown -> stringResource(R.string.dev_ads_interstitial_cooldown)
     InterstitialGate.SessionLimit -> stringResource(R.string.dev_ads_interstitial_limit)
     InterstitialGate.Showing -> stringResource(R.string.dev_ads_interstitial_showing)
