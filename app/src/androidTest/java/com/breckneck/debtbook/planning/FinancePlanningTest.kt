@@ -28,6 +28,8 @@ class FinancePlanningTest : PlanningJourney() {
             compose.waitForIdle()
         }
         open(R.string.limits_title, "FinanceLimits")
+        text(R.string.limits_start).assertIsDisplayed()
+        capture("limits-empty")
         add("Продукты", "5000")
         node(hasText(str(R.string.limit_left, rub(1350))))
         if (BuildConfig.PLUS_ENABLED) {

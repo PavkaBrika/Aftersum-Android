@@ -10,6 +10,8 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.centerIn
 import com.breckneck.debtbook.core.ui.clickSettingsRow
+import com.breckneck.debtbook.settings.features.AftersumTool
+import com.breckneck.debtbook.settings.plus.PlusStoryData
 import com.breckneck.debtbook.testing.onResumedLauncherActivity
 import com.breckneck.debtbook.testing.recreateLauncherActivity
 import org.junit.Assert.*
@@ -17,13 +19,18 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class AftersumFeaturesTest : PlanningJourney() {
-    private fun guide() {
+    private fun guide(examples: Boolean = true) {
         assumeTrue(!BuildConfig.PLUS_ENABLED)
         tab("settings")
         compose.onNodeWithText(str(R.string.subscription_tools)).assertDoesNotExist()
         compose.clickSettingsRow(str(R.string.features_title))
         compose.awaitRoute("AftersumFeatures")
         text(R.string.features_heading).assertIsDisplayed()
+        text(R.string.features_compare).assertIsSelected()
+        if (examples) {
+            act(R.string.features_examples)
+            text(R.string.features_examples).assertIsSelected()
+        }
         noPlus()
     }
 
@@ -35,8 +42,57 @@ class AftersumFeaturesTest : PlanningJourney() {
         compose.onNodeWithText("Aftersum Plus", substring = true).assertDoesNotExist()
     }
 
-    private fun row(tag: String) = node(hasTestTag("features-$tag") and isEnabled())
-        .centerIn(node(hasTestTag("featuresScroll")))
+    private fun row(tag: String): SemanticsNodeInteraction {
+        val tool = AftersumTool.entries.single {
+            it.action.name.equals(tag, ignoreCase = true) || it.example.preview.name.equals(tag, ignoreCase = true)
+        }
+        val target = hasTestTag("features-$tag") and isEnabled()
+        val list = node(hasTestTag("featuresScroll"))
+        if (compose.onAllNodes(target).fetchSemanticsNodes().isEmpty()) {
+            text(tool.example.title).centerIn(list).performClick()
+        }
+        return node(target).centerIn(list)
+    }
+
+    @Test fun comparisonRetainsTheSelectionAndSourcesWithoutChangingRecords() {
+        val before = repo.getAllAppData()
+        guide(examples = false)
+        val debt = str(R.string.features_debt)
+        node(hasContentDescription("$debt. Aftersum — ${str(R.string.features_free)}. CoinKeeper — Platinum.")).assertIsDisplayed()
+        capture("comparison")
+        text(R.string.features_others).performClick()
+        node(hasText("Wally") and hasClickAction()).performClick()
+        val sync = str(R.string.features_sync)
+        val missing = hasContentDescription("$sync. Aftersum — ${str(R.string.features_missing)}. Wally — ${str(R.string.features_free)}.")
+        node(missing).performScrollTo().assertIsDisplayed()
+        text(R.string.features_sources).performScrollTo().performClick()
+        text(R.string.features_note_wally).performScrollTo().assertIsDisplayed()
+        text(R.string.features_ads).performScrollTo().assertIsDisplayed()
+        node(hasTestTag("featuresScroll")).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 2000f) }
+        capture("comparison-wally")
+        compose.recreateLauncherActivity()
+        compose.awaitRoute("AftersumFeatures")
+        node(missing).assertExists()
+        text(R.string.features_note_wally).assertExists()
+        text(R.string.features_hide).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.features_note_wally)).assertDoesNotExist()
+        text(R.string.features_examples).performScrollTo().performClick()
+        text(R.string.limits_title).performScrollTo().performClick()
+        text(R.string.features_open_limits).performScrollTo().assertIsDisplayed()
+        val example = PlusStoryData(context)
+        node(hasText(str(R.string.sample_limits, example.money(800), example.money(960)))).assertExists()
+        node(hasText(str(R.string.plus_after_limits, example.money(160)))).assertExists()
+        capture("features-expanded")
+        text(R.string.limits_title).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.features_open_limits)).assertDoesNotExist()
+        text(R.string.features_compare).performScrollTo().performClick()
+        node(missing).assertExists()
+        node(hasText("Wally") and hasClickAction()).performScrollTo().performClick()
+        text(R.string.features_others).performClick()
+        node(hasContentDescription(str(R.string.features_categories), substring = true)).assertExists()
+        noPlus()
+        assertEquals(before, repo.getAllAppData())
+    }
 
     @Test fun allSevenToolsOpenDirectlyAndLeaveTheLedgerUntouched() {
         val before = repo.getAllAppData()
@@ -138,6 +194,7 @@ class AftersumFeaturesTest : PlanningJourney() {
         compose.awaitRoute("Settings")
         compose.clickSettingsRow(str(R.string.features_title))
         compose.awaitRoute("AftersumFeatures")
+        act(R.string.features_examples)
         node(hasText("RUB")).assertIsDisplayed()
     }
 

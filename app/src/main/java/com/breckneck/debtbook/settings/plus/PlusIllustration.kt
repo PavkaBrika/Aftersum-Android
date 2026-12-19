@@ -24,6 +24,16 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 /** A compact ledger with an illustration for the action that led here. */
 @Composable
 internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
+    LedgerIllustration(place, modifier)
+}
+
+@Composable
+internal fun GuideIllustration(modifier: Modifier = Modifier) {
+    LedgerIllustration(null, modifier)
+}
+
+@Composable
+private fun LedgerIllustration(place: PlusPlace?, modifier: Modifier) {
     val c = bubbleColors()
     val move = LocalRouteActive.current && LocalContext.current.screenAnimationsEnabled()
     val drift = if (move) rememberInfiniteTransition(label = "Plus").animateFloat(
@@ -96,7 +106,7 @@ internal fun PlusIllustration(place: PlusPlace, modifier: Modifier) {
                         rotate(10f - 2f * t, Offset.Zero) {
                             drawRoundRect(c.heroBorder, Offset(-28f, -24f), Size(56f, 56f), CornerRadius(17f))
                             drawRoundRect(illustrationMint, Offset(-28f, -29f), Size(56f, 56f), CornerRadius(17f))
-                            if (place == PlusPlace.CHECKS || place == PlusPlace.ORDERS || place == PlusPlace.OVERVIEW) {
+                            if (place == null || place == PlusPlace.CHECKS || place == PlusPlace.ORDERS || place == PlusPlace.OVERVIEW) {
                                 drawLine(c.hero, Offset(-12f, -1f), Offset(-3f, 8f), 5f, StrokeCap.Round)
                                 drawLine(c.hero, Offset(-3f, 8f), Offset(13f, -10f), 5f, StrokeCap.Round)
                             } else {
