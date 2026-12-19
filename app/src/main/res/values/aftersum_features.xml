@@ -50,12 +50,10 @@
     <string name="features_goals">Multiple savings goals</string>
     <string name="features_payday">Check a purchase before payday</string>
     <string name="features_receipts">Receipt scanning</string>
-    <string name="features_periods">Compare periods</string>
-    <string name="features_note_all">Terms apply after any trial. Aftersum limits are monthly. You send debt reminders yourself.</string>
+    <string name="features_note_all">Examples of paid features after the trial. Aftersum limits are monthly. You send debt reminders yourself.</string>
     <string name="features_note_coin">CoinKeeper Free allows up to 10 expense categories. A lifetime Platinum option is also available.</string>
     <string name="features_note_money">Premium lasts one year without automatic renewal. Aftersum compares the same number of days in two months.</string>
     <string name="features_note_spendee">Spendee includes an overall budget for free. Aftersum lets you set a monthly limit for each category.</string>
     <string name="features_note_baki">Aftersum lists loans due for review. You send the message yourself. Basic reminders are free in Baki Fast.</string>
     <string name="features_note_affordly">Affordly lets you check a single purchase for free. Tracking several goals at once requires Pro.</string>
-    <string name="features_note_wally">Aftersum supports Google Drive backups. Entries do not sync automatically between devices.</string>
 </resources>

@@ -50,12 +50,10 @@
     <string name="features_goals">Mehrere Sparziele</string>
     <string name="features_payday">Kauf vor dem Zahltag prüfen</string>
     <string name="features_receipts">Belege scannen</string>
-    <string name="features_periods">Zeiträume vergleichen</string>
-    <string name="features_note_all">Es gelten die Konditionen nach der Testphase. In Aftersum gelten Monatslimits. Du versendest Zahlungserinnerungen selbst.</string>
+    <string name="features_note_all">Beispiele für kostenpflichtige Funktionen nach der Testphase. In Aftersum gelten Monatslimits. Du versendest Zahlungserinnerungen selbst.</string>
     <string name="features_note_coin">CoinKeeper Free erlaubt bis zu 10 Ausgabenkategorien. Platinum gibt es auch als Einmalkauf.</string>
     <string name="features_note_money">Premium gilt für ein Jahr und verlängert sich nicht automatisch. Aftersum vergleicht gleich viele Tage aus zwei Monaten.</string>
     <string name="features_note_spendee">Spendee bietet ein kostenloses Gesamtbudget. In Aftersum kannst du je Kategorie ein eigenes Monatslimit festlegen.</string>
     <string name="features_note_baki">Aftersum listet fällige Darlehen zur Prüfung auf. Du sendest die Nachricht selbst. Einfache Erinnerungen sind bei Baki Fast kostenlos.</string>
     <string name="features_note_affordly">In Affordly ist die Prüfung eines einzelnen Kaufs kostenlos. Für mehrere gleichzeitige Sparziele brauchst du Pro.</string>
-    <string name="features_note_wally">Aftersum unterstützt Sicherungen in Google Drive. Einträge werden nicht automatisch zwischen Geräten synchronisiert.</string>
 </resources>

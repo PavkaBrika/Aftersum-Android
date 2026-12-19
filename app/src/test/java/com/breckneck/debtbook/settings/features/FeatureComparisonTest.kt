@@ -24,10 +24,13 @@ class FeatureComparisonTest {
             assertEquals(rows.size, rows.distinctBy { it.feature }.size)
             assertTrue(rows.all { it.app == app })
         }
-        val wally = comparisonRows(ComparedApp.WALLY)
-        assertTrue(wally.all { it.paidPlan == null })
-        assertEquals(R.string.features_missing, wally.single { it.feature == ComparedFeature.SYNC }.feature.inAftersum)
-        assertEquals(R.string.features_once, wally.single { it.feature == ComparedFeature.AD_FREE }.feature.inAftersum)
+        assertEquals(ComparedApp.entries.toSet(), highlights.map { it.app }.toSet())
+        val spendee = comparisonRows(ComparedApp.SPENDEE)
+        val sync = spendee.single { it.feature == ComparedFeature.SYNC }
+        assertNull(sync.paidPlan)
+        assertEquals(R.string.features_missing, sync.feature.inAftersum)
+        val ads = comparisonRows(ComparedApp.AFFORDLY).single { it.feature == ComparedFeature.AD_FREE }
+        assertEquals(R.string.features_once, ads.feature.inAftersum)
     }
 
     @Test fun eachVisibleChoiceSourceAndExampleIsCountedOncePerVisit() {

@@ -50,12 +50,10 @@
     <string name="features_goals">Plusieurs objectifs d’épargne</string>
     <string name="features_payday">Évaluer un achat avant la paie</string>
     <string name="features_receipts">Scan des reçus</string>
-    <string name="features_periods">Comparaison de périodes</string>
-    <string name="features_note_all">Conditions après la période d’essai. Dans Aftersum, les limites sont mensuelles. Vous envoyez les relances vous-même.</string>
+    <string name="features_note_all">Exemples de fonctions payantes après la période d’essai. Dans Aftersum, les limites sont mensuelles. Vous envoyez les relances vous-même.</string>
     <string name="features_note_coin">CoinKeeper Free permet de créer jusqu’à 10 catégories de dépenses. Platinum existe aussi en achat à vie.</string>
     <string name="features_note_money">Premium dure un an sans renouvellement automatique. Aftersum compare le même nombre de jours sur deux mois.</string>
     <string name="features_note_spendee">Spendee propose un budget global gratuit. Dans Aftersum, chaque catégorie peut avoir sa propre limite mensuelle.</string>
     <string name="features_note_baki">Aftersum liste les prêts à vérifier. Vous envoyez le message vous-même. Les rappels simples sont gratuits dans Baki Fast.</string>
     <string name="features_note_affordly">Affordly permet de vérifier un achat ponctuel gratuitement. Plusieurs objectifs simultanés nécessitent Pro.</string>
-    <string name="features_note_wally">Aftersum sauvegarde vos données dans Google Drive. Les opérations ne sont pas synchronisées automatiquement entre appareils.</string>
 </resources>

@@ -51,27 +51,23 @@ class AftersumFeaturesTest : PlanningJourney() {
         node(hasContentDescription("$debt. Aftersum — ${str(R.string.features_free)}. CoinKeeper — Platinum.")).assertIsDisplayed()
         capture("comparison")
         text(R.string.features_others).performClick()
-        node(hasText("Wally") and hasClickAction()).performClick()
+        node(hasText("Spendee") and hasClickAction()).assertIsDisplayed()
+        capture("app-picker")
+        node(hasText("Spendee") and hasClickAction()).performClick()
         val sync = str(R.string.features_sync)
-        val missing = hasContentDescription("$sync. Aftersum — ${str(R.string.features_missing)}. Wally — ${str(R.string.features_free)}.")
+        val missing = hasContentDescription("$sync. Aftersum — ${str(R.string.features_missing)}. Spendee — ${str(R.string.features_free)}.")
         node(missing).performScrollTo().assertIsDisplayed()
         text(R.string.features_sources).performScrollTo().performClick()
-        text(R.string.features_note_wally).performScrollTo().assertIsDisplayed()
+        text(R.string.features_note_spendee).performScrollTo().assertIsDisplayed()
         text(R.string.features_ads).performScrollTo().assertIsDisplayed()
         node(hasTestTag("featuresScroll")).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 2000f) }
-        capture("comparison-wally")
-        // Scroll back until the illustration is partway behind the toolbar.
-        val list = node(hasTestTag("featuresScroll"))
-        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -4000f) }
-        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 42f * compose.density.density) }
-        text(R.string.features_title).assertIsDisplayed()
-        capture("features-scroll")
+        capture("comparison-spendee")
         compose.recreateLauncherActivity()
         compose.awaitRoute("AftersumFeatures")
         node(missing).assertExists()
-        text(R.string.features_note_wally).assertExists()
+        text(R.string.features_note_spendee).assertExists()
         text(R.string.features_hide).performScrollTo().performClick()
-        compose.onNodeWithText(str(R.string.features_note_wally)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.features_note_spendee)).assertDoesNotExist()
         text(R.string.features_examples).performScrollTo().performClick()
         compose.onNodeWithTag("featureLaunch").assertDoesNotExist()
         row("preview_limits").assertTextContains(str(R.string.limits_title)).performTouchInput { click() }
@@ -81,9 +77,17 @@ class AftersumFeaturesTest : PlanningJourney() {
         compose.onNodeWithText(str(R.string.features_open_limits)).assertDoesNotExist()
         text(R.string.features_compare).performScrollTo().performClick()
         node(missing).assertExists()
-        node(hasText("Wally") and hasClickAction()).performScrollTo().performClick()
+        node(hasText("Spendee") and hasClickAction()).performScrollTo().performClick()
         text(R.string.features_others).performClick()
         node(hasContentDescription(str(R.string.features_categories), substring = true)).assertExists()
+        text(R.string.features_sources).performScrollTo().performClick()
+        text(R.string.features_note_all).performScrollTo().assertIsDisplayed()
+        // Scroll back until the illustration is partway behind the toolbar.
+        val list = node(hasTestTag("featuresScroll"))
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -4000f) }
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 42f * compose.density.density) }
+        text(R.string.features_title).assertIsDisplayed()
+        capture("features-scroll")
         noPlus()
         assertEquals(before, repo.getAllAppData())
     }

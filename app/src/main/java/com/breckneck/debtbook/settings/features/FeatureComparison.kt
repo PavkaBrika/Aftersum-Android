@@ -22,8 +22,6 @@ internal enum class ComparedApp(
         PlanAction.COMPARE_BAKI_FAST, PlanAction.SOURCE_BAKI_FAST),
     AFFORDLY("Affordly", "https://play.google.com/store/apps/details?id=app.affordly.android", R.string.features_note_affordly,
         PlanAction.COMPARE_AFFORDLY, PlanAction.SOURCE_AFFORDLY),
-    WALLY("Wally", "https://www.watch-my-wallet.com/ru/", R.string.features_note_wally,
-        PlanAction.COMPARE_WALLY, PlanAction.SOURCE_WALLY),
 }
 
 internal enum class ComparedFeature(
@@ -49,7 +47,6 @@ internal enum class ComparedFeature(
     GOALS(R.string.features_goals),
     PURCHASE(R.string.features_payday),
     RECEIPTS(R.string.features_receipts, R.string.features_missing),
-    PERIODS(R.string.features_periods),
     AD_FREE(R.string.plus_feature_ads, R.string.features_once),
 }
 
@@ -101,14 +98,6 @@ private val comparisons = buildList {
         row(ComparedFeature.CATEGORY_LIMITS)
         row(ComparedFeature.RECEIPTS, "Pro")
         row(ComparedFeature.AD_FREE, "Pro")
-    }
-    with(ComparedApp.WALLY) {
-        row(ComparedFeature.DEBT)
-        row(ComparedFeature.CATEGORY_LIMITS)
-        row(ComparedFeature.PERIODS)
-        row(ComparedFeature.NOTIFICATIONS)
-        row(ComparedFeature.SYNC)
-        row(ComparedFeature.AD_FREE)
     }
 }
 
