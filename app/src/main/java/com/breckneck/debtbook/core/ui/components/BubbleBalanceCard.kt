@@ -183,7 +183,7 @@ internal fun BubbleBalanceCurrencyButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.clip(CircleShape).background(palette.border.copy(alpha = .45f))
+            Modifier.buttonPressScale(interactions).clip(CircleShape).background(palette.border.copy(alpha = .45f))
                 .indication(interactions, ripple(color = palette.content))
                 .padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,

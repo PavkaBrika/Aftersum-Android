@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.breckneck.debtbook.core.ui.components.buttonPressScale
+import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
@@ -183,9 +185,11 @@ private fun GoalBalanceContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted,
                 )
+                val interactions = rememberButtonInteractions()
                 FilledTonalButton(
+                    interactionSource = interactions,
                     onClick = onTopUp,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).buttonPressScale(interactions),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.mint, contentColor = colors.onMint),
                     contentPadding = PaddingValues(horizontal = 12.dp),

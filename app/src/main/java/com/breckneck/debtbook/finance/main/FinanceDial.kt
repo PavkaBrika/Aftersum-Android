@@ -33,6 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.breckneck.debtbook.core.ui.components.buttonPressScale
+import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
@@ -92,7 +94,9 @@ internal fun FinanceBolt(
     val haptic = LocalHapticFeedback.current
     val select by rememberUpdatedState(onSelect)
     val colors = bubbleColors()
+    val interactions = rememberButtonInteractions()
     Surface(
+        interactionSource = interactions,
         onClick = { if (dial.expanded) dial.closeButton() else dial.open() },
         shape = RoundedCornerShape(bubbleListCornerRadius),
         border = BorderStroke(1.dp, colors.border),
@@ -100,6 +104,7 @@ internal fun FinanceBolt(
         color = colors.paper,
         contentColor = colors.ink,
         modifier = modifier.size(bubbleAddFabSize).onGloballyPositioned { dial.anchor = it.boundsInRoot() }
+            .buttonPressScale(interactions)
             .pointerInput(dial) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = {

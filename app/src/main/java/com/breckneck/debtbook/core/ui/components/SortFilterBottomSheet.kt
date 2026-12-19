@@ -240,7 +240,10 @@ internal fun SortFilterContent(
             ) {
                 Text(text = stringResource(R.string.cancel))
             }
+            val interactions = rememberButtonInteractions()
             Button(
+                modifier = Modifier.buttonPressScale(interactions),
+                interactionSource = interactions,
                 onClick = { onConfirm(selectedSort, selectedFilter, rememberChoice) }
             ) {
                 Text(text = stringResource(R.string.confirm))

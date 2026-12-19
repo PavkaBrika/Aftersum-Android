@@ -55,6 +55,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.breckneck.debtbook.core.ui.components.buttonPressScale
+import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.AuthorizationViewModel
@@ -334,9 +336,11 @@ internal fun ButtonsSection(
 @Composable
 private fun PinKey(onClick: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
     val colors = bubbleColors()
+    val interactions = rememberButtonInteractions()
     Surface(
+        interactionSource = interactions,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 52.dp).buttonPressScale(interactions),
         shape = RoundedCornerShape(22.dp),
         color = colors.paper,
         contentColor = colors.ink,

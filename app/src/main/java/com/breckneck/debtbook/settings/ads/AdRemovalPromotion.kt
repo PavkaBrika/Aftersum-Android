@@ -79,6 +79,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.breckneck.debtbook.core.ui.components.buttonPressScale
+import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.bubbleSparkPath
@@ -363,9 +365,11 @@ private fun DrawScope.drawPaywallStar(path: Path, center: Offset, shimmer: Float
 @Composable
 internal fun AdRemovalBanner(onClick: () -> Unit) {
     val colors = bubbleColors()
+    val interactions = rememberButtonInteractions()
     Surface(
+        interactionSource = interactions,
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).buttonPressScale(interactions)
             .semantics { role = Role.Button },
         shape = RoundedCornerShape(16.dp),
         color = colors.mint,
