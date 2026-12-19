@@ -1,6 +1,9 @@
 package com.breckneck.debtbook.core.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,13 +12,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -37,7 +46,9 @@ import com.breckneck.debtbook.core.AdLoads
 import com.breckneck.debtbook.core.BannerPlacement
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.SkipReason
+import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.lightPalette
 import com.breckneck.debtbook.settings.ads.AdRemovalBanner
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.compose.Banner
@@ -45,6 +56,7 @@ import com.yandex.mobile.ads.compose.BannerAdState
 import com.yandex.mobile.ads.compose.BannerEvents
 import com.yandex.mobile.ads.compose.BannerSize
 import com.yandex.mobile.ads.compose.rememberBannerAdState
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun MainBannerSlot(
@@ -73,20 +85,13 @@ internal fun MainBannerSlot(
             val margin = if (maxWidth >= 356.dp) 12.dp else 4.dp
             val width = maxWidth - (margin + bottomInset) * 2
             val framed = width >= 300.dp
+            var refresh by remember { mutableIntStateOf(0) }
             val banner = rememberNetworkBanner(
                 activity, BannerSize.Sticky(if (framed) width else maxWidth), AdFormat.Banner,
+                onRefresh = { refresh++ },
             )
-            if (banner != null) {
-                if (framed) {
-                    BannerFrame(
-                        Modifier.padding(horizontal = margin, vertical = stickyMargin)
-                            .dropShadow(RoundedCornerShape(16.dp), BubbleElevation.PillShadow),
-                        radius = 16.dp,
-                        inset = bottomInset,
-                    ) {
-                        Banner(banner, Modifier.fillMaxWidth().testTag("bottomBanner"))
-                    }
-                } else {
+            if (banner != null) key(banner) {
+                StickyBannerCard(margin, framed, refresh) {
                     Banner(banner, Modifier.fillMaxWidth().testTag("bottomBanner"))
                 }
             }
@@ -109,6 +114,55 @@ internal fun MainBannerSlot(
 internal val stickyMargin = 3.dp
 internal val bottomInset = 6.dp
 internal val inlineInset = 8.dp
+
+@Composable
+internal fun StickyBannerCard(
+    margin: Dp,
+    framed: Boolean,
+    refresh: Int = 0,
+    animate: Boolean = LocalContext.current.screenAnimationsEnabled(),
+    content: @Composable () -> Unit,
+) {
+    val entry = remember { MutableTransitionState(!animate).apply { targetState = true } }
+    AnimatedVisibility(
+        visibleState = entry,
+        enter = expandVertically(tween(280, easing = LinearOutSlowInEasing), expandFrom = Alignment.Top) +
+            fadeIn(tween(180)),
+    ) {
+        if (framed) {
+            BannerFrame(
+                Modifier.padding(horizontal = margin, vertical = stickyMargin)
+                    .dropShadow(RoundedCornerShape(16.dp), BubbleElevation.PillShadow),
+                radius = 16.dp,
+                inset = bottomInset,
+            ) {
+                if (animate) key(refresh) { BannerLoadingLine() }
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun BannerLoadingLine() {
+    // Both SDK callbacks can precede the first painted frame. The creative draws
+    // over this non-interactive placeholder as soon as it can, without waiting
+    // for a timer. Stop animating underneath it even if the SDK stays silent.
+    var starting by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(8_000)
+        starting = false
+    }
+    if (starting) {
+        LinearProgressIndicator(
+            modifier = Modifier.width(100.dp).height(3.dp).testTag("bannerLoading").clearAndSetSemantics { },
+            color = lightPalette.action,
+            trackColor = lightPalette.mint,
+        )
+    }
+}
 
 // Only the background is rounded. The SDK owns the entire rectangular creative,
 // including its disclosure, menu and hit targets. Never clip or scale its corners.
@@ -133,11 +187,12 @@ internal fun rememberNetworkBanner(
     size: BannerSize,
     format: AdFormat,
     enabled: Boolean = true,
+    onRefresh: () -> Unit = {},
 ): BannerAdState? = key(activity, size, format) {
     val scope = rememberCoroutineScope()
     val analytics = activity.adAnalytics
     val lifecycle by activity.lifecycle.currentStateAsState()
-    val callbacks = remember(activity, format) { BannerCallbacks(activity, format) }
+    val callbacks = remember(activity, format) { BannerCallbacks(activity, format, onRefresh) }
     val state = rememberBannerAdState(adSize = size, events = callbacks.events)
     val loads = remember(state, callbacks, scope) {
         AdLoads(scope, analytics, format, allowed = {
@@ -177,7 +232,7 @@ internal fun rememberNetworkBanner(
 }
 
 // After the first successful load only the SDK owns refreshes.
-private class BannerCallbacks(activity: MainActivity, format: AdFormat) {
+private class BannerCallbacks(activity: MainActivity, format: AdFormat, onRefresh: () -> Unit) {
     var started = false
     var loaded by mutableStateOf(false)
     var active = false
@@ -187,8 +242,12 @@ private class BannerCallbacks(activity: MainActivity, format: AdFormat) {
     val events = BannerEvents(
         onAdLoaded = {
             if (active) {
-                if (loaded) analytics.loaded(format, null)
-                else loaded = pending?.loaded() == true
+                if (loaded) {
+                    onRefresh()
+                    analytics.loaded(format, null)
+                } else {
+                    loaded = pending?.loaded() == true
+                }
                 pending = null
                 impressed = false
             }

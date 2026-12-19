@@ -1,26 +1,30 @@
 package com.breckneck.debtbook.core.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -28,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.core.ui.components.BubbleAddFab
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
@@ -64,8 +69,7 @@ class InlineBannerTest {
         compose.runOnIdle { assertEquals(8, taps) }
     }
 
-    @Test fun scrollingPastTheFabKeepsTheRowAttachedAndRoutesTouchesToTheRightTarget() {
-        val compact = mutableStateOf(false)
+    @Test fun scrollingPastTheFabKeepsTheFullButtonAndTheFullRowWidth() {
         var attachments = 0
         var rowTaps = 0
         var fabTaps = 0
@@ -75,7 +79,7 @@ class InlineBannerTest {
                     hostInsets = PaddingValues(bottom = 90.dp),
                     tabs = { Spacer(Modifier.height(64.dp)) },
                     floatingActionButton = {
-                        BubbleAddFab("Add", { fabTaps++ }, Modifier.testTag("fab"), showLabel = !compact.value)
+                        BubbleAddFab("Add", { fabTaps++ }, Modifier.testTag("fab"), showLabel = true)
                     },
                 ) { padding ->
                     LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = padding) {
@@ -83,7 +87,7 @@ class InlineBannerTest {
                         item { Spacer(Modifier.height(124.dp)) }
                         inlineAd({
                             Box(Modifier.fillMaxWidth().testTag("slot")) {
-                                InlineBannerRow(padding.calculateBottomPadding(), { compact.value = it }) {
+                                InlineBannerRow(padding.calculateBottomPadding()) {
                                     DisposableEffect(Unit) {
                                         attachments++
                                         onDispose { }
@@ -113,24 +117,97 @@ class InlineBannerTest {
             val row = slot.fetchSemanticsNode().boundsInRoot
             assertEquals(y, row.center.y, 1f)
             assertEquals(height, row.height, 1f)
-            val visible = ad.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertTrue(visible.top < y && visible.bottom > y)
-            list.performTouchInput { click(Offset(visible.center.x, y) - origin) }
+            assertEquals(action, fab())
+            compose.onNodeWithText("Add").assertIsDisplayed()
         }
-        moveRowTo(action.bottom)
         moveRowTo(action.center.y)
-        assertTrue(ad.fetchSemanticsNode().boundsInRoot.right < fab().left)
-        assertEquals(action.right, fab().right, 1f)
-        val buttonCenter = fab().center
-        list.performTouchInput { click(buttonCenter - origin) }
+        list.performTouchInput { click(action.center - origin) }
+        moveRowTo(action.top - height * .25f)
+        val partial = ad.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(partial.bottom <= action.top)
+        assertEquals(slot.fetchSemanticsNode().boundsInRoot.width, partial.width, 1f)
         moveRowTo(action.top - height)
-        compose.onNodeWithText("Add").assertIsDisplayed()
+        val full = ad.fetchSemanticsNode().boundsInRoot
+        assertEquals(height, full.height, 1f)
+        list.performTouchInput { click(full.bottomRight - Offset(2f, 2f) - origin) }
         moveRowTo(action.center.y)
+        list.performTouchInput { click(action.center - origin) }
         compose.runOnIdle {
             assertEquals(1, attachments)
-            assertEquals(4, rowTaps)
-            assertEquals(1, fabTaps)
+            assertEquals(1, rowTaps)
+            assertEquals(2, fabTaps)
         }
+    }
+
+    @Test fun stickyBannerEntersOnceAndDoesNotRetainSpaceOnRemoval() {
+        val loaded = mutableStateOf(false)
+        val refresh = mutableStateOf(0)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Box(Modifier.fillMaxWidth().testTag("slot")) {
+                if (loaded.value) StickyBannerCard(12.dp, framed = true, refresh = refresh.value, animate = true) {
+                    Box(Modifier.fillMaxWidth().height(50.dp))
+                }
+            }
+        }
+        val slot = compose.onNodeWithTag("slot")
+        slot.assertHeightIsEqualTo(0.dp)
+        compose.runOnIdle { loaded.value = true }
+        compose.mainClock.advanceTimeBy(96)
+        val intermediate = slot.fetchSemanticsNode().boundsInRoot.height
+        compose.mainClock.advanceTimeBy(320)
+        slot.assertHeightIsEqualTo(68.dp)
+        assertTrue(intermediate > 0 && intermediate < slot.fetchSemanticsNode().boundsInRoot.height)
+        compose.mainClock.advanceTimeBy(8_000)
+        compose.onNodeWithTag("bannerLoading").assertDoesNotExist()
+        compose.runOnIdle { refresh.value++ }
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithTag("bannerLoading").assertIsDisplayed()
+        slot.assertHeightIsEqualTo(68.dp)
+        compose.runOnIdle { loaded.value = false }
+        compose.mainClock.advanceTimeByFrame()
+        slot.assertHeightIsEqualTo(0.dp)
+        compose.onNodeWithTag("bannerLoading").assertDoesNotExist()
+    }
+
+    @Test fun stickyBannerWithoutAnimationsIsImmediatelyUsable() {
+        var taps = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            StickyBannerCard(12.dp, framed = true, animate = false) {
+                Box(Modifier.fillMaxWidth().height(50.dp).testTag("ad").clickable { taps++ })
+            }
+        }
+        compose.onNodeWithTag("bannerLoading").assertDoesNotExist()
+        compose.onNodeWithTag("ad").assertHeightIsEqualTo(50.dp).performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, taps) }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun firstPaintCoversTheLoaderAndReceivesTheTapImmediately() {
+        val painted = mutableStateOf(false)
+        var taps = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            StickyBannerCard(12.dp, framed = true, animate = true) {
+                val color = if (painted.value) Color.Blue else Color.Transparent
+                Box(Modifier.fillMaxWidth().height(50.dp).background(color).testTag("ad").clickable { taps++ })
+            }
+        }
+        compose.mainClock.advanceTimeBy(400)
+        val line = compose.onNodeWithTag("bannerLoading")
+        val ad = compose.onNodeWithTag("ad")
+        line.assertIsDisplayed()
+        fun center() = ad.captureToImage().toPixelMap().run { this[width / 2, height / 2] }
+        assertTrue(center() != Color.White)
+        compose.runOnIdle { painted.value = true }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(Color.Blue, center())
+        ad.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, taps) }
+        compose.mainClock.advanceTimeBy(8_000)
+        line.assertDoesNotExist()
     }
 
     @Test fun oneAdBetweenRowsWithoutAnEmptyItemOnFailure() {

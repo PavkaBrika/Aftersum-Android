@@ -24,7 +24,6 @@ import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
 import com.breckneck.debtbook.core.navigation.rememberInlineBanner
-import com.breckneck.debtbook.core.navigation.showFabLabel
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -66,7 +65,7 @@ internal fun GoalsScreen(
             FirstAddTip(claimAddTip, sectionReady) { tipVisible ->
                 BubbleAddFab(
                     stringResource(R.string.goal_create), onAdd, Modifier.testTag("addGoalButton"),
-                    showLabel = showFabLabel(), pulse = showEmptyState || tipVisible,
+                    showLabel = true, pulse = showEmptyState || tipVisible,
                 )
             }
         },

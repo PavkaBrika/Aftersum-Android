@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.core.ui.components
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -8,11 +7,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,6 +19,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -68,21 +68,31 @@ internal fun BubbleAddFab(
     val elevation = FloatingActionButtonDefaults.elevation(defaultElevation = BubbleElevation.Floating)
     val outline = if (pulse) firstEntryFabOutline(colors.action, cornerRadius) else Modifier
     val interactions = rememberButtonInteractions()
-    FloatingActionButton(
-        onClick = onClick,
-        interactionSource = interactions,
-        modifier = modifier.buttonPressScale(interactions).then(outline),
-        elevation = elevation,
-        shape = shape,
-        containerColor = colors.action,
-        contentColor = colors.onAction,
-    ) {
-        Row(
-            Modifier.animateContentSize(tween(140)).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    if (showLabel) {
+        ExtendedFloatingActionButton(
+            onClick = onClick,
+            interactionSource = interactions,
+            modifier = modifier.buttonPressScale(interactions).then(outline),
+            elevation = elevation,
+            shape = shape,
+            containerColor = colors.action,
+            contentColor = colors.onAction,
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = if (showLabel) null else label, Modifier.size(20.dp))
-            if (showLabel) Text(label, Modifier.padding(start = 8.dp, end = 4.dp))
+            Icon(Icons.Outlined.Add, contentDescription = null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label)
+        }
+    } else {
+        FloatingActionButton(
+            onClick = onClick,
+            interactionSource = interactions,
+            modifier = modifier.size(bubbleAddFabSize).buttonPressScale(interactions).then(outline),
+            elevation = elevation,
+            shape = shape,
+            containerColor = colors.action,
+            contentColor = colors.onAction,
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = label)
         }
     }
 }

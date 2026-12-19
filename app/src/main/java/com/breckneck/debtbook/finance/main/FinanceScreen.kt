@@ -40,7 +40,6 @@ import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
 import com.breckneck.debtbook.core.navigation.rememberInlineBanner
-import com.breckneck.debtbook.core.navigation.showFabLabel
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
@@ -234,7 +233,7 @@ internal fun FinanceScreen(
                             val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
                             onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
                         },
-                        Modifier.testTag("addFinanceButton"), showLabel = !landscape && showFabLabel(), pulse = empty || tip,
+                        Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
                         cornerRadius = bubbleListCornerRadius,
                     )
                 }

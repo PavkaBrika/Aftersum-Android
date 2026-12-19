@@ -6,7 +6,6 @@ import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
 import com.breckneck.debtbook.core.navigation.rememberInlineBanner
-import com.breckneck.debtbook.core.navigation.showFabLabel
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
@@ -169,7 +168,7 @@ internal fun DebtListScreen(
                 ) { tipVisible ->
                     BubbleAddFab(
                         stringResource(R.string.first_entry_add_debt), onAdd, Modifier.testTag("addHumanButton"),
-                        showLabel = showFabLabel(), pulse = (showEmptyState || tipVisible) && visible,
+                        showLabel = true, pulse = (showEmptyState || tipVisible) && visible,
                     )
                 }
             }
