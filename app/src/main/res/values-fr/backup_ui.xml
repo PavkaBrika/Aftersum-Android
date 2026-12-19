@@ -2,6 +2,7 @@
     <string name="backup_undo_hint">Rétablir les données qui étaient sur ce téléphone avant la dernière restauration.</string>
     <string name="backup_confirm_restore">Remplacer les données</string>
     <string name="backup_confirm_restore_title">Restaurer cette sauvegarde ?</string>
+    <string name="backup_goal_reminders_warning">Le remplacement des données efface les rappels de versement. Annuler la restauration ne les rétablit pas. Reconfigurez-les dans la fiche de chaque objectif.</string>
     <string name="backup_drive_choose">Choisir une sauvegarde dans Google Drive</string>
     <string name="backup_drive_versions_hint">Choisissez la dernière sauvegarde ou la copie de secours. Quand vous créez une sauvegarde, elle devient la dernière et la sauvegarde précédente remplace la copie de secours existante. Appuyez sur une carte pour voir les détails de la sauvegarde.</string>
     <string name="backup_drive_latest">Dernière sauvegarde</string>

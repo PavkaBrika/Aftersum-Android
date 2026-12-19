@@ -126,6 +126,7 @@ android {
             buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(livePaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaApiKey)
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }

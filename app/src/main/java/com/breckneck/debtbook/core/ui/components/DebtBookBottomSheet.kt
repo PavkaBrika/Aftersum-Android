@@ -6,6 +6,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.BottomSheetDefaults
@@ -27,6 +28,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -93,7 +97,7 @@ fun DebtBookBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         sheetGesturesEnabled = gesturesEnabled && !hideRequested && !fullHeight,
-        modifier = modifier.reportSheetHeight(fullViewport, statusBarHeight) { fullViewport = it },
+        modifier = modifier.protectLegacyNavigationButtons(containerColor).reportSheetHeight(fullViewport, statusBarHeight) { fullViewport = it },
         shape = if (fullHeight) RectangleShape else shape,
         // Material consumes the moving sheet offset from the top inset. Never feed that
         // changing value back into the height of a draggable sheet.
@@ -120,14 +124,6 @@ fun DebtBookBottomSheet(
         SideEffect {
             if (window != null) {
                 // The modal owns a separate window. Its sheet surface already draws under the bar.
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                    @Suppress("DEPRECATION")
-                    window.navigationBarColor = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && lightSheet) {
-                        0x99000000.toInt()
-                    } else {
-                        android.graphics.Color.TRANSPARENT
-                    }
-                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
                 WindowCompat.getInsetsController(window, dialogView).apply {
                     isAppearanceLightNavigationBars = lightSheet
@@ -153,5 +149,23 @@ fun DebtBookBottomSheet(
             sheetState.hide()
             if (!sheetState.isVisible) onHidden()
         }
+    }
+}
+
+// Material sheets have a transparent navigation bar even when the activity theme has a scrim.
+// Before API 26 the system cannot switch to dark buttons on a light sheet.
+@Composable
+private fun Modifier.protectLegacyNavigationButtons(background: Color): Modifier {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O || background.luminance() <= .5f) return this
+    val bars = WindowInsets.navigationBars
+    return drawWithContent {
+        drawContent()
+        val scrim = Color(0x99000000)
+        val bottom = bars.getBottom(this).toFloat()
+        val left = bars.getLeft(this, layoutDirection).toFloat()
+        val right = bars.getRight(this, layoutDirection).toFloat()
+        if (bottom > 0) drawRect(scrim, Offset(0f, size.height - bottom), Size(size.width, bottom))
+        if (left > 0) drawRect(scrim, size = Size(left, size.height))
+        if (right > 0) drawRect(scrim, Offset(size.width - right, 0f), Size(right, size.height))
     }
 }

@@ -27,6 +27,8 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.openDebts
+import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.synchronization.SynchronizationViewModel
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
@@ -36,6 +38,9 @@ import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.*
+import com.breckneck.deptbook.domain.reminders.ReminderCadence
+import com.breckneck.deptbook.domain.reminders.ReminderKind
+import com.breckneck.deptbook.domain.reminders.ReminderTarget
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -409,10 +414,14 @@ class BackupScreenTest {
         val repo = AppDataRepositoryImpl(context); val original = repo.getAllAppData()
         val oldTheme = prefs.getString("app_theme", null)
         val dark = InstrumentationRegistry.getArguments().getString("r1bTheme") == "dark"
-        prefs.edit().putString("app_theme", context.getString(if (dark) R.string.dark_theme else R.string.light_theme)).commit()
+        prefs.edit().putString("app_theme", if (dark) AppTheme.DARK.name else AppTheme.LIGHT.name).commit()
         val oldAuthorization = prefs.getBoolean("is_authorized", false)
         prefs.edit().putBoolean("is_authorized", false).commit()
-        val a = snapshot(900025, "0.1")
+        val goal = Goal(1, "NorthLight", BigDecimal("500"), BigDecimal("150"), "EUR", null, Date(), null)
+        val a = snapshot(900025, "0.1").copy(goalList = listOf(goal))
+        val reminders = HabitReminders.get(context)
+        val target = ReminderTarget(ReminderKind.GOAL, goal.id)
+        fun hasSchedule() = reminders.ui.value.state.rules.any { it.target == target }
         val incoming = snapshot(900026, "999999999999999999.99")
         val b = incoming.copy(
             humanList = incoming.humanList.map { it.copy(cardMode = CardMode.JOURNAL) },
@@ -422,6 +431,8 @@ class BackupScreenTest {
         val file = File(context.cacheDir, "r1b-ui-import.json").apply { writeText(BackupCodec().encode(b)) }
         try {
             repo.replaceAllAppData(a)
+            reminders.saveRule(target, ReminderCadence.WEEKLY, dayMask = 1, minute = 6 * 60 + 20)
+            await { hasSchedule() }
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 action(R.string.settings).performClick()
                 openBackup()
@@ -435,11 +446,14 @@ class BackupScreenTest {
                 }
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
                 assertEquals(a, repo.getAllAppData())
-                action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
+                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.reminder_goal_list)).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.backup_goal_reminders_warning)).assertIsDisplayed()
                 capture("fix-backup-preview.png")
                 closeSheet()
                 compose.waitUntil(5000) { vm.restorePreview.value == null }
                 assertEquals(a, repo.getAllAppData())
+                assertTrue(hasSchedule())
                 scenario.onActivity { vm.restoreFile(Uri.fromFile(file)) }
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
                 action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
@@ -454,12 +468,14 @@ class BackupScreenTest {
                     vm.isRestoring.value == false && repo.getAllAppData().humanList.firstOrNull()?.id == 900026
                 }
                 assertEquals(b, repo.getAllAppData())
+                assertFalse(hasSchedule())
                 compose.onNodeWithText(context.getString(R.string.backup_records_restored)).assertIsDisplayed()
                 action(R.string.backup_restore_previous_local).performScrollTo().performClick()
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
                 action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded().performClick()
-                await { repo.getAllAppData().humanList.firstOrNull()?.id == 900025 }
+                await { vm.isRestoring.value == false && repo.getAllAppData().humanList.firstOrNull()?.id == 900025 }
                 assertEquals(a, repo.getAllAppData())
+                assertFalse(hasSchedule())
                 val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
                 File(context.getExternalFilesDir(null), "r1b-backup-screen.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 bitmap.recycle()
