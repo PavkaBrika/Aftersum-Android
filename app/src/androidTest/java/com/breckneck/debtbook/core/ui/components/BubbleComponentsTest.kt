@@ -25,10 +25,11 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -81,6 +82,29 @@ class BubbleComponentsTest {
         compose.mainClock.advanceTimeBy(250)
         assertEquals(initial, leftEdge())
         assertEquals(1, clicks)
+
+        // A tap can start and end before Compose renders another frame.
+        button.performTouchInput { down(center); advanceEventTime(10); up() }
+        assertEquals(2, clicks)
+        compose.mainClock.advanceTimeBy(128)
+        assertTrue(leftEdge() > initial)
+        compose.mainClock.advanceTimeBy(250)
+        assertEquals(initial, leftEdge())
+    }
+
+    @Test
+    fun scrollingFromAButtonDoesNotClickIt() {
+        var clicks = 0
+        compose.setContent {
+            DebtBookTheme {
+                LazyColumn(Modifier.height(120.dp)) {
+                    item { BubbleButton({ clicks++ }) { Text("Save") } }
+                    item { Spacer(Modifier.height(400.dp)) }
+                }
+            }
+        }
+        compose.onNodeWithText("Save").performTouchInput { swipeUp() }
+        compose.runOnIdle { assertEquals(0, clicks) }
     }
 
     @Test
