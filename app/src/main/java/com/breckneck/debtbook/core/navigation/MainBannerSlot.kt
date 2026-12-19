@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -49,9 +50,8 @@ import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.yandexAdRequest
 import com.breckneck.debtbook.settings.ads.AdRemovalBanner
-import com.yandex.mobile.ads.common.AdRequest
-import com.yandex.mobile.ads.common.AdTheme
 import com.yandex.mobile.ads.compose.Banner
 import com.yandex.mobile.ads.compose.BannerAdState
 import com.yandex.mobile.ads.compose.BannerEvents
@@ -175,9 +175,11 @@ internal fun BannerFrame(
     inset: Dp,
     content: @Composable () -> Unit,
 ) {
+    // Match the Yandex template so the inset and the ad read as one rounded card.
+    val background = if (LocalDebtBookDarkTheme.current) Color(0xFF181818) else Color.White
     Box(
         modifier.fillMaxWidth()
-            .background(bubbleColors().paper, RoundedCornerShape(radius))
+            .background(background, RoundedCornerShape(radius))
             .padding(inset),
         contentAlignment = Alignment.Center,
     ) { content() }
@@ -189,9 +191,9 @@ internal fun rememberNetworkBanner(
     size: BannerSize,
     format: AdFormat,
     enabled: Boolean = true,
-    theme: AdTheme = if (LocalDebtBookDarkTheme.current) AdTheme.DARK else AdTheme.LIGHT,
+    darkTheme: Boolean = LocalDebtBookDarkTheme.current,
     onRefresh: () -> Unit = {},
-): BannerAdState? = key(activity, size, format, theme) {
+): BannerAdState? = key(activity, size, format, darkTheme) {
     val scope = rememberCoroutineScope()
     val analytics = activity.adAnalytics
     val lifecycle by activity.lifecycle.currentStateAsState()
@@ -212,7 +214,7 @@ internal fun rememberNetworkBanner(
                 format == AdFormat.InlineBanner -> BuildConfig.INLINE_BANNER_ID
                 else -> "R-M-1753297-1"
             }
-            state.loadAd(AdRequest.Builder(id).setPreferredTheme(theme).build())
+            state.loadAd(yandexAdRequest(id, darkTheme))
         }
     }
     DisposableEffect(loads) {

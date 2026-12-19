@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -75,7 +76,6 @@ import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.openSettingsIntent
 import com.breckneck.debtbook.settings.rating.appReviewIntent
 import com.yandex.mobile.ads.common.AdError
-import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
 import com.yandex.mobile.ads.common.ImpressionData
 import com.yandex.mobile.ads.interstitial.InterstitialAd
@@ -818,7 +818,9 @@ class MainActivity : AppCompatActivity() {
     private fun requestAd(request: AdLoads.Request) {
         val loader = checkNotNull(interstitialAdLoader)
         val id = if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2"
-        loader.loadAd(AdRequest.Builder(id).build(), object : InterstitialAdLoadListener {
+        // AppCompat applies the user's theme to the activity, which can differ from the device.
+        val darkTheme = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        loader.loadAd(yandexAdRequest(id, darkTheme), object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
                 if (request.loaded()) this@MainActivity.interstitialAd = interstitialAd
             }

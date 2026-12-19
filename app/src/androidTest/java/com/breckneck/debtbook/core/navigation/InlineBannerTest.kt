@@ -37,8 +37,8 @@ import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.core.ui.components.BubbleAddFab
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
-import com.breckneck.debtbook.core.ui.theme.darkPalette
-import com.breckneck.debtbook.core.ui.theme.lightPalette
+import com.breckneck.debtbook.core.yandexAdRequest
+import com.yandex.mobile.ads.common.AdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -72,6 +72,13 @@ class InlineBannerTest {
         compose.runOnIdle { assertEquals(8, taps) }
     }
 
+    @Test fun bannerAndInterstitialRequestsPreferTheAppTheme() {
+        for (id in listOf("demo-banner-yandex", "demo-interstitial-yandex")) {
+            assertEquals(AdTheme.DARK, yandexAdRequest(id, darkTheme = true).preferredTheme)
+            assertEquals(AdTheme.LIGHT, yandexAdRequest(id, darkTheme = false).preferredTheme)
+        }
+    }
+
     @Test
     @SdkSuppress(minSdkVersion = 26)
     fun bannerBackgroundFollowsAppThemeInBothDirections() {
@@ -86,8 +93,8 @@ class InlineBannerTest {
         for (night in listOf(false, true, false)) {
             compose.runOnIdle { dark.value = night }
             val pixels = compose.onNodeWithTag("frame").captureToImage().toPixelMap()
-            val palette = if (night) darkPalette else lightPalette
-            assertEquals(palette.paper, pixels[pixels.width / 2, 1])
+            val template = if (night) Color(0xFF181818) else Color.White
+            assertEquals(template, pixels[pixels.width / 2, 1])
             assertEquals(Color.Blue, pixels[pixels.width / 2, pixels.height / 2])
         }
     }
