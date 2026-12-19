@@ -53,6 +53,8 @@ internal class DevMenuViewModel @Inject constructor(
 ) : ViewModel() {
     private val app = application as App
     val testAdsEnabled = app.testAdsEnabled
+    val maxAdStage = app.debugMaxAdStage
+    val entryAnalytics = app.entryAnalytics
     val adRemovalBannerEnabled = app.debugAdRemovalBannerEnabled
     val interstitialPaywallEnabled = app.debugInterstitialPaywallEnabled
     private val _demoDataStatus = MutableStateFlow<DemoDataStatus?>(null)
@@ -71,6 +73,8 @@ internal class DevMenuViewModel @Inject constructor(
     val resetStatus = _resetStatus.asStateFlow()
 
     fun setTestAdsEnabled(enabled: Boolean) = app.setTestAdsEnabled(enabled)
+
+    fun setMaxAdStage(enabled: Boolean) = app.setDebugMaxAdStage(enabled)
 
     fun setAdRemovalBannerEnabled(enabled: Boolean) = app.setDebugAdRemovalBannerEnabled(enabled)
 

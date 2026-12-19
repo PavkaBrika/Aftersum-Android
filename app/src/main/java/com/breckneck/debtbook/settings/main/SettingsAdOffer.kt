@@ -49,17 +49,22 @@ import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
+import com.breckneck.debtbook.settings.ads.lifetimePrice
 import kotlin.math.PI
 import kotlin.math.cos
 
 @Composable
-internal fun SettingsAdOffer(onClick: () -> Unit) {
+internal fun SettingsAdOffer(
+    priceKopecks: Int?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = bubbleColors()
     val shape = RoundedCornerShape(20.dp)
     val shadowAlpha = if (LocalDebtBookDarkTheme.current) .14f else .07f
     val artShare = if (LocalDensity.current.fontScale > 1.3f) .26f else .43f
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 144.dp)
+        modifier.fillMaxWidth().heightIn(min = 144.dp)
             // Platform elevation changes its cast shadow with position on screen. Match
             // the sections' visible shadow here without making it heavier than theirs.
             .dropShadow(
@@ -97,6 +102,18 @@ internal fun SettingsAdOffer(onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                 color = colors.heroMuted,
             )
+            if (priceKopecks != null) {
+                Text(
+                    lifetimePrice(priceKopecks),
+                    style = MaterialTheme.typography.titleMedium.bubbleHeading(),
+                    color = colors.onHero,
+                )
+                Text(
+                    stringResource(R.string.remove_ads_purchase_type),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.heroMuted,
+                )
+            }
         }
         Box(Modifier.weight(artShare), contentAlignment = Alignment.CenterEnd) {
             AdOfferIllustration(Modifier.widthIn(max = 168.dp).fillMaxWidth().aspectRatio(168f / 136f))

@@ -46,7 +46,11 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.settings.ads.adActionExposure
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
@@ -73,6 +77,9 @@ internal fun SettingsScreen(
     onAppearance: () -> Unit,
     onRemoveAds: (() -> Unit)?,
     devMenuRow: (@Composable () -> Unit)?,
+    adRemovalPrice: Int? = null,
+    tabVisit: Int = 0,
+    analytics: EntryAnalytics? = null,
     onExternal: (Int) -> Unit,
 ) {
     BubbleScaffold(
@@ -80,6 +87,7 @@ internal fun SettingsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = bubbleRootTitleTopPadding, bottom = 16.dp),
         tabs = { BubbleScreenTabs(MainTab.SETTINGS) },
     ) { padding ->
+        val banner = rememberInlineBanner(MainTab.SETTINGS, padding, eligible = true)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             BubbleRootTitle(stringResource(R.string.settings))
             Spacer(Modifier.height(12.dp))
@@ -88,7 +96,11 @@ internal fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
             }
             if (onRemoveAds != null && !adRemovalPurchased) {
-                SettingsAdOffer(onRemoveAds)
+                SettingsAdOffer(
+                    priceKopecks = adRemovalPrice,
+                    onClick = onRemoveAds,
+                    modifier = Modifier.adActionExposure(analytics, EntryAction.OPEN_AD_REMOVAL, tabVisit),
+                )
                 Spacer(Modifier.height(20.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -159,6 +171,7 @@ internal fun SettingsScreen(
                         )
                     }
                 }
+                banner?.invoke()
                 AboutSettingsSection(onRate, onExternal)
             }
         }

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aftersum · Реклама в списке людей</title>
+<style>
+  :root {color-scheme: light dark; font-family: system-ui, sans-serif}
+  body {margin: 20px auto; max-width: 850px; padding: 0 16px}
+  .viz-carousel {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,330px),1fr)); gap: 18px}
+  .viz-carousel section::before {content: attr(data-variant); display: block; font-weight: 640; text-align: center}
+  .viz-carousel button {cursor:pointer}
+</style>
+<body>
+<div id="aftersum-infeed">
+  <div class="viz-carousel viz-dotted-background" aria-label="Размещение рекламы в списке людей" data-previous-label="Предыдущий вариант" data-next-label="Следующий вариант">
+    <section data-variant="Баннер в списке" aria-label="Баннер в списке"></section>
+    <section data-variant="Нативная карточка" aria-label="Нативная карточка"></section>
+  </div>
+  <template id="aftersum-people">
+    <div class="af-list" lang="ru">
+      <div class="af-head">
+        <strong>Люди</strong>
+        <button type="button" class="af-sort" aria-pressed="false" aria-label="Сортировка по имени">
+          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 5h7m4 0h5M2 10h2m4 0h10M2 15h10m4 0h2M11 3v4M6 8v4m8 1v4"/></svg><span>Сортировка</span>
+        </button>
+      </div>
+      <div class="af-chips" role="group" aria-label="Направление долга">
+        <button type="button" aria-pressed="true">Все</button>
+        <button type="button" aria-pressed="false">Мне должны</button>
+        <button type="button" aria-pressed="false">Я должен</button>
+      </div>
+      <div class="af-group af-first"></div>
+      <aside aria-label="Пример рекламного блока" class="af-ad">
+        <div class="af-art" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="af-copy">
+          <div class="af-meta"><span>Реклама</span> 6+</div>
+          <b>Фестиваль света</b>
+          <div class="af-sponsor">Студия «Люмен»</div>
+        </div>
+        <button type="button" class="af-cta" aria-label="Подробнее о примере рекламы" aria-expanded="false">Подробнее</button>
+        <div hidden class="af-demo" role="status">Демонстрационное объявление</div>
+      </aside>
+      <div class="af-group af-rest"></div>
+      <div role="status" class="af-announce"></div>
+    </div>
+  </template>
+  <template id="aftersum-person">
+    <div class="af-row">
+      <div class="af-avatar" aria-hidden="true"></div>
+      <div class="af-caption"><b></b><span></span></div>
+      <span class="af-balance"></span>
+      <svg viewBox="0 0 14 16" width="13" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 4l4 4-4 4"/></svg>
+    </div>
+  </template>
+</div>
+<style>
+#aftersum-infeed .af-list{
+  --af-bg:light-dark(#f1f3f5,#151b20);--af-paper:light-dark(#fff,#21292f);--af-ink:light-dark(#141f28,#f1f6f8);--af-dim:light-dark(#546470,#becad3);--af-line:light-dark(#e7e9ec,#354049);
+  --af-teal:light-dark(#006450,#71dbc3);--af-promo:light-dark(#f9f1e2,#362e26);--af-promo-ink:light-dark(#533214,#ffe0bd);
+  position:relative;width:min(100%,390px);margin:14px auto 8px;padding:10px 15px 15px;background:var(--af-bg);color:var(--af-ink);border-radius:24px;font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  box-shadow:0 3px 18px light-dark(#13201f18,#0004);font-size:14px;line-height:1.23;text-align:left;min-height:610px;
+}
+#aftersum-infeed .af-list,#aftersum-infeed .af-list *{box-sizing:border-box}
+#aftersum-infeed .af-list button{border:0;font:inherit;appearance:none;color:inherit;cursor:inherit;font-weight:550}
+#aftersum-infeed .af-head,#aftersum-infeed .af-sort,#aftersum-infeed .af-chips,#aftersum-infeed .af-row,#aftersum-infeed .af-meta{display:flex;align-items:center}
+#aftersum-infeed .af-head{justify-content:space-between;min-height:38px}
+#aftersum-infeed .af-head strong{font-weight:700;font-size:23px;letter-spacing:-.55px}
+#aftersum-infeed .af-head .af-sort{background:none;color:var(--af-teal);gap:4px;padding:9px 5px}
+#aftersum-infeed .af-chips{gap:6px;margin:6px 0 9px}
+#aftersum-infeed .af-chips button{white-space:nowrap;background:var(--af-paper);color:var(--af-dim);padding:8px 15px;border-radius:12px}
+#aftersum-infeed .af-chips [aria-pressed=true]{background:var(--af-ink);color:var(--af-paper)}
+#aftersum-infeed .af-group{background:var(--af-paper);border-radius:19px;padding:0 12px}
+#aftersum-infeed .af-row{height:51px;gap:9px}
+#aftersum-infeed .af-row+.af-row{border-top:1px solid var(--af-line)}
+#aftersum-infeed .af-avatar{width:32px;height:32px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:650;color:var(--af-tone);background:color-mix(in srgb,var(--af-tone) 14%,var(--af-paper))}
+#aftersum-infeed .af-caption{display:grid;gap:2px;flex:1}
+#aftersum-infeed .af-caption b,#aftersum-infeed .af-balance{font-weight:570;font-size:15px}
+#aftersum-infeed .af-caption span,#aftersum-infeed .af-row svg{color:var(--af-dim);font-size:11.5px}
+#aftersum-infeed .af-balance{font-variant-numeric:tabular-nums;white-space:nowrap}
+#aftersum-infeed .af-income{color:var(--af-teal)}
+#aftersum-infeed .af-ad:not([hidden]){margin:12px 0;padding:11px;position:relative;display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:10px;min-height:92px;border-radius:10px;background:var(--af-promo);color:var(--af-promo-ink)}
+#aftersum-infeed .af-copy{display:grid;gap:3px}
+#aftersum-infeed .af-meta{gap:5px;font-size:10px;font-weight:550}
+#aftersum-infeed .af-meta span{border:1px solid currentColor;border-radius:4px;padding:1px 4px}
+#aftersum-infeed .af-sponsor{font-size:11px}
+#aftersum-infeed .af-copy b{font-weight:680;font-size:14px;letter-spacing:-.25px}
+#aftersum-infeed .af-list .af-cta{color:var(--af-promo);background:var(--af-promo-ink);font-size:12px;padding:10px;border-radius:9px;justify-self:end}
+#aftersum-infeed .af-art{display:grid;place-items:center;position:relative;align-self:stretch;overflow:hidden;border-radius:8px;min-height:60px;background:radial-gradient(ellipse at 50% 80%,#ff9646,#b23843 42%,#461557 76%,#150b2f)}
+#aftersum-infeed .af-art span{position:absolute;height:87%;width:58%;border:2px solid #fff0c7;border-radius:60% 60% 0 0;bottom:-13%;box-shadow:0 0 8px #ffc46c,inset 0 0 6px #ff853b;transform:perspective(70px) rotateY(23deg)}
+#aftersum-infeed .af-art span+span{width:37%;height:68%;border-color:#ffd165}
+#aftersum-infeed .af-art span+span+span{height:53%;width:21%;background:#ffe8a7}
+#aftersum-infeed .af-native .af-ad:not([hidden]){grid-template-columns:91px 1fr;border-radius:15px;gap:7px 13px;min-height:121px}
+#aftersum-infeed .af-native .af-copy b{font-size:17px}
+#aftersum-infeed .af-native .af-art{grid-row:span 2}
+#aftersum-infeed .af-native .af-cta{justify-self:stretch;padding:8px}
+#aftersum-infeed .af-demo:not([hidden]){grid-column:1/-1;text-align:center;font-size:12px}
+#aftersum-infeed .af-announce{width:1px;height:1px;position:absolute;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:380px){
+  #aftersum-infeed .af-list{padding:9px;min-height:628px}
+  #aftersum-infeed .af-chips button{padding:9px 11px;font-size:13px}
+  #aftersum-infeed .af-row{gap:7px}
+  #aftersum-infeed .af-ad:not([hidden]){grid-template-columns:45px 1fr auto;gap:6px;padding:9px}
+  #aftersum-infeed .af-copy b{font-size:13px}
+  #aftersum-infeed .af-list .af-cta{padding:9px 6px;font-size:11px}
+  #aftersum-infeed .af-native .af-ad:not([hidden]){grid-template-columns:73px 1fr}
+}
+@media(pointer:coarse){#aftersum-infeed .af-list button{min-height:44px}}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('aftersum-infeed');
+ const records=[['Вера',680,24,0],['Иван',-3600,23,1],['Мария',2400,22,2],['Кирилл',-7600,21,3],['Полина',-1740,20,1],['Илья',5400,20,4],['Юлия',2720,19,0],['Алексей',-1500,19,1]];
+ const tones=['light-dark(#555f8a,#b8bdfc)','var(--af-teal)','light-dark(#945430,#ecba95)','light-dark(#335f89,#a6cbfc)','light-dark(#87516a,#f9b6cb)'];
+ const fmt=new Intl.NumberFormat('ru-RU',{useGrouping:true});
+ const panels=[...root.querySelectorAll('[data-variant]')].map((stage,index)=>{
+   const list=root.querySelector('#aftersum-people').content.firstElementChild.cloneNode(true);
+   stage.append(list);
+   list.classList.toggle('af-native',index===1);
+   const chips=Array.from(list.querySelectorAll('.af-chips button')),sort=list.querySelector('.af-sort'),ad=list.querySelector('.af-ad'),cta=list.querySelector('.af-cta'),demo=list.querySelector('.af-demo');
+   const first=list.querySelector('.af-first'),rest=list.querySelector('.af-rest'),notice=list.querySelector('.af-announce');
+   let filter=0,byName=false;
+   const options={enabled:true,position:6};
+   function render(){
+     const data=records.filter(r=>!filter||(filter===1?r[1]>0:r[1]<0));
+     if(byName)data.sort((a,b)=>a[0].localeCompare(b[0],'ru'));
+     chips.forEach((button,k)=>button.setAttribute('aria-pressed',String(k===filter)));
+     sort.setAttribute('aria-pressed',String(byName));
+     sort.querySelector('span').textContent=byName?'По имени':'Сортировка';
+     const show=options.enabled&&filter===0&&data.length>=8;
+     ad.hidden=rest.hidden=!show;
+     first.replaceChildren();rest.replaceChildren();
+     demo.hidden=true;cta.setAttribute('aria-expanded','false');cta.textContent='Подробнее';
+     data.forEach(([name,n,day,tone],k)=>{
+       const row=root.querySelector('#aftersum-person').content.firstElementChild.cloneNode(true);
+       row.style.setProperty('--af-tone',tones[tone]);
+       row.querySelector('.af-avatar').textContent=name[0];
+       row.querySelector('b').textContent=name;
+       row.querySelector('.af-caption span').textContent='Срок: '+day+' дек. 2026 г.';
+       const sum=row.querySelector('.af-balance');
+       sum.textContent=(n>0?'+':'−')+fmt.format(Math.abs(n))+' ₽';
+       sum.classList.toggle('af-income',n>0);
+       (show&&k>=options.position?rest:first).append(row);
+     });
+     notice.textContent='Людей в списке '+data.length+(show?'. Реклама после строки '+options.position:'. Без рекламы');
+   }
+   chips.forEach((button,k)=>button.addEventListener('click',()=>{filter=k;render()}));
+   sort.addEventListener('click',()=>{byName=!byName;render()});
+   cta.addEventListener('click',()=>{demo.hidden=!demo.hidden;cta.textContent=demo.hidden?'Подробнее':'Свернуть';cta.setAttribute('aria-expanded',String(!demo.hidden))});
+   render();
+ });
+})();
+</script>
+</body>
+</html>

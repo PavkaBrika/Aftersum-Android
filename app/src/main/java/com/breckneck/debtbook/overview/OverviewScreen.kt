@@ -28,7 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.inlineAd
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
@@ -104,6 +107,14 @@ internal fun OverviewScreen(
                     val sections = filled + Section.entries.filterNot {
                         it in filled || it == Section.GOALS && data.urgentGoals.isNotEmpty()
                     }
+                    val banner = rememberInlineBanner(
+                        MainTab.OVERVIEW, padding,
+                        eligible = InlinePlacement.overview(
+                            data.hasFinances, data.debtTotals.isNotEmpty(),
+                            data.featured != null || data.urgentGoals.isNotEmpty(),
+                        ),
+                        maxWidth = 932.dp,
+                    )
                     val show: (SurfaceName) -> Unit = { sheet = it }
                     val card: @Composable (Section) -> Unit = { section ->
                         if (section !in filled) EmptySection(section, navigate)
@@ -133,6 +144,7 @@ internal fun OverviewScreen(
                                         urgent.forEach { section -> key(section) { Box(Modifier.weight(1f)) { deadlines(section) } } }
                                     }
                                 }
+                                if (banner != null && urgent.isNotEmpty()) inlineAd(banner)
                                 item("sections") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                         Box(Modifier.weight(1.12f)) { card(sections.first()) }
@@ -141,9 +153,14 @@ internal fun OverviewScreen(
                                         }
                                     }
                                 }
+                                if (banner != null && urgent.isEmpty()) inlineAd(banner)
                             } else {
                                 urgent.forEach { section -> item("urgent-$section") { deadlines(section) } }
-                                sections.forEach { section -> item(section.name) { card(section) } }
+                                if (banner != null && urgent.isNotEmpty()) inlineAd(banner)
+                                sections.forEachIndexed { index, section ->
+                                    item(section.name, contentType = section.name) { card(section) }
+                                    if (banner != null && urgent.isEmpty() && index == 0) inlineAd(banner)
+                                }
                             }
                         }
                     }

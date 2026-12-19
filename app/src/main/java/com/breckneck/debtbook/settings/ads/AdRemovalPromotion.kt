@@ -363,7 +363,7 @@ private fun DrawScope.drawPaywallStar(path: Path, center: Offset, shimmer: Float
 }
 
 @Composable
-internal fun AdRemovalBanner(onClick: () -> Unit) {
+internal fun AdRemovalBanner(priceKopecks: Int, onClick: () -> Unit) {
     val colors = bubbleColors()
     val interactions = rememberButtonInteractions()
     Surface(
@@ -396,7 +396,7 @@ internal fun AdRemovalBanner(onClick: () -> Unit) {
                         style = MaterialTheme.typography.labelLarge.bubbleHeading(),
                     )
                     Text(
-                        lifetimePrice(DEFAULT_REMOVE_ADS_PRICE_KOPECKS),
+                        lifetimePrice(priceKopecks),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }

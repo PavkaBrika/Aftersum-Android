@@ -74,6 +74,9 @@ import com.breckneck.debtbook.overview.OverviewRange
 import com.breckneck.debtbook.overview.OverviewAnalytics
 import com.breckneck.debtbook.overview.Placement
 import com.breckneck.debtbook.overview.SurfaceName
+import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.BannerPlacement
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
@@ -120,7 +123,17 @@ internal fun DebtBookHost(
     LaunchedEffect(nav) {
         activity.onGraphReady(nav)
         // A restored task or reminder entry can set up the graph without a launcher tab visit.
+        var previous = nav.currentDestination
         nav.currentBackStackEntryFlow.drop(if (launchTab == null) 1 else 0).collect { entry ->
+            // Closing a review is a natural break. Entering a detail or an editor isn't.
+            val finishedReview = previous?.let {
+                it.isScreen<DebtPerson>() || it.isScreen<FinanceAnalytics>() ||
+                    it.isScreen<FinanceHistory>() || it.isScreen<GoalDetails>()
+            } == true
+            previous = entry.destination
+            if (finishedReview && entry.destination.mainTab()?.persisted == true) {
+                activity.onRecordReviewFinished(entry)
+            }
             entry.destination.mainTab()?.takeIf { it.persisted }?.let { selected ->
                 preferences.edit { putString(MainActivity.LAST_TAB, selected.key) }
             }
@@ -139,11 +152,29 @@ internal fun DebtBookHost(
         }
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
+        val placement by activity.bannerPlacement.collectAsStateWithLifecycle()
+        val promoPreview = if (BuildConfig.DEBUG) {
+            val enabled by (activity.application as App)
+                .debugAdRemovalBannerEnabled.collectAsStateWithLifecycle()
+            enabled
+        } else false
+        // Reserve the slot before the navigation transition finishes. Otherwise the SDK
+        // may count a banner on the destination underneath its fullscreen activity.
+        val banner = when {
+            activity.fullscreenReserved -> BannerPlacement.Hidden
+            promoPreview -> BannerPlacement.Promotion
+            else -> placement
+        }
+        val tabBanner = remember(currentEntry, banner, bannerHidden, activity) {
+            if (banner != BannerPlacement.Adaptive || bannerHidden) null
+            else currentEntry?.destination.mainTab()?.let { TabBanner(activity, it) }
+        }
         DebtBookLayout(banner = { onSize ->
-            MainBannerSlot(activity, bannerHidden, onSize)
+            MainBannerSlot(activity, bannerHidden, banner, promoPreview, tabBanner, onSize)
         }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(
+                LocalTabBanner provides tabBanner,
                 LocalHostedTabBarHeight provides tabHeight,
                 LocalShowSnackbar provides showSnackbar,
                 LocalSnackbarVisible provides (snackbar.currentSnackbarData != null),
@@ -362,6 +393,7 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     val visitKey = when (tab) {
         MainTab.OVERVIEW -> OVERVIEW_VISIT
         MainTab.FINANCES -> FINANCE_TAB_VISIT
+        MainTab.SETTINGS -> SETTINGS_TAB_VISIT
         else -> null
     }
     if (visitKey != null) currentBackStackEntry?.savedStateHandle?.let { state ->

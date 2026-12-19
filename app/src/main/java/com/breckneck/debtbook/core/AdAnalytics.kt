@@ -3,7 +3,9 @@ package com.breckneck.debtbook.core
 import com.breckneck.debtbook.BuildConfig
 import io.appmetrica.analytics.AppMetrica
 
-internal enum class AdFormat(val value: String) { Banner("banner"), Interstitial("interstitial") }
+internal enum class AdFormat(val value: String, val placement: String? = null) {
+    Banner("banner", "bottom"), InlineBanner("banner", "inline"), Interstitial("interstitial"),
+}
 
 internal enum class AdScreen(val value: String) {
     Overview("overview"), Debts("debts"), Person("debt_person"), Finances("finances"), History("finance_history"),
@@ -15,7 +17,10 @@ internal enum class SkipReason(val value: String) {
     Screen("ineligible_screen"), Changed("target_changed"), Busy("ui_busy"),
 }
 
+internal data class AdAudience(val existing: Boolean, val stage: AdStage)
+
 internal class AdAnalytics(
+    private val audience: () -> AdAudience? = { null },
     private val report: (String, Map<String, String>) -> Unit = { name, params ->
         if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) {
             AppMetrica.reportEvent(name, params)
@@ -34,9 +39,16 @@ internal class AdAnalytics(
         val params = buildMap {
             put("distribution", BuildConfig.DISTRIBUTION)
             put("ad_format", format.value)
+            format.placement?.let { put("placement", it) }
             source?.let { put("source", it) }
             screen?.let { put("screen", it.value) }
             index?.let { put("show_index", it.toString()) }
+            if (name == "ad_impression" || name == "ad_replaced_by_banner" || name == "ad_replaced_by_paywall") {
+                audience()?.let {
+                    put("ad_cohort", if (it.existing) "existing" else "new")
+                    put("ad_stage", it.stage.eventValue)
+                }
+            }
             putAll(extra)
         }
         try {

@@ -36,6 +36,36 @@ class AdAnalyticsTest {
         assertTrue(events.none { it.first in setOf("paywall_shown", "am_ad_revenue", "ad_impression_ads_sdk") })
     }
 
+    @Test fun separatesInlineFromBottomWithoutDoubleCountingBannerImpressions() {
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
+        val analytics = AdAnalytics { name, params -> events.add(name to params) }
+        analytics.requested(AdFormat.InlineBanner, 0)
+        analytics.loaded(AdFormat.InlineBanner, 0)
+        analytics.impression(AdFormat.InlineBanner, AdScreen.Debts)
+        analytics.impression(AdFormat.Banner, AdScreen.Debts)
+        analytics.impression(AdFormat.Interstitial, AdScreen.Goals)
+        assertEquals(listOf("ad_load_requested", "ad_load_success", "ad_impression", "ad_impression", "ad_impression"),
+            events.map { it.first })
+        assertEquals(listOf("inline", "inline", "inline", "bottom", null), events.map { it.second["placement"] })
+        assertEquals(mapOf("distribution" to com.breckneck.debtbook.BuildConfig.DISTRIBUTION, "source" to "yandex",
+            "ad_format" to "banner", "placement" to "inline", "screen" to "debts"), events[2].second)
+    }
+
+    @Test fun impressionsAndReplacementsUseTheCurrentStageWithoutExposingVisitDates() {
+        val events = mutableListOf<Map<String, String>>()
+        var audience = AdAudience(existing = false, stage = AdStage.Banner)
+        val analytics = AdAnalytics(audience = { audience }) { _, params -> events.add(params) }
+        analytics.impression(AdFormat.Banner, AdScreen.Finances)
+        audience = AdAudience(existing = true, stage = AdStage.Inline)
+        analytics.ownBanner(AdScreen.Debts)
+        analytics.automatic(AdScreen.Goals, 1)
+        analytics.impression(AdFormat.InlineBanner, AdScreen.Overview)
+        assertEquals(listOf("new", "existing", "existing", "existing"), events.map { it["ad_cohort"] })
+        assertEquals(listOf("banner", "inline", "inline", "inline"), events.map { it["ad_stage"] })
+        assertEquals(setOf("distribution", "ad_format", "placement", "source", "screen", "ad_cohort", "ad_stage"),
+            events.last().keys)
+    }
+
     @Test fun unavailableReporterDoesNotBreakAds() {
         AdAnalytics { _, _ -> error("offline") }.threshold()
     }
