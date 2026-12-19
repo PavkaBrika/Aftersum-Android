@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.AuthSession
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.enableBubbleEdgeToEdge
 import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.deptbook.domain.usecase.Settings.GetPINCodeEnabled
 import com.breckneck.deptbook.domain.usecase.Settings.GetPinLockDelay
@@ -24,6 +25,7 @@ class ReminderEntryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableBubbleEdgeToEdge()
         gate.onCreate(savedInstanceState)
     }
     override fun onStart() { super.onStart(); gate.onStart() }

@@ -1,0 +1,7 @@
+<resources>
+    <!-- Navigation buttons are always white before API 26. -->
+    <style name="DebtbookWindowTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#99000000</item>
+    </style>
+</resources>

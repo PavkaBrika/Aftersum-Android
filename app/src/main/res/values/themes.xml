@@ -1,13 +1,12 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <!-- Base application theme. -->
-    <style name="Theme.Debtbook" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.Debtbook" parent="DebtbookWindowTheme">
         <item name="colorPrimary">@color/bubble_action</item>
         <item name="colorPrimaryVariant">@color/bubble_action</item>
         <item name="colorOnPrimary">@color/bubble_on_action</item>
         <item name="colorSecondary">@color/bubble_action</item>
         <item name="colorSecondaryVariant">@color/bubble_action</item>
         <item name="colorOnSecondary">@color/bubble_on_action</item>
-        <item name="android:statusBarColor" tools:targetApi="l">@android:color/transparent</item>
         <item name="android:fontFamily">@font/roboto</item>
         <item name="android:windowBackground">@color/bubble_window_background</item>
         <item name="android:textColor">@color/bubble_ink</item>

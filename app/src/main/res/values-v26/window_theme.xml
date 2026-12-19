@@ -1,0 +1,7 @@
+<resources>
+    <!-- Compose dialogs inherit the window colors before Android 15. -->
+    <style name="DebtbookWindowTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -88,16 +88,6 @@ internal fun OnboardingBackupSheet(
             if (window != null) {
                 val lightPaper = colors.background.luminance() > .5f
                 window.setDimAmount(0f)
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                    @Suppress("DEPRECATION")
-                    window.statusBarColor = android.graphics.Color.TRANSPARENT
-                    @Suppress("DEPRECATION")
-                    window.navigationBarColor = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && lightPaper) {
-                        0x99000000.toInt()
-                    } else {
-                        android.graphics.Color.TRANSPARENT
-                    }
-                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = fullHeight && lightPaper
