@@ -19,3 +19,9 @@
 - [x] В проекте `6394279` за 11 декабря 2026 года с 12:34:00 до 12:34:59 (UTC+7) сверить `screen=purchase_screen`. Для `action=new` и `action=continue` по отдельности получено по одному `purchase_clicked` и `checkout_opened` с одной установки. Использованы ранее отправленные события.
 - [x] Пройдены девять тестов в `scripts` командой `python3 -m unittest discover -s scripts -p 'test_*.py' -v`, проверка ссылок и якорей и `git diff --check`. Новые тесты запускаются локально. Android-код не менялся, локальная сборка и проверки на устройстве не запускались.
 - [ ] Влить [PR №198](https://github.com/PavkaBrika/Aftersum-Android/pull/198) в `develop_main`.
+
+## Отзывчивость интерфейса
+
+- [x] Подключить [десять сценариев проверки отклика](../playbook/common.md#отзывчивость-интерфейса) к `AGENTS.md` и шаблону PR. В [примерах Bubble](../playbook/debtbook.md#отклик-и-переходы-bubble) закрепить нажатие из [PR №230](https://github.com/PavkaBrika/Aftersum-Android/pull/230) и принцип смены действия под пальцем из [задачи №201](https://github.com/PavkaBrika/Aftersum-Android/issues/201).
+- [x] Проверены локальные ссылки и якоря, разметка таблицы и `git diff --check`. Примеры сверены с кодом кнопок, навигации, встроенных блоков, индикатора и тактильного отклика. Изменён только Markdown. Локальную сборку и проверки на устройстве не запускали.
+- [ ] Влить [PR №231](https://github.com/PavkaBrika/Aftersum-Android/pull/231) в `develop_main`.
