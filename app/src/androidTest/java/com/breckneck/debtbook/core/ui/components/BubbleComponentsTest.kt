@@ -28,6 +28,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,62 @@ import org.junit.Test
 
 class BubbleComponentsTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun buttonShrinksInsideItsBoundsAndResetsOnCancelAndRelease() {
+        var clicks = 0
+        compose.setContent {
+            DebtBookTheme(darkTheme = false) {
+                Box(Modifier.background(Color.White).testTag("bounds")) {
+                    BubbleButton({ clicks++ }, Modifier.width(240.dp)) { Text("Save") }
+                }
+            }
+        }
+        val button = compose.onNodeWithText("Save")
+        fun leftEdge(): Int {
+            val pixels = compose.onNodeWithTag("bounds").captureToImage().toPixelMap()
+            return (0 until pixels.width).first { pixels[it, pixels.height / 2].red < .5f }
+        }
+        val initial = leftEdge()
+        compose.mainClock.autoAdvance = false
+        button.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(200)
+        assertTrue(leftEdge() > initial)
+        button.performTouchInput { cancel() }
+        compose.mainClock.advanceTimeBy(250)
+        assertEquals(initial, leftEdge())
+        assertEquals(0, clicks)
+        button.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(200)
+        button.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(250)
+        assertEquals(initial, leftEdge())
+        assertEquals(1, clicks)
+
+        // A tap can start and end before Compose renders another frame.
+        button.performTouchInput { down(center); advanceEventTime(10); up() }
+        assertEquals(2, clicks)
+        compose.mainClock.advanceTimeBy(128)
+        assertTrue(leftEdge() > initial)
+        compose.mainClock.advanceTimeBy(250)
+        assertEquals(initial, leftEdge())
+    }
+
+    @Test
+    fun scrollingFromAButtonDoesNotClickIt() {
+        var clicks = 0
+        compose.setContent {
+            DebtBookTheme {
+                LazyColumn(Modifier.height(120.dp)) {
+                    item { BubbleButton({ clicks++ }) { Text("Save") } }
+                    item { Spacer(Modifier.height(400.dp)) }
+                }
+            }
+        }
+        compose.onNodeWithText("Save").performTouchInput { swipeUp() }
+        compose.runOnIdle { assertEquals(0, clicks) }
+    }
 
     @Test
     fun rootNestedSectionAndSheetTitlesShareTheDisplayFont() {

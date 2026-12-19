@@ -80,6 +80,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
+import com.breckneck.debtbook.core.ui.components.buttonPressScale
+import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
@@ -466,9 +468,11 @@ private fun CategoryImageItem(
         label = "imageBorder"
     )
 
+    val interactions = rememberButtonInteractions()
     Surface(
+        interactionSource = interactions,
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.buttonPressScale(interactions)
             .size(48.dp).semantics { selected = isSelected }
             .scale(scale),
         shape = CircleShape,
@@ -510,9 +514,11 @@ private fun CategoryColorItem(
         label = "colorScale"
     )
 
+    val interactions = rememberButtonInteractions()
     Surface(
+        interactionSource = interactions,
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.buttonPressScale(interactions)
             .semantics { contentDescription = label; selected = isSelected }
             .scale(scale),
         shape = CircleShape,

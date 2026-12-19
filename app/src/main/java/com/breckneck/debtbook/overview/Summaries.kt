@@ -24,6 +24,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.core.ui.components.buttonPressScale
+import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
@@ -129,10 +131,11 @@ private fun PeriodButton(period: FinancePeriod, compact: Boolean, open: () -> Un
     val colors = bubbleColors()
     val title = stringResource(R.string.finance_period)
     val shape = if (compact) CircleShape else RoundedCornerShape(12.dp)
-    val button = if (compact) Modifier.size(48.dp).border(1.dp, colors.heroBorder, shape)
+    val interactions = rememberButtonInteractions()
+    val button = if (compact) Modifier.size(48.dp).buttonPressScale(interactions).border(1.dp, colors.heroBorder, shape)
         else Modifier.heightIn(min = 48.dp)
     Row(
-        button.testTag("overviewPeriod").clip(shape).action(Action.CHOOSE_PERIOD, onClick = open),
+        button.testTag("overviewPeriod").clip(shape).action(Action.CHOOSE_PERIOD, interactions = interactions, onClick = open),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
