@@ -38,7 +38,7 @@ import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
-import com.breckneck.debtbook.finance.QuickEntryTracking
+import com.breckneck.debtbook.finance.FinanceTracking
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
@@ -139,7 +139,7 @@ internal fun FinanceBolt(
 internal fun FinanceDialMenu(
     dial: FinanceDialState,
     choices: List<FinanceCategory>,
-    tracking: QuickEntryTracking,
+    tracking: FinanceTracking,
     onSelect: (FinanceCategory) -> Unit,
 ) {
     RouteBackHandler(dial.expanded, dial::close)

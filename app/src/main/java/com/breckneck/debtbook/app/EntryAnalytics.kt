@@ -20,6 +20,7 @@ internal enum class EntrySource(val eventValue: String) {
 
 internal enum class EntryScreen(val eventValue: String) {
     FINANCES("finances"),
+    FINANCE_SEARCH("finance_search"),
     FINANCE_FORM("finance_form"),
     SETTINGS("settings"),
     DEV_MENU("dev_menu"),
@@ -27,6 +28,12 @@ internal enum class EntryScreen(val eventValue: String) {
 }
 
 internal enum class EntryAction(val eventValue: String, val screen: EntryScreen = EntryScreen.QUICK_ENTRY) {
+    OPEN_SEARCH("open_search", EntryScreen.FINANCES),
+    CLOSE_SEARCH("close", EntryScreen.FINANCE_SEARCH),
+    CLEAR_SEARCH("clear_search", EntryScreen.FINANCE_SEARCH),
+    SELECT_SEARCH_WORD("select_search_word", EntryScreen.FINANCE_SEARCH),
+    OPEN_RECENT_ENTRY("open_recent_entry", EntryScreen.FINANCE_SEARCH),
+    OPEN_SEARCH_RESULT("open_search_result", EntryScreen.FINANCE_SEARCH),
     OPEN_MENU("open_quick_menu", EntryScreen.FINANCES),
     CLOSE_MENU("close_quick_menu", EntryScreen.FINANCES),
     SELECT_CATEGORY("select_quick_category", EntryScreen.FINANCES),

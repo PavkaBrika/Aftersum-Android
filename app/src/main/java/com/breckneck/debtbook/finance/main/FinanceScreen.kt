@@ -18,6 +18,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -36,6 +41,7 @@ import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.LocalEntrySearchMotion
 import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.adSections
@@ -107,7 +113,7 @@ internal fun FinanceScreen(
     val choices = shortcuts[state.currency to addDirection]?.categories.orEmpty()
     val end = if (landscape) bubbleAddFabSize + 32.dp else 16.dp
     val tracking = key(tabVisit, pager.settledPage) {
-        rememberQuickEntryTracking(analytics, EntryScreen.FINANCES, active && !pager.isScrollInProgress)
+        rememberFinanceTracking(analytics, EntryScreen.FINANCES, active && !pager.isScrollInProgress)
     }
     val dial = remember(analytics, choices, state.currency) { FinanceDialState(analytics) }
 
@@ -133,10 +139,16 @@ internal fun FinanceScreen(
             )) {
                 Column(Modifier.collapsingBlock(header, overview = true)) {
                     val actions: @Composable () -> Unit = {
+                        val searchMotion = LocalEntrySearchMotion.current
                         BubbleActionsMenu(
                             stringResource(R.string.csv_finance_menu), diameter = 48.dp,
-                            leadingAction = {
-                                IconButton(onSearch, Modifier.size(48.dp)) {
+                            modifier = Modifier.onGloballyPositioned {
+                                searchMotion?.origin?.value = Rect(it.positionInWindow(), it.size.toSize())
+                            }.graphicsLayer { alpha = if (searchMotion?.progress == null) 1f else 0f },
+                            trailingAction = {
+                                val interactions = rememberButtonInteractions()
+                                IconButton(onSearch, Modifier.size(48.dp).buttonPressScale(interactions)
+                                    .then(tracking.visible(EntryAction.OPEN_SEARCH)), interactionSource = interactions) {
                                     Icon(Icons.Outlined.Search, stringResource(R.string.operation_search), tint = colors.ink)
                                 }
                             },
@@ -338,7 +350,9 @@ internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
     showDates: Boolean = true,
-    showEntryType: Boolean = false,
+    // No field in the feed, an empty field for recent entries, a term for matches.
+    search: String? = null,
+    rowModifier: @Composable () -> Modifier = { Modifier },
     bannerAfter: Int? = null,
     banner: (@Composable () -> Unit)? = null,
     onClick: (FinanceRow) -> Unit,
@@ -352,6 +366,8 @@ internal fun LazyListScope.financeDays(
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
                     style = MaterialTheme.typography.labelLarge.bubbleHeading())
+                // A preview can contain several currencies and only part of the day.
+                if (search == "") return@Row
                 val total = remember(rows) { rows.signedTotal() }
                 val sign = when (total.signum()) {
                     1 -> "+"
@@ -369,10 +385,10 @@ internal fun LazyListScope.financeDays(
             items(count, key = { rows[start + it].entry.id }, contentType = { "entry" }) { index ->
                 val row = rows[start + index]
                 // In a short search viewport keep the date in the row instead of a separate heading.
-                val inlineDate = if (showEntryType && !showDates) dayHeading(day, today) else null
+                val inlineDate = if (search != null && !showDates) dayHeading(day, today) else null
                 val gap = if (inlineDate != null && start + index == rows.lastIndex) 8.dp else 0.dp
-                BubbleGroupedRow(index, count, Modifier.animateItem().padding(bottom = gap)) {
-                    FinanceEntryRow(row, showEntryType, inlineDate) { onClick(row) }
+                BubbleGroupedRow(index, count, Modifier.animateItem().padding(bottom = gap).then(rowModifier())) {
+                    FinanceEntryRow(row, search, inlineDate) { onClick(row) }
                 }
             }
         }
@@ -387,10 +403,10 @@ internal fun FinanceRow.categoryWithArchiveLabel(): String {
 }
 
 @Composable
-private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate: String?, onClick: () -> Unit) {
+private fun FinanceEntryRow(row: FinanceRow, search: String?, inlineDate: String?, onClick: () -> Unit) {
     val colors = bubbleColors()
     val expense = row.category.state == FinanceCategoryState.EXPENSE
-    val name = if (showEntryType) row.categoryWithArchiveLabel() else row.category.localizedName()
+    val name = if (search != null) row.categoryWithArchiveLabel() else row.category.localizedName()
     val note = row.entry.info?.takeIf { it.isNotBlank() }
     val stackAmount = with(LocalDensity.current) {
         fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
@@ -408,11 +424,13 @@ private fun FinanceEntryRow(row: FinanceRow, showEntryType: Boolean, inlineDate:
         leading = { CategoryBadge(row.category) },
         trailing = if (stackAmount) null else ({ amount() }),
     ) {
-        Text(note ?: name, fontWeight = FontWeight.Medium)
-        if (note != null) {
-            val label = if (showEntryType) {
+        if (!search.isNullOrEmpty() && note != null) HighlightedComment(note, search)
+        else Text(note ?: name, fontWeight = FontWeight.Medium)
+        if (note != null || search != null) {
+            val label = if (search != null) {
                 val type = stringResource(if (expense) R.string.operation_expense else R.string.operation_income)
-                if (inlineDate != null) "${row.entry.currency} · $inlineDate · $type · $name" else "$type · $name"
+                val category = if (note != null) "$type · $name" else type
+                if (inlineDate != null) "${row.entry.currency} · $inlineDate · $category" else category
             } else name
             Text(label, color = colors.muted, style = MaterialTheme.typography.bodySmall)
         }

@@ -32,6 +32,13 @@
 
 | Статус / первая версия или PR | Что измеряем | `screen` / `action` / `placement` | Показ → нажатие → результат | Где отправляем |
 | --- | --- | --- | --- | --- |
+| [Поиск операций](plans/finance-comment-search.md) | Лупа на вкладке «Финансы» | `finances` / `open_search` / — | `action_shown` при видимости меню в шапке → `action_pressed` при переходе | [Кнопка](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceScreen.kt), [маршрут](../app/src/main/java/com/breckneck/debtbook/core/navigation/FinanceRoutes.kt) |
+| [Поиск операций](plans/finance-comment-search.md) | Поиск по комментарию | `finance_search` / — / — | `screen_shown` при первом показе активного экрана | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |
+| [Поиск операций](plans/finance-comment-search.md) | Крестик при пустом поле | `finance_search` / `close` / — | `action_shown` → `action_pressed` при закрытии кнопкой. Системный возврат исключён | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |
+| [Поиск операций](plans/finance-comment-search.md) | Крестик при введённом тексте | `finance_search` / `clear_search` / — | `action_shown` → `action_pressed` при очистке кнопкой. Удаление текста клавиатурой исключено | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |
+| [Поиск операций](plans/finance-comment-search.md) | Быстрое слово | `finance_search` / `select_search_word` / — | Первый видимый ряд слов → нажатие на любое слово, в том числе при пустой выдаче | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |
+| [Поиск операций](plans/finance-comment-search.md) | Операция из последних | `finance_search` / `open_recent_entry` / — | Первая видимая строка последних операций → открытие операции | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |
+| [Поиск операций](plans/finance-comment-search.md) | Найденная операция | `finance_search` / `open_search_result` / — | Первая видимая строка совпадения → открытие операции | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |
 | [Реклама по этапам](plans/ad-progression.md) | Карточка «Отключить рекламу» без покупки | `settings` / `open_ad_removal` / — | `action_shown` при видимости половины карточки один раз за открытие вкладки → `action_pressed` → `paywall_shown` или `purchase_screen_shown`. Управление купленным доступом исключено | [Показ](../app/src/main/java/com/breckneck/debtbook/settings/main/SettingsScreen.kt), [переход](../app/src/main/java/com/breckneck/debtbook/core/navigation/SettingsRoutes.kt) |
 | [Реклама по этапам](plans/ad-progression.md) | Переключатель «Максимальный этап рекламы», только debug | `dev_menu` / `toggle_max_ad_stage` / — | `action_shown` один раз на видимом экране → `action_pressed` при каждом переключении | [DevMenuScreen](../app/src/debug/java/com/breckneck/debtbook/settings/dev/DevMenuScreen.kt) |
 | [#211](https://github.com/PavkaBrika/Aftersum-Android/pull/211) | Оферта в предложении отключить рекламу | `paywall` / `open_offer` / — | `action_shown` при первом видимом и доступном показе ссылки → `action_pressed` при каждом нажатии до вызова браузера | [PurchaseOfferLink](../app/src/main/java/com/breckneck/debtbook/settings/ads/PurchaseOffer.kt) |
@@ -82,9 +89,15 @@
 | overview_start, overview_end | apply, cancel | Подтверждение или отмена в календаре |
 | Все три листа | close | cross (крестик, только нажатие), dismiss (системная отмена или жест, только нажатие) |
 
+### Поиск операций
+
+[Показы](../app/src/main/java/com/breckneck/debtbook/finance/FinanceTracking.kt) учитываются один раз за открытие. У [крестика](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceSearchBar.kt) два действия в зависимости от текста в поле. Для слов и строк считаем `action_shown` один раз на вид действия и `action_pressed` на каждое принятое нажатие. Очистка, смена запроса, поворот и возврат из карточки сохраняют уже учтённые показы.
+
+В событиях поиска есть только `screen` и, для действий, `action`. Слова, текст, сумма, валюта, дата, категория и идентификаторы записей не передаются. [Проверка состава параметров и повторов](../app/src/androidTest/java/com/breckneck/debtbook/finance/FinanceFlowTest.kt).
+
 ### Быстрый ввод финансов
 
-В [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) [показы](../app/src/main/java/com/breckneck/debtbook/finance/QuickEntryTracking.kt) зависят от активности маршрута, фокуса окна и видимой части элемента. Для меню одно открытие заканчивается при закрытии или выборе категории. Повторное раскрытие подробностей внутри одного листа не повторяет показы.
+В [#195](https://github.com/PavkaBrika/Aftersum-Android/pull/195) [показы](../app/src/main/java/com/breckneck/debtbook/finance/FinanceTracking.kt) зависят от активности маршрута, фокуса окна и видимой части элемента. Для меню одно открытие заканчивается при закрытии или выборе категории. Повторное раскрытие подробностей внутри одного листа не повторяет показы.
 
 Если из истории записали операцию в другую категорию, подтверждение при возврате не отправляет повторный `entry_saved`. Событие по-прежнему относится к успешной записи в форме. Сумма, категория и комментарий в него не передаются.
 

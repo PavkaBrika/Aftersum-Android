@@ -56,6 +56,55 @@ class FinanceSearchTest {
         assertEquals(9.toBigDecimal(), euro.getValue("2025-04-18").signedTotal())
     }
 
+    @Test fun showsFiveLatestAcrossCurrenciesAndArchivedCategoriesEvenWithoutComments() = runTest {
+        val additions = FinanceCategoryWithFinances(entries.categories.last().financeCategory, financeList = mutableListOf(
+            Finance(6, 15.toBigDecimal(), date, "Такси домой", 2, "EUR", "2026-02-14"),
+            Finance(7, 32.toBigDecimal(), date, "Обед на работе", 2, "RUB", "2026-02-14"),
+            Finance(8, 19.toBigDecimal(), date, null, 2, "RUB", "2026-03-15"),
+        ))
+        val start = FinanceEntries(entries.categories + additions).start()
+        assertEquals(listOf(8, 7, 6, 3, 2), start.recent.map { it.entry.id })
+        assertEquals(listOf("2026-03-15", "2026-02-14", "2026-01-21"), start.days.keys.toList())
+        assertEquals(listOf("RUB", "EUR"), start.days.getValue("2026-02-14").map { it.entry.currency })
+        assertTrue(start.recent.last().category.archived)
+    }
+
+    @Test fun repeatedWordsComeFirstAndEverySuggestionFindsAnActualComment() = runTest {
+        val notes = listOf("Съемка заказа", "Кофе с собой", "такси до школы", "СЪЁМКА", "👋 Обед в студии",
+            "12", "  ", null, "а я", "1234567890", "Покупкадлядлинногокомментария")
+        val ledger = ledgerWithNotes(notes)
+        val start = ledger.start()
+        assertEquals(listOf("СЪЁМКА", "Обед", "такси"), start.words)
+        for (word in start.words) assertTrue(ledger.search(word).count(null) > 0)
+        assertEquals(2, ledger.search("  съемка  ").count(null))
+        assertEquals(2, ledger.search("съём").count(null))
+        assertEquals("СЪЁМКА", ledger.search("съемка").byCurrency.values.single().values.single().first().entry.info)
+    }
+
+    @Test fun emptyBookAndEntriesWithoutTextOfferNoInventedWords() = runTest {
+        val empty = FinanceEntries(emptyList()).start()
+        assertTrue(empty.recent.isEmpty() && empty.words.isEmpty())
+        val start = ledgerWithNotes(listOf(null, "", "   ", "12.12.2026")).start()
+        assertTrue(start.words.isEmpty())
+        assertEquals(4, start.recent.size)
+    }
+
+    @Test fun suggestionsUseRecentCommentsAndSearchStillFindsTheWholeBook() = runTest {
+        val ledger = ledgerWithNotes(List(51) { "История" } + List(50) { "Новый заказ" } + List(70) { null })
+        val start = ledger.start()
+        assertEquals(listOf("Новый"), start.words)
+        assertTrue(start.recent.all { it.entry.info == null })
+        assertEquals(51, ledger.search("История").count(null))
+    }
+
+    private fun ledgerWithNotes(notes: List<String?>): FinanceEntries {
+        val group = FinanceCategoryWithFinances(entries.categories.first().financeCategory, financeList =
+            notes.mapIndexedTo(mutableListOf()) { i, note ->
+                Finance(i + 1, 1.toBigDecimal(), date, note, 1, "RUB", "2026-03-04")
+            })
+        return FinanceEntries(listOf(group))
+    }
+
     @Test fun blankQueriesReturnNothingAndPunctuationIsLiteral() = runTest {
         assertTrue(entries.search(" \t ").byCurrency.isEmpty())
         assertTrue(entries.search("Ремонт").byCurrency.isEmpty())
