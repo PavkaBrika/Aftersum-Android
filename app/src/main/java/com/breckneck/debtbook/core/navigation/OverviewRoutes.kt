@@ -1,12 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.*
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -34,19 +29,7 @@ internal fun NavGraphBuilder.overviewDestination(
         val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
         val book = activity.habitReminders.bookId
         RefreshOnStart { vm.enter(book, takeRange()) }
-        if (active) DisposableEffect(book) {
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) {
-                    vm.refresh(book)
-                }
-            }
-            ContextCompat.registerReceiver(activity, receiver, IntentFilter().apply {
-                addAction(Intent.ACTION_DATE_CHANGED)
-                addAction(Intent.ACTION_TIME_CHANGED)
-                addAction(Intent.ACTION_TIMEZONE_CHANGED)
-            }, ContextCompat.RECEIVER_NOT_EXPORTED)
-            onDispose { activity.unregisterReceiver(receiver) }
-        }
+        RefreshOnCalendarChange(active) { vm.refresh(book) }
 
         fun switch(tab: MainTab, setup: (androidx.lifecycle.SavedStateHandle) -> Unit = {}) {
             if (!isCurrent || !nav.selectTab(tab)) return
@@ -66,6 +49,13 @@ internal fun NavGraphBuilder.overviewDestination(
                     OverviewTarget.Debt -> openFromUser(DebtForm(), activity)
                     OverviewTarget.Goal -> openFromUser(GoalForm(), activity)
                     OverviewTarget.Goals -> switch(MainTab.GOALS)
+                    is OverviewTarget.Limits -> openFromUser(
+                        FinanceLimits(target.currency ?: data.currency, target.categoryId), activity,
+                    )
+                    OverviewTarget.Compare -> {
+                        val period = data.range.labelPeriod(data.today)
+                        openFromUser(FinanceComparison(data.currency, period.interval.name, period.day, period.endDay), activity)
+                    }
                     OverviewTarget.Finances -> switch(MainTab.FINANCES) {
                         if (data.hasFinances) it[OVERVIEW_RANGE] = FeedRequest(data.currency, data.range)
                     }

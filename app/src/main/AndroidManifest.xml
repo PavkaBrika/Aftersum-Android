@@ -96,6 +96,8 @@
             android:exported="false"
             android:taskAffinity="" />
 
+        <receiver android:name=".finance.main.ExpenseShortcutPinned" android:exported="false" />
+
         <receiver android:name=".debt.reminders.DebtReminderReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

@@ -51,6 +51,8 @@ import com.breckneck.debtbook.core.navigation.Goals
 import com.breckneck.debtbook.overview.OverviewGreetings
 import com.breckneck.debtbook.core.navigation.FINANCE_REMINDER_DIRECTION
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.openExpenseShortcut
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.core.navigation.RemoveAds
 import com.breckneck.debtbook.core.navigation.RemoveAdsPaywall
 import com.breckneck.debtbook.core.navigation.Settings
@@ -191,6 +193,10 @@ class MainActivity : AppCompatActivity() {
         updateWindowPrivacy()
         vm.isPINCodeEnabled.observe(this) { updateWindowPrivacy() }
         handledReminder = savedInstanceState?.getString(HANDLED_REMINDER)
+        // A task restored by Android may still have its original launcher intent.
+        if (intent.action == ExpenseShortcut.ACTION && savedInstanceState?.getBoolean(SHORTCUT_HANDLED) == true) {
+            intent.action = null
+        }
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splash ->
@@ -258,8 +264,7 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                openReminderWhenUnlocked()
-                openPaymentReturnWhenUnlocked()
+                openExternalDestination()
             }
         }
         lifecycleScope.launch {
@@ -278,6 +283,7 @@ class MainActivity : AppCompatActivity() {
                 replayOnboarding
             }
             val launchTab = if (showOnboarding || restoreNavigation) null else when (intent.action) {
+                ExpenseShortcut.ACTION -> MainTab.FINANCES
                 DebtReminders.ACTION_OPEN -> MainTab.DEBTS
                 HabitReminders.OPEN -> when (intent.reminderKind()) {
                     ReminderKind.DEBT_REVIEW -> MainTab.DEBTS
@@ -335,8 +341,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun onGraphReady(controller: NavHostController) {
         navController = controller
-        openReminderWhenUnlocked()
-        openPaymentReturnWhenUnlocked()
+        openExternalDestination()
         updateBannerPlacement()
     }
 
@@ -418,8 +423,20 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         authGate.cancelSystemPicker()
         setIntent(intent)
-        openReminderWhenUnlocked()
-        openPaymentReturnWhenUnlocked()
+        openExternalDestination()
+    }
+
+    private fun openExternalDestination() {
+        when (intent.action) {
+            ExpenseShortcut.ACTION -> {
+                val nav = navController ?: return
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
+                intent.action = null
+                nav.openExpenseShortcut(this)
+            }
+            ACTION_OPEN_PAYMENT_RETURN -> openPaymentReturnWhenUnlocked()
+            else -> openReminderWhenUnlocked()
+        }
     }
 
     private fun openPaymentReturnWhenUnlocked() {
@@ -940,6 +957,7 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         authGate.onSaveInstanceState(outState)
         outState.putString(HANDLED_REMINDER, handledReminder)
+        outState.putBoolean(SHORTCUT_HANDLED, intent.action != ExpenseShortcut.ACTION)
         outState.putBoolean(TAB_ROOT_STATE, navController != null)
     }
 
@@ -980,6 +998,7 @@ class MainActivity : AppCompatActivity() {
         internal const val LAST_TAB = "last_tab"
         internal const val REMINDER_REQUEST = "reminderRequest"
         private const val HANDLED_REMINDER = "handledReminder"
+        private const val SHORTCUT_HANDLED = "expenseShortcutHandled"
         private const val TAB_ROOT_STATE = "tabRootState"
         private val adPolicy = InterstitialPolicy()
     }

@@ -8,6 +8,7 @@ import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
 import com.breckneck.deptbook.domain.model.Goal
 import com.breckneck.deptbook.domain.model.HumanDomain
+import com.breckneck.deptbook.domain.model.LimitProgress
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.io.Serializable
@@ -79,6 +80,7 @@ internal class OverviewSnapshot(
     val journal: Map<Int, BigDecimal>,
     val goals: List<Goal>,
     val finances: List<FinanceCategoryWithFinances>,
+    val limits: List<LimitProgress> = emptyList(),
 )
 
 private class ActivityRank {
@@ -109,6 +111,7 @@ internal class OverviewData(
     val featured: GoalUi?
     val goalsFirst: Boolean
     val currency: String
+    val limits = snapshot.limits
     val hasFinances = snapshot.finances.any { it.financeList.isNotEmpty() }
     val financeTotals: List<CurrencyTotals>
     val financePreview: List<CurrencyTotals>

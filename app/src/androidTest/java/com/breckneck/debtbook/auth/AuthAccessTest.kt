@@ -40,6 +40,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.auth.util.CryptoManager
 import com.breckneck.debtbook.core.MainActivity
@@ -103,6 +104,22 @@ class AuthAccessTest {
     @Test fun mainIsNotExported() {
         val info = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
         assertFalse(info.exported)
+    }
+
+    @Test fun expenseShortcutWaitsForThePinAndIgnoresExternalFormFields() {
+        assumeTrue(Build.VERSION.SDK_INT >= 26)
+        val intent = ExpenseShortcut.intent(context).putExtra("amount", "135.55")
+            .putExtra("comment", "External").putExtra("PINCodeState", "DISABLE")
+        ActivityScenario.launch<AuthorizationActivity>(intent).use {
+            compose.onNodeWithText(context.getString(R.string.enter_pin)).assertExists()
+            assertFalse(AuthSession.isUnlocked)
+            "1234".forEach { digit -> compose.onNodeWithText(digit.toString()).performClick() }
+            compose.awaitRoute("FinanceForm")
+            assertTrue(prefs.getBoolean("pin_code_is_enabled", false))
+            compose.onNodeWithText(context.getString(R.string.finance_new_expense)).assertExists()
+            compose.onNodeWithText("135.55").assertDoesNotExist()
+            compose.onNodeWithText("External").assertDoesNotExist()
+        }
     }
 
     @Test fun longPressDoesNotDisablePinAndValidPinStillUnlocks() {

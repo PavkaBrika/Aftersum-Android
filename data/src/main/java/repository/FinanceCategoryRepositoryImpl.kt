@@ -45,7 +45,7 @@ class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceC
 
     override fun listCategoryOptions(state: FinanceCategoryState): List<FinanceCategoryOption> =
         financeCategoryStorage.listCategoryOptions(state.toEntity()).map {
-            FinanceCategoryOption(it.category.toDomain(), it.hasTransactions)
+            FinanceCategoryOption(it.category.toDomain(), it.hasTransactions, hasExpenseLimit = it.hasExpenseLimit)
         }
 
     override fun categoryHistory(id: Int): FinanceCategoryHistory {
@@ -98,7 +98,7 @@ private fun FinanceCategoryState.toEntity() = when (this) {
     FinanceCategoryState.EXPENSE -> FinanceCategoryStateData.EXPENSE
 }
 
-private fun FinanceData.toDomain() = Finance(
+internal fun FinanceData.toDomain() = Finance(
     id = id, sum = sum, info = info, financeCategoryId = financeCategoryId,
     date = date, currency = currency, calendarDay = calendarDay,
 )

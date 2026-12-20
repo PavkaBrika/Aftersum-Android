@@ -230,6 +230,7 @@ class BackupScreenTest {
             humanList = listOf(HumanDomain(1, "Anna", BigDecimal("900"), "RUB", BigDecimal.ZERO)),
             debtList = listOf(firstLoan, secondLoan, repayment, cancelledRepayment),
             financeList = listOf(Finance(1, BigDecimal("12"), date, null, 1)),
+            expenseLimits = listOf(ExpenseLimit(1, "USD", BigDecimal("15"))),
             goalList = List(3) { index ->
                 Goal(index + 1, "Goal ${index + 1}", BigDecimal("100"), BigDecimal.ZERO, "USD", null, date, null)
             },
@@ -240,8 +241,8 @@ class BackupScreenTest {
                 id = 5, sum = BigDecimal("-50"), operationId = "preview-payment-3",
             ),
         )
-        val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0).substringAfter('\n')
-        val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0).substringAfter('\n')
+        val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0, 0).substringAfter('\n')
+        val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0, 1).substringAfter('\n')
         val codec = BackupCodec()
         val file = File(context.cacheDir, "preview-count.json")
         val instrumentation = InstrumentationRegistry.getInstrumentation()

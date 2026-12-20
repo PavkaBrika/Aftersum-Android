@@ -258,6 +258,9 @@ internal fun CreateFinanceScreen(
                 }
                 BubbleCurrencyWarning(if (precisionError) stringResource(R.string.currency_precision_amount, currency) else null)
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
+                if (expense && id > 0) key(draft) {
+                    ExpenseLimitNotice(vm, id, currency, vm.parsedAmount())
+                }
             }
 
             FinanceCategoryField(
@@ -305,7 +308,7 @@ internal fun FinanceEntryDetails(
     vm: CreateFinanceViewModel,
     comment: TextFieldState,
     enabled: Boolean,
-    tracking: QuickEntryTracking? = null,
+    tracking: FinanceTracking? = null,
     calendarState: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
     commentModifier: Modifier = Modifier,
 ) {
@@ -391,7 +394,7 @@ private fun FinanceCategoryField(
 private fun FinanceEntryDate(
     day: String,
     enabled: Boolean,
-    tracking: QuickEntryTracking?,
+    tracking: FinanceTracking?,
     onStep: (Int) -> Unit,
     onSelect: () -> Unit,
 ) {

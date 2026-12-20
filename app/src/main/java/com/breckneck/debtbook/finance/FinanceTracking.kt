@@ -12,16 +12,16 @@ import com.breckneck.debtbook.app.EntryScreen
 
 // Keep impressions outside the scrolling or collapsible content that can leave composition.
 @Composable
-internal fun rememberQuickEntryTracking(
+internal fun rememberFinanceTracking(
     analytics: EntryAnalytics,
     screen: EntryScreen,
     active: Boolean,
-): QuickEntryTracking {
+): FinanceTracking {
     val shown = rememberSaveable { arrayListOf<String>() }
-    return remember(analytics, screen, active) { QuickEntryTracking(analytics, screen, active, shown) }
+    return remember(analytics, screen, active) { FinanceTracking(analytics, screen, active, shown) }
 }
 
-internal class QuickEntryTracking(
+internal class FinanceTracking(
     private val analytics: EntryAnalytics,
     private val screen: EntryScreen,
     private val active: Boolean,

@@ -13,6 +13,7 @@
     <string name="finance_duplicate_target_archived">Bleibt archiviert</string>
     <string name="finance_duplicate_merge_retry">Die Kategorien oder Buchungen haben sich geändert. Prüfe sie und versuche es erneut.</string>
     <string name="finance_duplicate_merge_confirm">Zusammenführen</string>
+    <string name="finance_removed_category_limits">Die Monatslimits der gelöschten Kategorie werden ebenfalls entfernt.</string>
     <plurals name="finance_duplicate_merge_count">
         <item quantity="one">%d Buchung wird in diese Kategorie verschoben. Die andere Kategorie wird entfernt.</item>
         <item quantity="other">%d Buchungen werden in diese Kategorie verschoben. Die andere Kategorie wird entfernt.</item>

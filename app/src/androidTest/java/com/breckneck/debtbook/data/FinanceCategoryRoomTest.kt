@@ -5,9 +5,12 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.breckneck.deptbook.domain.model.ExpenseLimit
+import com.breckneck.deptbook.domain.util.LedgerDate
 import com.google.gson.JsonParser
 import database.AppDataBase
 import database.DatabaseMigrations
+import entity.ExpenseLimitData
 import entity.FinanceCategoryData
 import entity.FinanceData
 import org.junit.Assert.assertEquals
@@ -15,11 +18,105 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import repository.ExpenseLimitRepositoryImpl
 import java.util.Date
 import util.FinanceCategoryStateData
 
 class FinanceCategoryRoomTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test fun migrate25AndKeepMonthlyLimitsLinkedAcrossEditArchiveAndReopen() {
+        val name = "finance-limits-25"
+        context.deleteDatabase(name)
+        fun open() = Room.databaseBuilder(context, AppDataBase::class.java, name)
+            .addMigrations(*DatabaseMigrations.ALL).build()
+        val february = "2024-02-01"
+        val eur = ExpenseLimit(71, "EUR", "7.15".toBigDecimal())
+        val jpy = ExpenseLimit(71, "JPY", 5.toBigDecimal())
+        try {
+            createSchema(name, 25) {
+                execSQL("""
+                    INSERT INTO FinanceCategoryData VALUES
+                        (71, 'Food', 1, '#123456', 123, 0, 1),
+                        (72, 'Food', 1, '#ABCDEF', 234, 1, 0),
+                        (73, 'Salary', 2, '#ABCDEF', 234, 0, 0)
+                """.trimIndent())
+                execSQL("""
+                    INSERT INTO FinanceData VALUES
+                        (81, '4.25', 0, 'First day', 71, 'EUR', '2024-02-01'),
+                        (82, '6', 1, NULL, 71, 'EUR', '2024-02-29'),
+                        (83, '11', 2, NULL, 71, 'EUR', '2024-03-01'),
+                        (84, '3', 3, NULL, 71, 'JPY', '2024-02-29')
+                """.trimIndent())
+            }
+            open().use { db ->
+                val dao = db.appDao()
+                val repository = ExpenseLimitRepositoryImpl(db)
+                assertTrue(repository.limits().isEmpty())
+                assertEquals(3, dao.getAllFinanceCategories().size)
+                assertTrue(dao.getAllFinanceCategories().single { it.id == 71 }.preset)
+                assertEquals(4, dao.getAllFinances().size)
+                val first = dao.getAllFinances().single { it.id == 81 }
+                assertEquals(FinanceData(81, "4.25".toBigDecimal(), Date(0), "First day", 71, "EUR", february), first)
+                for (invalid in listOf(72, 73)) {
+                    assertThrows(IllegalStateException::class.java) { repository.saveLimit(eur.copy(categoryId = invalid)) }
+                }
+                repository.saveLimit(eur)
+                repository.saveLimit(eur)
+                repository.saveLimit(jpy)
+                val month = repository.progress(february)
+                assertEquals(listOf("-3.10", "2"), month.map { it.remaining.toPlainString() })
+                assertEquals(month.first(), repository.progress(71, "EUR", "2024-02-29"))
+                assertEquals("1.15", repository.progress(71, "EUR", february, 81)!!.remaining.toPlainString())
+                dao.updateFinanceEntry(first.copy(sum = "1.15".toBigDecimal()))
+                assertEquals(0, repository.progress(71, "EUR", february)!!.remaining.signum())
+                dao.insertFinance(first.copy(id = 85, calendarDay = null, date = requireNotNull(LedgerDate.localDate(february))))
+                dao.setFinanceCategoryArchived(71, true)
+                repository.saveLimit(eur.copy(amount = "9.75".toBigDecimal()))
+                assertThrows(IllegalStateException::class.java) { repository.saveLimit(eur.copy(currency = "GBP")) }
+            }
+            open().use { db ->
+                val dao = db.appDao()
+                val repository = ExpenseLimitRepositoryImpl(db)
+                val archived = requireNotNull(repository.progress(71, "EUR", february))
+                assertTrue(archived.category.archived)
+                assertEquals("-1.65", archived.remaining.toPlainString())
+                assertEquals(listOf(82, 85, 81), archived.purchases.map { it.finance.id })
+                assertEquals("11", repository.progress(71, "EUR", "2024-03-02")!!.spent.toPlainString())
+                val options = dao.listFinanceCategoryOptions(FinanceCategoryStateData.EXPENSE)
+                assertEquals(71, options.single { it.hasExpenseLimit }.category.id)
+                repository.removeLimit(archived.limit)
+                assertEquals(listOf(jpy), repository.limits())
+                assertEquals(5, dao.getAllFinances().size)
+                assertTrue(dao.mergeFinanceCategoryHistory(71, 72, 5))
+                assertTrue(repository.limits().isEmpty())
+                assertEquals(5, dao.countFinanceCategoryEntries(72))
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun failedLimitInsertionRollsBackTheWholeReplacement() {
+        Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build().use { db ->
+            val dao = db.appDao()
+            val category = FinanceCategoryData(71, "Food", FinanceCategoryStateData.EXPENSE, "#123456", 123)
+            val old = ExpenseLimitData(71, "EUR", "1.25".toBigDecimal())
+            dao.insertFinanceCategory(category)
+            dao.saveExpenseLimit(old)
+            val new = old.copy(categoryId = 72)
+            assertThrows(android.database.sqlite.SQLiteConstraintException::class.java) {
+                dao.replaceAllAppData(
+                    emptyList(), emptyList(), listOf(category.copy(id = 72)), emptyList(), emptyList(), emptyList(),
+                    expenseLimits = listOf(new, new),
+                )
+            }
+            assertEquals(category, dao.getAllFinanceCategories().single())
+            assertEquals(old, dao.expenseLimits().single())
+            assertEquals(1, dao.deleteEmptyFinanceCategory(71))
+            assertTrue(dao.expenseLimits().isEmpty())
+        }
+    }
 
     @Test fun upgradeFillsOnlyMissingExpensesAndNeverReseedsOnOpen() {
         val name = "finance-presets-24"

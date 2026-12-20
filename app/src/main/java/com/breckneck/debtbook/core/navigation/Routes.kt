@@ -23,6 +23,15 @@ internal data class FinanceAnalytics(
     val endDay: String,
 )
 
+@Serializable
+internal data class FinanceComparison(
+    val currency: String,
+    val interval: String,
+    val day: String,
+    val endDay: String = day,
+)
+
+@Serializable internal data class FinanceLimits(val currency: String, val categoryId: Int = -1)
 @Serializable internal data object Finances
 @Serializable internal data object EntrySearch
 @Serializable internal data class FinanceCsvPreview(val uri: String)
@@ -69,6 +78,7 @@ internal data class FinanceForm(
     val financeId: Int = -1,
     val repeatFromId: Int = -1,
     val fromReminder: Boolean = false,
+    val fromShortcut: Boolean = false,
 )
 
 @Serializable internal data class FinanceCategoryForm(val categoryState: String, val categoryId: Int = -1)

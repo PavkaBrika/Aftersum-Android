@@ -38,7 +38,10 @@ class BackupRoomTest {
         val transfer = BackupTransfer(repo::getAllAppData, repo::replaceAllAppData, { previous = it })
         val a = snapshot(900020)
         val restored = snapshot(900021)
-        val b = restored.copy(financeCategoryList = restored.financeCategoryList.map { it.copy(archived = true) })
+        val b = restored.copy(
+            financeCategoryList = restored.financeCategoryList.map { it.copy(archived = true, state = FinanceCategoryState.EXPENSE) },
+            expenseLimits = listOf(ExpenseLimit(900021, "EUR", "32.75".toBigDecimal())),
+        )
         try {
             repo.replaceAllAppData(a)
             transfer.upload { assertEquals(a, codec.decode(it).data) }
@@ -50,12 +53,16 @@ class BackupRoomTest {
             transfer.restore { codec.encode(decoratedCurrencies) }
             assertEquals(a, codec.decode(previous).data)
             transfer.upload { assertEquals(b, codec.decode(it).data) }
-            for (content in listOf("{}", codec.encode(a).replace("\"formatVersion\":${BackupCodec.VERSION}", "\"formatVersion\":99"))) {
+            for (content in listOf("{}", codec.encode(a).replace("\"formatVersion\":${BackupCodec.BASE_VERSION}", "\"formatVersion\":99"))) {
                 try { transfer.restore { content }; fail("malformed backup accepted") } catch (_: IllegalArgumentException) { }
                 assertEquals(b, repo.getAllAppData())
             }
+            val missingCategory = b.copy(financeCategoryList = emptyList())
+            assertThrows(IllegalArgumentException::class.java) { repo.replaceAllAppData(missingCategory) }
+            assertEquals(b, repo.getAllAppData())
             transfer.restore { previous }
             assertEquals(a, repo.getAllAppData())
+            assertEquals(b, codec.decode(previous).data)
         } finally { repo.replaceAllAppData(original) }
     }
 

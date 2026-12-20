@@ -14,6 +14,7 @@ import com.breckneck.deptbook.data.storage.SettingsStorage
 import com.breckneck.deptbook.domain.repository.AdRepository
 import com.breckneck.deptbook.domain.repository.AppDataRepository
 import com.breckneck.deptbook.domain.repository.DebtRepository
+import com.breckneck.deptbook.domain.repository.ExpenseLimitRepository
 import com.breckneck.deptbook.domain.repository.FinanceCategoryRepository
 import com.breckneck.deptbook.domain.repository.FinanceRepository
 import com.breckneck.deptbook.domain.repository.GoalDepositRepository
@@ -25,6 +26,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import database.AppDataBase
 import database.DataBaseDebtStorageImpl
 import database.DataBaseFinanceCategoryStorageImpl
 import database.DataBaseFinanceStorageImpl
@@ -34,6 +36,7 @@ import database.DataBaseHumanStorageImpl
 import repository.AdRepositoryImpl
 import repository.AppDataRepositoryImpl
 import repository.DebtRepositoryImpl
+import repository.ExpenseLimitRepositoryImpl
 import repository.FinanceCategoryRepositoryImpl
 import repository.FinanceRepositoryImpl
 import repository.GoalDepositRepositoryImpl
@@ -100,6 +103,11 @@ object DataModule {
     @Singleton
     fun provideFinanceRepository(financeStorage: FinanceStorage): FinanceRepository =
         FinanceRepositoryImpl(financeStorage = financeStorage)
+
+    @Provides
+    @Singleton
+    fun provideExpenseLimitRepository(@ApplicationContext context: Context): ExpenseLimitRepository =
+        ExpenseLimitRepositoryImpl(AppDataBase(context))
 
     // FINANCE CATEGORY
 

@@ -13,6 +13,7 @@ import com.breckneck.debtbook.core.navigation.FinanceForm
 import com.breckneck.debtbook.core.InterstitialActionCounter
 import com.breckneck.debtbook.settings.rating.AppRatingPrompt
 import com.breckneck.deptbook.domain.model.Finance
+import com.breckneck.deptbook.domain.repository.ExpenseLimitRepository
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.usecase.Finance.GetFinanceByCategoryId
@@ -57,6 +58,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     private val interstitialActions: InterstitialActionCounter,
     private val entryAnalytics: EntryAnalytics,
     private val duplicates: FinanceCategoryDuplicates,
+    private val limits: ExpenseLimitRepository,
     @Assisted private val route: FinanceForm,
     @Assisted private val entrySource: EntrySource,
 ) : ViewModel() {
@@ -303,6 +305,10 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         }
     }
 
+    internal suspend fun limitProgress(categoryId: Int, code: String, day: String) = withContext(Dispatchers.IO) {
+        limits.progress(categoryId, code, day, route.financeId.takeIf { editing })
+    }
+
     fun parsedAmount() = DecimalInput.parse(amount, currency, original?.sum)?.takeIf { it.signum() > 0 }
 
     internal val savedForNextDraft: BigDecimal? get() = saved["savedForNextDraft"]
@@ -353,6 +359,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
             else -> null
         }
         status.value = SaveState.SAVING
+        val fromShortcut = route.fromShortcut && draftNumber.value == 0
         if (action == EntryAction.SAVE) entryAnalytics.actionPressed(action)
         viewModelScope.launch {
             try {
@@ -363,7 +370,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                             FinanceCategoryState.EXPENSE -> EntryType.EXPENSE
                             FinanceCategoryState.INCOME -> EntryType.INCOME
                         }
-                        entryAnalytics.entrySaved(type, entrySource, action)
+                        entryAnalytics.entrySaved(type, entrySource, action, fromShortcut)
                     }
                     if (original == null || selectedId != original.financeCategoryId || !sameDay ||
                         original.sum.compareTo(sum) != 0 ||

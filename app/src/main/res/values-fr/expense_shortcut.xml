@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Dépense</string>
+    <string name="expense_shortcut_pin">Raccourci « Dépense »</string>
+    <string name="expense_shortcut_pin_hint">Ajouter à\nl’écran d’accueil</string>
+    <string name="expense_shortcut_unavailable">Impossible d’ajouter le raccourci à l’écran d’accueil.</string>
+    <string name="expense_shortcut_continue">Reprenez la saisie en cours.</string>
+</resources>

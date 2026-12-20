@@ -38,10 +38,12 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
     ): String {
         val root = JsonObject().apply {
             addProperty("format", FORMAT)
-            addProperty("formatVersion", VERSION)
+            addProperty("formatVersion", if (data.expenseLimits.isEmpty()) BASE_VERSION else VERSION)
             addProperty("createdAt", createdAt)
             addProperty("recordCount", count(data))
-            add("data", gson.toJsonTree(data))
+            add("data", gson.toJsonTree(data).asJsonObject.apply {
+                if (data.expenseLimits.isEmpty()) remove("expenseLimits")
+            })
             add("photos", JsonObject().apply { photos.forEach { (id, content) -> addProperty(id.toString(), content) } })
             if (firstEntries.hasAny) {
                 add("firstEntries", JsonObject().apply {
@@ -120,6 +122,18 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             JournalEntry(row.id(), row.integer("humanId"), row.money("amount", false), row.string("day"),
                 row.optionalString("comment"), row.string("requestId"))
         } else emptyList()
+        val limits = if (version >= 8) {
+            // A separate development build used v8 for a larger set of tables. Never drop them on restore.
+            require(payload.keySet() == LIMIT_TABLES) { "Incompatible backup tables" }
+            payload.rows("expenseLimits").map { row ->
+                ExpenseLimit(row.integer("categoryId"), row.string("currency"), row.money("amount", false))
+            }
+        } else {
+            require(!payload.has("expenseLimits") || payload.rows("expenseLimits").isEmpty()) {
+                "Monthly limits require backup v8"
+            }
+            emptyList()
+        }
         fun unique(ids: List<Int>): Set<Int> {
             require(ids.all { it > 0 } && ids.distinct().size == ids.size) { "Duplicate or invalid IDs" }
             return ids.toSet()
@@ -151,8 +165,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             require(opening.size <= 1 && opening.all { it.sum.signum() > 0 && it.date == goal.creationDate }) { "Invalid opening savings" }
         }
         val history = if (oldOpeningIds.isEmpty()) deposits else deposits.map { it.copy(isInitial = it.id in oldOpeningIds) }
-        val data = AppDataLists(humans, debts, finances, categories, goals, history, journalEntries)
+        val data = AppDataLists(humans, debts, finances, categories, goals, history, journalEntries, limits)
         data.validateJournal()
+        data.validateExpenseLimits()
         val photos = mutableMapOf<Int, String>()
         if (!legacy) {
             require(root.integer("recordCount") == count(data)) { "Invalid record count" }
@@ -269,7 +284,12 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         return Date(candidates.single())
     }
     companion object {
-        const val VERSION = 7
+        const val BASE_VERSION = 7
+        const val VERSION = 8
+        private val LIMIT_TABLES = setOf(
+            "humanList", "debtList", "financeCategoryList", "financeList",
+            "goalList", "goalDepositList", "journalEntryList", "expenseLimits",
+        )
         const val FORMAT = "SimpleDebtBackup"
         const val MAX_CHARACTERS = 32 * 1024 * 1024
         const val MAX_PHOTO_CHARACTERS = 8 * 1024 * 1024
@@ -277,6 +297,6 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         private const val MAX_FIELD_CHARACTERS = MAX_PERSON_PHOTO_CHARACTERS
         private const val MAX_RECORDS = 100_000
         private val PHOTO_BASE64 = Regex("[A-Za-z0-9+/]*={0,2}")
-        fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size + data.journalEntryList.size
+        fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size + data.journalEntryList.size + data.expenseLimits.size
     }
 }

@@ -12,6 +12,7 @@ import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import java.util.UUID
 import androidx.room.*
 import entity.Debt
+import entity.ExpenseLimitData
 import entity.FinanceCategoryData
 import entity.FinanceData
 import entity.GoalData
@@ -383,6 +384,31 @@ interface AppDao {
         check(updateFinance(finance) == 1) { "Finance entry no longer exists" }
     }
 
+    @Query("SELECT * FROM ExpenseLimitData ORDER BY categoryId, currency")
+    fun expenseLimits(): List<ExpenseLimitData>
+
+    @Query("SELECT * FROM ExpenseLimitData WHERE categoryId = :categoryId AND currency = :currency")
+    fun expenseLimit(categoryId: Int, currency: String): ExpenseLimitData?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun saveExpenseLimit(limit: ExpenseLimitData)
+
+    @Insert
+    fun insertExpenseLimits(limits: List<ExpenseLimitData>)
+
+    @Query("DELETE FROM ExpenseLimitData WHERE categoryId = :categoryId AND currency = :currency")
+    fun deleteExpenseLimit(categoryId: Int, currency: String): Int
+
+    // Legacy timestamps have no calendarDay and are resolved in local time, as on the finance feed.
+    @Query("""
+        SELECT entry.* FROM ExpenseLimitData AS rule
+        JOIN FinanceData AS entry ON entry.financeCategoryId = rule.categoryId AND entry.currency = rule.currency
+        WHERE (:categoryId IS NULL OR rule.categoryId = :categoryId)
+            AND (:currency IS NULL OR rule.currency = :currency)
+            AND (entry.calendarDay BETWEEN :month || '-01' AND :month || '-31' OR entry.calendarDay IS NULL)
+    """)
+    fun monthlyLimitEntries(month: String, categoryId: Int?, currency: String?): List<FinanceData>
+
     //Finance category
     @Query("SELECT * FROM financecategorydata")
     fun getAllFinanceCategories(): List<FinanceCategoryData>
@@ -392,7 +418,8 @@ interface AppDao {
 
     @Query(
         """
-        SELECT category.*, COUNT(entry.id) > 0 AS hasTransactions
+        SELECT category.*, COUNT(entry.id) > 0 AS hasTransactions,
+            EXISTS(SELECT 1 FROM ExpenseLimitData WHERE categoryId = category.id) AS hasExpenseLimit
         FROM FinanceCategoryData AS category
         LEFT JOIN FinanceData AS entry ON entry.financeCategoryId = category.id
         WHERE category.state = :state
@@ -600,6 +627,7 @@ interface AppDao {
         goals: List<GoalData>,
         goalDeposits: List<GoalDepositData>,
         journalEntries: List<JournalEntryData> = emptyList(),
+        expenseLimits: List<ExpenseLimitData> = emptyList(),
     ) {
         RepaymentPolicy.validate(debts.map { it.toDomain() })
         // Delete children before parents to respect FK constraints
@@ -617,6 +645,7 @@ interface AppDao {
         insertAllDebts(debts)
         insertAllFinances(finances)
         insertAllGoalDeposits(goalDeposits)
+        insertExpenseLimits(expenseLimits)
     }
 }
 

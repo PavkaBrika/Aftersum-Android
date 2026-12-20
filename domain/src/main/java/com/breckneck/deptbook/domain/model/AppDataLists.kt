@@ -1,5 +1,6 @@
 package com.breckneck.deptbook.domain.model
 
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 
 data class AppDataLists(
@@ -10,7 +11,19 @@ data class AppDataLists(
     val goalList: List<Goal>,
     val goalDepositList: List<GoalDeposit>,
     val journalEntryList: List<JournalEntry> = emptyList(),
+    val expenseLimits: List<ExpenseLimit> = emptyList(),
 ) {
+    fun validateExpenseLimits() {
+        if (expenseLimits.isEmpty()) return
+        val categories = financeCategoryList.associateBy { it.id }
+        require(expenseLimits.all { categories[it.categoryId]?.state == FinanceCategoryState.EXPENSE }) {
+            "Missing expense category"
+        }
+        require(expenseLimits.distinctBy { it.categoryId to it.currency }.size == expenseLimits.size) {
+            "Duplicate monthly limits"
+        }
+    }
+
     fun validateJournal() {
         val owners = humanList.associateBy { it.id }
         require(journalEntryList.all { it.id > 0 } && journalEntryList.distinctBy { it.id }.size == journalEntryList.size) {

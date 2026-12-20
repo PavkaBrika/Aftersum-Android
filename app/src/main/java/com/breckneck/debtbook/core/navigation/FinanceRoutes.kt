@@ -25,9 +25,13 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.overview.OverviewRange
 import com.breckneck.debtbook.overview.PeriodChoice
 import com.breckneck.debtbook.app.EntryScreen
-import com.breckneck.debtbook.finance.rememberQuickEntryTracking
+import com.breckneck.debtbook.finance.rememberFinanceTracking
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonScreen
+import com.breckneck.debtbook.finance.comparison.ExpenseComparisonViewModel
+import com.breckneck.debtbook.finance.limits.MonthlyLimitsScreen
+import com.breckneck.debtbook.finance.limits.MonthlyLimitsViewModel
 import com.breckneck.debtbook.finance.create.QuickFinanceSheet
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.create.CreateFinanceScreen
@@ -92,7 +96,7 @@ internal fun NavGraphBuilder.financeDestinations(
         val accessible = LocalRouteActive.current && activity.canAccessApp()
         val active = accessible && isResumed()
         val sheetTracking = if (quickOpen) {
-            rememberQuickEntryTracking(activity.entryAnalytics, EntryScreen.QUICK_ENTRY, active)
+            rememberFinanceTracking(activity.entryAnalytics, EntryScreen.QUICK_ENTRY, active)
         } else null
         if (sheetTracking != null && accessible) {
             val shortcuts by vm.shortcuts.collectAsState()
@@ -118,6 +122,7 @@ internal fun NavGraphBuilder.financeDestinations(
             val request = entry.savedStateHandle.remove<FeedRequest>(OVERVIEW_RANGE)
             if (request != null) vm.showOverview(request.currency, request.range) else vm.refresh()
         }
+        HandleExpenseShortcut(activity, vm, quick)
         WhileResumed {
             // Notification resolution can finish after this tab has already resumed.
             val handle = entry.savedStateHandle
@@ -141,6 +146,12 @@ internal fun NavGraphBuilder.financeDestinations(
                 openFromUser(FinanceForm(direction.name, currency, day), activity)
             },
             onOpenForm = { row, action -> openFromUser(row.entry.form(row.category.state, action), activity) },
+            onCompare = {
+                val summary = vm.summary.value
+                val period = summary.period
+                openFromUser(FinanceComparison(summary.currency, period.interval.name, period.day, period.endDay), activity)
+            },
+            onLimits = { openFromUser(FinanceLimits(vm.summary.value.currency), activity) },
             onAnalytics = { direction ->
                 val summary = vm.summary.value
                 val period = summary.period
@@ -193,6 +204,34 @@ internal fun NavGraphBuilder.financeDestinations(
             }
         }
         FinanceCsvScreen(vm, insets(), ::back) { returnResult(CSV_IMPORT_RESULT, it) }
+    }
+
+    destination<FinanceComparison>(nav) {
+        val vm = hiltViewModel<ExpenseComparisonViewModel>(entry)
+        val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
+        RefreshOnCalendarChange(active, vm::refresh)
+        RefreshOnStart(vm::refresh)
+        ExpenseComparisonScreen(vm, insets(), ::back,
+            active, activity.entryAnalytics,
+        ) { finance, action ->
+            openFromUser(finance.form(FinanceCategoryState.EXPENSE, action), activity)
+        }
+    }
+
+    destination<FinanceLimits>(nav) {
+        val vm = hiltViewModel<MonthlyLimitsViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::selectCurrency)
+        val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
+        RefreshOnCalendarChange(active, vm::refresh)
+        RefreshOnStart(vm::refresh)
+        MonthlyLimitsScreen(
+            vm, insets(), ::back, active,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            open = { openFromUser(FinanceLimits(it.currency, it.categoryId), activity) },
+            add = { openFromUser(FinanceForm(FinanceCategoryState.EXPENSE.name,
+                it.currency, LedgerDate.today(), it.categoryId), activity) },
+            edit = { row, action -> openFromUser(row.form(FinanceCategoryState.EXPENSE, action), activity) },
+        )
     }
 
     destination<FinanceAnalytics>(nav) {
