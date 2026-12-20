@@ -13,6 +13,7 @@
     <string name="finance_duplicate_target_archived">Останется в архиве</string>
     <string name="finance_duplicate_merge_retry">Категории или операции изменились. Проверьте данные и попробуйте ещё раз.</string>
     <string name="finance_duplicate_merge_confirm">Объединить</string>
+    <string name="finance_removed_category_limits">Вместе с категорией удалятся её месячные лимиты.</string>
     <plurals name="finance_duplicate_merge_count">
         <item quantity="one">В эту категорию перейдёт %d операция. Другая категория будет удалена.</item>
         <item quantity="few">В эту категорию перейдут %d операции. Другая категория будет удалена.</item>

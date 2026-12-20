@@ -74,11 +74,11 @@ class CreateFinanceViewModelTest {
         prepareExpense(EntrySource.ONBOARDING)
     }
 
-    private fun prepareExpense(source: EntrySource) {
+    private fun prepareExpense(source: EntrySource, fromShortcut: Boolean = false) {
         saved = SavedStateHandle()
         vm = CreateFinanceViewModel(
             saved, setFinance, mock(), updateFinance, categories, ratingPrompt, interstitialActions,
-            entryAnalytics, duplicates, newEntry, source,
+            entryAnalytics, duplicates, mock(), newEntry.copy(fromShortcut = fromShortcut), source,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
             FinanceCategory(1, "Books", FinanceCategoryState.EXPENSE, "#ffffff", 65),
@@ -188,6 +188,25 @@ class CreateFinanceViewModelTest {
         assertFalse(vm.takeSaveCompletion())
     }
 
+    @Test fun `only the first save belongs to the expense shortcut`() {
+        prepareExpense(EntrySource.MAIN, fromShortcut = true)
+        whenever(categories.list(any())).thenReturn(requireNotNull(vm.categories.value))
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save(addAnother = true) }
+        assertTrue(vm.takeSaveCompletion())
+        vm.startNextDraft()
+        awaitCategoryReload()
+        vm.categoryId.value = 1
+        vm.changeAmount("19")
+        awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
+        val common = mapOf("type" to "expense", "source" to "main")
+        assertEquals(listOf(
+            "entry_saved" to common + mapOf(
+                "origin" to "expense_shortcut", "screen" to "finance_form", "action" to "save_and_add_another",
+            ),
+            "entry_saved" to common,
+        ), events)
+    }
+
     @Test fun `each successful expense reports the source of its own form`() {
         awaitState(CreateFinanceViewModel.SaveState.SAVED) { vm.save() }
         prepareExpense(EntrySource.MAIN)
@@ -207,7 +226,7 @@ class CreateFinanceViewModelTest {
         val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
         vm = CreateFinanceViewModel(
             snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, duplicates, newEntry, EntrySource.ONBOARDING,
+            entryAnalytics, duplicates, mock(), newEntry, EntrySource.ONBOARDING,
         )
         vm.categories.value = listOf(FinanceCategoryOption(
             FinanceCategory(17, "Books", FinanceCategoryState.EXPENSE, "#FFFFFF", 65),
@@ -257,7 +276,7 @@ class CreateFinanceViewModelTest {
         val snapshot = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
         vm = CreateFinanceViewModel(
             snapshot, setFinance, mock(), updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, duplicates, newEntry, EntrySource.ONBOARDING,
+            entryAnalytics, duplicates, mock(), newEntry, EntrySource.ONBOARDING,
         )
         assertEquals(
             FinanceEntryResult(FinanceCategoryState.INCOME, "2024-02-29", "EUR",
@@ -279,7 +298,7 @@ class CreateFinanceViewModelTest {
         val draft = SavedStateHandle()
         fun open() = CreateFinanceViewModel(
             draft, setFinance, history, updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, duplicates, newEntry.copy(repeatFromId = source.id), EntrySource.MAIN,
+            entryAnalytics, duplicates, mock(), newEntry.copy(repeatFromId = source.id), EntrySource.MAIN,
         )
         val first = open()
         val loaded = CountDownLatch(1)
@@ -313,7 +332,7 @@ class CreateFinanceViewModelTest {
         val edit = newEntry.copy(day = LedgerDate.fromDate(finance.date), financeId = finance.id)
         vm = CreateFinanceViewModel(
             saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, duplicates, edit, EntrySource.MAIN,
+            entryAnalytics, duplicates, mock(), edit, EntrySource.MAIN,
         )
         val observer = Observer<CreateFinanceViewModel.OriginalState> {
             if (it == CreateFinanceViewModel.OriginalState.READY) loaded.countDown()
@@ -344,7 +363,7 @@ class CreateFinanceViewModelTest {
         val edit = newEntry.copy(financeId = finance.id)
         vm = CreateFinanceViewModel(
             saved, setFinance, getFinances, updateFinance, mock(), ratingPrompt, interstitialActions,
-            entryAnalytics, duplicates, edit, EntrySource.MAIN,
+            entryAnalytics, duplicates, mock(), edit, EntrySource.MAIN,
         )
         val missing = CountDownLatch(1)
         val observer = Observer<CreateFinanceViewModel.OriginalState> {

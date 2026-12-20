@@ -3,11 +3,14 @@ package com.breckneck.debtbook.finance.main
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
@@ -26,10 +29,13 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +83,13 @@ internal class FinanceDialState(private val analytics: EntryAnalytics) {
         onSelect(category)
     }
 
+    fun pinExpense(request: () -> Unit) {
+        if (!expanded) return
+        close()
+        analytics.actionPressed(EntryAction.PIN_EXPENSE)
+        request()
+    }
+
     fun close() {
         expanded = false
         hovered = null
@@ -105,7 +118,8 @@ internal fun FinanceBolt(
         contentColor = colors.ink,
         modifier = modifier.size(bubbleAddFabSize).onGloballyPositioned { dial.anchor = it.boundsInRoot() }
             .buttonPressScale(interactions)
-            .pointerInput(dial) {
+            .pointerInput(dial, choices) {
+                if (choices.isEmpty()) return@pointerInput
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
                         dial.open()
@@ -140,10 +154,12 @@ internal fun FinanceDialMenu(
     dial: FinanceDialState,
     choices: List<FinanceCategory>,
     tracking: FinanceTracking,
+    showShortcut: Boolean,
     onSelect: (FinanceCategory) -> Unit,
 ) {
     RouteBackHandler(dial.expanded, dial::close)
-    val rows = if (dial.expanded) tracking.menuAction(EntryAction.SELECT_CATEGORY) else Modifier
+    val rows = if (dial.expanded && choices.isNotEmpty()) tracking.menuAction(EntryAction.SELECT_CATEGORY) else Modifier
+    val pin = if (dial.expanded && showShortcut) tracking.menuAction(EntryAction.PIN_EXPENSE) else Modifier
     AnimatedVisibility(dial.expanded, enter = fadeIn(tween(130)), exit = fadeOut(tween(110))) {
         var origin by remember { mutableStateOf(Offset.Zero) }
         val colors = bubbleColors()
@@ -157,37 +173,63 @@ internal fun FinanceDialMenu(
                 }
                 .clearAndSetSemantics {})
             val anchor = dial.anchor.translate(-origin)
-            val topInset = WindowInsets.safeDrawing.getTop(LocalDensity.current)
+            val safe = WindowInsets.safeDrawing
             val shape = RoundedCornerShape(bubbleListCornerRadius)
             Column(
-                rows.layoutAtAnchor(anchor, topInset)
+                Modifier.layoutAtAnchor(anchor, safe.getTop(LocalDensity.current), safe.getBottom(LocalDensity.current))
                     .widthIn(min = 164.dp, max = maxWidth - 32.dp)
                     .width(IntrinsicSize.Max)
-                    .shadow(BubbleElevation.Menu, shape),
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                choices.indices.reversed().forEachIndexed { row, index ->
-                    val category = choices[index]
-                    val background by animateColorAsState(
-                        if (dial.hovered == category) colors.mint else colors.paper,
-                        tween(90), label = "Quick category highlight",
-                    )
-                    BubbleGroupedRow(row, choices.size, Modifier.onGloballyPositioned {
-                        dial.targets[category.id] = it.boundsInRoot()
-                    }) {
+                // Only categories register drag targets. Pinning always requires a separate tap.
+                if (showShortcut) {
+                    val context = LocalContext.current
+                    // Keep the category list's natural width. Wrap the offer inside that width.
+                    val offer = pin.fillMaxWidth().width(IntrinsicSize.Min).shadow(BubbleElevation.Menu, shape)
+                    BubbleGroupedRow(0, 1, offer) {
                         BubbleListRow(
-                            modifier = Modifier.background(background)
-                                .clickable { dial.select(category, onSelect) }
-                                .animateEnterExit(
-                                    enter = slideInVertically(tween(225, index * 35, easing = EaseOutBack)) { it / 2 } +
-                                        fadeIn(tween(145, index * 35)),
-                                    exit = slideOutVertically(tween(110)) { it / 3 },
-                                )
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            leading = { CategoryBadge(category) },
+                            Modifier.clickable(role = Role.Button) {
+                                dial.pinExpense { ExpenseShortcut.request(context, EntryAction.PIN_EXPENSE) }
+                            }.padding(horizontal = 10.dp, vertical = 9.dp),
+                            spacing = 8.dp,
+                            leading = {
+                                Image(painterResource(R.drawable.ic_shortcut_expense), null, Modifier.size(32.dp))
+                            },
                         ) {
-                            Text(category.localizedName(), style = MaterialTheme.typography.titleSmall,
-                                color = if (dial.hovered == category) colors.onMint else colors.ink,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.expense_shortcut_pin),
+                                style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.expense_shortcut_pin_hint),
+                                style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                        }
+                    }
+                }
+                if (choices.isNotEmpty()) Column(rows.shadow(BubbleElevation.Menu, shape)) {
+                    choices.indices.reversed().forEachIndexed { row, index ->
+                        val category = choices[index]
+                        val background by animateColorAsState(
+                            if (dial.hovered == category) colors.mint else colors.paper,
+                            tween(90), label = "Quick category highlight",
+                        )
+                        BubbleGroupedRow(row, choices.size, Modifier.onGloballyPositioned {
+                            dial.targets[category.id] = it.boundsInRoot()
+                        }) {
+                            BubbleListRow(
+                                modifier = Modifier.background(background)
+                                    .clickable { dial.select(category, onSelect) }
+                                    .animateEnterExit(
+                                        enter = slideInVertically(tween(225, index * 35, easing = EaseOutBack)) { it / 2 } +
+                                            fadeIn(tween(145, index * 35)),
+                                        exit = slideOutVertically(tween(110)) { it / 3 },
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                leading = { CategoryBadge(category) },
+                            ) {
+                                Text(category.localizedName(), style = MaterialTheme.typography.titleSmall,
+                                    color = if (dial.hovered == category) colors.onMint else colors.ink,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
@@ -197,15 +239,20 @@ internal fun FinanceDialMenu(
 }
 
 // Short landscape windows may only have room beside the bolt.
-private fun Modifier.layoutAtAnchor(anchor: Rect, topInset: Int) = layout { measurable, constraints ->
-    val child = measurable.measure(constraints)
+private fun Modifier.layoutAtAnchor(anchor: Rect, topInset: Int, bottomInset: Int) = layout { measurable, constraints ->
     val gap = 10.dp.roundToPx()
     val top = topInset + gap
-    val above = anchor.top.roundToInt() - child.height - gap
-    val beside = above < top && anchor.left >= child.width + 2 * gap
+    val height = (constraints.maxHeight - top - bottomInset - gap).coerceAtLeast(0)
+    val above = (anchor.top.roundToInt() - top - gap).coerceIn(0, height)
+    val sideWidth = (anchor.left.roundToInt() - 2 * gap).coerceAtMost(constraints.maxWidth)
+    val beside = sideWidth >= 164.dp.roundToPx() && measurable.maxIntrinsicHeight(constraints.maxWidth) > above
+    val child = measurable.measure(constraints.copy(
+        maxWidth = if (beside) sideWidth else constraints.maxWidth,
+        maxHeight = if (beside) height else above,
+    ))
     val right = if (beside) anchor.left.roundToInt() - gap else anchor.right.roundToInt()
     val x = (right - child.width).coerceIn(0, constraints.maxWidth - child.width)
-    val y = if (beside) anchor.bottom.roundToInt() - child.height else above
+    val y = (if (beside) anchor.bottom.roundToInt() else anchor.top.roundToInt() - gap) - child.height
     layout(child.width, child.height) {
         child.place(x, y.coerceAtLeast(top))
     }

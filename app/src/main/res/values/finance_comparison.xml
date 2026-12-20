@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Expense comparison</string>
+    <string name="comparison_dates">Dates</string>
+    <string name="comparison_change_dates">Change dates</string>
+    <string name="comparison_two_periods">Two periods</string>
+    <string name="comparison_around_payday">Before and after payday</string>
+    <string name="comparison_first">First period</string>
+    <string name="comparison_second">Second period</string>
+    <string name="comparison_before">Before payday</string>
+    <string name="comparison_after">From payday</string>
+    <string name="comparison_payday">Payday</string>
+    <string name="comparison_duration">Days in each period</string>
+    <string name="comparison_payday_hint">Payday is the first day of the second period.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Choose two different periods.</string>
+    <string name="comparison_overlap">Overlapping days count toward both totals.</string>
+    <string name="comparison_unequal">The periods differ in length. The comparison uses total spending.</string>
+    <string name="comparison_more">Spent more in the second period</string>
+    <string name="comparison_less">Spent less in the second period</string>
+    <string name="comparison_same">No change in spending</string>
+    <string name="comparison_no_entries">No entries</string>
+    <string name="comparison_missing">To compare spending, choose two periods with recorded expenses in this currency.</string>
+    <string name="finance_comparison_shortened">Both periods end on the same calendar date. Later days are excluded.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

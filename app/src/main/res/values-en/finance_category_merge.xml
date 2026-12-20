@@ -13,6 +13,7 @@
     <string name="finance_duplicate_target_archived">Stays archived</string>
     <string name="finance_duplicate_merge_retry">The categories or transactions changed. Review them and try again.</string>
     <string name="finance_duplicate_merge_confirm">Merge</string>
+    <string name="finance_removed_category_limits">The monthly limits for the deleted category will also be removed.</string>
     <plurals name="finance_duplicate_merge_count">
         <item quantity="one">%d transaction will move to this category. The other category will be removed.</item>
         <item quantity="other">%d transactions will move to this category. The other category will be removed.</item>

@@ -254,7 +254,7 @@ internal fun EntrySearchScreen(
                         BubbleSectionTitle(stringResource(R.string.operation_recent), Modifier.animateItem().padding(top = 8.dp))
                     }
                     financeDays(start.days, today, showDates = !tight, search = "",
-                        rowModifier = { tracking.visible(EntryAction.OPEN_RECENT_ENTRY) },
+                        entryModifier = { tracking.visible(EntryAction.OPEN_RECENT_ENTRY) },
                     ) { open(it, EntryAction.OPEN_RECENT_ENTRY) }
                 }
             } else if (matches != null && currencies.isNotEmpty()) {
@@ -271,7 +271,7 @@ internal fun EntrySearchScreen(
                         CurrencyHeading(code, Modifier.padding(top = if (index == 0) 8.dp else 20.dp))
                     }
                     financeDays(matches.byCurrency.getValue(code), today, showDates = !tight, search = term,
-                        rowModifier = { tracking.visible(EntryAction.OPEN_SEARCH_RESULT) },
+                        entryModifier = { tracking.visible(EntryAction.OPEN_SEARCH_RESULT) },
                     ) { open(it, EntryAction.OPEN_SEARCH_RESULT) }
                 }
             }

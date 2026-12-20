@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -114,6 +115,16 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
                 if (index != 0) HorizontalDivider(color = colors.border)
                 key(totals.code) { FinanceAmounts(totals) }
             }
+        }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .action(Action.COMPARE_EXPENSES, Placement.FINANCE_CARD) { navigate(OverviewTarget.Compare) }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Outlined.BarChart, null, Modifier.size(20.dp), tint = colors.action)
+            Text(stringResource(R.string.finance_compare_expenses), color = colors.action,
+                style = MaterialTheme.typography.labelLarge)
         }
     }
 }

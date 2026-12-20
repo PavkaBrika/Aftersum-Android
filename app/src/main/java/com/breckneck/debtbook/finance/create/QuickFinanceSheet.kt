@@ -127,6 +127,7 @@ internal fun QuickFinanceSheet(
                 errorMessage = if (amount.text.isNotEmpty() && parsed == null)
                     stringResource(R.string.repayment_invalid) else null,
             )
+            if (expense && category != null) ExpenseLimitNotice(vm, category.id, vm.currency, parsed)
             if (amounts.isNotEmpty()) {
                 QuickAmountSuggestions(
                     amounts, vm.currency, parsed, enabled,

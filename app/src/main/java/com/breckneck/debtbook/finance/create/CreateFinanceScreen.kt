@@ -258,6 +258,9 @@ internal fun CreateFinanceScreen(
                 }
                 BubbleCurrencyWarning(if (precisionError) stringResource(R.string.currency_precision_amount, currency) else null)
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
+                if (expense && id > 0) key(draft) {
+                    ExpenseLimitNotice(vm, id, currency, vm.parsedAmount())
+                }
             }
 
             FinanceCategoryField(

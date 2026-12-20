@@ -1,5 +1,9 @@
 package com.breckneck.debtbook.core.navigation
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,10 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.currentStateAsState
@@ -25,7 +31,35 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.launch
+
+@Composable
+internal fun RefreshOnCalendarChange(active: Boolean, refresh: () -> Unit) {
+    val context = LocalContext.current
+    val latest by rememberUpdatedState(refresh)
+    if (active) DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            private var day = LedgerDate.today()
+
+            override fun onReceive(context: Context, intent: Intent) {
+                // On API 23 a clock change can delay DATE_CHANGED past local midnight.
+                val today = LedgerDate.today()
+                val tick = intent.action == Intent.ACTION_TIME_TICK || intent.action == Intent.ACTION_DATE_CHANGED
+                if (tick && today == day) return
+                day = today
+                latest()
+            }
+        }
+        ContextCompat.registerReceiver(context, receiver, IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+}
 
 internal inline fun <reified T : Any> NavGraphBuilder.destination(
     nav: NavController,
