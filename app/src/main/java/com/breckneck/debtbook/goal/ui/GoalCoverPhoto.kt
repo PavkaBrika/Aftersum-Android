@@ -15,6 +15,7 @@ import coil3.compose.AsyncImage
 import com.breckneck.debtbook.R
 
 internal val goalListCardContentPadding = 16.dp
+internal val goalCoverHeight = 150.dp
 internal val goalCoverCornerRadius = 16.dp
 
 @Composable
@@ -26,7 +27,7 @@ internal fun GoalCoverPhoto(
     AsyncImage(
         model = model,
         contentDescription = stringResource(R.string.goal_s_photo),
-        modifier = modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(cornerRadius)),
+        modifier = modifier.fillMaxWidth().height(goalCoverHeight).clip(RoundedCornerShape(cornerRadius)),
         alignment = Alignment.Center,
         contentScale = ContentScale.Crop,
     )

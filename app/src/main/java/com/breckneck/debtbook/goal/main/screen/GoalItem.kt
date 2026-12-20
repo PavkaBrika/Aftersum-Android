@@ -7,17 +7,23 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -38,7 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -62,12 +70,15 @@ import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDeleteButton
 import com.breckneck.debtbook.goal.ui.goalCoverCornerRadius
+import com.breckneck.debtbook.goal.ui.goalCoverHeight
 import com.breckneck.debtbook.goal.ui.goalListCardContentPadding
 import java.text.NumberFormat
 import java.util.Locale
 
 private const val FullProgressHoldMillis = 144
 private const val CollapseMillis = 300
+private val ThumbnailSize = 44.dp
+private val ThumbnailTop = 8.dp
 
 @Composable
 internal fun GoalItem(
@@ -95,11 +106,16 @@ internal fun GoalItem(
         contentColor = colors.ink,
     ) {
         RaisedCardContent {
+            // Keep a single image through the crossfade so Coil never swaps the cover mid-fold.
+            goal.photoPath?.let { FoldingGoalCover(it, fold) }
             completion.AnimatedContent(
                 contentAlignment = Alignment.TopStart,
                 transitionSpec = {
-                    (fadeIn(tween(140, FullProgressHoldMillis + 100)) togetherWith
-                        fadeOut(tween(140, FullProgressHoldMillis))).using(
+                    val fade = fadeIn(tween(140, FullProgressHoldMillis + 100))
+                    val enter = if (goal.photoPath != null && targetState) {
+                        fade + slideInHorizontally(tween(CollapseMillis, FullProgressHoldMillis)) { it }
+                    } else fade
+                    (enter togetherWith fadeOut(tween(140, FullProgressHoldMillis))).using(
                         SizeTransform { _, _ -> tween(CollapseMillis, FullProgressHoldMillis) },
                     )
                 },
@@ -115,22 +131,57 @@ internal fun GoalItem(
 }
 
 @Composable
+private fun FoldingGoalCover(path: String, fold: Float) {
+    val inset = goalListCardContentPadding
+    GoalCoverPhoto(
+        model = path,
+        modifier = Modifier
+            .padding(start = inset, top = lerp(inset, ThumbnailTop, fold), end = inset)
+            .height(lerp(goalCoverHeight, ThumbnailSize, fold))
+            .layout { measurable, constraints ->
+                val width = androidx.compose.ui.util.lerp(constraints.maxWidth, ThumbnailSize.roundToPx(), fold)
+                val image = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(constraints.maxWidth, image.height) { image.placeRelative(0, 0) }
+            },
+        cornerRadius = lerp(goalCoverCornerRadius, 12.dp, fold),
+    )
+}
+
+@Composable
 private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Unit, onDelete: () -> Unit) {
     val colors = bubbleColors()
     val showCheck by remember(check) { derivedStateOf { check.value > 0f } }
     Row(Modifier.fillMaxWidth().padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.history), onClick = onOpen)
-                .heightIn(min = 60.dp).padding(start = 14.dp, end = 4.dp),
+                .heightIn(min = 60.dp).padding(start = if (goal.photoPath == null) 14.dp else goalListCardContentPadding, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Outlined.Check, if (showCheck) stringResource(R.string.goal_reached) else null,
-                Modifier.size(20.dp).drawWithContent {
-                    clipRect(right = size.width * check.value) { this@drawWithContent.drawContent() }
-                }, tint = colors.onMint,
-            )
+            val description = if (showCheck) stringResource(R.string.goal_reached) else null
+            if (goal.photoPath == null) {
+                Icon(
+                    Icons.Outlined.Check, description,
+                    Modifier.size(20.dp).drawWithContent {
+                        clipRect(right = size.width * check.value) { this@drawWithContent.drawContent() }
+                    }, tint = colors.onMint,
+                )
+            } else {
+                Box(Modifier.align(Alignment.Top).padding(top = ThumbnailTop).size(ThumbnailSize)) {
+                    Icon(
+                        Icons.Outlined.Check, description,
+                        Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(22.dp)
+                            .graphicsLayer {
+                                alpha = check.value
+                                scaleX = check.value
+                                scaleY = check.value
+                            }
+                            .background(colors.mint, CircleShape).padding(2.dp)
+                            .background(colors.action, CircleShape).padding(2.dp),
+                        tint = colors.onAction,
+                    )
+                }
+            }
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(goal.name, style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink)
                 Text(stringResource(R.string.goal_balance, goal.savedAmount), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
@@ -229,7 +280,8 @@ private fun GoalBalanceSummary(goal: GoalUi, progress: State<Float>, onOpen: (()
         start = bodyPadding, top = bodyPadding, end = bodyPadding, bottom = if (listCard) 4.dp else bodyPadding,
     ), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (goal.photoPath != null) {
-            GoalCoverPhoto(goal.photoPath, cornerRadius = if (listCard) goalCoverCornerRadius else 15.dp)
+            if (listCard) Spacer(Modifier.height(goalCoverHeight))
+            else GoalCoverPhoto(goal.photoPath, cornerRadius = 15.dp)
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (onOpen != null) {

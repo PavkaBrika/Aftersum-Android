@@ -199,7 +199,17 @@ class CompletedGoalJourneyTest {
         waitText(caption)
         capture("list")
         text(R.string.goal_top_up).assertDoesNotExist()
-        compose.onNodeWithContentDescription(str(R.string.goal_s_photo)).assertDoesNotExist()
+        val thumbnail = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(with(compose.density) { 44.dp.toPx() }, thumbnail.width, 1f)
+        assertEquals(thumbnail.width, thumbnail.height, 1f)
+        assertTrue(thumbnail.right <= compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left)
+        if (listPixels != null) {
+            val center = listPixels[listPixels.width / 2, listPixels.height / 2]
+            val pixels = photoNode.captureToImage().toPixelMap()
+            val cropped = pixels[pixels.width / 2, pixels.height / 2]
+            assertEquals(center.green, cropped.green, .02f)
+            assertEquals(center.blue, cropped.blue, .02f)
+        }
         val history = dao.getGoalDepositsByGoalId(id)
         assertEquals(3, history.size)
 
