@@ -449,8 +449,12 @@ class FinanceFlowTest {
                 compose.waitUntil(10_000) {
                     onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
                 }
-                node(hasSetTextAction() and hasText(str(R.string.comment))).assertIsDisplayed()
-                node(hasSetTextAction() and hasText("250")).assertIsDisplayed()
+                // The IME can leave less than one field group in landscape on a short display.
+                for (label in listOf(str(R.string.comment), "250")) {
+                    val field = node(hasSetTextAction() and hasText(label))
+                    if (!field.isDisplayed()) field.performScrollTo()
+                    field.assertIsDisplayed()
+                }
                 checkEvents()
             } finally {
                 activity { it.requestedOrientation = orientation }

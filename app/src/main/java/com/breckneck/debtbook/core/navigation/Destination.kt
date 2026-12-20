@@ -31,6 +31,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.deptbook.domain.util.LedgerDate
 import kotlinx.coroutines.launch
 
 @Composable
@@ -39,11 +40,19 @@ internal fun RefreshOnCalendarChange(active: Boolean, refresh: () -> Unit) {
     val latest by rememberUpdatedState(refresh)
     if (active) DisposableEffect(context) {
         val receiver = object : BroadcastReceiver() {
+            private var day = LedgerDate.today()
+
             override fun onReceive(context: Context, intent: Intent) {
+                // On API 23 a clock change can delay DATE_CHANGED past local midnight.
+                val today = LedgerDate.today()
+                val tick = intent.action == Intent.ACTION_TIME_TICK || intent.action == Intent.ACTION_DATE_CHANGED
+                if (tick && today == day) return
+                day = today
                 latest()
             }
         }
         ContextCompat.registerReceiver(context, receiver, IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_DATE_CHANGED)
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
