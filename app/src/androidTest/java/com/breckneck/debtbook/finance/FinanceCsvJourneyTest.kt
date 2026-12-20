@@ -64,7 +64,10 @@ class FinanceCsvJourneyTest {
             prefs.edit().putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
                 .remove("default_currency").putString("finance_currency", "GBP").putString("app_theme", theme).commit()
             context.launchFromFirstRunLauncher()
-            if (!compose.onNodeWithTag("Finances").isDisplayed()) click(R.string.finances)
+            // Overview also has a clickable "Finances" heading.
+            if (!compose.onNodeWithTag("Finances").isDisplayed()) {
+                waitFor(hasTestTag("bottomTab-finances") and hasClickAction()).performClick()
+            }
             compose.awaitRoute("Finances")
 
             openImport()
