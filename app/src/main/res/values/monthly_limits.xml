@@ -7,7 +7,6 @@
   <string name="limit_remaining">Left this month</string>
   <string name="limit_excess">Over budget</string>
   <string name="limit_plan">Monthly limit</string>
-  <string name="limit_edit">Edit limit</string>
   <string name="limit_delete">Delete limit</string>
   <string name="limit_delete_explanation">All expenses will stay in the journal.</string>
   <string name="limit_no_purchases">No expenses recorded here yet this month.</string>

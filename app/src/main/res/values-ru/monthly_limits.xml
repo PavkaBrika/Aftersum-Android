@@ -7,7 +7,6 @@
   <string name="limit_remaining">Осталось на месяц</string>
   <string name="limit_excess">Перерасход</string>
   <string name="limit_plan">Лимит на месяц</string>
-  <string name="limit_edit">Изменить лимит</string>
   <string name="limit_delete">Удалить лимит</string>
   <string name="limit_delete_explanation">Все расходы останутся в журнале.</string>
   <string name="limit_no_purchases">В этом месяце расходов по категории пока нет.</string>

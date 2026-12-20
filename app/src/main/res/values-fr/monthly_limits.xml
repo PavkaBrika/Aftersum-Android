@@ -7,7 +7,6 @@
   <string name="limit_remaining">Reste pour le mois</string>
   <string name="limit_excess">Dépassement</string>
   <string name="limit_plan">Plafond mensuel</string>
-  <string name="limit_edit">Modifier le plafond</string>
   <string name="limit_delete">Supprimer le plafond</string>
   <string name="limit_delete_explanation">Toutes les dépenses resteront dans le journal.</string>
   <string name="limit_no_purchases">Aucune dépense dans cette catégorie ce mois-ci.</string>

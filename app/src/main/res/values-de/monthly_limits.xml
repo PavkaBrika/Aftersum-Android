@@ -7,7 +7,6 @@
   <string name="limit_remaining">Diesen Monat übrig</string>
   <string name="limit_excess">Überschreitung</string>
   <string name="limit_plan">Monatslimit</string>
-  <string name="limit_edit">Limit ändern</string>
   <string name="limit_delete">Limit löschen</string>
   <string name="limit_delete_explanation">Alle Ausgaben bleiben im Journal.</string>
   <string name="limit_no_purchases">Diesen Monat gibt es hier noch keine Ausgaben.</string>
