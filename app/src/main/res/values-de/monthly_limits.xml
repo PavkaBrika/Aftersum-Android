@@ -1,0 +1,23 @@
+<resources>
+  <string name="limits_title">Monatslimits</string>
+  <string name="limits_start">Wähle eine Kategorie und lege ein Monatslimit fest. Du kannst für jede Kategorie ein eigenes Limit festlegen.</string>
+  <string name="limit_over">Um %1$s überschritten</string>
+  <string name="limit_left">%1$s übrig</string>
+  <string name="limit_progress">%1$s von %2$s ausgegeben</string>
+  <string name="limit_remaining">Diesen Monat übrig</string>
+  <string name="limit_excess">Überschreitung</string>
+  <string name="limit_plan">Monatslimit</string>
+  <string name="limit_edit">Limit ändern</string>
+  <string name="limit_delete">Limit löschen</string>
+  <string name="limit_delete_explanation">Alle Ausgaben bleiben im Journal.</string>
+  <string name="limit_no_purchases">Diesen Monat gibt es hier noch keine Ausgaben.</string>
+  <string name="limit_no_categories">Keine weitere aktive Kategorie in dieser Währung. Wähle eine andere Währung oder erstelle eine Kategorie unter Ausgaben.</string>
+  <string name="limit_renewal">Das Limit gilt jeden Monat. Am ersten Tag beginnt die Zählung bei null.</string>
+  <string name="finance_compare_expenses">Ausgaben vergleichen</string>
+  <string name="limits_short">Limits</string>
+  <string name="limits_available">Limit festlegen</string>
+  <string name="limit_new">Limit hinzufügen</string>
+  <string name="limit_will_exceed">Diese Ausgabe überschreitet das Limit um %1$s</string>
+  <string name="limit_already_over">Das Limit ist bereits um %1$s überschritten</string>
+  <string name="limit_after">Nach dem Speichern liegt die Überschreitung bei %1$s</string>
+</resources>

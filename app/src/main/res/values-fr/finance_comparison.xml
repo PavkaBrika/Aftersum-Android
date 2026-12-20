@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Comparaison des dépenses</string>
+    <string name="comparison_dates">Dates</string>
+    <string name="comparison_change_dates">Modifier les dates</string>
+    <string name="comparison_two_periods">Deux périodes</string>
+    <string name="comparison_around_payday">Avant et après la paie</string>
+    <string name="comparison_first">Première période</string>
+    <string name="comparison_second">Deuxième période</string>
+    <string name="comparison_before">Avant la paie</string>
+    <string name="comparison_after">À partir de la paie</string>
+    <string name="comparison_payday">Date de la paie</string>
+    <string name="comparison_duration">Jours par période</string>
+    <string name="comparison_payday_hint">Le jour de paie marque le début de la deuxième période.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Choisissez deux périodes différentes.</string>
+    <string name="comparison_overlap">Les dépenses des jours communs comptent dans les deux totaux.</string>
+    <string name="comparison_unequal">Les périodes ont des durées différentes. La comparaison porte sur les dépenses totales.</string>
+    <string name="comparison_more">Dépenses en hausse sur la deuxième période</string>
+    <string name="comparison_less">Dépenses en baisse sur la deuxième période</string>
+    <string name="comparison_same">Dépenses inchangées</string>
+    <string name="comparison_no_entries">Aucune opération</string>
+    <string name="comparison_missing">Choisissez deux périodes avec des dépenses enregistrées dans cette devise.</string>
+    <string name="finance_comparison_shortened">Les deux périodes se terminent le même jour du mois. Les jours suivants sont exclus.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

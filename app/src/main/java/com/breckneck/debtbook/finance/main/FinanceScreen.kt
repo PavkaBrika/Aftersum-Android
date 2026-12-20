@@ -1,6 +1,11 @@
 package com.breckneck.debtbook.finance.main
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,6 +15,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material.icons.outlined.Search
@@ -23,6 +30,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,6 +65,33 @@ import com.breckneck.deptbook.domain.util.LedgerDate
 import java.text.SimpleDateFormat
 import kotlinx.coroutines.launch
 
+@Composable
+private fun FinanceActions(tracking: FinanceTracking, compare: () -> Unit, limits: () -> Unit) {
+    val colors = bubbleColors()
+    BubbleGroup {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            @Composable
+            fun Action(label: Int, icon: ImageVector, action: EntryAction, click: () -> Unit) {
+                Row(
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp)
+                        .then(tracking.visible(action)).clickable(role = Role.Button) {
+                            tracking.pressed(action)
+                            click()
+                        }.padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, null, Modifier.size(21.dp), tint = colors.action)
+                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = colors.ink)
+                }
+            }
+            Action(R.string.finance_compare_expenses, Icons.Outlined.BarChart, EntryAction.OPEN_COMPARISON, compare)
+            VerticalDivider(Modifier.padding(vertical = 12.dp), color = colors.border)
+            Action(R.string.limits_title, Icons.Outlined.AccountBalanceWallet, EntryAction.OPEN_LIMITS, limits)
+        }
+    }
+}
+
 private val filters = listOf(null) + financeDirections
 
 // Pager may retain an adjacent list after a swipe. Expose only the visible actions.
@@ -73,6 +109,8 @@ internal fun FinanceScreen(
     onAdd: (FinanceCategoryState, String, String) -> Unit,
     onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
     onAnalytics: (FinanceCategoryState) -> Unit,
+    onCompare: () -> Unit,
+    onLimits: () -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
     onSearch: () -> Unit,
     onImportCsv: () -> Unit,
@@ -107,9 +145,10 @@ internal fun FinanceScreen(
     val choices = shortcuts[state.currency to addDirection]?.categories.orEmpty()
     val end = if (landscape) bubbleAddFabSize + 32.dp else 16.dp
     val tracking = key(tabVisit, pager.settledPage) {
-        rememberQuickEntryTracking(analytics, EntryScreen.FINANCES, active && !pager.isScrollInProgress)
+        rememberFinanceTracking(analytics, EntryScreen.FINANCES, active && !pager.isScrollInProgress)
     }
-    val dial = remember(analytics, choices, state.currency) { FinanceDialState(analytics) }
+    val shortcut = rememberExpenseShortcut()
+    val dial = remember(analytics, state.currency, addDirection) { FinanceDialState(analytics) }
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
@@ -179,6 +218,7 @@ internal fun FinanceScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.collapsingBlock(header, overview = false)) {
+                    FinanceActions(tracking, onCompare, onLimits)
                     if (state.hasEntries && state.hasTotals) {
                         reminderOffer {
                             if (compact && !landscape) header.revealOffer()
@@ -215,7 +255,11 @@ internal fun FinanceScreen(
         },
         floatingActionButton = {
             Column(tracking.visible(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (choices.isNotEmpty()) {
+                AnimatedVisibility(
+                    visible = choices.isNotEmpty() || shortcut.canPin,
+                    enter = fadeIn() + scaleIn(initialScale = .9f),
+                    exit = fadeOut() + scaleOut(targetScale = .9f),
+                ) {
                     val button = if (dial.expanded) {
                         tracking.menuAction(EntryAction.CLOSE_MENU)
                     } else {
@@ -225,7 +269,7 @@ internal fun FinanceScreen(
                 }
                 FirstAddTip(
                     claimAddTip, sectionReady = !state.loading && choices.isEmpty(),
-                    besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
+                    besideButton = shortcut.canPin || state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
                 ) { tip ->
                     BubbleAddFab(
                         stringResource(financeRecordLabel(addDirection)),
@@ -295,7 +339,7 @@ internal fun FinanceScreen(
             }
         }
     }
-    FinanceDialMenu(dial, choices, tracking) { onQuickAdd(it, state.currency) }
+    FinanceDialMenu(dial, choices, tracking, shortcut) { onQuickAdd(it, state.currency) }
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
             vm.choosePeriod(it)
@@ -341,12 +385,15 @@ internal fun LazyListScope.financeDays(
     showEntryType: Boolean = false,
     bannerAfter: Int? = null,
     banner: (@Composable () -> Unit)? = null,
+    // A comparison can show the same day and operation in two overlapping ranges.
+    keyPrefix: String = "",
+    entryModifier: @Composable () -> Modifier = { Modifier },
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
     var offset = 0
     days.forEach { (day, rows) ->
-        if (showDates) item("${rows.first().entry.currency}:$day", contentType = "day") {
+        if (showDates) item("$keyPrefix${rows.first().entry.currency}:$day", contentType = "day") {
             val colors = bubbleColors()
             Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -366,12 +413,15 @@ internal fun LazyListScope.financeDays(
             }
         }
         adSections(rows.size, bannerAfter?.minus(offset), banner) { start, count ->
-            items(count, key = { rows[start + it].entry.id }, contentType = { "entry" }) { index ->
+            items(count, key = {
+                val id = rows[start + it].entry.id
+                if (keyPrefix.isEmpty()) id else "$keyPrefix$id"
+            }, contentType = { "entry" }) { index ->
                 val row = rows[start + index]
                 // In a short search viewport keep the date in the row instead of a separate heading.
                 val inlineDate = if (showEntryType && !showDates) dayHeading(day, today) else null
                 val gap = if (inlineDate != null && start + index == rows.lastIndex) 8.dp else 0.dp
-                BubbleGroupedRow(index, count, Modifier.animateItem().padding(bottom = gap)) {
+                BubbleGroupedRow(index, count, Modifier.animateItem().padding(bottom = gap).then(entryModifier())) {
                     FinanceEntryRow(row, showEntryType, inlineDate) { onClick(row) }
                 }
             }

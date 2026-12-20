@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
-import com.breckneck.debtbook.finance.QuickEntryTracking
+import com.breckneck.debtbook.finance.FinanceTracking
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
@@ -44,7 +44,7 @@ import java.math.BigDecimal
 internal fun QuickFinanceSheet(
     vm: CreateFinanceViewModel,
     amounts: List<BigDecimal>,
-    tracking: QuickEntryTracking,
+    tracking: FinanceTracking,
     onDismiss: () -> Unit,
 ) {
     val status by vm.saveState.observeAsState()
@@ -127,6 +127,7 @@ internal fun QuickFinanceSheet(
                 errorMessage = if (amount.text.isNotEmpty() && parsed == null)
                     stringResource(R.string.repayment_invalid) else null,
             )
+            if (expense && category != null) ExpenseLimitNotice(vm, category.id, vm.currency, parsed)
             if (amounts.isNotEmpty()) {
                 QuickAmountSuggestions(
                     amounts, vm.currency, parsed, enabled,

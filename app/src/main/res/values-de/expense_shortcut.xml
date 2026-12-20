@@ -1,0 +1,8 @@
+<resources>
+    <string name="expense_shortcut">Ausgabe</string>
+    <string name="expense_shortcut_pin">Verknüpfung „Ausgabe“</string>
+    <string name="expense_shortcut_pin_hint">Zum Startbildschirm hinzufügen</string>
+    <string name="expense_shortcut_pinned_hint">Erneut zum Startbildschirm hinzufügen</string>
+    <string name="expense_shortcut_unavailable">Die Verknüpfung konnte nicht hinzugefügt werden.</string>
+    <string name="expense_shortcut_continue">Setze deine Eingabe fort.</string>
+</resources>

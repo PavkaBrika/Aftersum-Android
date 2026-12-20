@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -28,6 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.finance.limits.LimitRow
+import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.FinancePeriodLabel
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -135,7 +140,10 @@ internal fun OverviewScreen(
                                 }
                                 item("sections") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                        Box(Modifier.weight(1.12f)) { card(sections.first()) }
+                                        Column(Modifier.weight(1.12f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            if (data.limits.isNotEmpty()) LimitCard(data, navigate)
+                                            card(sections.first())
+                                        }
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                             sections.drop(1).forEach { section -> key(section) { card(section) } }
                                         }
@@ -143,6 +151,7 @@ internal fun OverviewScreen(
                                 }
                             } else {
                                 urgent.forEach { section -> item("urgent-$section") { deadlines(section) } }
+                                if (data.limits.isNotEmpty()) item("limits") { LimitCard(data, navigate) }
                                 sections.forEach { section -> item(section.name) { card(section) } }
                             }
                         }
@@ -171,12 +180,57 @@ internal fun SectionHeader(
         section == Section.DEBTS -> R.string.overview_urgent_debts
         else -> R.string.overview_urgent_goals
     }
+    CardHeader(title, section.icon, section.action, { navigate(section.target) }, modifier, placement, color, enabled, trailing)
+}
+
+@Composable
+private fun LimitCard(data: OverviewData, navigate: (OverviewTarget) -> Unit) {
+    val events = LocalEvents.current
+    val rows = remember(data) { data.limits.sortedBy { it.limit.currency != data.currency }.take(3) }
+    BubbleGroup {
+        CardHeader(R.string.limits_short, Icons.Outlined.AccountBalanceWallet, Action.OPEN_LIMITS,
+            { navigate(OverviewTarget.Limits(rows.first().limit.currency)) },
+            Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),
+        ) {
+            if (rows.size < data.limits.size) {
+                Text("${rows.size} / ${data.limits.size}", color = bubbleColors().muted)
+            }
+        }
+        Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
+            FinancePeriodLabel(FinancePeriod(FinanceInterval.MONTH, data.today))
+        }
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider(
+                Modifier.padding(horizontal = 16.dp), color = bubbleColors().border,
+            )
+            key(row.category.id, row.limit.currency) {
+                LimitRow(row, Modifier.exposure(Action.VIEW_LIMIT, Placement.LIMIT_CARD)) {
+                    events?.press(Action.VIEW_LIMIT, Placement.LIMIT_CARD)
+                    navigate(OverviewTarget.Limits(row.limit.currency, row.category.id))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardHeader(
+    title: Int,
+    icon: ImageVector,
+    action: Action,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    placement: Placement = Placement.HEADER,
+    color: Color = bubbleColors().ink,
+    enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f, fill = false).heightIn(min = 48.dp)
             .clip(RoundedCornerShape(16.dp))
-            .action(section.action, placement, enabled) { navigate(section.target) }.semantics { heading() },
+            .action(action, placement, enabled, onClick = onClick).semantics { heading() },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(section.icon, null, Modifier.size(20.dp), tint = color)
+            Icon(icon, null, Modifier.size(20.dp), tint = color)
             Text(stringResource(title), Modifier.weight(1f, fill = false), color, fontSize = 19.sp,
                 fontFamily = bubbleDisplayFont,
                 lineHeight = 24.sp, letterSpacing = (-.4).sp, fontWeight = FontWeight.SemiBold)

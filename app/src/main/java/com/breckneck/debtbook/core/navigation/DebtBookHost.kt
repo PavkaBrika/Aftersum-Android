@@ -366,6 +366,8 @@ internal fun NavDestination.adScreen(): AdScreen = when {
     isScreen<DebtPerson>() -> AdScreen.Person
     isScreen<Finances>() -> AdScreen.Finances
     isScreen<FinanceAnalytics>() -> AdScreen.Analytics
+    isScreen<FinanceComparison>() -> AdScreen.Comparison
+    isScreen<FinanceLimits>() -> AdScreen.Limits
     isScreen<FinanceHistory>() -> AdScreen.History
     isScreen<Goals>() -> AdScreen.Goals
     isScreen<GoalDetails>() -> AdScreen.Goal

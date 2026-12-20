@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.breckneck.deptbook.domain.model.PersonDebtHistory
 import com.breckneck.deptbook.domain.repository.DataTransaction
+import com.breckneck.deptbook.domain.repository.ExpenseLimitRepository
 import com.breckneck.deptbook.domain.usecase.Debt.GetAllDebts
 import com.breckneck.deptbook.domain.usecase.Debt.GetAllDebtsByIdUseCase
 import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWithFinances
@@ -77,6 +78,7 @@ internal class OverviewViewModel @Inject constructor(
     private val personDebts: GetAllDebtsByIdUseCase,
     private val goals: GetAllGoals,
     private val categories: GetAllCategoriesWithFinances,
+    private val limits: ExpenseLimitRepository,
     private val defaultCurrency: GetDefaultCurrency,
     private val greetings: OverviewGreetings,
 ) : ViewModel() {
@@ -115,11 +117,12 @@ internal class OverviewViewModel @Inject constructor(
         load = viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) {
+                    val today = LedgerDate.today()
                     val snapshot = transaction.run {
                         OverviewSnapshot(people.execute(), debts.execute(), people.journalTotals(),
-                            goals.execute(), categories.execute())
+                            goals.execute(), categories.execute(), limits.progress(today))
                     }
-                    OverviewData(snapshot, LedgerDate.today(), defaultCurrency.execute(), range, currency)
+                    OverviewData(snapshot, today, defaultCurrency.execute(), range, currency)
                 }
                 current.value = current.value.copy(data = data, failed = false)
             } catch (e: CancellationException) {

@@ -1,9 +1,36 @@
 package com.breckneck.debtbook.app
 
+import com.breckneck.debtbook.finance.main.FinanceDialState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class EntryAnalyticsTest {
+    @Test fun pinningCountsAnAcceptedTapOnlyOnceAndWaitsForSystemConfirmation() {
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
+        val analytics = EntryAnalytics(true) { name, params -> events += name to params }
+        val dial = FinanceDialState(analytics)
+        var requests = 0
+        dial.open()
+        analytics.actionShown(EntryAction.PIN_EXPENSE)
+        repeat(2) { dial.pinExpense { requests++ } }
+        assertEquals(1, requests)
+        val feed = mapOf("screen" to "finances")
+        val action = feed + ("action" to "pin_expense")
+        assertEquals(listOf(
+            "action_pressed" to feed + ("action" to "open_quick_menu"),
+            "action_shown" to action, "action_pressed" to action,
+        ), events)
+        events.clear()
+        analytics.expenseShortcutPinned()
+        analytics.expenseShortcutOpened(continued = false)
+        analytics.expenseShortcutOpened(continued = true)
+        assertEquals(listOf(
+            "expense_shortcut_pinned" to action,
+            "expense_shortcut_opened" to feed + ("mode" to "new"),
+            "expense_shortcut_opened" to feed + ("mode" to "continue"),
+        ), events)
+    }
+
     @Test fun adActionsIdentifyTheirOwnScreensWithoutPurchaseData() {
         val events = mutableListOf<Pair<String, Map<String, String>>>()
         val analytics = EntryAnalytics(true) { name, params -> events += name to params }

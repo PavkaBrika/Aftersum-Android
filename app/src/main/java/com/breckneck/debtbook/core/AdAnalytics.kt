@@ -9,6 +9,7 @@ internal enum class AdFormat(val value: String, val placement: String? = null) {
 
 internal enum class AdScreen(val value: String) {
     Overview("overview"), Debts("debts"), Person("debt_person"), Finances("finances"), Analytics("finance_analytics"), History("finance_history"),
+    Comparison("expense_comparison"), Limits("monthly_limits"),
     Goals("goals"), Goal("goal_details"), Settings("settings"), Appearance("appearance"), Other("other"),
 }
 

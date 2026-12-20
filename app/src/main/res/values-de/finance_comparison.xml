@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Ausgabenvergleich</string>
+    <string name="comparison_dates">Daten</string>
+    <string name="comparison_change_dates">Daten ändern</string>
+    <string name="comparison_two_periods">Zwei Zeiträume</string>
+    <string name="comparison_around_payday">Rund um den Zahltag</string>
+    <string name="comparison_first">Erster Zeitraum</string>
+    <string name="comparison_second">Zweiter Zeitraum</string>
+    <string name="comparison_before">Vor dem Zahltag</string>
+    <string name="comparison_after">Ab dem Zahltag</string>
+    <string name="comparison_payday">Zahltag</string>
+    <string name="comparison_duration">Tage pro Zeitraum</string>
+    <string name="comparison_payday_hint">Der Zahltag ist der erste Tag des zweiten Zeitraums.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Wählen Sie zwei unterschiedliche Zeiträume.</string>
+    <string name="comparison_overlap">Ausgaben an gemeinsamen Tagen zählen für beide Zeiträume.</string>
+    <string name="comparison_unequal">Die Zeiträume sind unterschiedlich lang. Verglichen werden die Gesamtausgaben.</string>
+    <string name="comparison_more">Mehrausgaben im zweiten Zeitraum</string>
+    <string name="comparison_less">Ersparnis im zweiten Zeitraum</string>
+    <string name="comparison_same">Ausgaben unverändert</string>
+    <string name="comparison_no_entries">Keine Einträge</string>
+    <string name="comparison_missing">Wählen Sie zwei Zeiträume mit erfassten Ausgaben in dieser Währung.</string>
+    <string name="finance_comparison_shortened">Beide Zeiträume enden am gleichen Kalendertag. Spätere Tage zählen nicht mit.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>
