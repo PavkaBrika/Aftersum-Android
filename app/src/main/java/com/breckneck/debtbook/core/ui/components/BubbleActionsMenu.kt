@@ -4,10 +4,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,9 +46,13 @@ internal fun BubbleActionsMenu(
     items: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
     val colors = bubbleColors()
-    var expanded by remember { mutableStateOf(false) }
-    val open = { onOpen(); expanded = true }
-    val dismiss = { expanded = false }
+    var menu by remember(enabled) { mutableStateOf<BubbleMenuMotion?>(null) }
+    val open = {
+        if (enabled && menu == null) {
+            onOpen()
+            menu = BubbleMenuMotion()
+        }
+    }
     Box(modifier) {
         if (leadingAction == null && trailingAction == null) {
             BubbleIconButton(open, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
@@ -68,12 +70,9 @@ internal fun BubbleActionsMenu(
                 trailingAction?.invoke()
             }
         }
-        DropdownMenu(
-            expanded = expanded, onDismissRequest = dismiss,
-            shape = RoundedCornerShape(18.dp),
-            containerColor = colors.paper,
-            shadowElevation = BubbleElevation.Menu,
-        ) { items(dismiss) }
+        menu?.let { motion ->
+            BubbleMenuPopup(motion, diameter, onClosed = { menu = null }, items = items)
+        }
     }
 }
 

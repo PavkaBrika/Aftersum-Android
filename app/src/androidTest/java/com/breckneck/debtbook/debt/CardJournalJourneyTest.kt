@@ -24,6 +24,7 @@ import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.reminders.enterDebtDate
 import com.breckneck.debtbook.debt.reminders.revealDebtFormAction
@@ -282,7 +283,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").assertTextContains("450")
             compose.awaitTag("journalComment").assertTextContains("Доставка заказа")
             val entryDay = "2026-11-15"
-            compose.awaitTag("journalDate").performScrollTo().performClick()
+            compose.awaitTag("journalDate").scrollIntoViewIfNeeded().performClick()
             compose.enterDebtDate(scenario, entryDay)
             compose.awaitTag("dueSaveButton").assertIsEnabled().performClick()
             compose.awaitTag("journalDate").assertTextContains(LedgerDate.display(entryDay))
@@ -494,14 +495,20 @@ class CardJournalJourneyTest {
                 field("debtSumEditText").assertTextContains("200")
                 field("debtInfoEditText").assertTextContains("Loan comment")
                 compose.awaitTag("setFinanceButton").assertTextContains(scenario.screenString(R.string.debt_save)).performClick()
-                compose.awaitTag("cardJournal")
-                balance(-300)
+                // A new loan opens its own row, without replacing the person's saved journal mode.
+                compose.awaitTag("personHistory")
                 val newLoan = dao.getAllDebtsById(person.id).single()
+                compose.record(newLoan.id).assertIsDisplayed()
                 assertTrue(newLoan.recordedAsLoan)
                 assertEquals("Loan comment", newLoan.info)
                 assertEquals(entryDay, newLoan.date)
                 assertEquals("JOURNAL", dao.getHuman(person.id)?.cardMode)
                 assertEquals(2, dao.getJournalEntries(person.id).size)
+
+                backToPeople()
+                openPerson(person.id)
+                compose.awaitTag("cardJournal")
+                balance(-300)
             }
         } finally {
             dao.getAllHuman().filter { it.name == name }.forEach {

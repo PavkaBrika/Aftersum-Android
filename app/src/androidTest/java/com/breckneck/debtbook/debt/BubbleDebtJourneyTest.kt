@@ -443,11 +443,11 @@ class BubbleDebtJourneyTest {
         compose.onNodeWithTag("record-$anna").assertDoesNotExist()
         control("sortButton").performClick()
         text(context.getString(R.string.debt_history_order)).assertIsDisplayed()
-        val choice = text(context.getString(R.string.debt_order_amount_lowest)).performScrollTo()
+        val choice = text(context.getString(R.string.debt_order_amount_lowest)).scrollIntoViewIfNeeded()
         choice.performClick()
         text(context.getString(R.string.debt_history_order)).assertDoesNotExist()
         control("sortButton").performClick()
-        text(context.getString(R.string.debt_order_amount_lowest)).performScrollTo().assertIsSelected()
+        text(context.getString(R.string.debt_order_amount_lowest)).scrollIntoViewIfNeeded().assertIsSelected()
         pressBack()
 
         add.performClick()
