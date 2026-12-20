@@ -18,6 +18,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -44,6 +45,7 @@ import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.core.ui.routeIsVisible
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.FinancePeriod
@@ -145,6 +147,13 @@ class FinanceFlowTest {
         capture("search-$name")
     }
 
+    private fun searchButton(): SemanticsNodeInteraction {
+        val button = node(hasContentDescription(str(R.string.operation_search)))
+        // A reminder offer can collapse the header on a short display.
+        if (!button.isDisplayed()) compose.onNodeWithTag("Finances").performTouchInput { swipeDown() }
+        return button.assertIsDisplayed()
+    }
+
     private val searchList get() = node(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch")))
     private val allCurrencies get() = hasText(str(R.string.operation_all_currencies))
     private fun showCount(count: Int) {
@@ -158,6 +167,161 @@ class FinanceFlowTest {
         if (!compose.onNode(option).isDisplayed()) node(list).performScrollToNode(option)
         node(option).assertIsDisplayed().performClick()
         compose.waitUntil(8000) { compose.onAllNodes(option).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun addSearchExamples() {
+        val today = LedgerDate.today()
+        val week = FinancePeriod(FinanceInterval.DAY, today)
+        addSearchEntry("Кафе", 0x2615, week.shifted(-30).day, 590, "RUB", "Обед с коллегами", archived = true)
+        addSearchEntry("Транспорт", 0x1F695, week.shifted(-10).day, 420, "RUB", "Такси в студию")
+        addSearchEntry("Транспорт", 0x1F695, week.shifted(-7).day, 780, "RUB", "Такси домой")
+        addSearchEntry("Заказы", 0x1F4BC, today, 25000, "RUB", "Съёмка в студии", type = FinanceCategoryStateData.INCOME)
+        addSearchEntry("Продукты", 0x1F951, today, 1850, "RUB", "На неделю")
+        addSearchEntry("Кафе", 0x2615, today, 960, "RUB", "Обед в студии")
+    }
+
+    @Test fun quickWordsFindOlderMatchesAndRecentEntriesRefreshAfterEditing() {
+        addSearchExamples()
+        val search = searchButton()
+        val tap = search.fetchSemanticsNode().boundsInRoot.center
+        search.performTouchInput { click() }
+        compose.awaitRoute("EntrySearch")
+        compose.onNodeWithText(str(R.string.operation_search)).assertDoesNotExist()
+        node(hasText(str(R.string.operation_scope))).assertIsDisplayed()
+        val close = node(hasContentDescription(str(R.string.close_currency_search))).fetchSemanticsNode().boundsInRoot
+        if (context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+            assertEquals(tap.x, close.center.x, 1f)
+            assertTrue(close.contains(tap))
+        }
+        val field = hasSetTextAction()
+        node(field and isFocused())
+        node(hasText("Обед") and hasClickAction()).assertIsDisplayed()
+        searchShot("words-ime")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText(str(R.string.operation_recent))).assertIsDisplayed()
+        node(hasText("Обед в студии") and hasClickAction()).assertIsDisplayed()
+        node(hasText("Съёмка") and hasClickAction()).assertIsDisplayed()
+        val fifth = hasText("Такси в студию") and hasClickAction()
+        if (!compose.onNode(fifth).isDisplayed()) {
+            searchList.performScrollToNode(fifth)
+            node(fifth).assertIsDisplayed()
+            searchList.performScrollToIndex(0)
+        }
+        compose.onNodeWithText("Обед с коллегами").assertDoesNotExist()
+        searchShot("words")
+        node(hasText("Обед") and hasClickAction()).performClick()
+        showCount(2)
+        node(field and hasText("Обед")).assertIsNotFocused()
+        compose.onNodeWithText(str(R.string.operation_recent)).assertDoesNotExist()
+        val older = hasText("Обед с коллегами") and hasClickAction()
+        node(older and hasText(str(R.string.csv_archived_category), substring = true)).assertIsDisplayed()
+        val text = node(older).fetchSemanticsNode().config[SemanticsProperties.Text]
+            .single { it.text == "Обед с коллегами" }
+        assertTrue(text.spanStyles.any { it.start == 0 && it.end == 4 && it.item.background.isSpecified })
+        searchShot("word-matches")
+        desc(R.string.clear_currency_search)
+        node(field and isFocused()).performTextReplacement("без совпадений")
+        awaitText(str(R.string.operation_no_match))
+        node(hasText("Такси") and hasClickAction()).performClick()
+        showCount(2)
+        node(field and hasText("Такси")).assertIsNotFocused()
+        compose.waitUntil(8000) {
+            activity { ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == false }
+        }
+        desc(R.string.clear_currency_search)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText("Съёмка в студии") and hasClickAction()).performClick()
+        act(R.string.finance_edit_entry)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.comment, "Фотосессия на выезде")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasText("Фотосессия на выезде") and hasClickAction()).assertIsDisplayed()
+        node(field).assertTextEquals("")
+        compose.onNodeWithText("Съёмка в студии").assertDoesNotExist()
+        desc(R.string.close_currency_search)
+        compose.awaitRoute("Finances")
+    }
+
+    @Test fun searchReportsOnlyVisibleActionsAndNeverIncludesUserText() {
+        addSearchExamples()
+        val app = context.applicationContext as App
+        val original = app.entryAnalytics
+        val events = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
+        app.entryAnalytics = EntryAnalytics(true) { name, parameters -> events.add(name to parameters) }
+        try {
+            searchButton().performClick()
+            compose.awaitRoute("EntrySearch")
+            compose.hideKeyboardBeforeBack(activity { it.window })
+            fun inspectEntry(comment: String) {
+                node(hasText(comment) and hasClickAction()).performClick()
+                val detail = hasText(comment) and !hasClickAction()
+                node(detail).assertIsDisplayed()
+                back()
+                // Back starts an asynchronous sheet dismissal. Wait for the specific sheet to leave.
+                compose.waitUntil(8000) { compose.onAllNodes(detail).fetchSemanticsNodes().isEmpty() }
+            }
+            inspectEntry("Обед в студии")
+            node(hasText("Обед") and hasClickAction()).performClick()
+            showCount(2)
+            inspectEntry("Обед с коллегами")
+            compose.recreateLauncherActivity()
+            compose.awaitRoute("EntrySearch")
+            showCount(2)
+            desc(R.string.clear_currency_search)
+            node(hasText("Обед") and hasClickAction())
+            desc(R.string.close_currency_search)
+            compose.awaitRoute("Finances")
+            val screen = mapOf("screen" to "finance_search")
+            val actions = listOf("close", "select_search_word", "open_recent_entry", "clear_search", "open_search_result")
+            val expected = listOf("screen_shown" to screen) + actions.map {
+                "action_shown" to screen + ("action" to it)
+            }
+            val presses = listOf("open_recent_entry", "select_search_word", "open_search_result", "clear_search", "close")
+                .map { "action_pressed" to screen + ("action" to it) }
+            val observed = events.filter { it.second["screen"] == "finance_search" }
+            assertEquals((expected + presses).groupingBy { it }.eachCount(), observed.groupingBy { it }.eachCount())
+            assertEquals(presses, observed.filter { it.first == "action_pressed" })
+            assertEquals(1, events.count { it == "action_pressed" to mapOf("screen" to "finances", "action" to "open_search") })
+            searchButton().performClick()
+            compose.awaitRoute("EntrySearch")
+            node(hasText("Обед") and hasClickAction())
+            compose.waitForIdle()
+            assertEquals(2, events.count { it == "screen_shown" to screen })
+        } finally {
+            app.entryAnalytics = original
+        }
+    }
+
+    @Test fun searchCollapsesInPlaceAndKeepsMatchesAfterACancelledBackGesture() {
+        requirePredictiveGestures(context)
+        addSearchExamples()
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        node(hasText("Обед") and hasClickAction()).performClick()
+        showCount(2)
+        compose.waitUntil(8000) {
+            activity { ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == false }
+        }
+        val field = hasSetTextAction() and hasText("Обед")
+        val expanded = node(field).fetchSemanticsNode().boundsInRoot
+        for (cancel in listOf(true, false)) {
+            instrumentation.edgeSwipe(cancel) {
+                capture("search-gesture-$cancel")
+                assertTrue(compose.routeIsVisible("Finances"))
+                val screen = compose.onNodeWithTag("EntrySearch").fetchSemanticsNode().boundsInRoot
+                assertEquals(0f, screen.left, 1f)
+                assertTrue(compose.onNode(field).fetchSemanticsNode().boundsInRoot.left > expanded.left)
+            }
+            if (cancel) {
+                compose.waitUntil(8000) { !compose.routeIsVisible("Finances") }
+                compose.awaitRoute("EntrySearch")
+                showCount(2)
+                assertEquals(expanded.left, node(field).fetchSemanticsNode().boundsInRoot.left, 1f)
+            }
+        }
+        compose.awaitRoute("Finances")
+        searchButton()
     }
 
     @Test fun searchFromIncomeFindsArchivedExpensesAndKeepsTheQueryAfterChanges() {
@@ -185,13 +349,15 @@ class FinanceFlowTest {
             node(hasText("Аванс") and hasClickAction()).assertIsDisplayed()
         }
         assertIncome()
+        searchButton()
         searchShot("entry")
         desc(R.string.csv_finance_menu)
         node(hasText(str(R.string.csv_title))).assertIsDisplayed()
         back()
-        desc(R.string.operation_search)
+        searchButton().performClick()
         compose.awaitRoute("EntrySearch")
-        node(hasText(str(R.string.operation_search)) and hasText(str(R.string.operation_scope)))
+        node(hasText(str(R.string.operation_scope))).assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.operation_search)).assertDoesNotExist()
         node(hasSetTextAction()).performTextReplacement("нет такой покупки")
         awaitText(str(R.string.operation_no_match))
         desc(R.string.clear_currency_search)
@@ -238,7 +404,7 @@ class FinanceFlowTest {
         compose.onNode(allCurrencies).assertDoesNotExist()
         compose.onNodeWithText("EUR ·", substring = true).assertDoesNotExist()
         searchShot("single")
-        desc(R.string.back)
+        back()
         compose.awaitRoute("Finances")
         assertIncome()
     }
@@ -253,7 +419,7 @@ class FinanceFlowTest {
         addSearchEntry("Возврат", 0x1F4B3, day, 200, "RUB", "Поездка — возврат за билет",
             type = FinanceCategoryStateData.INCOME)
 
-        desc(R.string.operation_search)
+        searchButton().performClick()
         compose.awaitRoute("EntrySearch")
         val field = node(hasSetTextAction())
         compose.mainClock.autoAdvance = false
@@ -289,7 +455,7 @@ class FinanceFlowTest {
             addSearchEntry("Путешествия", 0x1F3E8, day, 1000 + index, code, "Отель · $city")
         }
         addSearchEntry("Такси", 0x1F695, day, 120, "CNY", "До вокзала")
-        desc(R.string.operation_search)
+        searchButton().performClick()
         compose.awaitRoute("EntrySearch")
         node(hasSetTextAction()).performTextReplacement("Отель")
         compose.hideKeyboardBeforeBack(activity { it.window })
@@ -333,7 +499,7 @@ class FinanceFlowTest {
         repeat(24) {
             dao.insertFinance(FinanceData(0, 100.toBigDecimal(), Date(), "Проект №$it", category, "RUB", LedgerDate.today()))
         }
-        desc(R.string.operation_search)
+        searchButton().performClick()
         compose.awaitRoute("EntrySearch")
         node(hasSetTextAction()).performTextReplacement("проект")
         compose.hideKeyboardBeforeBack(activity { it.window })
@@ -378,7 +544,10 @@ class FinanceFlowTest {
         fun shown(screen: Map<String, String>, action: String) = "action_shown" to screen + ("action" to action)
         fun press(screen: Map<String, String>, action: String) = "action_pressed" to screen + ("action" to action)
         val offerShortcut = ExpenseShortcut.canPin(context) && !app.onboarding.expenseShortcutAdded.value
-        val header = listOf("screen_shown" to feed, shown(feed, "compare_expenses"), shown(feed, "open_limits"))
+        val header = listOf(
+            "screen_shown" to feed, shown(feed, "open_search"),
+            shown(feed, "compare_expenses"), shown(feed, "open_limits"),
+        )
         val expected = header.toMutableList()
         if (offerShortcut) expected += shown(feed, "open_quick_menu")
         fun checkEvents() {
@@ -390,6 +559,7 @@ class FinanceFlowTest {
         try {
             act(R.string.finances)
             compose.awaitRoute("Finances")
+            searchButton()
             if (offerShortcut) node(hasContentDescription(str(R.string.finance_quick_entry))).assertIsDisplayed()
             checkEvents()
             act(R.string.debts)
@@ -403,6 +573,7 @@ class FinanceFlowTest {
             compose.awaitRoute("Finances")
             val bolt = hasContentDescription(str(R.string.finance_quick_entry))
             node(bolt).assertIsDisplayed()
+            searchButton()
             expected += header
             expected += shown(feed, "open_quick_menu")
             checkEvents()
@@ -449,12 +620,12 @@ class FinanceFlowTest {
                 compose.waitUntil(10_000) {
                     onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
                 }
-                // The IME can leave less than one field group in landscape on a short display.
-                for (label in listOf(str(R.string.comment), "250")) {
-                    val field = node(hasSetTextAction() and hasText(label))
-                    if (!field.isDisplayed()) field.performScrollTo()
-                    field.assertIsDisplayed()
+                // The configuration can change before placement. A short keyboard viewport may fit just one field.
+                val fields = listOf(str(R.string.comment), "250").map { label ->
+                    node(hasSetTextAction() and hasText(label))
                 }
+                compose.waitUntil(8000) { fields.any { it.isDisplayed() } }
+                fields.forEach { it.scrollIntoViewIfNeeded() }
                 checkEvents()
             } finally {
                 activity { it.requestedOrientation = orientation }
@@ -872,7 +1043,7 @@ class FinanceFlowTest {
         compose.awaitRoute("Debts")
         act(R.string.finances)
         compose.awaitRoute("Finances")
-        act(R.string.operation_search)
+        searchButton().performClick()
         compose.awaitRoute("EntrySearch")
         node(hasSetTextAction()).performTextReplacement(note)
         compose.hideKeyboardBeforeBack(activity { it.window })

@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,6 +37,7 @@ internal fun BubbleScaffold(
     fabBesideContent: Boolean = false,
     statusBarScrim: Boolean = topBar == null,
     bottomBarScrim: Boolean = true,
+    containerColor: Color = bubbleColors().background,
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -50,7 +52,7 @@ internal fun BubbleScaffold(
     val insetContentForIme = !scrollBehindBarsWithIme && WindowInsets.ime.getBottom(density) > 0
     Scaffold(
         modifier = modifier.fillMaxSize().imePadding(),
-        containerColor = colors.background,
+        containerColor = containerColor,
         contentColor = colors.ink,
         contentWindowInsets = WindowInsets(0),
         topBar = { topBar?.invoke() },

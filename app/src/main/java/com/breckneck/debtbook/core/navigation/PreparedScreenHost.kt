@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -116,6 +117,13 @@ internal fun PreparedScreenHost(
     val gesture = preview?.takeIf { it.from == entry }
     val zIndices = remember { mutableMapOf<String, Float>() }
     val transition = rememberTransition(state, label = "Screen navigation")
+    val searchOrigin = remember { mutableStateOf(Rect.Zero) }
+    val searchProgress = transition.animateFloat(
+        transitionSpec = {
+            if (animate && isEntrySearchTransition(initialState, targetState)) tween(260) else snap()
+        },
+        label = "Finance search expansion",
+    ) { if (it.destination.isScreen<EntrySearch>()) 1f else 0f }
     val panelProgress = transition.animateFloat(
         transitionSpec = {
             if (animate && firstRunMotion.usesPanel(initialState, targetState)) {
@@ -152,6 +160,10 @@ internal fun PreparedScreenHost(
     val from = state.currentState
     val to = state.targetState
     val movingPanel = animate && firstRunMotion.usesPanel(from, to)
+    val movingSearch = animate && isEntrySearchTransition(from, to)
+    val searchMotion = remember(movingSearch, searchProgress) {
+        EntrySearchMotion(searchOrigin, searchProgress.takeIf { movingSearch })
+    }
     val sharedTabBar = from.destination.mainTab() != null && to.destination.mainTab() != null
     // Keep one indicator across tab switches. For a stacked screen the panel belongs to the root layer.
     val tabEntry = if (sharedTabBar) {
@@ -182,15 +194,16 @@ internal fun PreparedScreenHost(
                 }
                 zIndices[targetState.id] = toZ
                 val moving = animate && initialState in visibleEntries
+                val sharedSurface = panel || isEntrySearchTransition(initialState, targetState)
                 ContentTransform(
                     targetContentEnter = when {
-                        !moving || panel -> EnterTransition.None
+                        !moving || sharedSurface -> EnterTransition.None
                         pop -> popEnterTransition()
                         else -> enterTransition()
                     },
                     initialContentExit = when {
                         !moving -> ExitTransition.None
-                        panel -> ExitTransition.KeepUntilTransitionsFinished
+                        sharedSurface -> ExitTransition.KeepUntilTransitionsFinished
                         pop -> popExitTransition()
                         else -> exitTransition()
                     },
@@ -210,6 +223,7 @@ internal fun PreparedScreenHost(
                 }
                 CompositionLocalProvider(
                     LocalRouteActive provides (screen == entry),
+                    LocalEntrySearchMotion provides searchMotion,
                     LocalFirstRunPanelProgress provides progress.takeIf { guide },
                 ) {
                     Box(Modifier.fillMaxSize().then(modifier)) {

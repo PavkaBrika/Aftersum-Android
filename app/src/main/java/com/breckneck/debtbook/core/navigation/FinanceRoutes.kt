@@ -24,6 +24,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.overview.OverviewRange
 import com.breckneck.debtbook.overview.PeriodChoice
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.finance.rememberFinanceTracking
 import com.breckneck.debtbook.core.MainActivity
@@ -159,7 +160,12 @@ internal fun NavGraphBuilder.financeDestinations(
                     period.day, period.endDay), activity)
             },
             onCurrencyClick = { currency, available -> openFromUser(Currencies(currency, available), activity) },
-            onSearch = { openFromUser(EntrySearch, activity) },
+            onSearch = {
+                if (isCurrent) {
+                    activity.entryAnalytics.actionPressed(EntryAction.OPEN_SEARCH)
+                    openFromUser(EntrySearch, activity)
+                }
+            },
             onImportCsv = { choosingCsv = true },
             reminderOffer = { reveal ->
                 FinanceReminderOffer(activity, isResumed(), visit, reveal) { configuringReminder = true }
@@ -186,7 +192,8 @@ internal fun NavGraphBuilder.financeDestinations(
         val feed = remember(entry) { nav.getBackStackEntry(Finances) }
         val vm = hiltViewModel<FinanceViewModel>(feed)
         RefreshOnStart(vm::refreshSearch)
-        EntrySearchScreen(vm, insets(), ::back) { row, action ->
+        val active = LocalRouteActive.current && activity.canAccessApp() && isResumed()
+        EntrySearchScreen(vm, insets(), activity.entryAnalytics, active, ::back) { row, action ->
             openFromUser(row.entry.form(row.category.state, action), activity)
         }
     }

@@ -2,7 +2,9 @@
 <resources>
     <string name="operation_search">Buchungen suchen</string>
     <string name="operation_keyword">Wort im Kommentar</string>
-    <string name="operation_scope">Alle Zeiträume · Inkl. Archiv</string>
+    <string name="operation_scope">Buchungen aller Zeiträume, auch im Archiv</string>
+    <string name="operation_recent">Letzte Buchungen</string>
+    <string name="operation_empty">Füge einer Buchung einen Kommentar hinzu, um sie hier zu finden.</string>
     <string name="operation_all_currencies">Alle Währungen</string>
     <plurals name="operation_matches">
         <item quantity="one">%d Buchung gefunden</item>

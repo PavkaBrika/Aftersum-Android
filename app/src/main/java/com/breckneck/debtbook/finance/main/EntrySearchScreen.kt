@@ -1,20 +1,23 @@
 package com.breckneck.debtbook.finance.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -24,12 +27,19 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntryScreen
+import com.breckneck.debtbook.core.navigation.LocalEntrySearchMotion
+import com.breckneck.debtbook.finance.rememberFinanceTracking
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
@@ -50,6 +60,8 @@ private const val SEARCH_DELAY_MS = 300L
 internal fun EntrySearchScreen(
     vm: FinanceViewModel,
     hostInsets: PaddingValues,
+    analytics: EntryAnalytics,
+    active: Boolean,
     onBack: () -> Unit,
     onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
 ) {
@@ -60,6 +72,7 @@ internal fun EntrySearchScreen(
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     var chosenCurrency by rememberSaveable { mutableStateOf<String?>(null) }
     var showFilter by rememberSaveable { mutableStateOf(false) }
+    val tracking = rememberFinanceTracking(analytics, EntryScreen.FINANCE_SEARCH, active && !showFilter && selected == null)
     val list = rememberLazyListState()
     val focus = LocalFocusManager.current
     val term = query.trim()
@@ -70,6 +83,12 @@ internal fun EntrySearchScreen(
         typing = false
     }
     val snapshot = ledger
+    val start = if (snapshot == null) null else key(snapshot) {
+        val result by produceState<FinanceSearchStart?>(null) {
+            value = withContext(Dispatchers.Default) { snapshot.start() }
+        }
+        result
+    }
     val matches = if (typing || term.isEmpty() || snapshot == null) null else key(term, snapshot) {
         val result by produceState<FinanceSearchResults?>(null) {
             value = withContext(Dispatchers.Default) { snapshot.search(term) }
@@ -80,31 +99,41 @@ internal fun EntrySearchScreen(
     val currency = chosenCurrency?.takeIf { it in currencies }
     val visibleCurrencies = currency?.let { listOf(it) } ?: currencies
 
-    // Restoring a nonempty search should resume browsing, including on legacy IMEs.
+    // Older Android versions may refocus the first editor when its value changes programmatically.
+    // Keep it out of focus traversal for the update, then allow the next tap to edit again.
     val window = LocalWindowInfo.current
     val keyboard = LocalSoftwareKeyboardController.current
     val owner = LocalLifecycleOwner.current
-    var restoring by remember { mutableStateOf(query.isNotEmpty()) }
-    LaunchedEffect(owner) {
-        if (restoring) {
+    var browsing by rememberSaveable { mutableStateOf(false) }
+    var suppressAutoFocus by remember { mutableStateOf(query.isNotEmpty() || browsing) }
+    LaunchedEffect(owner, suppressAutoFocus) {
+        if (suppressAutoFocus) {
             snapshotFlow { window.isWindowFocused }.first { it }
             owner.withResumed {
                 keyboard?.hide()
-                restoring = false
+                suppressAutoFocus = false
             }
         }
     }
 
-    fun update(value: String) {
+    fun update(value: String, immediate: Boolean = false) {
         val next = value.trim()
         if (next != query.trim()) {
-            typing = next.isNotEmpty()
+            typing = next.isNotEmpty() && !immediate
             chosenCurrency = null
             list.requestScrollToItem(0)
         }
         query = value
     }
 
+    fun open(row: FinanceRow, action: EntryAction) {
+        if (selected != null || showFilter) return
+        tracking.pressed(action)
+        focus.clearFocus()
+        browsing = true
+        vm.clearDeleteError()
+        selected = row.entry.id
+    }
     val layout = LocalLayoutDirection.current
     val compact = with(LocalDensity.current) {
         window.containerSize.height.toDp() < 500.dp && window.containerSize.width.toDp() >= 600.dp
@@ -126,88 +155,124 @@ internal fun EntrySearchScreen(
             }
         }
     }
-    val gutter = Modifier.padding(
-        start = hostInsets.calculateStartPadding(layout) + 16.dp,
-        end = hostInsets.calculateEndPadding(layout) + 16.dp,
-    )
-    val field: @Composable () -> Unit = {
-        BubbleGroup {
-            BubbleSearchField(
-                label = stringResource(R.string.operation_keyword),
-                query = query,
-                onQueryChange = ::update,
-                onClearOrClose = { if (query.isEmpty()) onBack() else update("") },
-                // Legacy focus restoration can reopen the IME after the form closes.
-                modifier = Modifier.padding(start = 16.dp).focusProperties { canFocus = !restoring },
-                focusOnOpen = query.isEmpty(),
-                onSearch = { typing = false },
-            )
-        }
+    val colors = bubbleColors()
+    val motion = LocalEntrySearchMotion.current?.progress
+    val fadeContent = Modifier.graphicsLayer {
+        alpha = motion?.let { ((it.value - .38f) / .62f).coerceIn(0f, 1f) } ?: 1f
     }
-    val title: @Composable () -> Unit = {
-        BubbleTopBar(stringResource(R.string.operation_search), onBack, hostInsets,
-            subtitle = if (tight && countText != null) countText else stringResource(R.string.operation_scope),
-            action = {})
-    }
+    val pane = stringResource(R.string.operation_search)
+    val words = start?.words.orEmpty()
+    val showWords = words.isNotEmpty() && (term.isEmpty() || matches != null && currencies.isEmpty())
     BubbleScaffold(
         hostInsets = hostInsets,
+        modifier = Modifier.semantics { paneTitle = pane }.drawBehind {
+            drawRect(colors.background, alpha = motion?.let { (it.value * 2.4f).coerceAtMost(1f) } ?: 1f)
+        },
+        containerColor = Color.Transparent,
         statusBarScrim = true,
         scrollBehindBarsWithIme = true,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = if (tight) 0.dp else 6.dp, end = 16.dp, bottom = 6.dp),
         topBar = {
-            if (compact) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { title() }
-                    Row(Modifier.weight(if (tight && currencies.size > 1) 1.5f else 1f)
-                        .padding(top = hostInsets.calculateTopPadding(), end = hostInsets.calculateEndPadding(layout) + 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { field() }
-                        if (tight) filter()
+            Column(
+                Modifier.padding(
+                    start = hostInsets.calculateStartPadding(layout) + 16.dp,
+                    end = hostInsets.calculateEndPadding(layout) + 16.dp,
+                    top = hostInsets.calculateTopPadding() + if (compact) 4.dp else bubbleRootTitleTopPadding,
+                ).then(tracking.visible()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                FinanceSearchBar(
+                    query = query,
+                    suppressAutoFocus = suppressAutoFocus,
+                    onQueryChange = {
+                        browsing = false
+                        update(it)
+                    },
+                    onSearch = { typing = false },
+                    onClear = {
+                        browsing = false
+                        update("")
+                    },
+                    onClose = {
+                        focus.clearFocus()
+                        onBack()
+                    },
+                    tracking = tracking,
+                )
+                Row(
+                    fadeContent.padding(top = if (tight) 3.dp else 8.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.operation_scope),
+                        Modifier.weight(1f, fill = false).background(colors.background, CircleShape).padding(horizontal = 8.dp),
+                        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = colors.muted,
+                    )
+                    if (tight && countText != null) {
+                        Text(countText, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                        filter()
                     }
-                }
-            } else {
-                Column {
-                    title()
-                    Box(gutter.padding(top = 6.dp)) { field() }
                 }
             }
         },
     ) { padding ->
-        if (typing) return@BubbleScaffold
         // A temporary one-item list would clamp the restored scroll position to the top.
-        if (matches == null && term.isNotEmpty() && !state.failed) {
-            LinearProgressIndicator(Modifier.padding(padding).fillMaxWidth())
+        if (!state.failed && (if (term.isEmpty()) start == null else matches == null)) {
+            if (!typing) BubbleListProgress(fadeContent.padding(padding))
             return@BubbleScaffold
         }
-        val today = remember(matches) { LedgerDate.today() }
-        LazyColumn(Modifier.fillMaxSize().consumeWindowInsets(padding), state = list, contentPadding = padding) {
-            when {
-                state.failed -> item {
-                    BubbleOutlinedButton(vm::refreshSearch) { Text(stringResource(R.string.history_retry)) }
+        val today = remember(snapshot) { LedgerDate.today() }
+        LazyColumn(
+            Modifier.fillMaxSize().consumeWindowInsets(padding).then(fadeContent),
+            state = list, contentPadding = padding,
+        ) {
+            if (state.failed) {
+                item { BubbleOutlinedButton(vm::refreshSearch) { Text(stringResource(R.string.history_retry)) } }
+                return@LazyColumn
+            }
+            if (term.isNotEmpty() && currencies.isEmpty()) item("no-match") {
+                Text(stringResource(R.string.operation_no_match), Modifier.animateItem().padding(12.dp))
+            }
+            if (showWords) item("words") {
+                val modifier = Modifier.animateItem().padding(vertical = if (tight) 0.dp else 6.dp)
+                    .then(tracking.visible(EntryAction.SELECT_SEARCH_WORD))
+                SearchWords(words, modifier) { word ->
+                    if (query.trim() != term) return@SearchWords
+                    tracking.pressed(EntryAction.SELECT_SEARCH_WORD)
+                    browsing = true
+                    suppressAutoFocus = true
+                    focus.clearFocus()
+                    update(word, immediate = true)
                 }
-                term.isEmpty() -> Unit
-                matches == null || currencies.isEmpty() -> item {
-                    Text(stringResource(R.string.operation_no_match), Modifier.padding(12.dp))
+            }
+            if (term.isEmpty() && start != null) {
+                if (start.recent.isEmpty()) item("empty") {
+                    Text(stringResource(R.string.operation_empty), Modifier.padding(12.dp), color = colors.muted)
+                } else {
+                    item("recent") {
+                        BubbleSectionTitle(stringResource(R.string.operation_recent), Modifier.animateItem().padding(top = 8.dp))
+                    }
+                    financeDays(start.days, today, showDates = !tight, search = "",
+                        entryModifier = { tracking.visible(EntryAction.OPEN_RECENT_ENTRY) },
+                    ) { open(it, EntryAction.OPEN_RECENT_ENTRY) }
                 }
-                else -> {
-                    if (!tight && countText != null) item("summary") {
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(countText, Modifier.weight(1f).padding(vertical = 8.dp),
-                                style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
-                            filter()
-                        }
+            } else if (matches != null && currencies.isNotEmpty()) {
+                if (!tight && countText != null) item("summary") {
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(countText, Modifier.weight(1f).padding(vertical = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                        filter()
                     }
-                    visibleCurrencies.forEachIndexed { index, code ->
-                        if (!tight && visibleCurrencies.size > 1) item("currency-$code", contentType = "currency") {
-                            CurrencyHeading(code, Modifier.padding(top = if (index == 0) 8.dp else 20.dp))
-                        }
-                        financeDays(matches.byCurrency.getValue(code), today, showDates = !tight, showEntryType = true) {
-                            focus.clearFocus()
-                            vm.clearDeleteError()
-                            selected = it.entry.id
-                        }
+                }
+                visibleCurrencies.forEachIndexed { index, code ->
+                    if (!tight && visibleCurrencies.size > 1) item("currency-$code", contentType = "currency") {
+                        CurrencyHeading(code, Modifier.padding(top = if (index == 0) 8.dp else 20.dp))
                     }
+                    financeDays(matches.byCurrency.getValue(code), today, showDates = !tight, search = term,
+                        entryModifier = { tracking.visible(EntryAction.OPEN_SEARCH_RESULT) },
+                    ) { open(it, EntryAction.OPEN_SEARCH_RESULT) }
                 }
             }
         }
@@ -221,8 +286,9 @@ internal fun EntrySearchScreen(
         }
     }
     selected?.let { id ->
-        val row = remember(matches, id) {
-            matches?.byCurrency?.values?.firstNotNullOfOrNull { days ->
+        val row = remember(start, matches, id) {
+            if (term.isEmpty()) start?.recent?.find { it.entry.id == id }
+            else matches?.byCurrency?.values?.firstNotNullOfOrNull { days ->
                 days.values.firstNotNullOfOrNull { rows -> rows.find { it.entry.id == id } }
             }
         }
@@ -231,7 +297,7 @@ internal fun EntrySearchScreen(
                 onOpenForm = { action -> selected = null; onOpenForm(row, action) },
                 onDelete = { vm.delete(row.entry, fromSearch = true) },
                 onDismiss = { selected = null; vm.clearDeleteError() })
-        } else if (matches != null) LaunchedEffect(id) { selected = null }
+        } else if (matches != null || term.isEmpty() && start != null) LaunchedEffect(id) { selected = null }
     }
 }
 

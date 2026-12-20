@@ -2,7 +2,9 @@
 <resources>
     <string name="operation_search">Rechercher une opération</string>
     <string name="operation_keyword">Mot du commentaire</string>
-    <string name="operation_scope">Toutes dates · Archives incluses</string>
+    <string name="operation_scope">Opérations de toutes les périodes, archives incluses</string>
+    <string name="operation_recent">Dernières opérations</string>
+    <string name="operation_empty">Ajoutez un commentaire à une opération pour la retrouver ici.</string>
     <string name="operation_all_currencies">Toutes les devises</string>
     <plurals name="operation_matches">
         <item quantity="one">%d opération trouvée</item>

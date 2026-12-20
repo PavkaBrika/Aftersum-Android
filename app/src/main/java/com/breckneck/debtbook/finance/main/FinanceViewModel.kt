@@ -27,8 +27,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -47,7 +45,7 @@ internal data class FinanceTotals(
 
 internal data class FinanceRow(val entry: Finance, val category: FinanceCategory, val day: String)
 
-private val newestFirst = compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id }
+internal val newestFirst = compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id }
 
 internal fun MutableList<FinanceRow>.groupByDay(): Map<String, List<FinanceRow>> {
     sortWith(newestFirst)
@@ -89,38 +87,6 @@ internal data class FinanceSummary(
     val hasEntries: Boolean get() = availableCurrencies.isNotEmpty()
     val hasTotals: Boolean get() = selection.totals.isNotEmpty()
     val loading: Boolean get() = !hasTotals && !failed
-}
-
-internal class FinanceSearchResults(val byCurrency: Map<String, Map<String, List<FinanceRow>>>) {
-    val currencies = byCurrency.keys.toList()
-    private val counts = byCurrency.mapValues { (_, days) -> days.values.sumOf { it.size } }
-    private val total = counts.values.sum()
-
-    fun count(currency: String?): Int = if (currency == null) total else counts.getValue(currency)
-}
-
-internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
-    suspend fun search(query: String): FinanceSearchResults {
-        val term = query.trim()
-        if (term.isEmpty()) return FinanceSearchResults(emptyMap())
-        val context = currentCoroutineContext()
-        val matches = mutableListOf<FinanceRow>()
-        for (group in categories) {
-            for (entry in group.financeList) {
-                context.ensureActive()
-                // SQLite LIKE only folds ASCII by default. Comments can contain e.g. Cyrillic.
-                if (entry.info?.contains(term, ignoreCase = true) != true) continue
-                val day = entry.calendarDay ?: LedgerDate.fromDate(entry.date)
-                matches += FinanceRow(entry, group.financeCategory, day)
-            }
-        }
-        // Sort only matches. Order currency groups by their newest match.
-        matches.sortWith(newestFirst)
-        context.ensureActive()
-        return FinanceSearchResults(matches.groupBy { it.entry.currency }.mapValues { (_, rows) ->
-            rows.groupBy { it.day }
-        })
-    }
 }
 
 internal data class FinanceShortcuts(

@@ -24,6 +24,7 @@ internal enum class EntryScreen(val eventValue: String) {
     COMPARISON_DATE("comparison_date"),
     COMPARISON_CATEGORY("comparison_category"),
     FINANCES("finances"),
+    FINANCE_SEARCH("finance_search"),
     LIMITS("monthly_limits"),
     LIMIT("limit_details"),
     LIMIT_EDITOR("limit_editor"),
@@ -35,6 +36,12 @@ internal enum class EntryScreen(val eventValue: String) {
 }
 
 internal enum class EntryAction(val eventValue: String, val screen: EntryScreen = EntryScreen.QUICK_ENTRY) {
+    OPEN_SEARCH("open_search", EntryScreen.FINANCES),
+    CLOSE_SEARCH("close", EntryScreen.FINANCE_SEARCH),
+    CLEAR_SEARCH("clear_search", EntryScreen.FINANCE_SEARCH),
+    SELECT_SEARCH_WORD("select_search_word", EntryScreen.FINANCE_SEARCH),
+    OPEN_RECENT_ENTRY("open_recent_entry", EntryScreen.FINANCE_SEARCH),
+    OPEN_SEARCH_RESULT("open_search_result", EntryScreen.FINANCE_SEARCH),
     COMPARISON_BACK("back", EntryScreen.COMPARISON),
     COMPARISON_RETRY("retry", EntryScreen.COMPARISON),
     COMPARE_WEEK("compare_week", EntryScreen.COMPARISON),

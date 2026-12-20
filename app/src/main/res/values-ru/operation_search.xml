@@ -2,7 +2,9 @@
 <resources>
     <string name="operation_search">Поиск операций</string>
     <string name="operation_keyword">Слово из комментария</string>
-    <string name="operation_scope">За всё время · Включая архив</string>
+    <string name="operation_scope">Операции за всё время, включая архив</string>
+    <string name="operation_recent">Последние операции</string>
+    <string name="operation_empty">Добавьте комментарий к расходу или доходу, чтобы найти его здесь.</string>
     <string name="operation_all_currencies">Все валюты</string>
     <plurals name="operation_matches">
         <item quantity="one">Найдена %d операция</item>

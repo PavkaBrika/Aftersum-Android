@@ -28,12 +28,22 @@ import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 @Composable
+internal fun Modifier.bubbleActionsSurface(): Modifier {
+    val colors = bubbleColors()
+    return dropShadow(CircleShape, BubbleElevation.PillShadow)
+        .clip(CircleShape)
+        .background(colors.headerBubble)
+        .border(1.dp, colors.border, CircleShape)
+}
+
+@Composable
 internal fun BubbleActionsMenu(
     description: String,
     diameter: Dp,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingAction: (@Composable () -> Unit)? = null,
+    trailingAction: (@Composable () -> Unit)? = null,
     onOpen: () -> Unit = {},
     items: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
@@ -42,23 +52,20 @@ internal fun BubbleActionsMenu(
     val open = { onOpen(); expanded = true }
     val dismiss = { expanded = false }
     Box(modifier) {
-        if (leadingAction == null) {
+        if (leadingAction == null && trailingAction == null) {
             BubbleIconButton(open, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
                 Icon(Icons.Outlined.MoreHoriz, description)
             }
         } else {
             Row(
-                Modifier.height(diameter)
-                    .dropShadow(CircleShape, BubbleElevation.PillShadow)
-                    .clip(CircleShape)
-                    .background(colors.headerBubble)
-                    .border(1.dp, colors.border, CircleShape),
+                Modifier.height(diameter).bubbleActionsSurface(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                leadingAction()
+                leadingAction?.invoke()
                 IconButton(open, enabled = enabled, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.MoreHoriz, description, tint = colors.ink)
                 }
+                trailingAction?.invoke()
             }
         }
         DropdownMenu(
