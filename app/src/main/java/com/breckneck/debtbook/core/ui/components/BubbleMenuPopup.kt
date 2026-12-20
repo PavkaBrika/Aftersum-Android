@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +59,12 @@ private const val CoverFraction = .10f
 private val MenuVerticalPadding = 2.dp
 
 // A bar only follows the menu in its own action slot. Row menus have no effect on the bar.
-internal val LocalBubbleBarMenu = staticCompositionLocalOf<MutableState<BubbleMenuMotion?>?> { null }
+internal val LocalBubbleBarMenu = staticCompositionLocalOf<BubbleBarMenu?> { null }
+
+internal class BubbleBarMenu {
+    var motion by mutableStateOf<BubbleMenuMotion?>(null)
+    var maxWidthPx by mutableIntStateOf(0)
+}
 
 internal class BubbleMenuMotion {
     var expanded by mutableStateOf(true)
@@ -135,8 +140,8 @@ internal fun BubbleMenuPopup(
 ) {
     val barMenu = LocalBubbleBarMenu.current
     DisposableEffect(barMenu, motion) {
-        barMenu?.value = motion
-        onDispose { barMenu?.value = null }
+        barMenu?.motion = motion
+        onDispose { barMenu?.motion = null }
     }
     val density = LocalDensity.current
     val position = remember(motion, diameter, density) {
@@ -156,9 +161,12 @@ internal fun BubbleMenuPopup(
 
     Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
         val colors = bubbleColors()
+        val widthLimit = with(density) {
+            barMenu?.maxWidthPx?.takeIf { it > 0 }?.toDp() ?: Dp.Unspecified
+        }
         // Measure the rows once at full width. Only the outline, shadow and ink move.
         Column(
-            Modifier.width(IntrinsicSize.Max)
+            Modifier.widthIn(max = widthLimit).width(IntrinsicSize.Max)
                 .heightIn(min = diameter + MenuVerticalPadding * 2)
                 .graphicsLayer {
                     val fraction = motion.progress.value

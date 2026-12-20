@@ -1,14 +1,20 @@
 package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -18,10 +24,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
+import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -64,6 +74,35 @@ class BubbleActionsMenuTest {
             assertEquals(1, edits)
             assertEquals(2, shares)
         }
+    }
+
+    @Test fun longLabelLeavesRoomForBackAtLargeFontScale() {
+        val label = "Удалить карточку человека"
+        var backLabel = ""
+        compose.setContent {
+            val large = Density(LocalDensity.current.density, fontScale = 1.3f)
+            CompositionLocalProvider(LocalDensity provides large, LocalLayoutDirection provides LayoutDirection.Ltr) {
+                DebtBookTheme {
+                    backLabel = stringResource(R.string.back)
+                    Box(Modifier.fillMaxSize()) {
+                        BubbleTopBar("Мастерская", {}, PaddingValues(0.dp), Modifier.width(360.dp)) { diameter ->
+                            BubbleActionsMenu("More", diameter, leadingAction = {
+                                IconButton({}) { Text("Share") }
+                            }) { dismiss ->
+                                BubbleActionItem(label, Icons.Outlined.Edit, dismiss)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val back = compose.onNodeWithContentDescription(backLabel).fetchSemanticsNode()
+        val gap = with(compose.density) { 8.dp.roundToPx() }
+        val leftLimit = back.positionOnScreen.x + back.size.width + gap
+        compose.onNodeWithContentDescription("More").performClick()
+        val item = compose.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode()
+        assertTrue("Menu must clear Back by 8 dp", item.positionOnScreen.x >= leftLimit - 1)
     }
 
     @Test fun secondDownOnTheOldTriggerCannotChooseTheRevealingRow() {

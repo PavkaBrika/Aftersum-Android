@@ -10,8 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,18 +43,17 @@ internal fun BubbleRootTitle(title: String, modifier: Modifier = Modifier, fitWi
 
 @Composable
 internal fun BubbleRootTitleWithMenu(title: String, actions: @Composable () -> Unit) {
-    val menu = remember { mutableStateOf<BubbleMenuMotion?>(null) }
-    val width = remember { mutableIntStateOf(0) }
+    val menu = remember { BubbleBarMenu() }
     Row(
-        Modifier.fillMaxWidth().onSizeChanged { width.intValue = it.width },
+        Modifier.fillMaxWidth().onSizeChanged { menu.maxWidthPx = it.width },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BubbleRootTitle(
             title,
             Modifier.weight(1f, fill = false).graphicsLayer {
-                val available = width.intValue - size.width.toInt() - 8.dp.roundToPx()
-                alpha = menu.value?.headingAlpha(available) ?: 1f
+                val available = menu.maxWidthPx - size.width.toInt() - 8.dp.roundToPx()
+                alpha = menu.motion?.headingAlpha(available) ?: 1f
             },
             fitWidth = true,
         )
