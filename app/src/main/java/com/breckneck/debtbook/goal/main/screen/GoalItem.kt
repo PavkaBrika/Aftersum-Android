@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -88,11 +89,18 @@ internal fun GoalItem(
     onAdd: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    onResizing: (Boolean) -> Unit = {},
 ) {
     val colors = bubbleColors()
     val progress = rememberAnimatedProgress(goal.progress)
     val full by remember(progress) { derivedStateOf { progress.value == 1f } }
     val completion = updateTransition(goal.isReached && full, label = "Goal completion")
+    if (completion.currentState != completion.targetState) {
+        DisposableEffect(goal.goalId) {
+            onResizing(true)
+            onDispose { onResizing(false) }
+        }
+    }
     val fold by completion.animateFloat(
         transitionSpec = { tween(CollapseMillis, FullProgressHoldMillis) }, label = "Card collapse",
     ) { if (it) 1f else 0f }
