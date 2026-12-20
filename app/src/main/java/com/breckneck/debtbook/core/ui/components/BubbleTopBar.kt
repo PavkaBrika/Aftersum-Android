@@ -26,7 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -80,6 +83,7 @@ internal fun BubbleTopBar(
     )
     val twoLines = rememberTextMeasurer().measure("$title\n$title", style = titleStyle, maxLines = 2)
     val bubbleHeight = with(LocalDensity.current) { maxOf(48.dp, twoLines.size.height.toDp() + 2.dp) }
+    val menu = remember { mutableStateOf<BubbleMenuMotion?>(null) }
     val titleWidthPx = remember { mutableIntStateOf(0) }
     val transition = updateTransition(confirmation, label = "Header confirmation")
     val expansion = transition.animateFloat(
@@ -149,7 +153,9 @@ internal fun BubbleTopBar(
                     )
                 }
             }
-            Box { action(bubbleHeight) }
+            Box {
+                CompositionLocalProvider(LocalBubbleBarMenu provides menu) { action(bubbleHeight) }
+            }
             if (message != null) {
                 // Keep the message at its final width. Only drawing changes between frames.
                 Box(
@@ -220,7 +226,10 @@ internal fun BubbleTopBar(
         val feedback = measurables.getOrNull(3)?.measure(Constraints.fixed(controls.maxWidth, heading.height))
         layout(width, height) {
             val top = (height - heading.height) / 2
-            heading.placeRelative(headingStart, top)
+            heading.placeRelativeWithLayer(headingStart, top) {
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+                alpha = menu.value?.headingAlpha(end - headingStart - heading.width - gap) ?: 1f
+            }
             feedback?.placeRelative(start, top)
             back.placeRelative(start, (height - back.height) / 2)
             trailing.placeRelative(actionsStart, (height - trailing.height) / 2)

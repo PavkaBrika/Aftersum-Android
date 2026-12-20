@@ -163,10 +163,7 @@ internal fun FinanceScreen(
                         }
                     } else {
                         Spacer(Modifier.height(bubbleRootTitleTopPadding))
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f), fitWidth = true)
-                            actions()
-                        }
+                        BubbleRootTitleWithMenu(stringResource(R.string.finances), actions)
                         if (hasBalance) {
                             Spacer(Modifier.height(bubbleRootBalanceSpacing))
                             overview()
