@@ -14,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,6 +54,7 @@ internal fun GoalsScreen(
     val onAction = vm::onAction
     val colors = bubbleColors()
     val listScroll = rememberLazyListState()
+    val resizingGoals = remember { mutableStateSetOf<Int>() }
     val showEmptyState = !state.loadFailed && state.listState == ListState.EMPTY
     val sectionReady = state.loadFailed || state.listState != ListState.LOADING
     BubbleScaffold(
@@ -102,9 +105,15 @@ internal fun GoalsScreen(
                 ListState.RECEIVED -> adSections(state.goalList.size, after, banner, gap = 0.dp) { start, count ->
                     items(count, key = { state.goalList[start + it].goalId }, contentType = { "goal" }) { index ->
                         val goal = state.goalList[start + index]
+                        // The changing card height already moves the rows below it on every frame.
+                        val motion = if (resizingGoals.isEmpty()) Modifier.animateItem()
+                            else Modifier.animateItem(placementSpec = null)
                         GoalItem(
                             goal,
-                            modifier = Modifier.animateItem().testTag("goal-card-${goal.goalId}"),
+                            modifier = motion.testTag("goal-card-${goal.goalId}"),
+                            onResizing = { resizing ->
+                                if (resizing) resizingGoals.add(goal.goalId) else resizingGoals.remove(goal.goalId)
+                            },
                             onOpen = { onOpen(goal.goalId) },
                             onAdd = { onAction(GoalsAction.ShowAddDepositPopup(goal.goalId)) },
                             onDelete = { onAction(GoalsAction.ConfirmDelete(goal.goalId)) },

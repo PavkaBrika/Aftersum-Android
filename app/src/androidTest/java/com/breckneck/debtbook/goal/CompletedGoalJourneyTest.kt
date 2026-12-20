@@ -132,8 +132,7 @@ class CompletedGoalJourneyTest {
         assertEquals(0, dao.getGoal(id)!!.openingAdjustment.signum())
     }
 
-    @Test fun reachesTargetAndOpensTheSameConfirmationFromListAndHistory() {
-        val name = "Наушники"
+    private fun portraitCover(): File {
         val file = File.createTempFile("cover", ".png", context.cacheDir).also { cover = it }
         val width = 120
         val height = 240
@@ -143,7 +142,40 @@ class CompletedGoalJourneyTest {
         val bitmap = Bitmap.createBitmap(portrait, width, height, Bitmap.Config.ARGB_8888)
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
-        val id = seed(name, "18000", "12000", "RUB", file.path)
+        return file
+    }
+
+    @Test fun nextGoalFollowsTheCoverWithoutAnExtraGap() {
+        val id = seed("Kyoto", "30000", "24000", "RUB", portraitCover().path)
+        val nextId = seed("Cabin", "18000", "4500", "RUB")
+        openGoals("Kyoto")
+        val first = compose.onNodeWithTag("goal-card-$id")
+        val next = compose.onNodeWithTag("goal-card-$nextId")
+        fun gap(): Float {
+            val card = first.fetchSemanticsNode()
+            return next.fetchSemanticsNode().positionInWindow.y - card.positionInWindow.y - card.size.height
+        }
+        val initialGap = gap()
+        val height = first.fetchSemanticsNode().size.height
+        compose.onNode(hasText(str(R.string.goal_top_up)) and hasAnyAncestor(hasTestTag("goal-card-$id"))).performClick()
+        compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) {
+            it(AnnotatedString("6000"))
+        }
+        val title = compose.onAllNodesWithText(str(R.string.goal_add_money))
+        val top = title.fetchSemanticsNodes().single().positionInWindow.y
+        val heights = mutableSetOf<Int>()
+        checkSheetExit(title, top, compose.onNodeWithTag("goal_adjustment_confirm"),
+            { dao.getGoalDepositsByGoalId(id).isNotEmpty() }) {
+            heights.add(first.fetchSemanticsNode().size.height)
+            assertEquals("The next card should follow the fold", initialGap, gap(), 1f)
+        }
+        val compact = first.fetchSemanticsNode().size.height
+        assertTrue(heights.any { it in (compact + 1) until height })
+    }
+
+    @Test fun reachesTargetAndOpensTheSameConfirmationFromListAndHistory() {
+        val name = "Наушники"
+        val id = seed(name, "18000", "12000", "RUB", portraitCover().path)
         dao.addGoalDeposit(GoalDepositData(0, 5000.toBigDecimal(), Date(), id))
         dao.addGoalDeposit(GoalDepositData(0, (-500).toBigDecimal(), Date(), id))
         openGoals(name)
@@ -199,7 +231,17 @@ class CompletedGoalJourneyTest {
         waitText(caption)
         capture("list")
         text(R.string.goal_top_up).assertDoesNotExist()
-        compose.onNodeWithContentDescription(str(R.string.goal_s_photo)).assertDoesNotExist()
+        val thumbnail = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(with(compose.density) { 44.dp.toPx() }, thumbnail.width, 1f)
+        assertEquals(thumbnail.width, thumbnail.height, 1f)
+        assertTrue(thumbnail.right <= compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left)
+        if (listPixels != null) {
+            val center = listPixels[listPixels.width / 2, listPixels.height / 2]
+            val pixels = photoNode.captureToImage().toPixelMap()
+            val cropped = pixels[pixels.width / 2, pixels.height / 2]
+            assertEquals(center.green, cropped.green, .02f)
+            assertEquals(center.blue, cropped.blue, .02f)
+        }
         val history = dao.getGoalDepositsByGoalId(id)
         assertEquals(3, history.size)
 
