@@ -181,13 +181,16 @@ internal fun FinanceCategoryPicker(
             textContentColor = colors.ink,
             title = { Text(stringResource(if (archive) R.string.finance_archive_category else R.string.delete_category)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         stringResource(
                             if (archive) R.string.finance_archive_category_message else R.string.finance_delete_empty_category_message,
                             pending.category.localizedName(),
                         ),
                     )
+                    if (pending.hasExpenseLimit && !archive) {
+                        Text(stringResource(R.string.finance_removed_category_limits), color = colors.danger)
+                    }
                     if (failed) CategoryChangeError()
                 }
             },

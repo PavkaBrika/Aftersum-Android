@@ -182,10 +182,41 @@ class BackupCodecTest {
         assertThrows(IllegalArgumentException::class.java) { codec.decode(valid.replace("JOURNAL", "INVALID_MODE")) }
     }
 
+    @Test fun `only copies with limits require v8 and each rule has a unique expense owner`() {
+        val original = fixture()
+        val limits = listOf(
+            ExpenseLimit(4, "EUR", "999999999999999999.99".toBigDecimal()),
+            ExpenseLimit(4, "JPY", "1".toBigDecimal()),
+        )
+        val book = original.copy(
+            expenseLimits = limits,
+            financeCategoryList = original.financeCategoryList.map { it.copy(archived = true) },
+        )
+        val valid = codec.encode(book)
+        val decoded = codec.decode(valid)
+        assertEquals(8, decoded.recordCount)
+        assertEquals(book, decoded.data)
+        assertEquals(8, JsonParser.parseString(valid).asJsonObject.get("formatVersion").asInt)
+        assertFalse(encoded().contains("expenseLimits"))
+        assertTrue(codec.decode(encoded()).data.expenseLimits.isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { codec.encode(book.copy(expenseLimits = limits + limits)) }
+        for (corrupt in listOf(
+            valid.replace("\"formatVersion\":8", "\"formatVersion\":7"),
+            valid.replace("\"expenseLimits\":", "\"extraTable\":[],\"expenseLimits\":"),
+            valid.replace("\"categoryId\":4", "\"categoryId\":1"),
+            valid.replace("\"state\":\"EXPENSE\"", "\"state\":\"INCOME\""),
+            valid.replace("\"expenseLimits\"", "\"missing\""),
+            valid.replace("\"amount\":\"1\"", "\"amount\":\"1.1\""),
+            valid.replace("\"recordCount\":8", "\"recordCount\":6"),
+        )) {
+            assertThrows(IllegalArgumentException::class.java) { codec.decode(corrupt) }
+        }
+    }
+
     @Test fun `unsupported corrupt and incomplete envelopes are rejected`() {
         val valid = encoded()
         val bad = listOf(
-            valid.replace("\"formatVersion\":${BackupCodec.VERSION}", "\"formatVersion\":99"),
+            valid.replace("\"formatVersion\":${BackupCodec.BASE_VERSION}", "\"formatVersion\":99"),
             valid.replace("\"recordCount\":6", "\"recordCount\":7"),
             valid.replace("\"calendarDay\":\"2026-11-15\"", "\"calendarDay\":\"2026-02-30\""),
             valid.replace("\"idHuman\":1", "\"idHuman\":99"),

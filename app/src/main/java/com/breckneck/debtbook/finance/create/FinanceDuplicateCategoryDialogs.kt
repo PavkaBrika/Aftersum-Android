@@ -135,6 +135,9 @@ internal fun MergeFinanceCategoriesDialog(
                     Text(stringResource(R.string.finance_duplicate_keep))
                     BubbleGroup { MergeCategoryRow(target) }
                     Text(pluralStringResource(R.plurals.finance_duplicate_merge_count, count, count))
+                    if (source.hasExpenseLimit) {
+                        Text(stringResource(R.string.finance_removed_category_limits), color = colors.danger)
+                    }
                 }
                 if (failed) Text(
                     stringResource(R.string.finance_duplicate_merge_retry),

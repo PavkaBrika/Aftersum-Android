@@ -41,11 +41,13 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             },
             goalDepositList = dao.getAllGoalDeposits().map(GoalDepositData::toDomain),
             journalEntryList = dao.getAllJournalEntries().map(JournalEntryData::toDomain),
+            expenseLimits = dao.expenseLimits().map { it.toDomain() },
         )
     }
 
     override fun replaceAllAppData(appDataLists: AppDataLists) = synchronized(ReminderRestoreHook.datasetLock) {
         appDataLists.validateJournal()
+        appDataLists.validateExpenseLimits()
         db.appDao().replaceAllAppData(
             humans = appDataLists.humanList.map { it.toEntity() },
             debts = appDataLists.debtList.map { debt ->
@@ -65,6 +67,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             },
             goalDeposits = appDataLists.goalDepositList.map(GoalDeposit::toEntity),
             journalEntries = appDataLists.journalEntryList.map { it.toEntity() },
+            expenseLimits = appDataLists.expenseLimits.map { it.toEntity() },
         )
         ReminderRestoreHook.afterHabitRestore?.invoke()
         ReminderRestoreHook.afterRestore?.invoke()

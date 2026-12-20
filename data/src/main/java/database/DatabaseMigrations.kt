@@ -232,6 +232,18 @@ object DatabaseMigrations {
         }
     }
 
+    val MIGRATION_25_26 = object : Migration(25, 26) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""
+                CREATE TABLE ExpenseLimitData (
+                    categoryId INTEGER NOT NULL, currency TEXT NOT NULL, amount TEXT NOT NULL,
+                    PRIMARY KEY(categoryId, currency),
+                    FOREIGN KEY(categoryId) REFERENCES FinanceCategoryData(id) ON DELETE CASCADE
+                )
+            """.trimIndent())
+        }
+    }
+
     // Called only for a fresh database or the one-time upgrade. Archived names also
     // count as occupied, and an explicit deletion must survive subsequent opens.
     internal fun addExpensePresets(db: SupportSQLiteDatabase) {
@@ -250,7 +262,7 @@ object DatabaseMigrations {
     fun forCurrency(currency: String) = arrayOf(
         MIGRATION_5_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
         migration15To16(currency), MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
-        MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+        MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
     )
 
     val ALL = forCurrency("USD")
