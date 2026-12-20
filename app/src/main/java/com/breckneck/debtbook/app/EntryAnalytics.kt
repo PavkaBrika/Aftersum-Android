@@ -82,6 +82,7 @@ internal enum class EntryAction(val eventValue: String, val screen: EntryScreen 
     CLOSE_MENU("close_quick_menu", EntryScreen.FINANCES),
     SELECT_CATEGORY("select_quick_category", EntryScreen.FINANCES),
     PIN_EXPENSE("pin_expense", EntryScreen.FINANCES),
+    PIN_EXPENSE_MENU("pin_expense_menu", EntryScreen.FINANCES),
     SELECT_AMOUNT("select_suggested_amount"),
     SHOW_DETAILS("show_details"),
     HIDE_DETAILS("hide_details"),
@@ -125,7 +126,7 @@ internal class EntryAnalytics(
 
     fun actionPressed(action: EntryAction) = report("action_pressed", action.parameters)
 
-    fun expenseShortcutPinned() = report("expense_shortcut_pinned", EntryAction.PIN_EXPENSE.parameters)
+    fun expenseShortcutPinned(source: EntryAction) = report("expense_shortcut_pinned", source.parameters)
 
     fun expenseShortcutOpened(continued: Boolean) = report(
         "expense_shortcut_opened",

@@ -45,7 +45,6 @@ import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.finance.main.ExpenseShortcut
-import com.breckneck.debtbook.finance.main.ExpenseShortcutState
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
@@ -66,6 +65,7 @@ import java.util.TimeZone
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
+import org.junit.Assume.assumeFalse
 import util.FinanceCategoryStateData
 
 class FinanceFlowTest {
@@ -377,10 +377,10 @@ class FinanceFlowTest {
         val sheet = mapOf("screen" to "finance_quick_entry")
         fun shown(screen: Map<String, String>, action: String) = "action_shown" to screen + ("action" to action)
         fun press(screen: Map<String, String>, action: String) = "action_pressed" to screen + ("action" to action)
-        val canPin = ExpenseShortcut.state(context).canPin
+        val offerShortcut = ExpenseShortcut.canPin(context) && !app.onboarding.expenseShortcutAdded.value
         val header = listOf("screen_shown" to feed, shown(feed, "compare_expenses"), shown(feed, "open_limits"))
         val expected = header.toMutableList()
-        if (canPin) expected += shown(feed, "open_quick_menu")
+        if (offerShortcut) expected += shown(feed, "open_quick_menu")
         fun checkEvents() {
             compose.waitForIdle()
             // Sibling controls can become visible in the same frame in either order.
@@ -390,7 +390,7 @@ class FinanceFlowTest {
         try {
             act(R.string.finances)
             compose.awaitRoute("Finances")
-            if (canPin) node(hasContentDescription(str(R.string.finance_quick_entry))).assertIsDisplayed()
+            if (offerShortcut) node(hasContentDescription(str(R.string.finance_quick_entry))).assertIsDisplayed()
             checkEvents()
             act(R.string.debts)
             compose.awaitRoute("Debts")
@@ -413,7 +413,7 @@ class FinanceFlowTest {
                 expected += press(feed, "open_quick_menu")
                 expected += shown(feed, "close_quick_menu")
                 expected += shown(feed, "select_quick_category")
-                if (canPin) expected += shown(feed, "pin_expense")
+                if (offerShortcut) expected += shown(feed, "pin_expense")
                 checkEvents()
             }
             openMenu()
@@ -646,20 +646,19 @@ class FinanceFlowTest {
     @Test fun shortcutMenuFollowsTheCurrentLauncherWithoutRecentCategories() {
         val bolt = hasContentDescription(str(R.string.finance_quick_entry))
         val pin = hasText(str(R.string.expense_shortcut_pin)) and hasClickAction()
+        val supported = ExpenseShortcut.canPin(context)
+        val added = (context.applicationContext as App).onboarding.expenseShortcutAdded.value
         desc(R.string.csv_finance_menu)
         node(hasText(str(R.string.csv_title))).assertIsDisplayed()
-        compose.onNode(pin).assertDoesNotExist()
+        if (supported) node(pin).assertIsDisplayed() else compose.onNode(pin).assertDoesNotExist()
         back()
         for (filter in listOf(R.string.expenses, R.string.revenues)) {
             direction(filter)
             node(hasText(str(filter)) and isSelected())
-            val state = ExpenseShortcut.state(context)
-            if (state.canPin) {
+            if (supported && !added) {
                 node(bolt).assertIsDisplayed().performClick()
                 val shortcut = node(pin and hasAnyAncestor(hasTestTag("quickMenu")))
-                val hint = if (state == ExpenseShortcutState.PINNED)
-                    R.string.expense_shortcut_pinned_hint else R.string.expense_shortcut_pin_hint
-                shortcut.assertIsEnabled().assertIsDisplayed().assert(hasText(str(hint)))
+                shortcut.assertIsEnabled().assertIsDisplayed().assert(hasText(str(R.string.expense_shortcut_pin_hint)))
                 back()
                 compose.onNode(hasTestTag("quickMenu")).assertDoesNotExist()
             } else {
@@ -669,8 +668,28 @@ class FinanceFlowTest {
         assertEquals(baselineEntries, dao.getAllFinances().map { it.id })
     }
 
+    @Test fun confirmedShortcutLeavesOnlyCategoriesInQuickEntry() {
+        val app = context.applicationContext as App
+        assumeTrue(ExpenseShortcut.canPin(context))
+        assumeTrue(app.onboarding.expenseShortcutAdded.value)
+        addSearchEntry(books, 0x1F4DA, LedgerDate.today(), 250, "RUB", note)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        desc(R.string.finance_quick_entry)
+        node(hasText(books) and hasAnyAncestor(hasTestTag("quickMenu"))).assertIsDisplayed()
+        compose.onNode(hasText(str(R.string.expense_shortcut_pin))).assertDoesNotExist()
+        back()
+        desc(R.string.csv_finance_menu)
+        node(hasText(str(R.string.csv_title))).assertIsDisplayed()
+        node(hasText(str(R.string.expense_shortcut_pin))).assertIsDisplayed().assertHasClickAction()
+        back()
+    }
+
     @Test fun shortcutRowIsSeparateFromDragTargetsAndKeepsAQuickDraft() {
-        assumeTrue(ExpenseShortcut.state(context).canPin)
+        assumeTrue(ExpenseShortcut.canPin(context))
+        assumeFalse((context.applicationContext as App).onboarding.expenseShortcutAdded.value)
         addSearchEntry(books, 0x1F4DA, LedgerDate.today(), 250, "RUB", note)
         act(R.string.debts)
         compose.awaitRoute("Debts")

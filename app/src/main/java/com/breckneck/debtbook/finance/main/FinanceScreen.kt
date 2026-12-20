@@ -16,6 +16,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PieChartOutline
@@ -25,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -149,6 +151,10 @@ internal fun FinanceScreen(
     }
     val shortcut = rememberExpenseShortcut()
     val dial = remember(analytics, state.currency, addDirection) { FinanceDialState(analytics) }
+    val showBolt = choices.isNotEmpty() || shortcut.showInQuickMenu
+    LaunchedEffect(dial, showBolt) {
+        if (!showBolt) dial.close()
+    }
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
@@ -184,6 +190,19 @@ internal fun FinanceScreen(
                                 dismiss()
                                 onImportCsv()
                             })
+                            if (shortcut.canPin) {
+                                val context = LocalContext.current
+                                val action = EntryAction.PIN_EXPENSE_MENU
+                                BubbleActionItem(
+                                    stringResource(R.string.expense_shortcut_pin), Icons.AutoMirrored.Outlined.AddToHomeScreen,
+                                    modifier = tracking.menuAction(action),
+                                    onClick = {
+                                        dismiss()
+                                        tracking.pressed(action)
+                                        ExpenseShortcut.request(context, action)
+                                    },
+                                )
+                            }
                         }
                     }
                     val overview: @Composable () -> Unit = {
@@ -256,7 +275,7 @@ internal fun FinanceScreen(
         floatingActionButton = {
             Column(tracking.visible(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AnimatedVisibility(
-                    visible = choices.isNotEmpty() || shortcut.canPin,
+                    visible = showBolt,
                     enter = fadeIn() + scaleIn(initialScale = .9f),
                     exit = fadeOut() + scaleOut(targetScale = .9f),
                 ) {
@@ -269,7 +288,7 @@ internal fun FinanceScreen(
                 }
                 FirstAddTip(
                     claimAddTip, sectionReady = !state.loading && choices.isEmpty(),
-                    besideButton = shortcut.canPin || state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
+                    besideButton = shortcut.showInQuickMenu || state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
                 ) { tip ->
                     BubbleAddFab(
                         stringResource(financeRecordLabel(addDirection)),
@@ -339,7 +358,7 @@ internal fun FinanceScreen(
             }
         }
     }
-    FinanceDialMenu(dial, choices, tracking, shortcut) { onQuickAdd(it, state.currency) }
+    FinanceDialMenu(dial, choices, tracking, shortcut.showInQuickMenu) { onQuickAdd(it, state.currency) }
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
             vm.choosePeriod(it)

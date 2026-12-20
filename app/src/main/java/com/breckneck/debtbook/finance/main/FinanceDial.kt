@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
@@ -155,12 +154,12 @@ internal fun FinanceDialMenu(
     dial: FinanceDialState,
     choices: List<FinanceCategory>,
     tracking: FinanceTracking,
-    shortcut: ExpenseShortcutState,
+    showShortcut: Boolean,
     onSelect: (FinanceCategory) -> Unit,
 ) {
     RouteBackHandler(dial.expanded, dial::close)
     val rows = if (dial.expanded && choices.isNotEmpty()) tracking.menuAction(EntryAction.SELECT_CATEGORY) else Modifier
-    val pin = if (dial.expanded && shortcut.canPin) tracking.menuAction(EntryAction.PIN_EXPENSE) else Modifier
+    val pin = if (dial.expanded && showShortcut) tracking.menuAction(EntryAction.PIN_EXPENSE) else Modifier
     AnimatedVisibility(dial.expanded, enter = fadeIn(tween(130)), exit = fadeOut(tween(110))) {
         var origin by remember { mutableStateOf(Offset.Zero) }
         val colors = bubbleColors()
@@ -185,26 +184,24 @@ internal fun FinanceDialMenu(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 // Only categories register drag targets. Pinning always requires a separate tap.
-                if (shortcut.canPin) {
+                if (showShortcut) {
                     val context = LocalContext.current
-                    BubbleGroupedRow(0, 1, pin.shadow(BubbleElevation.Menu, shape)) {
+                    // Keep the category list's natural width. Wrap the offer inside that width.
+                    val offer = pin.fillMaxWidth().width(IntrinsicSize.Min).shadow(BubbleElevation.Menu, shape)
+                    BubbleGroupedRow(0, 1, offer) {
                         BubbleListRow(
                             Modifier.clickable(role = Role.Button) {
-                                dial.pinExpense { ExpenseShortcut.request(context) }
-                            }.padding(horizontal = 12.dp, vertical = 9.dp),
+                                dial.pinExpense { ExpenseShortcut.request(context, EntryAction.PIN_EXPENSE) }
+                            }.padding(horizontal = 10.dp, vertical = 9.dp),
+                            spacing = 8.dp,
                             leading = {
-                                Image(painterResource(R.drawable.ic_shortcut_expense), null, Modifier.size(38.dp))
-                            },
-                            trailing = {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp),
-                                    tint = colors.muted)
+                                Image(painterResource(R.drawable.ic_shortcut_expense), null, Modifier.size(32.dp))
                             },
                         ) {
                             Text(stringResource(R.string.expense_shortcut_pin),
                                 style = MaterialTheme.typography.titleSmall)
-                            val hint = if (shortcut == ExpenseShortcutState.PINNED)
-                                R.string.expense_shortcut_pinned_hint else R.string.expense_shortcut_pin_hint
-                            Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                            Text(stringResource(R.string.expense_shortcut_pin_hint),
+                                style = MaterialTheme.typography.bodySmall, color = colors.muted)
                         }
                     }
                 }

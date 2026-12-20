@@ -21,13 +21,26 @@ class EntryAnalyticsTest {
             "action_shown" to action, "action_pressed" to action,
         ), events)
         events.clear()
-        analytics.expenseShortcutPinned()
+        analytics.expenseShortcutPinned(EntryAction.PIN_EXPENSE)
         analytics.expenseShortcutOpened(continued = false)
         analytics.expenseShortcutOpened(continued = true)
         assertEquals(listOf(
             "expense_shortcut_pinned" to action,
             "expense_shortcut_opened" to feed + ("mode" to "new"),
             "expense_shortcut_opened" to feed + ("mode" to "continue"),
+        ), events)
+    }
+
+    @Test fun pinningFromTheFinanceMenuReportsItsOwnEntryPoint() {
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
+        val analytics = EntryAnalytics(true) { name, params -> events += name to params }
+        val action = EntryAction.PIN_EXPENSE_MENU
+        analytics.actionShown(action)
+        analytics.actionPressed(action)
+        analytics.expenseShortcutPinned(action)
+        val params = mapOf("screen" to "finances", "action" to "pin_expense_menu")
+        assertEquals(listOf(
+            "action_shown" to params, "action_pressed" to params, "expense_shortcut_pinned" to params,
         ), events)
     }
 

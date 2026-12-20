@@ -18,17 +18,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.auth.AuthorizationActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal enum class ExpenseShortcutState {
-    UNAVAILABLE, AVAILABLE, PINNED;
-
-    val canPin get() = this != UNAVAILABLE
+internal data class ExpenseShortcutState(val canPin: Boolean, val added: Boolean) {
+    val showInQuickMenu get() = canPin && !added
 }
 
 // A different launcher may be active after returning. Keep the previous result while refreshing.
@@ -36,13 +36,14 @@ internal enum class ExpenseShortcutState {
 internal fun rememberExpenseShortcut(): ExpenseShortcutState {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var state by rememberSaveable { mutableStateOf(ExpenseShortcutState.UNAVAILABLE) }
+    val added by (context as App).onboarding.expenseShortcutAdded.collectAsStateWithLifecycle()
+    var canPin by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(context, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            state = withContext(Dispatchers.IO) { ExpenseShortcut.state(context) }
+            canPin = withContext(Dispatchers.IO) { ExpenseShortcut.canPin(context) }
         }
     }
-    return state
+    return ExpenseShortcutState(canPin, added)
 }
 
 internal object ExpenseShortcut {
@@ -54,22 +55,23 @@ internal object ExpenseShortcut {
         .setAction(ACTION)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-    fun state(context: Context): ExpenseShortcutState {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return ExpenseShortcutState.UNAVAILABLE
+    fun canPin(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         return try {
             val manager = context.getSystemService(ShortcutManager::class.java)
-            when {
-                manager?.isRequestPinShortcutSupported != true -> ExpenseShortcutState.UNAVAILABLE
-                // A shortcut pinned by another launcher should not prevent a fresh request.
-                manager.pinnedShortcuts.any { it.id == ID } -> ExpenseShortcutState.PINNED
-                else -> ExpenseShortcutState.AVAILABLE
+            if (manager?.isRequestPinShortcutSupported != true) return false
+            val onboarding = (context.applicationContext as App).onboarding
+            // Recognize shortcuts pinned before the one-time offer was introduced.
+            if (!onboarding.expenseShortcutAdded.value && manager.pinnedShortcuts.any { it.id == ID }) {
+                onboarding.recordExpenseShortcutAdded()
             }
+            true
         } catch (_: RuntimeException) {
-            ExpenseShortcutState.UNAVAILABLE
+            false
         }
     }
 
-    fun request(context: Context) {
+    fun request(context: Context, source: EntryAction) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val sent = try {
             val manager = context.getSystemService(ShortcutManager::class.java)
@@ -79,7 +81,7 @@ internal object ExpenseShortcut {
                 .setIntent(intent(context))
                 .build()
             val callback = PendingIntent.getBroadcast(context, 0,
-                Intent(context, ExpenseShortcutPinned::class.java),
+                Intent(context, ExpenseShortcutPinned::class.java).setAction(source.eventValue),
                 PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE)
             manager?.requestPinShortcut(shortcut, callback.intentSender) == true
         } catch (_: RuntimeException) {
@@ -92,6 +94,10 @@ internal object ExpenseShortcut {
 /** Only the system's success callback counts as pinning the shortcut. */
 class ExpenseShortcutPinned : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        (context.applicationContext as App).entryAnalytics.expenseShortcutPinned()
+        val app = context.applicationContext as App
+        app.onboarding.recordExpenseShortcutAdded()
+        val source = if (intent.action == EntryAction.PIN_EXPENSE_MENU.eventValue)
+            EntryAction.PIN_EXPENSE_MENU else EntryAction.PIN_EXPENSE
+        app.entryAnalytics.expenseShortcutPinned(source)
     }
 }
