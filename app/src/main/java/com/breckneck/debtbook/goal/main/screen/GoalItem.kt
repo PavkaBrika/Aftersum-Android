@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.breckneck.debtbook.core.ui.components.buttonPressScale
@@ -184,7 +185,11 @@ private fun CompletedGoalRow(goal: GoalUi, check: State<Float>, onOpen: () -> Un
             }
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(goal.name, style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink)
-                Text(stringResource(R.string.goal_balance, goal.savedAmount), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                Text(
+                    stringResource(R.string.goal_balance, goal.savedAmount),
+                    style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading),
+                    color = colors.muted,
+                )
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
         }
