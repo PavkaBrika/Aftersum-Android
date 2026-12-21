@@ -88,4 +88,5 @@
     <string name="reset_debt_reminder">Rétablir l’heure par défaut · %1$s</string>
     <string name="reminder_repeat">Répétition</string>
     <string name="reminder_short_month">Les dates absentes donnent lieu à un seul rappel le dernier jour du mois.</string>
+    <string name="reminder_short_month_title">Mois courts</string>
 </resources>

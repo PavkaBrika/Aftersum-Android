@@ -1,14 +1,10 @@
 package com.breckneck.debtbook.reminders
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -30,8 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.components.inlineEnter
-import com.breckneck.debtbook.core.ui.components.inlineExit
+import com.breckneck.debtbook.core.ui.components.BubbleNoticeCard
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
@@ -123,18 +118,12 @@ internal fun MonthDayPicker(selectedDays: Int, onChange: (Int) -> Unit, modifier
                 }
             }
         }
-        val hint = remember { MutableTransitionState(false) }
-        val requester = remember { BringIntoViewRequester() }
-        hint.targetState = selectedDays ushr 28 != 0
-        LaunchedEffect(hint.isIdle, hint.currentState) {
-            if (hint.isIdle && hint.currentState) requester.bringIntoView()
-        }
-        Column(Modifier.bringIntoViewRequester(requester).padding(bottom = 12.dp)) {
-            AnimatedVisibility(visibleState = hint, enter = inlineEnter(), exit = inlineExit) {
-                Text(stringResource(R.string.reminder_short_month), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
-            }
-        }
+        // Keep the notice in the layout while dates change so the grid stays in place.
+        BubbleNoticeCard(
+            title = stringResource(R.string.reminder_short_month_title),
+            description = stringResource(R.string.reminder_short_month),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+        )
     }
 }
 
