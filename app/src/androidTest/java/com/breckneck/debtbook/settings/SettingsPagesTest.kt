@@ -4,6 +4,7 @@ import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.settings.main.appLanguages
 import com.breckneck.debtbook.settings.main.selectedLanguage
+import androidx.core.app.LocaleManagerCompat
 import androidx.core.content.ContextCompat
 import org.xmlpull.v1.XmlPullParser
 import java.util.concurrent.CopyOnWriteArrayList
@@ -228,7 +229,7 @@ class SettingsPagesTest {
         app.entryAnalytics = EntryAnalytics(true) { name, params ->
             if (params["action"] == "open_language" || params["screen"] == "language") events += name to params
         }
-        val originalLocales = AppCompatDelegate.getApplicationLocales()
+        val originalLocales = LocaleManagerCompat.getApplicationLocales(context)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 openSettings()
@@ -275,12 +276,12 @@ class SettingsPagesTest {
         action(R.string.settings).performClick()
     }
 
-    private fun action(label: Int) = awaitNode(hasText(context.getString(label)) and hasClickAction())
+    private fun action(label: Int) = awaitNode(hasText(ContextCompat.getString(context, label)) and hasClickAction())
 
-    private fun contentDescription(label: Int) = awaitNode(hasContentDescription(context.getString(label)))
+    private fun contentDescription(label: Int) = awaitNode(hasContentDescription(ContextCompat.getString(context, label)))
 
     private fun awaitSelectedTheme(label: Int) {
-        awaitNode(hasText(context.getString(label)) and isSelected()).assertIsSelected()
+        awaitNode(hasText(ContextCompat.getString(context, label)) and isSelected()).assertIsSelected()
     }
 
     private fun awaitNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
