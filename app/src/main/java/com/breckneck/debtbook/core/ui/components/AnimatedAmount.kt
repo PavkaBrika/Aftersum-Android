@@ -36,24 +36,25 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 
 private data class AmountLabel(val value: BigDecimal, val text: String)
 private const val AmountMotionMillis = 320
 
-/** [value] sets the direction of travel. [formattedText] owns the locale, precision and currency. */
+/** [value] sets the direction of travel. [label] owns the locale, precision and currency. */
 @Composable
 fun AnimatedAmount(
     value: BigDecimal,
-    formattedText: String,
+    label: MoneyDisplay.Label,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     singleLine: Boolean = false,
 ) {
+    val formattedText = label.text
     val amountSemantics = modifier.clearAndSetSemantics { text = AnnotatedString(formattedText) }
-    // Grouping spaces belong to the number. A prefix stays in the stationary text layer.
-    val separator = formattedText.indexOfLast(Char::isDigit) + 1
-    val splitCurrency = separator in 1 until formattedText.length && formattedText[separator].isWhitespace()
+    val separator = label.suffixStart
+    val splitCurrency = separator in 1 until formattedText.length
     if (!splitCurrency && !singleLine) {
         RollingAmount(value, formattedText, style, amountSemantics)
         return

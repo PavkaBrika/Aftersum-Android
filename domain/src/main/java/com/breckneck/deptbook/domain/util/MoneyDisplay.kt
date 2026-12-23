@@ -21,22 +21,28 @@ object MoneyDisplay {
     private val formatters = ThreadLocal<Formatter>()
     private enum class UnitStyle { NONE, SYMBOL, CODE }
 
+    /** [suffixStart] includes the space before a trailing currency. Prefixes stay in the text layer. */
+    data class Label(val text: String, val suffixStart: Int = text.length)
+
     fun format(value: BigDecimal, currency: String, locale: Locale = Locale.getDefault()): String =
-        render(value, currency, locale, UnitStyle.NONE, exact = false, signed = false)
+        render(value, currency, locale, UnitStyle.NONE, exact = false, signed = false).text
 
     /** Ledger rows and their remaining amounts can contain extra decimal places from older versions. */
     fun formatExact(value: BigDecimal, currency: String, locale: Locale = Locale.getDefault()): String =
-        render(value, currency, locale, UnitStyle.NONE, exact = true, signed = false)
+        render(value, currency, locale, UnitStyle.NONE, exact = true, signed = false).text
 
     fun withSymbol(value: BigDecimal, currency: String, locale: Locale, signed: Boolean = false, exact: Boolean = false): String =
+        symbolLabel(value, currency, locale, signed, exact).text
+
+    fun symbolLabel(value: BigDecimal, currency: String, locale: Locale, signed: Boolean = false, exact: Boolean = false): Label =
         render(value, currency, locale, UnitStyle.SYMBOL, exact, signed)
 
     fun withCode(value: BigDecimal, currency: String, locale: Locale, signed: Boolean = false): String =
-        render(value, currency, locale, UnitStyle.CODE, exact = true, signed)
+        render(value, currency, locale, UnitStyle.CODE, exact = true, signed).text
 
     private fun render(
         value: BigDecimal, code: String, locale: Locale, unit: UnitStyle, exact: Boolean, signed: Boolean,
-    ): String {
+    ): Label {
         val amount = if (exact) value else MoneyPolicy.rounded(value, code)
         val decimals = amount.stripTrailingZeros().scale()
         val scale = if (decimals > 0) maxOf(decimals, MoneyPolicy.scale(code)) else 0
@@ -49,6 +55,7 @@ object MoneyDisplay {
         }
         val field = FieldPosition(NumberFormat.Field.CURRENCY)
         val buffer = format.format(amount, StringBuffer(), field)
+        var suffixLength = 0
         if (unit != UnitStyle.NONE) {
             val label = when {
                 unit == UnitStyle.CODE || formatter.known == null -> code
@@ -62,12 +69,20 @@ object MoneyDisplay {
                 val left = label.firstOrNull()?.isLetter() == true && buffer.getOrNull(start - 1)?.isDigit() == true
                 val right = label.lastOrNull()?.isLetter() == true && buffer.getOrNull(end)?.isDigit() == true
                 buffer.replace(start, end, (if (left) "\u00a0" else "") + label + (if (right) "\u00a0" else ""))
+                // Use the currency field, including for symbols which themselves contain digits.
+                var split = start
+                while (split > 0 && buffer[split - 1].isWhitespace()) split--
+                if (split > 0 && buffer[split - 1].isDigit()) suffixLength = buffer.length - split
             }
         }
         if (signed && amount.signum() > 0) buffer.insert(0, '+')
         val text = buffer.toString().replace(' ', '\u00a0')
+        val result = if (locale.usesIndianGrouping()) indianGroups(text, format) else text
+        return Label(result, result.length - suffixLength)
+    }
+
+    private fun indianGroups(text: String, format: DecimalFormat): String {
         // java.text on the JVM has no secondary grouping size. Android ICU may already have grouped it.
-        if (!locale.usesIndianGrouping()) return text
         val separator = format.decimalFormatSymbols.groupingSeparator
         val first = text.indexOfFirst(Char::isDigit)
         val end = text.lastIndexOf(separator)

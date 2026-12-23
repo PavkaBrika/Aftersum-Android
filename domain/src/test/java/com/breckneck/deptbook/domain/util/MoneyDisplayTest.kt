@@ -1,11 +1,21 @@
 package com.breckneck.deptbook.domain.util
 
-import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.util.Locale
 
 class MoneyDisplayTest {
+    @Test fun currencySuffixDoesNotSplitGroupedDigitsOrPrefixes() {
+        val rubles = MoneyDisplay.symbolLabel("3529.76".toBigDecimal(), "RUB", Locale.forLanguageTag("ru-RU"), signed = true)
+        assertEquals("+3\u00a0529,76", rubles.text.take(rubles.suffixStart))
+        assertEquals("\u00a0₽", rubles.text.drop(rubles.suffixStart))
+        for (tag in listOf("en-US", "nl-NL", "hi-IN")) {
+            val label = MoneyDisplay.symbolLabel((-1234567).toBigDecimal(), "USD", Locale.forLanguageTag(tag))
+            assertEquals(label.text.length, label.suffixStart, tag)
+        }
+    }
+
     @Test fun `groups Arabic digits by numbering system and uses regional separators`() {
         val amount = "123456789.12".toBigDecimal()
         val examples = mapOf(
@@ -60,7 +70,10 @@ class MoneyDisplayTest {
         assertEquals("10,51", MoneyDisplay.format(precise, "RUB", russian))
         assertEquals("10,50", DecimalInput.format("10.5".toBigDecimal(), russian, "RUB"))
         assertEquals("10,5123", DecimalInput.format(precise, russian, "RUB"))
-        assertEquals(precise, DecimalInput.parse(DecimalInput.format(precise, russian, "RUB"), "RUB", previous = precise))
+        val draft = DecimalInput.format(precise, russian, "RUB")
+        for (region in listOf(russian, Locale.US, Locale.GERMANY)) {
+            assertEquals(precise, DecimalInput.parse(draft, "RUB", previous = precise, locale = region))
+        }
     }
 
     @Test fun regionalCurrencyAndSigns() {

@@ -13,8 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -25,8 +25,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.core.ui.components.buttonPressScale
-import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
@@ -34,18 +32,21 @@ import com.breckneck.debtbook.core.ui.components.BalanceDirection
 import com.breckneck.debtbook.core.ui.components.BalanceSplitTrack
 import com.breckneck.debtbook.core.ui.components.BubbleBalanceCurrencyButton
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
-import com.breckneck.debtbook.core.ui.components.bubbleBalancePalette
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
+import com.breckneck.debtbook.core.ui.components.bubbleBalancePalette
+import com.breckneck.debtbook.core.ui.components.buttonPressScale
+import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.main.DebtListBalance
 import com.breckneck.debtbook.finance.financeMoney
-import com.breckneck.debtbook.finance.main.FinancePeriodLabel
 import com.breckneck.debtbook.finance.main.FinancePeriod
+import com.breckneck.debtbook.finance.main.FinancePeriodLabel
 import com.breckneck.debtbook.finance.main.label
-import com.breckneck.deptbook.domain.util.FinanceInterval
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.util.Filter
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import java.math.BigDecimal
 
 @Composable
@@ -82,8 +83,8 @@ internal fun FinanceCard(data: OverviewData, show: (SurfaceName) -> Unit, naviga
             }
             val amountStyle = MaterialTheme.typography.headlineLarge.bubbleAmount().copy(color = colors.onHero)
             val total = data.spending.total
-            val label = total.financeMoney(data.currency)
-            val line = rememberTextMeasurer().measure(label, style = amountStyle, maxLines = 1)
+            val label = total.moneyLabel(data.currency)
+            val line = rememberTextMeasurer().measure(label.text, style = amountStyle, maxLines = 1)
             val height = with(LocalDensity.current) { 48.dp + line.size.height.toDp() }
             Row(Modifier.fillMaxWidth().heightIn(min = height),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,7 +243,7 @@ private fun AmountRow(code: String, outgoing: BigDecimal, incoming: BigDecimal, 
         for (direction in columns) {
             val payable = direction == BalanceDirection.Outgoing
             val value = if (payable) outgoing else incoming
-            val amount = value.financeMoney(code)
+            val amount = value.moneyLabel(code)
             val description = stringResource(if (payable) R.string.show_negative else R.string.show_positive)
             val button = if (navigate == null) Modifier else Modifier
                 .semantics { contentDescription = "$code · $description" }

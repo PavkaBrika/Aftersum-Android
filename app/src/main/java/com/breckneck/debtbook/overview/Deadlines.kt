@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.overview
 
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -28,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -38,12 +38,13 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
-import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.core.ui.components.rememberAnimatedProgress
+import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.debtbook.goal.main.model.GoalUi
 import com.breckneck.debtbook.goal.main.screen.GoalListProgress
 import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -132,7 +133,7 @@ internal fun LoanRow(loan: DatedLoan, today: String, navigate: (OverviewTarget) 
     DeadlineRow(loan.day, today, loan.name, caption, null, Modifier.action(
         Action.OPEN_LOAN, Placement.URGENT_DEBTS, enabled,
     ) { navigate(OverviewTarget.Loan(loan)) }, payable = loan.payable, amount = {
-        AnimatedAmount(loan.amount, loan.amount.financeMoney(loan.currency),
+        AnimatedAmount(loan.amount, loan.amount.moneyLabel(loan.currency),
             style = MaterialTheme.typography.titleMedium.copy(color = bubbleColors().ink, fontWeight = FontWeight.SemiBold))
     })
 }
@@ -165,7 +166,7 @@ private fun RemainingAmount(goal: GoalUi) {
                 val before = caption.substringBefore(amount).trim()
                 val after = caption.substringAfter(amount).trim()
                 if (before.isNotEmpty()) Text(before, style = style)
-                AnimatedAmount(goal.totalValue - goal.savedValue, amount, style = style, singleLine = true)
+                AnimatedAmount(goal.totalValue - goal.savedValue, MoneyDisplay.Label(amount), style = style, singleLine = true)
                 if (after.isNotEmpty()) Text(after, style = style)
             }
         }
@@ -243,7 +244,7 @@ private fun DeadlineRow(
 private fun GoalProgress(goal: GoalUi) {
     Spacer(Modifier.height(4.dp))
     GoalListProgress(goal, rememberAnimatedProgress(goal.progress))
-    AnimatedAmount(goal.savedValue, stringResource(R.string.overview_saved, goal.savedAmount, goal.totalAmount),
+    AnimatedAmount(goal.savedValue, MoneyDisplay.Label(stringResource(R.string.overview_saved, goal.savedAmount, goal.totalAmount)),
         style = MaterialTheme.typography.bodyMedium.copy(color = bubbleColors().muted))
 }
 

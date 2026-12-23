@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.finance
 
-import com.breckneck.debtbook.common.MoneyRegion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -13,8 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.MoneyRegion
+import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
 import com.breckneck.debtbook.core.ui.theme.bubbleBadgeShape
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -83,7 +83,10 @@ internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modif
 internal val FinanceCategory.badgeColor: Color get() = Color(color.toColorInt())
 
 internal fun BigDecimal.financeMoney(currency: String, signed: Boolean = false): String =
-    MoneyDisplay.withSymbol(this, currency, MoneyRegion.locale, signed = signed, exact = true)
+    moneyLabel(currency, signed).text
+
+internal fun BigDecimal.moneyLabel(currency: String, signed: Boolean = false) =
+    MoneyDisplay.symbolLabel(this, currency, MoneyRegion.locale, signed = signed, exact = true)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

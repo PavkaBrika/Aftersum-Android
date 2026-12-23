@@ -54,12 +54,16 @@ object DecimalInput {
         text: String, currency: String?, previous: BigDecimal? = null, locale: Locale = Locale.getDefault(),
     ): Result {
         val value = normalize(text.trim())
-        // Only the unmodified representation of a legacy amount bypasses new input limits.
-        if (previous != null && value == normalize(format(previous, locale))) {
-            return Result(previous)
+        val ungrouped = grouped(value, locale)
+        // A configuration change can leave the previous decimal separator in an open draft.
+        // A valid local group such as 1,234 in en-US must still mean 1234 for USD.
+        if (previous != null) {
+            val stored = previous.stripTrailingZeros().toPlainString()
+            if (value.replace(',', '.') == stored && (ungrouped == null || value == normalize(format(previous, locale)))) {
+                return Result(previous)
+            }
         }
         val fraction = plain(value, currency)
-        val ungrouped = grouped(value, locale)
         val grouped = ungrouped?.let { plain(it, currency) }
         if (fraction != null && grouped != null && fraction.compareTo(grouped) != 0) return Result(null, ambiguous = true)
         val amount = fraction ?: grouped

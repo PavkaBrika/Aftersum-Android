@@ -1,15 +1,5 @@
 package com.breckneck.debtbook.debt.main
 
-import com.breckneck.debtbook.common.regionalDate
-import com.breckneck.debtbook.core.AdScreen
-import com.breckneck.debtbook.core.navigation.InlinePlacement
-import com.breckneck.debtbook.core.navigation.MainTab
-import com.breckneck.debtbook.core.navigation.adSections
-import com.breckneck.debtbook.core.navigation.rememberInlineBanner
-import com.breckneck.debtbook.core.navigation.RouteBackHandler
-import com.breckneck.debtbook.core.onboarding.FirstAddTip
-import com.breckneck.debtbook.core.onboarding.FirstEntryHint
-import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -40,17 +30,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.InlinePlacement
+import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.RouteBackHandler
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
+import com.breckneck.debtbook.core.onboarding.FirstAddTip
+import com.breckneck.debtbook.core.onboarding.FirstEntryHint
+import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
-import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.debt.PersonAvatar
+import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.HumanDomain
 import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 
 private val debtSearchButtonSize = 48.dp
@@ -217,14 +219,14 @@ internal fun DebtListScreen(
                 BalanceSummaryCard(
                     title = stringResource(R.string.debt_total),
                     balance = balance?.total,
-                    formattedBalance = balance?.total?.signedMoney(currency) ?: "—",
+                    formattedBalance = balance?.total?.moneyLabel(currency, signed = true) ?: MoneyDisplay.Label("—"),
                     currency = currency,
                     first = BalanceFlow(
-                        stringResource(R.string.show_positive), receivable, receivable?.financeMoney(currency) ?: "—",
+                        stringResource(R.string.show_positive), receivable, receivable?.moneyLabel(currency) ?: MoneyDisplay.Label("—"),
                         BalanceDirection.Incoming,
                     ),
                     second = BalanceFlow(
-                        stringResource(R.string.show_negative), payable, payable?.financeMoney(currency) ?: "—",
+                        stringResource(R.string.show_negative), payable, payable?.moneyLabel(currency) ?: MoneyDisplay.Label("—"),
                         BalanceDirection.Outgoing,
                     ),
                     onCurrencyClick = balance?.let { { onCurrencyClick(currency) } },
