@@ -1,0 +1,6 @@
+<resources>
+    <string name="history_load_failed">Geçmiş yüklenemedi. Tekrar deneyin veya sıralamayı değiştirin. Olmazsa borç listesinden yeniden açın.</string>
+    <string name="history_retry">Tekrar dene</string>
+    <string name="history_change_failed">Değişiklik yapılamadı. Tekrar denemeden geçmişi kontrol edin.</string>
+    <string name="backup_transfer_failed">Yedekleme hatası. Dosya erişimini, boş alanı veya Drive bağlantısını kontrol edip tekrar deneyin. Bozuk, eksik ya da desteklenmeyen yedekler geri yüklenemez.</string>
+</resources>

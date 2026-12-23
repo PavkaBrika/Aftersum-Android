@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Ikon dan warna</string>
+    <string name="emoji_tab_transport">Transportasi</string>
+    <string name="category_appearance_done">Selesai</string>
+    <string name="emoji_tab_sport">Olahraga</string>
+    <string name="emoji_tab_tech">Teknologi</string>
+    <string name="emoji_tab_travel">Perjalanan</string>
+    <string name="emoji_tab_pets">Hewan peliharaan</string>
+</resources>

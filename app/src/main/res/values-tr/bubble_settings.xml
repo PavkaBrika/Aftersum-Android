@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_currency">Para birimi</string>
+    <string name="settings_data_security">Veri ve güvenlik</string>
+    <string name="pin_on">PIN açık</string>
+    <string name="pin_off">PIN kapalı</string>
+    <string name="enable_pin">PIN ayarla</string>
+    <string name="disable_pin">PIN’i kapat</string>
+    <string name="backup_local_title">Dosyaya yedekleme</string>
+    <string name="settings_rating">%1$d/5 puan ver</string>
+    <string name="settings_no_handler">Bu işlem için uygulama yok.</string>
+    <string name="backup_formats">Drive / Dosya</string>
+    <string name="settings_reminders_detail">Finans, borçlar ve hedefler</string>
+</resources>

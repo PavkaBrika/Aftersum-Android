@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">A diario</string>
+    <string name="reminder_month_selection">Días seleccionados: %1$d de 31</string>
+    <string name="reminder_settings_hint">Puedes activar los recordatorios más tarde en Ajustes</string>
+</resources>

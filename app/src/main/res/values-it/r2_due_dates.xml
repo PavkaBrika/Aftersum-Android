@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Scadenza e promemoria</string>
+    <string name="due_date">Scadenza: %1$s</string>
+    <string name="due_overdue">Scadenza superata · %1$s</string>
+    <string name="due_today">Scade oggi · %1$s</string>
+    <string name="due_permission_denied">Consenti le notifiche per ricevere promemoria.</string>
+    <string name="due_notification_settings">Impostazioni notifiche</string>
+    <string name="due_future_required">Per attivare il promemoria, scegli oggi o una data futura.</string>
+    <string name="due_off">Promemoria disattivato</string>
+    <string name="due_channel">Promemoria debiti</string>
+    <string name="due_notification_title">Debito in scadenza</string>
+    <string name="due_today_notification_title">Oggi scade un debito</string>
+    <string name="due_notification_text">Debito già saldato? Puoi contrassegnarlo come pagato</string>
+    <string name="due_missing">Debito eliminato</string>
+    <string name="due_apply">Applica</string>
+    <string name="due_save_failed">Scadenza non salvata. Riprova.</string>
+    <string name="debt_delete_question">Eliminare il debito?</string>
+    <string name="due_optional">Facoltativo</string>
+    <string name="debt_entry_date">Data della voce</string>
+    <string name="due_reminder_on">Promemoria attivato</string>
+    <string name="debt_delete_with_repayments_question">Il debito e tutti i relativi rimborsi saranno eliminati.</string>
+    <string name="debt_calendar_input">Inserisci data</string>
+    <string name="debt_calendar_show">Mostra calendario</string>
+    <string name="debt_date_input_format">Usa il formato %1$s</string>
+    <string name="debt_date_input_nonexistent">Data inesistente.</string>
+    <string name="debt_date_input_range">Scegli una data nell’intervallo consentito.</string>
+</resources>

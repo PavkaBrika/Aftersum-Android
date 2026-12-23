@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Limiti mensili</string>
+    <string name="limits_start">Scegli una categoria e imposta un limite mensile. Ogni categoria può averne uno diverso.</string>
+    <string name="limit_over">Oltre il limite di %1$s</string>
+    <string name="limit_left">Disponibile: %1$s</string>
+    <string name="limit_progress">Spesi %1$s su %2$s</string>
+    <string name="limit_remaining">Residuo del mese</string>
+    <string name="limit_excess">Limite superato</string>
+    <string name="limit_plan">Limite mensile</string>
+    <string name="limit_delete">Elimina limite</string>
+    <string name="limit_delete_explanation">Le spese resteranno nel diario.</string>
+    <string name="limit_no_purchases">Nessuna spesa qui questo mese.</string>
+    <string name="limit_no_categories">Non ci sono altre categorie di uscite attive in questa valuta. Cambia valuta o aggiungi una categoria in Uscite.</string>
+    <string name="limit_renewal">Il limite si ripete ogni mese. Dal primo giorno si riparte da zero.</string>
+    <string name="finance_compare_expenses">Confronta uscite</string>
+    <string name="limits_short">Limiti</string>
+    <string name="limits_available">Imposta limite</string>
+    <string name="limit_new">Aggiungi limite</string>
+    <string name="limit_will_exceed">Con questa spesa supererai il limite di %1$s</string>
+    <string name="limit_already_over">Sei già oltre il limite di %1$s</string>
+    <string name="limit_after">Dopo il salvataggio supererai il limite di %1$s</string>
+</resources>

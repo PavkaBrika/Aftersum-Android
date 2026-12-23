@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Мені повернули</string>
+    <string name="repayment_paid">Моє погашення</string>
+    <string name="debt_lent">Надано в борг</string>
+    <string name="debt_borrowed">Взято в борг</string>
+    <string name="debt_remaining_to_receive">Залишилося отримати</string>
+    <string name="debt_remaining_to_repay">Залишилося повернути</string>
+    <string name="debt_remaining">Залишок: %1$s %2$s</string>
+    <string name="debt_repaid">Погашено: %1$s %2$s</string>
+    <string name="repayment_context">Початковий борг: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Указати весь залишок</string>
+    <string name="repayment_invalid">Введіть додатну суму з допустимою для валюти кількістю знаків після коми.</string>
+    <string name="repayment_over">Платіж перевищує залишок %1$s %2$s. Зменште суму.</string>
+    <string name="repayment_save_failed">Не вдалося зберегти платіж. Повторіть спробу.</string>
+    <string name="repayment_settled_confirmation">Борг погашено</string>
+    <string name="repayment_reveal">Відкрити історію</string>
+    <string name="repayment_closed">Погашено повністю</string>
+    <string name="repayment_amount">Сума погашення</string>
+    <string name="repayment_delete">Видалити запис про погашення</string>
+    <string name="repayment_deleted">Запис про погашення видалено</string>
+    <string name="repayment_undo">Відновити</string>
+    <string name="repayment_delete_confirm">Залишок боргу збільшиться на суму цього платежу.</string>
+    <string name="repayment_edit_amount">Змінити суму</string>
+    <string name="repayment_edit_limit">Максимальна сума</string>
+    <string name="repayment_edit_over">Введіть не більше ніж %1$s %2$s.</string>
+</resources>

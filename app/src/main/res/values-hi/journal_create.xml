@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">नया जर्नल</string>
+    <string name="journal_operation_entry">प्रविष्टि</string>
+    <string name="journal_operation_debt">उधार</string>
+    <string name="journal_create_failed">प्रविष्टि सहेजी नहीं गई</string>
+    <string name="debt_due_before_entry">देय तारीख, लेन-देन की तारीख से पहले नहीं हो सकती।</string>
+</resources>

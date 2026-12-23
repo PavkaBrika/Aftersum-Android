@@ -1,0 +1,6 @@
+<resources>
+    <string name="history_load_failed">Cronologia non caricata. Riprova o cambia ordine. Se il problema persiste, riaprila dall’elenco debiti.</string>
+    <string name="history_retry">Riprova</string>
+    <string name="history_change_failed">Modifica non riuscita. Controlla la cronologia prima di riprovare.</string>
+    <string name="backup_transfer_failed">Backup non riuscito. Verifica l’accesso al file, lo spazio libero o la connessione a Drive e riprova. I backup danneggiati, incompleti o non supportati non possono essere ripristinati.</string>
+</resources>

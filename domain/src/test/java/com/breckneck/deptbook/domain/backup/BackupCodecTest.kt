@@ -22,13 +22,46 @@ class BackupCodecTest {
     )
     private fun encoded() = codec.encode(fixture(), mapOf(5 to "aW1hZ2U="), 1794700800123L)
 
+    @Test fun localeSwitchKeepsPortableCategoriesAndUserData() {
+        val original = Locale.getDefault()
+        val data = fixture()
+        val goal = data.goalList.single().copy(
+            savedSum = 260.toBigDecimal().stripTrailingZeros(), openingAdjustment = java.math.BigDecimal.ZERO,
+        )
+        val sample = data.copy(
+            goalList = listOf(goal),
+            goalDepositList = listOf(200, 100, -40).mapIndexed { i, value ->
+                GoalDeposit(i + 1, value.toBigDecimal().stripTrailingZeros(), goal.creationDate, goal.id, isInitial = i == 0)
+            },
+            financeCategoryList = listOf(
+                data.financeCategoryList.single().copy(name = "Shopping", preset = true),
+                data.financeCategoryList.single().copy(id = 8, name = "İpek · Әлия · Ґанок · ख़र्च · Cà phê"),
+            ),
+        )
+        try {
+            Locale.setDefault(Locale.US)
+            val file = codec.encode(sample)
+            for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN".split(" ")) {
+                Locale.setDefault(Locale.forLanguageTag(tag))
+                val restored = codec.decode(file).data
+                assertEquals(sample, restored, tag)
+                val target = restored.goalList.single()
+                assertEquals(0, (target.sum - target.savedSum).compareTo(740.toBigDecimal()), tag)
+                assertEquals(sample, codec.decode(codec.encode(restored)).data, tag)
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
     @Test fun `only built in categories retain translated labels after restore`() {
         val original = fixture()
         val row = original.financeCategoryList.single().copy(name = "Shopping", preset = true)
         val root = JsonParser.parseString(codec.encode(original.copy(financeCategoryList = listOf(row)))).asJsonObject
         val restored = codec.decode(root.toString()).data.financeCategoryList.single()
         assertEquals(row, restored)
-        assertEquals("Покупки", restored.expensePreset()?.label("ru"))
+        assertEquals(ExpensePreset.SHOPPING, restored.expensePreset())
+        assertTrue(categoryNameKey("Покупки") in restored.expensePreset()!!.keys)
         root.getAsJsonObject("data").getAsJsonArray("financeCategoryList")[0].asJsonObject.remove("preset")
         assertNull(codec.decode(root.toString()).data.financeCategoryList.single().expensePreset())
     }

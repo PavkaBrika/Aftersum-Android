@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">ऐप छोड़ने पर लॉक करें</string>
+    <string name="pin_lock_immediately">तुरंत</string>
+    <string name="pin_lock_30_seconds">30 सेकंड बाद</string>
+    <string name="pin_lock_1_minute">1 मिनट बाद</string>
+    <string name="pin_lock_5_minutes">5 मिनट बाद</string>
+    <string name="pin_lock_delay_explanation">अगर Android बैकग्राउंड में ऐप बंद करता है तो फिर पिन डालना होगा।</string>
+</resources>

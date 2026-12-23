@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Pagamento recebido</string>
+    <string name="repayment_paid">Pagamento feito</string>
+    <string name="debt_lent">Emprestei</string>
+    <string name="debt_borrowed">Peguei emprestado</string>
+    <string name="debt_remaining_to_receive">A receber</string>
+    <string name="debt_remaining_to_repay">A pagar</string>
+    <string name="debt_remaining">Restante: %1$s %2$s</string>
+    <string name="debt_repaid">Pago: %1$s %2$s</string>
+    <string name="repayment_context">Dívida inicial: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Usar saldo restante</string>
+    <string name="repayment_invalid">Digite um valor positivo com as casas decimais permitidas para a moeda.</string>
+    <string name="repayment_over">O pagamento supera o saldo de %1$s %2$s. Digite um valor menor.</string>
+    <string name="repayment_save_failed">Falha ao salvar o pagamento. Tente de novo.</string>
+    <string name="repayment_settled_confirmation">Dívida quitada</string>
+    <string name="repayment_reveal">Ver histórico</string>
+    <string name="repayment_closed">Quitada</string>
+    <string name="repayment_amount">Valor do pagamento</string>
+    <string name="repayment_delete">Excluir registro de pagamento</string>
+    <string name="repayment_deleted">Registro de pagamento excluído</string>
+    <string name="repayment_undo">Restaurar</string>
+    <string name="repayment_delete_confirm">O valor do pagamento será somado ao saldo devedor.</string>
+    <string name="repayment_edit_amount">Editar valor</string>
+    <string name="repayment_edit_limit">Valor máximo</string>
+    <string name="repayment_edit_over">Digite até %1$s %2$s.</string>
+</resources>

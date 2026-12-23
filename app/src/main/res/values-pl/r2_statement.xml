@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Oba formaty obejmują pożyczki udzielone i zaciągnięte.</string>
+    <string name="statement_preview">Podgląd zestawienia</string>
+    <string name="statement_send">Wyślij</string>
+    <string name="statement_title">Zestawienie długów</string>
+    <string name="statement_you_owe">Twój dług wobec mnie: %1$s</string>
+    <string name="statement_i_owe">Mój dług wobec Ciebie: %1$s</string>
+    <string name="statement_even">Saldo — %1$s</string>
+    <string name="statement_all">Operacje:</string>
+    <string name="statement_entry">Wpis · %1$s</string>
+    <string name="statement_lent">Pożyczka ode mnie: %1$s</string>
+    <string name="statement_borrowed">Pożyczka od Ciebie: %1$s</string>
+    <string name="statement_repaid">Spłacono — %1$s</string>
+    <string name="statement_remaining">Pozostało — %1$s</string>
+    <string name="statement_include_settled">Uwzględnij spłacone długi</string>
+    <string name="statement_include_journal">Uwzględnij wpisy z dziennika</string>
+    <string name="statement_empty">Brak pasujących operacji</string>
+    <string name="statement_payment">Spłata — %1$s</string>
+</resources>

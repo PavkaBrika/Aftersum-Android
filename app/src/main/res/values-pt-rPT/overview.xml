@@ -1,0 +1,31 @@
+<resources>
+    <string name="overview_debt_invite">Emprestou dinheiro ou pediu emprestado? Registe o valor e o prazo.</string>
+    <string name="overview_late_loan">Dívida paga? Registe o pagamento.</string>
+    <string name="overview_open_loans">Pagamento parcial? Registe aqui.</string>
+    <string name="overview_purchases">Registe as compras antes que se esqueça.</string>
+    <string name="overview_urgent_goals">Objetivos com prazo</string>
+    <string name="overview_goal_invite">Escolha um objetivo. Após cada depósito, verá quanto falta poupar.</string>
+    <string-array name="overview_evening">
+        <item>Boa noite!</item>
+        <item>Como foi o seu dia?</item>
+        <item>Vamos fazer as contas?</item>
+        <item>Como vai a noite?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Boa noite!</item>
+        <item>O que vamos registar?</item>
+        <item>Por onde começamos?</item>
+        <item>Tem dois minutos?</item>
+    </string-array>
+    <string name="overview_both">Vamos ver as suas dívidas e poupanças.</string>
+    <string name="overview_late_goal">Como vão as suas poupanças?</string>
+    <string name="overview_soon_goal">Veja quanto já poupou.</string>
+    <string name="overview_first">Comece com uma compra, uma dívida ou um objetivo.</string>
+    <string name="overview_open_both">Vamos rever as dívidas e os depósitos.</string>
+    <string name="overview_open_goals">Veja as suas poupanças.</string>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Mostrar mais %1$d objetivo</item>
+        <item quantity="many">Mostrar mais %1$d objetivos</item>
+        <item quantity="other">Mostrar mais %1$d objetivos</item>
+    </plurals>
+</resources>

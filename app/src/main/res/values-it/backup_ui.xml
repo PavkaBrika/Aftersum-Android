@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">Recupera le voci presenti sul telefono prima dell’ultimo ripristino.</string>
+    <string name="backup_confirm_restore">Sostituisci voci</string>
+    <string name="backup_confirm_restore_title">Ripristinare questo backup?</string>
+    <string name="backup_goal_reminders_warning">Se sostituisci le voci, i promemoria dei versamenti verranno eliminati. Annullare il ripristino non li recupera. Impostali di nuovo nei dettagli di ogni obiettivo.</string>
+    <string name="backup_drive_choose">Scegli un backup di Google Drive</string>
+    <string name="backup_drive_versions_hint">Scegli l’ultimo backup o quello precedente. Quando ne salvi uno nuovo, restano solo i due più recenti. Tocca una scheda per vedere i dettagli.</string>
+    <string name="backup_drive_latest">Ultimo backup</string>
+    <string name="backup_drive_previous">Backup precedente</string>
+    <string name="backup_before_restore">Voci prima dell’ultimo ripristino</string>
+    <string name="backup_drive_empty">Nessun backup per questo account. Salva prima su Google Drive.</string>
+    <string name="backup_file_invalid">Backup danneggiato, incompleto o incompatibile. Scegli un altro file.</string>
+    <string name="backup_file_read_failed">File illeggibile. Controlla l’accesso e riprova.</string>
+    <string name="backup_copy_unreadable">Backup illeggibile. Scegline un altro.</string>
+    <string name="backup_drive_save_confirm">Account: %1$s\n\nVuoi salvare le voci di questo telefono su Google Drive? Rimarranno solo il nuovo backup e quello immediatamente precedente.\n\nLe voci sul telefono non cambieranno.</string>
+    <string name="backup_file_saved">File di backup salvato</string>
+    <string name="backup_drive_saved">Backup salvato su Google Drive</string>
+    <string name="backup_records_restored">Voci ripristinate</string>
+    <string name="backup_wait">Attendi la fine dell’operazione</string>
+    <string name="backup_drive_connecting">Connessione a Google Drive…</string>
+    <string name="backup_drive_retry">Riconnetti</string>
+    <string name="backup_drive_connection_failed">Connessione non riuscita. Tocca per riprovare.</string>
+    <string name="backup_back_to_copies">Torna ai backup</string>
+</resources>

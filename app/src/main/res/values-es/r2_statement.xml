@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Ambos formatos incluyen lo que prestaste y lo que pediste prestado.</string>
+    <string name="statement_preview">Vista previa del resumen</string>
+    <string name="statement_send">Enviar</string>
+    <string name="statement_title">Resumen de deudas</string>
+    <string name="statement_you_owe">Me debes %1$s</string>
+    <string name="statement_i_owe">Te debo %1$s</string>
+    <string name="statement_even">Saldo — %1$s</string>
+    <string name="statement_all">Movimientos:</string>
+    <string name="statement_entry">Anotación · %1$s</string>
+    <string name="statement_lent">Te presté %1$s</string>
+    <string name="statement_borrowed">Me prestaste %1$s</string>
+    <string name="statement_repaid">Pagado — %1$s</string>
+    <string name="statement_remaining">Pendiente — %1$s</string>
+    <string name="statement_include_settled">Incluir deudas saldadas</string>
+    <string name="statement_include_journal">Incluir anotaciones del diario</string>
+    <string name="statement_empty">No hay movimientos que coincidan</string>
+    <string name="statement_payment">Pago — %1$s</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Порівняння витрат</string>
+    <string name="comparison_dates">Дати</string>
+    <string name="comparison_change_dates">Змінити дати</string>
+    <string name="comparison_two_periods">Два періоди</string>
+    <string name="comparison_around_payday">До й після зарплати</string>
+    <string name="comparison_first">Перший період</string>
+    <string name="comparison_second">Другий період</string>
+    <string name="comparison_before">До зарплати</string>
+    <string name="comparison_after">Від дня зарплати</string>
+    <string name="comparison_payday">День зарплати</string>
+    <string name="comparison_duration">Кількість днів у кожному періоді</string>
+    <string name="comparison_payday_hint">Другий період починається в день зарплати.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Виберіть різні періоди.</string>
+    <string name="comparison_overlap">Спільні дні враховано в обох сумах.</string>
+    <string name="comparison_unequal">Періоди різної тривалості. Порівнюємо суми витрат.</string>
+    <string name="comparison_more">У другому періоді витрати зросли</string>
+    <string name="comparison_less">У другому періоді витрати зменшилися</string>
+    <string name="comparison_same">Витрати без змін</string>
+    <string name="comparison_no_entries">Немає записів</string>
+    <string name="comparison_missing">Виберіть два періоди з витратами в цій валюті.</string>
+    <string name="finance_comparison_shortened">Обидва періоди закінчуються в те саме число. Наступні дні не враховано.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

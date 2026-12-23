@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Значок і колір</string>
+    <string name="emoji_tab_transport">Транспорт</string>
+    <string name="category_appearance_done">Готово</string>
+    <string name="emoji_tab_sport">Спорт</string>
+    <string name="emoji_tab_tech">Техніка</string>
+    <string name="emoji_tab_travel">Подорожі</string>
+    <string name="emoji_tab_pets">Улюбленці</string>
+</resources>

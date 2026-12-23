@@ -69,6 +69,7 @@ import com.breckneck.debtbook.core.ui.components.BubblePhotoPickerRow
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
+import com.breckneck.debtbook.core.ui.components.amountInput
 import com.breckneck.debtbook.core.ui.components.currencyLabel
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -233,6 +234,7 @@ internal fun CreateGoalsContent(
                             SavedSumError.INVALID, SavedSumError.NEGATIVE -> stringResource(R.string.goal_amount_invalid)
                             null -> null
                         },
+                        beforeValidation = amountInput,
                         accepts = { DecimalInput.isEditable(it, goal.currency, previous = goal.savedSum) },
                         onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
                     )

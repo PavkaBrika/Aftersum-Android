@@ -1,0 +1,4 @@
+<resources>
+    <string name="pin_lock_delay_title">Bloqueio ao sair da aplicação</string>
+    <string name="pin_lock_delay_explanation">Se o Android fechar a aplicação em segundo plano, terá de voltar a introduzir o PIN.</string>
+</resources>

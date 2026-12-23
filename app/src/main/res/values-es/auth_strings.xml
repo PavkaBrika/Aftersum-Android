@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">¿Olvidaste el PIN?</string>
+    <string name="pin_recovery_message">Android te pedirá que confirmes tu identidad. Después, crea un nuevo PIN para la app.</string>
+    <string name="pin_unavailable">No se pudo leer el PIN guardado. Si ya activaste el desbloqueo con huella, úsalo. Si no, toca «¿Olvidaste el PIN?».</string>
+    <string name="pin_save_failed_title">No se guardó el PIN</string>
+    <string name="pin_save_failed_message">El PIN no cambió. Vuelve a ingresarlo.</string>
+    <string name="pin_recovery_verify">Confirmar identidad</string>
+    <string name="pin_recovery_system_description">Confirma tu identidad para crear un nuevo PIN de Aftersum.</string>
+    <string name="pin_recovery_unavailable">Android no pudo verificar tu identidad. Configura el bloqueo de pantalla y reintenta. El PIN no cambió.</string>
+    <string name="pin_recovery_cancelled">Verificación cancelada. El PIN no cambió.</string>
+    <string name="pin_recovery_mismatch">Los PIN no coinciden. Vuelve a ingresar el nuevo.</string>
+</resources>

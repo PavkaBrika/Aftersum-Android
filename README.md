@@ -40,7 +40,7 @@ A fresh install opens **Finances → Expenses** for today. On later launches, Af
 - Set weekly or monthly top-up reminders from a goal. A deposit skips that period’s top-up reminder. Deadlines still apply. Goals due in the same minute share a notification. Choose **Remind me in an hour** to postpone a notification without changing the schedule.
 - After an unusually long break, Android may show a reminder and one follow-up three days later. Returning to the app ends the sequence. You can mute these in the Android notification channel settings.
 
-- Choose a default currency and a light, dark or system theme. The interface is available in English, Russian, German and French.
+- Choose a default currency and a light, dark or system theme. The interface is available in English, Russian, German, French, Spanish, Portuguese (Brazil and Portugal), Turkish, Kazakh, Ukrainian, Polish, Italian, Indonesian, Hindi and Vietnamese.
 - Protect access with a PIN and optionally enable biometric unlock.
 - Back up your records and available goal photos to a JSON file or connect Google Drive for manual backups. You can preview a backup before it replaces your local records and undo the last restore.
 

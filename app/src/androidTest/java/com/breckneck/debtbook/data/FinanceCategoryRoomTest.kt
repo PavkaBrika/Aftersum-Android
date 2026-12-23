@@ -156,6 +156,37 @@ class FinanceCategoryRoomTest {
         }
     }
 
+    @Test fun upgradeRespectsTranslatedAndArchivedExpenseNamesWithoutRetaggingOrMovingEntries() {
+        val name = "finance-localized-presets-24"
+        context.deleteDatabase(name)
+        try {
+            createSchema(name, 24) {
+                execSQL("""
+                    INSERT INTO FinanceCategoryData VALUES
+                        (71, 'Compras', 1, '#123456', 123, 1),
+                        (72, 'iletişim', 1, '#ABCDEF', 234, 0),
+                        (73, 'ULAŞIM', 1, '#123456', 345, 0),
+                        (74, 'Bar e ristoranti', 2, '#123456', 456, 0)
+                """.trimIndent())
+                execSQL("INSERT INTO FinanceData VALUES (81, '4.25', 0, NULL, 71, 'EUR', '2024-02-29')")
+            }
+            repeat(2) {
+                Room.databaseBuilder(context, AppDataBase::class.java, name)
+                    .addMigrations(*DatabaseMigrations.ALL).build().use { db ->
+                        val rows = db.appDao().getAllFinanceCategories()
+                        assertEquals("Cafés and restaurants", rows.single { it.preset }.name)
+                        assertEquals(mapOf(71 to "Compras", 72 to "iletişim", 73 to "ULAŞIM", 74 to "Bar e ristoranti"),
+                            rows.filterNot { it.preset }.associate { it.id to it.name })
+                        assertTrue(rows.single { it.id == 71 }.archived)
+                        assertEquals(FinanceData(81, "4.25".toBigDecimal(), Date(0), null, 71, "EUR", "2024-02-29"),
+                            db.appDao().getAllFinances().single())
+                    }
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun orderUsesEntryCountsAcrossCurrenciesAndKeepsArchiveAndTiesStable() {
         Room.inMemoryDatabaseBuilder(context, AppDataBase::class.java).build().use { db ->
             val dao = db.appDao()

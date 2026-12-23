@@ -1,0 +1,128 @@
+<resources>
+    <string name="dev_menu">Меню розробника</string>
+    <string name="dev_test_ads">Тестова реклама</string>
+    <string name="dev_demo_data">Завантажити демонстраційні дані</string>
+    <string name="dev_demo_data_detail">Дві валюти, попередні записи й частково погашена позика</string>
+    <string name="dev_demo_data_replacing">Заміна локальних даних…</string>
+    <string name="dev_demo_data_replaced">Демонстраційні дані готові. Відкрийте розділ «Борги».</string>
+    <string name="dev_demo_data_failed">Не вдалося завантажити демонстраційні дані. Спробуйте ще раз.</string>
+    <string name="dev_report_data">Додати дані для звітів</string>
+    <string name="dev_report_data_detail">12 000 операцій, по 100 категорій витрат і доходів, 132 людини й 40 цілей. Наявні записи збережуться.</string>
+    <string name="dev_report_data_adding">Додавання даних…</string>
+    <string name="dev_report_data_added">Дані в розділах «Фінанси», «Борги» й «Цілі».</string>
+    <string name="dev_report_data_already_added">Дані вже додано.</string>
+    <string name="dev_report_data_debt">Позика</string>
+    <string name="dev_report_data_journal">Журнал</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Продукти</item>
+        <item>Таксі</item>
+        <item>Кава</item>
+        <item>Одяг</item>
+        <item>Дім</item>
+        <item>Здоров’я</item>
+        <item>Освіта</item>
+        <item>Подарунки</item>
+        <item>Транспорт</item>
+        <item>Подорожі</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Зарплата</item>
+        <item>Премія</item>
+        <item>Відшкодування</item>
+        <item>Відсотки</item>
+        <item>Фриланс</item>
+        <item>Оренда</item>
+        <item>Продажі</item>
+        <item>Дивіденди</item>
+        <item>Подарунки</item>
+        <item>Кешбек</item>
+    </string-array>
+    <string name="dev_report_data_goal">Ціль заощаджень</string>
+    <string name="dev_report_data_note">Тестова операція</string>
+    <string name="dev_replace_message">Демонстраційні дані замінять усі борги, записи журналу, фінансові операції та цілі на цьому пристрої.</string>
+    <string name="dev_replace_confirm">Замінити дані</string>
+    <string name="dev_replay_upgrade">Повторити поради щодо оновлення</string>
+    <string name="dev_replay_upgrade_detail">Відкриває розділ «Борги» й показує повідомлення та підказки, що стосуються поточних даних.</string>
+    <string name="dev_demo_store">Тестовий магазин</string>
+    <string name="dev_demo_supplier">Тестовий постачальник</string>
+    <string name="dev_demo_sale">Продажі</string>
+    <string name="dev_demo_supplies">Постачання</string>
+    <string name="dev_demo_order">Оплата замовлення</string>
+    <string name="dev_test_ads_purchase_hint">Чинна покупка приховує рекламу.</string>
+    <string name="dev_test_purchase">Нова тестова покупка</string>
+    <string name="dev_test_purchase_detail">Вмикає тестову рекламу для повторної перевірки оплати.</string>
+    <string name="dev_test_purchase_message">Aftersum видалить тестову покупку на цьому пристрої та ввімкне тестову рекламу. Збережіть попередній код для відновлення покупки.</string>
+    <string name="dev_test_purchase_confirm">Скинути на цьому пристрої</string>
+    <string name="dev_test_purchase_resetting">Скидання тестової покупки…</string>
+    <string name="dev_test_purchase_reset">Тестову рекламу ввімкнено. У налаштуваннях можна знову купити вимкнення реклами.</string>
+    <string name="dev_test_purchase_failed">Не вдалося скинути тестову покупку. Спробуйте ще раз.</string>
+    <string name="dev_ads_section">Реклама</string>
+    <string name="dev_show_paywall">Показати пропозицію купівлі</string>
+    <string name="dev_interstitial_paywall">Пропозиція замість міжсторінкової реклами</string>
+    <string name="dev_interstitial_paywall_detail">Працює без тестової реклами.</string>
+    <string name="dev_ad_removal_banner">Банер вимкнення реклами замість рекламного</string>
+    <string name="dev_purchases_section">Покупки</string>
+    <string name="dev_other_section">Інше</string>
+    <string name="dev_ads_interstitial_status">Стан міжсторінкової реклами</string>
+    <string name="dev_ads_banner_status">Стан банера вимкнення реклами</string>
+    <string name="dev_ads_autopaywall_status">Стан автоматичної пропозиції</string>
+    <string name="dev_ads_status_off">Тестову рекламу вимкнено.</string>
+    <string name="dev_ads_status_purchased">Рекламу вимкнено.</string>
+    <string name="dev_purchase_unavailable">Оплата недоступна.</string>
+    <string name="dev_ads_checking_checkout">Перевірка доступності оплати.</string>
+    <string name="dev_ads_first_useful_visit">Очікуємо на перший борг, операцію або ціль.</string>
+    <string name="dev_ads_waiting_for_new_visit">Дію записано. Залиште застосунок у фоні щонайменше на %1$d хв і поверніться.</string>
+    <string name="dev_ads_banner_preview_status">Попередній перегляд банера ввімкнено.</string>
+    <string name="dev_ads_banner_this_visit">Заплановано на цей сеанс.</string>
+    <string name="dev_ads_banner_shown">Показано в цьому сеансі.</string>
+    <string name="dev_ads_banner_slot_pending">Чекаємо на готовність рекламного місця.</string>
+    <string name="dev_ads_autopaywall_preview_status">Під час перегляду банера автопоказ призупинено.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Банер пропозиції вже показано в цьому сеансі.</string>
+    <string name="dev_ads_autopaywall_action">Збережіть борг, операцію або ціль у цьому сеансі.</string>
+    <string name="dev_ads_autopaywall_cooldown">Пауза після автопоказу до %1$s о %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Очікуємо на підтвердження покупки.</string>
+    <string name="dev_ads_interstitial_cooldown">Зачекайте 30 с після закриття реклами. Наступна відповідна дія може запустити показ.</string>
+    <string name="dev_ads_interstitial_limit">Досягнуто ліміту повноекранних показів у цьому процесі.</string>
+    <string name="dev_ads_interstitial_showing">Відкрито повноекранну пропозицію або рекламу.</string>
+    <string name="dev_ads_interstitial_ready">Готово після наступного завдання.</string>
+    <string name="dev_ads_interstitial_paywall_ready">За наступної нагоди відкриється тестова пропозиція.</string>
+    <string name="dev_ads_interstitial_pending">Завантаження міжсторінкової реклами.</string>
+    <string name="dev_ads_autopaywall_ready">Замінить наступну доступну повноекранну рекламу.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Тест ігнорує звичайний розклад пропозицій.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Чекаємо на можливість показу міжсторінкової реклами.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Банер пропозиції заплановано на цей сеанс.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">Дій до показу повноекранної реклами: %1$d.</item>
+        <item quantity="few">Дій до показу повноекранної реклами: %1$d.</item>
+        <item quantity="many">Дій до показу повноекранної реклами: %1$d.</item>
+        <item quantity="other">Дій до показу повноекранної реклами: %1$d.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">Відповідних відвідувань до показу: %1$d.</item>
+        <item quantity="few">Відповідних відвідувань до показу: %1$d.</item>
+        <item quantity="many">Відповідних відвідувань до показу: %1$d.</item>
+        <item quantity="other">Відповідних відвідувань до показу: %1$d.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Показати ознайомлення під час наступного запуску</string>
+    <string name="dev_replay_onboarding_scheduled">Заплановано на наступний холодний запуск</string>
+    <string name="dev_clear_records">Видалити всі записи</string>
+    <string name="dev_clear_records_message">Видалити на цьому пристрої всі доходи, витрати, профілі людей, борги, записи журналу, цілі й внески? Підказки в розділах з’являться знову. Категорії, налаштування застосунку й резервні копії залишаться.</string>
+    <string name="dev_clear_records_clearing">Видалення записів…</string>
+    <string name="dev_clear_records_done">Усі записи видалено</string>
+    <string name="dev_clear_records_failed">Не вдалося видалити записи</string>
+    <string name="dev_show_purchase_screen">Відкрити екран покупки</string>
+    <string name="dev_ads_interstitial_retry">Очікуємо на наступну спробу автозавантаження.</string>
+    <string name="dev_max_ad_stage">Найвищий рівень реклами</string>
+    <string name="dev_max_ad_stage_hint">Випробуйте всі формати, не чекаючи 10 днів. Поступ не зміниться.</string>
+    <string name="dev_ads_stage">Рівень реклами</string>
+    <string name="dev_ad_stage_quiet">Без реклами до повернення іншого дня після першого запису.</string>
+    <string name="dev_ad_stage_banner">Лише нижній банер.</string>
+    <string name="dev_ad_stage_once">Банер і до 1 повноекранного показу за 24 год.</string>
+    <string name="dev_ad_stage_twice">Банер і до 2 повноекранних показів за 24 год.</string>
+    <string name="dev_ad_stage_inline">Банери в стрічках основних вкладок і до 2 повноекранних показів за 24 год.</string>
+    <string name="dev_ads_stage_block">На цьому рівні повноекранну рекламу вимкнено.</string>
+    <string name="dev_ads_frequency">Досягнуто ліміту сеансу чи доби або з останнього показу минуло менше ніж 4 год.</string>
+    <string name="dev_ads_quiet_time">Зачекайте щонайменше 30 с після відкриття й 5 с після збереження.</string>
+    <string name="dev_ads_webview">Ця версія Android System WebView не підтримує банери.</string>
+    <string name="dev_ads_low_memory">Замалий ліміт пам’яті для повноекранної реклами.</string>
+</resources>

@@ -1,0 +1,28 @@
+<resources>
+    <string name="remove_ads_restore_hint">Introduza o código de recuperação</string>
+    <string name="remove_ads_forgot_code_draft">A aplicação de e-mail vai abrir um rascunho para %1$s. Preencha-o e envie-o.</string>
+    <string name="remove_ads_support_amount_error">Introduza o valor da compra em rublos</string>
+    <string name="remove_ads_connection_error">Não foi possível verificar a compra. Verifique a ligação e tente novamente.</string>
+    <string name="remove_ads_check_retry">Verifique a ligação e tente novamente.</string>
+    <string name="remove_ads_payment_status_hint">Se o montante foi debitado, verifique o estado do pagamento antes de voltar a pagar.</string>
+    <string name="remove_ads_offer_consent">Ao pagar, aceita os &lt;a href=\"%1$s\"&gt;termos de compra (em russo)&lt;/a&gt;.</string>
+    <string name="remove_ads_settings_benefit">Mais espaço para registos, sem pausas para anúncios.</string>
+    <string name="remove_ads_moved">O acesso foi transferido para outro dispositivo. Introduza o código de recuperação para voltar a usá-lo aqui.</string>
+    <string name="remove_ads_transfer_wait">Pode transferir o acesso uma vez a cada 7 dias. Volte a introduzir o código após %1$s (hora local).</string>
+    <string name="remove_ads_check">Verificar estado</string>
+    <string name="remove_ads_pending">A aguardar a confirmação do pagamento</string>
+    <string name="remove_ads_forgot_code_instructions">Para pedir um novo código, indique o número da encomenda que consta do e-mail da Robokassa ou reencaminhe a confirmação do pagamento. Vamos verificar a compra e responder para o endereço usado no pagamento.</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — Restauro da compra</string>
+    <string name="remove_ads_recovery_email_body">Gostaria de restaurar a minha compra para remover anúncios no Aftersum.\n\nNúmero da encomenda no e-mail da Robokassa — ____\nVersão do Aftersum — %1$s</string>
+    <string name="remove_ads_payment_problem_email_body">Peço que verifiquem o meu pagamento para remover anúncios no Aftersum.</string>
+    <string name="remove_ads_payment_problem_instructions">Se o montante foi debitado, indique a data e a hora. A aplicação de e-mail vai abrir uma mensagem para %1$s. Envie-a para podermos verificar o pagamento e responder.</string>
+    <string name="remove_ads_refund_instructions">A aplicação de e-mail vai abrir uma mensagem para %1$s. Se tiver o recibo, anexe-o e envie a mensagem. Vamos analisar o pedido e responder. Se for aprovado, faremos o reembolso através da Robokassa.</string>
+    <string name="remove_ads_refund_terms_summary">Pode pedir o reembolso sem indicar o motivo no prazo de 7 dias de calendário, sem contar o dia da compra. Se não obteve acesso ou a funcionalidade apresentar problemas, aplicam-se outras condições.</string>
+    <string name="remove_ads_support_order">Número da encomenda da Robokassa</string>
+    <string name="remove_ads_support_charge_date">Data do débito</string>
+    <string name="remove_ads_support_charge_time">Hora do débito</string>
+    <string name="remove_ads_support_date_error">Introduza a data no formato DD.MM.AAAA</string>
+    <string name="remove_ads_price_changed">O preço mudou. Verifique o novo valor antes de pagar.</string>
+    <string name="remove_ads_promo_description">Acompanhe dívidas, despesas e objetivos sem faixas nem interrupções publicitárias.</string>
+    <string name="remove_ads_transfer_warning">Os anúncios voltarão ao dispositivo anterior na próxima verificação online. Poderá voltar a transferir o acesso daqui a 7 dias.</string>
+</resources>

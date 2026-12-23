@@ -1,0 +1,12 @@
+Tuần này bạn đã chi bao nhiêu cho ăn uống? Cần tiết kiệm thêm bao nhiêu cho chuyến đi sắp tới? Mở Aftersum để xem lại các khoản thu chi, tiền vay và tiền để dành.
+
+Thu nhập và chi tiêu
+Ghi số tiền, ngày và danh mục cho từng giao dịch. Thêm ghi chú nếu cần. Xem tổng theo ngày, tuần, tháng hoặc năm. Chạm vào một danh mục để xem từng khoản.
+
+Tiền cho vay và tiền đi vay
+Ghi riêng số tiền bạn cho vay và số tiền bạn vay của người khác. Nếu bạn cho Lan vay 1.000.000 đồng và Lan trả 300.000 đồng, hãy ghi lần trả đó vào đúng khoản vay. Lan vẫn còn nợ bạn 700.000 đồng. Bạn có thể đặt lời nhắc đến hạn, chia sẻ bảng kê công nợ hoặc lưu lịch sử dưới dạng tệp Excel (.xls).
+
+Mục tiêu tiết kiệm
+Chọn số tiền và loại tiền, rồi nhập số tiền đã tiết kiệm. Ghi lại mỗi lần nạp hoặc rút để biết còn thiếu bao nhiêu.
+
+Dữ liệu được lưu trên thiết bị. Bạn có thể dùng ứng dụng mà không cần đăng nhập, khóa bằng mã PIN hoặc sinh trắc học và tự sao lưu lên Google Drive.

@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Termin i przypomnienie</string>
+    <string name="due_date">Termin spłaty: %1$s</string>
+    <string name="due_overdue">Po terminie od %1$s</string>
+    <string name="due_today">Termin dzisiaj · %1$s</string>
+    <string name="due_permission_denied">Zezwól na powiadomienia, aby dostawać przypomnienia.</string>
+    <string name="due_notification_settings">Ustawienia powiadomień</string>
+    <string name="due_future_required">Aby włączyć przypomnienie, wybierz dzisiaj lub później.</string>
+    <string name="due_off">Przypomnienie wyłączone</string>
+    <string name="due_channel">Przypomnienia o długach</string>
+    <string name="due_notification_title">Termin spłaty długu</string>
+    <string name="due_today_notification_title">Dziś termin spłaty</string>
+    <string name="due_notification_text">Dług spłacony? Zaznacz spłatę</string>
+    <string name="due_missing">Dług usunięto</string>
+    <string name="due_apply">Zastosuj</string>
+    <string name="due_save_failed">Nie zapisano terminu. Spróbuj ponownie.</string>
+    <string name="debt_delete_question">Usunąć ten dług?</string>
+    <string name="due_optional">Opcjonalnie</string>
+    <string name="debt_entry_date">Data wpisu</string>
+    <string name="due_reminder_on">Przypomnienie włączone</string>
+    <string name="debt_delete_with_repayments_question">Dług i wszystkie jego spłaty zostaną usunięte.</string>
+    <string name="debt_calendar_input">Wpisz datę</string>
+    <string name="debt_calendar_show">Pokaż kalendarz</string>
+    <string name="debt_date_input_format">Użyj formatu %1$s</string>
+    <string name="debt_date_input_nonexistent">Ta data nie istnieje.</string>
+    <string name="debt_date_input_range">Wybierz datę z dozwolonego zakresu.</string>
+</resources>

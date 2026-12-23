@@ -1,0 +1,124 @@
+<resources>
+    <string name="dev_menu">Әзірлеуші мәзірі</string>
+    <string name="dev_test_ads">Сынақ жарнамасы</string>
+    <string name="dev_demo_data">Үлгі деректерді жүктеу</string>
+    <string name="dev_demo_data_detail">Екі валюта, ескі жазбалар және жартылай өтелген қарыз</string>
+    <string name="dev_demo_data_replacing">Жергілікті деректер ауыстырылуда…</string>
+    <string name="dev_demo_data_replaced">Үлгілер «Қарыздар» бөлімінде дайын.</string>
+    <string name="dev_demo_data_failed">Үлгі жүктелмеді. Қайталаңыз.</string>
+    <string name="dev_report_data">Есеп деректерін қосу</string>
+    <string name="dev_report_data_detail">12 000 операция, шығыс пен кірістің әрқайсысына 100 санат, 132 адам, 40 мақсат. Бар жазбалар сақталады.</string>
+    <string name="dev_report_data_adding">Деректер қосылуда…</string>
+    <string name="dev_report_data_added">Деректер «Қаржы», «Қарыздар», «Мақсаттар» бөлімдерінде.</string>
+    <string name="dev_report_data_already_added">Деректер бұрын қосылған.</string>
+    <string name="dev_report_data_debt">Қарыз</string>
+    <string name="dev_report_data_journal">Журнал</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Азық-түлік</item>
+        <item>Такси</item>
+        <item>Кофе</item>
+        <item>Киім</item>
+        <item>Үй</item>
+        <item>Денсаулық</item>
+        <item>Білім</item>
+        <item>Сыйлықтар</item>
+        <item>Көлік</item>
+        <item>Саяхат</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Жалақы</item>
+        <item>Сыйақы</item>
+        <item>Қайтарым</item>
+        <item>Пайыз</item>
+        <item>Фриланс</item>
+        <item>Жалдау ақысы</item>
+        <item>Сатылым</item>
+        <item>Дивиденд</item>
+        <item>Сыйлықтар</item>
+        <item>Кешбэк</item>
+    </string-array>
+    <string name="dev_report_data_goal">Жинақ мақсаты</string>
+    <string name="dev_report_data_note">Сынақ операциясы</string>
+    <string name="dev_replace_message">Осы құрылғыдағы барлық қарыз, журнал жазбалары, қаржы деректері мен мақсаттар үлгі деректермен ауыстырылады.</string>
+    <string name="dev_replace_confirm">Деректерді ауыстыру</string>
+    <string name="dev_replay_upgrade">Жаңарту кеңестерін қайта көрсету</string>
+    <string name="dev_replay_upgrade_detail">Қарыздар бөлімі ашылып, қазіргі деректерге сай хабар мен кеңестер көрсетіледі.</string>
+    <string name="dev_demo_store">Үлгі дүкен</string>
+    <string name="dev_demo_supplier">Үлгі жеткізуші</string>
+    <string name="dev_demo_sale">Сатылым</string>
+    <string name="dev_demo_supplies">Жабдықтар</string>
+    <string name="dev_demo_order">Тапсырыс төлемі</string>
+    <string name="dev_test_ads_purchase_hint">Сатып алу күшінде, жарнама жасырылған.</string>
+    <string name="dev_test_purchase">Жаңадан сынақ ретінде сатып алу</string>
+    <string name="dev_test_purchase_detail">Төлемді қайта тексеру үшін сынақ жарнамасын қосады.</string>
+    <string name="dev_test_purchase_message">Aftersum осы құрылғыдағы сынақ сатып алуын өшіріп, сынақ жарнамасын қосады. Кейін қалпына келтіру үшін бұрынғы кодты сақтаңыз.</string>
+    <string name="dev_test_purchase_confirm">Осы құрылғыда бастапқы күйге қайтару</string>
+    <string name="dev_test_purchase_resetting">Сынақ сатып алуы өшірілуде…</string>
+    <string name="dev_test_purchase_reset">Сынақ жарнамасы қосылды. Жарнаманы өшіруді баптаулардан қайта сатып алуға болады.</string>
+    <string name="dev_test_purchase_failed">Сынақ сатып алуы өшірілмеді. Қайталаңыз.</string>
+    <string name="dev_ads_section">Жарнама</string>
+    <string name="dev_show_paywall">Сатып алу ұсынысын көрсету</string>
+    <string name="dev_interstitial_paywall">Аралық жарнама орнына ұсыныс көрсету</string>
+    <string name="dev_interstitial_paywall_detail">Сынақ жарнамасы өшірулі болса да істейді.</string>
+    <string name="dev_ad_removal_banner">Жарнама баннерінің орнына оны өшіру ұсынысын көрсету</string>
+    <string name="dev_purchases_section">Сатып алулар</string>
+    <string name="dev_other_section">Басқа</string>
+    <string name="dev_ads_interstitial_status">Аралық жарнама күйі</string>
+    <string name="dev_ads_banner_status">Жарнаманы өшіру баннерінің күйі</string>
+    <string name="dev_ads_autopaywall_status">Автоматты ұсыныс күйі</string>
+    <string name="dev_ads_status_off">Сынақ жарнамасы өшірулі.</string>
+    <string name="dev_ads_status_purchased">Жарнаманы өшіру қызметі белсенді.</string>
+    <string name="dev_purchase_unavailable">Төлем қолжетімсіз.</string>
+    <string name="dev_ads_checking_checkout">Төлем мүмкіндігі тексерілуде.</string>
+    <string name="dev_ads_first_useful_visit">Алғашқы қарыз, операция немесе мақсат күтілуде.</string>
+    <string name="dev_ads_waiting_for_new_visit">Әрекет тіркелді. Қолданбаны фонда кемінде %1$d мин қалдырып, қайта кіріңіз.</string>
+    <string name="dev_ads_banner_preview_status">Баннерді алдын ала қарау қосулы.</string>
+    <string name="dev_ads_banner_this_visit">Осы сеансқа жоспарланған.</string>
+    <string name="dev_ads_banner_shown">Осы сеанста көрсетілді.</string>
+    <string name="dev_ads_banner_slot_pending">Жарнама орны дайындалуда.</string>
+    <string name="dev_ads_autopaywall_preview_status">Баннерді қарап жатқанда автоматты көрсетілім тоқтайды.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Ұсыныс баннері осы сеанста көрсетілді.</string>
+    <string name="dev_ads_autopaywall_action">Осы сеанста қарыз, операция не мақсат сақтаңыз.</string>
+    <string name="dev_ads_autopaywall_cooldown">Автоматты көрсетілімнен кейінгі үзіліс %1$s күні %2$s уақытында аяқталады.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Сатып алудың расталуы күтілуде.</string>
+    <string name="dev_ads_interstitial_cooldown">Жарнаманы жапқан соң 30 с күтіңіз. Келесі жарамды әрекет көрсетілімді бастауы мүмкін.</string>
+    <string name="dev_ads_interstitial_limit">Осы процесте толық экранды көрсетілім шегіне жетті.</string>
+    <string name="dev_ads_interstitial_showing">Толық экранда ұсыныс не жарнама ашық.</string>
+    <string name="dev_ads_interstitial_ready">Келесі тапсырма біткенде дайын.</string>
+    <string name="dev_ads_interstitial_paywall_ready">Келесі мүмкіндік туған кезде сынақ ұсынысы ашылады.</string>
+    <string name="dev_ads_interstitial_pending">Аралық жарнама жүктелуде.</string>
+    <string name="dev_ads_autopaywall_ready">Келесі жарамды толық экранды жарнаманы алмастырады.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Сынақта әдеттегі ұсыныс кестесі ескерілмейді.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Аралық жарнаманы көрсету шарттары күтілуде.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Ұсыныс баннері осы сеансқа жоспарланған.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">Толық экранды жарнамаға дейін тағы %1$d әрекет қажет.</item>
+        <item quantity="other">Толық экранды жарнамаға дейін тағы %1$d әрекет қажет.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">Талапқа сай %1$d кіру өткен соң.</item>
+        <item quantity="other">Талапқа сай %1$d кіру өткен соң.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Келесі ашқанда таныстыруды көрсету</string>
+    <string name="dev_replay_onboarding_scheduled">Келесі суық іске қосуға жоспарланған</string>
+    <string name="dev_clear_records">Барлық жазбаны жою</string>
+    <string name="dev_clear_records_message">Осы құрылғыдағы барлық кіріс пен шығысты, адамдардың профильдерін, қарыздарды, журнал жазбаларын, мақсаттар мен жарналарды жоясыз ба? Бөлімдердегі кеңестер қайта көрсетіледі. Санаттар, қолданба баптаулары мен сақтық көшірмелер сақталады.</string>
+    <string name="dev_clear_records_clearing">Жазбалар жойылуда…</string>
+    <string name="dev_clear_records_done">Барлық жазба жойылды</string>
+    <string name="dev_clear_records_failed">Жазбалар жойылмады</string>
+    <string name="dev_show_purchase_screen">Сатып алу экранын ашу</string>
+    <string name="dev_ads_interstitial_retry">Келесі автоматты жүктеу әрекеті күтілуде.</string>
+    <string name="dev_max_ad_stage">Ең жоғары жарнама деңгейі</string>
+    <string name="dev_max_ad_stage_hint">Он күн күтпей барлық пішімді сынаңыз. Нақты деңгейіңіз өзгермейді.</string>
+    <string name="dev_ads_stage">Жарнама деңгейі</string>
+    <string name="dev_ad_stage_quiet">Алғашқы жазбадан кейін басқа күні қайта кіргенше жарнама жоқ.</string>
+    <string name="dev_ad_stage_banner">Тек төменгі баннер.</string>
+    <string name="dev_ad_stage_once">Баннер және 24 сағатта ең көбі 1 толық экранды жарнама.</string>
+    <string name="dev_ad_stage_twice">Баннер және 24 сағатта ең көбі 2 толық экранды жарнама.</string>
+    <string name="dev_ad_stage_inline">Негізгі қойындылар таспасындағы баннерлер және 24 сағатта ең көбі 2 толық экранды жарнама.</string>
+    <string name="dev_ads_stage_block">Бұл деңгейде толық экранды жарнама жоқ.</string>
+    <string name="dev_ads_frequency">Сеанс не 24 сағат шегіне жетті немесе соңғы жарнамадан бері 4 сағат өтпеді.</string>
+    <string name="dev_ads_quiet_time">Ашқан соң кемі 30 с, сақтаған соң 5 с күтіңіз.</string>
+    <string name="dev_ads_webview">Android System WebView қолданбасының осы нұсқасында жарнама баннерлері көрсетілмейді.</string>
+    <string name="dev_ads_low_memory">Толық экранды жарнамаға жад жеткіліксіз.</string>
+</resources>

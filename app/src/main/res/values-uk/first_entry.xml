@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Вітаємо в\nAftersum</string>
+    <string name="first_entry_welcome_description">Записуйте витрати й доходи, стежте за боргами та заощаджуйте на свої цілі.</string>
+    <string name="first_entry_start">Почати</string>
+    <string name="first_entry_restore">Відновити з резервної копії</string>
+    <string name="first_entry_file">Файл</string>
+    <string name="first_entry_title">З чого хочете почати?</string>
+    <string name="first_entry_expense_description">Дізнайтеся, на що пішли гроші</string>
+    <string name="first_entry_income_description">Записуйте зарплату й інші доходи</string>
+    <string name="first_entry_debt_description">Пам’ятайте, хто кому скільки винен</string>
+    <string name="first_entry_goal_description">Дізнайтеся, скільки ще треба зібрати</string>
+    <string name="first_entry_skip">Пропустити</string>
+    <string name="first_entry_add_debt">Додати борг</string>
+    <string name="first_entry_expense_title">Запишіть першу покупку.</string>
+    <string name="first_entry_expense_hint">Тут будуть щоденні витрати за категоріями.</string>
+    <string name="first_entry_income_title">Запишіть перший дохід.</string>
+    <string name="first_entry_income_hint">Дізнайтеся, скільки й звідки надійшло.</string>
+    <string name="first_entry_debt_title">Дали чи взяли в борг?</string>
+    <string name="first_entry_debt_hint">Перевірте залишок боргу.</string>
+    <string name="first_entry_goal_title">На що заощаджуєте?</string>
+    <string name="first_entry_goal_hint">Укажіть цільову суму й відстежуйте внески.</string>
+    <string name="first_entry_add_tip">Торкніться, щоб додати.</string>
+</resources>

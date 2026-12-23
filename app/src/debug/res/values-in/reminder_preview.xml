@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Notifikasi uji</string>
+    <string name="dev_delay">Kirim setelah 15 dtk</string>
+    <string name="dev_preview_hint">Ketuk pesan untuk mengirim. Timer berjalan selama proses aplikasi aktif. Tautan membuka catatan pertama yang tersedia atau bagiannya.</string>
+    <string name="dev_clear_previews">Hapus notifikasi uji dan timer</string>
+    <string name="dev_pending">Tertunda — %1$d</string>
+    <string name="dev_blocked">Android memblokir notifikasi jenis ini</string>
+    <string name="dev_queued">Notifikasi uji dalam 15 dtk</string>
+    <string name="dev_snooze">Ulangi dalam 15 dtk</string>
+    <string name="dev_preview_failed">Gagal mengirim notifikasi uji</string>
+    <string name="dev_real_schedule">Alarm aplikasi berikutnya</string>
+    <string name="dev_no_schedule">Tidak ada alarm terjadwal</string>
+    <string name="dev_empty_day">Keuangan · hari ini tanpa catatan</string>
+    <string name="dev_recorded_day">Keuangan · ada catatan hari ini</string>
+    <string name="dev_goal_week">Tujuan · seminggu sebelum tenggat</string>
+    <string name="dev_goal_due">Tujuan · saat jatuh tempo</string>
+    <string name="dev_group">Dua tujuan sekaligus</string>
+    <string name="dev_pause_expense">Setelah jeda · Pengeluaran</string>
+    <string name="dev_pause_income">Setelah jeda · Pemasukan</string>
+    <string name="dev_pause_debts">Setelah jeda · Utang</string>
+    <string name="dev_pause_goal">Setelah jeda · Tujuan</string>
+    <string name="dev_day7">Hari ke-7 · notifikasi pertama</string>
+    <string name="dev_day10">Hari ke-10 · lanjutan</string>
+    <string name="dev_repeat_debt">Ulangi pengingat utang</string>
+    <string name="dev_rules_off">Jadwal dan pengingat jatuh tempo nonaktif. Belum ada pengingat untuk kembali ke aplikasi.</string>
+    <string name="dev_no_eligible">Tidak ada tenggat yang sesuai atau pengingat aktif.</string>
+    <string name="dev_disabled_debts">Nonaktif per utang — %1$d</string>
+    <string name="dev_goal_cancel">Pengulangan dibatalkan. Tujuan tercapai atau dihapus.</string>
+    <string name="dev_debt_cancel">Pengulangan dibatalkan. Utang dilunasi atau dihapus.</string>
+</resources>

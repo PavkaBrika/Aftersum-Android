@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Aftersum’a\nhoş geldiniz</string>
+    <string name="first_entry_welcome_description">Gelir ve giderlerinizi kaydedin, borçlarınızı takip edin ve hedefleriniz için birikim yapın.</string>
+    <string name="first_entry_start">Başla</string>
+    <string name="first_entry_restore">Yedekten geri yükle</string>
+    <string name="first_entry_file">Dosya</string>
+    <string name="first_entry_title">Nereden başlamak istersiniz?</string>
+    <string name="first_entry_expense_description">Paranızı neye harcadığınızı görün</string>
+    <string name="first_entry_income_description">Maaşınızı ve diğer gelirlerinizi takip edin</string>
+    <string name="first_entry_debt_description">Kimin kime ne kadar borcu olduğunu görün</string>
+    <string name="first_entry_goal_description">Ne kadar daha biriktirmeniz gerektiğini görün</string>
+    <string name="first_entry_skip">Atla</string>
+    <string name="first_entry_add_debt">Borç ekle</string>
+    <string name="first_entry_expense_title">İlk alışverişinizi kaydedin.</string>
+    <string name="first_entry_expense_hint">Günlük giderleriniz burada kategoriye göre görünür.</string>
+    <string name="first_entry_income_title">İlk gelirinizi kaydedin.</string>
+    <string name="first_entry_income_hint">Ne kadar para geldiğini ve nereden geldiğini görün.</string>
+    <string name="first_entry_debt_title">Borç verdiniz mi, yoksa borç mu aldınız?</string>
+    <string name="first_entry_debt_hint">Kalan borcu görün.</string>
+    <string name="first_entry_goal_title">Ne için birikim yapıyorsunuz?</string>
+    <string name="first_entry_goal_hint">Hedef tutarını belirleyin ve yatırdığınız parayı takip edin.</string>
+    <string name="first_entry_add_tip">Eklemek için dokunun.</string>
+</resources>

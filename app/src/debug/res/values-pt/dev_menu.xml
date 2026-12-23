@@ -1,0 +1,126 @@
+<resources>
+    <string name="dev_menu">Menu do desenvolvedor</string>
+    <string name="dev_test_ads">Anúncios de teste</string>
+    <string name="dev_demo_data">Carregar dados de exemplo</string>
+    <string name="dev_demo_data_detail">Duas moedas, registros antigos e um empréstimo pago em parte</string>
+    <string name="dev_demo_data_replacing">Substituindo dados locais…</string>
+    <string name="dev_demo_data_replaced">Dados de exemplo disponíveis em Dívidas.</string>
+    <string name="dev_demo_data_failed">Não foi possível carregar os dados de exemplo. Tente novamente.</string>
+    <string name="dev_report_data">Adicionar dados para relatórios</string>
+    <string name="dev_report_data_detail">12.000 transações, 100 categorias de despesas e 100 de receitas, 132 pessoas e 40 metas. Os registros atuais serão mantidos.</string>
+    <string name="dev_report_data_adding">Adicionando dados para relatórios…</string>
+    <string name="dev_report_data_added">Dados para relatórios disponíveis em Finanças, Dívidas e Metas.</string>
+    <string name="dev_report_data_already_added">Os dados para relatórios já foram adicionados.</string>
+    <string name="dev_report_data_debt">Empréstimo</string>
+    <string name="dev_report_data_journal">Diário</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Mercado</item>
+        <item>Táxi</item>
+        <item>Café</item>
+        <item>Roupas</item>
+        <item>Casa</item>
+        <item>Saúde</item>
+        <item>Educação</item>
+        <item>Presentes</item>
+        <item>Transporte</item>
+        <item>Viagens</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Salário</item>
+        <item>Bônus</item>
+        <item>Reembolso</item>
+        <item>Juros</item>
+        <item>Trabalho autônomo</item>
+        <item>Aluguel</item>
+        <item>Vendas</item>
+        <item>Dividendos</item>
+        <item>Presentes</item>
+        <item>Cashback</item>
+    </string-array>
+    <string name="dev_report_data_goal">Meta de economia</string>
+    <string name="dev_report_data_note">Transação de teste</string>
+    <string name="dev_replace_message">Os dados de exemplo substituirão todas as dívidas, registros do diário, transações financeiras e metas deste dispositivo.</string>
+    <string name="dev_replace_confirm">Substituir dados</string>
+    <string name="dev_replay_upgrade">Rever dicas da atualização</string>
+    <string name="dev_replay_upgrade_detail">Abre Dívidas e mostra o aviso e as dicas para os dados atuais.</string>
+    <string name="dev_demo_store">Loja de exemplo</string>
+    <string name="dev_demo_supplier">Fornecedor de exemplo</string>
+    <string name="dev_demo_sale">Vendas</string>
+    <string name="dev_demo_supplies">Suprimentos</string>
+    <string name="dev_demo_order">Pagamento do pedido</string>
+    <string name="dev_test_ads_purchase_hint">Os anúncios ficam ocultos enquanto a compra da remoção de anúncios estiver ativa.</string>
+    <string name="dev_test_purchase">Nova compra de teste</string>
+    <string name="dev_test_purchase_detail">Reativa os anúncios de teste para testar o pagamento novamente.</string>
+    <string name="dev_test_purchase_message">O Aftersum apagará o registro da compra de teste neste dispositivo e reativará os anúncios de teste. Guarde o código de recuperação anterior se quiser restaurar a compra mais tarde.</string>
+    <string name="dev_test_purchase_confirm">Redefinir neste dispositivo</string>
+    <string name="dev_test_purchase_resetting">Redefinindo compra de teste…</string>
+    <string name="dev_test_purchase_reset">Anúncios de teste ativados. Você já pode comprar a remoção de anúncios de novo em Configurações.</string>
+    <string name="dev_test_purchase_failed">Falha ao redefinir a compra de teste. Tente novamente.</string>
+    <string name="dev_ads_section">Anúncios</string>
+    <string name="dev_show_paywall">Mostrar oferta de compra</string>
+    <string name="dev_interstitial_paywall">Mostrar a oferta em vez de anúncios intersticiais</string>
+    <string name="dev_interstitial_paywall_detail">Funciona com os anúncios de teste desativados.</string>
+    <string name="dev_ad_removal_banner">Mostrar a oferta de remoção de anúncios em vez do banner publicitário</string>
+    <string name="dev_purchases_section">Compras</string>
+    <string name="dev_other_section">Outros</string>
+    <string name="dev_ads_interstitial_status">Estado do anúncio intersticial</string>
+    <string name="dev_ads_banner_status">Estado do banner de remoção de anúncios</string>
+    <string name="dev_ads_autopaywall_status">Estado da oferta automática</string>
+    <string name="dev_ads_status_off">Anúncios de teste desativados.</string>
+    <string name="dev_ads_status_purchased">Remoção de anúncios ativa.</string>
+    <string name="dev_purchase_unavailable">Pagamento indisponível.</string>
+    <string name="dev_ads_checking_checkout">Verificando disponibilidade do pagamento.</string>
+    <string name="dev_ads_first_useful_visit">Aguardando o registro da primeira dívida, transação ou meta.</string>
+    <string name="dev_ads_waiting_for_new_visit">Ação registrada. Deixe o app em segundo plano por pelo menos %1$d min e volte.</string>
+    <string name="dev_ads_banner_preview_status">Prévia do banner ativa.</string>
+    <string name="dev_ads_banner_this_visit">Programado para esta visita.</string>
+    <string name="dev_ads_banner_shown">Exibido nesta visita.</string>
+    <string name="dev_ads_banner_slot_pending">Aguardando até que o espaço para o anúncio esteja disponível.</string>
+    <string name="dev_ads_autopaywall_preview_status">Exibição automática pausada durante a prévia do banner.</string>
+    <string name="dev_ads_autopaywall_banner_seen">O banner da oferta já apareceu nesta visita.</string>
+    <string name="dev_ads_autopaywall_action">Salve uma dívida, transação ou meta nesta visita.</string>
+    <string name="dev_ads_autopaywall_cooldown">Após a última exibição automática, a oferta fica em pausa até %1$s às %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Aguardando confirmação da compra.</string>
+    <string name="dev_ads_interstitial_cooldown">Aguarde 30 s após fechar o anúncio. A próxima ação válida pode iniciar uma nova exibição.</string>
+    <string name="dev_ads_interstitial_limit">Limite de exibições em tela cheia atingido neste processo do app.</string>
+    <string name="dev_ads_interstitial_showing">Há uma oferta ou um anúncio em tela cheia.</string>
+    <string name="dev_ads_interstitial_ready">Pronto após a próxima tarefa.</string>
+    <string name="dev_ads_interstitial_paywall_ready">A oferta de teste aparecerá na próxima oportunidade.</string>
+    <string name="dev_ads_interstitial_pending">Carregando anúncio intersticial.</string>
+    <string name="dev_ads_autopaywall_ready">Substituirá o próximo anúncio de tela cheia disponível.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">O teste ignora a programação normal da oferta.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Aguardando as condições para exibir um anúncio intersticial.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Banner da oferta programado para esta visita.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">Falta %1$d ação para exibir um anúncio intersticial.</item>
+        <item quantity="many">Faltam %1$d ações para exibir um anúncio intersticial.</item>
+        <item quantity="other">Faltam %1$d ações para exibir um anúncio intersticial.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">Em %1$d visita válida.</item>
+        <item quantity="many">Em %1$d visitas válidas.</item>
+        <item quantity="other">Em %1$d visitas válidas.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Mostrar introdução na próxima abertura</string>
+    <string name="dev_replay_onboarding_scheduled">Agendado para a próxima inicialização a frio</string>
+    <string name="dev_clear_records">Excluir todos os registros</string>
+    <string name="dev_clear_records_message">Excluir todas as receitas, despesas, pessoas, dívidas, registros do diário, metas e depósitos deste dispositivo? As dicas de cada seção voltarão a aparecer. As categorias, as configurações e os backups serão mantidos.</string>
+    <string name="dev_clear_records_clearing">Excluindo registros…</string>
+    <string name="dev_clear_records_done">Todos os registros excluídos</string>
+    <string name="dev_clear_records_failed">Falha ao excluir registros</string>
+    <string name="dev_show_purchase_screen">Abrir tela de compra</string>
+    <string name="dev_ads_interstitial_retry">Aguardando nova tentativa de carregamento automático.</string>
+    <string name="dev_max_ad_stage">Etapa máxima de anúncios</string>
+    <string name="dev_max_ad_stage_hint">Teste todos os formatos sem esperar dez dias. Seu progresso não muda.</string>
+    <string name="dev_ads_stage">Etapa de anúncios</string>
+    <string name="dev_ad_stage_quiet">Sem anúncios até você voltar em outro dia após o primeiro registro.</string>
+    <string name="dev_ad_stage_banner">Só banner inferior.</string>
+    <string name="dev_ad_stage_once">Banner e até 1 anúncio de tela cheia em 24 h.</string>
+    <string name="dev_ad_stage_twice">Banner e até 2 anúncios de tela cheia em 24 h.</string>
+    <string name="dev_ad_stage_inline">Banners nas listas das abas principais e até 2 anúncios de tela cheia em 24 h.</string>
+    <string name="dev_ads_stage_block">Sem anúncios de tela cheia nesta etapa.</string>
+    <string name="dev_ads_frequency">O limite por visita ou por 24 h foi atingido ou ainda não se passaram 4 h desde o último anúncio.</string>
+    <string name="dev_ads_quiet_time">Aguarde pelo menos 30 s após abrir o app e 5 s após salvar.</string>
+    <string name="dev_ads_webview">Esta versão do Android System WebView não exibe banners.</string>
+    <string name="dev_ads_low_memory">O limite de memória do app é insuficiente para anúncios em tela cheia.</string>
+</resources>

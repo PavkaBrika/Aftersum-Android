@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">आइकॉन और रंग</string>
+    <string name="emoji_tab_transport">यातायात</string>
+    <string name="category_appearance_done">हो गया</string>
+    <string name="emoji_tab_sport">खेल</string>
+    <string name="emoji_tab_tech">तकनीक</string>
+    <string name="emoji_tab_travel">यात्रा</string>
+    <string name="emoji_tab_pets">पालतू जानवर</string>
+</resources>

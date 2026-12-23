@@ -33,6 +33,14 @@ object MoneyDisplay {
             number.maximumFractionDigits = scale
             number.minimumFractionDigits = scale
         }
-        return number.format(value)
+        val formatted = number.format(value)
+        // java.text.DecimalFormat on the JVM lacks a secondary grouping size.
+        if (locale.language != "hi" || locale.country !in listOf("", "IN")) return formatted
+        val first = formatted.indexOfFirst(Char::isDigit)
+        val end = formatted.indexOfLast(Char::isWhitespace)
+        if (end <= first + 2) return formatted
+        val prefix = formatted.substring(first, end).filter(Char::isDigit)
+        val grouped = prefix.reversed().chunked(2).joinToString(" ").reversed()
+        return formatted.take(first) + grouped + formatted.substring(end)
     }
 }

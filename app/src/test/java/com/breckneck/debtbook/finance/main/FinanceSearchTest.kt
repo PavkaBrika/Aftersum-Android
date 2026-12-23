@@ -29,6 +29,28 @@ class FinanceSearchTest {
         ),
     ))
 
+    @Test fun combiningVowelsStayInHindiSuggestions() = runTest {
+        val word = "किराना"
+        val ledger = FinanceEntries(listOf(FinanceCategoryWithFinances(
+            entries.categories.last().financeCategory,
+            financeList = mutableListOf(Finance(1, 10.toBigDecimal(), date, word, 2, "INR")),
+        )))
+        assertEquals(listOf(word), ledger.start().words)
+        assertEquals(1, ledger.search(word).count(null))
+    }
+
+    @Test fun turkishIFormsMatchCommentsWithoutChangingTheirSpelling() = runTest {
+        val rows = listOf("İzmir", "IZMIR", "ızmır", "izmir").mapIndexed { index, text ->
+            Finance(index + 1, 10.toBigDecimal(), date, text, 2, "TRY")
+        }
+        val ledger = FinanceEntries(listOf(FinanceCategoryWithFinances(
+            entries.categories.last().financeCategory, financeList = rows.toMutableList(),
+        )))
+        for (row in rows) assertEquals(4, ledger.search(row.info!!).count(null))
+        assertEquals(1, ledger.start().words.size)
+        assertTrue(ledger.start().words.single() in rows.map { it.info })
+    }
+
     @Test fun searchesAcrossCurrenciesWithNewestMatchFirstAndIncludesArchivedLegacyEntries() = runTest {
         val matches = entries.search("  КОФЕМАШИН  ")
         assertEquals(listOf("USD", "EUR", "RUB"), matches.currencies)

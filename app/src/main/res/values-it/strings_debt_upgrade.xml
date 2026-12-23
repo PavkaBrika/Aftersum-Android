@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">Debiti dopo l’aggiornamento</string>
+    <string name="debt_upgrade_intro">Le tue voci ci sono ancora. Ecco dove trovarle.</string>
+    <string name="debt_upgrade_got_it">Ho capito</string>
+    <string name="debt_upgrade_currency_topic">Debiti per valuta</string>
+    <string name="debt_upgrade_currency_notice">Cambia valuta nella scheda saldo per vedere altri debiti.</string>
+    <string name="debt_upgrade_history_topic">Diario</string>
+    <string name="debt_upgrade_history_notice">Le voci precedenti sono nella scheda «Diario» di ogni profilo.</string>
+    <string name="debt_upgrade_currency_hint">Debiti in altre valute</string>
+    <string name="debt_upgrade_currency_description">Cambia valuta per vedere gli altri debiti.</string>
+    <string name="debt_upgrade_open_currencies">Apri elenco valute</string>
+    <string name="debt_upgrade_history_hint">Le voci sono nel diario</string>
+    <string name="debt_upgrade_history_description">Apri «Diario» per vedere le voci delle versioni precedenti.</string>
+    <string name="debt_upgrade_open_journal">Apri diario</string>
+    <string name="debt_upgrade_close_notice">Chiudi avviso di aggiornamento</string>
+    <string name="debt_upgrade_close_currency_hint">Chiudi suggerimento valuta</string>
+    <string name="debt_upgrade_close_history_hint">Chiudi suggerimento diario</string>
+</resources>

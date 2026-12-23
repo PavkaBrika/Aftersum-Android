@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">अपडेट के बाद उधार</string>
+    <string name="debt_upgrade_intro">रिकॉर्ड यहीं हैं। देखें इन्हें कहाँ खोजें।</string>
+    <string name="debt_upgrade_got_it">ठीक है</string>
+    <string name="debt_upgrade_currency_topic">मुद्रा के अनुसार उधार</string>
+    <string name="debt_upgrade_currency_notice">दूसरे उधार देखने के लिए शेष के कार्ड पर मुद्रा बदलें।</string>
+    <string name="debt_upgrade_history_topic">जर्नल</string>
+    <string name="debt_upgrade_history_notice">पुरानी प्रविष्टियाँ हर व्यक्ति की प्रोफ़ाइल के “जर्नल” टैब में हैं।</string>
+    <string name="debt_upgrade_currency_hint">दूसरी मुद्राओं के उधार</string>
+    <string name="debt_upgrade_currency_description">अन्य उधार देखने के लिए मुद्रा बदलें।</string>
+    <string name="debt_upgrade_open_currencies">मुद्रा सूची खोलें</string>
+    <string name="debt_upgrade_history_hint">प्रविष्टियाँ जर्नल में हैं</string>
+    <string name="debt_upgrade_history_description">पुराने वर्शन की प्रविष्टियाँ देखने के लिए “जर्नल” खोलें।</string>
+    <string name="debt_upgrade_open_journal">जर्नल खोलें</string>
+    <string name="debt_upgrade_close_notice">अपडेट सूचना बंद करें</string>
+    <string name="debt_upgrade_close_currency_hint">मुद्रा का सुझाव बंद करें</string>
+    <string name="debt_upgrade_close_history_hint">जर्नल का सुझाव बंद करें</string>
+</resources>

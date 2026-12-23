@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">Поверніть записи, які були на телефоні до останнього відновлення.</string>
+    <string name="backup_confirm_restore">Замінити записи</string>
+    <string name="backup_confirm_restore_title">Відновити цю копію?</string>
+    <string name="backup_goal_reminders_warning">Після заміни записів розклади поповнень буде видалено. Навіть якщо скасувати відновлення, розклади не повернуться. Налаштуйте нагадування знову в деталях кожної цілі.</string>
+    <string name="backup_drive_choose">Виберіть копію на Google Диску</string>
+    <string name="backup_drive_versions_hint">Виберіть останню або попередню копію. Після збереження нової копії нинішня остання копія стане попередньою й замінить стару. Щоб переглянути деталі, торкніться картки.</string>
+    <string name="backup_drive_latest">Остання копія</string>
+    <string name="backup_drive_previous">Попередня копія</string>
+    <string name="backup_before_restore">Записи до останнього відновлення</string>
+    <string name="backup_drive_empty">У цьому обліковому записі ще немає копій. Збережіть копію на Google Диску.</string>
+    <string name="backup_file_invalid">Копію пошкоджено, вона неповна чи несумісна. Виберіть інший файл.</string>
+    <string name="backup_file_read_failed">Файл не прочитано. Перевірте доступ і повторіть.</string>
+    <string name="backup_copy_unreadable">Копію не прочитано. Виберіть іншу.</string>
+    <string name="backup_drive_save_confirm">Обліковий запис: %1$s\n\nЗберегти записи на Google Диску? Нова копія стане останньою, а нинішня остання замінить попередню.\n\nЗаписи на телефоні не зміняться.</string>
+    <string name="backup_file_saved">Файл копії збережено</string>
+    <string name="backup_drive_saved">Копію збережено на Google Диску</string>
+    <string name="backup_records_restored">Записи відновлено</string>
+    <string name="backup_wait">Зачекайте на завершення дії</string>
+    <string name="backup_drive_connecting">Підключення до Google Диска…</string>
+    <string name="backup_drive_retry">Підключитися знову</string>
+    <string name="backup_drive_connection_failed">Помилка з’єднання. Торкніться, щоб повторити.</string>
+    <string name="backup_back_to_copies">Назад до копій</string>
+</resources>

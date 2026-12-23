@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Porównanie wydatków</string>
+    <string name="comparison_dates">Daty</string>
+    <string name="comparison_change_dates">Zmień daty</string>
+    <string name="comparison_two_periods">Dwa okresy</string>
+    <string name="comparison_around_payday">Przed wypłatą i po niej</string>
+    <string name="comparison_first">Pierwszy okres</string>
+    <string name="comparison_second">Drugi okres</string>
+    <string name="comparison_before">Przed wypłatą</string>
+    <string name="comparison_after">Od wypłaty</string>
+    <string name="comparison_payday">Dzień wypłaty</string>
+    <string name="comparison_duration">Dni w każdym okresie</string>
+    <string name="comparison_payday_hint">Drugi okres zaczyna się w dniu wypłaty.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Wybierz dwa różne okresy.</string>
+    <string name="comparison_overlap">Wspólne dni wliczają się do obu sum.</string>
+    <string name="comparison_unequal">Okresy mają różną długość. Porównujemy sumy wydatków.</string>
+    <string name="comparison_more">Większe wydatki w drugim okresie</string>
+    <string name="comparison_less">Mniejsze wydatki w drugim okresie</string>
+    <string name="comparison_same">Wydatki bez zmian</string>
+    <string name="comparison_no_entries">Brak wpisów</string>
+    <string name="comparison_missing">Wybierz dwa okresy z wydatkami w tej walucie.</string>
+    <string name="finance_comparison_shortened">Oba okresy kończą się tego samego dnia miesiąca. Późniejsze dni pomijamy.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Her iki biçim de verdiğiniz ve aldığınız borçları içerir.</string>
+    <string name="statement_preview">Özet önizlemesi</string>
+    <string name="statement_send">Gönder</string>
+    <string name="statement_title">Borç özeti</string>
+    <string name="statement_you_owe">Bana %1$s borcun var</string>
+    <string name="statement_i_owe">Sana %1$s borcum var</string>
+    <string name="statement_even">Bakiye — %1$s</string>
+    <string name="statement_all">İşlemler:</string>
+    <string name="statement_entry">Kayıt · %1$s</string>
+    <string name="statement_lent">Sana %1$s borç verdim</string>
+    <string name="statement_borrowed">Bana %1$s borç verdin</string>
+    <string name="statement_repaid">Ödenen — %1$s</string>
+    <string name="statement_remaining">Kalan — %1$s</string>
+    <string name="statement_include_settled">Kapanan borçları dahil et</string>
+    <string name="statement_include_journal">Günlük kayıtlarını dahil et</string>
+    <string name="statement_empty">Eşleşen işlem yok</string>
+    <string name="statement_payment">Geri ödeme — %1$s</string>
+</resources>

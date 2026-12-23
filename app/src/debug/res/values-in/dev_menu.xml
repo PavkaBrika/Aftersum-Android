@@ -1,0 +1,122 @@
+<resources>
+    <string name="dev_menu">Menu pengembang</string>
+    <string name="dev_test_ads">Iklan uji</string>
+    <string name="dev_demo_data">Muat data contoh</string>
+    <string name="dev_demo_data_detail">Dua mata uang, catatan lama, dan pinjaman yang sebagian sudah dibayar</string>
+    <string name="dev_demo_data_replacing">Mengganti data lokal…</string>
+    <string name="dev_demo_data_replaced">Data contoh sudah tersedia di bagian Utang.</string>
+    <string name="dev_demo_data_failed">Gagal memuat contoh. Coba lagi.</string>
+    <string name="dev_report_data">Tambah data laporan</string>
+    <string name="dev_report_data_detail">12.000 transaksi, masing-masing 100 kategori pengeluaran dan pemasukan, 132 orang, serta 40 tujuan. Catatan yang ada tetap tersimpan.</string>
+    <string name="dev_report_data_adding">Menambahkan data…</string>
+    <string name="dev_report_data_added">Data tersedia di Keuangan, Utang, dan Tujuan.</string>
+    <string name="dev_report_data_already_added">Data sudah ditambahkan.</string>
+    <string name="dev_report_data_debt">Pinjaman</string>
+    <string name="dev_report_data_journal">Jurnal</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Bahan makanan</item>
+        <item>Taksi</item>
+        <item>Kopi</item>
+        <item>Pakaian</item>
+        <item>Rumah</item>
+        <item>Kesehatan</item>
+        <item>Pendidikan</item>
+        <item>Hadiah</item>
+        <item>Transportasi</item>
+        <item>Perjalanan</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Gaji</item>
+        <item>Bonus</item>
+        <item>Pengembalian dana</item>
+        <item>Bunga</item>
+        <item>Kerja lepas</item>
+        <item>Sewa</item>
+        <item>Penjualan</item>
+        <item>Dividen</item>
+        <item>Hadiah</item>
+        <item>Cashback</item>
+    </string-array>
+    <string name="dev_report_data_goal">Tujuan tabungan</string>
+    <string name="dev_report_data_note">Transaksi uji</string>
+    <string name="dev_replace_message">Data contoh akan menggantikan semua utang, catatan jurnal, data keuangan, dan tujuan di perangkat ini.</string>
+    <string name="dev_replace_confirm">Ganti data</string>
+    <string name="dev_replay_upgrade">Tampilkan lagi tips pembaruan</string>
+    <string name="dev_replay_upgrade_detail">Membuka Utang serta menampilkan info dan tips sesuai data saat ini.</string>
+    <string name="dev_demo_store">Toko contoh</string>
+    <string name="dev_demo_supplier">Pemasok contoh</string>
+    <string name="dev_demo_sale">Penjualan</string>
+    <string name="dev_demo_supplies">Pasokan</string>
+    <string name="dev_demo_order">Pembayaran pesanan</string>
+    <string name="dev_test_ads_purchase_hint">Pembelian aktif menyembunyikan iklan.</string>
+    <string name="dev_test_purchase">Pembelian uji baru</string>
+    <string name="dev_test_purchase_detail">Aktifkan lagi iklan uji untuk mencoba pembayaran lagi.</string>
+    <string name="dev_test_purchase_message">Aftersum akan menghapus pembelian uji di perangkat ini dan mengaktifkan lagi iklan uji. Simpan kode lama untuk memulihkan pembelian nanti.</string>
+    <string name="dev_test_purchase_confirm">Reset di perangkat ini</string>
+    <string name="dev_test_purchase_resetting">Mereset pembelian uji…</string>
+    <string name="dev_test_purchase_reset">Iklan uji aktif. Beli lagi opsi hapus iklan di pengaturan.</string>
+    <string name="dev_test_purchase_failed">Reset pembelian uji gagal. Coba lagi.</string>
+    <string name="dev_ads_section">Iklan</string>
+    <string name="dev_show_paywall">Tampilkan penawaran pembelian</string>
+    <string name="dev_interstitial_paywall">Penawaran sebagai ganti iklan interstisial</string>
+    <string name="dev_interstitial_paywall_detail">Berfungsi saat iklan uji nonaktif.</string>
+    <string name="dev_ad_removal_banner">Ganti banner iklan dengan banner hapus iklan</string>
+    <string name="dev_purchases_section">Pembelian</string>
+    <string name="dev_other_section">Lainnya</string>
+    <string name="dev_ads_interstitial_status">Status iklan interstisial</string>
+    <string name="dev_ads_banner_status">Status banner hapus iklan</string>
+    <string name="dev_ads_autopaywall_status">Status penawaran otomatis</string>
+    <string name="dev_ads_status_off">Iklan uji nonaktif.</string>
+    <string name="dev_ads_status_purchased">Penghapusan iklan aktif.</string>
+    <string name="dev_purchase_unavailable">Pembayaran tidak tersedia.</string>
+    <string name="dev_ads_checking_checkout">Memeriksa ketersediaan pembayaran.</string>
+    <string name="dev_ads_first_useful_visit">Menunggu Anda menyimpan utang, transaksi, atau tujuan pertama.</string>
+    <string name="dev_ads_waiting_for_new_visit">Tindakan dicatat. Biarkan aplikasi di latar belakang minimal %1$d menit, lalu kembali.</string>
+    <string name="dev_ads_banner_preview_status">Pratinjau banner aktif.</string>
+    <string name="dev_ads_banner_this_visit">Dijadwalkan untuk sesi ini.</string>
+    <string name="dev_ads_banner_shown">Sudah tampil di sesi ini.</string>
+    <string name="dev_ads_banner_slot_pending">Menunggu slot iklan siap.</string>
+    <string name="dev_ads_autopaywall_preview_status">Tampilan otomatis dijeda saat pratinjau banner aktif.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Banner penawaran sudah tampil di sesi ini.</string>
+    <string name="dev_ads_autopaywall_action">Simpan utang, transaksi, atau tujuan dalam sesi ini.</string>
+    <string name="dev_ads_autopaywall_cooldown">Jeda setelah tampilan otomatis hingga %1$s pukul %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Menunggu konfirmasi pembelian.</string>
+    <string name="dev_ads_interstitial_cooldown">Tunggu 30 dtk setelah menutup iklan. Tindakan berikut yang sesuai bisa memicu tampilan.</string>
+    <string name="dev_ads_interstitial_limit">Batas layar penuh untuk proses ini tercapai.</string>
+    <string name="dev_ads_interstitial_showing">Penawaran atau iklan layar penuh terbuka.</string>
+    <string name="dev_ads_interstitial_ready">Siap saat tugas berikut selesai.</string>
+    <string name="dev_ads_interstitial_paywall_ready">Penawaran uji akan dibuka pada kesempatan berikutnya.</string>
+    <string name="dev_ads_interstitial_pending">Memuat iklan interstisial.</string>
+    <string name="dev_ads_autopaywall_ready">Menggantikan iklan layar penuh berikut yang memenuhi syarat.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Mode uji mengabaikan jadwal penawaran biasa.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Menunggu syarat tayang iklan interstisial terpenuhi.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Banner penawaran dijadwalkan untuk sesi ini.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="other">Perlu %1$d tindakan lagi sebelum iklan interstisial dapat muncul.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="other">Dalam %1$d kunjungan yang memenuhi syarat.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Tampilkan pengenalan saat dibuka lagi</string>
+    <string name="dev_replay_onboarding_scheduled">Dijadwalkan saat aplikasi dimulai lagi dari awal</string>
+    <string name="dev_clear_records">Hapus semua catatan</string>
+    <string name="dev_clear_records_message">Hapus semua pemasukan, pengeluaran, orang, utang, entri jurnal, tujuan, dan setoran di perangkat ini? Tips bagian akan muncul lagi. Kategori, pengaturan, dan cadangan tetap ada.</string>
+    <string name="dev_clear_records_clearing">Menghapus catatan…</string>
+    <string name="dev_clear_records_done">Semua catatan dihapus</string>
+    <string name="dev_clear_records_failed">Gagal menghapus catatan</string>
+    <string name="dev_show_purchase_screen">Buka layar pembelian</string>
+    <string name="dev_ads_interstitial_retry">Menunggu percobaan pemuatan otomatis berikutnya.</string>
+    <string name="dev_max_ad_stage">Tahap iklan maksimum</string>
+    <string name="dev_max_ad_stage_hint">Coba semua format tanpa menunggu 10 hari. Progres asli tetap sama.</string>
+    <string name="dev_ads_stage">Tahap iklan</string>
+    <string name="dev_ad_stage_quiet">Tanpa iklan sampai kembali pada hari lain setelah catatan pertama.</string>
+    <string name="dev_ad_stage_banner">Hanya banner bawah.</string>
+    <string name="dev_ad_stage_once">Banner dan maksimal 1 iklan layar penuh per 24 jam.</string>
+    <string name="dev_ad_stage_twice">Banner dan maksimal 2 iklan layar penuh per 24 jam.</string>
+    <string name="dev_ad_stage_inline">Banner di feed tab utama dan maksimal 2 iklan layar penuh per 24 jam.</string>
+    <string name="dev_ads_stage_block">Iklan layar penuh nonaktif pada tahap ini.</string>
+    <string name="dev_ads_frequency">Batas sesi atau 24 jam tercapai, atau belum 4 jam sejak iklan terakhir.</string>
+    <string name="dev_ads_quiet_time">Tunggu minimal 30 dtk setelah membuka dan 5 dtk setelah menyimpan.</string>
+    <string name="dev_ads_webview">Versi Android System WebView ini tidak bisa menampilkan banner.</string>
+    <string name="dev_ads_low_memory">Batas memori terlalu kecil untuk iklan layar penuh.</string>
+</resources>

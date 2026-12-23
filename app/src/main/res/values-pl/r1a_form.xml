@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Nie zapisano. Sprawdź dane i spróbuj ponownie.</string>
+    <string name="form_retry">Ponów</string>
+</resources>

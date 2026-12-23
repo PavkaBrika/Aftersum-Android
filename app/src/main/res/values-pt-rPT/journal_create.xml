@@ -1,0 +1,5 @@
+<resources>
+    <string name="journal_operation_entry">Registo</string>
+    <string name="journal_create_failed">Não foi possível guardar o registo</string>
+    <string name="debt_due_before_entry">O vencimento não pode ser anterior ao registo.</string>
+</resources>

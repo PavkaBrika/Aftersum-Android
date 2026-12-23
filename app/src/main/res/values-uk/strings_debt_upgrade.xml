@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">Борги після оновлення</string>
+    <string name="debt_upgrade_intro">Ваші записи на місці. Ось де їх знайти.</string>
+    <string name="debt_upgrade_got_it">Зрозуміло</string>
+    <string name="debt_upgrade_currency_topic">Борги за валютою</string>
+    <string name="debt_upgrade_currency_notice">Змініть валюту в картці балансу, щоб побачити інші борги.</string>
+    <string name="debt_upgrade_history_topic">Журнал</string>
+    <string name="debt_upgrade_history_notice">Старі записи є на вкладці «Журнал» у профілі кожної людини.</string>
+    <string name="debt_upgrade_currency_hint">Борги в інших валютах</string>
+    <string name="debt_upgrade_currency_description">Змініть валюту, щоб побачити решту боргів.</string>
+    <string name="debt_upgrade_open_currencies">Відкрити перелік валют</string>
+    <string name="debt_upgrade_history_hint">Записи в журналі</string>
+    <string name="debt_upgrade_history_description">Відкрийте «Журнал», щоб побачити записи з попередніх версій.</string>
+    <string name="debt_upgrade_open_journal">Відкрити журнал</string>
+    <string name="debt_upgrade_close_notice">Закрити сповіщення про оновлення</string>
+    <string name="debt_upgrade_close_currency_hint">Закрити підказку про валюту</string>
+    <string name="debt_upgrade_close_history_hint">Закрити підказку про журнал</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Қолданбадан шыққанда құлыптау</string>
+    <string name="pin_lock_immediately">Бірден</string>
+    <string name="pin_lock_30_seconds">30 секундтан кейін</string>
+    <string name="pin_lock_1_minute">1 минуттан кейін</string>
+    <string name="pin_lock_5_minutes">5 минуттан кейін</string>
+    <string name="pin_lock_delay_explanation">Android қолданбаны фонда жапса, PIN қайта қажет болады.</string>
+</resources>

@@ -1,0 +1,124 @@
+<resources>
+    <string name="dev_menu">Geliştirici menüsü</string>
+    <string name="dev_test_ads">Test reklamları</string>
+    <string name="dev_demo_data">Örnek verileri yükle</string>
+    <string name="dev_demo_data_detail">İki para birimi, önceki kayıtlar ve kısmen ödenmiş bir borç</string>
+    <string name="dev_demo_data_replacing">Yerel veriler değiştiriliyor…</string>
+    <string name="dev_demo_data_replaced">Örnek veriler Borçlar bölümünde hazır.</string>
+    <string name="dev_demo_data_failed">Örnek veriler yüklenemedi. Tekrar deneyin.</string>
+    <string name="dev_report_data">Rapor verisi ekle</string>
+    <string name="dev_report_data_detail">12.000 işlem, 100 gider ve 100 gelir kategorisi, 132 kişi ve 40 hedef. Kayıtlarınız korunur.</string>
+    <string name="dev_report_data_adding">Rapor verileri ekleniyor…</string>
+    <string name="dev_report_data_added">Rapor verileri Finans, Borçlar ve Hedefler bölümlerinde hazır.</string>
+    <string name="dev_report_data_already_added">Rapor verileri zaten eklendi.</string>
+    <string name="dev_report_data_debt">Borç</string>
+    <string name="dev_report_data_journal">Günlük</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Market</item>
+        <item>Taksi</item>
+        <item>Kahve</item>
+        <item>Giyim</item>
+        <item>Ev</item>
+        <item>Sağlık</item>
+        <item>Eğitim</item>
+        <item>Hediyeler</item>
+        <item>Ulaşım</item>
+        <item>Seyahat</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Maaş</item>
+        <item>Prim</item>
+        <item>İade</item>
+        <item>Faiz</item>
+        <item>Serbest iş</item>
+        <item>Kira</item>
+        <item>Satış</item>
+        <item>Temettü</item>
+        <item>Hediyeler</item>
+        <item>Para iadesi</item>
+    </string-array>
+    <string name="dev_report_data_goal">Birikim hedefi</string>
+    <string name="dev_report_data_note">Test işlemi</string>
+    <string name="dev_replace_message">Cihazdaki tüm borçlar, günlük kayıtları, finans verileri ve hedefler örnek verilerle değiştirilecek.</string>
+    <string name="dev_replace_confirm">Verileri değiştir</string>
+    <string name="dev_replay_upgrade">Güncelleme ipuçlarını tekrar göster</string>
+    <string name="dev_replay_upgrade_detail">Borçlar açılır, mevcut verilere uygun bildirim ve ipuçları gösterilir.</string>
+    <string name="dev_demo_store">Örnek mağaza</string>
+    <string name="dev_demo_supplier">Örnek tedarikçi</string>
+    <string name="dev_demo_sale">Satış</string>
+    <string name="dev_demo_supplies">Malzeme</string>
+    <string name="dev_demo_order">Sipariş ödemesi</string>
+    <string name="dev_test_ads_purchase_hint">Reklam kaldırma satın alımı etkinken reklamlar gösterilmez.</string>
+    <string name="dev_test_purchase">Yeni test satın alımı</string>
+    <string name="dev_test_purchase_detail">Ödemeyi tekrar denemek için test reklamlarını açar.</string>
+    <string name="dev_test_purchase_message">Aftersum bu cihazdaki test satın alımı kaydını silecek ve test reklamlarını yeniden açacak. Satın alımı daha sonra geri yüklemek isterseniz önceki kurtarma kodunu saklayın.</string>
+    <string name="dev_test_purchase_confirm">Bu cihazda sıfırla</string>
+    <string name="dev_test_purchase_resetting">Test satın alımı sıfırlanıyor…</string>
+    <string name="dev_test_purchase_reset">Test reklamları açık. Ayarlar bölümünden reklam kaldırma özelliğini tekrar satın alabilirsiniz.</string>
+    <string name="dev_test_purchase_failed">Test satın alımı sıfırlanamadı. Tekrar deneyin.</string>
+    <string name="dev_ads_section">Reklamlar</string>
+    <string name="dev_show_paywall">Satın alma teklifini göster</string>
+    <string name="dev_interstitial_paywall">Geçiş reklamı yerine teklif göster</string>
+    <string name="dev_interstitial_paywall_detail">Test reklamları kapalıyken çalışır.</string>
+    <string name="dev_ad_removal_banner">Reklam bandı yerine reklam kaldırma teklifini göster</string>
+    <string name="dev_purchases_section">Satın alımlar</string>
+    <string name="dev_other_section">Diğer</string>
+    <string name="dev_ads_interstitial_status">Geçiş reklamı durumu</string>
+    <string name="dev_ads_banner_status">Reklam kaldırma bandı durumu</string>
+    <string name="dev_ads_autopaywall_status">Otomatik teklif durumu</string>
+    <string name="dev_ads_status_off">Test reklamları kapalı.</string>
+    <string name="dev_ads_status_purchased">Reklam kaldırma etkin.</string>
+    <string name="dev_purchase_unavailable">Ödeme yapılamıyor.</string>
+    <string name="dev_ads_checking_checkout">Ödeme imkânı kontrol ediliyor.</string>
+    <string name="dev_ads_first_useful_visit">İlk borcun, işlemin veya hedefin kaydedilmesi bekleniyor.</string>
+    <string name="dev_ads_waiting_for_new_visit">İşlem kaydedildi. Uygulamayı en az %1$d dk arka planda bırakıp geri dönün.</string>
+    <string name="dev_ads_banner_preview_status">Bant önizlemesi açık.</string>
+    <string name="dev_ads_banner_this_visit">Bu oturum için planlandı.</string>
+    <string name="dev_ads_banner_shown">Bu oturumda gösterildi.</string>
+    <string name="dev_ads_banner_slot_pending">Reklam alanının hazır olması bekleniyor.</string>
+    <string name="dev_ads_autopaywall_preview_status">Bant önizlemesi açıkken otomatik gösterim duraklatılır.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Teklif bandı bu oturumda gösterildi.</string>
+    <string name="dev_ads_autopaywall_action">Bu oturumda borç, işlem veya hedef kaydedin.</string>
+    <string name="dev_ads_autopaywall_cooldown">Son otomatik gösterimden sonra verilen ara %1$s saat %2$s itibarıyla sona erecek.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Satın alma onayı bekleniyor.</string>
+    <string name="dev_ads_interstitial_cooldown">Reklamı kapattıktan sonra 30 sn bekleyin. Sonraki uygun işlem gösterimi başlatabilir.</string>
+    <string name="dev_ads_interstitial_limit">Bu uygulama sürecinde tam ekran gösterim sınırına ulaşıldı.</string>
+    <string name="dev_ads_interstitial_showing">Tam ekran teklif veya reklam açık.</string>
+    <string name="dev_ads_interstitial_ready">Sonraki görev bitince hazır.</string>
+    <string name="dev_ads_interstitial_paywall_ready">İlk fırsatta test teklifi açılır.</string>
+    <string name="dev_ads_interstitial_pending">Geçiş reklamı yükleniyor.</string>
+    <string name="dev_ads_autopaywall_ready">Sonraki uygun tam ekran reklamın yerini alır.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Testte normal teklif takvimi uygulanmaz.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Geçiş reklamı gösterim koşullarının sağlanması bekleniyor.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Teklif bandı bu oturum için planlandı.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">Geçiş reklamı için %1$d işlem daha gerekiyor.</item>
+        <item quantity="other">Geçiş reklamı için %1$d işlem daha gerekiyor.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">%1$d uygun ziyaret sonra.</item>
+        <item quantity="other">%1$d uygun ziyaret sonra.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Sonraki açılışta tanıtımı göster</string>
+    <string name="dev_replay_onboarding_scheduled">Sonraki soğuk başlangıçta</string>
+    <string name="dev_clear_records">Tüm kayıtları sil</string>
+    <string name="dev_clear_records_message">Bu cihazdaki tüm gelirler, giderler, kişiler, borçlar, günlük kayıtları, hedefler ve yatırılan tutarlar silinsin mi? Bölüm ipuçları geri gelir. Kategoriler, ayarlar ve yedekler korunur.</string>
+    <string name="dev_clear_records_clearing">Kayıtlar siliniyor…</string>
+    <string name="dev_clear_records_done">Tüm kayıtlar silindi</string>
+    <string name="dev_clear_records_failed">Kayıtlar silinemedi</string>
+    <string name="dev_show_purchase_screen">Satın alma ekranını aç</string>
+    <string name="dev_ads_interstitial_retry">Sonraki otomatik yükleme denemesi bekleniyor.</string>
+    <string name="dev_max_ad_stage">En yüksek reklam aşaması</string>
+    <string name="dev_max_ad_stage_hint">On gün beklemeden tüm biçimleri deneyin. İlerlemeniz değişmez.</string>
+    <string name="dev_ads_stage">Reklam aşaması</string>
+    <string name="dev_ad_stage_quiet">İlk kayıttan sonra başka bir gün dönene kadar reklam yok.</string>
+    <string name="dev_ad_stage_banner">Yalnızca alt bant.</string>
+    <string name="dev_ad_stage_once">Bant ve 24 saatte en fazla 1 tam ekran reklam.</string>
+    <string name="dev_ad_stage_twice">Bant ve 24 saatte en fazla 2 tam ekran reklam.</string>
+    <string name="dev_ad_stage_inline">Ana sekmelerde akış içi bantlar ve 24 saatte en fazla 2 tam ekran reklam.</string>
+    <string name="dev_ads_stage_block">Bu aşamada tam ekran reklamlar kapalı.</string>
+    <string name="dev_ads_frequency">Oturum veya 24 saatlik dönem için gösterim sınırına ulaşıldı ya da son reklamdan bu yana 4 saat geçmedi.</string>
+    <string name="dev_ads_quiet_time">Açılıştan sonra en az 30 sn, kayıttan sonra 5 sn bekleyin.</string>
+    <string name="dev_ads_webview">Bu Android System WebView sürümü bant gösteremiyor.</string>
+    <string name="dev_ads_low_memory">Uygulamanın bellek sınırı tam ekran reklamlar için çok düşük.</string>
+</resources>
