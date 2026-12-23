@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">Maandelijkse inleg</string>
     <string name="goal_contribution_remaining">Nog %1$s te sparen vóór %2$s</string>
     <string name="goal_first_contribution_date">Datum eerste inleg</string>
+    <string name="goal_contribution_single_count">%d storting</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d storting · één per maand</item>
         <item quantity="other">%d stortingen · één per maand</item>

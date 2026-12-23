@@ -77,6 +77,11 @@ class LocalizationTest(unittest.TestCase):
         self.assertIn("inline markup", result)
         self.assertIn("₽", result)
 
+    def test_brand_after_formatted_separator(self):
+        from check_localization import technical_tokens
+        self.assertEqual(["Aftersum"], technical_tokens("Reklamsız%1$sAftersum"))
+        self.assertEqual([], technical_tokens("Reklamsız%1$sAftersumm"))
+
     def test_gallery_rejects_stale_archive_and_non_png(self):
         folder = self.root / "screenshots"
         folder.mkdir()

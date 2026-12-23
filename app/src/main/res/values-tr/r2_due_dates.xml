@@ -8,9 +8,9 @@
     <string name="due_future_required">Hatırlatıcı için bugünü veya sonrasını seçin.</string>
     <string name="due_off">Hatırlatıcı kapalı</string>
     <string name="due_channel">Borç hatırlatıcıları</string>
-    <string name="due_notification_title">Borç vadesi geldi</string>
-    <string name="due_today_notification_title">Bugün borç vadesi var</string>
-    <string name="due_notification_text">Ödendi mi? Ödendi olarak işaretleyin</string>
+    <string name="due_notification_title">Bir borcun vadesi geldi</string>
+    <string name="due_today_notification_title">Bugün bir borcun vadesi doluyor</string>
+    <string name="due_notification_text">Borç kapandı mı? Ödendi olarak işaretleyebilirsiniz</string>
     <string name="due_missing">Borç silindi</string>
     <string name="due_apply">Uygula</string>
     <string name="due_save_failed">Vade kaydedilemedi. Tekrar deneyin.</string>

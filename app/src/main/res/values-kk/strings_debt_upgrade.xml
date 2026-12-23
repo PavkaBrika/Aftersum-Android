@@ -10,7 +10,7 @@
     <string name="debt_upgrade_currency_description">Басқа қарыздарды көру үшін валютаны өзгертіңіз.</string>
     <string name="debt_upgrade_open_currencies">Валюта тізімін ашу</string>
     <string name="debt_upgrade_history_hint">Жазбалар журналда</string>
-    <string name="debt_upgrade_history_description">Бұрынғы нұсқалардағы жазбалар үшін «Журнал» қойындысын ашыңыз.</string>
+    <string name="debt_upgrade_history_description">Қолданбаның бұрынғы нұсқаларындағы жазбаларды көру үшін «Журнал» қойындысын ашыңыз.</string>
     <string name="debt_upgrade_open_journal">Журналды ашу</string>
     <string name="debt_upgrade_close_notice">Жаңарту хабарын жабу</string>
     <string name="debt_upgrade_close_currency_hint">Валюта кеңесін жабу</string>

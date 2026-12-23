@@ -23,17 +23,17 @@
     <string name="remove_ads_forgot_code_instructions">Для нового коду вкажіть номер замовлення з листа Robokassa або перешліть підтвердження оплати. Перевіримо покупку й відповімо на адресу, вказану під час оплати.</string>
     <string name="remove_ads_forgot_code_draft">У пошті відкриється чернетка для %1$s. Заповніть і надішліть.</string>
     <string name="remove_ads_open_email">Відкрити пошту</string>
-    <string name="remove_ads_recovery_email_subject">Aftersum — Відновити покупку</string>
-    <string name="remove_ads_recovery_email_body">Прошу відновити покупку вимкнення реклами в Aftersum.\n\nНомер замовлення Robokassa — ____\nВерсія Aftersum — %1$s</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — Відновлення покупки</string>
+    <string name="remove_ads_recovery_email_body">Прошу відновити придбану функцію «Прибрати рекламу» в Aftersum.\n\nНомер замовлення з листа Robokassa — ____\nВерсія Aftersum — %1$s</string>
     <string name="remove_ads_request_refund">Запросити повернення коштів</string>
     <string name="remove_ads_payment_problem">Проблема з оплатою</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — Проблема з оплатою</string>
     <string name="remove_ads_payment_problem_email_body">Перевірте мою оплату за вимкнення реклами в Aftersum.</string>
-    <string name="remove_ads_payment_problem_instructions">Якщо кошти списано, вкажіть дату й час. Надішліть чернетку для %1$s, що відкриється в пошті. Ми перевіримо оплату й відповімо.</string>
+    <string name="remove_ads_payment_problem_instructions">Якщо кошти списано, вкажіть дату й час. У поштовому застосунку відкриється чернетка листа на адресу %1$s. Надішліть лист, і ми перевіримо оплату та відповімо.</string>
     <string name="remove_ads_refund_instructions">Пошта відкриє чернетку для %1$s. Додайте чек, якщо є, і надішліть. Розглянемо запит і відповімо. У разі схвалення повернемо кошти через Robokassa.</string>
     <string name="remove_ads_refund_terms_summary">Можна запросити повернення без пояснень упродовж 7 календарних днів, не рахуючи дня покупки. Якщо доступу немає або функція працює неналежно, діють окремі умови.</string>
     <string name="remove_ads_refund_terms">Умови повернення (російською)</string>
-    <string name="remove_ads_refund_email_subject">Aftersum — Запросити повернення коштів</string>
+    <string name="remove_ads_refund_email_subject">Aftersum — Запит на повернення коштів</string>
     <string name="remove_ads_refund_email_body">Прошу повернути кошти за вимкнення реклами в Aftersum.</string>
     <string name="remove_ads_support_order">Номер замовлення Robokassa</string>
     <string name="remove_ads_support_order_optional">Якщо відомо</string>
@@ -44,7 +44,7 @@
     <string name="remove_ads_support_date_hint">ДД.ММ.РРРР</string>
     <string name="remove_ads_support_time_hint">ГГ:ХХ</string>
     <string name="remove_ads_support_date_error">Введіть дату у форматі ДД.ММ.РРРР</string>
-    <string name="remove_ads_support_time_error">Вкажіть час у форматі 24 годин, наприклад 14:30</string>
+    <string name="remove_ads_support_time_error">Введіть час у 24-годинному форматі, наприклад 14:30</string>
     <string name="remove_ads_support_amount_error">Введіть суму покупки в рублях</string>
     <string name="remove_ads_support_version">Версія Aftersum — %1$s</string>
     <string name="remove_ads_restore_not_found">За цим кодом немає активної покупки.</string>
@@ -67,7 +67,7 @@
     <string name="remove_ads_transfer_paid">Рекламу вже вимкнено на двох пристроях. Виберіть, який замінити.</string>
     <string name="remove_ads_transfer_gift">Подарунок для одного пристрою. Перенести доступ із пристрою нижче?</string>
     <string name="remove_ads_transfer_since">Активовано %1$s</string>
-    <string name="remove_ads_transfer_warning">Реклама повернеться на старий пристрій за наступної онлайн-перевірки. Повторне перенесення через 7 днів.</string>
+    <string name="remove_ads_transfer_warning">Після наступної онлайн-перевірки на старому пристрої знову з’явиться реклама. Перенести доступ ще раз можна буде через 7 днів.</string>
     <string name="remove_ads_transfer_wait">Переносити можна раз на 7 днів. Повторно введіть код після %1$s за місцевим часом.</string>
     <string name="remove_ads_transfer_action">Перенести на цей пристрій</string>
 </resources>

@@ -22,7 +22,7 @@
     <string name="dev_day7">Ngày 7 · thông báo đầu</string>
     <string name="dev_day10">Ngày 10 · nhắc lại</string>
     <string name="dev_repeat_debt">Lặp lại lời nhắc nợ</string>
-    <string name="dev_rules_off">Đã tắt lịch và hạn. Chưa đến lúc nhắc quay lại.</string>
+    <string name="dev_rules_off">Đã tắt lịch nhắc và lời nhắc đến hạn. Hiện không có lời nhắc quay lại ứng dụng.</string>
     <string name="dev_no_eligible">Không có hạn phù hợp hoặc lời nhắc đang bật.</string>
     <string name="dev_disabled_debts">Tắt cho từng khoản nợ — %1$d</string>
     <string name="dev_goal_cancel">Đã hủy lặp lại. Mục tiêu đã hoàn thành hoặc bị xóa.</string>

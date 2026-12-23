@@ -1,5 +1,5 @@
 <resources>
     <string name="reminder_every_day">Her gün</string>
-    <string name="reminder_month_selection">31 günden %1$d seçildi</string>
+    <string name="reminder_month_selection">Seçilen gün sayısı: %1$d / 31</string>
     <string name="reminder_settings_hint">Hatırlatıcıları sonra Ayarlar’dan açabilirsiniz</string>
 </resources>

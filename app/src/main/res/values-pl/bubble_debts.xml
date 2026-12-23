@@ -28,13 +28,13 @@
     <string name="debt_time">Godzina przypomnienia</string>
     <string name="debt_manage">Opcje profilu</string>
     <string name="debt_repay">Zapisz spłatę</string>
-    <string name="debt_future_time">Wybierz przyszłą godzinę przypomnienia.</string>
+    <string name="debt_future_time">Ustaw przypomnienie na późniejszą godzinę.</string>
     <string name="debt_empty_search">Brak wyników. Spróbuj innego imienia.</string>
     <string name="debt_person_balance">Saldo</string>
     <string name="debt_tomorrow">Termin jutro</string>
     <string name="debt_share_short">Udostępnij</string>
     <string name="debt_return_section">Spłata</string>
-    <string name="debt_name_hint">Imię lub nazwa firmy</string>
+    <string name="debt_name_hint">Imię lub nazwa organizacji</string>
     <string name="debt_note_hint">Na co była pożyczka?</string>
     <string name="debt_record_actions">Opcje wpisu</string>
     <string name="debt_record_remaining">Pozostała kwota</string>

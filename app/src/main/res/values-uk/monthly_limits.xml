@@ -1,6 +1,6 @@
 <resources>
     <string name="limits_title">Місячні ліміти</string>
-    <string name="limits_start">Виберіть категорію та задайте місячний ліміт. Кожна може мати свій.</string>
+    <string name="limits_start">Виберіть категорію та встановіть місячний ліміт. Для кожної категорії можна встановити окремий ліміт.</string>
     <string name="limit_over">Перевищення: %1$s</string>
     <string name="limit_left">Залишилося %1$s</string>
     <string name="limit_progress">Витрачено %1$s з %2$s</string>
@@ -14,9 +14,9 @@
     <string name="limit_renewal">Ліміт щомісяця однаковий. З першого числа витрати рахуються з нуля.</string>
     <string name="finance_compare_expenses">Порівняти витрати</string>
     <string name="limits_short">Ліміти</string>
-    <string name="limits_available">Задати ліміт</string>
+    <string name="limits_available">Установити ліміт</string>
     <string name="limit_new">Додати ліміт</string>
     <string name="limit_will_exceed">З цією витратою ліміт буде перевищено на %1$s</string>
     <string name="limit_already_over">Ліміт уже перевищено на %1$s</string>
-    <string name="limit_after">Після збереження перевищення складе %1$s</string>
+    <string name="limit_after">Після збереження ви перевищите ліміт на %1$s</string>
 </resources>

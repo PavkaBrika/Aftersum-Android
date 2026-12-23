@@ -17,9 +17,9 @@
     <string name="repayment_closed">Saldato</string>
     <string name="repayment_amount">Importo del rimborso</string>
     <string name="repayment_delete">Elimina registrazione del rimborso</string>
-    <string name="repayment_deleted">Registrazione eliminata</string>
+    <string name="repayment_deleted">Registrazione del rimborso eliminata</string>
     <string name="repayment_undo">Ripristina</string>
-    <string name="repayment_delete_confirm">L’importo del rimborso tornerà nel saldo da pagare.</string>
+    <string name="repayment_delete_confirm">L’importo del rimborso verrà aggiunto al debito residuo.</string>
     <string name="repayment_edit_amount">Modifica importo</string>
     <string name="repayment_edit_limit">Importo massimo</string>
     <string name="repayment_edit_over">Inserisci al massimo %1$s %2$s.</string>

@@ -23,18 +23,18 @@
     <string name="remove_ads_forgot_code_instructions">Untuk kode baru, sertakan nomor pesanan dari email Robokassa atau teruskan konfirmasi pembayaran. Kami akan memeriksa pembelian dan membalas ke alamat email saat pembayaran.</string>
     <string name="remove_ads_forgot_code_draft">Aplikasi email akan membuka draf untuk %1$s. Lengkapi dan kirim.</string>
     <string name="remove_ads_open_email">Buka email</string>
-    <string name="remove_ads_recovery_email_subject">Aftersum — Pulihkan pembelian</string>
-    <string name="remove_ads_recovery_email_body">Saya ingin memulihkan pembelian penghapusan iklan di Aftersum.\n\nNomor pesanan Robokassa — ____\nVersi Aftersum — %1$s</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — Pemulihan pembelian</string>
+    <string name="remove_ads_recovery_email_body">Saya ingin memulihkan fitur Hapus iklan yang saya beli di Aftersum.\n\nNomor pesanan dari email Robokassa — ____\nVersi Aftersum — %1$s</string>
     <string name="remove_ads_request_refund">Minta pengembalian dana</string>
     <string name="remove_ads_payment_problem">Masalah pembayaran</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — Masalah pembayaran</string>
     <string name="remove_ads_payment_problem_email_body">Mohon periksa pembayaran saya untuk menghapus iklan di Aftersum.</string>
     <string name="remove_ads_payment_problem_instructions">Jika dana terpotong, isi tanggal dan waktu. Kirim draf email yang terbuka untuk %1$s. Kami akan memeriksa pembayaran dan membalas.</string>
     <string name="remove_ads_refund_instructions">Draf email untuk %1$s akan terbuka. Lampirkan bukti jika ada dan kirim. Kami akan meninjau dan membalas. Jika disetujui, dana dikembalikan lewat Robokassa.</string>
-    <string name="remove_ads_refund_terms_summary">Anda bisa meminta pengembalian tanpa alasan dalam 7 hari kalender, di luar hari pembelian. Jika akses tidak diterima atau fitur bermasalah, berlaku ketentuan lain.</string>
-    <string name="remove_ads_refund_terms">Ketentuan pengembalian (bahasa Rusia)</string>
-    <string name="remove_ads_refund_email_subject">Aftersum — Minta pengembalian dana</string>
-    <string name="remove_ads_refund_email_body">Saya meminta pengembalian dana pembelian penghapusan iklan di Aftersum.</string>
+    <string name="remove_ads_refund_terms_summary">Anda bisa meminta pengembalian dana tanpa memberikan alasan dalam 7 hari kalender, tidak termasuk tanggal pembelian. Ketentuan lain berlaku jika Anda belum mendapatkan akses atau fitur tidak berfungsi dengan baik.</string>
+    <string name="remove_ads_refund_terms">Ketentuan pengembalian dana (dalam bahasa Rusia)</string>
+    <string name="remove_ads_refund_email_subject">Aftersum — Permohonan pengembalian dana</string>
+    <string name="remove_ads_refund_email_body">Saya ingin mengajukan pengembalian dana untuk fitur Hapus iklan yang saya beli di Aftersum.</string>
     <string name="remove_ads_support_order">Nomor pesanan Robokassa</string>
     <string name="remove_ads_support_order_optional">Jika diketahui</string>
     <string name="remove_ads_support_amount">Jumlah</string>
@@ -57,7 +57,7 @@
     <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
     <string name="remove_ads_promo_title">Aftersum%1$stanpa iklan</string>
     <string name="remove_ads_settings_benefit">Lebih banyak ruang untuk catatan tanpa jeda iklan.</string>
-    <string name="remove_ads_promo_description">Pantau utang, pengeluaran, dan tujuan tanpa spanduk atau jeda iklan.</string>
+    <string name="remove_ads_promo_description">Pantau utang, pengeluaran, dan tujuan tanpa banner atau jeda iklan.</string>
     <string name="remove_ads_lifetime_price">%1$s seumur hidup</string>
     <string name="remove_ads_device_limit">Maksimal dua perangkat</string>
     <string name="remove_ads_promo_close">Tutup penawaran</string>
@@ -67,7 +67,7 @@
     <string name="remove_ads_transfer_paid">Iklan sudah nonaktif di dua perangkat. Pilih yang akan diganti.</string>
     <string name="remove_ads_transfer_gift">Hadiah untuk satu perangkat. Pindahkan akses dari perangkat di bawah?</string>
     <string name="remove_ads_transfer_since">Diaktifkan %1$s</string>
-    <string name="remove_ads_transfer_warning">Iklan kembali di perangkat lama saat pemeriksaan daring berikutnya. Anda bisa memindahkan lagi dalam 7 hari.</string>
+    <string name="remove_ads_transfer_warning">Iklan akan muncul kembali di perangkat lama saat pemeriksaan online berikutnya. Anda bisa memindahkan akses lagi setelah 7 hari.</string>
     <string name="remove_ads_transfer_wait">Akses bisa dipindah sekali tiap 7 hari. Masukkan kode lagi setelah %1$s waktu setempat.</string>
     <string name="remove_ads_transfer_action">Pindahkan ke perangkat ini</string>
 </resources>

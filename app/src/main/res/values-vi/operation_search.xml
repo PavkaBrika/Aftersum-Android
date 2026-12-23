@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">Tìm giao dịch</string>
     <string name="operation_keyword">Từ trong ghi chú</string>
-    <string name="operation_scope">Mọi ngày, kể cả lưu trữ</string>
+    <string name="operation_scope">Giao dịch mọi thời điểm, kể cả trong danh mục đã lưu trữ</string>
     <string name="operation_recent">Giao dịch gần đây</string>
     <string name="operation_empty">Thêm ghi chú vào giao dịch để tìm ở đây.</string>
     <string name="operation_all_currencies">Mọi loại tiền</string>

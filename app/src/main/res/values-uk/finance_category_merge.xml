@@ -13,11 +13,11 @@
     <string name="finance_duplicate_target_archived">Залишиться в архіві</string>
     <string name="finance_duplicate_merge_retry">Категорії чи операції змінилися. Перевірте й повторіть.</string>
     <string name="finance_duplicate_merge_confirm">Об’єднати</string>
-    <string name="finance_removed_category_limits">Місячні ліміти видаленої категорії теж буде видалено.</string>
+    <string name="finance_removed_category_limits">Разом із категорією буде видалено й місячні ліміти для неї.</string>
     <plurals name="finance_duplicate_merge_count">
-        <item quantity="one">Кількість операцій для перенесення: %d. Іншу категорію буде видалено.</item>
-        <item quantity="few">Кількість операцій для перенесення: %d. Іншу категорію буде видалено.</item>
-        <item quantity="many">Кількість операцій для перенесення: %d. Іншу категорію буде видалено.</item>
-        <item quantity="other">Кількість операцій для перенесення: %d. Іншу категорію буде видалено.</item>
+        <item quantity="one">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
+        <item quantity="few">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
+        <item quantity="many">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
+        <item quantity="other">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
     </plurals>
 </resources>

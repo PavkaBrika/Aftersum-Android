@@ -1,7 +1,7 @@
 <resources>
     <string name="pin_recovery_title">Hai dimenticato il PIN?</string>
     <string name="pin_recovery_message">Android ti chiederà di verificare la tua identità. Poi imposta un nuovo PIN per l’app.</string>
-    <string name="pin_unavailable">Impossibile leggere il PIN. Usa l’impronta se già attiva. Altrimenti tocca “Hai dimenticato il PIN?”</string>
+    <string name="pin_unavailable">Impossibile leggere il PIN salvato. Se hai già attivato lo sblocco con impronta digitale, usalo. Altrimenti tocca «Hai dimenticato il PIN?».</string>
     <string name="pin_save_failed_title">PIN non salvato</string>
     <string name="pin_save_failed_message">PIN invariato. Inseriscilo di nuovo.</string>
     <string name="pin_recovery_verify">Conferma identità</string>

@@ -1,8 +1,8 @@
 <resources>
     <string name="dev_preview">Test bildirimleri</string>
     <string name="dev_delay">15 sn sonra gönder</string>
-    <string name="dev_preview_hint">Göndermek için mesaja dokunun. Sayaçlar uygulama işlemi sürdükçe çalışır. Bağlantılar ilk uygun kayıtları veya ilgili bölümü açar.</string>
-    <string name="dev_clear_previews">Test bildirimlerini ve sayaçları temizle</string>
+    <string name="dev_preview_hint">Göndermek için bir mesaja dokunun. Zamanlayıcılar uygulama süreci etkin olduğu sürece çalışır. Bağlantılar mevcut ilk kayıtları veya ilgili bölümü açar.</string>
+    <string name="dev_clear_previews">Test bildirimlerini ve zamanlayıcıları temizle</string>
     <string name="dev_pending">Bekleyen — %1$d</string>
     <string name="dev_blocked">Android bu bildirim türünü engelliyor</string>
     <string name="dev_queued">15 sn sonra test bildirimi</string>
@@ -20,11 +20,11 @@
     <string name="dev_pause_debts">Aradan sonra · Borçlar</string>
     <string name="dev_pause_goal">Aradan sonra · Hedef</string>
     <string name="dev_day7">7. gün · ilk bildirim</string>
-    <string name="dev_day10">10. gün · takip</string>
-    <string name="dev_repeat_debt">Borç hatırlatma tekrarı</string>
-    <string name="dev_rules_off">Programlar ve tarihler kapalı. Bekleyen dönüş hatırlatması yok.</string>
+    <string name="dev_day10">10. gün · takip bildirimi</string>
+    <string name="dev_repeat_debt">Borç hatırlatıcısının tekrarı</string>
+    <string name="dev_rules_off">Zamanlanmış hatırlatıcılar ve son tarih hatırlatıcıları kapalı. Bekleyen dönüş hatırlatıcısı yok.</string>
     <string name="dev_no_eligible">Uygun tarih veya etkin hatırlatma yok.</string>
-    <string name="dev_disabled_debts">Borç bazında kapalı — %1$d</string>
-    <string name="dev_goal_cancel">Tekrar iptal. Hedefler tamamlandı veya silindi.</string>
-    <string name="dev_debt_cancel">Tekrar iptal. Borç ödendi veya silindi.</string>
+    <string name="dev_disabled_debts">Hatırlatıcıları kapalı olan borçlar — %1$d</string>
+    <string name="dev_goal_cancel">Tekrar iptal edildi. Hedefler tamamlandı veya silindi.</string>
+    <string name="dev_debt_cancel">Tekrar iptal edildi. Borç ödendi veya silindi.</string>
 </resources>

@@ -28,13 +28,13 @@
     <string name="reminder_income_notification_title">Catat pemasukan</string>
     <string name="reminder_income_notification">Ada pemasukan hari ini?</string>
     <string name="reminder_goal_notification_title">Saatnya menabung</string>
-    <string name="reminder_goal_notification">Mau genapkan tabungan ke atas?</string>
+    <string name="reminder_goal_notification">Mau menambah sedikit agar jumlah tabungan Anda bulat?</string>
     <string name="reminder_goal_notification_alt_title">Sudah sisihkan uang?</string>
-    <string name="reminder_goal_notification_alt">Catat dan lihat berapa yang kurang</string>
+    <string name="reminder_goal_notification_alt">Catat jumlahnya untuk melihat berapa lagi yang perlu ditabung</string>
     <string name="reminder_pause_goal_title">Bagaimana tabungan Anda?</string>
     <string name="reminder_pause_goal">Yuk, lihat jumlah tabungan</string>
     <string name="reminder_pause_goal_alt_title">Rencana berubah?</string>
-    <string name="reminder_pause_goal_alt">Jumlah dan tanggal tujuan bisa diubah</string>
+    <string name="reminder_pause_goal_alt">Anda bisa mengubah target tabungan dan tenggatnya</string>
     <string name="reminder_pause_debt_title">Sudah lunas?</string>
     <string name="reminder_pause_debt">Yuk, lihat utang yang bisa dicoret</string>
     <string name="reminder_pause_debt_alt_title">Utang dibayar sebagian?</string>
@@ -62,7 +62,7 @@
     <string name="finance_log_alt">Makan, sewa, gaji… Mana dulu?</string>
     <string name="goal_deadlines">Tenggat tujuan</string>
     <string name="goal_deadlines_detail">Seminggu sebelum dan pada tenggat semua tujuan saat ini dan mendatang.</string>
-    <string name="debt_deadlines_detail">Hanya Anda yang diingatkan saat utang sekarang dan mendatang jatuh tempo. Pengaturan khusus tetap berlaku.</string>
+    <string name="debt_deadlines_detail">Hanya Anda yang menerima pengingat pada tanggal jatuh tempo utang yang sudah ada maupun yang baru. Pengaturan tiap utang tetap berlaku.</string>
     <string name="follow_default">Pakai aturan umum</string>
     <string name="custom_time">Waktu khusus</string>
     <string name="goal_week_title">Tinggal seminggu</string>
@@ -78,13 +78,13 @@
     <string name="top_up_offer_detail">Pilih kapan ingin diingatkan untuk menabung.</string>
     <string name="all_debt_deadlines">Semua utang bertenggat</string>
     <string name="all_goal_deadlines">Semua tenggat tujuan</string>
-    <string name="debt_due_offer">Ingatkan pukul %1$s saat utang saat ini dan mendatang jatuh tempo? Hanya Anda yang menerima pengingat. Waktu bisa diubah per utang.</string>
+    <string name="debt_due_offer">Ingin diingatkan pukul %1$s pada tanggal jatuh tempo setiap utang, termasuk utang baru? Hanya Anda yang menerima pengingat ini. Waktunya bisa diubah untuk tiap utang.</string>
     <string name="goal_due_offer">Pengingat pukul 09:00 seminggu sebelum dan pada tenggat tujuan saat ini dan mendatang.</string>
     <string name="reminder_after_save">Aktif saat disimpan</string>
     <string name="this_debt">Pengingat utang ini</string>
     <string name="default_debt_time">Waktu default</string>
-    <string name="this_debt_time">Waktu utang ini</string>
+    <string name="this_debt_time">Waktu pengingat utang ini</string>
     <string name="reset_debt_reminder">Pakai waktu default · %1$s</string>
     <string name="reminder_repeat">Ulangi</string>
-    <string name="reminder_short_month">Tanggal yang tidak ada digabung jadi satu pengingat pada akhir bulan.</string>
+    <string name="reminder_short_month">Jika tanggal yang dipilih tidak ada dalam bulan itu, Anda akan menerima satu pengingat pada hari terakhir bulan tersebut.</string>
 </resources>

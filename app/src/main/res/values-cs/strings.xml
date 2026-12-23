@@ -221,6 +221,7 @@
     <string name="goal_monthly_contribution">Měsíční vklad</string>
     <string name="goal_contribution_remaining">Do %2$s zbývá naspořit %1$s</string>
     <string name="goal_first_contribution_date">Datum prvního vkladu</string>
+    <string name="goal_contribution_single_count">%d vklad</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d vklad · jeden měsíčně</item>
         <item quantity="few">%d vklady · jeden měsíčně</item>

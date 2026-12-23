@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">İşlem ara</string>
     <string name="operation_keyword">Yorumdaki kelime</string>
-    <string name="operation_scope">Arşiv dahil tüm tarihler</string>
+    <string name="operation_scope">Arşivlenmiş kategoriler dahil tüm tarihlerdeki işlemler</string>
     <string name="operation_recent">Son işlemler</string>
     <string name="operation_empty">Burada bulmak için işleme yorum ekleyin.</string>
     <string name="operation_all_currencies">Tüm para birimleri</string>

@@ -10,7 +10,7 @@
     <string name="due_channel">Pengingat utang</string>
     <string name="due_notification_title">Utang jatuh tempo</string>
     <string name="due_today_notification_title">Utang jatuh tempo hari ini</string>
-    <string name="due_notification_text">Sudah lunas? Tandai lunas</string>
+    <string name="due_notification_text">Sudah lunas? Tandai sebagai lunas</string>
     <string name="due_missing">Utang dihapus</string>
     <string name="due_apply">Terapkan</string>
     <string name="due_save_failed">Gagal menyimpan jatuh tempo. Coba lagi.</string>
@@ -21,7 +21,7 @@
     <string name="debt_delete_with_repayments_question">Utang dan seluruh pembayarannya akan dihapus.</string>
     <string name="debt_calendar_input">Masukkan tanggal</string>
     <string name="debt_calendar_show">Tampilkan kalender</string>
-    <string name="debt_date_input_format">Gunakan format %1$s</string>
+    <string name="debt_date_input_format">Gunakan format tanggal berikut: %1$s</string>
     <string name="debt_date_input_nonexistent">Tanggal tidak ada.</string>
     <string name="debt_date_input_range">Pilih tanggal dalam rentang yang diizinkan.</string>
 </resources>

@@ -218,6 +218,7 @@
     <string name="goal_monthly_contribution">每月存款</string>
     <string name="goal_contribution_remaining">%2$s 前還要存 %1$s</string>
     <string name="goal_first_contribution_date">首次存入日期</string>
+    <string name="goal_contribution_single_count">共 %d 筆</string>
     <plurals name="goal_contribution_count">
         <item quantity="other">共 %d 筆，每月一筆</item>
     </plurals>

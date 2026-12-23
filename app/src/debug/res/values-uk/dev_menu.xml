@@ -1,11 +1,11 @@
 <resources>
     <string name="dev_menu">Меню розробника</string>
     <string name="dev_test_ads">Тестова реклама</string>
-    <string name="dev_demo_data">Завантажити приклад даних</string>
+    <string name="dev_demo_data">Завантажити демонстраційні дані</string>
     <string name="dev_demo_data_detail">Дві валюти, попередні записи й частково погашена позика</string>
     <string name="dev_demo_data_replacing">Заміна локальних даних…</string>
-    <string name="dev_demo_data_replaced">Приклад у розділі «Борги».</string>
-    <string name="dev_demo_data_failed">Не вдалося завантажити приклад. Повторіть спробу.</string>
+    <string name="dev_demo_data_replaced">Демонстраційні дані готові. Відкрийте розділ «Борги».</string>
+    <string name="dev_demo_data_failed">Не вдалося завантажити демонстраційні дані. Спробуйте ще раз.</string>
     <string name="dev_report_data">Додати дані для звітів</string>
     <string name="dev_report_data_detail">12 000 операцій, по 100 категорій витрат і доходів, 132 людини й 40 цілей. Наявні записи збережуться.</string>
     <string name="dev_report_data_adding">Додавання даних…</string>
@@ -39,10 +39,10 @@
     </string-array>
     <string name="dev_report_data_goal">Ціль заощаджень</string>
     <string name="dev_report_data_note">Тестова операція</string>
-    <string name="dev_replace_message">Приклад замінить усі локальні борги, записи журналу, фінанси й цілі.</string>
+    <string name="dev_replace_message">Демонстраційні дані замінять усі борги, записи журналу, фінансові операції та цілі на цьому пристрої.</string>
     <string name="dev_replace_confirm">Замінити дані</string>
     <string name="dev_replay_upgrade">Повторити поради щодо оновлення</string>
-    <string name="dev_replay_upgrade_detail">Відкриває борги, показує повідомлення й поради для поточних даних.</string>
+    <string name="dev_replay_upgrade_detail">Відкриває розділ «Борги» й показує повідомлення та підказки, що стосуються поточних даних.</string>
     <string name="dev_demo_store">Тестовий магазин</string>
     <string name="dev_demo_supplier">Тестовий постачальник</string>
     <string name="dev_demo_sale">Продажі</string>
@@ -67,7 +67,7 @@
     <string name="dev_ads_banner_status">Стан банера вимкнення реклами</string>
     <string name="dev_ads_autopaywall_status">Стан автоматичної пропозиції</string>
     <string name="dev_ads_status_off">Тестову рекламу вимкнено.</string>
-    <string name="dev_ads_status_purchased">Вимкнення реклами діє.</string>
+    <string name="dev_ads_status_purchased">Рекламу вимкнено.</string>
     <string name="dev_purchase_unavailable">Оплата недоступна.</string>
     <string name="dev_ads_checking_checkout">Перевірка доступності оплати.</string>
     <string name="dev_ads_first_useful_visit">Очікуємо на перший борг, операцію або ціль.</string>
@@ -106,7 +106,7 @@
     <string name="dev_replay_onboarding">Показати ознайомлення під час наступного запуску</string>
     <string name="dev_replay_onboarding_scheduled">Заплановано на наступний холодний запуск</string>
     <string name="dev_clear_records">Видалити всі записи</string>
-    <string name="dev_clear_records_message">Видалити з пристрою всі доходи, витрати, людей, борги, записи журналу, цілі й внески? Поради розділів з’являться знову. Категорії, налаштування й резервні копії залишаться.</string>
+    <string name="dev_clear_records_message">Видалити на цьому пристрої всі доходи, витрати, профілі людей, борги, записи журналу, цілі й внески? Підказки в розділах з’являться знову. Категорії, налаштування застосунку й резервні копії залишаться.</string>
     <string name="dev_clear_records_clearing">Видалення записів…</string>
     <string name="dev_clear_records_done">Усі записи видалено</string>
     <string name="dev_clear_records_failed">Не вдалося видалити записи</string>

@@ -5,5 +5,5 @@
     <string name="finance_name_matches_archived">Kategorie o tej nazwie są w archiwum</string>
     <string name="finance_use_matching_category">Wybierz %1$s</string>
     <string name="finance_restore_and_use_category">Przywróć i wybierz</string>
-    <string name="finance_restore_matching_category_named">Przywróć i wybierz “%1$s”</string>
+    <string name="finance_restore_matching_category_named">Przywróć i wybierz „%1$s”</string>
 </resources>

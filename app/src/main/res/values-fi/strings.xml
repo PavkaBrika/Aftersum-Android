@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">Kuukausierä</string>
     <string name="goal_contribution_remaining">Säästettävää %1$s · määräpäivä %2$s</string>
     <string name="goal_first_contribution_date">Ensimmäinen talletuspäivä</string>
+    <string name="goal_contribution_single_count">%d talletus</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d talletus · yksi kuukaudessa</item>
         <item quantity="other">%d talletusta · yksi kuukaudessa</item>

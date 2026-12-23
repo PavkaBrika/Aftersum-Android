@@ -2,6 +2,6 @@
     <string name="journal_new_card">Novo diário</string>
     <string name="journal_operation_entry">Registro</string>
     <string name="journal_operation_debt">Empréstimo</string>
-    <string name="journal_create_failed">Falha ao salvar registro</string>
+    <string name="journal_create_failed">Não foi possível salvar o registro</string>
     <string name="debt_due_before_entry">O vencimento não pode ser anterior ao registro.</string>
 </resources>

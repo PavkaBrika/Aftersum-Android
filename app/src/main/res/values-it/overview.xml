@@ -1,9 +1,9 @@
 <resources>
     <string name="overview_title">Panoramica</string>
-    <string name="overview_urgent_debts">Debiti in scadenza</string>
-    <string name="overview_urgent_goals">Obiettivi in scadenza</string>
+    <string name="overview_urgent_debts">Scadenze dei debiti</string>
+    <string name="overview_urgent_goals">Scadenze degli obiettivi</string>
     <string name="overview_expense_invite">Qui vedrai il grafico delle spese. Inizia dall’ultimo acquisto.</string>
-    <string name="overview_debt_invite">Hai prestato o ricevuto denaro? Segna importo e scadenza.</string>
+    <string name="overview_debt_invite">Hai dato o preso in prestito del denaro? Annota l’importo e la scadenza.</string>
     <string name="overview_goal_invite">Scegli un obiettivo. Ogni versamento mostra quanto manca.</string>
     <string-array name="overview_morning">
         <item>Buongiorno!</item>
@@ -33,19 +33,19 @@
     <string name="overview_late_goal">Come vanno i risparmi?</string>
     <string name="overview_soon_goal">Vediamo quanto hai da parte.</string>
     <string name="overview_late_loan">Tutto saldato? Segniamolo.</string>
-    <string name="overview_soon_loan">Vediamo chi deve quanto.</string>
+    <string name="overview_soon_loan">Vediamo chi deve cosa.</string>
     <string name="overview_first">Inizia da un acquisto, un debito o un obiettivo.</string>
     <string name="overview_evening_hint">Sommiamo le spese di oggi.</string>
     <string name="overview_night_hint">Inizia dall’ultimo acquisto del giorno.</string>
     <string name="overview_open_both">Controlliamo debiti e versamenti.</string>
-    <string name="overview_open_loans">Rimborso parziale? Segnalo qui.</string>
+    <string name="overview_open_loans">Rimborso parziale? Registralo qui.</string>
     <string name="overview_open_goals">Controlliamo i risparmi.</string>
     <string name="overview_purchases">Segna gli acquisti prima di dimenticarli.</string>
     <string name="overview_done">Fai una pausa!</string>
     <string name="overview_repay">Restituisci</string>
     <string name="overview_collect">Riscuoti</string>
     <string name="overview_tomorrow">Domani</string>
-    <string name="overview_remaining">Restano %1$s</string>
+    <string name="overview_remaining">Da risparmiare: %1$s</string>
     <string name="overview_saved">%1$s su %2$s</string>
     <string name="overview_collapse">Comprimi elenco</string>
     <string name="overview_expanded">Espanso</string>
@@ -57,8 +57,8 @@
     <string name="overview_month">Questo mese</string>
     <string name="overview_week">7 giorni</string>
     <string name="overview_thirty">30 giorni</string>
-    <string name="overview_invalid">Scegli almeno due giorni, fino a oggi al massimo.</string>
-    <string name="overview_daily">Il %1$s</string>
+    <string name="overview_invalid">Scegli un periodo di almeno due giorni che termini oggi o prima.</string>
+    <string name="overview_daily">In data %1$s</string>
     <string name="overview_cumulative">Dall’inizio</string>
     <string name="overview_chart">Spese giornaliere</string>
     <plurals name="overview_late">

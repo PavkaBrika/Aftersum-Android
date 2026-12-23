@@ -1,12 +1,12 @@
 <resources>
     <string name="dev_preview">Тестові сповіщення</string>
-    <string name="dev_delay">Надіслати за 15 с</string>
+    <string name="dev_delay">Надіслати через 15 с</string>
     <string name="dev_preview_hint">Натисніть повідомлення, щоб надіслати. Таймери працюють, поки активний процес застосунку. Посилання відкривають перші доступні записи або їхній розділ.</string>
     <string name="dev_clear_previews">Очистити тестові сповіщення й таймери</string>
     <string name="dev_pending">У черзі — %1$d</string>
     <string name="dev_blocked">Android блокує такі сповіщення</string>
-    <string name="dev_queued">Тестове сповіщення за 15 с</string>
-    <string name="dev_snooze">Повторити за 15 с</string>
+    <string name="dev_queued">Тестове сповіщення через 15 с</string>
+    <string name="dev_snooze">Повторити через 15 с</string>
     <string name="dev_preview_failed">Не вдалося надіслати тестове сповіщення</string>
     <string name="dev_real_schedule">Наступні сигнали застосунку</string>
     <string name="dev_no_schedule">Немає запланованих сигналів</string>
@@ -22,7 +22,7 @@
     <string name="dev_day7">День 7 · перше сповіщення</string>
     <string name="dev_day10">День 10 · повтор</string>
     <string name="dev_repeat_debt">Повтор нагадування про борг</string>
-    <string name="dev_rules_off">Розклади й строки вимкнено. Нагадувань про повернення немає.</string>
+    <string name="dev_rules_off">Розклади й нагадування про строки вимкнено. Нагадувань про повернення до застосунку не заплановано.</string>
     <string name="dev_no_eligible">Немає відповідних строків або активних нагадувань.</string>
     <string name="dev_disabled_debts">Вимкнено для окремих боргів — %1$d</string>
     <string name="dev_goal_cancel">Повтор скасовано. Цілі досягнуто або видалено.</string>

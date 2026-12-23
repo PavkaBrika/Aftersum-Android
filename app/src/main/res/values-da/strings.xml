@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">Månedlig indbetaling</string>
     <string name="goal_contribution_remaining">Du mangler at spare %1$s op inden %2$s</string>
     <string name="goal_first_contribution_date">Første indbetalingsdato</string>
+    <string name="goal_contribution_single_count">%d indbetaling</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d indbetaling · én om måneden</item>
         <item quantity="other">%d indbetalinger · én om måneden</item>

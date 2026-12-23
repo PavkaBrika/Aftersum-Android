@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">Пошук операцій</string>
     <string name="operation_keyword">Слово з коментаря</string>
-    <string name="operation_scope">За всі дати, включно з архівом</string>
+    <string name="operation_scope">Операції за весь час, включно з архівом</string>
     <string name="operation_recent">Останні операції</string>
     <string name="operation_empty">Додайте коментар до операції, щоб знайти її тут.</string>
     <string name="operation_all_currencies">Усі валюти</string>

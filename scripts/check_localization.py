@@ -35,6 +35,11 @@ TECH = re.compile(r"₽|Storage/Documents/DebtBookFiles|UTF-8|\b(?:RUB|EUR|CSV|R
 TYPES = {"string", "plurals", "string-array"}
 
 
+def technical_tokens(text):
+    # A placeholder can supply the space before a name, e.g. Reklamsız%1$sAftersum.
+    return TECH.findall(ARG.sub(" ", text))
+
+
 def parts(node):
     return list(node) if node.tag != "string" else [node]
 
@@ -142,9 +147,10 @@ def compare(base, item, loc, label, errors, warnings):
             errors.append(f"{label}: changed reference")
         if loc not in ("en", "ru", "fr", "de"):
             src, dst = src.replace(r"\n", "\n"), dst.replace(r"\n", "\n")
-            for pattern in (TECH, MARKUP):
-                if sorted(pattern.findall(src)) != sorted(pattern.findall(dst)):
-                    errors.append(f"{label}: {pattern.findall(src)} -> {pattern.findall(dst)}")
+            for tokens in (technical_tokens, MARKUP.findall):
+                original, localized = tokens(src), tokens(dst)
+                if sorted(original) != sorted(localized):
+                    errors.append(f"{label}: {original} -> {localized}")
             if src.count("\n") != dst.count("\n"):
                 errors.append(f"{label}: line breaks")
         if loc != "en" and not REF.fullmatch(src) and (src == dst and re.search("[a-zA-Z]{3}", ARG.sub("", src))

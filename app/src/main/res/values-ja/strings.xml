@@ -218,6 +218,7 @@
     <string name="goal_monthly_contribution">毎月の積立額</string>
     <string name="goal_contribution_remaining">%2$s までにあと %1$s</string>
     <string name="goal_first_contribution_date">初回の積立日</string>
+    <string name="goal_contribution_single_count">全%d回</string>
     <plurals name="goal_contribution_count">
         <item quantity="other">毎月1回、全%d回</item>
     </plurals>

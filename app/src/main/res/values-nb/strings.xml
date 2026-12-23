@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">Månedlig innskudd</string>
     <string name="goal_contribution_remaining">%1$s igjen å spare innen %2$s</string>
     <string name="goal_first_contribution_date">Dato for første innskudd</string>
+    <string name="goal_contribution_single_count">%d innskudd</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d innskudd · ett per måned</item>
         <item quantity="other">%d innskudd · ett per måned</item>

@@ -6,4 +6,6 @@
     <string name="repayment_delete">Eliminar registo de pagamento</string>
     <string name="repayment_deleted">Registo de pagamento eliminado</string>
     <string name="repayment_edit_over">Introduza até %1$s %2$s.</string>
+    <string name="repayment_settled_confirmation">Dívida paga</string>
+    <string name="repayment_closed">Paga na totalidade</string>
 </resources>

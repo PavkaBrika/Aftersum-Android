@@ -6,18 +6,18 @@
     <string name="first_entry_file">File</string>
     <string name="first_entry_title">Da dove vuoi iniziare?</string>
     <string name="first_entry_expense_description">Scopri dove vanno i soldi</string>
-    <string name="first_entry_income_description">Segui stipendio e altre entrate</string>
-    <string name="first_entry_debt_description">Ricorda chi deve quanto e a chi</string>
-    <string name="first_entry_goal_description">Scopri quanto manca da risparmiare</string>
+    <string name="first_entry_income_description">Tieni traccia dello stipendio e delle altre entrate</string>
+    <string name="first_entry_debt_description">Ricorda chi deve soldi a chi e quanto</string>
+    <string name="first_entry_goal_description">Scopri quanto ti manca da risparmiare</string>
     <string name="first_entry_skip">Salta</string>
     <string name="first_entry_add_debt">Registra debito</string>
     <string name="first_entry_expense_title">Registra il primo acquisto.</string>
     <string name="first_entry_expense_hint">Qui vedrai le spese giornaliere per categoria.</string>
     <string name="first_entry_income_title">Registra la prima entrata.</string>
-    <string name="first_entry_income_hint">Vedi quanto hai ricevuto e da dove.</string>
-    <string name="first_entry_debt_title">Hai prestato o chiesto soldi in prestito?</string>
+    <string name="first_entry_income_hint">Scopri quanto hai ricevuto e da chi.</string>
+    <string name="first_entry_debt_title">Hai dato o preso in prestito del denaro?</string>
     <string name="first_entry_debt_hint">Vedi quanto resta da restituire.</string>
     <string name="first_entry_goal_title">Per cosa risparmi?</string>
-    <string name="first_entry_goal_hint">Fissa una cifra e segui i versamenti.</string>
+    <string name="first_entry_goal_hint">Scegli l’importo da raggiungere e segui i versamenti.</string>
     <string name="first_entry_add_tip">Tocca qui per aggiungere.</string>
 </resources>

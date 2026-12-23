@@ -36,7 +36,7 @@
     <string name="debt_return_section">Pembayaran</string>
     <string name="debt_name_hint">Nama atau organisasi</string>
     <string name="debt_note_hint">Untuk apa pinjaman ini?</string>
-    <string name="debt_record_actions">Tindakan catatan</string>
+    <string name="debt_record_actions">Tindakan untuk catatan</string>
     <string name="debt_record_remaining">Sisa pinjaman</string>
     <string name="debt_after_repayment">Sisa setelah pembayaran: %1$s</string>
     <string name="debt_out_of">dari %1$s</string>

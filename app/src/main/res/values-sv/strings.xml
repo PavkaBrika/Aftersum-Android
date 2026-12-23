@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">Månadsbelopp</string>
     <string name="goal_contribution_remaining">%1$s kvar att spara till %2$s</string>
     <string name="goal_first_contribution_date">Första insättningsdag</string>
+    <string name="goal_contribution_single_count">%d insättning</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d insättning · en i månaden</item>
         <item quantity="other">%d insättningar · en i månaden</item>

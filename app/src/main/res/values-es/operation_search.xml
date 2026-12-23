@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">Buscar movimientos</string>
     <string name="operation_keyword">Palabra del comentario</string>
-    <string name="operation_scope">Todas las fechas, incluido el archivo</string>
+    <string name="operation_scope">Movimientos de todas las fechas, incluidos los de categorías archivadas</string>
     <string name="operation_recent">Movimientos recientes</string>
     <string name="operation_empty">Añade un comentario al movimiento para encontrarlo aquí.</string>
     <string name="operation_all_currencies">Todas las monedas</string>

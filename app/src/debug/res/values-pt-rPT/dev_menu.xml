@@ -1,0 +1,75 @@
+<resources>
+    <string name="dev_menu">Menu do programador</string>
+    <string name="dev_demo_data_detail">Duas moedas, registos anteriores e um empréstimo parcialmente pago</string>
+    <string name="dev_demo_data_replacing">A substituir os dados locais…</string>
+    <string name="dev_report_data_detail">12 000 transações, 100 categorias de despesas e 100 de receitas, 132 pessoas e 40 objetivos. Os registos atuais serão mantidos.</string>
+    <string name="dev_report_data_adding">A adicionar dados para relatórios…</string>
+    <string name="dev_report_data_added">Dados para relatórios disponíveis em Finanças, Dívidas e Objetivos.</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Supermercado</item>
+        <item>Táxi</item>
+        <item>Café</item>
+        <item>Vestuário</item>
+        <item>Casa</item>
+        <item>Saúde</item>
+        <item>Educação</item>
+        <item>Presentes</item>
+        <item>Transportes</item>
+        <item>Viagens</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Salário</item>
+        <item>Bónus</item>
+        <item>Reembolso</item>
+        <item>Juros</item>
+        <item>Trabalho independente</item>
+        <item>Renda</item>
+        <item>Vendas</item>
+        <item>Dividendos</item>
+        <item>Presentes</item>
+        <item>Cashback</item>
+    </string-array>
+    <string name="dev_report_data_goal">Objetivo de poupança</string>
+    <string name="dev_replace_message">Os dados de exemplo vão substituir todas as dívidas, registos do diário, transações financeiras e objetivos deste dispositivo.</string>
+    <string name="dev_replay_upgrade">Rever as sugestões da atualização</string>
+    <string name="dev_replay_upgrade_detail">Abre a secção Dívidas e mostra o aviso e as sugestões aplicáveis aos dados atuais.</string>
+    <string name="dev_demo_supplies">Fornecimentos</string>
+    <string name="dev_demo_order">Pagamento da encomenda</string>
+    <string name="dev_test_purchase_message">O Aftersum vai apagar o registo da compra de teste neste dispositivo e reativar os anúncios de teste. Guarde o código de recuperação anterior se quiser restaurar a compra mais tarde.</string>
+    <string name="dev_test_purchase_resetting">A repor a compra de teste…</string>
+    <string name="dev_test_purchase_reset">Anúncios de teste ativados. Pode voltar a comprar a remoção de anúncios nas Definições.</string>
+    <string name="dev_test_purchase_failed">Não foi possível repor a compra de teste. Tente novamente.</string>
+    <string name="dev_ads_checking_checkout">A verificar a disponibilidade do pagamento.</string>
+    <string name="dev_ads_first_useful_visit">A aguardar o registo da primeira dívida, transação ou objetivo.</string>
+    <string name="dev_ads_waiting_for_new_visit">Ação registada. Deixe a aplicação em segundo plano durante pelo menos %1$d min e volte.</string>
+    <string name="dev_ads_banner_preview_status">Pré-visualização do banner ativa.</string>
+    <string name="dev_ads_banner_slot_pending">A aguardar que o espaço publicitário fique disponível.</string>
+    <string name="dev_ads_autopaywall_preview_status">Apresentação automática suspensa durante a pré-visualização do banner.</string>
+    <string name="dev_ads_autopaywall_action">Guarde uma dívida, transação ou objetivo nesta visita.</string>
+    <string name="dev_ads_autopaywall_cooldown">Após a última apresentação automática, a oferta fica em pausa até %1$s às %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">A aguardar a confirmação da compra pendente.</string>
+    <string name="dev_ads_interstitial_cooldown">Aguarde 30 s após fechar o anúncio. A próxima ação válida pode dar início a uma nova apresentação.</string>
+    <string name="dev_ads_interstitial_limit">Foi atingido o limite de apresentações em ecrã inteiro neste processo da aplicação.</string>
+    <string name="dev_ads_interstitial_showing">Está aberta uma oferta ou um anúncio em ecrã inteiro.</string>
+    <string name="dev_ads_interstitial_pending">A carregar anúncio intersticial.</string>
+    <string name="dev_ads_autopaywall_ready">Vai substituir o próximo anúncio em ecrã inteiro que cumpra os requisitos.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">A aguardar que seja possível mostrar um anúncio intersticial.</string>
+    <string name="dev_replay_onboarding">Mostrar introdução no próximo arranque</string>
+    <string name="dev_replay_onboarding_scheduled">Agendado para o próximo arranque a frio</string>
+    <string name="dev_clear_records">Eliminar todos os registos</string>
+    <string name="dev_clear_records_message">Eliminar todas as receitas, despesas, pessoas, dívidas, registos do diário, objetivos e depósitos deste dispositivo? As sugestões de cada secção voltarão a aparecer. As categorias, as definições e as cópias de segurança serão mantidas.</string>
+    <string name="dev_clear_records_clearing">A eliminar registos…</string>
+    <string name="dev_clear_records_done">Todos os registos eliminados</string>
+    <string name="dev_clear_records_failed">Não foi possível eliminar os registos</string>
+    <string name="dev_show_purchase_screen">Abrir ecrã de compra</string>
+    <string name="dev_ads_interstitial_retry">A aguardar a próxima tentativa de carregamento automático.</string>
+    <string name="dev_max_ad_stage_hint">Experimente todos os formatos sem esperar dez dias. O seu progresso não se altera.</string>
+    <string name="dev_ad_stage_quiet">Sem anúncios até voltar noutro dia após o primeiro registo.</string>
+    <string name="dev_ad_stage_once">Banner e até 1 anúncio em ecrã inteiro por cada 24 h.</string>
+    <string name="dev_ad_stage_twice">Banner e até 2 anúncios em ecrã inteiro por cada 24 h.</string>
+    <string name="dev_ad_stage_inline">Banners nas listas dos separadores principais e até 2 anúncios em ecrã inteiro por cada 24 h.</string>
+    <string name="dev_ads_stage_block">Anúncios em ecrã inteiro desativados nesta etapa.</string>
+    <string name="dev_ads_quiet_time">Aguarde pelo menos 30 s após abrir a aplicação e 5 s após guardar.</string>
+    <string name="dev_ads_low_memory">O limite de memória da aplicação é insuficiente para anúncios em ecrã inteiro.</string>
+    <string name="dev_test_purchase_confirm">Repor neste dispositivo</string>
+</resources>

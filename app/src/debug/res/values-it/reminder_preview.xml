@@ -12,7 +12,7 @@
     <string name="dev_no_schedule">Nessun allarme previsto</string>
     <string name="dev_empty_day">Finanze · oggi senza voci</string>
     <string name="dev_recorded_day">Finanze · oggi con voci</string>
-    <string name="dev_goal_week">Obiettivo · una settimana prima</string>
+    <string name="dev_goal_week">Obiettivo · una settimana prima della scadenza</string>
     <string name="dev_goal_due">Obiettivo · alla scadenza</string>
     <string name="dev_group">Due obiettivi insieme</string>
     <string name="dev_pause_expense">Dopo una pausa · Uscite</string>
@@ -20,11 +20,11 @@
     <string name="dev_pause_debts">Dopo una pausa · Debiti</string>
     <string name="dev_pause_goal">Dopo una pausa · Obiettivo</string>
     <string name="dev_day7">Giorno 7 · prima notifica</string>
-    <string name="dev_day10">Giorno 10 · richiamo</string>
-    <string name="dev_repeat_debt">Ripetizione promemoria debito</string>
-    <string name="dev_rules_off">Orari e scadenze disattivati. Nessun richiamo in sospeso.</string>
+    <string name="dev_day10">Giorno 10 · seconda notifica</string>
+    <string name="dev_repeat_debt">Ripetizione del promemoria del debito</string>
+    <string name="dev_rules_off">Orari e promemoria delle scadenze disattivati. Nessun promemoria di ritorno in sospeso.</string>
     <string name="dev_no_eligible">Nessuna scadenza valida o promemoria attivo.</string>
-    <string name="dev_disabled_debts">Disattivati per singoli debiti — %1$d</string>
+    <string name="dev_disabled_debts">Debiti con promemoria disattivati — %1$d</string>
     <string name="dev_goal_cancel">Ripetizione annullata. Obiettivi raggiunti o eliminati.</string>
     <string name="dev_debt_cancel">Ripetizione annullata. Debito saldato o eliminato.</string>
 </resources>

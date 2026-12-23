@@ -224,8 +224,9 @@
     <string name="goal_monthly_contribution">Ежемесячный взнос</string>
     <string name="goal_contribution_remaining">Осталось %1$s к %2$s</string>
     <string name="goal_first_contribution_date">Дата ближайшего взноса</string>
+    <string name="goal_contribution_single_count">%d взнос</string>
     <plurals name="goal_contribution_count">
-        <item quantity="one">%d взнос</item>
+        <item quantity="one">%d взнос · по одному в месяц</item>
         <item quantity="few">%d взноса · по одному в месяц</item>
         <item quantity="many">%d взносов · по одному в месяц</item>
         <item quantity="other">%d взноса · по одному в месяц</item>

@@ -1,10 +1,10 @@
 <resources>
-    <string name="backup_undo_hint">Recupere os registros deste celular anteriores à última restauração.</string>
+    <string name="backup_undo_hint">Recupere os registros que estavam neste celular antes da última restauração.</string>
     <string name="backup_confirm_restore">Substituir registros</string>
     <string name="backup_confirm_restore_title">Restaurar este backup?</string>
-    <string name="backup_goal_reminders_warning">Substituir registros apaga os horários de depósito. Desfazer a restauração não os recupera. Reconfigure os lembretes em cada meta.</string>
+    <string name="backup_goal_reminders_warning">A substituição dos registros apaga os lembretes de depósito. Desfazer a restauração não os recupera. Configure os lembretes de novo nos detalhes de cada meta.</string>
     <string name="backup_drive_choose">Escolha um backup do Google Drive</string>
-    <string name="backup_drive_versions_hint">Escolha o backup mais recente ou o anterior. Ao salvar, o novo passa a ser o mais recente e o antigo substitui o anterior. Toque no cartão para ver detalhes.</string>
+    <string name="backup_drive_versions_hint">Escolha o backup mais recente ou o anterior. Ao salvar um novo backup, só os dois mais recentes são mantidos. Toque em um cartão para ver os detalhes.</string>
     <string name="backup_drive_latest">Backup mais recente</string>
     <string name="backup_drive_previous">Backup anterior</string>
     <string name="backup_before_restore">Registros antes da última restauração</string>
@@ -12,7 +12,7 @@
     <string name="backup_file_invalid">Backup danificado, incompleto ou incompatível. Escolha outro arquivo.</string>
     <string name="backup_file_read_failed">Falha ao ler o arquivo. Confira o acesso e tente de novo.</string>
     <string name="backup_copy_unreadable">Falha ao ler o backup. Escolha outro.</string>
-    <string name="backup_drive_save_confirm">Conta: %1$s\n\nSalvar registros no Google Drive? O novo backup será o mais recente e o atual substituirá o anterior.\n\nOs registros no celular não mudarão.</string>
+    <string name="backup_drive_save_confirm">Conta: %1$s\n\nSalvar os registros deste celular no Google Drive? Serão mantidos apenas o novo backup e o mais recente dos backups anteriores.\n\nOs registros no celular não mudarão.</string>
     <string name="backup_file_saved">Arquivo de backup salvo</string>
     <string name="backup_drive_saved">Backup salvo no Google Drive</string>
     <string name="backup_records_restored">Registros restaurados</string>

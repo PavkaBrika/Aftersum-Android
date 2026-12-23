@@ -4,7 +4,7 @@
     <string name="backup_confirm_restore_title">Khôi phục bản sao này?</string>
     <string name="backup_goal_reminders_warning">Thay bản ghi sẽ xóa lịch góp tiền. Hoàn tác khôi phục cũng không lấy lại được lịch. Đặt lại lời nhắc cho từng mục tiêu.</string>
     <string name="backup_drive_choose">Chọn bản sao Google Drive</string>
-    <string name="backup_drive_versions_hint">Chọn bản mới nhất hoặc bản trước. Mỗi bản mới trở thành bản mới nhất, bản mới nhất cũ ghi đè bản trước đó. Nhấn thẻ để xem chi tiết.</string>
+    <string name="backup_drive_versions_hint">Chọn bản sao mới nhất hoặc bản sao trước đó. Khi bạn lưu một bản sao mới, bản gần nhất hiện có sẽ thay thế bản trước đó. Nhấn vào thẻ để xem chi tiết.</string>
     <string name="backup_drive_latest">Bản sao mới nhất</string>
     <string name="backup_drive_previous">Bản sao trước</string>
     <string name="backup_before_restore">Bản ghi trước lần khôi phục gần nhất</string>

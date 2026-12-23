@@ -218,6 +218,7 @@
     <string name="goal_monthly_contribution">월 저축액</string>
     <string name="goal_contribution_remaining">%2$s까지 더 모을 금액: %1$s</string>
     <string name="goal_first_contribution_date">첫 입금일</string>
+    <string name="goal_contribution_single_count">총 %d회</string>
     <plurals name="goal_contribution_count">
         <item quantity="other">매월 1회씩 총 %d회</item>
     </plurals>

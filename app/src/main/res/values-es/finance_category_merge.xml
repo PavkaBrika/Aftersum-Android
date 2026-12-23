@@ -11,7 +11,7 @@
     <string name="finance_duplicate_choose_target">Elige qué categoría conservar.</string>
     <string name="finance_duplicate_keep">Categoría a conservar</string>
     <string name="finance_duplicate_target_archived">Seguirá archivada</string>
-    <string name="finance_duplicate_merge_retry">Cambiaron las categorías o movimientos. Revísalos y vuelve a intentarlo.</string>
+    <string name="finance_duplicate_merge_retry">Las categorías o los movimientos han cambiado. Revisa los datos y vuelve a intentarlo.</string>
     <string name="finance_duplicate_merge_confirm">Combinar</string>
     <string name="finance_removed_category_limits">También se borrarán los límites mensuales de la categoría eliminada.</string>
     <plurals name="finance_duplicate_merge_count">

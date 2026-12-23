@@ -1,9 +1,9 @@
 <resources>
     <string name="operation_search">Buscar transações</string>
     <string name="operation_keyword">Palavra do comentário</string>
-    <string name="operation_scope">Todas as datas, incluindo o arquivo</string>
+    <string name="operation_scope">Transações de todas as datas, inclusive de categorias arquivadas</string>
     <string name="operation_recent">Transações recentes</string>
-    <string name="operation_empty">Comente a transação para encontrá-la aqui.</string>
+    <string name="operation_empty">Adicione um comentário à transação para encontrá-la aqui.</string>
     <string name="operation_all_currencies">Todas as moedas</string>
     <plurals name="operation_matches">
         <item quantity="one">Foi encontrada %d transação.</item>

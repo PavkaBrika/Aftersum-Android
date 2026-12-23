@@ -1,3 +1,3 @@
 <resources>
-    <string name="invalid_decimal_amount">Gunakan titik atau koma dan jumlah desimal sesuai mata uang.</string>
+    <string name="invalid_decimal_amount">Masukkan jumlah dengan titik atau koma sebagai pemisah desimal. Sesuaikan jumlah angka desimal dengan mata uang ini.</string>
 </resources>

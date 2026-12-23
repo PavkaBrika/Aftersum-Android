@@ -223,6 +223,7 @@
     <string name="goal_monthly_contribution">الدفعة الشهرية</string>
     <string name="goal_contribution_remaining">بقي ادّخار \u2068%1$s\u2069 بحلول \u2068%2$s\u2069</string>
     <string name="goal_first_contribution_date">تاريخ أول دفعة</string>
+    <string name="goal_contribution_single_count">عدد الدفعات: \u2066%d\u2069</string>
     <plurals name="goal_contribution_count">
         <item quantity="zero">عدد الدفعات: \u2066%d\u2069 · دفعة كل شهر</item>
         <item quantity="one">عدد الدفعات: \u2066%d\u2069 · دفعة كل شهر</item>

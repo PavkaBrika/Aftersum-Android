@@ -5,4 +5,6 @@
     <string name="debt_upgrade_history_description">Abra o separador “Diário” para ver os registos de versões anteriores.</string>
     <string name="debt_upgrade_close_currency_hint">Fechar sugestão de moeda</string>
     <string name="debt_upgrade_close_history_hint">Fechar sugestão do diário</string>
+    <string name="debt_upgrade_currency_notice">Altere a moeda no cartão do saldo para ver outras dívidas.</string>
+    <string name="debt_upgrade_currency_description">Altere a moeda para ver as outras dívidas.</string>
 </resources>

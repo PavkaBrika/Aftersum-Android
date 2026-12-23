@@ -17,7 +17,7 @@
     <string name="reminder_monthday">Ngày trong tháng</string>
     <string name="reminder_frequency">Tần suất</string>
     <string name="reminder_time">Giờ</string>
-    <string name="reminder_notifications_off">Thông báo Android đang tắt. Đã lưu cài đặt nhắc.</string>
+    <string name="reminder_notifications_off">Thông báo Android đang tắt. Đã lưu cài đặt lời nhắc.</string>
     <string name="reminder_system_settings">Cài đặt thông báo Android</string>
     <string name="reminder_due_list">Hạn trả nợ</string>
     <string name="reminder_due_blocked">Android đang chặn thông báo đến hạn.</string>
@@ -34,7 +34,7 @@
     <string name="reminder_pause_goal_title">Heo đất thế nào rồi?</string>
     <string name="reminder_pause_goal">Xem bạn đã tiết kiệm được bao nhiêu</string>
     <string name="reminder_pause_goal_alt_title">Đổi kế hoạch rồi à?</string>
-    <string name="reminder_pause_goal_alt">Bạn có thể đổi số tiền và ngày của mục tiêu</string>
+    <string name="reminder_pause_goal_alt">Bạn có thể đổi số tiền mục tiêu và thời hạn</string>
     <string name="reminder_pause_debt_title">Đã trả hết chưa?</string>
     <string name="reminder_pause_debt">Xem khoản nợ nào có thể gạch đi</string>
     <string name="reminder_pause_debt_alt_title">Đã trả một phần nợ?</string>
@@ -50,7 +50,7 @@
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Nhắc mục tiêu</string>
     <string name="reminder_not_now">Để sau</string>
-    <string name="reminder_daily_expense">Nhắc chi tiêu hằng ngày</string>
+    <string name="reminder_daily_expense">Nhắc ghi chi hằng ngày</string>
     <string name="reminder_daily_income">Nhắc ghi thu hằng ngày</string>
     <string name="finance_check_title">Đã ghi đủ chưa?</string>
     <string name="finance_check">Vuốt để bỏ qua</string>
@@ -62,7 +62,7 @@
     <string name="finance_log_alt">Ăn trưa, tiền nhà, lương… Ghi gì trước?</string>
     <string name="goal_deadlines">Hạn mục tiêu</string>
     <string name="goal_deadlines_detail">Trước một tuần và đúng ngày đến hạn của mọi mục tiêu hiện tại và sau này.</string>
-    <string name="debt_deadlines_detail">Chỉ bạn nhận lời nhắc khi các khoản nợ hiện tại và tương lai đến hạn. Giữ nguyên cài đặt riêng.</string>
+    <string name="debt_deadlines_detail">Chỉ bạn nhận lời nhắc vào ngày đến hạn của các khoản nợ hiện tại và sau này. Cài đặt riêng cho từng khoản vẫn được giữ nguyên.</string>
     <string name="follow_default">Dùng quy tắc chung</string>
     <string name="custom_time">Giờ tùy chọn</string>
     <string name="goal_week_title">Còn một tuần</string>
@@ -83,7 +83,7 @@
     <string name="reminder_after_save">Bật khi lưu</string>
     <string name="this_debt">Nhắc khoản nợ này</string>
     <string name="default_debt_time">Giờ mặc định</string>
-    <string name="this_debt_time">Giờ cho khoản này</string>
+    <string name="this_debt_time">Giờ nhắc cho khoản nợ này</string>
     <string name="reset_debt_reminder">Dùng giờ mặc định · %1$s</string>
     <string name="reminder_repeat">Lặp lại</string>
     <string name="reminder_short_month">Các ngày không có trong tháng được nhắc chung một lần vào ngày cuối tháng.</string>

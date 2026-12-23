@@ -1,10 +1,10 @@
 <resources>
     <string name="overview_title">Шолу</string>
-    <string name="overview_urgent_debts">Мерзімі келген қарыздар</string>
-    <string name="overview_urgent_goals">Мерзімі келген мақсаттар</string>
+    <string name="overview_urgent_debts">Қарызды қайтару мерзімдері</string>
+    <string name="overview_urgent_goals">Мақсаттардың мерзімдері</string>
     <string name="overview_expense_invite">Мұнда шығыс диаграммасы шығады. Соңғы сатып алудан бастаңыз.</string>
     <string name="overview_debt_invite">Қарыз бердіңіз бе, алдыңыз ба? Сомасы мен мерзімін жазыңыз.</string>
-    <string name="overview_goal_invite">Мақсат таңдаңыз. Әр жарнадан соң қанша қалғанын көресіз.</string>
+    <string name="overview_goal_invite">Не үшін ақша жинайтыныңызды таңдаңыз. Ақша салған сайын тағы қанша жинау керегін көресіз.</string>
     <string-array name="overview_morning">
         <item>Қайырлы таң!</item>
         <item>Таң қалай басталды?</item>
@@ -38,7 +38,7 @@
     <string name="overview_evening_hint">Бүгінгі шығысты есептейік.</string>
     <string name="overview_night_hint">Бүгінгі соңғы сатып алудан бастаңыз.</string>
     <string name="overview_open_both">Қарыз бен жарналарды тексерейік.</string>
-    <string name="overview_open_loans">Бір бөлігі өтелді ме? Осында жазыңыз.</string>
+    <string name="overview_open_loans">Қарыздың бір бөлігі өтелді ме? Осында жазыңыз.</string>
     <string name="overview_open_goals">Жинақты тексерейік.</string>
     <string name="overview_purchases">Ұмытпай тұрып сатып алғанды жазайық.</string>
     <string name="overview_done">Демалып алыңыз!</string>
@@ -57,7 +57,7 @@
     <string name="overview_month">Осы ай</string>
     <string name="overview_week">7 күн</string>
     <string name="overview_thirty">30 күн</string>
-    <string name="overview_invalid">Кемінде екі күн таңдаңыз. Соңы бүгіннен кеш болмасын.</string>
+    <string name="overview_invalid">Кемінде екі күнді қамтитын кезең таңдаңыз. Соңғы күні бүгіннен кеш болмауы керек.</string>
     <string name="overview_daily">Күні: %1$s</string>
     <string name="overview_cumulative">Басынан бері</string>
     <string name="overview_chart">Күнделікті шығыс</string>
@@ -66,8 +66,8 @@
         <item quantity="other">%1$d күн кешікті</item>
     </plurals>
     <plurals name="overview_soon">
-        <item quantity="one">%1$d күн кейін</item>
-        <item quantity="other">%1$d күн кейін</item>
+        <item quantity="one">%1$d күннен кейін</item>
+        <item quantity="other">%1$d күннен кейін</item>
     </plurals>
     <plurals name="overview_more_debts">
         <item quantity="one">Тағы %1$d қарыз көрсету</item>

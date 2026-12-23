@@ -1,6 +1,6 @@
 <resources>
-    <string name="repayment_received">मुझे वापस मिले</string>
-    <string name="repayment_paid">मैंने वापस दिए</string>
+    <string name="repayment_received">मुझे पैसे वापस मिले</string>
+    <string name="repayment_paid">मैंने पैसे वापस किए</string>
     <string name="debt_lent">मैंने उधार दिया</string>
     <string name="debt_borrowed">मैंने उधार लिया</string>
     <string name="debt_remaining_to_receive">लेना बाकी है</string>
@@ -9,7 +9,7 @@
     <string name="debt_repaid">चुकाया: %1$s %2$s</string>
     <string name="repayment_context">मूल रकम: %1$s %2$s (%3$s)</string>
     <string name="repayment_full">पूरी बकाया रकम भरें</string>
-    <string name="repayment_invalid">शून्य से बड़ी रकम डालें। मुद्रा के लिए मान्य दशमलव अंकों का ही इस्तेमाल करें।</string>
+    <string name="repayment_invalid">शून्य से बड़ी रकम डालें। दशमलव के बाद अंकों की संख्या इस मुद्रा की तय सीमा से ज़्यादा नहीं होनी चाहिए।</string>
     <string name="repayment_over">भुगतान बकाया %1$s %2$s से ज़्यादा है। छोटी रकम डालें।</string>
     <string name="repayment_save_failed">भुगतान सहेजा नहीं गया। फिर कोशिश करें।</string>
     <string name="repayment_settled_confirmation">उधार चुका दिया गया</string>

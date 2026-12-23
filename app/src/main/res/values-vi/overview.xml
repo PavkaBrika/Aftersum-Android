@@ -1,10 +1,10 @@
 <resources>
     <string name="overview_title">Tổng quan</string>
-    <string name="overview_urgent_debts">Nợ đến hạn</string>
-    <string name="overview_urgent_goals">Mục tiêu đến hạn</string>
+    <string name="overview_urgent_debts">Hạn trả nợ</string>
+    <string name="overview_urgent_goals">Thời hạn mục tiêu</string>
     <string name="overview_expense_invite">Biểu đồ chi tiêu sẽ hiện ở đây. Hãy bắt đầu với lần mua gần nhất.</string>
     <string name="overview_debt_invite">Cho vay hay đi vay? Ghi số tiền và hạn trả.</string>
-    <string name="overview_goal_invite">Chọn mục tiêu. Mỗi lần góp sẽ cho biết còn thiếu bao nhiêu.</string>
+    <string name="overview_goal_invite">Chọn mục tiêu tiết kiệm. Sau mỗi lần góp, bạn sẽ thấy còn thiếu bao nhiêu.</string>
     <string-array name="overview_morning">
         <item>Chào buổi sáng!</item>
         <item>Buổi sáng thế nào?</item>
@@ -38,7 +38,7 @@
     <string name="overview_evening_hint">Cộng các khoản chi hôm nay.</string>
     <string name="overview_night_hint">Bắt đầu từ lần mua cuối ngày.</string>
     <string name="overview_open_both">Xem lại nợ và tiền đã góp.</string>
-    <string name="overview_open_loans">Trả một phần? Ghi ở đây.</string>
+    <string name="overview_open_loans">Đã trả một phần nợ? Ghi lại ở đây.</string>
     <string name="overview_open_goals">Xem tiền tiết kiệm.</string>
     <string name="overview_purchases">Ghi các món đã mua khi còn nhớ.</string>
     <string name="overview_done">Nghỉ một chút nhé!</string>
@@ -57,7 +57,7 @@
     <string name="overview_month">Tháng này</string>
     <string name="overview_week">7 ngày</string>
     <string name="overview_thirty">30 ngày</string>
-    <string name="overview_invalid">Chọn ít nhất hai ngày, kết thúc muộn nhất hôm nay.</string>
+    <string name="overview_invalid">Chọn khoảng thời gian ít nhất hai ngày, kết thúc vào hôm nay hoặc sớm hơn.</string>
     <string name="overview_daily">Ngày %1$s</string>
     <string name="overview_cumulative">Từ đầu</string>
     <string name="overview_chart">Chi tiêu theo ngày</string>

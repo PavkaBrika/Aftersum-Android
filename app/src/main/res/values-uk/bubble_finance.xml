@@ -19,8 +19,8 @@
     <string name="finance_save_another">Зберегти й додати ще</string>
     <string name="finance_expense_saved">Витрату збережено: %1$s</string>
     <string name="finance_income_saved">Дохід збережено: %1$s</string>
-    <string name="finance_expense_saved_in">Витрату збережено: %1$s · “%2$s”</string>
-    <string name="finance_income_saved_in">Дохід збережено: %1$s · “%2$s”</string>
+    <string name="finance_expense_saved_in">Витрату збережено: %1$s · «%2$s»</string>
+    <string name="finance_income_saved_in">Дохід збережено: %1$s · «%2$s»</string>
     <string name="finance_save_category">Зберегти категорію</string>
     <string name="finance_repeat_today">Повторити сьогодні</string>
     <string name="finance_edit_entry">Змінити операцію</string>
@@ -35,12 +35,12 @@
     <string name="finance_archive_category_message">«%1$s» перейде до архіву. Операції залишаться в історії та звітах.</string>
     <string name="finance_delete_empty_category_message">У «%1$s» немає операцій. Категорію буде видалено.</string>
     <string name="finance_restore_category">Відновити</string>
-    <string name="finance_restore_category_named">Відновити “%1$s”</string>
+    <string name="finance_restore_category_named">Відновити «%1$s»</string>
     <string name="finance_color">Колір %1$d</string>
     <string name="finance_entries">Операції</string>
     <string name="finance_add_entry">Додати операцію</string>
     <string name="finance_delete_entry">Видалити операцію</string>
-    <string name="finance_delete_entry_message">Суму категорії буде перераховано.</string>
+    <string name="finance_delete_entry_message">Загальну суму за категорією буде перераховано.</string>
     <string name="finance_share_of_total">%1$s%% від суми</string>
     <string name="finance_icon_set">Набір значків</string>
     <string name="finance_period">Період</string>
@@ -53,7 +53,7 @@
     <string name="finance_date_range">Діапазон дат</string>
     <string name="finance_range_start">Дата початку</string>
     <string name="finance_range_end">Дата завершення</string>
-    <string name="finance_range_invalid">Кінець не може передувати початку.</string>
+    <string name="finance_range_invalid">Дата завершення не може бути ранішою за дату початку.</string>
     <string name="finance_choose_week">Вибрати тиждень</string>
     <string name="finance_previous_month">Попередній місяць</string>
     <string name="finance_next_month">Наступний місяць</string>

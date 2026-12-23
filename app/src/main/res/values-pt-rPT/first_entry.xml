@@ -3,11 +3,15 @@
     <string name="first_entry_restore">Restaurar cópia de segurança</string>
     <string name="first_entry_file">Ficheiro</string>
     <string name="first_entry_expense_description">Veja onde gastou o seu dinheiro</string>
-    <string name="first_entry_income_description">Registe salário e outras receitas</string>
+    <string name="first_entry_income_description">Registe o salário e outras receitas</string>
     <string name="first_entry_skip">Ignorar</string>
     <string name="first_entry_add_debt">Registar dívida</string>
     <string name="first_entry_expense_title">Registe a sua primeira compra.</string>
     <string name="first_entry_expense_hint">Aqui verá as despesas diárias por categoria.</string>
     <string name="first_entry_income_title">Registe a sua primeira receita.</string>
     <string name="first_entry_debt_title">Emprestou dinheiro ou pediu emprestado?</string>
+    <string name="first_entry_debt_description">Saiba quem deve a quem e quanto</string>
+    <string name="first_entry_debt_hint">Veja quanto falta pagar.</string>
+    <string name="first_entry_goal_title">Para que está a poupar?</string>
+    <string name="first_entry_goal_hint">Defina o valor do objetivo e acompanhe os depósitos.</string>
 </resources>

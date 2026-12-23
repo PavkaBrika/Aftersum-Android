@@ -1,6 +1,6 @@
 <resources>
     <string name="repayment_received">Pembayaran diterima</string>
-    <string name="repayment_paid">Pembayaran saya</string>
+    <string name="repayment_paid">Pembayaran yang saya lakukan</string>
     <string name="debt_lent">Saya meminjamkan</string>
     <string name="debt_borrowed">Saya meminjam</string>
     <string name="debt_remaining_to_receive">Sisa piutang</string>
@@ -8,7 +8,7 @@
     <string name="debt_remaining">Sisa: %1$s %2$s</string>
     <string name="debt_repaid">Dibayar: %1$s %2$s</string>
     <string name="repayment_context">Utang awal: %1$s %2$s (%3$s)</string>
-    <string name="repayment_full">Gunakan sisa utang</string>
+    <string name="repayment_full">Gunakan seluruh sisa pinjaman</string>
     <string name="repayment_invalid">Masukkan jumlah positif dengan angka desimal sesuai mata uang.</string>
     <string name="repayment_over">Pembayaran melebihi sisa %1$s %2$s. Kurangi jumlahnya.</string>
     <string name="repayment_save_failed">Gagal menyimpan pembayaran. Coba lagi.</string>

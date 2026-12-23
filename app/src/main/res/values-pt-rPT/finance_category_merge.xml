@@ -5,4 +5,8 @@
         <item quantity="many">Serão movidas %d transações para esta categoria. A outra será eliminada.</item>
         <item quantity="other">Serão movidas %d transações para esta categoria. A outra será eliminada.</item>
     </plurals>
+    <string name="finance_duplicate_merge_action">Unir a outra categoria</string>
+    <string name="finance_duplicate_merge_title">Unir categorias</string>
+    <string name="finance_duplicate_merge_retry">As categorias ou transações mudaram. Verifique os dados e tente novamente.</string>
+    <string name="finance_duplicate_merge_confirm">Unir</string>
 </resources>

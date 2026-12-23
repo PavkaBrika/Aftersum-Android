@@ -4,7 +4,7 @@
     <string name="finance_categories">Kategori</string>
     <string name="finance_category_shares">Persentase</string>
     <string name="finance_open_category_shares">Lihat persentase per kategori</string>
-    <string name="finance_collapse_shares">Tutup persentase kategori</string>
+    <string name="finance_collapse_shares">Sembunyikan persentase per kategori</string>
     <string name="finance_next_sector">Segmen berikutnya</string>
     <string name="finance_previous_day">Hari sebelumnya</string>
     <string name="finance_next_day">Hari berikutnya</string>
@@ -27,7 +27,7 @@
     <string name="finance_category_actions">Tindakan untuk “%1$s”</string>
     <string name="finance_edit_category">Edit kategori</string>
     <string name="finance_remove_category">Hapus kategori</string>
-    <string name="finance_archived_categories">Kategori diarsipkan</string>
+    <string name="finance_archived_categories">Kategori yang diarsipkan</string>
     <string name="finance_archive_expanded">Diperluas</string>
     <string name="finance_archive_collapsed">Diciutkan</string>
     <string name="finance_archive">Arsipkan</string>
@@ -45,9 +45,9 @@
     <string name="finance_icon_set">Kumpulan ikon</string>
     <string name="finance_period">Periode</string>
     <string name="finance_period_day">Tanggal</string>
-    <string name="finance_period_month_day">Tanggal apa pun di bulan ini</string>
-    <string name="finance_period_year_day">Tanggal apa pun di tahun ini</string>
-    <string name="finance_period_preview">Periode dipilih: %1$s</string>
+    <string name="finance_period_month_day">Tanggal apa pun dalam bulan yang dipilih</string>
+    <string name="finance_period_year_day">Tanggal apa pun dalam tahun yang dipilih</string>
+    <string name="finance_period_preview">Periode terpilih: %1$s</string>
     <string name="finance_apply_period">Tampilkan</string>
     <string name="finance_entry_date">Tanggal transaksi</string>
     <string name="finance_date_range">Rentang tanggal</string>
@@ -55,7 +55,7 @@
     <string name="finance_range_end">Tanggal akhir</string>
     <string name="finance_range_invalid">Tanggal akhir tidak boleh sebelum tanggal mulai.</string>
     <string name="finance_choose_week">Pilih minggu</string>
-    <string name="finance_previous_month">Bulan lalu</string>
+    <string name="finance_previous_month">Bulan sebelumnya</string>
     <string name="finance_next_month">Bulan berikutnya</string>
     <string name="finance_category_not_selected">Kategori belum dipilih</string>
     <string name="finance_all">Semua</string>

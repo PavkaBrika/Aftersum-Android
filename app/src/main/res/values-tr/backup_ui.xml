@@ -1,10 +1,10 @@
 <resources>
-    <string name="backup_undo_hint">Telefondaki son geri yükleme öncesi kayıtları geri getirin.</string>
+    <string name="backup_undo_hint">Son geri yüklemeden önce telefonda bulunan kayıtları geri getirin.</string>
     <string name="backup_confirm_restore">Kayıtları değiştir</string>
     <string name="backup_confirm_restore_title">Bu yedek geri yüklensin mi?</string>
-    <string name="backup_goal_reminders_warning">Kayıtları değiştirmek birikim planlarını siler. Geri yüklemeyi geri almak planları kurtarmaz. Her hedefte hatırlatıcıları yeniden ayarlayın.</string>
+    <string name="backup_goal_reminders_warning">Kayıtlar değiştirildiğinde para yatırma hatırlatıcıları silinir. Geri yüklemeyi geri alsanız bile bu hatırlatıcılar geri gelmez. Her hedefin ayrıntılarında hatırlatıcıları yeniden ayarlayın.</string>
     <string name="backup_drive_choose">Google Drive yedeği seçin</string>
-    <string name="backup_drive_versions_hint">Son veya önceki yedeği seçin. Yeni kayıt son yedek olur, eski son yedek öncekinin yerini alır. Ayrıntılar için karta dokunun.</string>
+    <string name="backup_drive_versions_hint">Son yedeği veya bir öncekini seçin. Yeni bir yedek kaydettiğinizde yalnızca son iki yedek saklanır. Ayrıntılar için karta dokunun.</string>
     <string name="backup_drive_latest">Son yedek</string>
     <string name="backup_drive_previous">Önceki yedek</string>
     <string name="backup_before_restore">Son geri yüklemeden önceki kayıtlar</string>
@@ -12,7 +12,7 @@
     <string name="backup_file_invalid">Yedek bozuk, eksik veya uyumsuz. Başka dosya seçin.</string>
     <string name="backup_file_read_failed">Dosya okunamadı. Erişimi kontrol edip tekrar deneyin.</string>
     <string name="backup_copy_unreadable">Yedek okunamadı. Başka bir yedek seçin.</string>
-    <string name="backup_drive_save_confirm">Hesap: %1$s\n\nKayıtlar Google Drive’a kaydedilsin mi? Yeni yedek son yedek olacak ve mevcut son yedek öncekinin yerini alacak.\n\nTelefondaki kayıtlar değişmeyecek.</string>
+    <string name="backup_drive_save_confirm">Hesap: %1$s\n\nBu telefondaki kayıtlar Google Drive’a kaydedilsin mi? Yalnızca yeni yedek ve bir önceki yedek saklanacak.\n\nTelefondaki kayıtlar değişmeyecek.</string>
     <string name="backup_file_saved">Yedek dosyası kaydedildi</string>
     <string name="backup_drive_saved">Yedek Google Drive’a kaydedildi</string>
     <string name="backup_records_restored">Kayıtlar geri yüklendi</string>

@@ -2,7 +2,7 @@
     <string name="limits_title">Límites mensuales</string>
     <string name="limits_start">Elige una categoría y fija un límite mensual. Puede ser distinto para cada categoría.</string>
     <string name="limit_over">Exceso: %1$s</string>
-    <string name="limit_left">Quedan %1$s</string>
+    <string name="limit_left">Disponible: %1$s</string>
     <string name="limit_progress">Gastado: %1$s de %2$s</string>
     <string name="limit_remaining">Disponible este mes</string>
     <string name="limit_excess">Límite superado</string>

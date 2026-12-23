@@ -6,8 +6,8 @@
     <string name="finance_open_category_shares">Xem tỷ trọng theo danh mục</string>
     <string name="finance_collapse_shares">Ẩn tỷ trọng</string>
     <string name="finance_next_sector">Phần tiếp theo</string>
-    <string name="finance_previous_day">Ngày trước</string>
-    <string name="finance_next_day">Ngày sau</string>
+    <string name="finance_previous_day">Ngày trước đó</string>
+    <string name="finance_next_day">Ngày tiếp theo</string>
     <string name="finance_previous">Kỳ trước</string>
     <string name="finance_next">Kỳ sau</string>
     <string name="finance_current_period">Về kỳ hiện tại</string>
@@ -40,8 +40,8 @@
     <string name="finance_entries">Giao dịch</string>
     <string name="finance_add_entry">Thêm giao dịch</string>
     <string name="finance_delete_entry">Xóa giao dịch</string>
-    <string name="finance_delete_entry_message">Tổng danh mục sẽ được tính lại.</string>
-    <string name="finance_share_of_total">%1$s%% tổng số</string>
+    <string name="finance_delete_entry_message">Tổng số tiền của danh mục sẽ được tính lại.</string>
+    <string name="finance_share_of_total">%1$s%% tổng số tiền</string>
     <string name="finance_icon_set">Bộ biểu tượng</string>
     <string name="finance_period">Khoảng thời gian</string>
     <string name="finance_period_day">Ngày</string>

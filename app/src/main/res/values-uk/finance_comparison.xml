@@ -9,7 +9,7 @@
     <string name="comparison_before">До зарплати</string>
     <string name="comparison_after">Від дня зарплати</string>
     <string name="comparison_payday">День зарплати</string>
-    <string name="comparison_duration">Днів у періоді</string>
+    <string name="comparison_duration">Кількість днів у кожному періоді</string>
     <string name="comparison_payday_hint">Другий період починається в день зарплати.</string>
     <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
     <string name="comparison_identical">Виберіть різні періоди.</string>

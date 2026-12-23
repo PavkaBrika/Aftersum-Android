@@ -3,8 +3,8 @@
     <string name="statement_preview">Podgląd zestawienia</string>
     <string name="statement_send">Wyślij</string>
     <string name="statement_title">Zestawienie długów</string>
-    <string name="statement_you_owe">Masz mi oddać %1$s</string>
-    <string name="statement_i_owe">Mam Ci oddać %1$s</string>
+    <string name="statement_you_owe">Twój dług wobec mnie: %1$s</string>
+    <string name="statement_i_owe">Mój dług wobec Ciebie: %1$s</string>
     <string name="statement_even">Saldo — %1$s</string>
     <string name="statement_all">Operacje:</string>
     <string name="statement_entry">Wpis · %1$s</string>

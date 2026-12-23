@@ -3,7 +3,7 @@
     <string name="overview_urgent_debts">Строки погашення</string>
     <string name="overview_urgent_goals">Строки цілей</string>
     <string name="overview_expense_invite">Тут буде графік витрат. Почніть з останньої покупки.</string>
-    <string name="overview_debt_invite">Дали чи взяли в борг? Запишіть суму й строк.</string>
+    <string name="overview_debt_invite">Дали чи взяли в борг? Запишіть суму й дату погашення.</string>
     <string name="overview_goal_invite">Виберіть ціль. Після кожного внеску побачите, скільки ще бракує.</string>
     <string-array name="overview_morning">
         <item>Доброго ранку!</item>
@@ -30,7 +30,7 @@
         <item>Є кілька хвилин?</item>
     </string-array>
     <string name="overview_both">Перевірмо борги й заощадження.</string>
-    <string name="overview_late_goal">Як просуваються заощадження?</string>
+    <string name="overview_late_goal">Скільки вже вдалося відкласти?</string>
     <string name="overview_soon_goal">Погляньмо, скільки зібрано.</string>
     <string name="overview_late_loan">Розрахувалися? Позначмо це.</string>
     <string name="overview_soon_loan">Перевірмо, хто скільки винен.</string>
@@ -40,7 +40,7 @@
     <string name="overview_open_both">Перевірмо борги й внески.</string>
     <string name="overview_open_loans">Часткове погашення? Запишіть тут.</string>
     <string name="overview_open_goals">Перевірмо заощадження.</string>
-    <string name="overview_purchases">Запишімо покупки, поки пам’ятаємо.</string>
+    <string name="overview_purchases">Запишіть покупки, поки пам’ятаєте.</string>
     <string name="overview_done">Перепочиньте!</string>
     <string name="overview_repay">Повернути</string>
     <string name="overview_collect">Отримати</string>
@@ -57,7 +57,7 @@
     <string name="overview_month">Цей місяць</string>
     <string name="overview_week">7 днів</string>
     <string name="overview_thirty">30 днів</string>
-    <string name="overview_invalid">Виберіть щонайменше два дні із завершенням не пізніше сьогодні.</string>
+    <string name="overview_invalid">Виберіть період щонайменше з двох днів. Останній день — сьогодні або раніше.</string>
     <string name="overview_daily">За %1$s</string>
     <string name="overview_cumulative">Від початку</string>
     <string name="overview_chart">Щоденні витрати</string>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="history_load_failed">Falha ao carregar o histórico. Tente novamente ou mude a ordem. Se falhar, reabra pela lista de dívidas.</string>
+    <string name="history_load_failed">Não foi possível carregar o histórico. Tente novamente ou altere a ordenação. Se o erro persistir, volte à lista de dívidas e abra o histórico de novo.</string>
     <string name="history_retry">Tentar novamente</string>
     <string name="history_change_failed">Falha na alteração. Verifique o histórico antes de tentar novamente.</string>
     <string name="backup_transfer_failed">Falha na cópia de segurança. Verifique o acesso ao ficheiro, o espaço livre ou a ligação ao Drive e tente novamente. Não é possível restaurar cópias danificadas, incompletas ou incompatíveis.</string>

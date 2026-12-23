@@ -1,16 +1,16 @@
 <resources>
-    <string name="due_settings">Строк і нагадування</string>
+    <string name="due_settings">Дата погашення й нагадування</string>
     <string name="due_date">Строк погашення: %1$s</string>
     <string name="due_overdue">Прострочено з %1$s</string>
-    <string name="due_today">Строк сьогодні · %1$s</string>
+    <string name="due_today">Погашення сьогодні · %1$s</string>
     <string name="due_permission_denied">Дозвольте сповіщення, щоб отримувати нагадування.</string>
     <string name="due_notification_settings">Налаштування сповіщень</string>
     <string name="due_future_required">Для нагадування виберіть сьогодні або пізніше.</string>
     <string name="due_off">Нагадування вимкнено</string>
     <string name="due_channel">Нагадування про борги</string>
-    <string name="due_notification_title">Час погасити борг</string>
+    <string name="due_notification_title">Настав строк погашення боргу</string>
     <string name="due_today_notification_title">Сьогодні строк погашення</string>
-    <string name="due_notification_text">Розрахувалися? Позначте як погашений</string>
+    <string name="due_notification_text">Уже розрахувалися? Позначте борг як погашений</string>
     <string name="due_missing">Борг видалено</string>
     <string name="due_apply">Застосувати</string>
     <string name="due_save_failed">Строк не збережено. Повторіть.</string>

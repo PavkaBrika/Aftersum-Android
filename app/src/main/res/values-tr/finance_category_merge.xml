@@ -11,7 +11,7 @@
     <string name="finance_duplicate_choose_target">Kalacak kategoriyi seçin.</string>
     <string name="finance_duplicate_keep">Kalacak kategori</string>
     <string name="finance_duplicate_target_archived">Arşivde kalır</string>
-    <string name="finance_duplicate_merge_retry">Kategori veya işlemler değişti. Kontrol edip tekrar deneyin.</string>
+    <string name="finance_duplicate_merge_retry">Kategoriler veya işlemler değişti. Kontrol edip tekrar deneyin.</string>
     <string name="finance_duplicate_merge_confirm">Birleştir</string>
     <string name="finance_removed_category_limits">Silinen kategorinin aylık limitleri de silinecek.</string>
     <plurals name="finance_duplicate_merge_count">

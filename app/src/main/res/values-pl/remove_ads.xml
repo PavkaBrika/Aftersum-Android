@@ -6,7 +6,7 @@
     <string name="remove_ads_purchase_type">Jednorazowy zakup na maksymalnie dwa urządzenia.</string>
     <string name="remove_ads_buy">Kup za %1$s ₽</string>
     <string name="remove_ads_continue">Kontynuuj płatność · %1$s ₽</string>
-    <string name="remove_ads_check">Sprawdź stan</string>
+    <string name="remove_ads_check">Sprawdź status</string>
     <string name="remove_ads_pending">Oczekiwanie na potwierdzenie płatności</string>
     <string name="remove_ads_payment_unconfirmed">Płatność jeszcze niepotwierdzona</string>
     <string name="remove_ads_refunded">Pieniądze zwrócone.</string>
@@ -20,21 +20,21 @@
     <string name="remove_ads_restore_action">Przywróć</string>
     <string name="remove_ads_restore_hint">Wpisz kod odzyskiwania</string>
     <string name="remove_ads_forgot_code">Nie pamiętam kodu</string>
-    <string name="remove_ads_forgot_code_instructions">Aby dostać nowy kod, podaj numer zamówienia z e-maila od Robokassa lub prześlij potwierdzenie płatności. Sprawdzimy zakup i odpiszemy na adres podany przy płatności.</string>
-    <string name="remove_ads_forgot_code_draft">Poczta otworzy szkic do %1$s. Uzupełnij go i wyślij.</string>
+    <string name="remove_ads_forgot_code_instructions">Aby otrzymać nowy kod, podaj numer zamówienia z wiadomości od serwisu Robokassa lub prześlij potwierdzenie płatności. Sprawdzimy zakup i odpiszemy na adres podany przy płatności.</string>
+    <string name="remove_ads_forgot_code_draft">W aplikacji pocztowej otworzy się wiadomość do %1$s. Uzupełnij ją i wyślij.</string>
     <string name="remove_ads_open_email">Otwórz pocztę</string>
-    <string name="remove_ads_recovery_email_subject">Aftersum — Przywróć zakup</string>
-    <string name="remove_ads_recovery_email_body">Proszę o przywrócenie zakupu usunięcia reklam w Aftersum.\n\nNumer zamówienia Robokassa — ____\nWersja Aftersum — %1$s</string>
+    <string name="remove_ads_recovery_email_subject">Aftersum — Przywrócenie zakupu</string>
+    <string name="remove_ads_recovery_email_body">Proszę o przywrócenie zakupionej opcji „Usuń reklamy” w Aftersum.\n\nNumer zamówienia z wiadomości od serwisu Robokassa — ____\nWersja Aftersum — %1$s</string>
     <string name="remove_ads_request_refund">Poproś o zwrot</string>
     <string name="remove_ads_payment_problem">Problem z płatnością</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — Problem z płatnością</string>
     <string name="remove_ads_payment_problem_email_body">Proszę sprawdzić płatność za usunięcie reklam w Aftersum.</string>
-    <string name="remove_ads_payment_problem_instructions">Jeśli pobrano środki, wpisz datę i godzinę. Wyślij szkic wiadomości do %1$s, który otworzy poczta. Sprawdzimy płatność i odpowiemy.</string>
-    <string name="remove_ads_refund_instructions">Poczta otworzy szkic do %1$s. Dołącz dowód zakupu, jeśli go masz, i wyślij. Rozpatrzymy wniosek i odpiszemy. Należny zwrot zlecimy przez Robokassa.</string>
+    <string name="remove_ads_payment_problem_instructions">Jeśli pobrano środki, wpisz datę i godzinę. W aplikacji pocztowej otworzy się wiadomość do %1$s. Wyślij ją, a my sprawdzimy płatność i odpowiemy.</string>
+    <string name="remove_ads_refund_instructions">W aplikacji pocztowej otworzy się wiadomość do %1$s. Jeśli masz dowód zakupu, załącz go. Wyślij wiadomość, a my rozpatrzymy wniosek i odpowiemy. Jeśli zwrot Ci przysługuje, zlecimy go za pośrednictwem serwisu Robokassa.</string>
     <string name="remove_ads_refund_terms_summary">Możesz poprosić o zwrot bez podania przyczyny w ciągu 7 dni kalendarzowych, nie licząc dnia zakupu. Przy braku dostępu lub wadliwym działaniu obowiązują inne warunki.</string>
     <string name="remove_ads_refund_terms">Warunki zwrotu (po rosyjsku)</string>
-    <string name="remove_ads_refund_email_subject">Aftersum — Poproś o zwrot</string>
-    <string name="remove_ads_refund_email_body">Proszę o zwrot za usunięcie reklam w Aftersum.</string>
+    <string name="remove_ads_refund_email_subject">Aftersum — Prośba o zwrot pieniędzy</string>
+    <string name="remove_ads_refund_email_body">Proszę o zwrot pieniędzy za zakup opcji „Usuń reklamy” w Aftersum.</string>
     <string name="remove_ads_support_order">Numer zamówienia Robokassa</string>
     <string name="remove_ads_support_order_optional">Jeśli znasz</string>
     <string name="remove_ads_support_amount">Kwota</string>
@@ -43,7 +43,7 @@
     <string name="remove_ads_support_charge_time">Godzina obciążenia</string>
     <string name="remove_ads_support_date_hint">DD.MM.RRRR</string>
     <string name="remove_ads_support_time_hint">GG:MM</string>
-    <string name="remove_ads_support_date_error">Wpisz datę jako DD.MM.RRRR</string>
+    <string name="remove_ads_support_date_error">Wpisz datę w formacie DD.MM.RRRR</string>
     <string name="remove_ads_support_time_error">Wpisz godzinę w formacie 24-godzinnym, np. 14:30</string>
     <string name="remove_ads_support_amount_error">Wpisz kwotę zakupu w rublach</string>
     <string name="remove_ads_support_version">Wersja Aftersum — %1$s</string>
@@ -51,7 +51,7 @@
     <string name="remove_ads_connection_error">Nie udało się sprawdzić zakupu. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="remove_ads_check_failed">Nie udało się sprawdzić zakupu</string>
     <string name="remove_ads_check_retry">Sprawdź połączenie i spróbuj ponownie.</string>
-    <string name="remove_ads_payment_status_hint">Jeśli pobrano środki, sprawdź stan przed kolejną płatnością.</string>
+    <string name="remove_ads_payment_status_hint">Jeśli pobrano środki, sprawdź status płatności przed ponowną próbą.</string>
     <string name="remove_ads_price_changed">Cena się zmieniła. Sprawdź ją przed zapłatą.</string>
     <string name="remove_ads_offer_consent">Płacąc, akceptujesz &lt;a href=\"%1$s\"&gt;warunki zakupu (po rosyjsku)&lt;/a&gt;.</string>
     <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
@@ -67,7 +67,7 @@
     <string name="remove_ads_transfer_paid">Reklamy wyłączono już na dwóch urządzeniach. Wybierz, które zastąpić.</string>
     <string name="remove_ads_transfer_gift">Prezent obejmuje jedno urządzenie. Przenieść dostęp z tego poniżej?</string>
     <string name="remove_ads_transfer_since">Aktywowano %1$s</string>
-    <string name="remove_ads_transfer_warning">Reklamy wrócą na stare urządzenie przy następnej kontroli online. Kolejne przeniesienie za 7 dni.</string>
+    <string name="remove_ads_transfer_warning">Reklamy wrócą na poprzednie urządzenie przy następnej weryfikacji online. Dostęp będzie można ponownie przenieść za 7 dni.</string>
     <string name="remove_ads_transfer_wait">Dostęp można przenieść raz na 7 dni. Wpisz kod ponownie po %1$s czasu lokalnego.</string>
     <string name="remove_ads_transfer_action">Przenieś na to urządzenie</string>
 </resources>

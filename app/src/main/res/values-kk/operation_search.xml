@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">Операция іздеу</string>
     <string name="operation_keyword">Пікірдегі сөз</string>
-    <string name="operation_scope">Мұрағатты қоса барлық күндер</string>
+    <string name="operation_scope">Мұрағатты қоса алғанда, барлық күндердегі операциялар</string>
     <string name="operation_recent">Соңғы операциялар</string>
     <string name="operation_empty">Табу үшін операцияға пікір қосыңыз.</string>
     <string name="operation_all_currencies">Барлық валюталар</string>

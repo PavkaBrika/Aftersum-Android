@@ -11,7 +11,7 @@
     <string name="finance_duplicate_choose_target">Escolha a categoria a manter.</string>
     <string name="finance_duplicate_keep">Categoria a manter</string>
     <string name="finance_duplicate_target_archived">Continua arquivada</string>
-    <string name="finance_duplicate_merge_retry">As categorias ou transações mudaram. Revise e tente novamente.</string>
+    <string name="finance_duplicate_merge_retry">As categorias ou transações mudaram. Confira os dados e tente novamente.</string>
     <string name="finance_duplicate_merge_confirm">Mesclar</string>
     <string name="finance_removed_category_limits">Os limites mensais da categoria excluída também serão removidos.</string>
     <plurals name="finance_duplicate_merge_count">

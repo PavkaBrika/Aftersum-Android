@@ -4,5 +4,5 @@
     <string name="pin_lock_30_seconds">Po 30 sekundach</string>
     <string name="pin_lock_1_minute">Po minucie</string>
     <string name="pin_lock_5_minutes">Po 5 minutach</string>
-    <string name="pin_lock_delay_explanation">Jeśli Android zamknie aplikację w tle, ponownie poprosi o PIN.</string>
+    <string name="pin_lock_delay_explanation">Jeśli Android zamknie aplikację w tle, trzeba będzie ponownie podać PIN.</string>
 </resources>
