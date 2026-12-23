@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,35 +56,25 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 // On hand-off both layers have the exact same silhouette. Grow only after the icons are covered.
 private const val CoverFraction = .10f
+private val MenuGap = 8.dp
 private val MenuVerticalPadding = 2.dp
 
-// A bar only follows the menu in its own action slot. Row menus have no effect on the bar.
-internal val LocalBubbleBarMenu = staticCompositionLocalOf<BubbleBarMenu?> { null }
-
-internal class BubbleBarMenu {
-    var motion by mutableStateOf<BubbleMenuMotion?>(null)
-    var maxWidthPx by mutableIntStateOf(0)
-}
+// A header reserves space for Back. Its title stays in place underneath the menu.
+internal val LocalBubbleMenuMaxWidthPx = staticCompositionLocalOf<IntState?> { null }
 
 internal class BubbleMenuMotion {
     var expanded by mutableStateOf(true)
     val progress = Animatable(0f)
     var origin by mutableStateOf(Rect.Zero)
-    var width by mutableIntStateOf(0)
+    var heightLimit by mutableIntStateOf(0)
+
+    val cover: Float
+        get() = (progress.value / CoverFraction).coerceAtMost(1f)
 
     val growth: Float
         get() = ((progress.value - CoverFraction) / (1f - CoverFraction)).coerceIn(0f, 1f)
 
     fun bounds(size: Size): Rect = lerp(origin, Rect(0f, 0f, size.width, size.height), growth)
-
-    fun headingAlpha(space: Int): Float {
-        if (width <= space) return 1f
-        // Finish fading before the first moving edge touches a long title.
-        val gap = (space - origin.width).coerceAtLeast(0f)
-        val travel = (width - origin.width).coerceAtLeast(1f)
-        val fadeEnd = minOf(.36f, lerp(CoverFraction, 1f, gap / travel))
-        return (1f - progress.value / fadeEnd).coerceAtLeast(0f)
-    }
 }
 
 internal class BubbleMenuPosition(
@@ -112,7 +102,7 @@ internal class BubbleMenuPosition(
             top.fit(windowSize.height - height, source.top, windowSize.height - source.bottom),
         )
         motion.origin = source.translate(-offset).toRect()
-        motion.width = width
+        motion.heightLimit = (windowSize.height - source.top - gutter).coerceAtLeast(diameter)
         return offset
     }
 
@@ -138,17 +128,13 @@ internal fun BubbleMenuPopup(
     onClosed: () -> Unit,
     items: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
-    val barMenu = LocalBubbleBarMenu.current
-    DisposableEffect(barMenu, motion) {
-        barMenu?.motion = motion
-        onDispose { barMenu?.motion = null }
-    }
+    val maxWidthPx = LocalBubbleMenuMaxWidthPx.current
     val density = LocalDensity.current
     val position = remember(motion, diameter, density) {
-        with(density) { BubbleMenuPosition(diameter.roundToPx(), 8.dp.roundToPx(), motion) }
+        with(density) { BubbleMenuPosition(diameter.roundToPx(), MenuGap.roundToPx(), motion) }
     }
     val dismiss = { motion.expanded = false }
-    val ready = motion.width > 0
+    val ready = motion.origin != Rect.Zero
     LaunchedEffect(ready, motion.expanded) {
         if (!motion.expanded) {
             val remaining = (180 * motion.progress.value).toInt()
@@ -162,23 +148,33 @@ internal fun BubbleMenuPopup(
     Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
         val colors = bubbleColors()
         val widthLimit = with(density) {
-            barMenu?.maxWidthPx?.takeIf { it > 0 }?.toDp() ?: Dp.Unspecified
+            maxWidthPx?.intValue?.takeIf { it > 0 }?.toDp() ?: Dp.Unspecified
+        }
+        val heightLimit = with(density) {
+            motion.heightLimit.takeIf { maxWidthPx != null && it > 0 }?.toDp() ?: Dp.Unspecified
         }
         // Measure the rows once at full width. Only the outline, shadow and ink move.
         Column(
             Modifier.widthIn(max = widthLimit).width(IntrinsicSize.Max)
-                .heightIn(min = diameter + MenuVerticalPadding * 2)
-                .graphicsLayer {
-                    val fraction = motion.progress.value
-                    shape = motion.shape(size, 18.dp.toPx())
-                    clip = true
-                    shadowElevation = BubbleElevation.Menu.toPx() * fraction
-                    alpha = (fraction / CoverFraction).coerceAtMost(1f)
+                .heightIn(min = diameter + MenuVerticalPadding * 2, max = heightLimit)
+                .pointerInput(motion) {
+                    // The first row may occupy the old button. Do not accept a second tap
+                    // that started while the menu was still revealing its actions.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        if (!motion.expanded || motion.progress.value < .75f) down.consume()
+                    }
                 }
-                .background(colors.paper)
+                .graphicsLayer {
+                    shape = motion.shape(size, bubbleRaisedCornerRadius.toPx())
+                    clip = true
+                    shadowElevation = BubbleElevation.Menu.toPx() * motion.progress.value
+                    alpha = motion.cover
+                }
+                .background(colors.headerBubble)
                 .drawWithContent {
                     drawContent()
-                    val outline = motion.shape(size, 18.dp.toPx())
+                    val outline = motion.shape(size, bubbleRaisedCornerRadius.toPx())
                     val stroke = 1.dp.toPx()
                     val bounds = outline.bounds.deflate(stroke / 2)
                     drawRoundRect(colors.border, bounds.topLeft, bounds.size, outline.radius, style = Stroke(stroke))
@@ -192,14 +188,6 @@ internal fun BubbleMenuPopup(
                     translationX = bounds.center.x - size.width / 2f
                     translationY = bounds.center.y - size.height / 2f
                     alpha = motion.growth
-                }
-                .pointerInput(motion) {
-                    // The first row may occupy the old button. Do not accept a second tap
-                    // that started while the menu was still revealing its actions.
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (!motion.expanded || motion.progress.value < .75f) down.consume()
-                    }
                 }
                 .then(if (motion.expanded) Modifier else Modifier.clearAndSetSemantics {})
                 .verticalScroll(rememberScrollState())

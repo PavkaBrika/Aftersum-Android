@@ -10,10 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -43,20 +43,17 @@ internal fun BubbleRootTitle(title: String, modifier: Modifier = Modifier, fitWi
 
 @Composable
 internal fun BubbleRootTitleWithMenu(title: String, actions: @Composable () -> Unit) {
-    val menu = remember { BubbleBarMenu() }
+    val menuMaxWidthPx = remember { mutableIntStateOf(0) }
     Row(
-        Modifier.fillMaxWidth().onSizeChanged { menu.maxWidthPx = it.width },
+        Modifier.fillMaxWidth().onSizeChanged { menuMaxWidthPx.intValue = it.width },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BubbleRootTitle(
             title,
-            Modifier.weight(1f, fill = false).graphicsLayer {
-                val available = menu.maxWidthPx - size.width.toInt() - 8.dp.roundToPx()
-                alpha = menu.motion?.headingAlpha(available) ?: 1f
-            },
+            Modifier.weight(1f, fill = false),
             fitWidth = true,
         )
-        CompositionLocalProvider(LocalBubbleBarMenu provides menu) { actions() }
+        CompositionLocalProvider(LocalBubbleMenuMaxWidthPx provides menuMaxWidthPx) { actions() }
     }
 }
