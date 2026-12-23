@@ -1,0 +1,22 @@
+// Opt-in JVM checks. Keep Robolectric and the selected device tests out of normal builds.
+beforeProject { p ->
+    if (!(p.name in ['app', 'data'])) return
+    p.pluginManager.withPlugin(p.name == 'app' ? 'com.android.application' : 'com.android.library') {
+        p.androidComponents.finalizeDsl { dsl ->
+            dsl.testOptions.unitTests.includeAndroidResources = true
+            dsl.sourceSets.test.kotlin.srcDir(new File(p.rootDir, "build/wave-2-tests/$p.name"))
+            if (p.name == 'app') {
+                dsl.sourceSets.test.kotlin.srcDir(new File(p.rootDir, 'scripts/localization/wave2'))
+                dsl.sourceSets.debug.assets.srcDir(new File(p.rootDir, 'data/schemas'))
+            }
+        }
+        p.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.14.1')
+        p.dependencies.add('testImplementation', 'androidx.test:core:1.7.0')
+        if (p.name == 'app') p.dependencies.add('testImplementation', 'androidx.compose.ui:ui-test-junit4')
+        p.tasks.withType(Test).configureEach {
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            maxHeapSize = '1500m'
+            testLogging { exceptionFormat 'full' }
+        }
+    }
+}
