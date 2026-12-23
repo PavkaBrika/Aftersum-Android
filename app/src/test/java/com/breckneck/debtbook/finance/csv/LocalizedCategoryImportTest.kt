@@ -34,6 +34,18 @@ class LocalizedCategoryImportTest {
         }
     }
 
+    @Test fun secondWaveLabelsResolveToThePresetInEnglish() {
+        val preset = FinanceCategory(77, "Shopping", FinanceCategoryState.EXPENSE, "#FFFFFF", 0, preset = true)
+        val categories = mock<FinanceCategoryRepository>()
+        whenever(categories.getAllFinanceCategories()).thenReturn(listOf(preset))
+        val importer = FinanceCsvImport(mock(), categories, mock()) { it.name }
+        val labels = listOf("التسوّق", "購物", "買い物", "쇼핑", "Winkelen", "Ostokset", "Nákupy")
+        val rows = labels.joinToString("\n") { "2026-05-01,-5,EUR,$it" }
+        val preview = importer.preview("test.csv", parseFinanceCsv("date,amount,currency,category\n$rows"))
+        assertTrue(preview.newCategories.isEmpty())
+        assertEquals(List(labels.size) { preset }, preview.resolvedCategories(emptyMap()).values.toList())
+    }
+
     @Test fun turkishCasingMatchesThePresetInCsvAndTheCategoryForm() {
         val preset = FinanceCategory(91, "Communications", FinanceCategoryState.EXPENSE, "#FFFFFF", 0, preset = true)
         val categories = mock<FinanceCategoryRepository>()
