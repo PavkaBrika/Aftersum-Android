@@ -1,9 +1,5 @@
 package com.breckneck.debtbook.debt
 
-import com.breckneck.debtbook.common.MoneyRegion
-import com.breckneck.debtbook.debt.statement.statementMoney
-import com.breckneck.debtbook.finance.financeMoney
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.content.Context
 import android.os.Process
 import androidx.compose.ui.semantics.SemanticsActions
@@ -17,12 +13,16 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.debt.reminders.DebtReminders
-import com.breckneck.debtbook.debt.reminders.enterDebtDate
 import com.breckneck.debtbook.debt.reminders.clickDebtFormAction
+import com.breckneck.debtbook.debt.reminders.enterDebtDate
 import com.breckneck.debtbook.debt.reminders.openDueCalendarInForm
 import com.breckneck.debtbook.debt.reminders.screenString
+import com.breckneck.debtbook.debt.statement.statementMoney
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
@@ -30,7 +30,6 @@ import org.hamcrest.Matchers.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-
 
 /** On a dedicated test AVD, run settle and reopen separately to check a real process restart. */
 class SettledDebtJourneyTest {
@@ -254,7 +253,8 @@ class SettledDebtJourneyTest {
 
     private fun assertRemaining(id: Int, expected: Int) {
         compose.record(id)
-        compose.onNode(hasAnyAncestor(hasTestTag("loanRemaining-$id")) and hasText(expected.toBigDecimal().financeMoney("RUB")),
+        compose.onNode(hasAnyAncestor(hasTestTag("loanRemaining-$id")) and hasText(expected.toBigDecimal().financeMoney("RUB")) and
+            !SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
             useUnmergedTree = true).assertExists()
     }
 

@@ -5,7 +5,9 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.debt.statement.formatPersonDebtStatement
+import com.breckneck.debtbook.debt.statement.statementMoney
 import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.HumanDomain
@@ -18,6 +20,9 @@ import java.util.Locale
 class PersonDebtStatementTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val old = DebtDomain(1, 1000.toBigDecimal(), 1, "Original note", "2025-01-01")
+    private fun rub(value: String, signed: Boolean = false) =
+        value.toBigDecimal().statementMoney("RUB", MoneyRegion.locale, signed)
+
     private fun statement(
         rows: List<DebtDomain>,
         language: String,
@@ -34,31 +39,32 @@ class PersonDebtStatementTest {
     }
 
     @Test fun bothLoanDirectionsAfterPartialRepayment() {
-        val english = "You owe me 70 RUB" to "I owe you 70 RUB"
-        val traditional = "你還欠我 70 RUB" to "我還欠你 70 RUB"
+        val remaining = rub("70")
+        val english = "You owe me $remaining" to "I owe you $remaining"
+        val traditional = "你還欠我 $remaining" to "我還欠你 $remaining"
         val expected = mutableMapOf(
-            "es-MX" to ("Me debes 70 RUB" to "Te debo 70 RUB"),
-            "es-ES" to ("Me debes 70 RUB" to "Te debo 70 RUB"),
-            "pl-PL" to ("Twój dług wobec mnie: 70 RUB" to "Mój dług wobec Ciebie: 70 RUB"),
-            "pt-BR" to ("Você me deve 70 RUB" to "Devo 70 RUB a você"),
-            "pt-PT" to ("Deve-me 70 RUB" to "Devo-lhe 70 RUB"),
-            "tr-TR" to ("Bana 70 RUB borcun var" to "Sana 70 RUB borcum var"),
-            "kk-KZ" to ("Маған 70 RUB қайтаруыңыз керек" to "Сізге 70 RUB қайтаруым керек"),
-            "uk-UA" to ("Ви винні мені 70 RUB" to "Маю повернути вам 70 RUB"),
-            "it-IT" to ("Mi devi 70 RUB" to "Ti devo 70 RUB"),
-            "id-ID" to ("Anda berutang 70 RUB kepada saya" to "Saya berutang 70 RUB kepada Anda"),
-            "hi-IN" to ("आपको मुझे 70 RUB लौटाने हैं" to "मुझे आपको 70 RUB लौटाने हैं"),
-            "vi-VN" to ("Bạn còn nợ tôi 70 RUB" to "Tôi còn nợ bạn 70 RUB"),
-            "ja-JP" to ("あなたが私に返す金額：70 RUB" to "私があなたに返す金額：70 RUB"),
-            "ko-KR" to ("제가 받을 금액: 70 RUB" to "제가 갚을 금액: 70 RUB"),
-            "nl-NL" to ("Je bent me 70 RUB verschuldigd" to "Ik ben je 70 RUB verschuldigd"),
-            "sv-SE" to ("Du är skyldig mig 70 RUB" to "Jag är skyldig dig 70 RUB"),
-            "nb-NO" to ("Du skylder meg 70 RUB" to "Jeg skylder deg 70 RUB"),
-            "no-NO" to ("Du skylder meg 70 RUB" to "Jeg skylder deg 70 RUB"),
-            "da-DK" to ("Du skylder mig 70 RUB" to "Jeg skylder dig 70 RUB"),
-            "fi-FI" to ("Olet minulle velkaa 70 RUB" to "Olen sinulle velkaa 70 RUB"),
-            "cs-CZ" to ("Dlužíte mi 70 RUB" to "Dlužím vám 70 RUB"),
-            "ar-EG" to ("تبقّى لي عندك 70 RUB" to "تبقّى لك عندي 70 RUB"),
+            "es-MX" to ("Me debes $remaining" to "Te debo $remaining"),
+            "es-ES" to ("Me debes $remaining" to "Te debo $remaining"),
+            "pl-PL" to ("Twój dług wobec mnie: $remaining" to "Mój dług wobec Ciebie: $remaining"),
+            "pt-BR" to ("Você me deve $remaining" to "Devo $remaining a você"),
+            "pt-PT" to ("Deve-me $remaining" to "Devo-lhe $remaining"),
+            "tr-TR" to ("Bana $remaining borcun var" to "Sana $remaining borcum var"),
+            "kk-KZ" to ("Маған $remaining қайтаруыңыз керек" to "Сізге $remaining қайтаруым керек"),
+            "uk-UA" to ("Ви винні мені $remaining" to "Маю повернути вам $remaining"),
+            "it-IT" to ("Mi devi $remaining" to "Ti devo $remaining"),
+            "id-ID" to ("Anda berutang $remaining kepada saya" to "Saya berutang $remaining kepada Anda"),
+            "hi-IN" to ("आपको मुझे $remaining लौटाने हैं" to "मुझे आपको $remaining लौटाने हैं"),
+            "vi-VN" to ("Bạn còn nợ tôi $remaining" to "Tôi còn nợ bạn $remaining"),
+            "ja-JP" to ("あなたが私に返す金額：$remaining" to "私があなたに返す金額：$remaining"),
+            "ko-KR" to ("제가 받을 금액: $remaining" to "제가 갚을 금액: $remaining"),
+            "nl-NL" to ("Je bent me $remaining verschuldigd" to "Ik ben je $remaining verschuldigd"),
+            "sv-SE" to ("Du är skyldig mig $remaining" to "Jag är skyldig dig $remaining"),
+            "nb-NO" to ("Du skylder meg $remaining" to "Jeg skylder deg $remaining"),
+            "no-NO" to ("Du skylder meg $remaining" to "Jeg skylder deg $remaining"),
+            "da-DK" to ("Du skylder mig $remaining" to "Jeg skylder dig $remaining"),
+            "fi-FI" to ("Olet minulle velkaa $remaining" to "Olen sinulle velkaa $remaining"),
+            "cs-CZ" to ("Dlužíte mi $remaining" to "Dlužím vám $remaining"),
+            "ar-EG" to ("تبقّى لي عندك $remaining" to "تبقّى لك عندي $remaining"),
             "zh-TW" to traditional,
             "zh-Hant" to traditional,
             "zh-Hant-TW" to traditional,
@@ -78,11 +84,10 @@ class PersonDebtStatementTest {
                 val raw = statement(listOf(loan, payment), language)
                 if (language == "ar-EG") assertTrue(raw, "\u2068Anna\u2069" in raw)
                 val text = raw.filterNot { it in '\u2066'..'\u2069' }
-                    .map { if (it.isDigit()) it.digitToInt().digitToChar() else it }.joinToString("")
                 val label = if (sign > 0) labels.first else labels.second
                 assertTrue("$language: $text", label in text.lines())
-                assertTrue("$language: $text", "100 RUB" in text && "30 RUB" in text)
-                assertEquals("$language: $text", 2, text.lines().count { "70 RUB" in it })
+                assertTrue("$language: $text", rub("100") in text && rub("30") in text)
+                assertEquals("$language: $text", 2, text.lines().count { remaining in it })
             }
         }
     }
@@ -107,11 +112,11 @@ class PersonDebtStatementTest {
             val known = statement(oldRows.map { it.copy(recordedAsLoan = true) }, lang)
             val lend = if (lang == "ru") "Я одолжил вам " else "I lent you "
             val borrow = if (lang == "ru") "Вы одолжили мне " else "You lent me "
-            val balance = if (lang == "ru") "Баланс — 0 RUB" else "Balance — 0 RUB"
+            val balance = if (lang == "ru") "Баланс — ${rub("0")}" else "Balance — ${rub("0")}"
             assertTrue(known.contains(balance) && neutral.contains(balance))
-            assertTrue(known.contains(lend + "1 000 RUB") && known.contains(borrow + "1 000 RUB"))
+            assertTrue(known.contains(lend + rub("1000")) && known.contains(borrow + rub("1000")))
             assertFalse(neutral.contains(lend) || neutral.contains(borrow))
-            listOf("Original note", "Other note", "raw date", "+1 000 RUB", "-1 000 RUB").forEach { assertTrue(neutral.contains(it)) }
+            listOf("Original note", "Other note", "raw date", rub("1000", signed = true), "${rub("-1000")}").forEach { assertTrue(neutral.contains(it)) }
         }
     }
 
@@ -120,11 +125,11 @@ class PersonDebtStatementTest {
         // The stored balance includes an opening adjustment of +10 RUB.
         val omitted = statement(listOf(mixed), "en", "10")
         val included = statement(listOf(mixed), "en", "10", includeEarlyEntries = true)
-        assertTrue(omitted.contains("You owe me 10 RUB"))
-        assertTrue(included.contains("I owe you 190 RUB"))
-        for (text in listOf(omitted, included)) assertTrue(text.contains("Opening balance adjustment · +10 RUB"))
+        assertTrue(omitted.contains("You owe me ${rub("10")}"))
+        assertTrue(included.contains("I owe you ${rub("190")}"))
+        for (text in listOf(omitted, included)) assertTrue(text.contains("Opening balance adjustment · ${rub("10", signed = true)}"))
         assertFalse(omitted.contains("Early mixed note"))
-        assertTrue(included.contains("Entry · -200 RUB\nEarly mixed note"))
+        assertTrue(included.contains("Entry · ${rub("-200")}\nEarly mixed note"))
     }
 
     @Test fun statementListsPaymentsAndTheirTotalsUnderEachLoan() {
@@ -135,15 +140,15 @@ class PersonDebtStatementTest {
         assertEquals("""
             История расчётов
             Anna
-            Ваш долг — 10 000 RUB
+            Ваш долг — ${rub("10000")}
 
             Операции:
-            ${LedgerDate.display(loan.date, Locale.forLanguageTag("ru"))} · Я одолжил вам 16 000 RUB
+            ${LedgerDate.display(loan.date, Locale.forLanguageTag("ru"))} · Я одолжил вам ${rub("16000")}
             Original note
-            ${LedgerDate.display(first.date, Locale.forLanguageTag("ru"))} · Возврат — 3 600 RUB
-            ${LedgerDate.display(second.date, Locale.forLanguageTag("ru"))} · Возврат — 2 400 RUB
-            Возвращено — 6 000 RUB
-            Остаток — 10 000 RUB
+            ${LedgerDate.display(first.date, Locale.forLanguageTag("ru"))} · Возврат — ${rub("3600")}
+            ${LedgerDate.display(second.date, Locale.forLanguageTag("ru"))} · Возврат — ${rub("2400")}
+            Возвращено — ${rub("6000")}
+            Остаток — ${rub("10000")}
         """.trimIndent(), statement(rows, "ru"))
     }
 
@@ -152,13 +157,13 @@ class PersonDebtStatementTest {
         val rent = equipment.copy(id = 2, info = "StudioRent")
         val payment = old.copy(id = 3, sum = "-51.75".toBigDecimal(), repaymentOfId = equipment.id)
         val text = statement(listOf(equipment, rent, payment), "en")
-        assertTrue(text, "You owe me 258.25 RUB" in text)
-        val loans = text.split("\n\n").filter { "I lent you 155 RUB" in it }
+        assertTrue(text, "You owe me ${rub("258.25")}" in text)
+        val loans = text.split("\n\n").filter { "I lent you ${rub("155")}" in it }
         assertEquals(2, loans.size)
         val paid = loans.single { "Equipment" in it }
-        assertTrue(paid, "Repayment — 51.75 RUB" in paid && "Remaining — 103.25 RUB" in paid)
+        assertTrue(paid, "Repayment — ${rub("51.75")}" in paid && "Remaining — ${rub("103.25")}" in paid)
         val unpaid = loans.single { "StudioRent" in it }
-        assertTrue(unpaid, "Repayment" !in unpaid && "Remaining — 155 RUB" in unpaid)
+        assertTrue(unpaid, "Repayment" !in unpaid && "Remaining — ${rub("155")}" in unpaid)
     }
 
     @Test fun oldFractionsSurviveCancellationAndOpeningAdjustment() {
@@ -167,10 +172,10 @@ class PersonDebtStatementTest {
         val rows = listOf(loan, payment, payment.copy(id = 3, cancelled = true))
         // Includes a +1 opening adjustment.
         val text = statement(rows, "en", "1")
-        listOf("I owe you 6.505 RUB", "Opening balance adjustment · +1 RUB", "You lent me 10.005 RUB",
-            "Repayment — 2.50 RUB",
-            "Repaid — 2.50 RUB", "Remaining — 7.505 RUB").forEach { assertTrue(text, text.contains(it)) }
-        assertEquals(1, text.lines().count { it.endsWith("Repayment — 2.50 RUB") })
+        listOf("I owe you ${rub("6.505")}", "Opening balance adjustment · ${rub("1", signed = true)}", "You lent me ${rub("10.005")}",
+            "Repayment — ${rub("2.50")}",
+            "Repaid — ${rub("2.50")}", "Remaining — ${rub("7.505")}").forEach { assertTrue(text, text.contains(it)) }
+        assertEquals(1, text.lines().count { it.endsWith("Repayment — ${rub("2.50")}") })
         assertFalse(text.contains("Canceled repayment"))
     }
 }

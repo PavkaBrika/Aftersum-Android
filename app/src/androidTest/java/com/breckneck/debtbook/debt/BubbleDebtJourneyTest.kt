@@ -1,17 +1,14 @@
 package com.breckneck.debtbook.debt
 
-import com.breckneck.debtbook.finance.financeMoney
-import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.core.ui.routeIsVisible
-import android.app.UiAutomation
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.view.accessibility.AccessibilityManager
-import android.view.accessibility.AccessibilityNodeInfo
+import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -31,8 +28,11 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.screenAnimationsEnabled
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
+import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -134,7 +134,8 @@ class BubbleDebtJourneyTest {
         compose.record(id)
         val panel = hasAnyAncestor(hasTestTag("loanRemaining-$id"))
         compose.onNode(panel and hasText(context.getString(label)), useUnmergedTree = true).assertExists()
-        compose.onNode(panel and hasText(amount.financeMoney("RUB")), useUnmergedTree = true).assertExists()
+        compose.onNode(panel and hasText(amount.financeMoney("RUB")) and
+            !SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).assertExists()
     }
 
     @Test fun personRowOpensHistoryFromItsChevron() {
@@ -769,7 +770,8 @@ class BubbleDebtJourneyTest {
             compose.awaitTag("personBalanceCard").assertIsDisplayed()
             val panel = hasAnyAncestor(hasTestTag("personBalanceCard"))
             compose.onNode(panel and hasText(context.getString(label) + " · RUB"), useUnmergedTree = true).assertExists()
-            compose.onNode(panel and hasText(amount.financeMoney("RUB")), useUnmergedTree = true).assertExists()
+            compose.onNode(panel and hasText(amount.financeMoney("RUB")) and
+                !SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).assertExists()
             checkFill("personBalanceCard", expectedColor)
         }
 
