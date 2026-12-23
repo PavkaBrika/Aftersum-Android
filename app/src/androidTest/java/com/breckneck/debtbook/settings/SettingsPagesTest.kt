@@ -229,46 +229,58 @@ class SettingsPagesTest {
         app.entryAnalytics = EntryAnalytics(true) { name, params ->
             if (params["action"] == "open_language" || params["screen"] == "language") events += name to params
         }
-        val originalLocales = LocaleManagerCompat.getApplicationLocales(context)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                openSettings()
-                val tile = action(R.string.settings_language).performScrollTo().assertIsDisplayed()
-                compose.waitUntil(10_000) { events.isNotEmpty() }
-                tile.performClick()
-                assertDestination("Language")
-                val tag = if (selectedLanguage() == "ru") "de" else "ru"
-                val label = appLanguages.getValue(tag)
-                awaitNode(hasText(label)).performScrollTo().performClick()
-                awaitNode(hasText(label) and isSelected()).assertIsSelected()
-                scenario.recreate()
-                assertDestination("Language")
-                awaitNode(hasText(label) and isSelected()).performClick()
-                assertEquals(tag, selectedLanguage())
-                assertEquals("ANG", prefs.getString(currencyKey, null))
-                val system = ContextCompat.getString(context, R.string.language_system)
-                awaitNode(hasText(system)).performScrollTo().performClick()
-                compose.waitUntil(10_000) { selectedLanguage().isEmpty() }
-                assertDestination("Language")
-                contentDescription(R.string.back).performClick()
-                assertDestination("Settings")
-                action(R.string.settings_language).assertIsDisplayed()
-                val screen = mapOf("screen" to "language")
-                val open = mapOf("screen" to "settings", "action" to "open_language")
-                assertEquals(listOf(
-                    "action_shown" to open,
-                    "action_pressed" to open,
-                    "screen_shown" to screen,
-                    "action_pressed" to screen + ("action" to "select_language"),
-                    "action_pressed" to screen + ("action" to "use_system_language"),
-                    "action_pressed" to screen + ("action" to "back"),
-                ), events.toList())
+                checkLanguageChoice(scenario, events)
             }
         } finally {
             app.entryAnalytics = original
+        }
+    }
+
+    private fun checkLanguageChoice(
+        scenario: ActivityScenario<MainActivity>,
+        events: List<Pair<String, Map<String, String>>>,
+    ) {
+        val originalLocales = LocaleManagerCompat.getApplicationLocales(context)
+        try {
+            openSettings()
+            val tile = action(R.string.settings_language).performScrollTo().assertIsDisplayed()
+            compose.waitUntil(10_000) { events.isNotEmpty() }
+            tile.performClick()
+            assertDestination("Language")
+            val tag = if (selectedLanguage() == "ru") "de" else "ru"
+            val label = appLanguages.getValue(tag)
+            awaitNode(hasText(label)).performScrollTo().performClick()
+            awaitNode(hasText(label) and isSelected()).assertIsSelected()
+            scenario.recreate()
+            assertDestination("Language")
+            awaitNode(hasText(label) and isSelected()).performClick()
+            assertEquals(tag, selectedLanguage())
+            assertEquals("ANG", prefs.getString(currencyKey, null))
+            val system = ContextCompat.getString(context, R.string.language_system)
+            awaitNode(hasText(system)).performScrollTo().performClick()
+            compose.waitUntil(10_000) { selectedLanguage().isEmpty() }
+            assertDestination("Language")
+            contentDescription(R.string.back).performClick()
+            assertDestination("Settings")
+            action(R.string.settings_language).assertIsDisplayed()
+            val screen = mapOf("screen" to "language")
+            val open = mapOf("screen" to "settings", "action" to "open_language")
+            assertEquals(listOf(
+                "action_shown" to open,
+                "action_pressed" to open,
+                "screen_shown" to screen,
+                "action_pressed" to screen + ("action" to "select_language"),
+                "action_pressed" to screen + ("action" to "use_system_language"),
+                "action_pressed" to screen + ("action" to "back"),
+            ), events.toList())
+        } finally {
+            // Before API 33 AppCompat needs a live delegate to persist the restored language.
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 AppCompatDelegate.setApplicationLocales(originalLocales)
             }
+            compose.waitUntil(10_000) { LocaleManagerCompat.getApplicationLocales(context) == originalLocales }
         }
     }
 
