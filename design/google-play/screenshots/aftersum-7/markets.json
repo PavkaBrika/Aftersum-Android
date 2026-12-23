@@ -1,0 +1,132 @@
+{
+  "ru-RU": {
+    "name": "Русский",
+    "locale": "ru-RU",
+    "currency": "RUB"
+  },
+  "en-US": {
+    "name": "Английский · США",
+    "locale": "en-US",
+    "currency": "USD"
+  },
+  "de-DE": {
+    "name": "Немецкий",
+    "locale": "de-DE",
+    "currency": "EUR"
+  },
+  "fr-FR": {
+    "name": "Французский",
+    "locale": "fr-FR",
+    "currency": "EUR"
+  },
+  "ar": {
+    "name": "Арабский",
+    "locale": "ar-AE-u-nu-arab",
+    "currency": "AED"
+  },
+  "vi": {
+    "name": "Вьетнамский",
+    "locale": "vi-VN",
+    "currency": "VND"
+  },
+  "da-DK": {
+    "name": "Датский",
+    "locale": "da-DK",
+    "currency": "DKK"
+  },
+  "id": {
+    "name": "Индонезийский",
+    "locale": "id-ID",
+    "currency": "IDR"
+  },
+  "es-ES": {
+    "name": "Испанский · Испания",
+    "locale": "es-ES",
+    "currency": "EUR"
+  },
+  "es-419": {
+    "name": "Испанский · Латинская Америка",
+    "locale": "es-MX",
+    "currency": "MXN"
+  },
+  "it-IT": {
+    "name": "Итальянский",
+    "locale": "it-IT",
+    "currency": "EUR"
+  },
+  "kk": {
+    "name": "Казахский",
+    "locale": "kk-KZ",
+    "currency": "KZT"
+  },
+  "zh-TW": {
+    "name": "Китайский · традиционный",
+    "locale": "zh-Hant-TW",
+    "currency": "TWD"
+  },
+  "ko-KR": {
+    "name": "Корейский",
+    "locale": "ko-KR",
+    "currency": "KRW"
+  },
+  "nl-NL": {
+    "name": "Нидерландский",
+    "locale": "nl-NL",
+    "currency": "EUR"
+  },
+  "no-NO": {
+    "name": "Норвежский · букмол",
+    "locale": "nb-NO",
+    "currency": "NOK"
+  },
+  "pl-PL": {
+    "name": "Польский",
+    "locale": "pl-PL",
+    "currency": "PLN"
+  },
+  "pt-BR": {
+    "name": "Португальский · Бразилия",
+    "locale": "pt-BR",
+    "currency": "BRL"
+  },
+  "pt-PT": {
+    "name": "Португальский · Португалия",
+    "locale": "pt-PT",
+    "currency": "EUR"
+  },
+  "tr-TR": {
+    "name": "Турецкий",
+    "locale": "tr-TR",
+    "currency": "TRY"
+  },
+  "uk": {
+    "name": "Украинский",
+    "locale": "uk-UA",
+    "currency": "UAH"
+  },
+  "fi-FI": {
+    "name": "Финский",
+    "locale": "fi-FI",
+    "currency": "EUR"
+  },
+  "hi-IN": {
+    "name": "Хинди",
+    "locale": "hi-IN",
+    "currency": "INR"
+  },
+  "cs-CZ": {
+    "name": "Чешский",
+    "locale": "cs-CZ",
+    "currency": "CZK"
+  },
+  "sv-SE": {
+    "name": "Шведский",
+    "locale": "sv-SE",
+    "currency": "SEK"
+  },
+  "ja-JP": {
+    "name": "Японский",
+    "locale": "ja-JP",
+    "currency": "JPY"
+  }
+}
