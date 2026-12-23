@@ -6,7 +6,10 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from check_localization import LANGUAGES, PLAY_FIELDS, ROOT, check, check_listing, gallery, play
+from check_localization import (
+    LANGUAGES, PLAY_FIELDS, ROOT, check, check_chinese_fallback, check_listing,
+    compiled_resources, gallery, play,
+)
 
 
 class LocalizationTest(unittest.TestCase):
@@ -143,6 +146,33 @@ class LocalizationTest(unittest.TestCase):
         manifest = self.root / "app/src/main/AndroidManifest.xml"
         manifest.write_text(manifest.read_text().replace('supportsRtl="true"', 'supportsRtl="false"'))
         self.assertIn("missing supportsRtl", self.errors())
+
+    def test_chinese_fallback_preserves_scripts_and_plural_values(self):
+        defaults = '(plurals) size=1\n        other="days"'
+        hant = '(plurals) size=1\n        other="天"'
+        dump = f"""    resource 0x7f10000d plurals/days
+      () {defaults}
+      (b+zh+Hant) {hant}
+      (b+zh+Hant+CN) {defaults}
+      (b+zh+Hant+SG) {defaults}
+      (b+zh+Hant+CN-v24) {hant}
+      (b+zh+Hant+SG-v24) {hant}"""
+
+        def errors(text):
+            result = []
+            values = compiled_resources(text)["plurals/days"]
+            check_chinese_fallback(values, "days", result)
+            return result
+
+        self.assertEqual([], errors(dump))
+        for region in ("CN", "SG"):
+            key = f"b+zh+Hant+{region}"
+            fallback = f"      ({key}) {defaults}"
+            override = f"      ({key}-v24) {hant}"
+            self.assertIn("API 23", str(errors(dump.replace(fallback, ""))))
+            self.assertIn("API 23", str(errors(dump.replace(fallback, fallback.replace("days", "天")))))
+            self.assertIn("API 24+", str(errors(dump.replace(override, ""))))
+            self.assertEqual([], errors(dump.replace(override, "").replace(defaults, hant)))
 
     def test_arabic_bidi_scopes_cannot_leak_into_following_text(self):
         for scoped in [r"\u2066%1$s\u2069", "\u2068%1$s\u2069"]:

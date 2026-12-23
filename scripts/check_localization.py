@@ -226,20 +226,39 @@ def check(root, errors, warnings):
         errors.append(str(exc))
 
 
+def compiled_resources(dump):
+    """Keep values as well as qualifiers, including the rows of arrays and plurals."""
+    table = collections.defaultdict(dict)
+    current = config = None
+    for line in dump.splitlines():
+        resource = re.match(r"    resource \S+ (\S+)", line)
+        if resource:
+            current, config = resource[1], None
+        value = re.match(r"      \(([^)]*)\) (.*)", line)
+        if current and value:
+            config = value[1]
+            table[current][config] = value[2]
+        elif config is not None and line.startswith("        "):
+            table[current][config] += "\n" + line
+    return table
+
+
+def check_chinese_fallback(values, label, errors):
+    for region in ("CN", "SG"):
+        qualifier = f"b+zh+Hant+{region}"
+        if qualifier not in values or values[qualifier] != values.get(""):
+            errors.append(f"{label}: expected default English in {qualifier} for API 23")
+        # AAPT2 removes the -v24 override when both versions are identical.
+        if values.get(qualifier + "-v24", values.get(qualifier)) != values.get("b+zh+Hant"):
+            errors.append(f"{label}: expected traditional Chinese in {qualifier} for API 24+")
+
+
 def apk(root, artifact, aapt, errors):
     """Check compiled debug resources, including qualifiers normalized by AAPT2."""
     def dump(*args):
         return subprocess.check_output([aapt, "dump", *args], text=True)
 
-    table = collections.defaultdict(set)
-    current = None
-    for line in dump("resources", artifact).splitlines():
-        resource = re.match(r"    resource \S+ (\S+)", line)
-        if resource:
-            current = resource[1]
-        config = re.match(r"      \(([^)]*)\) ", line)
-        if config and current:
-            table[current].add(config[1])
+    table = compiled_resources(dump("resources", artifact))
     manifest = dump("xmltree", artifact, "--file", "AndroidManifest.xml")
     xml = dump("xmltree", artifact, "--file", "res/xml/locales_config.xml")
     if ":localeConfig(" not in manifest:
@@ -256,6 +275,8 @@ def apk(root, artifact, aapt, errors):
                 entry = ("array" if typ == "string-array" else typ) + "/" + key
                 if loc == "nb" and "no-rNO" not in table[entry]:
                     errors.append(f"{artifact}: missing legacy no-rNO {entry}")
+                if loc == "b+zh+Hant":
+                    check_chinese_fallback(table[entry], f"{artifact}: {entry}", errors)
                 if loc not in table[entry]:
                     errors.append(f"{artifact}: no compiled {loc or 'default'} {entry}")
                 checked += 1

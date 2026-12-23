@@ -2,6 +2,7 @@ package com.breckneck.debtbook.debt
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.debt.statement.formatPersonDebtStatement
@@ -33,7 +34,9 @@ class PersonDebtStatementTest {
     }
 
     @Test fun bothLoanDirectionsAfterPartialRepayment() {
-        val expected = mapOf(
+        val english = "You owe me 70 RUB" to "I owe you 70 RUB"
+        val traditional = "你還欠我 70 RUB" to "我還欠你 70 RUB"
+        val expected = mutableMapOf(
             "es-MX" to ("Me debes 70 RUB" to "Te debo 70 RUB"),
             "es-ES" to ("Me debes 70 RUB" to "Te debo 70 RUB"),
             "pl-PL" to ("Masz mi oddać 70 RUB" to "Mam Ci oddać 70 RUB"),
@@ -56,11 +59,18 @@ class PersonDebtStatementTest {
             "fi-FI" to ("Olet minulle velkaa 70 RUB" to "Olen sinulle velkaa 70 RUB"),
             "cs-CZ" to ("Dlužíte mi 70 RUB" to "Dlužím vám 70 RUB"),
             "ar-EG" to ("تبقّى لي عندك 70 RUB" to "تبقّى لك عندي 70 RUB"),
-            "zh-TW" to ("你還欠我 70 RUB" to "我還欠你 70 RUB"),
-            "zh-Hant" to ("你還欠我 70 RUB" to "我還欠你 70 RUB"),
-            "zh-CN" to ("You owe me 70 RUB" to "I owe you 70 RUB"),
-            "ro-RO" to ("You owe me 70 RUB" to "I owe you 70 RUB"),
+            "zh-TW" to traditional,
+            "zh-Hant" to traditional,
+            "zh-Hant-TW" to traditional,
+            "zh-CN" to english,
+            "zh-Hans-CN" to english,
+            "zh-SG" to english,
+            "ro-RO" to english,
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            expected["zh-Hant-CN"] = traditional
+            expected["zh-Hant-SG"] = traditional
+        }
         for ((language, labels) in expected) {
             for (sign in listOf(1, -1)) {
                 val loan = old.copy(sum = (sign * 100).toBigDecimal(), recordedAsLoan = true)
