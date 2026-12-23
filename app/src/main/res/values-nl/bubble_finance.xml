@@ -2,7 +2,7 @@
     <string name="finance_add_expense">Uitgave boeken</string>
     <string name="finance_add_income">Inkomsten boeken</string>
     <string name="finance_categories">Categorieën</string>
-    <string name="finance_category_shares">Aandelen</string>
+    <string name="finance_category_shares">Verdeling</string>
     <string name="finance_open_category_shares">Verdeling per categorie tonen</string>
     <string name="finance_collapse_shares">Verdeling inklappen</string>
     <string name="finance_next_sector">Volgend segment</string>
@@ -16,7 +16,7 @@
     <string name="finance_new_expense">Nieuwe uitgave</string>
     <string name="finance_new_income">Nieuwe inkomsten</string>
     <string name="finance_save_entry">Transactie opslaan</string>
-    <string name="finance_save_another">Opslaan en doorgaan</string>
+    <string name="finance_save_another">Opslaan en nog een toevoegen</string>
     <string name="finance_expense_saved">Uitgave van %1$s opgeslagen</string>
     <string name="finance_income_saved">Inkomsten van %1$s opgeslagen</string>
     <string name="finance_expense_saved_in">Uitgave van %1$s opgeslagen in ‘%2$s’</string>
@@ -45,8 +45,8 @@
     <string name="finance_icon_set">Pictogrammenset</string>
     <string name="finance_period">Periode</string>
     <string name="finance_period_day">Datum</string>
-    <string name="finance_period_month_day">Elke datum in de maand</string>
-    <string name="finance_period_year_day">Elke datum in het jaar</string>
+    <string name="finance_period_month_day">Kies een dag in de maand</string>
+    <string name="finance_period_year_day">Kies een dag in het jaar</string>
     <string name="finance_period_preview">Gekozen periode: %1$s</string>
     <string name="finance_apply_period">Tonen</string>
     <string name="finance_entry_date">Transactiedatum</string>

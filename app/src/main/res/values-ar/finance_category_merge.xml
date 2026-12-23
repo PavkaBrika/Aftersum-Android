@@ -1,19 +1,19 @@
 <resources>
     <string name="finance_duplicate_last_expense">آخر مصروف: \u2068%1$s\u2069 · \u2068%2$s\u2069</string>
     <string name="finance_duplicate_last_income">آخر دخل: \u2068%1$s\u2069 · \u2068%2$s\u2069</string>
-    <string name="finance_duplicate_no_entries">لا معاملات</string>
+    <string name="finance_duplicate_no_entries">لا توجد معاملات</string>
     <string name="finance_duplicate_category_actions">الخيارات: \u2068%1$s\u2069، \u2068%2$s\u2069</string>
     <string name="finance_duplicate_view_entries">عرض المعاملات</string>
     <string name="finance_duplicate_history_title">معاملات «\u2068%1$s\u2069»</string>
     <string name="finance_duplicate_close">إغلاق</string>
     <string name="finance_duplicate_merge_action">دمج مع فئة أخرى</string>
     <string name="finance_duplicate_merge_title">دمج الفئات</string>
-    <string name="finance_duplicate_choose_target">اختر الفئة التي تريد الاحتفاظ بها.</string>
+    <string name="finance_duplicate_choose_target">اختر الفئة التي تريد الاحتفاظ بها بعد الدمج.</string>
     <string name="finance_duplicate_keep">الفئة التي ستبقى</string>
-    <string name="finance_duplicate_target_archived">تبقى في الأرشيف</string>
+    <string name="finance_duplicate_target_archived">ستبقى في الأرشيف</string>
     <string name="finance_duplicate_merge_retry">تغيّرت الفئات أو المعاملات. راجعها وحاول مجددًا.</string>
     <string name="finance_duplicate_merge_confirm">دمج</string>
-    <string name="finance_removed_category_limits">ستُحذف أيضًا الحدود الشهرية للفئة المحذوفة.</string>
+    <string name="finance_removed_category_limits">ستُحذف أيضًا حدود الإنفاق الشهرية المرتبطة بالفئة المحذوفة.</string>
     <plurals name="finance_duplicate_merge_count">
         <item quantity="zero">عدد المعاملات التي ستُنقل إلى هذه الفئة: \u2066%d\u2069. ستُحذف الفئة الأخرى.</item>
         <item quantity="one">عدد المعاملات التي ستُنقل إلى هذه الفئة: \u2066%d\u2069. ستُحذف الفئة الأخرى.</item>

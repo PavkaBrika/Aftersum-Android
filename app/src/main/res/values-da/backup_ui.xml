@@ -12,7 +12,7 @@
     <string name="backup_file_invalid">Kopien er beskadiget, ufuldstændig eller i et format, der ikke understøttes. Vælg en anden fil.</string>
     <string name="backup_file_read_failed">Kunne ikke læse filen. Tjek adgangen, og prøv igen.</string>
     <string name="backup_copy_unreadable">Kunne ikke læse kopien. Vælg en anden at gendanne fra.</string>
-    <string name="backup_drive_save_confirm">Konto: %1$s\n\nGem telefonens poster i Google Drev? Den nye kopi bliver den nyeste. Den hidtil nyeste bliver den forrige kopi og erstatter den ældre.\n\nPosterne på telefonen ændres ikke.</string>
+    <string name="backup_drive_save_confirm">Konto: %1$s\n\nVil du gemme telefonens poster i Google Drev? Hvis der allerede er en sikkerhedskopi, gemmes den som forrige kopi og overskriver den ældre.\n\nPosterne på telefonen ændres ikke.</string>
     <string name="backup_file_saved">Sikkerhedskopi gemt i fil</string>
     <string name="backup_drive_saved">Kopien er gemt i Google Drev</string>
     <string name="backup_records_restored">Posterne er gendannet</string>

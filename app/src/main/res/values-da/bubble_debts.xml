@@ -38,10 +38,10 @@
     <string name="debt_note_hint">Hvad var lånet til?</string>
     <string name="debt_record_actions">Valg for posteringen</string>
     <string name="debt_record_remaining">Restbeløb</string>
-    <string name="debt_after_repayment">Efter afdrag: %1$s</string>
+    <string name="debt_after_repayment">Restbeløb efter afdrag: %1$s</string>
     <string name="debt_out_of">af %1$s</string>
     <string name="debt_change_person">Vælg en anden person</string>
-    <string name="debt_choose_matching_person">Vælg personen blandt de matchende kort.</string>
+    <string name="debt_choose_matching_person">Vælg den rette person blandt søgeresultaterne.</string>
     <string name="debt_contacts_short">Kontakter</string>
     <string name="debt_contact_photo_access_title">Tilføj billede fra kontakter?</string>
     <string name="debt_contact_photo_access_message">Tillad adgang til kontakter for at bruge billedet af den valgte person.</string>

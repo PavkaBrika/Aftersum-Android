@@ -2,7 +2,7 @@
     <string name="reminders_title">Påminnelser</string>
     <string name="reminder_finance">Påminnelse om ekonomin</string>
     <string name="reminder_goal">Sparpåminnelse</string>
-    <string name="reminder_finance_offer_title">Vill du bli påmind om att föra in dina köp och inkomster?</string>
+    <string name="reminder_finance_offer_title">Påminnelse om att föra kassabok?</string>
     <string name="reminder_finance_offer_detail">Välj dagar och tid.</string>
     <string name="reminder_enable">Slå på</string>
     <string name="reminder_configure">Ställ in</string>
@@ -28,17 +28,17 @@
     <string name="reminder_income_notification_title">Registrera inkomst</string>
     <string name="reminder_income_notification">Fick du in pengar i dag?</string>
     <string name="reminder_goal_notification_title">Dags att spara lite</string>
-    <string name="reminder_goal_notification">Vill du runda av sparandet uppåt?</string>
+    <string name="reminder_goal_notification">Vill du avrunda sparbeloppet uppåt?</string>
     <string name="reminder_goal_notification_alt_title">Lagt undan lite pengar?</string>
-    <string name="reminder_goal_notification_alt">Fyll i beloppet så ser du vad som återstår</string>
-    <string name="reminder_pause_goal_title">Hur går det med sparandet?</string>
+    <string name="reminder_goal_notification_alt">Fyll i beloppet så ser du hur mycket du har kvar att spara</string>
+    <string name="reminder_pause_goal_title">Hur går det med spargrisen?</string>
     <string name="reminder_pause_goal">Ta en titt på hur mycket du sparat</string>
     <string name="reminder_pause_goal_alt_title">Ändrade planer?</string>
     <string name="reminder_pause_goal_alt">Du kan ändra målbelopp och datum</string>
     <string name="reminder_pause_debt_title">Är allt betalt?</string>
     <string name="reminder_pause_debt">Se vilka skulder du kan stryka</string>
     <string name="reminder_pause_debt_alt_title">Är en del av skulden betald?</string>
-    <string name="reminder_pause_debt_alt">Skriv in beloppet så räknar jag</string>
+    <string name="reminder_pause_debt_alt">Skriv in beloppet så räknar jag ut resten</string>
     <string name="reminder_pause_expense_title">Vi börjar i liten skala</string>
     <string name="reminder_pause_expense">Vad köpte du senast?</string>
     <string name="reminder_pause_expense_alt_title">Har du ett kvitto?</string>
@@ -52,7 +52,7 @@
     <string name="reminder_not_now">Inte nu</string>
     <string name="reminder_daily_expense">Daglig utgiftspåminnelse</string>
     <string name="reminder_daily_income">Daglig inkomstpåminnelse</string>
-    <string name="finance_check_title">Allt infört?</string>
+    <string name="finance_check_title">Är allt registrerat?</string>
     <string name="finance_check">Då kan du svepa bort mig</string>
     <string name="finance_check_alt_title">En kaffe, en bussresa…</string>
     <string name="finance_check_alt">Lätt att glömma. Något att lägga till?</string>
@@ -62,7 +62,7 @@
     <string name="finance_log_alt">Lunch, hyra, lön… Vad tar vi först?</string>
     <string name="goal_deadlines">Måldatum</string>
     <string name="goal_deadlines_detail">För alla nuvarande och framtida mål, en vecka före och på måldagen.</string>
-    <string name="debt_deadlines_detail">Bara du blir påmind på förfallodagen för nuvarande och framtida skulder. Enskilda val behålls.</string>
+    <string name="debt_deadlines_detail">Bara du blir påmind på förfallodagen för nuvarande och framtida skulder. Inställningarna för enskilda skulder behålls.</string>
     <string name="follow_default">Använd standardregeln</string>
     <string name="custom_time">Egen tid</string>
     <string name="goal_week_title">En vecka kvar</string>
@@ -86,5 +86,5 @@
     <string name="this_debt_time">Tid för den här skulden</string>
     <string name="reset_debt_reminder">Använd standardtid · %1$s</string>
     <string name="reminder_repeat">Upprepa</string>
-    <string name="reminder_short_month">För datum som saknas får du en gemensam påminnelse sista dagen i månaden.</string>
+    <string name="reminder_short_month">Om valda datum saknas i månaden får du en gemensam påminnelse för dem den sista dagen i månaden.</string>
 </resources>

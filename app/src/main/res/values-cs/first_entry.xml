@@ -7,7 +7,7 @@
     <string name="first_entry_title">Čím chcete začít?</string>
     <string name="first_entry_expense_description">Zjistěte, za co utrácíte</string>
     <string name="first_entry_income_description">Sledujte mzdu a další příjmy</string>
-    <string name="first_entry_debt_description">Mějte přehled, kdo komu kolik dluží</string>
+    <string name="first_entry_debt_description">Mějte přehled o tom, kdo komu kolik dluží</string>
     <string name="first_entry_goal_description">Zjistěte, kolik ještě zbývá naspořit</string>
     <string name="first_entry_skip">Přeskočit</string>
     <string name="first_entry_add_debt">Zapsat dluh</string>
@@ -15,7 +15,7 @@
     <string name="first_entry_expense_hint">Tady uvidíte denní výdaje podle kategorií.</string>
     <string name="first_entry_income_title">Zapište první příjem.</string>
     <string name="first_entry_income_hint">Uvidíte, kolik peněz přišlo a odkud.</string>
-    <string name="first_entry_debt_title">Půjčili jste někomu, nebo si půjčili?</string>
+    <string name="first_entry_debt_title">Půjčili jste někomu, nebo jste si půjčili?</string>
     <string name="first_entry_debt_hint">Uvidíte, kolik zbývá splatit.</string>
     <string name="first_entry_goal_title">Na co spoříte?</string>
     <string name="first_entry_goal_hint">Nastavte cílovou částku a sledujte vklady.</string>

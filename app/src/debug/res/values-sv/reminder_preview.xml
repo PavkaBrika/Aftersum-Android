@@ -1,8 +1,8 @@
 <resources>
     <string name="dev_preview">Testaviseringar</string>
     <string name="dev_delay">Skicka efter 15 sekunder</string>
-    <string name="dev_preview_hint">Tryck på ett meddelande för att skicka det. Tidtagarna körs så länge appens process lever. Länkar öppnar första tillgängliga posten eller dess avsnitt.</string>
-    <string name="dev_clear_previews">Rensa testaviseringar och tidtagare</string>
+    <string name="dev_preview_hint">Tryck på ett meddelande för att skicka det. Timrarna körs så länge appens process är igång. Länkarna öppnar de första tillgängliga posterna eller motsvarande avsnitt.</string>
+    <string name="dev_clear_previews">Rensa testaviseringar och timrar</string>
     <string name="dev_pending">Väntande – %1$d</string>
     <string name="dev_blocked">Android blockerar den här typen av avisering</string>
     <string name="dev_queued">Testavisering om 15 sekunder</string>

@@ -17,11 +17,11 @@
     <string name="remove_ads_copy">複製復原碼</string>
     <string name="remove_ads_copied">已複製復原碼</string>
     <string name="remove_ads_restore">恢復購買項目</string>
-    <string name="remove_ads_restore_action">還原</string>
+    <string name="remove_ads_restore_action">恢復購買</string>
     <string name="remove_ads_restore_hint">輸入復原碼</string>
     <string name="remove_ads_forgot_code">忘記復原碼</string>
     <string name="remove_ads_forgot_code_instructions">如需新復原碼，請提供 Robokassa 電子郵件中的訂單編號，或轉寄付款確認信。我們會核對購買紀錄，並回覆至付款時使用的信箱。</string>
-    <string name="remove_ads_forgot_code_draft">郵件應用程式會開啟寄給 %1$s 的草稿，請填妥後寄出。</string>
+    <string name="remove_ads_forgot_code_draft">郵件應用程式會開啟一封收件人為 %1$s 的草稿。請填妥內容後寄出。</string>
     <string name="remove_ads_open_email">開啟郵件應用程式</string>
     <string name="remove_ads_recovery_email_subject">Aftersum — 恢復購買項目</string>
     <string name="remove_ads_recovery_email_body">我想恢復在 Aftersum 購買的移除廣告功能。\n\nRobokassa 確認信中的訂單編號：____\nAftersum 版本：%1$s</string>
@@ -31,7 +31,7 @@
     <string name="remove_ads_payment_problem_email_body">請協助查核我在 Aftersum 購買移除廣告功能的款項。</string>
     <string name="remove_ads_payment_problem_instructions">若已扣款，請輸入扣款日期與時間。郵件應用程式會開啟寄給 %1$s 的草稿，請寄出以便我們查核並回覆。</string>
     <string name="remove_ads_refund_instructions">郵件應用程式會開啟寄給 %1$s 的草稿。如有收據，請附上後寄出。我們會審核並回覆，符合退款條件時會透過 Robokassa 退款。</string>
-    <string name="remove_ads_refund_terms_summary">購買日不計，7 個日曆天內可無須理由申請退款。未取得使用權或功能無法正常運作時，另有適用條款。</string>
+    <string name="remove_ads_refund_terms_summary">自購買日的隔天起算，7 個日曆天內可申請退款，無須說明理由。若未取得使用權或功能無法正常運作，另有適用條款。</string>
     <string name="remove_ads_refund_terms">退款條款（俄文）</string>
     <string name="remove_ads_refund_email_subject">Aftersum — 退款申請</string>
     <string name="remove_ads_refund_email_body">我想申請退還在 Aftersum 購買移除廣告功能的款項。</string>
@@ -56,7 +56,7 @@
     <string name="remove_ads_offer_consent">付款即表示你同意&lt;a href=\"%1$s\"&gt;購買條款（俄文）&lt;/a&gt;。</string>
     <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
     <string name="remove_ads_promo_title">Aftersum%1$s無廣告版</string>
-    <string name="remove_ads_settings_benefit">多留點空間給紀錄，不受廣告打擾。</string>
+    <string name="remove_ads_settings_benefit">騰出更多畫面空間查看紀錄，不受廣告打擾。</string>
     <string name="remove_ads_promo_description">記錄借貸、支出和目標，沒有橫幅或插頁廣告。</string>
     <string name="remove_ads_lifetime_price">%1$s，終身使用</string>
     <string name="remove_ads_device_limit">最多兩部裝置</string>
@@ -67,7 +67,7 @@
     <string name="remove_ads_transfer_paid">已有兩部裝置關閉廣告，請選擇要替換的裝置。</string>
     <string name="remove_ads_transfer_gift">這份贈禮限一部裝置使用。要從下方裝置移轉使用權嗎？</string>
     <string name="remove_ads_transfer_since">啟用日期：%1$s</string>
-    <string name="remove_ads_transfer_warning">舊裝置下次連線驗證時會恢復廣告。7 天後可再次移轉。</string>
-    <string name="remove_ads_transfer_wait">每 7 天可移轉一次。請在當地時間 %1$s 之後重新輸入復原碼。</string>
+    <string name="remove_ads_transfer_warning">舊裝置下次連線驗證時會再次顯示廣告。7 天後可再次移轉。</string>
+    <string name="remove_ads_transfer_wait">每 7 天只能移轉一次。請在當地時間 %1$s 之後再次輸入復原碼。</string>
     <string name="remove_ads_transfer_action">移轉到這部裝置</string>
 </resources>

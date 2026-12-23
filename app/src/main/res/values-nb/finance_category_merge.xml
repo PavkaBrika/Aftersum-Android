@@ -6,7 +6,7 @@
     <string name="finance_duplicate_view_entries">Vis transaksjoner</string>
     <string name="finance_duplicate_history_title">Transaksjoner i «%1$s»</string>
     <string name="finance_duplicate_close">Lukk</string>
-    <string name="finance_duplicate_merge_action">Slå sammen med annen kategori</string>
+    <string name="finance_duplicate_merge_action">Slå sammen med en annen kategori</string>
     <string name="finance_duplicate_merge_title">Slå sammen kategorier</string>
     <string name="finance_duplicate_choose_target">Velg kategorien du vil beholde.</string>
     <string name="finance_duplicate_keep">Kategori som beholdes</string>

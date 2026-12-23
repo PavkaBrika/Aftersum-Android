@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">البحث في المعاملات</string>
     <string name="operation_keyword">كلمة في التعليق</string>
-    <string name="operation_scope">معاملات كل الفترات بما فيها المؤرشفة</string>
+    <string name="operation_scope">معاملات كل الفترات، بما فيها معاملات الفئات المؤرشفة</string>
     <string name="operation_recent">أحدث المعاملات</string>
     <string name="operation_empty">أضف تعليقًا إلى المعاملة لتجدها هنا.</string>
     <string name="operation_all_currencies">كل العملات</string>
@@ -15,5 +15,5 @@
     </plurals>
     <string name="operation_expense">مصروف</string>
     <string name="operation_income">دخل</string>
-    <string name="operation_no_match">لا نتائج. جرّب كلمة أخرى أو جزءًا منها.</string>
+    <string name="operation_no_match">لا توجد نتائج. جرّب كلمة أخرى أو جزءًا منها.</string>
 </resources>

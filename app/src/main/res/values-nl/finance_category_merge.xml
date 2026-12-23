@@ -6,12 +6,12 @@
     <string name="finance_duplicate_view_entries">Transacties bekijken</string>
     <string name="finance_duplicate_history_title">Transacties in ‘%1$s’</string>
     <string name="finance_duplicate_close">Sluiten</string>
-    <string name="finance_duplicate_merge_action">Samenvoegen met andere categorie</string>
+    <string name="finance_duplicate_merge_action">Samenvoegen met een andere categorie</string>
     <string name="finance_duplicate_merge_title">Categorieën samenvoegen</string>
     <string name="finance_duplicate_choose_target">Kies de categorie die je wilt behouden.</string>
     <string name="finance_duplicate_keep">Te behouden categorie</string>
     <string name="finance_duplicate_target_archived">Blijft gearchiveerd</string>
-    <string name="finance_duplicate_merge_retry">Categorieën of transacties zijn gewijzigd. Controleer ze en probeer opnieuw.</string>
+    <string name="finance_duplicate_merge_retry">Categorieën of transacties zijn gewijzigd. Controleer ze en probeer het opnieuw.</string>
     <string name="finance_duplicate_merge_confirm">Samenvoegen</string>
     <string name="finance_removed_category_limits">Ook de maandlimieten van de verwijderde categorie verdwijnen.</string>
     <plurals name="finance_duplicate_merge_count">

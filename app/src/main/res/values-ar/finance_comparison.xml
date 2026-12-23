@@ -10,11 +10,11 @@
     <string name="comparison_after">من يوم الراتب</string>
     <string name="comparison_payday">يوم الراتب</string>
     <string name="comparison_duration">عدد أيام كل فترة</string>
-    <string name="comparison_payday_hint">تبدأ الفترة الثانية يوم الراتب.</string>
+    <string name="comparison_payday_hint">تبدأ الفترة الثانية يوم صرف الراتب.</string>
     <string name="comparison_date_pair">\u2068%1$s\u2069 – \u2068%2$s\u2069\n\u2068%3$s\u2069 – \u2068%4$s\u2069</string>
     <string name="comparison_identical">اختر فترتين مختلفتين.</string>
-    <string name="comparison_overlap">تُحسب الأيام المشتركة ضمن إجمالي كلتا الفترتين.</string>
-    <string name="comparison_unequal">تختلف مدة الفترتين. تعتمد المقارنة على إجمالي المصروفات.</string>
+    <string name="comparison_overlap">تُحتسب مصروفات الأيام المشتركة في كلتا الفترتين.</string>
+    <string name="comparison_unequal">تختلف الفترتان في عدد الأيام. تستند المقارنة إلى مجموع مصروفات كل فترة.</string>
     <string name="comparison_more">زاد الإنفاق في الفترة الثانية</string>
     <string name="comparison_less">انخفض الإنفاق في الفترة الثانية</string>
     <string name="comparison_same">لم يتغيّر الإنفاق</string>

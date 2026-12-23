@@ -1,7 +1,7 @@
 <resources>
     <string name="pin_recovery_title">Glömt PIN-koden?</string>
     <string name="pin_recovery_message">Android ber dig bekräfta din identitet. Välj sedan en ny PIN-kod för appen.</string>
-    <string name="pin_unavailable">Kunde inte läsa sparad PIN-kod. Använd fingeravtryck om det är aktiverat. Tryck annars på ”Glömt PIN-koden?”.</string>
+    <string name="pin_unavailable">Det gick inte att läsa den sparade PIN-koden. Lås upp med fingeravtryck om du har aktiverat det. Tryck annars på ”Glömt PIN-koden?”.</string>
     <string name="pin_save_failed_title">PIN-koden sparades inte</string>
     <string name="pin_save_failed_message">Din tidigare inställning gäller. Ange PIN-koden igen.</string>
     <string name="pin_recovery_verify">Bekräfta identitet</string>

@@ -26,7 +26,7 @@
     <string name="finance_edit_entry">Muokkaa tapahtumaa</string>
     <string name="finance_category_actions">Toiminnot: %1$s</string>
     <string name="finance_edit_category">Muokkaa luokkaa</string>
-    <string name="finance_remove_category">Poista luokka käytöstä</string>
+    <string name="finance_remove_category">Poista luokka</string>
     <string name="finance_archived_categories">Arkistoidut luokat</string>
     <string name="finance_archive_expanded">Laajennettu</string>
     <string name="finance_archive_collapsed">Supistettu</string>

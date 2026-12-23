@@ -1,7 +1,7 @@
 <resources>
     <string name="due_settings">Förfallodatum och påminnelse</string>
     <string name="due_date">Förfaller %1$s</string>
-    <string name="due_overdue">Försenat sedan %1$s</string>
+    <string name="due_overdue">Förfallodatumet har passerat: %1$s</string>
     <string name="due_today">Förfaller i dag · %1$s</string>
     <string name="due_permission_denied">Tillåt aviseringar för att få påminnelser.</string>
     <string name="due_notification_settings">Aviseringsinställningar</string>

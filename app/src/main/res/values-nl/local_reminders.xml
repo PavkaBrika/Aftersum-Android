@@ -55,14 +55,14 @@
     <string name="finance_check_title">Alles bijgewerkt?</string>
     <string name="finance_check">Veeg deze melding dan gerust weg</string>
     <string name="finance_check_alt_title">Een koffie, een busrit…</string>
-    <string name="finance_check_alt">Zo vergeten. Nog iets toe te voegen?</string>
+    <string name="finance_check_alt">Dat vergeet je snel. Nog iets toe te voegen?</string>
     <string name="finance_log_title">Nu je het nog weet</string>
     <string name="finance_log">Noteer wat je vandaag hebt gekocht</string>
     <string name="finance_log_alt_title">Even tijd?</string>
-    <string name="finance_log_alt">Lunch, huur, salaris… Wat eerst?</string>
+    <string name="finance_log_alt">Lunch, huur, salaris… Waar beginnen we mee?</string>
     <string name="goal_deadlines">Einddatums van doelen</string>
     <string name="goal_deadlines_detail">Voor alle huidige en toekomstige doelen, een week voor en op de einddatum.</string>
-    <string name="debt_deadlines_detail">Alleen jij krijgt op de vervaldag een melding voor huidige en toekomstige schulden. Aparte instellingen blijven gelden.</string>
+    <string name="debt_deadlines_detail">Alleen jij krijgt op de vervaldatum een melding voor huidige en toekomstige schulden. Je instellingen per schuld blijven gelden.</string>
     <string name="follow_default">Algemene regel gebruiken</string>
     <string name="custom_time">Eigen tijdstip</string>
     <string name="goal_week_title">Nog één week</string>
@@ -86,5 +86,5 @@
     <string name="this_debt_time">Tijd voor deze schuld</string>
     <string name="reset_debt_reminder">Standaardtijd gebruiken · %1$s</string>
     <string name="reminder_repeat">Herhalen</string>
-    <string name="reminder_short_month">Voor ontbrekende datums krijg je één melding op de laatste dag van de maand.</string>
+    <string name="reminder_short_month">Vallen er gekozen dagen buiten de maand? Dan krijg je daarvoor één melding op de laatste dag van de maand.</string>
 </resources>

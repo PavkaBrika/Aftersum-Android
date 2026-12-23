@@ -7,7 +7,7 @@
     <string name="first_entry_title">Vad vill du börja med?</string>
     <string name="first_entry_expense_description">Se vart pengarna tar vägen</string>
     <string name="first_entry_income_description">Följ lön och andra inkomster</string>
-    <string name="first_entry_debt_description">Håll koll på vem som är skyldig vem vad</string>
+    <string name="first_entry_debt_description">Se vem som är skyldig vem pengar och hur mycket</string>
     <string name="first_entry_goal_description">Se hur mycket du har kvar att spara</string>
     <string name="first_entry_skip">Hoppa över</string>
     <string name="first_entry_add_debt">Registrera skuld</string>

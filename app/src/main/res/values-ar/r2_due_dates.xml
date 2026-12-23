@@ -10,7 +10,7 @@
     <string name="due_channel">تذكيرات الديون</string>
     <string name="due_notification_title">حلّ موعد السداد</string>
     <string name="due_today_notification_title">اليوم موعد سداد دين</string>
-    <string name="due_notification_text">تم السداد؟ يمكنك وضع علامة «مسدّد»</string>
+    <string name="due_notification_text">هل تمّ السداد؟ يمكنك وضع علامة «مسدّد» على الدين</string>
     <string name="due_missing">حُذف هذا الدين</string>
     <string name="due_apply">تطبيق</string>
     <string name="due_save_failed">تعذّر حفظ موعد السداد. أعد المحاولة.</string>
@@ -18,7 +18,7 @@
     <string name="due_optional">اختياري</string>
     <string name="debt_entry_date">تاريخ القيد</string>
     <string name="due_reminder_on">التذكير مفعّل</string>
-    <string name="debt_delete_with_repayments_question">سيُحذف الدين وجميع دفعات سداده.</string>
+    <string name="debt_delete_with_repayments_question">سيُحذف الدين وجميع الدفعات المرتبطة به.</string>
     <string name="debt_calendar_input">أدخل التاريخ</string>
     <string name="debt_calendar_show">عرض التقويم</string>
     <string name="debt_date_input_format">استخدم صيغة التاريخ هذه: \u2068%1$s\u2069</string>

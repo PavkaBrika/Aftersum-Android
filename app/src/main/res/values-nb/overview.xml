@@ -7,7 +7,7 @@
     <string name="overview_goal_invite">Velg hva du sparer til. Etter hvert innskudd ser du hvor mye som mangler.</string>
     <string-array name="overview_morning">
         <item>God morgen!</item>
-        <item>Hvordan er morgenen din?</item>
+        <item>Har du hatt en fin morgen?</item>
         <item>Hva starter vi med i dag?</item>
         <item>Hva skjer i dag?</item>
     </string-array>
@@ -47,9 +47,9 @@
     <string name="overview_tomorrow">I morgen</string>
     <string name="overview_remaining">%1$s igjen</string>
     <string name="overview_saved">%1$s av %2$s</string>
-    <string name="overview_collapse">Skjul listen</string>
+    <string name="overview_collapse">Fold sammen listen</string>
     <string name="overview_expanded">Utvidet</string>
-    <string name="overview_collapsed">Skjult</string>
+    <string name="overview_collapsed">Sammenfoldet</string>
     <string name="overview_currencies">Valutaer</string>
     <string name="overview_debt_currencies">Gjeld per valuta</string>
     <string name="overview_finance_currencies">Økonomi per valuta</string>

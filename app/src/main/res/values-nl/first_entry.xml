@@ -7,7 +7,7 @@
     <string name="first_entry_title">Waar wil je mee beginnen?</string>
     <string name="first_entry_expense_description">Bekijk waar je geld naartoe gaat</string>
     <string name="first_entry_income_description">Houd je salaris en andere inkomsten bij</string>
-    <string name="first_entry_debt_description">Onthoud wie wie nog hoeveel moet betalen</string>
+    <string name="first_entry_debt_description">Zie per persoon hoeveel je nog krijgt of moet betalen</string>
     <string name="first_entry_goal_description">Bekijk hoeveel je nog moet sparen</string>
     <string name="first_entry_skip">Overslaan</string>
     <string name="first_entry_add_debt">Schuld boeken</string>
@@ -18,6 +18,6 @@
     <string name="first_entry_debt_title">Geld uitgeleend of geleend?</string>
     <string name="first_entry_debt_hint">Bekijk wat er nog openstaat.</string>
     <string name="first_entry_goal_title">Waar spaar je voor?</string>
-    <string name="first_entry_goal_hint">Kies een streefbedrag en houd je inleg bij.</string>
+    <string name="first_entry_goal_hint">Kies een streefbedrag en houd je stortingen bij.</string>
     <string name="first_entry_add_tip">Tik hier om toe te voegen.</string>
 </resources>

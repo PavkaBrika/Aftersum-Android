@@ -1,3 +1,3 @@
 <resources>
-    <string name="repayment_partial_hint">Du kan betale ned en del av gjelden.</string>
+    <string name="repayment_partial_hint">Du kan også registrere en delbetaling.</string>
 </resources>

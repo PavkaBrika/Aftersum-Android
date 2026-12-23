@@ -1,23 +1,23 @@
 <resources>
-    <string name="first_entry_welcome">Aftersum\n환영합니다!</string>
-    <string name="first_entry_welcome_description">수입과 지출, 빌려주고 빌린 돈을 기록하고 목표를 위해 저축하세요.</string>
+    <string name="first_entry_welcome">Aftersum에 오신 걸\n환영합니다!</string>
+    <string name="first_entry_welcome_description">수입과 지출, 빌려준 돈과 빌린 돈을 기록하고 목표를 세워 저축해 보세요.</string>
     <string name="first_entry_start">시작하기</string>
     <string name="first_entry_restore">백업에서 복원</string>
     <string name="first_entry_file">파일</string>
     <string name="first_entry_title">무엇부터 시작할까요?</string>
-    <string name="first_entry_expense_description">어디에 썼는지 확인하기</string>
+    <string name="first_entry_expense_description">어디에 돈을 썼는지 확인하기</string>
     <string name="first_entry_income_description">월급과 기타 수입 관리하기</string>
-    <string name="first_entry_debt_description">누가 누구에게 얼마를 갚아야 하는지 확인하기</string>
+    <string name="first_entry_debt_description">누가 누구에게 얼마를 갚아야 하는지 기록하기</string>
     <string name="first_entry_goal_description">얼마나 더 모아야 하는지 확인하기</string>
     <string name="first_entry_skip">건너뛰기</string>
-    <string name="first_entry_add_debt">빌려주거나 빌린 돈 기록</string>
-    <string name="first_entry_expense_title">첫 구매를 기록하세요.</string>
+    <string name="first_entry_add_debt">빌려준 돈이나 빌린 돈 기록</string>
+    <string name="first_entry_expense_title">첫 지출을 기록해 보세요.</string>
     <string name="first_entry_expense_hint">매일 쓴 돈을 카테고리별로 보여 드려요.</string>
-    <string name="first_entry_income_title">첫 수입을 기록하세요.</string>
+    <string name="first_entry_income_title">첫 수입을 기록해 보세요.</string>
     <string name="first_entry_income_hint">어디서 얼마를 받았는지 확인하세요.</string>
     <string name="first_entry_debt_title">돈을 빌려줬나요, 빌렸나요?</string>
     <string name="first_entry_debt_hint">남은 상환 금액을 확인하세요.</string>
     <string name="first_entry_goal_title">무엇을 위해 저축하나요?</string>
-    <string name="first_entry_goal_hint">목표 금액을 정하고 저축 내역을 확인하세요.</string>
+    <string name="first_entry_goal_hint">목표 금액을 정하고 얼마씩 모았는지 확인하세요.</string>
     <string name="first_entry_add_tip">여기를 눌러 추가하세요.</string>
 </resources>

@@ -16,7 +16,7 @@
     <string name="limits_short">Rajat</string>
     <string name="limits_available">Aseta raja</string>
     <string name="limit_new">Lisää raja</string>
-    <string name="limit_will_exceed">Tämä meno ylittää rajan määrällä %1$s</string>
-    <string name="limit_already_over">Raja on jo ylittynyt: %1$s</string>
+    <string name="limit_will_exceed">Ylitys tämän menon jälkeen: %1$s</string>
+    <string name="limit_already_over">Nykyinen ylitys: %1$s</string>
     <string name="limit_after">Ylitys tallennuksen jälkeen: %1$s</string>
 </resources>

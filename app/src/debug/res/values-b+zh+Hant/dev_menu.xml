@@ -2,9 +2,9 @@
     <string name="dev_menu">開發人員選單</string>
     <string name="dev_test_ads">測試廣告</string>
     <string name="dev_demo_data">載入示範資料</string>
-    <string name="dev_demo_data_detail">兩種幣別、舊紀錄和一筆部分還款的借款</string>
+    <string name="dev_demo_data_detail">兩種幣別、舊版紀錄和一筆已部分還款的借貸</string>
     <string name="dev_demo_data_replacing">正在取代本機資料…</string>
-    <string name="dev_demo_data_replaced">示範資料已備妥，請到「借貸」查看。</string>
+    <string name="dev_demo_data_replaced">示範資料已載入，請到「借貸」查看。</string>
     <string name="dev_demo_data_failed">無法載入示範資料，請重試。</string>
     <string name="dev_report_data">新增報表資料</string>
     <string name="dev_report_data_detail">12,000 筆交易、支出和收入各 100 個類別、132 人、40 個目標。保留現有紀錄。</string>
@@ -51,7 +51,7 @@
     <string name="dev_test_ads_purchase_hint">移除廣告的購買項目仍有效，因此廣告不會顯示。</string>
     <string name="dev_test_purchase">開始新的測試購買</string>
     <string name="dev_test_purchase_detail">重新開啟測試廣告，方便再次測試付款。</string>
-    <string name="dev_test_purchase_message">Aftersum 會清除此裝置的測試購買並重新開啟測試廣告。若稍後要恢復購買，請先保留原復原碼。</string>
+    <string name="dev_test_purchase_message">Aftersum 會清除這部裝置上的測試購買紀錄，並重新開啟測試廣告。若之後要恢復這筆購買，請先保留原本的復原碼。</string>
     <string name="dev_test_purchase_confirm">在這部裝置重設</string>
     <string name="dev_test_purchase_resetting">正在重設測試購買…</string>
     <string name="dev_test_purchase_reset">測試廣告已開啟。可在設定中再次購買移除廣告功能。</string>
@@ -60,11 +60,11 @@
     <string name="dev_show_paywall">顯示付費頁面</string>
     <string name="dev_interstitial_paywall">以付費頁面取代插頁廣告</string>
     <string name="dev_interstitial_paywall_detail">關閉測試廣告時可用。</string>
-    <string name="dev_ad_removal_banner">以移除廣告橫幅取代橫幅廣告</string>
+    <string name="dev_ad_removal_banner">將廣告橫幅換成「移除廣告」購買提示</string>
     <string name="dev_purchases_section">購買項目</string>
     <string name="dev_other_section">其他</string>
     <string name="dev_ads_interstitial_status">插頁廣告狀態</string>
-    <string name="dev_ads_banner_status">移除廣告橫幅狀態</string>
+    <string name="dev_ads_banner_status">「移除廣告」橫幅狀態</string>
     <string name="dev_ads_autopaywall_status">自動顯示付費頁面的狀態</string>
     <string name="dev_ads_status_off">測試廣告已關閉。</string>
     <string name="dev_ads_status_purchased">移除廣告功能已啟用。</string>
@@ -81,8 +81,8 @@
     <string name="dev_ads_autopaywall_action">本次請儲存一筆借貸、交易或目標。</string>
     <string name="dev_ads_autopaywall_cooldown">上次自動顯示後，需等到 %1$s %2$s。</string>
     <string name="dev_ads_autopaywall_checkout_pending">等待確認處理中的購買項目。</string>
-    <string name="dev_ads_interstitial_cooldown">關閉廣告後等 30 秒。下一個符合條件的操作可能觸發顯示。</string>
-    <string name="dev_ads_interstitial_limit">此應用程式程序已達全螢幕顯示上限。</string>
+    <string name="dev_ads_interstitial_cooldown">關閉廣告後請等 30 秒。接下來第一個符合條件的操作可能會觸發廣告。</string>
+    <string name="dev_ads_interstitial_limit">這次執行應用程式期間已達全螢幕顯示上限。</string>
     <string name="dev_ads_interstitial_showing">全螢幕優惠或廣告已開啟。</string>
     <string name="dev_ads_interstitial_ready">完成下一項工作即可顯示。</string>
     <string name="dev_ads_interstitial_paywall_ready">下次符合條件時會開啟測試付費頁面。</string>
@@ -95,7 +95,7 @@
         <item quantity="other">再操作 %1$d 次後即可顯示插頁廣告。</item>
     </plurals>
     <plurals name="dev_ads_banner_visits_left">
-        <item quantity="other">再過 %1$d 次符合條件的造訪。</item>
+        <item quantity="other">還需 %1$d 次符合條件的造訪才會顯示。</item>
     </plurals>
     <string name="dev_replay_onboarding">下次啟動顯示新手導覽</string>
     <string name="dev_replay_onboarding_scheduled">已排定於下次冷啟動時顯示</string>
@@ -109,13 +109,13 @@
     <string name="dev_max_ad_stage">最高廣告階段</string>
     <string name="dev_max_ad_stage_hint">不必等十天即可測試所有格式，實際進度不變。</string>
     <string name="dev_ads_stage">廣告階段</string>
-    <string name="dev_ad_stage_quiet">首次記錄後，要到之後的日子再次開啟才會顯示廣告。</string>
+    <string name="dev_ad_stage_quiet">首次記錄當天不會顯示廣告。最快從隔天再次開啟應用程式時才會顯示。</string>
     <string name="dev_ad_stage_banner">僅底部橫幅。</string>
     <string name="dev_ad_stage_once">橫幅和每 24 小時最多 1 則全螢幕廣告。</string>
     <string name="dev_ad_stage_twice">橫幅和每 24 小時最多 2 則全螢幕廣告。</string>
-    <string name="dev_ad_stage_inline">主要分頁動態中的橫幅和每 24 小時最多 2 則全螢幕廣告。</string>
+    <string name="dev_ad_stage_inline">主要分頁的清單內會顯示橫幅，每 24 小時最多顯示 2 則全螢幕廣告。</string>
     <string name="dev_ads_stage_block">此階段關閉全螢幕廣告。</string>
-    <string name="dev_ads_frequency">已達本次或 24 小時上限，或距上次廣告不足 4 小時。</string>
+    <string name="dev_ads_frequency">本次使用或 24 小時內的廣告次數已達上限，或距上次顯示廣告未滿 4 小時。</string>
     <string name="dev_ads_quiet_time">開啟後至少等 30 秒，儲存後至少等 5 秒。</string>
     <string name="dev_ads_webview">這個版本的 Android System WebView 無法顯示橫幅廣告。</string>
     <string name="dev_ads_low_memory">應用程式記憶體上限不足以顯示全螢幕廣告。</string>

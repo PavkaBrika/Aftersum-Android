@@ -1,7 +1,7 @@
 <resources>
     <string name="finance_comparison_title">Porovnání výdajů</string>
-    <string name="comparison_dates">Data</string>
-    <string name="comparison_change_dates">Změnit data</string>
+    <string name="comparison_dates">Rozmezí dat</string>
+    <string name="comparison_change_dates">Změnit rozmezí dat</string>
     <string name="comparison_two_periods">Dvě období</string>
     <string name="comparison_around_payday">Před výplatou a po ní</string>
     <string name="comparison_first">První období</string>

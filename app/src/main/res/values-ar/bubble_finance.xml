@@ -12,7 +12,7 @@
     <string name="finance_next">الفترة التالية</string>
     <string name="finance_current_period">العودة إلى الفترة الحالية</string>
     <string name="finance_period_total">صافي الرصيد</string>
-    <string name="finance_empty_period">لا قيود في هذه الفترة.</string>
+    <string name="finance_empty_period">لا توجد معاملات مسجّلة في هذه الفترة.</string>
     <string name="finance_new_expense">مصروف جديد</string>
     <string name="finance_new_income">دخل جديد</string>
     <string name="finance_save_entry">حفظ المعاملة</string>

@@ -2,7 +2,7 @@
     <string name="reminders_title">Muistutukset</string>
     <string name="reminder_finance">Talousmuistutus</string>
     <string name="reminder_goal">Säästömuistutus</string>
-    <string name="reminder_finance_offer_title">Muistutetaanko tulojen ja menojen kirjaamisesta?</string>
+    <string name="reminder_finance_offer_title">Muistutus tulojen ja menojen kirjaamisesta?</string>
     <string name="reminder_finance_offer_detail">Valitse päivät ja kellonaika.</string>
     <string name="reminder_enable">Ota käyttöön</string>
     <string name="reminder_configure">Määritä</string>
@@ -30,7 +30,7 @@
     <string name="reminder_goal_notification_title">Aika säästää vähän</string>
     <string name="reminder_goal_notification">Pyöristetäänkö säästöt ylöspäin?</string>
     <string name="reminder_goal_notification_alt_title">Laitoitko rahaa sivuun?</string>
-    <string name="reminder_goal_notification_alt">Kirjaa summa, niin näet, paljonko puuttuu</string>
+    <string name="reminder_goal_notification_alt">Kirjaa summa, niin näet, paljonko on vielä säästettävää</string>
     <string name="reminder_pause_goal_title">Mitä säästöpossulle kuuluu?</string>
     <string name="reminder_pause_goal">Katsotaan, paljonko olet säästänyt</string>
     <string name="reminder_pause_goal_alt_title">Muuttuivatko suunnitelmat?</string>
@@ -58,13 +58,13 @@
     <string name="finance_check_alt">Ne unohtuvat helposti. Lisättävää?</string>
     <string name="finance_log_title">Vielä kun muistat</string>
     <string name="finance_log">Kirjataan päivän ostokset</string>
-    <string name="finance_log_alt_title">Ehditkö hetken?</string>
+    <string name="finance_log_alt_title">Onko sinulla hetki aikaa?</string>
     <string name="finance_log_alt">Lounas, vuokra, palkka… Mistä aloitetaan?</string>
     <string name="goal_deadlines">Tavoitteiden määräpäivät</string>
     <string name="goal_deadlines_detail">Kaikista nykyisistä ja tulevista tavoitteista viikkoa ennen määräpäivää ja määräpäivänä.</string>
     <string name="debt_deadlines_detail">Vain sinä saat muistutuksen nykyisten ja tulevien velkojen eräpäivänä. Velkakohtaiset asetukset säilyvät.</string>
     <string name="follow_default">Käytä yleistä sääntöä</string>
-    <string name="custom_time">Oma aika</string>
+    <string name="custom_time">Oma kellonaika</string>
     <string name="goal_week_title">Viikko jäljellä</string>
     <string name="goal_week_message">Katso, miten lähellä tavoitetta olet</string>
     <string name="goal_due_title">Tänään on se päivä</string>
@@ -86,5 +86,5 @@
     <string name="this_debt_time">Velkakohtainen aika</string>
     <string name="reset_debt_reminder">Käytä oletusaikaa · %1$s</string>
     <string name="reminder_repeat">Toista</string>
-    <string name="reminder_short_month">Puuttuvista päivistä tulee yksi yhteinen muistutus kuukauden viimeisenä päivänä.</string>
+    <string name="reminder_short_month">Jos kuukaudesta puuttuu valittuja päiviä, saat niistä yhden yhteisen muistutuksen kuun viimeisenä päivänä.</string>
 </resources>

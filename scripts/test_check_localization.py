@@ -100,6 +100,11 @@ class LocalizationTest(unittest.TestCase):
         play(ROOT, errors)
         self.assertEqual([], errors)
 
+    def test_brand_with_korean_particle(self):
+        from check_localization import technical_tokens
+        self.assertEqual(["Aftersum"], technical_tokens("Aftersum에 오신 걸 환영합니다!"))
+        self.assertEqual([], technical_tokens("Aftersumm에"))
+
     def test_new_locales_and_formats(self):
         self.put("nb", '<string name="sum">%2$d</string>')
         self.put("b+zh+Hant", "", "debug")

@@ -4,7 +4,7 @@
     <string name="backup_confirm_restore_title">Palautetaanko tästä varmuuskopiosta?</string>
     <string name="backup_goal_reminders_warning">Kirjausten korvaaminen poistaa talletusaikataulut. Palautuksen kumoaminen ei tuo niitä takaisin. Aseta muistutukset uudelleen kunkin tavoitteen tiedoissa.</string>
     <string name="backup_drive_choose">Valitse Google Driven varmuuskopio</string>
-    <string name="backup_drive_versions_hint">Valitse uusin tai edellinen kopio. Uutta tallennettaessa tähän asti uusin siirtyy edelliseksi ja korvaa vanhemman kopion. Näet tiedot napauttamalla korttia.</string>
+    <string name="backup_drive_versions_hint">Valitse uusin tai edellinen varmuuskopio. Kun tallennat uuden kopion, nykyinen kopio tallennetaan edellisen kopion tilalle. Näet tiedot napauttamalla korttia.</string>
     <string name="backup_drive_latest">Uusin varmuuskopio</string>
     <string name="backup_drive_previous">Edellinen kopio</string>
     <string name="backup_before_restore">Kirjaukset ennen viime palautusta</string>
@@ -12,7 +12,7 @@
     <string name="backup_file_invalid">Varmuuskopio on vioittunut, puutteellinen tai väärää muotoa. Valitse toinen tiedosto.</string>
     <string name="backup_file_read_failed">Tiedostoa ei voitu lukea. Tarkista käyttöoikeus ja yritä uudelleen.</string>
     <string name="backup_copy_unreadable">Varmuuskopiota ei voitu lukea. Valitse palautukseen toinen kopio.</string>
-    <string name="backup_drive_save_confirm">Tili: %1$s\n\nTallennetaanko puhelimen kirjaukset Google Driveen? Tästä tulee uusin kopio. Nykyinen uusin kopio siirtyy edelliseksi ja korvaa vanhemman kopion.\n\nPuhelimen kirjaukset eivät muutu.</string>
+    <string name="backup_drive_save_confirm">Tili: %1$s\n\nTallennetaanko puhelimen kirjaukset Google Driveen? Jos varmuuskopio on jo olemassa, se tallennetaan edellisen kopion tilalle.\n\nPuhelimen kirjaukset eivät muutu.</string>
     <string name="backup_file_saved">Varmuuskopiotiedosto tallennettu</string>
     <string name="backup_drive_saved">Varmuuskopio tallennettu Google Driveen</string>
     <string name="backup_records_restored">Kirjaukset palautettu</string>

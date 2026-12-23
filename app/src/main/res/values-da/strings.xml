@@ -27,8 +27,8 @@
     <string name="settings">Indstillinger</string>
     <string name="app_version">Appversion</string>
     <string name="system_theme">System</string>
-    <string name="light_theme">Lys</string>
-    <string name="dark_theme">Mørk</string>
+    <string name="light_theme">Lyst</string>
+    <string name="dark_theme">Mørkt</string>
     <string name="email_subject">Spørgsmål om Aftersum %1$s</string>
     <string name="continue_b">Fortsæt</string>
     <string name="app_already_rated_hint">Du har allerede bedømt appen</string>
@@ -176,7 +176,7 @@
     <string name="backup_operation_complete">Handlingen er fuldført</string>
     <string name="backup_unknown_date">Ukendt dato</string>
     <string name="backup_preview">Oprettet: %1$s\nIndtægter og udgifter: %2$d\nGældsposter: %3$d\nMål: %4$d\nBilleder: %5$d\nMånedsgrænser: %6$d</string>
-    <string name="backup_legacy_warning">Kopien er fra en ældre version uden målbilleder. Valutaen blev ikke gemt, så indtægter og udgifter gendannes i %2$s. Datoer følger telefonens tidszone (%1$s).</string>
+    <string name="backup_legacy_warning">Sikkerhedskopien er fra en ældre version af appen og indeholder ingen billeder af opsparingsmålene. Valutaen blev ikke gemt, så indtægter og udgifter gendannes i %2$s. Datoerne følger telefonens tidszone (%1$s).</string>
     <string name="backup_settings_hint">Gem en kopi i en fil eller i Google Drev, eller gendan dine poster.</string>
     <string name="backup_drive_unavailable">Google Drev er ikke tilgængeligt på enheden. Brug en sikkerhedskopifil.</string>
     <string name="finance_currency_filter_hint">Kun posteringer i den valgte valuta vises.</string>
@@ -191,14 +191,14 @@
     <string name="goal_delete_message">”%1$s” og alle tilhørende indbetalinger og hævninger slettes.</string>
     <string name="goal_reached">Mål nået</string>
     <string name="goal_due_by">Senest %1$s</string>
-    <string name="goal_due_overdue">Forsinket · %1$s</string>
+    <string name="goal_due_overdue">Frist overskredet · %1$s</string>
     <string name="goal_target_caption">af %1$s</string>
     <string name="goal_target_amount">Målbeløb</string>
     <string name="goal_currency_picker_title">Beløbene ændres ikke</string>
-    <string name="goal_currency_picker_notice">Den nye valuta gælder for målet, opsparingen og alle tidligere posteringer.</string>
+    <string name="goal_currency_picker_notice">Den nye valuta gælder for målbeløbet, din opsparing og alle tidligere posteringer for dette mål.</string>
     <string name="goal_save">Gem mål</string>
-    <string name="goal_add_money">Indbetal til mål</string>
-    <string name="goal_withdraw_money">Hæv fra mål</string>
+    <string name="goal_add_money">Indbetal til målet</string>
+    <string name="goal_withdraw_money">Hæv fra målet</string>
     <string name="goal_withdraw">Hæv</string>
     <string name="goal_balance">Sparet op: %1$s</string>
     <string name="goal_overdrawn">Beløbet overstiger opsparingen til dette mål.</string>
@@ -217,7 +217,7 @@
     <string name="goal_remaining">Mangler at spare op</string>
     <string name="goal_calculate_contribution">Beregn indbetaling</string>
     <string name="goal_monthly_contribution">Månedlig indbetaling</string>
-    <string name="goal_contribution_remaining">Du mangler at spare %1$s op inden %2$s</string>
+    <string name="goal_contribution_remaining">Du mangler at spare %1$s op · senest %2$s</string>
     <string name="goal_first_contribution_date">Første indbetalingsdato</string>
     <string name="goal_contribution_single_count">%d indbetaling</string>
     <plurals name="goal_contribution_count">
@@ -264,7 +264,7 @@
     <string name="card_balance">Kortsaldo</string>
     <string name="csv_finance_menu">Økonomimenu</string>
     <string name="csv_title">Importér posteringer fra CSV</string>
-    <string name="csv_intro">Erstat eksempelrækkerne med dine egne data. Angiv valutakode på hver række, dato som YYYY-MM-DD, positive beløb for indtægter og negative for udgifter.</string>
+    <string name="csv_intro">Erstat eksempelrækkerne med dine egne data. Angiv valutakode og dato i formatet ÅÅÅÅ-MM-DD på hver række. Brug positive beløb for indtægter og negative for udgifter.</string>
     <string name="csv_preview_title">Forhåndsvisning af CSV</string>
     <string name="csv_review_hint">Tjek oplysningerne, før du tilføjer posteringerne</string>
     <string name="csv_choose">Vælg CSV-fil</string>
@@ -292,7 +292,7 @@
     <string name="csv_error_header">Brug kolonnenavne og rækkefølge fra CSV-eksemplet.</string>
     <string name="csv_error_format">Tjek kommaer, anførselstegn og antal kolonner.</string>
     <string name="csv_error_empty">Filen har ingen posteringer.</string>
-    <string name="csv_error_date">Angiv en gyldig dato som YYYY-MM-DD.</string>
+    <string name="csv_error_date">Angiv en gyldig dato i formatet ÅÅÅÅ-MM-DD.</string>
     <string name="csv_error_amount">Angiv et beløb forskelligt fra nul med det korrekte antal decimaler for valutaen.</string>
     <string name="csv_error_currency">Angiv en valutakode, fx RUB eller EUR.</string>
     <string name="csv_error_category">Angiv et kategorinavn på højst 60 tegn.</string>

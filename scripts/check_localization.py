@@ -31,7 +31,7 @@ PLAY_WAVES = {
 ARG = re.compile(r"%(?:(\d+)\$)?[-#+ 0,(<]*\d*(?:\.\d+)?([tT]?.)")
 REF = re.compile(r"@(string|array|plurals)/([\w.]+)")
 MARKUP = re.compile(r'</?(?:u|a|b|i)(?:\s[^>]*)?>')
-TECH = re.compile(r"₽|Storage/Documents/DebtBookFiles|UTF-8|\b(?:RUB|EUR|CSV|Robokassa|Aftersum)\b")
+TECH = re.compile(r"₽|Storage/Documents/DebtBookFiles|UTF-8|\b(?:RUB|EUR|CSV|Robokassa)\b|\bAftersum(?=\b|[가-힣])")
 TYPES = {"string", "plurals", "string-array"}
 
 

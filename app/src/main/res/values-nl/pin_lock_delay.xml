@@ -1,5 +1,5 @@
 <resources>
-    <string name="pin_lock_delay_title">Vergrendelen na verlaten van app</string>
+    <string name="pin_lock_delay_title">Vergrendelen nadat je de app verlaat</string>
     <string name="pin_lock_immediately">Meteen</string>
     <string name="pin_lock_30_seconds">Na 30 seconden</string>
     <string name="pin_lock_1_minute">Na 1 minuut</string>

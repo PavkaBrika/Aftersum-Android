@@ -7,10 +7,10 @@
     <string name="debt_remaining_to_repay">더 갚을 금액</string>
     <string name="debt_remaining">남은 금액: %1$s %2$s</string>
     <string name="debt_repaid">상환액: %1$s %2$s</string>
-    <string name="repayment_context">최초 거래액: %1$s %2$s (%3$s)</string>
-    <string name="repayment_full">잔액 전액 입력</string>
+    <string name="repayment_context">원래 금액: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">남은 금액 모두 입력</string>
     <string name="repayment_invalid">0보다 큰 금액을 통화에 맞는 소수 자릿수로 입력하세요.</string>
-    <string name="repayment_over">남은 금액(%1$s %2$s)보다 많아요. 금액을 줄여 주세요.</string>
+    <string name="repayment_over">상환 금액이 남은 금액(%1$s %2$s)보다 많아요. 금액을 줄여 주세요.</string>
     <string name="repayment_save_failed">상환 내역을 저장하지 못했어요. 다시 시도하세요.</string>
     <string name="repayment_settled_confirmation">상환이 완료됐어요</string>
     <string name="repayment_reveal">내역 보기</string>
@@ -19,7 +19,7 @@
     <string name="repayment_delete">상환 기록 삭제</string>
     <string name="repayment_deleted">상환 기록을 삭제했어요</string>
     <string name="repayment_undo">복원</string>
-    <string name="repayment_delete_confirm">상환 금액만큼 남은 금액이 다시 늘어납니다.</string>
+    <string name="repayment_delete_confirm">이 기록을 삭제하면 상환한 금액만큼 남은 금액이 늘어나요.</string>
     <string name="repayment_edit_amount">금액 수정</string>
     <string name="repayment_edit_limit">최대 금액</string>
     <string name="repayment_edit_over">%1$s %2$s 이하로 입력하세요.</string>

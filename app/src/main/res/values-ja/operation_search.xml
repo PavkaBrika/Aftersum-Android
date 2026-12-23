@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">取引を検索</string>
     <string name="operation_keyword">メモのキーワード</string>
-    <string name="operation_scope">アーカイブを含む全期間の取引</string>
+    <string name="operation_scope">アーカイブ済みのカテゴリーを含む全期間の取引</string>
     <string name="operation_recent">最近の取引</string>
     <string name="operation_empty">取引にメモを付けるとここで検索できます。</string>
     <string name="operation_all_currencies">すべての通貨</string>

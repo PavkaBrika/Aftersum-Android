@@ -13,8 +13,8 @@
     <string name="finance_duplicate_target_archived">アーカイブのまま</string>
     <string name="finance_duplicate_merge_retry">カテゴリーか取引が変更されました。確認してからやり直してください。</string>
     <string name="finance_duplicate_merge_confirm">統合</string>
-    <string name="finance_removed_category_limits">削除するカテゴリーの月間上限も消えます。</string>
+    <string name="finance_removed_category_limits">削除するカテゴリーの月間予算も削除されます。</string>
     <plurals name="finance_duplicate_merge_count">
-        <item quantity="other">このカテゴリーに%d件の取引を移し、もう一方を削除します。</item>
+        <item quantity="other">このカテゴリーに取引を%d件移し、もう一方のカテゴリーを削除します。</item>
     </plurals>
 </resources>

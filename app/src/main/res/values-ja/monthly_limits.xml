@@ -8,10 +8,10 @@
     <string name="limit_excess">予算超過</string>
     <string name="limit_plan">月間予算</string>
     <string name="limit_delete">予算を削除</string>
-    <string name="limit_delete_explanation">支出はすべて帳簿に残ります。</string>
-    <string name="limit_no_purchases">今月の支出はまだ記録されていません。</string>
+    <string name="limit_delete_explanation">これまでの支出はすべて家計簿に残ります。</string>
+    <string name="limit_no_purchases">今月はこのカテゴリーの支出がまだありません。</string>
     <string name="limit_no_categories">この通貨で使える支出カテゴリーはほかにありません。通貨を変えるか「支出」でカテゴリーを追加してください。</string>
-    <string name="limit_renewal">予算は毎月同じです。支出の集計は毎月1日にゼロから始まります。</string>
+    <string name="limit_renewal">毎月同じ予算が適用されます。支出は毎月1日から集計し直します。</string>
     <string name="finance_compare_expenses">支出を比較</string>
     <string name="limits_short">予算</string>
     <string name="limits_available">予算を設定</string>

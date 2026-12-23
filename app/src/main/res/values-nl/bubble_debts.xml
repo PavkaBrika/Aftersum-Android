@@ -38,10 +38,10 @@
     <string name="debt_note_hint">Waarvoor was de lening?</string>
     <string name="debt_record_actions">Boekingsopties</string>
     <string name="debt_record_remaining">Openstaand bedrag</string>
-    <string name="debt_after_repayment">Na aflossing: %1$s</string>
+    <string name="debt_after_repayment">Nog open na aflossing: %1$s</string>
     <string name="debt_out_of">van %1$s</string>
     <string name="debt_change_person">Iemand anders kiezen</string>
-    <string name="debt_choose_matching_person">Kies de juiste persoon uit de gevonden kaarten.</string>
+    <string name="debt_choose_matching_person">Kies de juiste persoon uit de zoekresultaten.</string>
     <string name="debt_contacts_short">Contacten</string>
     <string name="debt_contact_photo_access_title">Foto uit contacten toevoegen?</string>
     <string name="debt_contact_photo_access_message">Geef toegang tot je contacten om de foto van de gekozen persoon te gebruiken.</string>

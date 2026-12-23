@@ -51,7 +51,7 @@
     <string name="dev_test_ads_purchase_hint">Ett aktivt köp av annonsfrihet döljer annonserna.</string>
     <string name="dev_test_purchase">Starta nytt testköp</string>
     <string name="dev_test_purchase_detail">Aktiverar testannonser så att du kan testa betalningen igen.</string>
-    <string name="dev_test_purchase_message">Aftersum glömmer testköpet på enheten och aktiverar testannonser igen. Spara den förra koden om du vill återställa köpet senare.</string>
+    <string name="dev_test_purchase_message">Aftersum glömmer testköpet på enheten och aktiverar testannonser igen. Spara den tidigare återställningskoden om du vill återställa köpet senare.</string>
     <string name="dev_test_purchase_confirm">Nollställ på den här enheten</string>
     <string name="dev_test_purchase_resetting">Nollställer testköpet…</string>
     <string name="dev_test_purchase_reset">Testannonser är på. Du kan köpa annonsfrihet igen i Inställningar.</string>
@@ -81,7 +81,7 @@
     <string name="dev_ads_autopaywall_action">Spara en skuld, transaktion eller ett mål under besöket.</string>
     <string name="dev_ads_autopaywall_cooldown">Paus efter senaste automatiska visning till %1$s kl. %2$s.</string>
     <string name="dev_ads_autopaywall_checkout_pending">Väntar på bekräftelse av ett pågående köp.</string>
-    <string name="dev_ads_interstitial_cooldown">Vänta 30 sekunder efter stängning. Nästa giltiga åtgärd kan utlösa visning.</string>
+    <string name="dev_ads_interstitial_cooldown">Vänta 30 sekunder efter att du stängt annonsen. Nästa giltiga åtgärd kan starta en visning.</string>
     <string name="dev_ads_interstitial_limit">Gränsen för helskärmsvisningar i processen är nådd.</string>
     <string name="dev_ads_interstitial_showing">Ett erbjudande eller en annons visas i helskärm.</string>
     <string name="dev_ads_interstitial_ready">Redo när nästa uppgift är klar.</string>
@@ -118,7 +118,7 @@
     <string name="dev_ad_stage_inline">Bannrar i huvudflikarnas flöden och högst två helskärmsannonser per 24 timmar.</string>
     <string name="dev_ads_stage_block">Helskärmsannonser är av på denna nivå.</string>
     <string name="dev_ads_frequency">Gränsen per besök eller 24 timmar är nådd, eller så har det gått under 4 timmar sedan senaste annonsen.</string>
-    <string name="dev_ads_quiet_time">Vänta minst 30 sekunder efter start och 5 efter att du sparat.</string>
+    <string name="dev_ads_quiet_time">Vänta minst 30 sekunder efter start och 5 sekunder efter att du sparat.</string>
     <string name="dev_ads_webview">Denna version av Android System WebView kan inte visa annonsbannrar.</string>
     <string name="dev_ads_low_memory">Minnesgränsen är för låg för helskärmsannonser.</string>
 </resources>

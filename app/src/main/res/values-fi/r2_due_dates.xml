@@ -1,7 +1,7 @@
 <resources>
     <string name="due_settings">Eräpäivä ja muistutus</string>
     <string name="due_date">Eräpäivä: %1$s</string>
-    <string name="due_overdue">Myöhässä alkaen %1$s</string>
+    <string name="due_overdue">Eräpäivä on mennyt · %1$s</string>
     <string name="due_today">Erääntyy tänään · %1$s</string>
     <string name="due_permission_denied">Salli ilmoitukset, jotta saat muistutuksia.</string>
     <string name="due_notification_settings">Ilmoitusasetukset</string>

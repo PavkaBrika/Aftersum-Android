@@ -3,5 +3,5 @@
     <string name="journal_operation_entry">Post</string>
     <string name="journal_operation_debt">Lån</string>
     <string name="journal_create_failed">Kunde inte spara posten</string>
-    <string name="debt_due_before_entry">Välj ett förfallodatum tidigast på postens datum.</string>
+    <string name="debt_due_before_entry">Välj samma datum som för posten eller ett senare förfallodatum.</string>
 </resources>

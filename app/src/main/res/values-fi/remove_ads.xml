@@ -1,7 +1,7 @@
 <resources>
     <string name="remove_ads">Poista mainokset</string>
     <string name="remove_ads_test_mode">Testitila. Maksua ei veloiteta.</string>
-    <string name="remove_ads_unavailable">Osto ei ole nyt mahdollista</string>
+    <string name="remove_ads_unavailable">Ostaminen ei ole juuri nyt mahdollista</string>
     <string name="remove_ads_offer">Poista kaikki mainokset</string>
     <string name="remove_ads_purchase_type">Kertaosto enintään kahdelle laitteelle.</string>
     <string name="remove_ads_buy">Osta hintaan %1$s ₽</string>
@@ -20,16 +20,16 @@
     <string name="remove_ads_restore_action">Palauta</string>
     <string name="remove_ads_restore_hint">Anna palautuskoodi</string>
     <string name="remove_ads_forgot_code">Unohdin koodin</string>
-    <string name="remove_ads_forgot_code_instructions">Pyydä uusi koodi ilmoittamalla tilausnumero Robokassa-palvelun sähköpostista tai lähettämällä maksuvahvistus edelleen. Tarkistamme ostoksen ja vastaamme maksun yhteydessä käyttämääsi sähköpostiosoitteeseen.</string>
+    <string name="remove_ads_forgot_code_instructions">Kun pyydät uutta koodia, ilmoita Robokassa-palvelun sähköpostissa oleva tilausnumero tai lähetä maksuvahvistus edelleen. Tarkistamme ostoksen ja vastaamme maksun yhteydessä käyttämääsi sähköpostiosoitteeseen.</string>
     <string name="remove_ads_forgot_code_draft">Sähköpostiin avautuu viestiluonnos osoitteeseen %1$s. Täydennä ja lähetä se.</string>
     <string name="remove_ads_open_email">Avaa sähköposti</string>
     <string name="remove_ads_recovery_email_subject">Aftersum – Ostoksen palautus</string>
-    <string name="remove_ads_recovery_email_body">Haluan palauttaa mainosten poiston Aftersum-sovelluksessa.\n\nTilausnumero Robokassa-palvelun viestistä – ____\nAftersum-versio – %1$s</string>
+    <string name="remove_ads_recovery_email_body">Haluaisin palauttaa ostamani ”Poista mainokset” -toiminnon Aftersum-sovelluksessa.\n\nTilausnumero Robokassa-palvelun viestistä – ____\nAftersum-versio – %1$s</string>
     <string name="remove_ads_request_refund">Pyydä hyvitystä</string>
     <string name="remove_ads_payment_problem">Maksuongelma</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum – Maksuongelma</string>
     <string name="remove_ads_payment_problem_email_body">Tarkistaisitteko maksuni mainosten poistosta Aftersum-sovelluksessa?</string>
-    <string name="remove_ads_payment_problem_instructions">Jos maksu veloitettiin, anna päivä ja aika. Sähköpostiin avautuu luonnos osoitteeseen %1$s. Lähetä se, niin tarkistamme maksun ja vastaamme.</string>
+    <string name="remove_ads_payment_problem_instructions">Jos maksu on veloitettu, anna päivämäärä ja kellonaika. Sähköpostiin avautuu luonnos osoitteeseen %1$s. Lähetä se, niin tarkistamme maksun ja vastaamme.</string>
     <string name="remove_ads_refund_instructions">Sähköpostiin avautuu luonnos osoitteeseen %1$s. Liitä kuitti, jos se on tallessa, ja lähetä viesti. Käsittelemme pyyntösi ja vastaamme. Jos ehdot täyttyvät, palautamme maksun Robokassa-palvelun kautta.</string>
     <string name="remove_ads_refund_terms_summary">Voit pyytää hyvitystä syytä ilmoittamatta 7 kalenteripäivän kuluessa ostopäivää lukuun ottamatta. Jos käyttöoikeus puuttuu tai toiminto ei toimi oikein, sovelletaan erillisiä ehtoja.</string>
     <string name="remove_ads_refund_terms">Hyvitysehdot (venäjäksi)</string>
@@ -41,9 +41,9 @@
     <string name="remove_ads_support_purchase_date">Ostopäivä</string>
     <string name="remove_ads_support_charge_date">Veloituspäivä</string>
     <string name="remove_ads_support_charge_time">Veloitusaika</string>
-    <string name="remove_ads_support_date_hint">DD.MM.YYYY</string>
-    <string name="remove_ads_support_time_hint">HH:MM</string>
-    <string name="remove_ads_support_date_error">Anna päivä muodossa DD.MM.YYYY</string>
+    <string name="remove_ads_support_date_hint">PP.KK.VVVV</string>
+    <string name="remove_ads_support_time_hint">TT:MM</string>
+    <string name="remove_ads_support_date_error">Anna päivämäärä muodossa PP.KK.VVVV</string>
     <string name="remove_ads_support_time_error">Anna aika 24 tunnin muodossa, esim. 14:30</string>
     <string name="remove_ads_support_amount_error">Anna ostosumma ruplina</string>
     <string name="remove_ads_support_version">Aftersum-versio – %1$s</string>

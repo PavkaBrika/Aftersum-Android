@@ -25,6 +25,24 @@ class GoalContributionLabelTest {
         assertEquals("2 lần góp · mỗi tháng một lần", label("vi-VN", 2))
     }
 
+    @Test fun singleDepositsAreNotDescribedAsRecurringInTheNewLocales() {
+        val singles = mapOf(
+            "ja-JP" to "全1回",
+            "ko-KR" to "총 1회",
+            "zh-TW" to "共 1 筆",
+            "nl-NL" to "1 storting",
+            "sv-SE" to "1 insättning",
+            "nb-NO" to "1 innskudd",
+            "da-DK" to "1 indbetaling",
+            "fi-FI" to "1 talletus",
+            "cs-CZ" to "1 vklad",
+        )
+        for ((tag, text) in singles) assertEquals(tag, text, label(tag, 1))
+        assertEquals("عدد الدفعات: \u20661\u2069", label("ar-EG", 1).replace('١', '1'))
+        assertEquals("毎月1回、全2回", label("ja-JP", 2))
+        assertEquals("2 insättningar · en i månaden", label("sv-SE", 2))
+    }
+
     @Test fun singularNounsCanAlsoDescribeRecurringContributions() {
         assertEquals("1 внесок", label("uk-UA", 1))
         assertEquals("21 внесок · один на місяць", label("uk-UA", 21))

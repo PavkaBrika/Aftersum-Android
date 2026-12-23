@@ -3,7 +3,7 @@
     <string name="overview_urgent_debts">Splatné dluhy</string>
     <string name="overview_urgent_goals">Termíny cílů</string>
     <string name="overview_expense_invite">Tady se zobrazí graf výdajů. Začněte posledním nákupem.</string>
-    <string name="overview_debt_invite">Půjčili jste někomu nebo si půjčili? Zapište částku a datum splatnosti.</string>
+    <string name="overview_debt_invite">Půjčili jste někomu peníze, nebo jste si je půjčili? Zapište částku a datum splatnosti.</string>
     <string name="overview_goal_invite">Vyberte, na co spoříte. Po každém vkladu uvidíte, kolik ještě chybí.</string>
     <string-array name="overview_morning">
         <item>Dobré ráno!</item>
@@ -43,7 +43,7 @@
     <string name="overview_purchases">Zapište nákupy, dokud si je pamatujete.</string>
     <string name="overview_done">Dejte si pauzu!</string>
     <string name="overview_repay">Splatit</string>
-    <string name="overview_collect">Vybrat splátku</string>
+    <string name="overview_collect">Dostat zpět</string>
     <string name="overview_tomorrow">Zítra</string>
     <string name="overview_remaining">Zbývá %1$s</string>
     <string name="overview_saved">%1$s z %2$s</string>
@@ -57,15 +57,15 @@
     <string name="overview_month">Tento měsíc</string>
     <string name="overview_week">7 dní</string>
     <string name="overview_thirty">30 dní</string>
-    <string name="overview_invalid">Vyberte aspoň dva dny, konec nejpozději dnes.</string>
+    <string name="overview_invalid">Vyberte období alespoň dvou dnů, které končí nejpozději dnes.</string>
     <string name="overview_daily">Dne %1$s</string>
     <string name="overview_cumulative">Od začátku</string>
     <string name="overview_chart">Denní výdaje</string>
     <plurals name="overview_late">
-        <item quantity="one">%1$d den po splatnosti</item>
-        <item quantity="few">%1$d dny po splatnosti</item>
-        <item quantity="many">%1$d dne po splatnosti</item>
-        <item quantity="other">%1$d dní po splatnosti</item>
+        <item quantity="one">%1$d den po termínu</item>
+        <item quantity="few">%1$d dny po termínu</item>
+        <item quantity="many">%1$d dne po termínu</item>
+        <item quantity="other">%1$d dní po termínu</item>
     </plurals>
     <plurals name="overview_soon">
         <item quantity="one">Za %1$d den</item>

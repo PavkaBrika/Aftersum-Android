@@ -1,30 +1,30 @@
 <resources>
     <string name="overview_title">總覽</string>
-    <string name="overview_urgent_debts">借款到期</string>
-    <string name="overview_urgent_goals">目標到期</string>
-    <string name="overview_expense_invite">這裡會顯示支出圖表。從最近一筆消費開始吧。</string>
+    <string name="overview_urgent_debts">還款期限</string>
+    <string name="overview_urgent_goals">目標期限</string>
+    <string name="overview_expense_invite">這裡會顯示支出圖表。先記下最近一筆消費吧。</string>
     <string name="overview_debt_invite">有借出或借入款項嗎？記下金額和還款日。</string>
-    <string name="overview_goal_invite">設定存錢目標。每存一筆就能看到還差多少。</string>
+    <string name="overview_goal_invite">設定存錢目標，每記一筆存款就能看到還差多少。</string>
     <string-array name="overview_morning">
         <item>早安！</item>
         <item>今天早上過得好嗎？</item>
-        <item>今天先從哪裡開始？</item>
+        <item>今天先記哪一筆？</item>
         <item>今天有什麼計畫？</item>
     </string-array>
     <string-array name="overview_day">
         <item>午安！</item>
         <item>今天過得順利嗎？</item>
-        <item>有一分鐘嗎？</item>
+        <item>有一分鐘的時間嗎？</item>
         <item>今天有什麼新鮮事？</item>
     </string-array>
     <string-array name="overview_evening">
         <item>晚上好！</item>
         <item>今天過得好嗎？</item>
-        <item>來結算一下？</item>
+        <item>來算算今天的收支吧！</item>
         <item>今晚過得如何？</item>
     </string-array>
     <string-array name="overview_night">
-        <item>晚上好！</item>
+        <item>晚安！</item>
         <item>要記哪一筆？</item>
         <item>從哪裡開始？</item>
         <item>有幾分鐘嗎？</item>
@@ -37,8 +37,8 @@
     <string name="overview_first">從一筆消費、借貸或目標開始。</string>
     <string name="overview_evening_hint">算算今天花了多少。</string>
     <string name="overview_night_hint">從今天最後一筆消費開始。</string>
-    <string name="overview_open_both">看看借貸和存入紀錄。</string>
-    <string name="overview_open_loans">還了一部分嗎？在這裡記下來。</string>
+    <string name="overview_open_both">看看借貸和存錢紀錄。</string>
+    <string name="overview_open_loans">有部分還款嗎？在這裡記一筆。</string>
     <string name="overview_open_goals">查看存款。</string>
     <string name="overview_purchases">趁還記得，記下買了什麼。</string>
     <string name="overview_done">休息一下吧！</string>
@@ -58,8 +58,8 @@
     <string name="overview_week">7 天</string>
     <string name="overview_thirty">30 天</string>
     <string name="overview_invalid">請選擇至少兩天，結束日不得晚於今天。</string>
-    <string name="overview_daily">%1$s 當天</string>
-    <string name="overview_cumulative">自開始起</string>
+    <string name="overview_daily">%1$s 的支出</string>
+    <string name="overview_cumulative">期間累計</string>
     <string name="overview_chart">每日支出</string>
     <plurals name="overview_late">
         <item quantity="other">逾期 %1$d 天</item>
@@ -68,7 +68,7 @@
         <item quantity="other">還有 %1$d 天</item>
     </plurals>
     <plurals name="overview_more_debts">
-        <item quantity="other">再顯示 %1$d 筆借貸</item>
+        <item quantity="other">再顯示 %1$d 筆借貸紀錄</item>
     </plurals>
     <plurals name="overview_more_goals">
         <item quantity="other">再顯示 %1$d 個目標</item>

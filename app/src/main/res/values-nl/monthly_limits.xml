@@ -4,7 +4,7 @@
     <string name="limit_over">%1$s te veel</string>
     <string name="limit_left">Nog %1$s over</string>
     <string name="limit_progress">%1$s van %2$s uitgegeven</string>
-    <string name="limit_remaining">Over deze maand</string>
+    <string name="limit_remaining">Nog over deze maand</string>
     <string name="limit_excess">Boven budget</string>
     <string name="limit_plan">Maandlimiet</string>
     <string name="limit_delete">Limiet verwijderen</string>

@@ -7,17 +7,17 @@
     <string name="first_entry_title">何から始めますか？</string>
     <string name="first_entry_expense_description">お金の使い道を確認</string>
     <string name="first_entry_income_description">給与やその他の収入を管理</string>
-    <string name="first_entry_debt_description">誰にいくら貸したか、借りたかを記録</string>
+    <string name="first_entry_debt_description">誰にいくら貸したか、誰からいくら借りたかを記録</string>
     <string name="first_entry_goal_description">あといくら貯めればよいか確認</string>
     <string name="first_entry_skip">スキップ</string>
     <string name="first_entry_add_debt">貸し借りを記録</string>
     <string name="first_entry_expense_title">最初の買い物を記録しましょう。</string>
     <string name="first_entry_expense_hint">毎日の支出をカテゴリー別に表示します。</string>
     <string name="first_entry_income_title">最初の収入を記録しましょう。</string>
-    <string name="first_entry_income_hint">いくら、どこから入ったか確認できます。</string>
+    <string name="first_entry_income_hint">どこからいくら入ったかを確認できます。</string>
     <string name="first_entry_debt_title">貸しましたか？ 借りましたか？</string>
-    <string name="first_entry_debt_hint">返済までの残額がわかります。</string>
+    <string name="first_entry_debt_hint">あといくら返すか、返してもらうかがわかります。</string>
     <string name="first_entry_goal_title">何のために貯めますか？</string>
-    <string name="first_entry_goal_hint">目標額を決め、貯金を記録しましょう。</string>
+    <string name="first_entry_goal_hint">目標額を決めて、貯金の記録をつけましょう。</string>
     <string name="first_entry_add_tip">ここをタップして追加</string>
 </resources>

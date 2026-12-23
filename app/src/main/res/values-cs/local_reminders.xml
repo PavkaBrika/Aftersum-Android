@@ -27,11 +27,11 @@
     <string name="reminder_expense_notification">Za co jste dnes utratili peníze?</string>
     <string name="reminder_income_notification_title">Zapsat příjem</string>
     <string name="reminder_income_notification">Přišly vám dnes nějaké peníze?</string>
-    <string name="reminder_goal_notification_title">Čas něco si odložit</string>
+    <string name="reminder_goal_notification_title">Je čas dát si něco stranou</string>
     <string name="reminder_goal_notification">Doplníte úspory na kulatou částku?</string>
     <string name="reminder_goal_notification_alt_title">Dali jste si něco stranou?</string>
-    <string name="reminder_goal_notification_alt">Zapište částku a uvidíte, kolik ještě chybí</string>
-    <string name="reminder_pause_goal_title">Jak se daří prasátku?</string>
+    <string name="reminder_goal_notification_alt">Zapište částku a uvidíte, kolik ještě zbývá naspořit</string>
+    <string name="reminder_pause_goal_title">Jak se daří vašemu prasátku?</string>
     <string name="reminder_pause_goal">Podívejte se, kolik už máte naspořeno</string>
     <string name="reminder_pause_goal_alt_title">Změna plánů?</string>
     <string name="reminder_pause_goal_alt">Částku i termín cíle můžete upravit</string>
@@ -46,7 +46,7 @@
     <string name="reminder_pause_income_title">Přišla vám nedávno platba?</string>
     <string name="reminder_pause_income">Kolik to bylo? Zapište si to</string>
     <string name="reminder_pause_income_alt_title">Nejen výplata</string>
-    <string name="reminder_pause_income_alt">Máte příjem z přivýdělku? Zapište ho také</string>
+    <string name="reminder_pause_income_alt">Přivydělali jste si? Zapište si i tuto částku</string>
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">Připomenutí cílů</string>
     <string name="reminder_not_now">Teď ne</string>
@@ -62,7 +62,7 @@
     <string name="finance_log_alt">Oběd, nájem, výplata… Čím začneme?</string>
     <string name="goal_deadlines">Termíny cílů</string>
     <string name="goal_deadlines_detail">U všech současných i budoucích cílů týden před termínem a v den termínu.</string>
-    <string name="debt_deadlines_detail">Připomenutí v den splatnosti současných i budoucích dluhů dostanete jen vy. Jednotlivá nastavení zůstanou zachována.</string>
+    <string name="debt_deadlines_detail">Připomenutí v den splatnosti současných i budoucích dluhů dostanete jen vy. Nastavení jednotlivých dluhů zůstane zachováno.</string>
     <string name="follow_default">Použít obecné pravidlo</string>
     <string name="custom_time">Vlastní čas</string>
     <string name="goal_week_title">Zbývá týden</string>
@@ -86,5 +86,5 @@
     <string name="this_debt_time">Čas pro tento dluh</string>
     <string name="reset_debt_reminder">Použít výchozí čas · %1$s</string>
     <string name="reminder_repeat">Opakovat</string>
-    <string name="reminder_short_month">Za chybějící data přijde jediné připomenutí poslední den v měsíci.</string>
+    <string name="reminder_short_month">Pokud v daném měsíci některé vybrané dny chybí, dostanete za ně jedno připomenutí poslední den v měsíci.</string>
 </resources>

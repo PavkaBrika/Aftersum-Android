@@ -1,6 +1,6 @@
 <resources>
     <string name="first_entry_welcome">Aftersum\nTervetuloa!</string>
-    <string name="first_entry_welcome_description">Seuraa menoja, tuloja ja velkoja ja säästä tavoitteisiisi.</string>
+    <string name="first_entry_welcome_description">Seuraa menoja, tuloja ja velkoja sekä säästä tavoitteisiisi.</string>
     <string name="first_entry_start">Aloita</string>
     <string name="first_entry_restore">Palauta varmuuskopiosta</string>
     <string name="first_entry_file">Tiedosto</string>
@@ -8,7 +8,7 @@
     <string name="first_entry_expense_description">Katso, mihin rahasi kuluvat</string>
     <string name="first_entry_income_description">Seuraa palkkaa ja muita tuloja</string>
     <string name="first_entry_debt_description">Muista, kuka on velkaa kenelle ja paljonko</string>
-    <string name="first_entry_goal_description">Katso paljonko säästettävää on jäljellä</string>
+    <string name="first_entry_goal_description">Katso, paljonko sinulla on vielä säästettävää</string>
     <string name="first_entry_skip">Ohita</string>
     <string name="first_entry_add_debt">Kirjaa velka</string>
     <string name="first_entry_expense_title">Kirjaa ensimmäinen ostoksesi.</string>

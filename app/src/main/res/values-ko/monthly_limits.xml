@@ -9,9 +9,9 @@
     <string name="limit_plan">월 한도</string>
     <string name="limit_delete">한도 삭제</string>
     <string name="limit_delete_explanation">모든 지출은 장부에 남아요.</string>
-    <string name="limit_no_purchases">이번 달에 기록한 지출이 없어요.</string>
-    <string name="limit_no_categories">이 통화로 쓸 수 있는 지출 카테고리가 더 없어요. 통화를 바꾸거나 지출에서 카테고리를 추가하세요.</string>
-    <string name="limit_renewal">매달 같은 한도가 적용돼요. 지출 합계는 매월 1일에 0부터 시작해요.</string>
+    <string name="limit_no_purchases">이번 달에는 아직 이 카테고리에 지출을 기록하지 않았어요.</string>
+    <string name="limit_no_categories">이 통화로 한도를 설정할 수 있는 지출 카테고리가 더 없어요. 통화를 바꾸거나 ‘지출’에서 카테고리를 추가하세요.</string>
+    <string name="limit_renewal">매달 같은 한도가 적용돼요. 매월 1일부터 지출을 새로 합산해요.</string>
     <string name="finance_compare_expenses">지출 비교</string>
     <string name="limits_short">한도</string>
     <string name="limits_available">한도 설정</string>

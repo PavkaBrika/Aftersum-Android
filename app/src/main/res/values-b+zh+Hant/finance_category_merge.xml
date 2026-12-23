@@ -13,8 +13,8 @@
     <string name="finance_duplicate_target_archived">維持封存</string>
     <string name="finance_duplicate_merge_retry">類別或交易已有變更，請確認後再試一次。</string>
     <string name="finance_duplicate_merge_confirm">合併</string>
-    <string name="finance_removed_category_limits">刪除類別時也會移除該類別的每月上限。</string>
+    <string name="finance_removed_category_limits">被刪除類別的每月支出上限也會一併移除。</string>
     <plurals name="finance_duplicate_merge_count">
-        <item quantity="other">將移入 %d 筆交易，並刪除另一個類別。</item>
+        <item quantity="other">將把 %d 筆交易移到這個類別，並刪除另一個類別。</item>
     </plurals>
 </resources>

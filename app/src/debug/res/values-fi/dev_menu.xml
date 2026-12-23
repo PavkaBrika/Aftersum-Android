@@ -39,7 +39,7 @@
     </string-array>
     <string name="dev_report_data_goal">Säästötavoite</string>
     <string name="dev_report_data_note">Testitapahtuma</string>
-    <string name="dev_replace_message">Esimerkkitiedot korvaavat laitteen velat, päiväkirjamerkinnät, taloustiedot ja tavoitteet.</string>
+    <string name="dev_replace_message">Esimerkkitiedot korvaavat kaikki laitteen velat, päiväkirjamerkinnät, taloustiedot ja tavoitteet.</string>
     <string name="dev_replace_confirm">Korvaa tiedot</string>
     <string name="dev_replay_upgrade">Näytä päivitysvinkit uudelleen</string>
     <string name="dev_replay_upgrade_detail">Avaa Velat-osion ja näyttää tietoihin sopivan ilmoituksen ja vinkit.</string>
@@ -50,7 +50,7 @@
     <string name="dev_demo_order">Tilauksen maksu</string>
     <string name="dev_test_ads_purchase_hint">Voimassa oleva mainosten poisto pitää mainokset piilossa.</string>
     <string name="dev_test_purchase">Aloita uusi testiosto</string>
-    <string name="dev_test_purchase_detail">Ottaa testimainokset käyttöön maksamisen uutta testausta varten.</string>
+    <string name="dev_test_purchase_detail">Ottaa testimainokset taas käyttöön, jotta voit kokeilla maksamista uudelleen.</string>
     <string name="dev_test_purchase_message">Aftersum unohtaa laitteen testioston ja ottaa testimainokset käyttöön. Tallenna aiempi palautuskoodi, jos haluat palauttaa oston myöhemmin.</string>
     <string name="dev_test_purchase_confirm">Nollaa tällä laitteella</string>
     <string name="dev_test_purchase_resetting">Nollataan testiostoa…</string>
@@ -64,7 +64,7 @@
     <string name="dev_purchases_section">Ostot</string>
     <string name="dev_other_section">Muut</string>
     <string name="dev_ads_interstitial_status">Välimainoksen tila</string>
-    <string name="dev_ads_banner_status">Poistotarjouksen tila</string>
+    <string name="dev_ads_banner_status">Mainosten poistotarjouksen tila</string>
     <string name="dev_ads_autopaywall_status">Automaattisen ostotarjouksen tila</string>
     <string name="dev_ads_status_off">Testimainokset eivät ole käytössä.</string>
     <string name="dev_ads_status_purchased">Mainosten poisto on käytössä.</string>
@@ -79,10 +79,10 @@
     <string name="dev_ads_autopaywall_preview_status">Automaattinen näyttö keskeytyy palkin esikatselun ajaksi.</string>
     <string name="dev_ads_autopaywall_banner_seen">Tarjouspalkki näytettiin jo tällä käynnillä.</string>
     <string name="dev_ads_autopaywall_action">Tallenna tällä käynnillä velka, tapahtuma tai tavoite.</string>
-    <string name="dev_ads_autopaywall_cooldown">Viime näytön jälkeinen tauko päättyy %1$s klo %2$s.</string>
+    <string name="dev_ads_autopaywall_cooldown">Edellisen automaattisen näyttökerran jälkeinen tauko päättyy %1$s klo %2$s.</string>
     <string name="dev_ads_autopaywall_checkout_pending">Odotetaan keskeneräisen oston vahvistusta.</string>
-    <string name="dev_ads_interstitial_cooldown">Odota 30 sekuntia mainoksen sulkemisen jälkeen. Seuraava sopiva toiminto voi käynnistää näytön.</string>
-    <string name="dev_ads_interstitial_limit">Prosessin koko näytön näyttökertojen raja täyttyi.</string>
+    <string name="dev_ads_interstitial_cooldown">Odota 30 sekuntia mainoksen sulkemisen jälkeen. Seuraava sopiva toiminto voi käynnistää uuden näyttökerran.</string>
+    <string name="dev_ads_interstitial_limit">Tässä sovellusprosessissa on saavutettu koko näytön mainosten ja tarjousten näyttöraja.</string>
     <string name="dev_ads_interstitial_showing">Tarjous tai mainos on auki koko näytöllä.</string>
     <string name="dev_ads_interstitial_ready">Valmis seuraavan tehtävän päättyessä.</string>
     <string name="dev_ads_interstitial_paywall_ready">Seuraava sopiva näyttökerta avaa testitarjouksen.</string>
@@ -102,16 +102,16 @@
     <string name="dev_replay_onboarding">Näytä opastus seuraavalla käynnistyksellä</string>
     <string name="dev_replay_onboarding_scheduled">Ajastettu seuraavaan kylmäkäynnistykseen</string>
     <string name="dev_clear_records">Poista kaikki kirjaukset</string>
-    <string name="dev_clear_records_message">Poistetaanko kaikki tulot, menot, henkilöt, velat, kirjaukset, tavoitteet ja talletukset tältä laitteelta? Vinkit näkyvät taas. Luokat, asetukset ja varmuuskopiot säilyvät.</string>
+    <string name="dev_clear_records_message">Poistetaanko kaikki tulot, menot, henkilöt, velat, päiväkirjamerkinnät, tavoitteet ja talletukset tältä laitteelta? Osioiden vinkit näkyvät taas. Luokat, sovelluksen asetukset ja varmuuskopiot säilyvät.</string>
     <string name="dev_clear_records_clearing">Poistetaan kirjauksia…</string>
     <string name="dev_clear_records_done">Kaikki kirjaukset poistettu</string>
     <string name="dev_clear_records_failed">Kirjausten poisto epäonnistui</string>
     <string name="dev_show_purchase_screen">Avaa ostonäkymä</string>
     <string name="dev_ads_interstitial_retry">Odotetaan seuraavaa automaattista latausyritystä.</string>
     <string name="dev_max_ad_stage">Korkein mainostaso</string>
-    <string name="dev_max_ad_stage_hint">Kokeile kaikkia muotoja odottamatta kymmentä päivää. Todellinen eteneminen ei muutu.</string>
+    <string name="dev_max_ad_stage_hint">Kokeile kaikkia mainosmuotoja odottamatta kymmentä päivää. Todellinen eteneminen ei muutu.</string>
     <string name="dev_ads_stage">Mainostaso</string>
-    <string name="dev_ad_stage_quiet">Ei mainoksia ennen ensikirjausta seuraavan päivän tai myöhempää käyntiä.</string>
+    <string name="dev_ad_stage_quiet">Mainoksia voidaan näyttää vasta, kun palaat sovellukseen ensimmäistä kirjausta seuraavana päivänä tai myöhemmin.</string>
     <string name="dev_ad_stage_banner">Vain alapalkki.</string>
     <string name="dev_ad_stage_once">Palkki ja enintään yksi koko näytön mainos 24 tunnissa.</string>
     <string name="dev_ad_stage_twice">Palkki ja enintään kaksi koko näytön mainosta 24 tunnissa.</string>

@@ -19,10 +19,10 @@
     <string name="dev_pause_income">Tauon jälkeen · tulot</string>
     <string name="dev_pause_debts">Tauon jälkeen · velat</string>
     <string name="dev_pause_goal">Tauon jälkeen · tavoite</string>
-    <string name="dev_day7">Päivä 7 · ensi-ilmoitus</string>
+    <string name="dev_day7">Päivä 7 · ensimmäinen ilmoitus</string>
     <string name="dev_day10">Päivä 10 · jatkoilmoitus</string>
     <string name="dev_repeat_debt">Velkamuistutuksen toisto</string>
-    <string name="dev_rules_off">Aikataulut ja määräpäivät ovat poissa käytöstä. Paluumuistutusta ei ole tulossa.</string>
+    <string name="dev_rules_off">Ajoitetut muistutukset ja määräpäivämuistutukset eivät ole käytössä. Paluumuistutusta ei ole tulossa.</string>
     <string name="dev_no_eligible">Ei soveltuvia määräpäiviä eikä aktiivisia muistutuksia.</string>
     <string name="dev_disabled_debts">Poistettu käytöstä velkakohtaisesti – %1$d</string>
     <string name="dev_goal_cancel">Toisto peruttu. Tavoitteet on saavutettu tai poistettu.</string>

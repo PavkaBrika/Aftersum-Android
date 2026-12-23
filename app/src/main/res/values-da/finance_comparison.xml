@@ -3,7 +3,7 @@
     <string name="comparison_dates">Datoer</string>
     <string name="comparison_change_dates">Skift datoer</string>
     <string name="comparison_two_periods">To perioder</string>
-    <string name="comparison_around_payday">Før og efter løn</string>
+    <string name="comparison_around_payday">Før og efter lønningsdagen</string>
     <string name="comparison_first">Første periode</string>
     <string name="comparison_second">Anden periode</string>
     <string name="comparison_before">Før lønningsdag</string>

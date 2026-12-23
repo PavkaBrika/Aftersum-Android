@@ -6,7 +6,7 @@
     <string name="due_permission_denied">Tillad notifikationer for at få påmindelser.</string>
     <string name="due_notification_settings">Notifikationsindstillinger</string>
     <string name="due_future_required">Vælg i dag eller en senere dato for at slå påmindelsen til.</string>
-    <string name="due_off">Påmindelse fra</string>
+    <string name="due_off">Påmindelse slået fra</string>
     <string name="due_channel">Påmindelser om gæld</string>
     <string name="due_notification_title">Tid til tilbagebetaling</string>
     <string name="due_today_notification_title">Et lån forfalder i dag</string>
@@ -17,7 +17,7 @@
     <string name="debt_delete_question">Slet denne gældspost?</string>
     <string name="due_optional">Valgfrit</string>
     <string name="debt_entry_date">Posteringsdato</string>
-    <string name="due_reminder_on">Påmindelse til</string>
+    <string name="due_reminder_on">Påmindelse slået til</string>
     <string name="debt_delete_with_repayments_question">Gældsposten og alle afdrag slettes.</string>
     <string name="debt_calendar_input">Angiv dato</string>
     <string name="debt_calendar_show">Vis kalender</string>

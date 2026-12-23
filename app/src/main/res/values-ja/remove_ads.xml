@@ -17,24 +17,24 @@
     <string name="remove_ads_copy">コードをコピー</string>
     <string name="remove_ads_copied">コードをコピーしました</string>
     <string name="remove_ads_restore">購入を復元</string>
-    <string name="remove_ads_restore_action">元に戻す</string>
+    <string name="remove_ads_restore_action">復元する</string>
     <string name="remove_ads_restore_hint">復元コードを入力</string>
     <string name="remove_ads_forgot_code">コードを忘れた場合</string>
     <string name="remove_ads_forgot_code_instructions">新しいコードを申請するには、Robokassa のメールにある注文番号を記入するか、支払い確認メールを転送してください。購入を確認後、決済時のメールアドレスに返信します。</string>
     <string name="remove_ads_forgot_code_draft">メールアプリで %1$s 宛ての下書きが開きます。内容を記入して送信してください。</string>
     <string name="remove_ads_open_email">メールアプリを開く</string>
     <string name="remove_ads_recovery_email_subject">Aftersum — 購入の復元</string>
-    <string name="remove_ads_recovery_email_body">Aftersum の広告削除の購入を復元したいです。\n\nRobokassa のメールにある注文番号：____\nAftersum バージョン：%1$s</string>
+    <string name="remove_ads_recovery_email_body">Aftersum で購入した広告削除機能を復元したいです。\n\nRobokassa のメールに記載された注文番号：____\nAftersum のバージョン：%1$s</string>
     <string name="remove_ads_request_refund">返金を申請</string>
     <string name="remove_ads_payment_problem">支払いの問題</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — 支払いの問題</string>
-    <string name="remove_ads_payment_problem_email_body">Aftersum の広告削除の支払いをご確認ください。</string>
+    <string name="remove_ads_payment_problem_email_body">Aftersum の広告削除機能の支払い状況をご確認ください。</string>
     <string name="remove_ads_payment_problem_instructions">引き落とし済みの場合は日時を入力してください。メールアプリで %1$s 宛ての下書きが開きます。送信いただければ支払いを確認して返信します。</string>
     <string name="remove_ads_refund_instructions">メールアプリで %1$s 宛ての下書きが開きます。領収書があれば添付して送信してください。申請内容を確認して返信し、返金対象の場合は Robokassa 経由で返金します。</string>
     <string name="remove_ads_refund_terms_summary">購入日を除く7日間は理由を問わず返金を申請できます。利用権が付与されない場合や機能が正常に動作しない場合は別の条件が適用されます。</string>
     <string name="remove_ads_refund_terms">返金条件（ロシア語）</string>
     <string name="remove_ads_refund_email_subject">Aftersum — 返金申請</string>
-    <string name="remove_ads_refund_email_body">Aftersum の広告削除の購入代金の返金を希望します。</string>
+    <string name="remove_ads_refund_email_body">Aftersum で購入した広告削除機能の返金を希望します。</string>
     <string name="remove_ads_support_order">Robokassa の注文番号</string>
     <string name="remove_ads_support_order_optional">わかる場合</string>
     <string name="remove_ads_support_amount">金額</string>
@@ -56,7 +56,7 @@
     <string name="remove_ads_offer_consent">お支払いにより&lt;a href=\"%1$s\"&gt;購入条件（ロシア語）&lt;/a&gt;に同意したものとみなされます。</string>
     <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
     <string name="remove_ads_promo_title">Aftersum%1$s広告なし</string>
-    <string name="remove_ads_settings_benefit">広告で中断されず、記録を広く表示。</string>
+    <string name="remove_ads_settings_benefit">広告で中断されず、画面により多くの記録を表示できます。</string>
     <string name="remove_ads_promo_description">バナーや広告の割り込みなしで、貸し借り・支出・目標を管理。</string>
     <string name="remove_ads_lifetime_price">%1$s でずっと使える</string>
     <string name="remove_ads_device_limit">2台まで</string>
@@ -67,7 +67,7 @@
     <string name="remove_ads_transfer_paid">すでに2台で広告がオフになっています。入れ替える端末を選んでください。</string>
     <string name="remove_ads_transfer_gift">このギフトは1台用です。下の端末から利用権を移しますか？</string>
     <string name="remove_ads_transfer_since">有効化：%1$s</string>
-    <string name="remove_ads_transfer_warning">元の端末は次回のオンライン確認時に広告が再表示されます。再移行は7日後から可能です。</string>
-    <string name="remove_ads_transfer_wait">移行は7日に1回です。現地時間 %1$s 以降にコードを再入力してください。</string>
+    <string name="remove_ads_transfer_warning">元の端末では、次回オンラインで購入状況を確認したときに広告が再び表示されます。次の移行は7日後から可能です。</string>
+    <string name="remove_ads_transfer_wait">利用権を移せるのは7日に1回です。現地時間の %1$s 以降にコードを再入力してください。</string>
     <string name="remove_ads_transfer_action">この端末に移す</string>
 </resources>

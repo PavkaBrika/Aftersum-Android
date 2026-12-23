@@ -5,7 +5,7 @@
     <string name="debt_upgrade_currency_topic">Velat valuutoittain</string>
     <string name="debt_upgrade_currency_notice">Vaihda saldokortin valuuttaa nähdäksesi muut velat.</string>
     <string name="debt_upgrade_history_topic">Päiväkirja</string>
-    <string name="debt_upgrade_history_notice">Vanhojen kirjausten paikka on kunkin henkilön tiedoissa Päiväkirja-välilehdellä.</string>
+    <string name="debt_upgrade_history_notice">Löydät kunkin henkilön aiemmat kirjaukset hänen tietojensa Päiväkirja-välilehdeltä.</string>
     <string name="debt_upgrade_currency_hint">Velat muissa valuutoissa</string>
     <string name="debt_upgrade_currency_description">Vaihda valuuttaa nähdäksesi muut velat.</string>
     <string name="debt_upgrade_open_currencies">Avaa valuuttaluettelo</string>

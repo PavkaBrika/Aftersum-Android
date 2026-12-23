@@ -7,7 +7,7 @@
     <string name="first_entry_title">Hvad vil du begynde med?</string>
     <string name="first_entry_expense_description">Se, hvad pengene går til</string>
     <string name="first_entry_income_description">Følg løn og andre indtægter</string>
-    <string name="first_entry_debt_description">Husk, hvem der skylder hvem hvad</string>
+    <string name="first_entry_debt_description">Se, hvem der skylder hvem penge, og hvor meget</string>
     <string name="first_entry_goal_description">Se, hvor meget du mangler at spare op</string>
     <string name="first_entry_skip">Spring over</string>
     <string name="first_entry_add_debt">Registrer gæld</string>
@@ -15,7 +15,7 @@
     <string name="first_entry_expense_hint">Her vises dine daglige udgifter efter kategori.</string>
     <string name="first_entry_income_title">Registrer din første indtægt.</string>
     <string name="first_entry_income_hint">Se, hvor meget der kom ind og hvorfra.</string>
-    <string name="first_entry_debt_title">Lånt penge ud eller selv lånt?</string>
+    <string name="first_entry_debt_title">Har du lånt penge ud eller selv lånt penge?</string>
     <string name="first_entry_debt_hint">Se, hvor meget der mangler at blive betalt.</string>
     <string name="first_entry_goal_title">Hvad sparer du op til?</string>
     <string name="first_entry_goal_hint">Angiv et målbeløb, og følg dine indbetalinger.</string>

@@ -3,7 +3,7 @@
     <string name="comparison_dates">Päivämäärät</string>
     <string name="comparison_change_dates">Muuta päivämääriä</string>
     <string name="comparison_two_periods">Kaksi jaksoa</string>
-    <string name="comparison_around_payday">Ennen ja jälkeen palkkapäivän</string>
+    <string name="comparison_around_payday">Ennen palkkapäivää ja sen jälkeen</string>
     <string name="comparison_first">Ensimmäinen jakso</string>
     <string name="comparison_second">Toinen jakso</string>
     <string name="comparison_before">Ennen palkkapäivää</string>

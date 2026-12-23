@@ -1,7 +1,7 @@
 <resources>
     <string name="dev_preview">Testnotifikationer</string>
     <string name="dev_delay">Send efter 15 sekunder</string>
-    <string name="dev_preview_hint">Tryk på en besked for at sende den. Timere kører, mens appens proces lever. Links åbner første tilgængelige post eller dens sektion.</string>
+    <string name="dev_preview_hint">Tryk på en besked for at sende den. Timerne kører, så længe appens proces er aktiv. Links åbner de første tilgængelige poster eller den tilhørende sektion.</string>
     <string name="dev_clear_previews">Ryd testnotifikationer og timere</string>
     <string name="dev_pending">Afventer – %1$d</string>
     <string name="dev_blocked">Android blokerer denne type notifikation</string>

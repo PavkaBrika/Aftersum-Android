@@ -16,7 +16,7 @@
     <string name="finance_new_expense">Ny udgift</string>
     <string name="finance_new_income">Ny indtægt</string>
     <string name="finance_save_entry">Gem postering</string>
-    <string name="finance_save_another">Gem og tilføj en til</string>
+    <string name="finance_save_another">Gem og tilføj en ny</string>
     <string name="finance_expense_saved">Udgift på %1$s gemt</string>
     <string name="finance_income_saved">Indtægt på %1$s gemt</string>
     <string name="finance_expense_saved_in">Udgift på %1$s gemt i ”%2$s”</string>
@@ -28,8 +28,8 @@
     <string name="finance_edit_category">Ret kategori</string>
     <string name="finance_remove_category">Fjern kategori</string>
     <string name="finance_archived_categories">Arkiverede kategorier</string>
-    <string name="finance_archive_expanded">Udvidet</string>
-    <string name="finance_archive_collapsed">Skjult</string>
+    <string name="finance_archive_expanded">Foldet ud</string>
+    <string name="finance_archive_collapsed">Foldet sammen</string>
     <string name="finance_archive">Arkivér</string>
     <string name="finance_archive_category">Arkivér kategori</string>
     <string name="finance_archive_category_message">”%1$s” arkiveres. Tidligere posteringer bevares i historik og rapporter.</string>

@@ -9,7 +9,7 @@
     <string name="limit_plan">Månadsgräns</string>
     <string name="limit_delete">Ta bort gräns</string>
     <string name="limit_delete_explanation">Alla utgifter finns kvar i journalen.</string>
-    <string name="limit_no_purchases">Inga utgifter här ännu den här månaden.</string>
+    <string name="limit_no_purchases">Inga utgifter har registrerats här den här månaden.</string>
     <string name="limit_no_categories">Inga fler aktiva utgiftskategorier i valutan. Byt valuta eller lägg till en kategori under Utgifter.</string>
     <string name="limit_renewal">Samma gräns gäller varje månad. Utgifterna räknas från noll den första.</string>
     <string name="finance_compare_expenses">Jämför utgifter</string>

@@ -9,6 +9,6 @@
     <string name="backup_local_title">Sikkerhetskopi i fil</string>
     <string name="settings_rating">Gi %1$d av 5</string>
     <string name="settings_no_handler">Ingen app kan utføre handlingen.</string>
-    <string name="backup_formats">Drive / Fil</string>
+    <string name="backup_formats">Disk / Fil</string>
     <string name="settings_reminders_detail">Økonomi, gjeld og mål</string>
 </resources>

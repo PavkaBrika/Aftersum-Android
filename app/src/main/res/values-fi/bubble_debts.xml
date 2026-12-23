@@ -38,10 +38,10 @@
     <string name="debt_note_hint">Mihin laina käytettiin?</string>
     <string name="debt_record_actions">Kirjauksen toiminnot</string>
     <string name="debt_record_remaining">Jäljellä oleva velka</string>
-    <string name="debt_after_repayment">Lyhennyksen jälkeen: %1$s</string>
-    <string name="debt_out_of">yhteensä %1$s</string>
+    <string name="debt_after_repayment">Lyhennyksen jälkeen jäljellä: %1$s</string>
+    <string name="debt_out_of">Alkuperäinen velka %1$s</string>
     <string name="debt_change_person">Valitse toinen henkilö</string>
-    <string name="debt_choose_matching_person">Valitse henkilö löytyneistä korteista.</string>
+    <string name="debt_choose_matching_person">Valitse oikea henkilö hakutuloksista.</string>
     <string name="debt_contacts_short">Yhteystiedot</string>
     <string name="debt_contact_photo_access_title">Lisätäänkö kuva yhteystiedoista?</string>
     <string name="debt_contact_photo_access_message">Salli yhteystietojen käyttö, niin voit käyttää valitsemasi henkilön kuvaa.</string>

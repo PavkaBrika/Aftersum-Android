@@ -3,9 +3,9 @@
     <string name="debt_upgrade_intro">紀錄都還在，以下是查看方式。</string>
     <string name="debt_upgrade_got_it">知道了</string>
     <string name="debt_upgrade_currency_topic">依幣別查看借貸</string>
-    <string name="debt_upgrade_currency_notice">在餘額卡片上切換幣別，即可查看其他借貸。</string>
+    <string name="debt_upgrade_currency_notice">在餘額卡片上切換幣別，即可查看其他幣別的借貸紀錄。</string>
     <string name="debt_upgrade_history_topic">流水帳</string>
-    <string name="debt_upgrade_history_notice">舊紀錄在各對象詳細資料的「流水帳」分頁中。</string>
+    <string name="debt_upgrade_history_notice">舊版紀錄都在各往來對象詳細資料的「流水帳」分頁。</string>
     <string name="debt_upgrade_currency_hint">其他幣別的借貸</string>
     <string name="debt_upgrade_currency_description">切換幣別即可查看其他借貸。</string>
     <string name="debt_upgrade_open_currencies">開啟幣別清單</string>

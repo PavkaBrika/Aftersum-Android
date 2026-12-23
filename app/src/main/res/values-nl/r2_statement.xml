@@ -1,6 +1,6 @@
 <resources>
     <string name="statement_share_scope">Beide indelingen tonen wat je hebt uitgeleend en geleend.</string>
-    <string name="statement_preview">Voorbeeld van overzicht</string>
+    <string name="statement_preview">Voorbeeld van het overzicht</string>
     <string name="statement_send">Versturen</string>
     <string name="statement_title">Schuldenoverzicht</string>
     <string name="statement_you_owe">Je bent me %1$s verschuldigd</string>

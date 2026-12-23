@@ -1,7 +1,7 @@
 <resources>
     <string name="open_debts">未完済</string>
     <string name="settled_debts">完済</string>
-    <string name="no_open_debts">未返済の貸し借りはありません</string>
+    <string name="no_open_debts">返済が残っている貸し借りはありません</string>
     <string name="no_settled_debts">完済した貸し借りはありません</string>
     <string name="journal_no_matching_entries">該当する帳簿の記録はありません</string>
     <string name="opening_adjustment">開始残高の調整 · %1$s %2$s</string>

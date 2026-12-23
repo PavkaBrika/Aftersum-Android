@@ -10,7 +10,7 @@
     <string name="repayment_context">Oorspronkelijk bedrag: %1$s %2$s (%3$s)</string>
     <string name="repayment_full">Restbedrag invullen</string>
     <string name="repayment_invalid">Vul een bedrag boven nul in met het toegestane aantal decimalen voor deze valuta.</string>
-    <string name="repayment_over">De aflossing is hoger dan het openstaande bedrag van %1$s %2$s. Vul minder in.</string>
+    <string name="repayment_over">De aflossing is hoger dan het openstaande bedrag van %1$s %2$s. Vul een lager bedrag in.</string>
     <string name="repayment_save_failed">Aflossing opslaan mislukt. Probeer het opnieuw.</string>
     <string name="repayment_settled_confirmation">Schuld afgelost</string>
     <string name="repayment_reveal">Geschiedenis openen</string>

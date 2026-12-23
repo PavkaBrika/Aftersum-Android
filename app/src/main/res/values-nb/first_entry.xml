@@ -7,7 +7,7 @@
     <string name="first_entry_title">Hva vil du begynne med?</string>
     <string name="first_entry_expense_description">Se hvor pengene går</string>
     <string name="first_entry_income_description">Følg med på lønn og andre inntekter</string>
-    <string name="first_entry_debt_description">Husk hvem som skylder hvem hvor mye</string>
+    <string name="first_entry_debt_description">Se hvem som skylder hvem penger, og hvor mye</string>
     <string name="first_entry_goal_description">Se hvor mye du har igjen å spare</string>
     <string name="first_entry_skip">Hopp over</string>
     <string name="first_entry_add_debt">Registrer gjeld</string>

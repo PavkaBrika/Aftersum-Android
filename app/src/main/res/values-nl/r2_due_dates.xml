@@ -13,7 +13,7 @@
     <string name="due_notification_text">Al betaald? Markeer de schuld als afgelost</string>
     <string name="due_missing">Deze schuld is verwijderd</string>
     <string name="due_apply">Toepassen</string>
-    <string name="due_save_failed">Vervaldatum opslaan mislukt. Probeer opnieuw.</string>
+    <string name="due_save_failed">Vervaldatum opslaan mislukt. Probeer het opnieuw.</string>
     <string name="debt_delete_question">Deze schuld verwijderen?</string>
     <string name="due_optional">Optioneel</string>
     <string name="debt_entry_date">Boekdatum</string>

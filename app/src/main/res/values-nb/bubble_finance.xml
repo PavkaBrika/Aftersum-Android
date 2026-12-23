@@ -16,7 +16,7 @@
     <string name="finance_new_expense">Ny utgift</string>
     <string name="finance_new_income">Ny inntekt</string>
     <string name="finance_save_entry">Lagre transaksjon</string>
-    <string name="finance_save_another">Lagre og legg til en til</string>
+    <string name="finance_save_another">Lagre og legg til en ny</string>
     <string name="finance_expense_saved">Utgift på %1$s lagret</string>
     <string name="finance_income_saved">Inntekt på %1$s lagret</string>
     <string name="finance_expense_saved_in">Utgift på %1$s lagret i «%2$s»</string>
@@ -29,7 +29,7 @@
     <string name="finance_remove_category">Fjern kategori</string>
     <string name="finance_archived_categories">Arkiverte kategorier</string>
     <string name="finance_archive_expanded">Utvidet</string>
-    <string name="finance_archive_collapsed">Skjult</string>
+    <string name="finance_archive_collapsed">Sammenfoldet</string>
     <string name="finance_archive">Arkiver</string>
     <string name="finance_archive_category">Arkiver kategori</string>
     <string name="finance_archive_category_message">«%1$s» arkiveres. Tidligere transaksjoner beholdes i historikken og rapportene.</string>

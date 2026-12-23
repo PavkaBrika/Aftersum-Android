@@ -3,7 +3,7 @@
     <string name="remove_ads_test_mode">وضع الاختبار. لن يُخصم أي مبلغ.</string>
     <string name="remove_ads_unavailable">الشراء غير متاح حاليًا</string>
     <string name="remove_ads_offer">إزالة كل الإعلانات</string>
-    <string name="remove_ads_purchase_type">عملية شراء واحدة لجهازين كحد أقصى.</string>
+    <string name="remove_ads_purchase_type">اشترِ الميزة مرة واحدة لاستخدامها على جهازين كحد أقصى.</string>
     <string name="remove_ads_buy">شراء مقابل \u2066%1$s ₽\u2069</string>
     <string name="remove_ads_continue">متابعة الدفع · \u2066%1$s ₽\u2069</string>
     <string name="remove_ads_check">التحقّق من الحالة</string>
@@ -13,24 +13,24 @@
     <string name="remove_ads_manage">إزالة الإعلانات</string>
     <string name="remove_ads_owned">الإعلانات متوقفة</string>
     <string name="remove_ads_recovery_title">رمز الاستعادة</string>
-    <string name="remove_ads_recovery_hint">احفظ الرمز في مكان آمن. يمكن لأي شخص يملكه نقل حق الاستخدام إلى جهاز آخر.</string>
+    <string name="remove_ads_recovery_hint">احتفظ بالرمز في مكان آمن. يمكن لأي شخص يعرفه نقل حق الاستخدام إلى جهاز آخر.</string>
     <string name="remove_ads_copy">نسخ الرمز</string>
     <string name="remove_ads_copied">تم نسخ الرمز</string>
     <string name="remove_ads_restore">استعادة عملية الشراء</string>
     <string name="remove_ads_restore_action">استعادة</string>
     <string name="remove_ads_restore_hint">أدخل رمز الاستعادة</string>
     <string name="remove_ads_forgot_code">نسيت الرمز</string>
-    <string name="remove_ads_forgot_code_instructions">لطلب رمز جديد، أرفق رقم الطلب الوارد في رسالة Robokassa أو أعِد توجيه تأكيد الدفع. سنتحقّق من الشراء ونردّ على البريد الذي استخدمته عند الدفع.</string>
-    <string name="remove_ads_forgot_code_draft">سيفتح تطبيق البريد مسودة إلى \u2068%1$s\u2069. أكملها وأرسلها.</string>
+    <string name="remove_ads_forgot_code_instructions">لطلب رمز جديد، اذكر رقم الطلب الوارد في رسالة Robokassa أو أعِد توجيه رسالة تأكيد الدفع. سنتحقّق من الشراء ونرسل الردّ إلى عنوان البريد الإلكتروني الذي استخدمته عند الدفع.</string>
+    <string name="remove_ads_forgot_code_draft">سيفتح تطبيق البريد مسوّدة رسالة موجّهة إلى \u2068%1$s\u2069. أكملها وأرسلها.</string>
     <string name="remove_ads_open_email">فتح تطبيق البريد</string>
     <string name="remove_ads_recovery_email_subject">Aftersum — استعادة الشراء</string>
     <string name="remove_ads_recovery_email_body">أود استعادة شراء ميزة إزالة الإعلانات في Aftersum.\n\nرقم الطلب في رسالة Robokassa — ____\nإصدار Aftersum — \u2068%1$s\u2069</string>
     <string name="remove_ads_request_refund">طلب استرداد المبلغ</string>
     <string name="remove_ads_payment_problem">مشكلة في الدفع</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — مشكلة في الدفع</string>
-    <string name="remove_ads_payment_problem_email_body">يرجى التحقّق من دفعتي لإزالة الإعلانات في Aftersum.</string>
-    <string name="remove_ads_payment_problem_instructions">إذا خُصم المبلغ، فأدخل تاريخ الخصم ووقته. سيفتح تطبيق البريد مسودة إلى \u2068%1$s\u2069. أرسلها لنتحقّق من الدفع ونردّ عليك.</string>
-    <string name="remove_ads_refund_instructions">سيفتح تطبيق البريد مسودة إلى \u2068%1$s\u2069. أرفق الإيصال إن وُجد وأرسل الرسالة. سنراجع طلبك ونردّ عليك. إذا استوفى شروط الاسترداد فسنردّ المبلغ عبر Robokassa.</string>
+    <string name="remove_ads_payment_problem_email_body">أرجو التحقّق من عملية الدفع مقابل إزالة الإعلانات في Aftersum.</string>
+    <string name="remove_ads_payment_problem_instructions">إذا خُصم المبلغ، فأدخل تاريخ الخصم ووقته. سيفتح تطبيق البريد مسوّدة رسالة موجّهة إلى \u2068%1$s\u2069. أرسلها لنتحقّق من الدفع ونردّ عليك.</string>
+    <string name="remove_ads_refund_instructions">سيفتح تطبيق البريد مسوّدة رسالة موجّهة إلى \u2068%1$s\u2069. أرفق الإيصال إن وُجد وأرسل الرسالة. سنراجع طلبك ونردّ عليك. إذا استوفى طلبك شروط الاسترداد، فسنردّ المبلغ عبر Robokassa.</string>
     <string name="remove_ads_refund_terms_summary">يمكنك طلب استرداد المبلغ دون إبداء سبب خلال 7 أيام تقويمية لا تشمل يوم الشراء. تسري شروط أخرى إذا لم تحصل على حق الاستخدام أو لم تعمل الميزة كما ينبغي.</string>
     <string name="remove_ads_refund_terms">شروط الاسترداد (بالروسية)</string>
     <string name="remove_ads_refund_email_subject">Aftersum — طلب استرداد المبلغ</string>
@@ -48,7 +48,7 @@
     <string name="remove_ads_support_amount_error">أدخل مبلغ الشراء بالروبل</string>
     <string name="remove_ads_support_version">إصدار Aftersum — \u2068%1$s\u2069</string>
     <string name="remove_ads_restore_not_found">لم نجد عملية شراء سارية لهذا الرمز.</string>
-    <string name="remove_ads_connection_error">تعذّر التحقّق من الشراء. حاول عند الاتصال بالإنترنت.</string>
+    <string name="remove_ads_connection_error">تعذّر التحقّق من الشراء. اتّصل بالإنترنت وحاول مجددًا.</string>
     <string name="remove_ads_check_failed">تعذّر التحقّق من الشراء</string>
     <string name="remove_ads_check_retry">تحقّق من اتصالك وحاول مجددًا.</string>
     <string name="remove_ads_payment_status_hint">إذا خُصم المبلغ، فتحقّق من الحالة قبل تكرار الدفع.</string>
@@ -68,6 +68,6 @@
     <string name="remove_ads_transfer_gift">هذه الهدية لجهاز واحد. هل تريد نقل حق الاستخدام من الجهاز أدناه؟</string>
     <string name="remove_ads_transfer_since">تاريخ التفعيل: \u2068%1$s\u2069</string>
     <string name="remove_ads_transfer_warning">ستعود الإعلانات إلى الجهاز السابق عند التحقّق التالي عبر الإنترنت. يمكنك النقل مجددًا بعد 7 أيام.</string>
-    <string name="remove_ads_transfer_wait">يمكنك النقل مرة كل 7 أيام. أدخل الرمز مجددًا بعد \u2068%1$s\u2069 بالتوقيت المحلي.</string>
+    <string name="remove_ads_transfer_wait">يمكنك نقل حق الاستخدام مرة كل 7 أيام. أدخل الرمز مجددًا بعد \u2068%1$s\u2069 بالتوقيت المحلي.</string>
     <string name="remove_ads_transfer_action">نقل إلى هذا الجهاز</string>
 </resources>

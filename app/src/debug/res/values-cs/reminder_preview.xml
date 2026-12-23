@@ -1,7 +1,7 @@
 <resources>
     <string name="dev_preview">Testovací oznámení</string>
     <string name="dev_delay">Odeslat za 15 sekund</string>
-    <string name="dev_preview_hint">Zprávu odešlete klepnutím. Časovače běží po dobu běhu procesu aplikace. Odkazy otevřou první dostupný záznam nebo jeho sekci.</string>
+    <string name="dev_preview_hint">Klepnutím na zprávu ji odešlete. Časovače běží, dokud je aktivní proces aplikace. Odkazy otevřou první dostupné záznamy nebo příslušnou sekci.</string>
     <string name="dev_clear_previews">Vymazat testovací oznámení a časovače</string>
     <string name="dev_pending">Čeká – %1$d</string>
     <string name="dev_blocked">Android blokuje tento typ oznámení</string>

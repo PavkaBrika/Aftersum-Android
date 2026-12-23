@@ -51,7 +51,7 @@
     <string name="dev_test_ads_purchase_hint">Et aktivt kjøp av annonsefrihet skjuler annonser.</string>
     <string name="dev_test_purchase">Start nytt testkjøp</string>
     <string name="dev_test_purchase_detail">Slår på testannonser for å teste betaling igjen.</string>
-    <string name="dev_test_purchase_message">Aftersum glemmer testkjøpet på enheten og slår på testannonser igjen. Ta vare på forrige kode hvis du vil gjenopprette kjøpet senere.</string>
+    <string name="dev_test_purchase_message">Aftersum glemmer testkjøpet på enheten og slår på testannonser igjen. Ta vare på den forrige gjenopprettingskoden hvis du vil gjenopprette kjøpet senere.</string>
     <string name="dev_test_purchase_confirm">Tilbakestill på denne enheten</string>
     <string name="dev_test_purchase_resetting">Tilbakestiller testkjøpet…</string>
     <string name="dev_test_purchase_reset">Testannonser er på. Du kan kjøpe annonsefrihet igjen i Innstillinger.</string>
@@ -80,8 +80,8 @@
     <string name="dev_ads_autopaywall_banner_seen">Tilbudsbanneret er allerede vist under dette besøket.</string>
     <string name="dev_ads_autopaywall_action">Lagre gjeld, en transaksjon eller et mål under besøket.</string>
     <string name="dev_ads_autopaywall_cooldown">Pause etter siste automatiske visning til %1$s kl. %2$s.</string>
-    <string name="dev_ads_autopaywall_checkout_pending">Venter på bekreftelse av et ventende kjøp.</string>
-    <string name="dev_ads_interstitial_cooldown">Vent 30 sekunder etter lukking. Neste gyldige handling kan utløse visning.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Venter på bekreftelse av et pågående kjøp.</string>
+    <string name="dev_ads_interstitial_cooldown">Vent 30 sekunder etter at du har lukket annonsen. Neste gyldige handling kan utløse en visning.</string>
     <string name="dev_ads_interstitial_limit">Grensen for fullskjermvisninger i prosessen er nådd.</string>
     <string name="dev_ads_interstitial_showing">Et tilbud eller en annonse vises i fullskjerm.</string>
     <string name="dev_ads_interstitial_ready">Klar når neste oppgave er fullført.</string>
@@ -118,7 +118,7 @@
     <string name="dev_ad_stage_inline">Bannere i listene på hovedfanene og maks to fullskjermannonser per 24 timer.</string>
     <string name="dev_ads_stage_block">Fullskjermannonser er av på dette nivået.</string>
     <string name="dev_ads_frequency">Grensen per besøk eller 24 timer er nådd, eller det er under 4 timer siden siste annonse.</string>
-    <string name="dev_ads_quiet_time">Vent minst 30 sekunder etter åpning og 5 etter lagring.</string>
+    <string name="dev_ads_quiet_time">Vent minst 30 sekunder etter åpning og 5 sekunder etter lagring.</string>
     <string name="dev_ads_webview">Denne versjonen av Android System WebView kan ikke vise annonsebannere.</string>
     <string name="dev_ads_low_memory">Minnegrensen er for lav for fullskjermannonser.</string>
 </resources>

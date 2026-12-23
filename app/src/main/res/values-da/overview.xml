@@ -1,13 +1,13 @@
 <resources>
     <string name="overview_title">Overblik</string>
-    <string name="overview_urgent_debts">Gæld der forfalder</string>
+    <string name="overview_urgent_debts">Gæld, der forfalder</string>
     <string name="overview_urgent_goals">Mål med frist</string>
     <string name="overview_expense_invite">Her vises dine udgifter i et diagram. Begynd med dit seneste køb.</string>
-    <string name="overview_debt_invite">Lånt ud eller lånt? Notér beløb og forfaldsdato.</string>
-    <string name="overview_goal_invite">Vælg, hvad du sparer op til. Efter hvert indskud ser du, hvor meget der mangler.</string>
+    <string name="overview_debt_invite">Lånt penge ud eller selv lånt penge? Notér beløb og forfaldsdato.</string>
+    <string name="overview_goal_invite">Vælg, hvad du sparer op til. Efter hver indbetaling ser du, hvor meget der mangler.</string>
     <string-array name="overview_morning">
         <item>Godmorgen!</item>
-        <item>Hvordan går din morgen?</item>
+        <item>Har du haft en god morgen?</item>
         <item>Hvad starter vi med i dag?</item>
         <item>Hvad sker der i dag?</item>
     </string-array>
@@ -21,7 +21,7 @@
         <item>Godaften!</item>
         <item>Hvordan var din dag?</item>
         <item>Tid til at gøre status?</item>
-        <item>Hvordan går din aften?</item>
+        <item>Har du en god aften?</item>
     </string-array>
     <string-array name="overview_night">
         <item>Godaften!</item>
@@ -47,9 +47,9 @@
     <string name="overview_tomorrow">I morgen</string>
     <string name="overview_remaining">%1$s tilbage</string>
     <string name="overview_saved">%1$s af %2$s</string>
-    <string name="overview_collapse">Skjul liste</string>
-    <string name="overview_expanded">Udvidet</string>
-    <string name="overview_collapsed">Skjult</string>
+    <string name="overview_collapse">Fold listen sammen</string>
+    <string name="overview_expanded">Foldet ud</string>
+    <string name="overview_collapsed">Foldet sammen</string>
     <string name="overview_currencies">Valutaer</string>
     <string name="overview_debt_currencies">Gæld pr. valuta</string>
     <string name="overview_finance_currencies">Økonomi pr. valuta</string>

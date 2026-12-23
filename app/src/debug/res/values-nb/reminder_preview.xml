@@ -1,7 +1,7 @@
 <resources>
     <string name="dev_preview">Testvarsler</string>
     <string name="dev_delay">Send etter 15 sekunder</string>
-    <string name="dev_preview_hint">Trykk på en melding for å sende den. Tidtakere kjører så lenge appens prosess lever. Lenker åpner første tilgjengelige post eller tilhørende del.</string>
+    <string name="dev_preview_hint">Trykk på en melding for å sende den. Tidtakerne går så lenge appens prosess kjører. Lenkene åpner de første tilgjengelige postene eller den tilhørende delen av appen.</string>
     <string name="dev_clear_previews">Fjern testvarsler og tidtakere</string>
     <string name="dev_pending">Venter – %1$d</string>
     <string name="dev_blocked">Android blokkerer denne varseltypen</string>
@@ -24,7 +24,7 @@
     <string name="dev_repeat_debt">Gjenta gjeldspåminnelse</string>
     <string name="dev_rules_off">Planer og frister er av. Ingen påminnelse om å komme tilbake.</string>
     <string name="dev_no_eligible">Ingen aktuelle frister eller aktive påminnelser.</string>
-    <string name="dev_disabled_debts">Slått av for enkeltposter – %1$d</string>
+    <string name="dev_disabled_debts">Slått av for enkelte gjeldsposter – %1$d</string>
     <string name="dev_goal_cancel">Gjentakelse avbrutt. Målene er nådd eller slettet.</string>
     <string name="dev_debt_cancel">Gjentakelse avbrutt. Gjelden er betalt eller slettet.</string>
 </resources>

@@ -2,5 +2,5 @@
     <string name="history_load_failed">Kunne ikke indlæse historikken. Prøv igen, eller skift sortering. Hjælper det ikke, så åbn historikken igen fra gældslisten.</string>
     <string name="history_retry">Prøv igen</string>
     <string name="history_change_failed">Ændringen mislykkedes. Tjek historikken, før du prøver igen.</string>
-    <string name="backup_transfer_failed">Handlingen mislykkedes. Tjek filadgang, ledig plads eller forbindelsen til Drev, og prøv igen. Beskadigede eller ufuldstændige kopier og ikke-understøttede formater kan ikke gendannes.</string>
+    <string name="backup_transfer_failed">Handlingen mislykkedes. Tjek filadgang, ledig plads eller forbindelsen til Drev, og prøv igen. Du kan ikke gendanne sikkerhedskopier, der er beskadigede, ufuldstændige eller i et format, som ikke understøttes.</string>
 </resources>

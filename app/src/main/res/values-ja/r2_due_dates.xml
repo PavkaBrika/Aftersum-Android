@@ -2,7 +2,7 @@
     <string name="due_settings">返済日と通知</string>
     <string name="due_date">返済日：%1$s</string>
     <string name="due_overdue">%1$s から期限超過</string>
-    <string name="due_today">本日が返済日 · %1$s</string>
+    <string name="due_today">返済日は今日 · %1$s</string>
     <string name="due_permission_denied">リマインダーを受け取るには通知を許可してください。</string>
     <string name="due_notification_settings">通知設定</string>
     <string name="due_future_required">通知をオンにするには今日以降の日付を選んでください。</string>
@@ -10,7 +10,7 @@
     <string name="due_channel">貸し借りの通知</string>
     <string name="due_notification_title">返済期日です</string>
     <string name="due_today_notification_title">今日が返済日の貸し借りがあります</string>
-    <string name="due_notification_text">精算済みなら完済にできます</string>
+    <string name="due_notification_text">返済は済みましたか？ 完済として記録できます</string>
     <string name="due_missing">この貸し借りは削除されました</string>
     <string name="due_apply">適用</string>
     <string name="due_save_failed">返済日を保存できませんでした。再試行してください。</string>

@@ -2,5 +2,5 @@
     <string name="history_load_failed">Kunne ikke laste historikken. Prøv igjen eller bytt sortering. Hvis det ikke hjelper, åpner du historikken på nytt fra gjeldslisten.</string>
     <string name="history_retry">Prøv på nytt</string>
     <string name="history_change_failed">Endringen mislyktes. Sjekk historikken før du prøver igjen.</string>
-    <string name="backup_transfer_failed">Handlingen mislyktes. Sjekk filtilgang, ledig plass eller tilkobling til Drive og prøv igjen. Skadede eller ufullstendige kopier og formater som ikke støttes, kan ikke gjenopprettes.</string>
+    <string name="backup_transfer_failed">Handlingen mislyktes. Sjekk filtilgangen, ledig plass eller tilkoblingen til Google Disk og prøv igjen. Du kan ikke gjenopprette sikkerhetskopier som er skadet, ufullstendige eller i et format som ikke støttes.</string>
 </resources>

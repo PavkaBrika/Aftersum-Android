@@ -10,7 +10,7 @@
     <string name="debt_no_due">Bez termínu</string>
     <string name="debt_today">Splatné dnes</string>
     <string name="debt_overdue">Po termínu · %1$s</string>
-    <string name="debt_empty_currency">Pro tuto měnu nikdo neodpovídá hledání</string>
+    <string name="debt_empty_currency">Pro tuto měnu nebyla nalezena žádná odpovídající osoba</string>
     <string name="debt_history_order">Seřadit historii</string>
     <string name="debt_order_date_newest">Datum záznamu · od nejnovějších</string>
     <string name="debt_order_date_oldest">Datum záznamu · od nejstarších</string>
@@ -41,7 +41,7 @@
     <string name="debt_after_repayment">Po splátce zbude %1$s</string>
     <string name="debt_out_of">z %1$s</string>
     <string name="debt_change_person">Vybrat jinou osobu</string>
-    <string name="debt_choose_matching_person">Vyberte osobu z odpovídajících karet.</string>
+    <string name="debt_choose_matching_person">Vyberte správnou osobu z výsledků hledání.</string>
     <string name="debt_contacts_short">Kontakty</string>
     <string name="debt_contact_photo_access_title">Přidat fotku z kontaktů?</string>
     <string name="debt_contact_photo_access_message">Pro použití fotky vybrané osoby povolte přístup ke kontaktům.</string>

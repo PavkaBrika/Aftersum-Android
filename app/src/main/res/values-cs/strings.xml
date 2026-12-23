@@ -4,7 +4,7 @@
     <string name="comment">Poznámka</string>
     <string name="year">r.</string>
     <string name="date">Datum</string>
-    <string name="youmustentername">Zadejte jméno</string>
+    <string name="youmustentername">Zadejte název</string>
     <string name="delete">Smazat</string>
     <string name="edit">Upravit</string>
     <string name="give">Půjčit někomu</string>
@@ -16,7 +16,7 @@
     <string name="newdebt">Nový dluh</string>
     <string name="editdebtcollaps">Upravit dluh</string>
     <string name="debts">Dluhy</string>
-    <string name="nodebts">Zatím žádné dluhy. Přidejte první tlačítkem dole.</string>
+    <string name="nodebts">Zatím žádné dluhy. První dluh přidáte tlačítkem dole.</string>
     <string name="show_all">Vše</string>
     <string name="show_positive">Dluží mi</string>
     <string name="show_negative">Dlužím</string>
@@ -82,7 +82,7 @@
     <string name="this_function_will_restore_your_data_from_cloud">Vyberte zálohu a před obnovením zkontrolujte její datum a obsah.</string>
     <string name="restore_data">Obnovit z Disku Google</string>
     <string name="the_data_has_not_yet_been_synchronized">Na Disku Google zatím není záloha</string>
-    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Tato záloha nahradí záznamy v aplikaci.\n\nPůvodní záznamy získáte volbou „Vrátit poslední obnovu“. Aplikace je uchová až do obnovy jiné zálohy nebo odinstalování aplikace.\n\nChcete-li je uchovat déle, nejprve je zálohujte do souboru.</string>
+    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Tato záloha nahradí záznamy v aplikaci.\n\nPůvodní záznamy získáte zpět volbou „Vrátit zpět poslední obnovení“. Aplikace je uchová, dokud neobnovíte jinou zálohu nebo aplikaci neodinstalujete.\n\nChcete-li je uchovat déle, nejprve je zálohujte do souboru.</string>
     <string name="backup_drive_sign_out_title">Odhlásit se z Disku Google?</string>
     <string name="backup_drive_sign_out_message">K ukládání a obnově záloh na Disku Google bude třeba se znovu přihlásit. Záznamy v telefonu i stávající zálohy na Disku zůstanou dostupné.</string>
     <string name="last_synchronization">Poslední záloha na Disku Google:</string>
@@ -134,14 +134,14 @@
     <string name="goal_s_photo">Fotka cíle</string>
     <string name="subtract">Odečíst</string>
     <string name="it_s_empty_here_for_now">Zatím tu nic není</string>
-    <string name="already_saved_sum_can_t_be_greater_than_the_goal_sum">Úspory nesmí přesáhnout cílovou částku.</string>
+    <string name="already_saved_sum_can_t_be_greater_than_the_goal_sum">Úspory nesmějí přesáhnout cílovou částku.</string>
     <string name="goal_deadline">Termín cíle</string>
     <string name="goal_sum_must_be_positive">Zadejte kladnou částku</string>
     <string name="privacy_and_security">Soukromí a zabezpečení</string>
     <string name="pin_code_lock">Zámek aplikace</string>
     <string name="change_pin_code">Změnit PIN</string>
     <string name="unlock_with_fingerprint">Odemknout otiskem prstu</string>
-    <string name="set_pin_code">Zámek PINem</string>
+    <string name="set_pin_code">Zámek s kódem PIN</string>
     <string name="touch_to_show_fingerprint_scanner">Odemknout otiskem prstu</string>
     <string name="backspace">Smazat poslední číslici</string>
     <string name="app_icon">Ikona aplikace</string>
@@ -173,7 +173,7 @@
     <string name="backup_file_hint">Soubor zálohy obsahuje záznamy i dostupné fotky cílů. Uložte ho před přeinstalací aplikace nebo výměnou telefonu.</string>
     <string name="backup_export_file">Uložit soubor zálohy</string>
     <string name="backup_import_file">Obnovit ze souboru</string>
-    <string name="backup_restore_previous_local">Vrátit poslední obnovu</string>
+    <string name="backup_restore_previous_local">Vrátit zpět poslední obnovení</string>
     <string name="backup_restore_previous_cloud">Předchozí záloha</string>
     <string name="backup_operation_complete">Operace se zálohou dokončena</string>
     <string name="backup_unknown_date">Neznámé datum</string>
@@ -197,7 +197,7 @@
     <string name="goal_target_caption">z %1$s</string>
     <string name="goal_target_amount">Cílová částka</string>
     <string name="goal_currency_picker_title">Částky se nezmění</string>
-    <string name="goal_currency_picker_notice">Nová měna se použije pro cíl, úspory i celou historii transakcí.</string>
+    <string name="goal_currency_picker_notice">Nová měna se použije pro cílovou částku, úspory i všechny dosavadní transakce u tohoto cíle.</string>
     <string name="goal_save">Uložit cíl</string>
     <string name="goal_add_money">Vložit na cíl</string>
     <string name="goal_withdraw_money">Vybrat z cíle</string>
@@ -243,7 +243,7 @@
     <string name="goal_empty_history">Zde se zobrazí vklady a výběry.</string>
     <string name="goal_empty_list">Zatím žádné cíle.</string>
     <string name="goal_opening_adjustment">Úprava počátečního zůstatku</string>
-    <string name="goal_target_above_savings">Zadejte vyšší cíl, než kolik máte naspořeno.</string>
+    <string name="goal_target_above_savings">Zadejte cílovou částku vyšší než dosavadní úspory.</string>
     <string name="goal_invalid_saved_amount">Zadejte částku nižší než cílová částka.</string>
     <string name="goal_top_up">Vložit peníze</string>
     <string name="goal_date_future">Vyberte zítřek nebo pozdější datum.</string>
@@ -260,7 +260,7 @@
     <string name="journal_new_entry">Nový záznam</string>
     <string name="journal_edit_entry">Upravit záznam</string>
     <string name="journal_plus">+ Plus</string>
-    <string name="journal_minus">− Minus</string>
+    <string name="journal_minus">− Mínus</string>
     <string name="journal_optional_comment">Volitelné</string>
     <string name="journal_entry_date">Datum záznamu</string>
     <string name="journal_save_entry">Uložit záznam</string>
@@ -268,7 +268,7 @@
     <string name="card_balance">Zůstatek karty</string>
     <string name="csv_finance_menu">Nabídka financí</string>
     <string name="csv_title">Importovat transakce z CSV</string>
-    <string name="csv_intro">Nahraďte vzorové řádky vlastními. Na každém řádku uveďte kód měny a datum ve formátu YYYY-MM-DD. Příjmy zapisujte kladně, výdaje záporně.</string>
+    <string name="csv_intro">Nahraďte vzorové řádky vlastními. Na každém řádku uveďte kód měny a datum ve formátu RRRR-MM-DD. Příjmy zapisujte kladně, výdaje záporně.</string>
     <string name="csv_preview_title">Náhled CSV</string>
     <string name="csv_review_hint">Před přidáním transakcí zkontrolujte údaje</string>
     <string name="csv_choose">Vybrat soubor CSV</string>
@@ -296,7 +296,7 @@
     <string name="csv_error_header">Použijte názvy a pořadí sloupců ze vzoru CSV.</string>
     <string name="csv_error_format">Zkontrolujte čárky, uvozovky a počet sloupců.</string>
     <string name="csv_error_empty">Soubor neobsahuje transakce.</string>
-    <string name="csv_error_date">Zadejte platné datum ve formátu YYYY-MM-DD.</string>
+    <string name="csv_error_date">Zadejte platné datum ve formátu RRRR-MM-DD.</string>
     <string name="csv_error_amount">Zadejte nenulovou částku se správným počtem desetinných míst pro měnu.</string>
     <string name="csv_error_currency">Zadejte kód měny, například RUB nebo EUR.</string>
     <string name="csv_error_category">Zadejte název kategorie do 60 znaků.</string>

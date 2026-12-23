@@ -2,7 +2,7 @@
     <string name="due_settings">상환일 및 알림</string>
     <string name="due_date">상환일: %1$s</string>
     <string name="due_overdue">%1$s 이후 연체 중</string>
-    <string name="due_today">오늘 만기 · %1$s</string>
+    <string name="due_today">오늘 상환일 · %1$s</string>
     <string name="due_permission_denied">알림을 받으려면 알림 권한을 허용하세요.</string>
     <string name="due_notification_settings">알림 설정</string>
     <string name="due_future_required">알림을 켜려면 오늘 또는 이후 날짜를 선택하세요.</string>
@@ -10,7 +10,7 @@
     <string name="due_channel">상환 알림</string>
     <string name="due_notification_title">상환일이 됐어요</string>
     <string name="due_today_notification_title">오늘이 상환일인 거래가 있어요</string>
-    <string name="due_notification_text">정산이 끝났다면 상환 완료로 표시하세요</string>
+    <string name="due_notification_text">다 갚거나 돌려받았나요? 상환 완료로 표시하세요</string>
     <string name="due_missing">이미 삭제된 거래예요</string>
     <string name="due_apply">적용</string>
     <string name="due_save_failed">상환일을 저장하지 못했어요. 다시 시도하세요.</string>

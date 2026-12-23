@@ -7,7 +7,7 @@
     <string name="statement_i_owe">Jeg skylder dig %1$s</string>
     <string name="statement_even">Saldo – %1$s</string>
     <string name="statement_all">Posteringer:</string>
-    <string name="statement_entry">Post · %1$s</string>
+    <string name="statement_entry">Postering · %1$s</string>
     <string name="statement_lent">Jeg lånte dig %1$s</string>
     <string name="statement_borrowed">Jeg lånte %1$s af dig</string>
     <string name="statement_repaid">Tilbagebetalt – %1$s</string>

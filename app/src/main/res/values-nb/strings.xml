@@ -16,7 +16,7 @@
     <string name="newdebt">Ny gjeld</string>
     <string name="editdebtcollaps">Endre gjeld</string>
     <string name="debts">Gjeld</string>
-    <string name="nodebts">Ingen gjeld ennå. Trykk på knappen nedenfor for å legge til.</string>
+    <string name="nodebts">Ingen gjeld ennå. Trykk på knappen nedenfor for å legge til en gjeldspost.</string>
     <string name="show_all">Alle</string>
     <string name="show_positive">Til gode</string>
     <string name="show_negative">Jeg skylder</string>
@@ -82,7 +82,7 @@
     <string name="this_function_will_restore_your_data_from_cloud">Velg en kopi og sjekk dato og innhold før du gjenoppretter.</string>
     <string name="restore_data">Gjenopprett fra Google Disk</string>
     <string name="the_data_has_not_yet_been_synchronized">Ingen sikkerhetskopi i Google Disk ennå</string>
-    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Kopien erstatter postene i appen.\n\nVelg «Angre siste gjenoppretting» for å få tilbake dagens poster. De beholdes til du gjenoppretter en annen kopi eller avinstallerer appen.\n\nVil du beholde dem lenger, må du først lagre en sikkerhetskopi i en fil.</string>
+    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Sikkerhetskopien erstatter postene i appen.\n\nVelg «Angre siste gjenoppretting» for å få tilbake de nåværende postene. De beholdes til du gjenoppretter en annen kopi eller avinstallerer appen.\n\nVil du beholde dem lenger, må du først lagre en sikkerhetskopi i en fil.</string>
     <string name="backup_drive_sign_out_title">Logge av Google Disk?</string>
     <string name="backup_drive_sign_out_message">Du må logge på igjen for å lagre eller gjenopprette kopier i Google Disk. Telefonens poster og kopier i Disk beholdes.</string>
     <string name="last_synchronization">Siste kopi i Google Disk:</string>
@@ -176,7 +176,7 @@
     <string name="backup_operation_complete">Handlingen er fullført</string>
     <string name="backup_unknown_date">Ukjent dato</string>
     <string name="backup_preview">Opprettet: %1$s\nInntekter og utgifter: %2$d\nGjeldsposter: %3$d\nMål: %4$d\nBilder: %5$d\nMånedsgrenser: %6$d</string>
-    <string name="backup_legacy_warning">Kopien er fra en eldre versjon uten målbilder. Valutaen ble ikke lagret, så inntekter og utgifter gjenopprettes i %2$s. Datoene følger telefonens tidssone (%1$s).</string>
+    <string name="backup_legacy_warning">Sikkerhetskopien er fra en eldre appversjon og inneholder ingen bilder av sparemålene. Valutaen ble ikke lagret, så inntekter og utgifter gjenopprettes i %2$s. Datoene følger telefonens tidssone (%1$s).</string>
     <string name="backup_settings_hint">Lagre en kopi i en fil eller i Google Disk, eller gjenopprett postene dine.</string>
     <string name="backup_drive_unavailable">Google Disk er ikke tilgjengelig på enheten. Bruk en sikkerhetskopi i en fil.</string>
     <string name="finance_currency_filter_hint">Bare transaksjoner i valgt valuta vises.</string>
@@ -191,13 +191,13 @@
     <string name="goal_delete_message">«%1$s» og alle tilhørende innskudd og uttak slettes.</string>
     <string name="goal_reached">Målet nådd</string>
     <string name="goal_due_by">Innen %1$s</string>
-    <string name="goal_due_overdue">Forfalt · %1$s</string>
+    <string name="goal_due_overdue">Fristen er utløpt · %1$s</string>
     <string name="goal_target_caption">av %1$s</string>
     <string name="goal_target_amount">Målbeløp</string>
     <string name="goal_currency_picker_title">Beløpene endres ikke</string>
-    <string name="goal_currency_picker_notice">Den nye valutaen gjelder målet, sparingen og hele transaksjonshistorikken.</string>
+    <string name="goal_currency_picker_notice">Den nye valutaen gjelder målbeløpet, det du har spart, og alle tidligere transaksjoner for dette målet.</string>
     <string name="goal_save">Lagre mål</string>
-    <string name="goal_add_money">Sett inn på målet</string>
+    <string name="goal_add_money">Sett inn penger på målet</string>
     <string name="goal_withdraw_money">Ta ut fra målet</string>
     <string name="goal_withdraw">Ta ut</string>
     <string name="goal_balance">Spart: %1$s</string>
@@ -251,7 +251,7 @@
     <string name="journal_all_entries">Alle poster</string>
     <string name="journal_empty">Ingen poster ennå</string>
     <string name="journal_continue">Fortsett som journal</string>
-    <string name="journal_continue_description">Legg til enkle poster og se alle bevegelser i én liste</string>
+    <string name="journal_continue_description">Legg til enkle poster og se alle transaksjonene i én liste</string>
     <string name="journal_entry">Journalpost</string>
     <string name="journal_new_entry">Ny post</string>
     <string name="journal_edit_entry">Endre post</string>
@@ -264,7 +264,7 @@
     <string name="card_balance">Kortsaldo</string>
     <string name="csv_finance_menu">Økonomimeny</string>
     <string name="csv_title">Importer transaksjoner fra CSV</string>
-    <string name="csv_intro">Bytt ut eksempelradene med egne data. Oppgi valutakode på hver rad, dato som YYYY-MM-DD, positive beløp for inntekter og negative for utgifter.</string>
+    <string name="csv_intro">Bytt ut eksempelradene med egne data. Oppgi valutakode og dato i formatet ÅÅÅÅ-MM-DD på hver rad. Bruk positive beløp for inntekter og negative for utgifter.</string>
     <string name="csv_preview_title">Forhåndsvisning av CSV</string>
     <string name="csv_review_hint">Sjekk opplysningene før du legger til transaksjonene</string>
     <string name="csv_choose">Velg CSV-fil</string>
@@ -292,7 +292,7 @@
     <string name="csv_error_header">Bruk kolonnenavn og rekkefølge fra CSV-eksemplet.</string>
     <string name="csv_error_format">Sjekk kommaer, anførselstegn og antall kolonner.</string>
     <string name="csv_error_empty">Filen har ingen transaksjoner.</string>
-    <string name="csv_error_date">Angi en gyldig dato som YYYY-MM-DD.</string>
+    <string name="csv_error_date">Angi en gyldig dato i formatet ÅÅÅÅ-MM-DD.</string>
     <string name="csv_error_amount">Angi et beløp ulikt null med riktig antall desimaler for valutaen.</string>
     <string name="csv_error_currency">Angi en valutakode, for eksempel RUB eller EUR.</string>
     <string name="csv_error_category">Angi et kategorinavn på maks 60 tegn.</string>

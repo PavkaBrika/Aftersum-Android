@@ -82,7 +82,7 @@
     <string name="this_function_will_restore_your_data_from_cloud">Välj en kopia och kontrollera datum och innehåll innan du återställer.</string>
     <string name="restore_data">Återställ från Google Drive</string>
     <string name="the_data_has_not_yet_been_synchronized">Ingen säkerhetskopia i Google Drive än</string>
-    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Kopian ersätter posterna i appen.\n\nVälj ”Ångra senaste återställning” för att få tillbaka nuvarande poster. De sparas tills du återställer en annan kopia eller avinstallerar appen.\n\nVill du behålla dem längre, spara dem först i en säkerhetskopia i en fil.</string>
+    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Säkerhetskopian ersätter posterna i appen.\n\nVälj ”Ångra senaste återställning” för att få tillbaka dina nuvarande poster. De sparas tills du återställer en annan kopia eller avinstallerar appen.\n\nOm du vill behålla dem längre ska du först säkerhetskopiera dem till en fil.</string>
     <string name="backup_drive_sign_out_title">Logga ut från Google Drive?</string>
     <string name="backup_drive_sign_out_message">Logga in igen för att spara eller återställa kopior i Google Drive. Telefonens poster och befintliga kopior i Drive finns kvar.</string>
     <string name="last_synchronization">Senaste kopia i Google Drive:</string>
@@ -176,9 +176,9 @@
     <string name="backup_operation_complete">Åtgärden slutförd</string>
     <string name="backup_unknown_date">Okänt datum</string>
     <string name="backup_preview">Skapad: %1$s\nInkomster och utgifter: %2$d\nSkulder: %3$d\nMål: %4$d\nBilder: %5$d\nMånadsgränser: %6$d</string>
-    <string name="backup_legacy_warning">Kopian är från en äldre version utan målbilder. Valutan sparades inte, så inkomster och utgifter återställs i %2$s. Datum följer telefonens tidszon (%1$s).</string>
+    <string name="backup_legacy_warning">Säkerhetskopian är från en äldre appversion och innehåller inga bilder för sparmålen. Valutan sparades inte, så inkomster och utgifter återställs i %2$s. Datum följer telefonens tidszon (%1$s).</string>
     <string name="backup_settings_hint">Spara en kopia i en fil eller i Google Drive, eller återställ dina poster.</string>
-    <string name="backup_drive_unavailable">Google Drive är inte tillgängligt på enheten. Använd en fil.</string>
+    <string name="backup_drive_unavailable">Google Drive är inte tillgängligt på den här enheten. Använd en säkerhetskopia i en fil.</string>
     <string name="finance_currency_filter_hint">Bara transaktioner i vald valuta visas.</string>
     <string name="goal_name_hint">Vad sparar du till?</string>
     <string name="goal_choose_date">Välj datum</string>
@@ -195,9 +195,9 @@
     <string name="goal_target_caption">av %1$s</string>
     <string name="goal_target_amount">Målbelopp</string>
     <string name="goal_currency_picker_title">Beloppen ändras inte</string>
-    <string name="goal_currency_picker_notice">Den nya valutan gäller målet, sparandet och hela transaktionshistoriken.</string>
+    <string name="goal_currency_picker_notice">Den nya valutan gäller målbeloppet, det sparade beloppet och alla tidigare transaktioner för det här målet.</string>
     <string name="goal_save">Spara mål</string>
-    <string name="goal_add_money">Sätt in till målet</string>
+    <string name="goal_add_money">Sätt in pengar till målet</string>
     <string name="goal_withdraw_money">Ta ut från målet</string>
     <string name="goal_withdraw">Ta ut</string>
     <string name="goal_balance">Sparat: %1$s</string>
@@ -216,8 +216,8 @@
     <string name="goal_photo_error">Kunde inte läsa bilden. Välj en annan eller ta bort den.</string>
     <string name="goal_remaining">Kvar att spara</string>
     <string name="goal_calculate_contribution">Beräkna insättning</string>
-    <string name="goal_monthly_contribution">Månadsbelopp</string>
-    <string name="goal_contribution_remaining">%1$s kvar att spara till %2$s</string>
+    <string name="goal_monthly_contribution">Månatlig insättning</string>
+    <string name="goal_contribution_remaining">%1$s kvar att spara · senast %2$s</string>
     <string name="goal_first_contribution_date">Första insättningsdag</string>
     <string name="goal_contribution_single_count">%d insättning</string>
     <plurals name="goal_contribution_count">
@@ -242,7 +242,7 @@
     <string name="goal_target_above_savings">Ange ett målbelopp som är högre än det du redan sparat.</string>
     <string name="goal_invalid_saved_amount">Ange ett belopp under målbeloppet.</string>
     <string name="goal_top_up">Sätt in pengar</string>
-    <string name="goal_date_future">Välj tidigast i morgon.</string>
+    <string name="goal_date_future">Välj i morgon eller ett senare datum.</string>
     <string name="card_journal">Journal</string>
     <string name="card_switch_to_debts">Byt till skulder</string>
     <string name="card_switch_to_journal">Använd som journal</string>
@@ -251,7 +251,7 @@
     <string name="journal_all_entries">Alla poster</string>
     <string name="journal_empty">Inga poster än</string>
     <string name="journal_continue">Fortsätt som journal</string>
-    <string name="journal_continue_description">Lägg till enkla poster och se alla rörelser i en lista</string>
+    <string name="journal_continue_description">Lägg till enkla poster och se alla transaktioner i en lista</string>
     <string name="journal_entry">Journalpost</string>
     <string name="journal_new_entry">Ny post</string>
     <string name="journal_edit_entry">Ändra post</string>
@@ -264,7 +264,7 @@
     <string name="card_balance">Kortsaldo</string>
     <string name="csv_finance_menu">Ekonomimeny</string>
     <string name="csv_title">Importera transaktioner från CSV</string>
-    <string name="csv_intro">Ersätt exempelraderna med egna uppgifter. Ange valutakod på varje rad, datum som YYYY-MM-DD, positiva belopp för inkomster och negativa för utgifter.</string>
+    <string name="csv_intro">Ersätt exempelraderna med egna uppgifter. Ange valutakod på varje rad och datum i formatet ÅÅÅÅ-MM-DD. Använd positiva belopp för inkomster och negativa för utgifter.</string>
     <string name="csv_preview_title">Förhandsvisning av CSV</string>
     <string name="csv_review_hint">Kontrollera uppgifterna innan du lägger till transaktionerna</string>
     <string name="csv_choose">Välj CSV-fil</string>
@@ -292,7 +292,7 @@
     <string name="csv_error_header">Använd samma kolumnnamn och ordning som i CSV-exemplet.</string>
     <string name="csv_error_format">Kontrollera kommatecken, citattecken och antal kolumner.</string>
     <string name="csv_error_empty">Filen saknar transaktioner.</string>
-    <string name="csv_error_date">Ange ett giltigt datum som YYYY-MM-DD.</string>
+    <string name="csv_error_date">Ange ett giltigt datum i formatet ÅÅÅÅ-MM-DD.</string>
     <string name="csv_error_amount">Ange ett belopp skilt från noll med rätt antal decimaler för valutan.</string>
     <string name="csv_error_currency">Ange en valutakod, t.ex. RUB eller EUR.</string>
     <string name="csv_error_category">Ange ett kategorinamn på högst 60 tecken.</string>

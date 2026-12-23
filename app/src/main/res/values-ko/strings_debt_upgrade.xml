@@ -3,11 +3,11 @@
     <string name="debt_upgrade_intro">기록은 그대로예요. 어디에 있는지 알려 드릴게요.</string>
     <string name="debt_upgrade_got_it">확인</string>
     <string name="debt_upgrade_currency_topic">통화별 대여·차용</string>
-    <string name="debt_upgrade_currency_notice">잔액 카드에서 통화를 바꾸면 다른 거래를 볼 수 있어요.</string>
+    <string name="debt_upgrade_currency_notice">잔액 카드에서 통화를 바꾸면 다른 통화로 빌려주거나 빌린 돈을 볼 수 있어요.</string>
     <string name="debt_upgrade_history_topic">장부</string>
     <string name="debt_upgrade_history_notice">기존 기록은 상대별 상세 화면의 ‘장부’ 탭에 있어요.</string>
-    <string name="debt_upgrade_currency_hint">다른 통화의 거래</string>
-    <string name="debt_upgrade_currency_description">통화를 바꿔 다른 거래를 확인하세요.</string>
+    <string name="debt_upgrade_currency_hint">다른 통화의 대여·차용</string>
+    <string name="debt_upgrade_currency_description">통화를 바꿔 다른 대여·차용 내역을 확인하세요.</string>
     <string name="debt_upgrade_open_currencies">통화 목록 열기</string>
     <string name="debt_upgrade_history_hint">기록은 장부에 있어요</string>
     <string name="debt_upgrade_history_description">이전 버전의 기록은 ‘장부’ 탭에서 확인하세요.</string>

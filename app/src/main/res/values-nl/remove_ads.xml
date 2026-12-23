@@ -24,11 +24,11 @@
     <string name="remove_ads_forgot_code_draft">Je mailapp opent een concept voor %1$s. Vul het aan en verstuur het.</string>
     <string name="remove_ads_open_email">Mailapp openen</string>
     <string name="remove_ads_recovery_email_subject">Aftersum — Aankoop herstellen</string>
-    <string name="remove_ads_recovery_email_body">Ik wil mijn aankoop van Advertenties verwijderen in Aftersum herstellen.\n\nBestelnummer uit de e-mail van Robokassa — ____\nVersie van Aftersum — %1$s</string>
+    <string name="remove_ads_recovery_email_body">Ik wil mijn aankoop van ‘Advertenties verwijderen’ in Aftersum herstellen.\n\nBestelnummer uit de e-mail van Robokassa — ____\nVersie van Aftersum — %1$s</string>
     <string name="remove_ads_request_refund">Terugbetaling aanvragen</string>
     <string name="remove_ads_payment_problem">Betaalprobleem</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — Betaalprobleem</string>
-    <string name="remove_ads_payment_problem_email_body">Controleer mijn betaling voor het verwijderen van advertenties in Aftersum.</string>
+    <string name="remove_ads_payment_problem_email_body">Zou je mijn betaling voor het verwijderen van advertenties in Aftersum willen controleren?</string>
     <string name="remove_ads_payment_problem_instructions">Is er geld afgeschreven? Vul datum en tijd in. Je mailapp opent een concept voor %1$s. Verstuur het, dan controleren we de betaling en krijg je antwoord.</string>
     <string name="remove_ads_refund_instructions">Je mailapp opent een concept voor %1$s. Voeg zo mogelijk je betaalbewijs toe en verstuur de mail. We beoordelen je verzoek en antwoorden. Bij goedkeuring krijg je je geld terug via Robokassa.</string>
     <string name="remove_ads_refund_terms_summary">Binnen 7 kalenderdagen, de aankoopdag niet meegerekend, kun je zonder opgaaf van reden je geld terugvragen. Bij ontbrekende toegang of een slecht werkende functie gelden aparte voorwaarden.</string>
@@ -41,16 +41,16 @@
     <string name="remove_ads_support_purchase_date">Aankoopdatum</string>
     <string name="remove_ads_support_charge_date">Afschrijfdatum</string>
     <string name="remove_ads_support_charge_time">Tijdstip afschrijving</string>
-    <string name="remove_ads_support_date_hint">DD.MM.YYYY</string>
-    <string name="remove_ads_support_time_hint">HH:MM</string>
-    <string name="remove_ads_support_date_error">Vul de datum in als DD.MM.YYYY</string>
-    <string name="remove_ads_support_time_error">Vul een tijd in 24-uursnotatie in, zoals 14:30</string>
-    <string name="remove_ads_support_amount_error">Vul het aankoopbedrag in roebel in</string>
+    <string name="remove_ads_support_date_hint">DD.MM.JJJJ</string>
+    <string name="remove_ads_support_time_hint">UU:MM</string>
+    <string name="remove_ads_support_date_error">Vul de datum in als DD.MM.JJJJ</string>
+    <string name="remove_ads_support_time_error">Gebruik de 24-uursnotatie, bijvoorbeeld 14:30</string>
+    <string name="remove_ads_support_amount_error">Voer het aankoopbedrag in roebels in</string>
     <string name="remove_ads_support_version">Versie van Aftersum — %1$s</string>
     <string name="remove_ads_restore_not_found">Geen actieve aankoop gevonden voor deze code.</string>
-    <string name="remove_ads_connection_error">Aankoop controleren mislukt. Probeer opnieuw zodra je online bent.</string>
+    <string name="remove_ads_connection_error">Aankoop controleren mislukt. Probeer het opnieuw zodra je online bent.</string>
     <string name="remove_ads_check_failed">Aankoop controleren mislukt</string>
-    <string name="remove_ads_check_retry">Controleer je verbinding en probeer opnieuw.</string>
+    <string name="remove_ads_check_retry">Controleer je verbinding en probeer het opnieuw.</string>
     <string name="remove_ads_payment_status_hint">Is er geld afgeschreven? Controleer de status voordat je opnieuw betaalt.</string>
     <string name="remove_ads_price_changed">De prijs is veranderd. Controleer de nieuwe prijs voordat je betaalt.</string>
     <string name="remove_ads_offer_consent">Door te betalen ga je akkoord met de &lt;a href=\"%1$s\"&gt;aankoopvoorwaarden (in het Russisch)&lt;/a&gt;.</string>
@@ -62,12 +62,12 @@
     <string name="remove_ads_device_limit">Maximaal twee apparaten</string>
     <string name="remove_ads_promo_close">Aanbod sluiten</string>
     <string name="remove_ads_promo_details">Details</string>
-    <string name="remove_ads_moved">De toegang is overgezet naar een ander apparaat. Voer je herstelcode in om hem terug te halen.</string>
+    <string name="remove_ads_moved">De toegang is overgezet naar een ander apparaat. Voer je herstelcode in om weer toegang te krijgen op dit apparaat.</string>
     <string name="remove_ads_transfer_title">Toegang overzetten</string>
     <string name="remove_ads_transfer_paid">Advertenties staan al uit op twee apparaten. Kies welk apparaat je wilt vervangen.</string>
     <string name="remove_ads_transfer_gift">Dit cadeau geldt voor één apparaat. Toegang overzetten vanaf het apparaat hieronder?</string>
     <string name="remove_ads_transfer_since">Geactiveerd op %1$s</string>
     <string name="remove_ads_transfer_warning">Op het oude apparaat keren advertenties terug bij de volgende onlinecontrole. Na 7 dagen kun je opnieuw overzetten.</string>
-    <string name="remove_ads_transfer_wait">Je kunt eens per 7 dagen overzetten. Voer de code na %1$s lokale tijd opnieuw in.</string>
+    <string name="remove_ads_transfer_wait">Je kunt de toegang eens per 7 dagen overzetten. Voer de code na %1$s lokale tijd opnieuw in.</string>
     <string name="remove_ads_transfer_action">Naar dit apparaat overzetten</string>
 </resources>

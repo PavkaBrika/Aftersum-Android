@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">Hae tapahtumia</string>
     <string name="operation_keyword">Sana kommentissa</string>
-    <string name="operation_scope">Kaikkien aikojen tapahtumat, myös arkistoidut</string>
+    <string name="operation_scope">Kaikki tapahtumat, myös arkistosta</string>
     <string name="operation_recent">Viimeisimmät tapahtumat</string>
     <string name="operation_empty">Lisää tapahtumaan kommentti, niin löydät sen täältä.</string>
     <string name="operation_all_currencies">Kaikki valuutat</string>

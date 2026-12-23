@@ -4,7 +4,7 @@
 
 | Язык | Я дал / я взял в долг | Я получил возврат / я вернул | Мне ещё получить / мне ещё вернуть |
 | --- | --- | --- | --- |
-| Японский | 貸した / 借りた | 返してもらった / 返した | あと受け取る額 / あと返す額 |
+| Японский | 貸した / 借りた | 返してもらった / 返した | 受け取る残額 / 返す残額 |
 | Корейский | 빌려줬어요 / 빌렸어요 | 돌려받은 돈 / 갚은 돈 | 더 받을 금액 / 더 갚을 금액 |
 | Нидерландский | Uitgeleend / Geleend | Terugbetaling ontvangen / Terugbetaald | Nog te ontvangen / Nog terug te betalen |
 | Шведский | Lånat ut / Lånat | Fått tillbaka / Betalat tillbaka | Kvar att få tillbaka / Kvar att betala |

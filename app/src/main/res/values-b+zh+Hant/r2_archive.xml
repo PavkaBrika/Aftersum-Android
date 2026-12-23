@@ -1,8 +1,8 @@
 <resources>
     <string name="open_debts">未結清</string>
     <string name="settled_debts">已結清</string>
-    <string name="no_open_debts">沒有未結清的借款</string>
-    <string name="no_settled_debts">沒有已結清的借款</string>
+    <string name="no_open_debts">目前沒有未結清的借貸</string>
+    <string name="no_settled_debts">沒有已結清的借貸</string>
     <string name="journal_no_matching_entries">流水帳中沒有符合的紀錄</string>
     <string name="opening_adjustment">期初餘額調整 · %1$s %2$s</string>
     <string name="journal_entry_delete_question">要刪除這筆流水帳紀錄嗎？</string>

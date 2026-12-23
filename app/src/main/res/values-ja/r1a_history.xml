@@ -2,5 +2,5 @@
     <string name="history_load_failed">履歴を読み込めません。再試行するか並び順を変えてください。改善しない場合は貸し借り一覧に戻り、開き直してください。</string>
     <string name="history_retry">もう一度試す</string>
     <string name="history_change_failed">変更を完了できませんでした。履歴を確認してから再試行してください。</string>
-    <string name="backup_transfer_failed">バックアップの処理に失敗しました。ファイルの権限、空き容量、ドライブへの接続を確認して再試行してください。破損、不完全、非対応のバックアップは復元できません。</string>
+    <string name="backup_transfer_failed">バックアップの処理に失敗しました。ファイルのアクセス権、空き容量、ドライブへの接続を確認してから再試行してください。破損やデータの欠落があるバックアップや、未対応の形式は復元できません。</string>
 </resources>

@@ -6,12 +6,12 @@
     <string name="finance_duplicate_view_entries">Visa transaktioner</string>
     <string name="finance_duplicate_history_title">Transaktioner i ”%1$s”</string>
     <string name="finance_duplicate_close">Stäng</string>
-    <string name="finance_duplicate_merge_action">Slå ihop med annan kategori</string>
+    <string name="finance_duplicate_merge_action">Slå ihop med en annan kategori</string>
     <string name="finance_duplicate_merge_title">Slå ihop kategorier</string>
     <string name="finance_duplicate_choose_target">Välj vilken kategori du vill behålla.</string>
     <string name="finance_duplicate_keep">Kategori att behålla</string>
     <string name="finance_duplicate_target_archived">Förblir arkiverad</string>
-    <string name="finance_duplicate_merge_retry">Kategorier eller transaktioner har ändrats. Kontrollera och försök igen.</string>
+    <string name="finance_duplicate_merge_retry">Kategorier eller transaktioner har ändrats. Kontrollera dem och försök igen.</string>
     <string name="finance_duplicate_merge_confirm">Slå ihop</string>
     <string name="finance_removed_category_limits">Även den borttagna kategorins månadsgränser tas bort.</string>
     <plurals name="finance_duplicate_merge_count">

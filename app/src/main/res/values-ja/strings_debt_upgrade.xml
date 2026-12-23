@@ -9,7 +9,7 @@
     <string name="debt_upgrade_currency_hint">他の通貨の貸し借り</string>
     <string name="debt_upgrade_currency_description">通貨を変えると他の貸し借りを確認できます。</string>
     <string name="debt_upgrade_open_currencies">通貨一覧を開く</string>
-    <string name="debt_upgrade_history_hint">記録は帳簿にあります</string>
+    <string name="debt_upgrade_history_hint">以前の記録は帳簿にあります</string>
     <string name="debt_upgrade_history_description">「帳簿」タブで旧バージョンの記録を確認できます。</string>
     <string name="debt_upgrade_open_journal">帳簿を開く</string>
     <string name="debt_upgrade_close_notice">更新のお知らせを閉じる</string>

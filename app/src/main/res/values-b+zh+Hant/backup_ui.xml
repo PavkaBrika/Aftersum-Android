@@ -1,15 +1,15 @@
 <resources>
-    <string name="backup_undo_hint">取回上次還原前這支手機上的紀錄。</string>
+    <string name="backup_undo_hint">將這支手機上的紀錄回復到上次還原前的狀態。</string>
     <string name="backup_confirm_restore">取代紀錄</string>
     <string name="backup_confirm_restore_title">要從這份備份還原嗎？</string>
-    <string name="backup_goal_reminders_warning">取代紀錄會清除定期存款提醒，復原還原操作也無法找回。請到各目標的詳細資料中重新設定提醒。</string>
+    <string name="backup_goal_reminders_warning">取代紀錄會清除各目標的存錢提醒。即使取消這次還原，這些提醒也不會恢復。請到各目標的詳細資料中重新設定提醒。</string>
     <string name="backup_drive_choose">選擇 Google 雲端硬碟備份</string>
-    <string name="backup_drive_versions_hint">可選最新或前一份備份。每次備份時，原本的最新備份會成為前一份，覆蓋更早的備份。點選卡片可查看詳細資料。</string>
+    <string name="backup_drive_versions_hint">你可以選擇最新或前一份備份。每次儲存新備份時，原本的最新備份會成為前一份，並覆蓋更早的備份。點選卡片即可查看詳細資料。</string>
     <string name="backup_drive_latest">最新備份</string>
     <string name="backup_drive_previous">前一份備份</string>
     <string name="backup_before_restore">上次還原前的紀錄</string>
-    <string name="backup_drive_empty">這個帳戶還沒有備份。請先備份到 Google 雲端硬碟。</string>
-    <string name="backup_file_invalid">這份備份已損毀、不完整或不支援，請選擇其他備份檔。</string>
+    <string name="backup_drive_empty">這個帳戶還沒有備份。請先將資料備份到 Google 雲端硬碟。</string>
+    <string name="backup_file_invalid">這份備份已損毀、內容不完整，或格式不受支援。請選擇其他備份檔。</string>
     <string name="backup_file_read_failed">無法讀取檔案，請確認存取權限後再試一次。</string>
     <string name="backup_copy_unreadable">無法讀取這份備份，請選擇其他備份來還原。</string>
     <string name="backup_drive_save_confirm">帳戶：%1$s\n\n要將這支手機上的紀錄備份到 Google 雲端硬碟嗎？新備份會成為最新備份。若已有備份，原本的最新備份會成為前一份，覆蓋更早的備份。\n\n手機上的紀錄不會變更。</string>

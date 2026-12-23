@@ -4,7 +4,7 @@
     <string name="backup_confirm_restore_title">Återställa från den här säkerhetskopian?</string>
     <string name="backup_goal_reminders_warning">När poster ersätts raderas insättningsscheman. De kommer inte tillbaka om du ångrar återställningen. Ställ in påminnelser på nytt under varje mål.</string>
     <string name="backup_drive_choose">Välj säkerhetskopia i Google Drive</string>
-    <string name="backup_drive_versions_hint">Välj den senaste eller föregående kopian. När du sparar en ny kopia blir den senaste föregående kopia och ersätter den äldre. Tryck på ett kort för detaljer.</string>
+    <string name="backup_drive_versions_hint">Välj den senaste eller den föregående säkerhetskopian. När du sparar en ny kopia sparas den nuvarande som föregående kopia och den äldre skrivs över. Tryck på ett kort för att se detaljer.</string>
     <string name="backup_drive_latest">Senaste säkerhetskopian</string>
     <string name="backup_drive_previous">Föregående kopia</string>
     <string name="backup_before_restore">Poster före senaste återställning</string>
@@ -12,7 +12,7 @@
     <string name="backup_file_invalid">Kopian är skadad, ofullständig eller har ett format som inte stöds. Välj en annan fil.</string>
     <string name="backup_file_read_failed">Kunde inte läsa filen. Kontrollera åtkomsten och försök igen.</string>
     <string name="backup_copy_unreadable">Kunde inte läsa kopian. Välj en annan att återställa från.</string>
-    <string name="backup_drive_save_confirm">Konto: %1$s\n\nSpara telefonens poster i Google Drive? Den nya kopian blir den senaste. Den som nu är senast blir föregående kopia och ersätter den äldre.\n\nPosterna på telefonen ändras inte.</string>
+    <string name="backup_drive_save_confirm">Konto: %1$s\n\nVill du spara posterna på telefonen i Google Drive? Om det redan finns en säkerhetskopia sparas den som föregående kopia och den äldre skrivs över.\n\nPosterna på telefonen ändras inte.</string>
     <string name="backup_file_saved">Säkerhetskopian sparades i en fil</string>
     <string name="backup_drive_saved">Kopian sparades i Google Drive</string>
     <string name="backup_records_restored">Posterna har återställts</string>

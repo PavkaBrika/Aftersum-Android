@@ -10,5 +10,5 @@
     <string name="settings_rating">5점 만점에 %1$d점 주기</string>
     <string name="settings_no_handler">이 작업을 처리할 앱이 없어요.</string>
     <string name="backup_formats">드라이브 / 파일</string>
-    <string name="settings_reminders_detail">가계부, 빌린 돈과 빌려준 돈, 목표</string>
+    <string name="settings_reminders_detail">가계부, 대여·차용, 목표</string>
 </resources>

@@ -1,19 +1,19 @@
 <resources>
     <string name="overview_title">Overzicht</string>
-    <string name="overview_urgent_debts">Te verrekenen schulden</string>
+    <string name="overview_urgent_debts">Schulden met vervaldatum</string>
     <string name="overview_urgent_goals">Doelen met einddatum</string>
     <string name="overview_expense_invite">Hier komt je uitgavengrafiek. Begin met je laatste aankoop.</string>
     <string name="overview_debt_invite">Geld uitgeleend of geleend? Noteer het bedrag en de vervaldatum.</string>
     <string name="overview_goal_invite">Kies waarvoor je spaart. Na elke storting zie je hoeveel er nog nodig is.</string>
     <string-array name="overview_morning">
         <item>Goedemorgen!</item>
-        <item>Hoe is je ochtend?</item>
+        <item>Hoe verloopt je ochtend?</item>
         <item>Waar beginnen we vandaag mee?</item>
         <item>Wat staat er vandaag op de planning?</item>
     </string-array>
     <string-array name="overview_day">
         <item>Goedemiddag!</item>
-        <item>Hoe gaat je dag?</item>
+        <item>Hoe verloopt je dag?</item>
         <item>Een minuutje?</item>
         <item>Wat is er nieuw vandaag?</item>
     </string-array>
@@ -45,7 +45,7 @@
     <string name="overview_repay">Terugbetalen</string>
     <string name="overview_collect">Ontvangen</string>
     <string name="overview_tomorrow">Morgen</string>
-    <string name="overview_remaining">Nog %1$s over</string>
+    <string name="overview_remaining">Nog %1$s te sparen</string>
     <string name="overview_saved">%1$s van %2$s</string>
     <string name="overview_collapse">Lijst inklappen</string>
     <string name="overview_expanded">Uitgeklapt</string>

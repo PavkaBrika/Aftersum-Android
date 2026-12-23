@@ -1,5 +1,5 @@
 <resources>
-    <string name="pin_lock_delay_title">Lås efter du forlader appen</string>
+    <string name="pin_lock_delay_title">Lås, når du forlader appen</string>
     <string name="pin_lock_immediately">Straks</string>
     <string name="pin_lock_30_seconds">Efter 30 sekunder</string>
     <string name="pin_lock_1_minute">Efter 1 minut</string>

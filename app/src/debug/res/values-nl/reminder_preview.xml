@@ -1,7 +1,7 @@
 <resources>
     <string name="dev_preview">Testmeldingen</string>
     <string name="dev_delay">Na 15 seconden versturen</string>
-    <string name="dev_preview_hint">Tik om een bericht te versturen. Timers lopen zolang het app-proces actief is. Links openen de eerste beschikbare boeking of de bijbehorende sectie.</string>
+    <string name="dev_preview_hint">Tik op een bericht om het te versturen. Timers lopen zolang het app-proces actief is. Links openen de eerste beschikbare gegevens of het bijbehorende onderdeel.</string>
     <string name="dev_clear_previews">Testmeldingen en timers wissen</string>
     <string name="dev_pending">In afwachting — %1$d</string>
     <string name="dev_blocked">Android blokkeert dit type melding</string>
@@ -12,8 +12,8 @@
     <string name="dev_no_schedule">Geen alarmen gepland</string>
     <string name="dev_empty_day">Geldzaken · vandaag niets geboekt</string>
     <string name="dev_recorded_day">Geldzaken · vandaag geboekt</string>
-    <string name="dev_goal_week">Doel · week voor einddatum</string>
-    <string name="dev_goal_due">Doel · op einddatum</string>
+    <string name="dev_goal_week">Doel · een week voor de einddatum</string>
+    <string name="dev_goal_due">Doel · op de einddatum</string>
     <string name="dev_group">Twee doelen samen</string>
     <string name="dev_pause_expense">Na pauze · uitgaven</string>
     <string name="dev_pause_income">Na pauze · inkomsten</string>

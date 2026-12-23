@@ -79,7 +79,7 @@
     <string name="log_out">Kirjaudu ulos</string>
     <string name="sign_in_with_google">Kirjaudu Google-tilillä</string>
     <string name="backup_drive_privacy_notice">Kirjautumalla hyväksyt &lt;u&gt;tietosuojakäytännön&lt;/u&gt;.</string>
-    <string name="this_function_will_restore_your_data_from_cloud">Valitse varmuuskopio ja tarkista päivä ja sisältö ennen palautusta.</string>
+    <string name="this_function_will_restore_your_data_from_cloud">Valitse varmuuskopio ja tarkista sen päivämäärä ja sisältö ennen palautusta.</string>
     <string name="restore_data">Palauta Google Drivesta</string>
     <string name="the_data_has_not_yet_been_synchronized">Google Drivessa ei vielä ole varmuuskopiota</string>
     <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Varmuuskopio korvaa sovelluksen kirjaukset.\n\nSaat nykyiset kirjaukset takaisin valitsemalla ”Kumoa viime palautus”. Ne säilyvät, kunnes palautat toisen kopion tai poistat sovelluksen.\n\nJos haluat säilyttää kirjaukset pidempään, varmuuskopioi ne ensin tiedostoon.</string>
@@ -174,7 +174,7 @@
     <string name="backup_restore_previous_local">Kumoa viime palautus</string>
     <string name="backup_restore_previous_cloud">Edellinen kopio</string>
     <string name="backup_operation_complete">Varmuuskopiointi valmis</string>
-    <string name="backup_unknown_date">Tuntematon päivä</string>
+    <string name="backup_unknown_date">Tuntematon päivämäärä</string>
     <string name="backup_preview">Luotu: %1$s\nTulot ja menot: %2$d\nVelat: %3$d\nTavoitteet: %4$d\nKuvat: %5$d\nKuukausirajat: %6$d</string>
     <string name="backup_legacy_warning">Vanhan version kopiossa ei ole tavoitekuvia. Tulojen ja menojen valuuttaa ei tallennettu, joten ne palautetaan valuutassa %2$s. Päivämäärät määräytyvät puhelimen aikavyöhykkeen (%1$s) mukaan.</string>
     <string name="backup_settings_hint">Tallenna varmuuskopio tiedostoon tai Google Driveen tai palauta kirjaukset kopiosta.</string>
@@ -192,10 +192,10 @@
     <string name="goal_reached">Tavoite saavutettu</string>
     <string name="goal_due_by">Määräpäivä %1$s</string>
     <string name="goal_due_overdue">Myöhässä · %1$s</string>
-    <string name="goal_target_caption">yhteensä %1$s</string>
+    <string name="goal_target_caption">Tavoite %1$s</string>
     <string name="goal_target_amount">Tavoitesumma</string>
     <string name="goal_currency_picker_title">Summat eivät muutu</string>
-    <string name="goal_currency_picker_notice">Uusi valuutta koskee tavoitetta, säästöjä ja koko tapahtumahistoriaa.</string>
+    <string name="goal_currency_picker_notice">Valuutta vaihtuu tämän tavoitteen kaikissa summissa ja aiemmissa tapahtumissa.</string>
     <string name="goal_save">Tallenna tavoite</string>
     <string name="goal_add_money">Talleta tavoitteeseen</string>
     <string name="goal_withdraw_money">Nosta tavoitteesta</string>
@@ -264,7 +264,7 @@
     <string name="card_balance">Kortin saldo</string>
     <string name="csv_finance_menu">Talousvalikko</string>
     <string name="csv_title">Tuo tapahtumat CSV-tiedostosta</string>
-    <string name="csv_intro">Korvaa esimerkkirivit omilla tiedoillasi. Anna jokaiselle riville valuuttakoodi ja päivä muodossa YYYY-MM-DD. Kirjaa tulot positiivisina ja menot negatiivisina.</string>
+    <string name="csv_intro">Korvaa esimerkkirivit omilla tiedoillasi. Anna jokaiselle riville valuuttakoodi ja päivämäärä muodossa VVVV-KK-PP. Kirjaa tulot positiivisina ja menot negatiivisina.</string>
     <string name="csv_preview_title">CSV-esikatselu</string>
     <string name="csv_review_hint">Tarkista tiedot ennen tapahtumien lisäämistä</string>
     <string name="csv_choose">Valitse CSV-tiedosto</string>
@@ -292,7 +292,7 @@
     <string name="csv_error_header">Käytä CSV-mallin sarakenimiä ja järjestystä.</string>
     <string name="csv_error_format">Tarkista pilkut, lainausmerkit ja sarakkeiden määrä.</string>
     <string name="csv_error_empty">Tiedostossa ei ole tapahtumia.</string>
-    <string name="csv_error_date">Anna kelvollinen päivä muodossa YYYY-MM-DD.</string>
+    <string name="csv_error_date">Anna kelvollinen päivämäärä muodossa VVVV-KK-PP.</string>
     <string name="csv_error_amount">Anna nollasta poikkeava summa valuutan sallimalla tarkkuudella.</string>
     <string name="csv_error_currency">Anna valuuttakoodi, esim. RUB tai EUR.</string>
     <string name="csv_error_category">Anna luokan nimi, enintään 60 merkkiä.</string>

@@ -1,9 +1,9 @@
 <resources>
     <string name="debt_upgrade_title">الديون بعد التحديث</string>
-    <string name="debt_upgrade_intro">ما زالت سجلاتك محفوظة. إليك أين تجدها.</string>
+    <string name="debt_upgrade_intro">سجلاتك ما زالت محفوظة. إليك طريقة الوصول إليها.</string>
     <string name="debt_upgrade_got_it">فهمت</string>
     <string name="debt_upgrade_currency_topic">الديون حسب العملة</string>
-    <string name="debt_upgrade_currency_notice">غيّر العملة في بطاقة الرصيد لعرض ديون أخرى.</string>
+    <string name="debt_upgrade_currency_notice">غيّر العملة في بطاقة الرصيد لعرض الديون بعملة أخرى.</string>
     <string name="debt_upgrade_history_topic">السجل</string>
     <string name="debt_upgrade_history_notice">ستجد قيودك السابقة في تبويب «السجل» ضمن تفاصيل كل شخص.</string>
     <string name="debt_upgrade_currency_hint">ديون بعملات أخرى</string>

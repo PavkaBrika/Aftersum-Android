@@ -9,7 +9,7 @@
     <string name="finance_duplicate_merge_action">Flet med en anden kategori</string>
     <string name="finance_duplicate_merge_title">Flet kategorier</string>
     <string name="finance_duplicate_choose_target">Vælg den kategori, du vil beholde.</string>
-    <string name="finance_duplicate_keep">Kategori der beholdes</string>
+    <string name="finance_duplicate_keep">Kategori, der beholdes</string>
     <string name="finance_duplicate_target_archived">Forbliver arkiveret</string>
     <string name="finance_duplicate_merge_retry">Kategorier eller posteringer er ændret. Tjek dem, og prøv igen.</string>
     <string name="finance_duplicate_merge_confirm">Flet</string>

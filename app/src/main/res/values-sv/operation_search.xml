@@ -1,7 +1,7 @@
 <resources>
     <string name="operation_search">Sök transaktioner</string>
     <string name="operation_keyword">Ord i kommentaren</string>
-    <string name="operation_scope">Alla datum, även arkiverade transaktioner</string>
+    <string name="operation_scope">Transaktioner från alla datum, även från arkivet</string>
     <string name="operation_recent">Senaste transaktioner</string>
     <string name="operation_empty">Lägg till en kommentar så hittar du transaktionen här.</string>
     <string name="operation_all_currencies">Alla valutor</string>

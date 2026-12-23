@@ -2,7 +2,7 @@
     <string name="reminders_title">Påminnelser</string>
     <string name="reminder_finance">Påminnelse om økonomien</string>
     <string name="reminder_goal">Sparepåminnelse</string>
-    <string name="reminder_finance_offer_title">Vil du bli minnet på å føre inn inntekter og utgifter?</string>
+    <string name="reminder_finance_offer_title">Påminnelse om å føre inntekter og utgifter?</string>
     <string name="reminder_finance_offer_detail">Velg dager og tidspunkt.</string>
     <string name="reminder_enable">Slå på</string>
     <string name="reminder_configure">Sett opp</string>
@@ -29,8 +29,8 @@
     <string name="reminder_income_notification">Fikk du inn penger i dag?</string>
     <string name="reminder_goal_notification_title">Tid for å spare litt</string>
     <string name="reminder_goal_notification">Vil du runde sparebeløpet oppover?</string>
-    <string name="reminder_goal_notification_alt_title">Lagt av litt penger?</string>
-    <string name="reminder_goal_notification_alt">Registrer beløpet og se hvor mye som gjenstår</string>
+    <string name="reminder_goal_notification_alt_title">Lagt til side litt penger?</string>
+    <string name="reminder_goal_notification_alt">Registrer beløpet og se hvor mye du har igjen å spare</string>
     <string name="reminder_pause_goal_title">Hvordan går det med sparegrisen?</string>
     <string name="reminder_pause_goal">Se hvor mye du har spart</string>
     <string name="reminder_pause_goal_alt_title">Endrede planer?</string>
@@ -62,7 +62,7 @@
     <string name="finance_log_alt">Lunsj, husleie, lønn… Hva tar vi først?</string>
     <string name="goal_deadlines">Frister for mål</string>
     <string name="goal_deadlines_detail">For alle nåværende og fremtidige mål, en uke før og på selve fristen.</string>
-    <string name="debt_deadlines_detail">Bare du får varsel på forfallsdagen for nåværende og fremtidig gjeld. Egne valg beholdes.</string>
+    <string name="debt_deadlines_detail">Bare du får varsel på forfallsdagen for nåværende og fremtidig gjeld. Innstillingene for hver gjeldspost beholdes.</string>
     <string name="follow_default">Bruk standardregelen</string>
     <string name="custom_time">Eget tidspunkt</string>
     <string name="goal_week_title">Én uke igjen</string>
@@ -86,5 +86,5 @@
     <string name="this_debt_time">Tid for denne gjelden</string>
     <string name="reset_debt_reminder">Bruk standardtid · %1$s</string>
     <string name="reminder_repeat">Gjenta</string>
-    <string name="reminder_short_month">Datoer som mangler, får én felles påminnelse siste dag i måneden.</string>
+    <string name="reminder_short_month">Hvis valgte datoer ikke finnes i måneden, får du én felles påminnelse for dem den siste dagen i måneden.</string>
 </resources>

@@ -16,20 +16,20 @@
     <string name="finance_new_expense">新しい支出</string>
     <string name="finance_new_income">新しい収入</string>
     <string name="finance_save_entry">取引を保存</string>
-    <string name="finance_save_another">保存して続けて追加</string>
+    <string name="finance_save_another">保存して次を追加</string>
     <string name="finance_expense_saved">支出 %1$s を保存しました</string>
     <string name="finance_income_saved">収入 %1$s を保存しました</string>
     <string name="finance_expense_saved_in">「%2$s」に支出 %1$s を保存しました</string>
     <string name="finance_income_saved_in">「%2$s」に収入 %1$s を保存しました</string>
     <string name="finance_save_category">カテゴリーを保存</string>
-    <string name="finance_repeat_today">今日の分として再登録</string>
+    <string name="finance_repeat_today">今日の取引として再登録</string>
     <string name="finance_edit_entry">取引を編集</string>
     <string name="finance_category_actions">「%1$s」の操作</string>
     <string name="finance_edit_category">カテゴリーを編集</string>
-    <string name="finance_remove_category">カテゴリーを取り除く</string>
+    <string name="finance_remove_category">カテゴリーを外す</string>
     <string name="finance_archived_categories">アーカイブしたカテゴリー</string>
-    <string name="finance_archive_expanded">展開中</string>
-    <string name="finance_archive_collapsed">折りたたみ中</string>
+    <string name="finance_archive_expanded">展開済み</string>
+    <string name="finance_archive_collapsed">折りたたみ済み</string>
     <string name="finance_archive">アーカイブ</string>
     <string name="finance_archive_category">カテゴリーをアーカイブ</string>
     <string name="finance_archive_category_message">「%1$s」をアーカイブします。過去の取引は履歴とレポートに残ります。</string>
@@ -45,8 +45,8 @@
     <string name="finance_icon_set">アイコンセット</string>
     <string name="finance_period">期間</string>
     <string name="finance_period_day">日付</string>
-    <string name="finance_period_month_day">月内の任意の日</string>
-    <string name="finance_period_year_day">年内の任意の日</string>
+    <string name="finance_period_month_day">表示したい月のいずれかの日</string>
+    <string name="finance_period_year_day">表示したい年のいずれかの日</string>
     <string name="finance_period_preview">選択した期間：%1$s</string>
     <string name="finance_apply_period">表示</string>
     <string name="finance_entry_date">取引日</string>
@@ -64,5 +64,5 @@
     <string name="finance_today">今日</string>
     <string name="finance_quick_entry">かんたん入力</string>
     <string name="finance_quick_details">詳細を表示</string>
-    <string name="finance_quick_collapse">表示を減らす</string>
+    <string name="finance_quick_collapse">詳細を閉じる</string>
 </resources>
