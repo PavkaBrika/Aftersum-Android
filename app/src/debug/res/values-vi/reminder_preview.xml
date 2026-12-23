@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Thông báo thử</string>
+    <string name="dev_delay">Gửi sau 15 giây</string>
+    <string name="dev_preview_hint">Nhấn tin để gửi. Bộ hẹn giờ chạy khi tiến trình ứng dụng còn hoạt động. Liên kết mở các bản ghi đầu tiên có sẵn hoặc mục tương ứng.</string>
+    <string name="dev_clear_previews">Xóa thông báo thử và hẹn giờ</string>
+    <string name="dev_pending">Đang chờ — %1$d</string>
+    <string name="dev_blocked">Android chặn loại thông báo này</string>
+    <string name="dev_queued">Thông báo thử sau 15 giây</string>
+    <string name="dev_snooze">Lặp lại sau 15 giây</string>
+    <string name="dev_preview_failed">Không gửi được thông báo thử</string>
+    <string name="dev_real_schedule">Lịch báo tiếp theo của ứng dụng</string>
+    <string name="dev_no_schedule">Chưa hẹn giờ báo</string>
+    <string name="dev_empty_day">Tài chính · hôm nay chưa ghi</string>
+    <string name="dev_recorded_day">Tài chính · hôm nay đã ghi</string>
+    <string name="dev_goal_week">Mục tiêu · trước hạn một tuần</string>
+    <string name="dev_goal_due">Mục tiêu · đúng hạn</string>
+    <string name="dev_group">Hai mục tiêu cùng lúc</string>
+    <string name="dev_pause_expense">Sau một thời gian nghỉ · Chi tiêu</string>
+    <string name="dev_pause_income">Sau một thời gian nghỉ · Thu nhập</string>
+    <string name="dev_pause_debts">Sau một thời gian nghỉ · Nợ</string>
+    <string name="dev_pause_goal">Sau một thời gian nghỉ · Mục tiêu</string>
+    <string name="dev_day7">Ngày 7 · thông báo đầu</string>
+    <string name="dev_day10">Ngày 10 · nhắc lại</string>
+    <string name="dev_repeat_debt">Lặp lại lời nhắc nợ</string>
+    <string name="dev_rules_off">Đã tắt lịch và hạn. Chưa đến lúc nhắc quay lại.</string>
+    <string name="dev_no_eligible">Không có hạn phù hợp hoặc lời nhắc đang bật.</string>
+    <string name="dev_disabled_debts">Tắt cho từng khoản nợ — %1$d</string>
+    <string name="dev_goal_cancel">Đã hủy lặp lại. Mục tiêu đã hoàn thành hoặc bị xóa.</string>
+    <string name="dev_debt_cancel">Đã hủy lặp lại. Khoản nợ đã trả hết hoặc bị xóa.</string>
+</resources>

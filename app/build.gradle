@@ -122,6 +122,12 @@ android {
             signingConfig signingConfigs.release
         }
     }
+    // Keep languages available offline after a system or per-app language change.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
     buildFeatures{
         compose true
         buildConfig true

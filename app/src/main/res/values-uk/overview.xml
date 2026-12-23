@@ -1,0 +1,88 @@
+<resources>
+    <string name="overview_title">Огляд</string>
+    <string name="overview_urgent_debts">Строки погашення</string>
+    <string name="overview_urgent_goals">Строки цілей</string>
+    <string name="overview_expense_invite">Тут буде графік витрат. Почніть з останньої покупки.</string>
+    <string name="overview_debt_invite">Дали чи взяли в борг? Запишіть суму й строк.</string>
+    <string name="overview_goal_invite">Виберіть ціль. Після кожного внеску побачите, скільки ще бракує.</string>
+    <string-array name="overview_morning">
+        <item>Доброго ранку!</item>
+        <item>Як ваш ранок?</item>
+        <item>З чого сьогодні почнемо?</item>
+        <item>Що сьогодні в планах?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Добрий день!</item>
+        <item>Як минає день?</item>
+        <item>Маєте хвилинку?</item>
+        <item>Що нового сьогодні?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Добрий вечір!</item>
+        <item>Як минув день?</item>
+        <item>Підіб’ємо підсумки?</item>
+        <item>Як ваш вечір?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Добрий вечір!</item>
+        <item>Що запишемо?</item>
+        <item>З чого почнемо?</item>
+        <item>Є кілька хвилин?</item>
+    </string-array>
+    <string name="overview_both">Перевірмо борги й заощадження.</string>
+    <string name="overview_late_goal">Як просуваються заощадження?</string>
+    <string name="overview_soon_goal">Погляньмо, скільки зібрано.</string>
+    <string name="overview_late_loan">Розрахувалися? Позначмо це.</string>
+    <string name="overview_soon_loan">Перевірмо, хто скільки винен.</string>
+    <string name="overview_first">Почніть із покупки, боргу чи цілі.</string>
+    <string name="overview_evening_hint">Підрахуймо витрати за сьогодні.</string>
+    <string name="overview_night_hint">Почніть з останньої покупки за день.</string>
+    <string name="overview_open_both">Перевірмо борги й внески.</string>
+    <string name="overview_open_loans">Часткове погашення? Запишіть тут.</string>
+    <string name="overview_open_goals">Перевірмо заощадження.</string>
+    <string name="overview_purchases">Запишімо покупки, поки пам’ятаємо.</string>
+    <string name="overview_done">Перепочиньте!</string>
+    <string name="overview_repay">Повернути</string>
+    <string name="overview_collect">Отримати</string>
+    <string name="overview_tomorrow">Завтра</string>
+    <string name="overview_remaining">Залишилося %1$s</string>
+    <string name="overview_saved">%1$s з %2$s</string>
+    <string name="overview_collapse">Згорнути список</string>
+    <string name="overview_expanded">Розгорнуто</string>
+    <string name="overview_collapsed">Згорнуто</string>
+    <string name="overview_currencies">Валюти</string>
+    <string name="overview_debt_currencies">Борги за валютою</string>
+    <string name="overview_finance_currencies">Фінанси за валютою</string>
+    <string name="overview_load_error">Не вдалося завантажити огляд.</string>
+    <string name="overview_month">Цей місяць</string>
+    <string name="overview_week">7 днів</string>
+    <string name="overview_thirty">30 днів</string>
+    <string name="overview_invalid">Виберіть щонайменше два дні із завершенням не пізніше сьогодні.</string>
+    <string name="overview_daily">За %1$s</string>
+    <string name="overview_cumulative">Від початку</string>
+    <string name="overview_chart">Щоденні витрати</string>
+    <plurals name="overview_late">
+        <item quantity="one">Прострочено на %1$d день</item>
+        <item quantity="few">Прострочено на %1$d дні</item>
+        <item quantity="many">Прострочено на %1$d днів</item>
+        <item quantity="other">Прострочено на %1$d днів</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">Через %1$d день</item>
+        <item quantity="few">Через %1$d дні</item>
+        <item quantity="many">Через %1$d днів</item>
+        <item quantity="other">Через %1$d днів</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Показати ще %1$d позику</item>
+        <item quantity="few">Показати ще %1$d позики</item>
+        <item quantity="many">Показати ще %1$d позик</item>
+        <item quantity="other">Показати ще %1$d позик</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Показати ще %1$d ціль</item>
+        <item quantity="few">Показати ще %1$d цілі</item>
+        <item quantity="many">Показати ще %1$d цілей</item>
+        <item quantity="other">Показати ще %1$d цілей</item>
+    </plurals>
+</resources>

@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">पिछली बहाली से पहले फ़ोन में मौजूद रिकॉर्ड वापस लाएँ।</string>
+    <string name="backup_confirm_restore">रिकॉर्ड बदलें</string>
+    <string name="backup_confirm_restore_title">यह बैकअप बहाल करें?</string>
+    <string name="backup_goal_reminders_warning">रिकॉर्ड बदलने से जमा के शेड्यूल मिट जाएँगे। बहाली पूर्ववत करने पर भी ये वापस नहीं आएँगे। हर लक्ष्य में फिर रिमाइंडर लगाएँ।</string>
+    <string name="backup_drive_choose">Google Drive का बैकअप चुनें</string>
+    <string name="backup_drive_versions_hint">नया या पिछला बैकअप चुनें। सहेजने पर नया बैकअप सबसे हाल का बनता है और अब तक का सबसे हाल का बैकअप पिछले की जगह लेता है। जानकारी के लिए कार्ड पर टैप करें।</string>
+    <string name="backup_drive_latest">नवीनतम बैकअप</string>
+    <string name="backup_drive_previous">पिछला बैकअप</string>
+    <string name="backup_before_restore">पिछली बहाली से पहले के रिकॉर्ड</string>
+    <string name="backup_drive_empty">इस खाते में कोई बैकअप नहीं है। पहले Google Drive पर सहेजें।</string>
+    <string name="backup_file_invalid">बैकअप खराब, अधूरा या असमर्थित है। दूसरी फ़ाइल चुनें।</string>
+    <string name="backup_file_read_failed">फ़ाइल पढ़ी नहीं गई। अनुमति जाँचकर फिर कोशिश करें।</string>
+    <string name="backup_copy_unreadable">बैकअप पढ़ा नहीं गया। दूसरा चुनें।</string>
+    <string name="backup_drive_save_confirm">खाता: %1$s\n\nरिकॉर्ड Google Drive पर सहेजें? नया बैकअप सबसे हाल का बनेगा और अभी वाला पिछले की जगह लेगा।\n\nफ़ोन के रिकॉर्ड नहीं बदलेंगे।</string>
+    <string name="backup_file_saved">बैकअप फ़ाइल सहेजी गई</string>
+    <string name="backup_drive_saved">बैकअप Google Drive पर सहेजा गया</string>
+    <string name="backup_records_restored">रिकॉर्ड बहाल हुए</string>
+    <string name="backup_wait">काम पूरा होने तक रुकें</string>
+    <string name="backup_drive_connecting">Google Drive से जुड़ रहे हैं…</string>
+    <string name="backup_drive_retry">फिर कनेक्ट करें</string>
+    <string name="backup_drive_connection_failed">कनेक्ट नहीं हुआ। फिर कोशिश के लिए टैप करें।</string>
+    <string name="backup_back_to_copies">बैकअप पर लौटें</string>
+</resources>

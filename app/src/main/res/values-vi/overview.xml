@@ -1,0 +1,76 @@
+<resources>
+    <string name="overview_title">Tổng quan</string>
+    <string name="overview_urgent_debts">Nợ đến hạn</string>
+    <string name="overview_urgent_goals">Mục tiêu đến hạn</string>
+    <string name="overview_expense_invite">Biểu đồ chi tiêu sẽ hiện ở đây. Hãy bắt đầu với lần mua gần nhất.</string>
+    <string name="overview_debt_invite">Cho vay hay đi vay? Ghi số tiền và hạn trả.</string>
+    <string name="overview_goal_invite">Chọn mục tiêu. Mỗi lần góp sẽ cho biết còn thiếu bao nhiêu.</string>
+    <string-array name="overview_morning">
+        <item>Chào buổi sáng!</item>
+        <item>Buổi sáng thế nào?</item>
+        <item>Hôm nay bắt đầu từ đâu?</item>
+        <item>Hôm nay có kế hoạch gì?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Chào buổi chiều!</item>
+        <item>Hôm nay thế nào?</item>
+        <item>Có một phút không?</item>
+        <item>Hôm nay có gì mới?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Chào buổi tối!</item>
+        <item>Hôm nay của bạn thế nào?</item>
+        <item>Tổng kết nhé?</item>
+        <item>Buổi tối thế nào?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Chào buổi tối!</item>
+        <item>Ghi gì nào?</item>
+        <item>Bắt đầu từ đâu?</item>
+        <item>Có vài phút không?</item>
+    </string-array>
+    <string name="overview_both">Xem lại nợ và tiết kiệm.</string>
+    <string name="overview_late_goal">Xem bạn tiết kiệm đến đâu rồi.</string>
+    <string name="overview_soon_goal">Xem nhanh số tiền đã dành dụm.</string>
+    <string name="overview_late_loan">Trả xong rồi? Ghi lại nhé.</string>
+    <string name="overview_soon_loan">Xem ai nợ bao nhiêu.</string>
+    <string name="overview_first">Bắt đầu với khoản mua, nợ hoặc mục tiêu.</string>
+    <string name="overview_evening_hint">Cộng các khoản chi hôm nay.</string>
+    <string name="overview_night_hint">Bắt đầu từ lần mua cuối ngày.</string>
+    <string name="overview_open_both">Xem lại nợ và tiền đã góp.</string>
+    <string name="overview_open_loans">Trả một phần? Ghi ở đây.</string>
+    <string name="overview_open_goals">Xem tiền tiết kiệm.</string>
+    <string name="overview_purchases">Ghi các món đã mua khi còn nhớ.</string>
+    <string name="overview_done">Nghỉ một chút nhé!</string>
+    <string name="overview_repay">Trả nợ</string>
+    <string name="overview_collect">Thu nợ</string>
+    <string name="overview_tomorrow">Ngày mai</string>
+    <string name="overview_remaining">Còn %1$s</string>
+    <string name="overview_saved">%1$s trên %2$s</string>
+    <string name="overview_collapse">Thu gọn danh sách</string>
+    <string name="overview_expanded">Đã mở rộng</string>
+    <string name="overview_collapsed">Đã thu gọn</string>
+    <string name="overview_currencies">Loại tiền</string>
+    <string name="overview_debt_currencies">Nợ theo loại tiền</string>
+    <string name="overview_finance_currencies">Tài chính theo loại tiền</string>
+    <string name="overview_load_error">Không thể tải tổng quan.</string>
+    <string name="overview_month">Tháng này</string>
+    <string name="overview_week">7 ngày</string>
+    <string name="overview_thirty">30 ngày</string>
+    <string name="overview_invalid">Chọn ít nhất hai ngày, kết thúc muộn nhất hôm nay.</string>
+    <string name="overview_daily">Ngày %1$s</string>
+    <string name="overview_cumulative">Từ đầu</string>
+    <string name="overview_chart">Chi tiêu theo ngày</string>
+    <plurals name="overview_late">
+        <item quantity="other">Quá hạn %1$d ngày</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="other">Sau %1$d ngày</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="other">Hiện thêm %1$d khoản vay</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="other">Hiện thêm %1$d mục tiêu</item>
+    </plurals>
+</resources>

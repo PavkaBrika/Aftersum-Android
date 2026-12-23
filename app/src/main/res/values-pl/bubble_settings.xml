@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Motyw</string>
+    <string name="settings_currency">Waluta</string>
+    <string name="settings_data_security">Dane i bezpieczeństwo</string>
+    <string name="pin_on">PIN włączony</string>
+    <string name="pin_off">PIN wyłączony</string>
+    <string name="enable_pin">Ustaw PIN</string>
+    <string name="disable_pin">Wyłącz PIN</string>
+    <string name="backup_local_title">Kopia w pliku</string>
+    <string name="settings_rating">Oceń na %1$d/5</string>
+    <string name="settings_no_handler">Brak aplikacji do tej czynności.</string>
+    <string name="backup_formats">Dysk / Plik</string>
+    <string name="settings_reminders_detail">Finanse, długi i cele</string>
+</resources>

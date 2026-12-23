@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Bu adda bir gider kategorisi zaten var</string>
+    <string name="finance_income_name_taken">Bu adda bir gelir kategorisi zaten var</string>
+    <string name="finance_name_match_archived">%1$s arşivde</string>
+    <string name="finance_name_matches_archived">Bu adda arşivlenmiş kategoriler var</string>
+    <string name="finance_use_matching_category">%1$s seç</string>
+    <string name="finance_restore_and_use_category">Geri yükle ve seç</string>
+    <string name="finance_restore_matching_category_named">“%1$s” · Geri yükle ve seç</string>
+</resources>

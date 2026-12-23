@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Te damos la bienvenida a\nAftersum</string>
+    <string name="first_entry_welcome_description">Registra gastos e ingresos, controla las deudas y ahorra para tus metas.</string>
+    <string name="first_entry_start">Empezar</string>
+    <string name="first_entry_restore">Restaurar copia de seguridad</string>
+    <string name="first_entry_file">Archivo</string>
+    <string name="first_entry_title">¿Por dónde quieres empezar?</string>
+    <string name="first_entry_expense_description">Mira en qué gastas</string>
+    <string name="first_entry_income_description">Registra el sueldo y otros ingresos</string>
+    <string name="first_entry_debt_description">Recuerda quién le debe cuánto a quién</string>
+    <string name="first_entry_goal_description">Mira cuánto te falta ahorrar</string>
+    <string name="first_entry_skip">Omitir</string>
+    <string name="first_entry_add_debt">Registrar deuda</string>
+    <string name="first_entry_expense_title">Registra tu primera compra.</string>
+    <string name="first_entry_expense_hint">Aquí verás tus gastos diarios por categoría.</string>
+    <string name="first_entry_income_title">Registra tu primer ingreso.</string>
+    <string name="first_entry_income_hint">Mira cuánto recibiste y de dónde.</string>
+    <string name="first_entry_debt_title">¿Prestaste o pediste dinero prestado?</string>
+    <string name="first_entry_debt_hint">Consulta el saldo pendiente.</string>
+    <string name="first_entry_goal_title">¿Para qué estás ahorrando?</string>
+    <string name="first_entry_goal_hint">Fija un importe y registra tus aportes.</string>
+    <string name="first_entry_add_tip">Toca aquí para añadir.</string>
+</resources>

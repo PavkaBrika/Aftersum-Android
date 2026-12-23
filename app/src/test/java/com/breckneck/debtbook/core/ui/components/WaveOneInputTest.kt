@@ -1,0 +1,24 @@
+package com.breckneck.debtbook.core.ui.components
+
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class WaveOneInputTest {
+    @Test fun pastedAmountsRequireCompleteGroups() {
+        val india = Locale.forLanguageTag("hi-IN")
+        for (space in listOf(" ", "\u00A0", "\u202F")) {
+            assertEquals("1234567,50", ungroupAmount("1 234 567,50".replace(" ", space), Locale.FRANCE).toString())
+            assertEquals("1234567.50", ungroupAmount("12 34 567.50".replace(" ", space), india).toString())
+        }
+        assertEquals("1234567.50", ungroupAmount("12,34,567.50", india).toString())
+        for (bad in listOf("12 34", "12,34,56", "1,234", "12 345 67", "12,34,567x")) {
+            assertEquals(bad, ungroupAmount(bad, india).toString())
+        }
+        assertEquals("12 34 567", ungroupAmount("12 34 567", Locale.FRANCE).toString())
+    }
+
+    @Test fun currencySearchHandlesDottedAndDotlessI() {
+        for (letter in "Iİıi") assertEquals("i", letter.toString().normalizeCurrencySearch())
+    }
+}

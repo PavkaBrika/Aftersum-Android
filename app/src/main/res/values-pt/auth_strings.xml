@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Esqueceu o PIN?</string>
+    <string name="pin_recovery_message">O Android pedirá a confirmação da sua identidade. Depois defina outro PIN para o app.</string>
+    <string name="pin_unavailable">Não foi possível ler o PIN. Use a digital se já estiver ativada. Caso contrário, toque em “Esqueceu o PIN?”</string>
+    <string name="pin_save_failed_title">PIN não salvo</string>
+    <string name="pin_save_failed_message">O PIN anterior não mudou. Digite de novo.</string>
+    <string name="pin_recovery_verify">Confirmar identidade</string>
+    <string name="pin_recovery_system_description">Confirme sua identidade para definir outro PIN do Aftersum.</string>
+    <string name="pin_recovery_unavailable">O Android não confirmou sua identidade. Configure o bloqueio de tela e tente de novo. O PIN não mudou.</string>
+    <string name="pin_recovery_cancelled">Confirmação cancelada. PIN inalterado.</string>
+    <string name="pin_recovery_mismatch">Os PINs não coincidem. Digite o novo de novo.</string>
+</resources>

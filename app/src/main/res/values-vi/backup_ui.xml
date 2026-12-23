@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">Lấy lại bản ghi trên điện thoại trước lần khôi phục gần nhất.</string>
+    <string name="backup_confirm_restore">Thay bản ghi</string>
+    <string name="backup_confirm_restore_title">Khôi phục bản sao này?</string>
+    <string name="backup_goal_reminders_warning">Thay bản ghi sẽ xóa lịch góp tiền. Hoàn tác khôi phục cũng không lấy lại được lịch. Đặt lại lời nhắc cho từng mục tiêu.</string>
+    <string name="backup_drive_choose">Chọn bản sao Google Drive</string>
+    <string name="backup_drive_versions_hint">Chọn bản mới nhất hoặc bản trước. Mỗi bản mới trở thành bản mới nhất, bản mới nhất cũ ghi đè bản trước đó. Nhấn thẻ để xem chi tiết.</string>
+    <string name="backup_drive_latest">Bản sao mới nhất</string>
+    <string name="backup_drive_previous">Bản sao trước</string>
+    <string name="backup_before_restore">Bản ghi trước lần khôi phục gần nhất</string>
+    <string name="backup_drive_empty">Tài khoản chưa có bản sao. Hãy sao lưu vào Google Drive trước.</string>
+    <string name="backup_file_invalid">Bản sao bị hỏng, thiếu hoặc không tương thích. Chọn tệp khác.</string>
+    <string name="backup_file_read_failed">Không đọc được tệp. Kiểm tra quyền truy cập rồi thử lại.</string>
+    <string name="backup_copy_unreadable">Không đọc được bản sao. Chọn bản khác.</string>
+    <string name="backup_drive_save_confirm">Tài khoản: %1$s\n\nLưu bản ghi lên Google Drive? Bản mới sẽ thành bản mới nhất và bản hiện tại sẽ ghi đè bản trước.\n\nBản ghi trên điện thoại không đổi.</string>
+    <string name="backup_file_saved">Đã lưu tệp sao lưu</string>
+    <string name="backup_drive_saved">Đã sao lưu vào Google Drive</string>
+    <string name="backup_records_restored">Đã khôi phục bản ghi</string>
+    <string name="backup_wait">Vui lòng chờ hoàn tất</string>
+    <string name="backup_drive_connecting">Đang kết nối Google Drive…</string>
+    <string name="backup_drive_retry">Kết nối lại</string>
+    <string name="backup_drive_connection_failed">Không kết nối được. Nhấn để thử lại.</string>
+    <string name="backup_back_to_copies">Quay lại bản sao</string>
+</resources>

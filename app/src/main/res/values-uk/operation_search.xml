@@ -1,0 +1,17 @@
+<resources>
+    <string name="operation_search">Пошук операцій</string>
+    <string name="operation_keyword">Слово з коментаря</string>
+    <string name="operation_scope">За всі дати, включно з архівом</string>
+    <string name="operation_recent">Останні операції</string>
+    <string name="operation_empty">Додайте коментар до операції, щоб знайти її тут.</string>
+    <string name="operation_all_currencies">Усі валюти</string>
+    <plurals name="operation_matches">
+        <item quantity="one">Знайдено %d операцію.</item>
+        <item quantity="few">Знайдено %d операції.</item>
+        <item quantity="many">Знайдено %d операцій.</item>
+        <item quantity="other">Знайдено %d операцій.</item>
+    </plurals>
+    <string name="operation_expense">Витрата</string>
+    <string name="operation_income">Дохід</string>
+    <string name="operation_no_match">Збігів немає. Спробуйте інше слово чи його частину.</string>
+</resources>

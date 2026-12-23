@@ -1,0 +1,6 @@
+<resources>
+    <string name="rating_review_title">Chúng tôi có thể cải thiện điều gì?</string>
+    <string name="rating_review_hint">Ý kiến của bạn</string>
+    <string name="rating_email_subject">Góp ý về Aftersum %1$s</string>
+    <string name="rating_score">Đánh giá: %1$d/5</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="history_load_failed">Falha ao carregar o histórico. Tente de novo ou mude a ordem. Se falhar, reabra pela lista de dívidas.</string>
+    <string name="history_retry">Tentar de novo</string>
+    <string name="history_change_failed">Falha na alteração. Confira o histórico antes de tentar de novo.</string>
+    <string name="backup_transfer_failed">Falha no backup. Confira o acesso ao arquivo, o espaço livre ou a conexão com o Drive e tente de novo. Backups danificados, incompletos ou incompatíveis não podem ser restaurados.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="first_entry_welcome_description">Registe despesas e receitas, acompanhe as dívidas e poupe para os seus objetivos.</string>
+    <string name="first_entry_restore">Restaurar cópia de segurança</string>
+    <string name="first_entry_file">Ficheiro</string>
+    <string name="first_entry_expense_description">Veja onde gastou o seu dinheiro</string>
+    <string name="first_entry_income_description">Registe salário e outras receitas</string>
+    <string name="first_entry_skip">Ignorar</string>
+    <string name="first_entry_add_debt">Registar dívida</string>
+    <string name="first_entry_expense_title">Registe a sua primeira compra.</string>
+    <string name="first_entry_expense_hint">Aqui verá as despesas diárias por categoria.</string>
+    <string name="first_entry_income_title">Registe a sua primeira receita.</string>
+    <string name="first_entry_debt_title">Emprestou dinheiro ou pediu emprestado?</string>
+</resources>

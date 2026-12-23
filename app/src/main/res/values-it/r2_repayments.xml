@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Rimborso ricevuto</string>
+    <string name="repayment_paid">Rimborso effettuato</string>
+    <string name="debt_lent">Ho prestato</string>
+    <string name="debt_borrowed">Ho preso in prestito</string>
+    <string name="debt_remaining_to_receive">Da ricevere</string>
+    <string name="debt_remaining_to_repay">Da restituire</string>
+    <string name="debt_remaining">Residuo: %1$s %2$s</string>
+    <string name="debt_repaid">Rimborsato: %1$s %2$s</string>
+    <string name="repayment_context">Debito iniziale: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Usa il residuo</string>
+    <string name="repayment_invalid">Inserisci un importo positivo con i decimali ammessi dalla valuta.</string>
+    <string name="repayment_over">Il rimborso supera il residuo di %1$s %2$s. Riduci l’importo.</string>
+    <string name="repayment_save_failed">Rimborso non salvato. Riprova.</string>
+    <string name="repayment_settled_confirmation">Debito saldato</string>
+    <string name="repayment_reveal">Apri cronologia</string>
+    <string name="repayment_closed">Saldato</string>
+    <string name="repayment_amount">Importo del rimborso</string>
+    <string name="repayment_delete">Elimina registrazione del rimborso</string>
+    <string name="repayment_deleted">Registrazione eliminata</string>
+    <string name="repayment_undo">Ripristina</string>
+    <string name="repayment_delete_confirm">L’importo del rimborso tornerà nel saldo da pagare.</string>
+    <string name="repayment_edit_amount">Modifica importo</string>
+    <string name="repayment_edit_limit">Importo massimo</string>
+    <string name="repayment_edit_over">Inserisci al massimo %1$s %2$s.</string>
+</resources>

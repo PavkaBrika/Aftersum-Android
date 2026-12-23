@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">Телефондағы соңғы қалпына келтіруге дейінгі жазбаларды қайтарыңыз.</string>
+    <string name="backup_confirm_restore">Жазбаларды ауыстыру</string>
+    <string name="backup_confirm_restore_title">Осы көшірмені қалпына келтіресіз бе?</string>
+    <string name="backup_goal_reminders_warning">Жазбаларды ауыстырсаңыз, жарна кестелері өшеді. Қалпына келтіруден бас тартсаңыз да қайтпайды. Әр мақсатқа еске салғышты қайта қойыңыз.</string>
+    <string name="backup_drive_choose">Google Drive көшірмесін таңдаңыз</string>
+    <string name="backup_drive_versions_hint">Соңғы не алдыңғы көшірмені таңдаңыз. Жаңасы соңғы болады, бұрынғы соңғысы алдыңғысын ауыстырады. Мәлімет үшін картаны басыңыз.</string>
+    <string name="backup_drive_latest">Соңғы көшірме</string>
+    <string name="backup_drive_previous">Алдыңғы көшірме</string>
+    <string name="backup_before_restore">Соңғы қалпына келтіруге дейінгі жазбалар</string>
+    <string name="backup_drive_empty">Бұл тіркелгіде көшірме жоқ. Алдымен Google Drive жүйесіне сақтаңыз.</string>
+    <string name="backup_file_invalid">Көшірме бүлінген, толық емес не үйлесімсіз. Басқа файл таңдаңыз.</string>
+    <string name="backup_file_read_failed">Файл оқылмады. Рұқсатты тексеріп, қайталаңыз.</string>
+    <string name="backup_copy_unreadable">Көшірме оқылмады. Басқасын таңдаңыз.</string>
+    <string name="backup_drive_save_confirm">Есептік жазба: %1$s\n\nЖазбалар Google Drive жүйесіне сақталсын ба? Жаңа көшірме соңғы болады, қазіргі соңғысы алдыңғысын ауыстырады.\n\nТелефондағы жазбалар өзгермейді.</string>
+    <string name="backup_file_saved">Көшірме файлы сақталды</string>
+    <string name="backup_drive_saved">Көшірме Google Drive жүйесіне сақталды</string>
+    <string name="backup_records_restored">Жазбалар қалпына келтірілді</string>
+    <string name="backup_wait">Аяқталғанша күтіңіз</string>
+    <string name="backup_drive_connecting">Google Drive жүйесіне қосылуда…</string>
+    <string name="backup_drive_retry">Қайта қосылу</string>
+    <string name="backup_drive_connection_failed">Қосылмады. Қайталау үшін басыңыз.</string>
+    <string name="backup_back_to_copies">Көшірмелерге оралу</string>
+</resources>

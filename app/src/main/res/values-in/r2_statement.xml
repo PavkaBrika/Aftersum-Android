@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Kedua format mencakup utang dan piutang Anda.</string>
+    <string name="statement_preview">Pratinjau ringkasan</string>
+    <string name="statement_send">Kirim</string>
+    <string name="statement_title">Ringkasan utang piutang</string>
+    <string name="statement_you_owe">Kamu berutang %1$s kepada saya</string>
+    <string name="statement_i_owe">Saya berutang %1$s kepadamu</string>
+    <string name="statement_even">Saldo — %1$s</string>
+    <string name="statement_all">Transaksi:</string>
+    <string name="statement_entry">Catatan · %1$s</string>
+    <string name="statement_lent">Saya meminjamkan %1$s kepadamu</string>
+    <string name="statement_borrowed">Kamu meminjamkan %1$s kepada saya</string>
+    <string name="statement_repaid">Dibayar — %1$s</string>
+    <string name="statement_remaining">Sisa — %1$s</string>
+    <string name="statement_include_settled">Sertakan utang lunas</string>
+    <string name="statement_include_journal">Sertakan catatan jurnal</string>
+    <string name="statement_empty">Tidak ada transaksi yang cocok</string>
+    <string name="statement_payment">Pembayaran — %1$s</string>
+</resources>

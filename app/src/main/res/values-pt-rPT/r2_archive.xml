@@ -1,0 +1,4 @@
+<resources>
+    <string name="journal_no_matching_entries">Nenhum registo correspondente no diário</string>
+    <string name="journal_entry_delete_question">Eliminar este registo do diário?</string>
+</resources>

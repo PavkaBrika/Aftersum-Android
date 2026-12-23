@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">Diariamente</string>
+    <string name="reminder_month_selection">%1$d de 31 selecionados</string>
+    <string name="reminder_settings_hint">Ative os lembretes depois em Configurações</string>
+</resources>

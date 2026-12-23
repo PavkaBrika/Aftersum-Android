@@ -1,0 +1,124 @@
+<resources>
+    <string name="dev_menu">डेवलपर मेन्यू</string>
+    <string name="dev_test_ads">टेस्ट विज्ञापन</string>
+    <string name="dev_demo_data">नमूना डेटा लोड करें</string>
+    <string name="dev_demo_data_detail">दो मुद्राएँ, पुराने रिकॉर्ड और आंशिक रूप से चुकाया गया उधार</string>
+    <string name="dev_demo_data_replacing">लोकल डेटा बदला जा रहा है…</string>
+    <string name="dev_demo_data_replaced">नमूना डेटा उधार सेक्शन में है।</string>
+    <string name="dev_demo_data_failed">नमूना लोड नहीं हुआ। फिर कोशिश करें।</string>
+    <string name="dev_report_data">रिपोर्ट का डेटा जोड़ें</string>
+    <string name="dev_report_data_detail">12,000 लेनदेन, खर्च की 100 और आय की 100 श्रेणियाँ, 132 लोग और 40 लक्ष्य। पुराने रिकॉर्ड बने रहेंगे।</string>
+    <string name="dev_report_data_adding">डेटा जोड़ा जा रहा है…</string>
+    <string name="dev_report_data_added">वित्त, उधार और लक्ष्य में डेटा तैयार है।</string>
+    <string name="dev_report_data_already_added">डेटा पहले ही जोड़ा जा चुका है।</string>
+    <string name="dev_report_data_debt">उधार</string>
+    <string name="dev_report_data_journal">जर्नल</string>
+    <string-array name="dev_report_expense_categories">
+        <item>किराना</item>
+        <item>टैक्सी</item>
+        <item>कॉफ़ी</item>
+        <item>कपड़े</item>
+        <item>घर</item>
+        <item>स्वास्थ्य</item>
+        <item>शिक्षा</item>
+        <item>उपहार</item>
+        <item>यातायात</item>
+        <item>यात्रा</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>वेतन</item>
+        <item>बोनस</item>
+        <item>रिफ़ंड</item>
+        <item>ब्याज</item>
+        <item>फ़्रीलांस</item>
+        <item>किराया</item>
+        <item>बिक्री</item>
+        <item>लाभांश</item>
+        <item>उपहार</item>
+        <item>कैशबैक</item>
+    </string-array>
+    <string name="dev_report_data_goal">बचत का लक्ष्य</string>
+    <string name="dev_report_data_note">टेस्ट लेनदेन</string>
+    <string name="dev_replace_message">इस डिवाइस के सभी उधार, जर्नल रिकॉर्ड, वित्तीय डेटा और लक्ष्य नमूना डेटा से बदल जाएँगे।</string>
+    <string name="dev_replace_confirm">डेटा बदलें</string>
+    <string name="dev_replay_upgrade">अपडेट के सुझाव फिर दिखाएँ</string>
+    <string name="dev_replay_upgrade_detail">उधार खोलकर मौजूदा डेटा से जुड़ी सूचना और सुझाव दिखाता है।</string>
+    <string name="dev_demo_store">नमूना दुकान</string>
+    <string name="dev_demo_supplier">नमूना सप्लायर</string>
+    <string name="dev_demo_sale">बिक्री</string>
+    <string name="dev_demo_supplies">सामग्री</string>
+    <string name="dev_demo_order">ऑर्डर का भुगतान</string>
+    <string name="dev_test_ads_purchase_hint">सक्रिय खरीद से विज्ञापन छिपे हैं।</string>
+    <string name="dev_test_purchase">नई टेस्ट खरीद</string>
+    <string name="dev_test_purchase_detail">भुगतान फिर जाँचने के लिए टेस्ट विज्ञापन चालू करता है।</string>
+    <string name="dev_test_purchase_message">Aftersum इस डिवाइस से टेस्ट खरीद हटाकर टेस्ट विज्ञापन फिर चालू करेगा। खरीद बाद में वापस पाने के लिए पिछला रिकवरी कोड रखें।</string>
+    <string name="dev_test_purchase_confirm">इस डिवाइस पर रीसेट करें</string>
+    <string name="dev_test_purchase_resetting">टेस्ट खरीद रीसेट हो रही है…</string>
+    <string name="dev_test_purchase_reset">टेस्ट विज्ञापन चालू हैं। सेटिंग में विज्ञापन हटाने का विकल्प फिर खरीद सकते हैं।</string>
+    <string name="dev_test_purchase_failed">टेस्ट खरीद रीसेट नहीं हुई। फिर कोशिश करें।</string>
+    <string name="dev_ads_section">विज्ञापन</string>
+    <string name="dev_show_paywall">खरीद का ऑफ़र दिखाएँ</string>
+    <string name="dev_interstitial_paywall">इंटरस्टीशियल विज्ञापन की जगह ऑफ़र दिखाएँ</string>
+    <string name="dev_interstitial_paywall_detail">टेस्ट विज्ञापन बंद होने पर काम करता है।</string>
+    <string name="dev_ad_removal_banner">विज्ञापन बैनर की जगह विज्ञापन हटाने का बैनर दिखाएँ</string>
+    <string name="dev_purchases_section">खरीदारी</string>
+    <string name="dev_other_section">अन्य</string>
+    <string name="dev_ads_interstitial_status">इंटरस्टीशियल विज्ञापन की स्थिति</string>
+    <string name="dev_ads_banner_status">विज्ञापन हटाने के बैनर की स्थिति</string>
+    <string name="dev_ads_autopaywall_status">अपने आप दिखने वाले ऑफ़र की स्थिति</string>
+    <string name="dev_ads_status_off">टेस्ट विज्ञापन बंद हैं।</string>
+    <string name="dev_ads_status_purchased">विज्ञापन हटाने की सुविधा चालू है।</string>
+    <string name="dev_purchase_unavailable">भुगतान उपलब्ध नहीं है।</string>
+    <string name="dev_ads_checking_checkout">भुगतान की उपलब्धता जाँची जा रही है।</string>
+    <string name="dev_ads_first_useful_visit">पहले उधार, लेनदेन या लक्ष्य का इंतज़ार है।</string>
+    <string name="dev_ads_waiting_for_new_visit">कार्रवाई दर्ज हुई। ऐप को कम से कम %1$d मिनट बैकग्राउंड में रखकर लौटें।</string>
+    <string name="dev_ads_banner_preview_status">बैनर का प्रीव्यू चालू है।</string>
+    <string name="dev_ads_banner_this_visit">इस सत्र के लिए तय है।</string>
+    <string name="dev_ads_banner_shown">इस सत्र में दिख चुका है।</string>
+    <string name="dev_ads_banner_slot_pending">विज्ञापन स्लॉट तैयार होने का इंतज़ार है।</string>
+    <string name="dev_ads_autopaywall_preview_status">बैनर प्रीव्यू के दौरान अपने आप दिखाना रुका है।</string>
+    <string name="dev_ads_autopaywall_banner_seen">ऑफ़र बैनर इस सत्र में दिख चुका है।</string>
+    <string name="dev_ads_autopaywall_action">इस सत्र में उधार, लेनदेन या लक्ष्य सहेजें।</string>
+    <string name="dev_ads_autopaywall_cooldown">अपने आप दिखने के बाद %1$s को %2$s तक विराम।</string>
+    <string name="dev_ads_autopaywall_checkout_pending">खरीद की पुष्टि का इंतज़ार है।</string>
+    <string name="dev_ads_interstitial_cooldown">विज्ञापन बंद करके 30 सेकंड रुकें। अगली पात्र कार्रवाई पर ऑफ़र दिख सकता है।</string>
+    <string name="dev_ads_interstitial_limit">इस प्रोसेस में फ़ुल स्क्रीन की सीमा पूरी हुई।</string>
+    <string name="dev_ads_interstitial_showing">फ़ुल स्क्रीन ऑफ़र या विज्ञापन खुला है।</string>
+    <string name="dev_ads_interstitial_ready">अगला काम पूरा होते ही तैयार।</string>
+    <string name="dev_ads_interstitial_paywall_ready">अगले योग्य मौके पर टेस्ट ऑफ़र खुलेगा।</string>
+    <string name="dev_ads_interstitial_pending">इंटरस्टीशियल विज्ञापन लोड हो रहा है।</string>
+    <string name="dev_ads_autopaywall_ready">अगले पात्र फ़ुल स्क्रीन विज्ञापन की जगह दिखेगा।</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">टेस्ट मोड में ऑफ़र का सामान्य शेड्यूल लागू नहीं होता।</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">इंटरस्टीशियल विज्ञापन दिखाने की शर्तें पूरी होने का इंतज़ार है।</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">ऑफ़र बैनर इस सत्र के लिए तय है।</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">फ़ुल स्क्रीन विज्ञापन से पहले बाकी कार्रवाइयाँ: %1$d</item>
+        <item quantity="other">फ़ुल स्क्रीन विज्ञापन से पहले बाकी कार्रवाइयाँ: %1$d</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">पात्र विज़िट की शेष संख्या: %1$d</item>
+        <item quantity="other">पात्र विज़िट की शेष संख्या: %1$d</item>
+    </plurals>
+    <string name="dev_replay_onboarding">अगली बार परिचय दिखाएँ</string>
+    <string name="dev_replay_onboarding_scheduled">अगले कोल्ड स्टार्ट पर तय</string>
+    <string name="dev_clear_records">सभी रिकॉर्ड मिटाएँ</string>
+    <string name="dev_clear_records_message">इस डिवाइस से सारी आय, खर्च, लोग, उधार, जर्नल रिकॉर्ड, लक्ष्य और जमा हटाएँ? सेक्शन के सुझाव फिर दिखेंगे। श्रेणियाँ, सेटिंग और बैकअप बने रहेंगे।</string>
+    <string name="dev_clear_records_clearing">रिकॉर्ड मिट रहे हैं…</string>
+    <string name="dev_clear_records_done">सभी रिकॉर्ड मिट गए</string>
+    <string name="dev_clear_records_failed">रिकॉर्ड नहीं मिटे</string>
+    <string name="dev_show_purchase_screen">खरीद स्क्रीन खोलें</string>
+    <string name="dev_ads_interstitial_retry">फिर अपने आप लोड होने का इंतज़ार है।</string>
+    <string name="dev_max_ad_stage">विज्ञापन का अधिकतम स्तर</string>
+    <string name="dev_max_ad_stage_hint">दस दिन इंतज़ार किए बिना सभी फ़ॉर्मैट आज़माएँ। असली प्रगति नहीं बदलेगी।</string>
+    <string name="dev_ads_stage">विज्ञापन का स्तर</string>
+    <string name="dev_ad_stage_quiet">पहले रिकॉर्ड के बाद किसी और दिन लौटने तक विज्ञापन नहीं।</string>
+    <string name="dev_ad_stage_banner">सिर्फ़ निचला बैनर।</string>
+    <string name="dev_ad_stage_once">बैनर और 24 घंटे में अधिकतम 1 फ़ुल स्क्रीन विज्ञापन।</string>
+    <string name="dev_ad_stage_twice">बैनर और 24 घंटे में अधिकतम 2 फ़ुल स्क्रीन विज्ञापन।</string>
+    <string name="dev_ad_stage_inline">मुख्य टैब की फ़ीड में बैनर और 24 घंटे में अधिकतम 2 फ़ुल स्क्रीन विज्ञापन।</string>
+    <string name="dev_ads_stage_block">इस स्तर पर फ़ुल स्क्रीन विज्ञापन बंद हैं।</string>
+    <string name="dev_ads_frequency">सत्र या 24 घंटे की सीमा पूरी हुई या पिछले विज्ञापन से 4 घंटे नहीं हुए।</string>
+    <string name="dev_ads_quiet_time">खोलने के बाद कम से कम 30 और सहेजने के बाद 5 सेकंड रुकें।</string>
+    <string name="dev_ads_webview">Android System WebView का यह वर्शन बैनर नहीं दिखा सकता।</string>
+    <string name="dev_ads_low_memory">फ़ुल स्क्रीन विज्ञापन के लिए मेमोरी सीमा कम है।</string>
+</resources>

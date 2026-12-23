@@ -1,0 +1,14 @@
+<resources>
+    <string name="operation_search">Cari transaksi</string>
+    <string name="operation_keyword">Kata dalam komentar</string>
+    <string name="operation_scope">Semua tanggal, termasuk arsip</string>
+    <string name="operation_recent">Transaksi terakhir</string>
+    <string name="operation_empty">Tambahkan komentar pada transaksi agar bisa dicari di sini.</string>
+    <string name="operation_all_currencies">Semua mata uang</string>
+    <plurals name="operation_matches">
+        <item quantity="other">Ditemukan %d transaksi.</item>
+    </plurals>
+    <string name="operation_expense">Pengeluaran</string>
+    <string name="operation_income">Pemasukan</string>
+    <string name="operation_no_match">Tidak ada hasil. Coba kata lain atau sebagian kata.</string>
+</resources>

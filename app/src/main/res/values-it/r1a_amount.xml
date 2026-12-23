@@ -1,0 +1,3 @@
+<resources>
+    <string name="invalid_decimal_amount">Usa il punto o la virgola e i decimali ammessi dalla valuta.</string>
+</resources>

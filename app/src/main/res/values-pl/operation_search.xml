@@ -1,0 +1,17 @@
+<resources>
+    <string name="operation_search">Szukaj operacji</string>
+    <string name="operation_keyword">Słowo z komentarza</string>
+    <string name="operation_scope">Wszystkie daty, także archiwum</string>
+    <string name="operation_recent">Ostatnie operacje</string>
+    <string name="operation_empty">Dodaj komentarz do operacji, by ją tu znaleźć.</string>
+    <string name="operation_all_currencies">Wszystkie waluty</string>
+    <plurals name="operation_matches">
+        <item quantity="one">Znaleziono %d operację.</item>
+        <item quantity="few">Znaleziono %d operacje.</item>
+        <item quantity="many">Znaleziono %d operacji.</item>
+        <item quantity="other">Znaleziono %d operacji.</item>
+    </plurals>
+    <string name="operation_expense">Wydatek</string>
+    <string name="operation_income">Przychód</string>
+    <string name="operation_no_match">Brak wyników. Spróbuj innego słowa lub jego części.</string>
+</resources>

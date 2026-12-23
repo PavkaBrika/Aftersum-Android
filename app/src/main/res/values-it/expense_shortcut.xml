@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Uscita</string>
+    <string name="expense_shortcut_pin">Scorciatoia uscite</string>
+    <string name="expense_shortcut_pin_hint">Aggiungi alla\nschermata Home</string>
+    <string name="expense_shortcut_unavailable">Impossibile aggiungere la scorciatoia alla schermata Home.</string>
+    <string name="expense_shortcut_continue">Riprendi da dove eri.</string>
+</resources>

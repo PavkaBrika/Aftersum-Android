@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Despesa</string>
+    <string name="expense_shortcut_pin">Atalho de despesa</string>
+    <string name="expense_shortcut_pin_hint">Adicionar à\ntela inicial</string>
+    <string name="expense_shortcut_unavailable">Não foi possível adicionar o atalho à tela inicial.</string>
+    <string name="expense_shortcut_continue">Continue de onde parou.</string>
+</resources>

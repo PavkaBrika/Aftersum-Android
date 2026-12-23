@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">PIN ұмыттыңыз ба?</string>
+    <string name="pin_recovery_message">Android жеке басыңызды растауды сұрайды. Содан кейін қолданбаға жаңа PIN қойыңыз.</string>
+    <string name="pin_unavailable">PIN оқылмады. Саусақ ізі қосулы болса, оны қолданыңыз. Әйтпесе мына түймені басыңыз: “PIN ұмыттыңыз ба?”</string>
+    <string name="pin_save_failed_title">PIN сақталмады</string>
+    <string name="pin_save_failed_message">PIN өзгермеді. Қайта енгізіңіз.</string>
+    <string name="pin_recovery_verify">Жеке басты растау</string>
+    <string name="pin_recovery_system_description">Жаңа Aftersum PIN кодын қою үшін жеке басыңызды растаңыз.</string>
+    <string name="pin_recovery_unavailable">Android жеке басыңызды растай алмады. Экран құлпын орнатып, қайталаңыз. PIN өзгермеді.</string>
+    <string name="pin_recovery_cancelled">Растау тоқтатылды. PIN өзгермеді.</string>
+    <string name="pin_recovery_mismatch">PIN сәйкес емес. Жаңасын қайта енгізіңіз.</string>
+</resources>

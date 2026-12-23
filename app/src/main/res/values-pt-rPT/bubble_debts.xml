@@ -1,0 +1,15 @@
+<resources>
+    <string name="debt_order_date_newest">Data do registo · mais recentes primeiro</string>
+    <string name="debt_order_date_oldest">Data do registo · mais antigos primeiro</string>
+    <string name="debt_amount_required">Introduza o valor</string>
+    <string name="debt_name_required">Introduza um nome</string>
+    <string name="debt_save_failed">Não foi possível guardar a dívida</string>
+    <string name="debt_save">Guardar dívida</string>
+    <string name="debt_repay">Registar pagamento</string>
+    <string name="debt_share_short">Partilhar</string>
+    <string name="debt_record_actions">Ações do registo</string>
+    <string name="debt_contacts_short">Contactos</string>
+    <string name="debt_contact_photo_access_title">Adicionar foto dos contactos?</string>
+    <string name="debt_contact_photo_access_message">Permita o acesso aos contactos para usar a foto da pessoa escolhida.</string>
+    <string name="person_edit_failed">Não foi possível guardar o perfil.</string>
+</resources>

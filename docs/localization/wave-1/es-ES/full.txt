@@ -1,0 +1,12 @@
+Abre el resumen mensual para ver cuánto has gastado en la compra, en transporte o en salir a comer. Entra en una categoría para consultar cada gasto con su fecha y tus notas.
+
+Las cuentas del día a día
+Apunta gastos e ingresos en el móvil. Crea categorías con el nombre, el color y el emoji que prefieras. Consulta los totales por día, semana, mes o año.
+
+Préstamos entre particulares
+Busca a una persona por su nombre para ver cuánto te debe o cuánto le debes tú. Si te devuelve una parte, selecciona el préstamo y anota el importe recibido. Puedes añadir un vencimiento y un aviso, compartir el resumen o exportar el historial a Excel (.xls).
+
+Ahorro para tus planes
+Indica cuánto quieres ahorrar, en qué moneda y cuánto tienes ya. Añade una foto o una fecha límite si quieres. Al apuntar las aportaciones y retiradas verás lo que te falta para alcanzar tu meta.
+
+Los datos se guardan en el móvil. Puedes llevar tus cuentas sin iniciar sesión, bloquear la aplicación con PIN o biometría y hacer una copia de seguridad manual en Google Drive.

@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Notificações de teste</string>
+    <string name="dev_delay">Enviar em 15 s</string>
+    <string name="dev_preview_hint">Toque na mensagem para enviar. Os temporizadores dependem do processo ativo. Os links abrem os primeiros registros disponíveis ou a seção correspondente.</string>
+    <string name="dev_clear_previews">Limpar notificações de teste e temporizadores</string>
+    <string name="dev_pending">Pendentes — %1$d</string>
+    <string name="dev_blocked">O Android bloqueia este tipo de notificação</string>
+    <string name="dev_queued">Notificação de teste em 15 s</string>
+    <string name="dev_snooze">Repetir em 15 s</string>
+    <string name="dev_preview_failed">Falha ao enviar notificação de teste</string>
+    <string name="dev_real_schedule">Próximos alarmes do app</string>
+    <string name="dev_no_schedule">Nenhum alarme agendado</string>
+    <string name="dev_empty_day">Finanças · sem registros hoje</string>
+    <string name="dev_recorded_day">Finanças · com registros hoje</string>
+    <string name="dev_goal_week">Meta · uma semana antes do prazo</string>
+    <string name="dev_goal_due">Meta · no dia do prazo</string>
+    <string name="dev_group">Duas metas juntas</string>
+    <string name="dev_pause_expense">Após uma pausa · Despesas</string>
+    <string name="dev_pause_income">Após uma pausa · Receitas</string>
+    <string name="dev_pause_debts">Após uma pausa · Dívidas</string>
+    <string name="dev_pause_goal">Após uma pausa · Meta</string>
+    <string name="dev_day7">Dia 7 · primeira notificação</string>
+    <string name="dev_day10">Dia 10 · reforço</string>
+    <string name="dev_repeat_debt">Repetição do lembrete de dívida</string>
+    <string name="dev_rules_off">Horários e prazos desativados. Nenhum lembrete de retorno pendente.</string>
+    <string name="dev_no_eligible">Sem prazos válidos ou lembretes ativos.</string>
+    <string name="dev_disabled_debts">Desativados por dívida — %1$d</string>
+    <string name="dev_goal_cancel">Repetição cancelada. Metas concluídas ou excluídas.</string>
+    <string name="dev_debt_cancel">Repetição cancelada. Dívida paga ou excluída.</string>
+</resources>

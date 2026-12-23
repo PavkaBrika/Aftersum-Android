@@ -1,0 +1,9 @@
+<resources>
+    <string name="debt_borrowed">Pedi emprestado</string>
+    <string name="repayment_invalid">Introduza um valor positivo com as casas decimais permitidas para a moeda.</string>
+    <string name="repayment_over">O pagamento supera o saldo de %1$s %2$s. Introduza um valor menor.</string>
+    <string name="repayment_save_failed">Falha ao guardar o pagamento. Tente novamente.</string>
+    <string name="repayment_delete">Eliminar registo de pagamento</string>
+    <string name="repayment_deleted">Registo de pagamento eliminado</string>
+    <string name="repayment_edit_over">Introduza até %1$s %2$s.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Hai dimenticato il PIN?</string>
+    <string name="pin_recovery_message">Android ti chiederà di verificare la tua identità. Poi imposta un nuovo PIN per l’app.</string>
+    <string name="pin_unavailable">Impossibile leggere il PIN. Usa l’impronta se già attiva. Altrimenti tocca “Hai dimenticato il PIN?”</string>
+    <string name="pin_save_failed_title">PIN non salvato</string>
+    <string name="pin_save_failed_message">PIN invariato. Inseriscilo di nuovo.</string>
+    <string name="pin_recovery_verify">Conferma identità</string>
+    <string name="pin_recovery_system_description">Conferma l’identità per impostare un nuovo PIN di Aftersum.</string>
+    <string name="pin_recovery_unavailable">Android non ha verificato la tua identità. Imposta il blocco schermo e riprova. PIN invariato.</string>
+    <string name="pin_recovery_cancelled">Verifica annullata. PIN invariato.</string>
+    <string name="pin_recovery_mismatch">I PIN non coincidono. Reinserisci quello nuovo.</string>
+</resources>

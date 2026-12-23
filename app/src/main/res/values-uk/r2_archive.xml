@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">Відкриті борги</string>
+    <string name="settled_debts">Погашені борги</string>
+    <string name="no_open_debts">Немає відкритих боргів</string>
+    <string name="no_settled_debts">Немає погашених боргів</string>
+    <string name="journal_no_matching_entries">Немає відповідних записів журналу</string>
+    <string name="opening_adjustment">Коригування початкового балансу · %1$s %2$s</string>
+    <string name="journal_entry_delete_question">Видалити цей запис журналу?</string>
+</resources>

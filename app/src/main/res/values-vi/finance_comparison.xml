@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">So sánh chi tiêu</string>
+    <string name="comparison_dates">Ngày</string>
+    <string name="comparison_change_dates">Đổi ngày</string>
+    <string name="comparison_two_periods">Hai kỳ</string>
+    <string name="comparison_around_payday">Trước và sau ngày lương</string>
+    <string name="comparison_first">Kỳ đầu</string>
+    <string name="comparison_second">Kỳ sau</string>
+    <string name="comparison_before">Trước ngày lương</string>
+    <string name="comparison_after">Từ ngày lương</string>
+    <string name="comparison_payday">Ngày nhận lương</string>
+    <string name="comparison_duration">Số ngày mỗi kỳ</string>
+    <string name="comparison_payday_hint">Kỳ sau bắt đầu vào ngày nhận lương.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Chọn hai kỳ khác nhau.</string>
+    <string name="comparison_overlap">Ngày trùng được tính vào cả hai tổng.</string>
+    <string name="comparison_unequal">Hai kỳ dài ngắn khác nhau. So sánh theo tổng chi.</string>
+    <string name="comparison_more">Kỳ sau chi nhiều hơn</string>
+    <string name="comparison_less">Kỳ sau chi ít hơn</string>
+    <string name="comparison_same">Chi tiêu không đổi</string>
+    <string name="comparison_no_entries">Chưa có bản ghi</string>
+    <string name="comparison_missing">Chọn hai kỳ có khoản chi bằng loại tiền này.</string>
+    <string name="finance_comparison_shortened">Hai kỳ kết thúc cùng ngày trong tháng. Những ngày sau không được tính.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Notifiche di prova</string>
+    <string name="dev_delay">Invia tra 15 s</string>
+    <string name="dev_preview_hint">Tocca un messaggio per inviarlo. I timer funzionano finché il processo è attivo. I link aprono le prime voci disponibili o la relativa sezione.</string>
+    <string name="dev_clear_previews">Cancella notifiche e timer di prova</string>
+    <string name="dev_pending">In attesa — %1$d</string>
+    <string name="dev_blocked">Android blocca queste notifiche</string>
+    <string name="dev_queued">Notifica di prova tra 15 s</string>
+    <string name="dev_snooze">Ripeti tra 15 s</string>
+    <string name="dev_preview_failed">Notifica di prova non inviata</string>
+    <string name="dev_real_schedule">Prossimi allarmi dell’app</string>
+    <string name="dev_no_schedule">Nessun allarme previsto</string>
+    <string name="dev_empty_day">Finanze · oggi senza voci</string>
+    <string name="dev_recorded_day">Finanze · oggi con voci</string>
+    <string name="dev_goal_week">Obiettivo · una settimana prima</string>
+    <string name="dev_goal_due">Obiettivo · alla scadenza</string>
+    <string name="dev_group">Due obiettivi insieme</string>
+    <string name="dev_pause_expense">Dopo una pausa · Uscite</string>
+    <string name="dev_pause_income">Dopo una pausa · Entrate</string>
+    <string name="dev_pause_debts">Dopo una pausa · Debiti</string>
+    <string name="dev_pause_goal">Dopo una pausa · Obiettivo</string>
+    <string name="dev_day7">Giorno 7 · prima notifica</string>
+    <string name="dev_day10">Giorno 10 · richiamo</string>
+    <string name="dev_repeat_debt">Ripetizione promemoria debito</string>
+    <string name="dev_rules_off">Orari e scadenze disattivati. Nessun richiamo in sospeso.</string>
+    <string name="dev_no_eligible">Nessuna scadenza valida o promemoria attivo.</string>
+    <string name="dev_disabled_debts">Disattivati per singoli debiti — %1$d</string>
+    <string name="dev_goal_cancel">Ripetizione annullata. Obiettivi raggiunti o eliminati.</string>
+    <string name="dev_debt_cancel">Ripetizione annullata. Debito saldato o eliminato.</string>
+</resources>

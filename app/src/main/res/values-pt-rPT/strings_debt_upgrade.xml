@@ -1,0 +1,8 @@
+<resources>
+    <string name="debt_upgrade_intro">Os seus registos continuam aqui. Veja onde encontrá-los.</string>
+    <string name="debt_upgrade_history_notice">Os registos anteriores ficam no separador “Diário” de cada perfil.</string>
+    <string name="debt_upgrade_history_hint">Os seus registos estão no diário</string>
+    <string name="debt_upgrade_history_description">Abra o separador “Diário” para ver os registos de versões anteriores.</string>
+    <string name="debt_upgrade_close_currency_hint">Fechar sugestão de moeda</string>
+    <string name="debt_upgrade_close_history_hint">Fechar sugestão do diário</string>
+</resources>

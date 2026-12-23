@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Сынақ хабарландырулары</string>
+    <string name="dev_delay">15 с кейін жіберу</string>
+    <string name="dev_preview_hint">Жіберу үшін хабарды түртіңіз. Таймерлер қолданба процесі жұмыс істегенде жүреді. Сілтемелер алғашқы қолжетімді жазбаларды не тиісті бөлімді ашады.</string>
+    <string name="dev_clear_previews">Сынақ хабарландырулары мен таймерлерді тазалау</string>
+    <string name="dev_pending">Күтуде — %1$d</string>
+    <string name="dev_blocked">Android бұл хабарландыру түрін бұғаттайды</string>
+    <string name="dev_queued">15 с кейін сынақ хабарландыруы</string>
+    <string name="dev_snooze">15 с кейін қайталау</string>
+    <string name="dev_preview_failed">Сынақ хабарландыруы жіберілмеді</string>
+    <string name="dev_real_schedule">Қолданбаның келесі дабылдары</string>
+    <string name="dev_no_schedule">Жоспарланған дабыл жоқ</string>
+    <string name="dev_empty_day">Қаржы · бүгін жазба жоқ</string>
+    <string name="dev_recorded_day">Қаржы · бүгін жазба бар</string>
+    <string name="dev_goal_week">Мақсат · мерзімге бір апта қалғанда</string>
+    <string name="dev_goal_due">Мақсат · мерзімі келген күні</string>
+    <string name="dev_group">Екі мақсат бірге</string>
+    <string name="dev_pause_expense">Үзілістен кейін · Шығыстар</string>
+    <string name="dev_pause_income">Үзілістен кейін · Кірістер</string>
+    <string name="dev_pause_debts">Үзілістен кейін · Қарыздар</string>
+    <string name="dev_pause_goal">Үзілістен кейін · Мақсат</string>
+    <string name="dev_day7">7-күн · алғашқы хабарландыру</string>
+    <string name="dev_day10">10-күн · қайталау</string>
+    <string name="dev_repeat_debt">Қарызды қайта еске салу</string>
+    <string name="dev_rules_off">Кесте мен мерзімдер өшірулі. Оралу туралы еске салу жоқ.</string>
+    <string name="dev_no_eligible">Тиісті мерзімдер не белсенді еске салулар жоқ.</string>
+    <string name="dev_disabled_debts">Жеке қарыздар үшін өшірулі — %1$d</string>
+    <string name="dev_goal_cancel">Қайталау тоқтатылды. Мақсаттар орындалды не жойылды.</string>
+    <string name="dev_debt_cancel">Қайталау тоқтатылды. Қарыз өтелді не жойылды.</string>
+</resources>

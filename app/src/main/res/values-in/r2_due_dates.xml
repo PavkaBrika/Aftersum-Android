@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Jatuh tempo dan pengingat</string>
+    <string name="due_date">Jatuh tempo: %1$s</string>
+    <string name="due_overdue">Terlambat sejak %1$s</string>
+    <string name="due_today">Jatuh tempo hari ini · %1$s</string>
+    <string name="due_permission_denied">Izinkan notifikasi untuk menerima pengingat.</string>
+    <string name="due_notification_settings">Setelan notifikasi</string>
+    <string name="due_future_required">Pilih hari ini atau tanggal mendatang untuk pengingat.</string>
+    <string name="due_off">Pengingat nonaktif</string>
+    <string name="due_channel">Pengingat utang</string>
+    <string name="due_notification_title">Utang jatuh tempo</string>
+    <string name="due_today_notification_title">Utang jatuh tempo hari ini</string>
+    <string name="due_notification_text">Sudah lunas? Tandai lunas</string>
+    <string name="due_missing">Utang dihapus</string>
+    <string name="due_apply">Terapkan</string>
+    <string name="due_save_failed">Gagal menyimpan jatuh tempo. Coba lagi.</string>
+    <string name="debt_delete_question">Hapus utang ini?</string>
+    <string name="due_optional">Opsional</string>
+    <string name="debt_entry_date">Tanggal catatan</string>
+    <string name="due_reminder_on">Pengingat aktif</string>
+    <string name="debt_delete_with_repayments_question">Utang dan seluruh pembayarannya akan dihapus.</string>
+    <string name="debt_calendar_input">Masukkan tanggal</string>
+    <string name="debt_calendar_show">Tampilkan kalender</string>
+    <string name="debt_date_input_format">Gunakan format %1$s</string>
+    <string name="debt_date_input_nonexistent">Tanggal tidak ada.</string>
+    <string name="debt_date_input_range">Pilih tanggal dalam rentang yang diizinkan.</string>
+</resources>

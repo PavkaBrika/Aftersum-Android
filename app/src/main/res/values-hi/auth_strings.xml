@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">पिन भूल गए?</string>
+    <string name="pin_recovery_message">Android पहचान की पुष्टि करने को कहेगा। फिर ऐप का नया पिन सेट करें।</string>
+    <string name="pin_unavailable">पिन पढ़ा नहीं गया। फ़िंगरप्रिंट चालू है तो इस्तेमाल करें। वरना इस पर टैप करें: “पिन भूल गए?”</string>
+    <string name="pin_save_failed_title">पिन नहीं सहेजा गया</string>
+    <string name="pin_save_failed_message">पिन नहीं बदला। फिर डालें।</string>
+    <string name="pin_recovery_verify">पहचान की पुष्टि करें</string>
+    <string name="pin_recovery_system_description">Aftersum का नया पिन सेट करने के लिए पहचान की पुष्टि करें।</string>
+    <string name="pin_recovery_unavailable">Android पहचान सत्यापित नहीं कर सका। स्क्रीन लॉक सेट करके फिर कोशिश करें। पिन नहीं बदला।</string>
+    <string name="pin_recovery_cancelled">पुष्टि रद्द हुई। पिन नहीं बदला।</string>
+    <string name="pin_recovery_mismatch">पिन मेल नहीं खाते। नया पिन फिर डालें।</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">सहेजा नहीं गया। डेटा जाँचकर फिर कोशिश करें।</string>
+    <string name="form_retry">फिर कोशिश करें</string>
+</resources>

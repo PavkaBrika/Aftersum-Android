@@ -40,8 +40,20 @@ import com.breckneck.deptbook.domain.util.DecimalInput
 
 // Only strip spaces between complete thousands groups. "12 34" must never become 1234.
 private val groupedAmount = Regex("[+-]?[0-9]{1,3}(?:[ \u00A0\u202F][0-9]{3}){1,5}(?:[.,][0-9]+)?")
+private val indianAmount = Regex("[+-]?[0-9]{1,2}(?:[ \u00A0\u202F][0-9]{2}){1,7}[ \u00A0\u202F][0-9]{3}(?:[.,][0-9]+)?")
+private val indianCommaAmount = Regex("[+-]?[0-9]{1,2}(?:,[0-9]{2}){1,7},[0-9]{3}(?:[.][0-9]+)?")
+
+internal fun ungroupAmount(text: CharSequence, locale: java.util.Locale): CharSequence {
+    if (groupedAmount.matches(text)) return text.filterNot(Char::isWhitespace)
+    if (locale.language == "hi" && (locale.country.isEmpty() || locale.country == "IN")) {
+        if (indianAmount.matches(text)) return text.filterNot(Char::isWhitespace)
+        if (indianCommaAmount.matches(text)) return text.filterNot { it == ',' }
+    }
+    return text
+}
+
 private val removeGrouping = InputTransformation.byValue { _, proposed ->
-    if (groupedAmount.matches(proposed)) proposed.filterNot(Char::isWhitespace) else proposed
+    ungroupAmount(proposed, java.util.Locale.getDefault())
 }
 
 @Composable

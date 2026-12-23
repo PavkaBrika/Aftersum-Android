@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">İşlem ara</string>
+    <string name="operation_keyword">Yorumdaki kelime</string>
+    <string name="operation_scope">Arşiv dahil tüm tarihler</string>
+    <string name="operation_recent">Son işlemler</string>
+    <string name="operation_empty">Burada bulmak için işleme yorum ekleyin.</string>
+    <string name="operation_all_currencies">Tüm para birimleri</string>
+    <plurals name="operation_matches">
+        <item quantity="one">%d işlem bulundu.</item>
+        <item quantity="other">%d işlem bulundu.</item>
+    </plurals>
+    <string name="operation_expense">Gider</string>
+    <string name="operation_income">Gelir</string>
+    <string name="operation_no_match">Sonuç yok. Başka bir kelime veya bir kısmını deneyin.</string>
+</resources>

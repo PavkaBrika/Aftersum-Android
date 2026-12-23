@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Строк і нагадування</string>
+    <string name="due_date">Строк погашення: %1$s</string>
+    <string name="due_overdue">Прострочено з %1$s</string>
+    <string name="due_today">Строк сьогодні · %1$s</string>
+    <string name="due_permission_denied">Дозвольте сповіщення, щоб отримувати нагадування.</string>
+    <string name="due_notification_settings">Налаштування сповіщень</string>
+    <string name="due_future_required">Для нагадування виберіть сьогодні або пізніше.</string>
+    <string name="due_off">Нагадування вимкнено</string>
+    <string name="due_channel">Нагадування про борги</string>
+    <string name="due_notification_title">Час погасити борг</string>
+    <string name="due_today_notification_title">Сьогодні строк погашення</string>
+    <string name="due_notification_text">Розрахувалися? Позначте як погашений</string>
+    <string name="due_missing">Борг видалено</string>
+    <string name="due_apply">Застосувати</string>
+    <string name="due_save_failed">Строк не збережено. Повторіть.</string>
+    <string name="debt_delete_question">Видалити борг?</string>
+    <string name="due_optional">Необов’язково</string>
+    <string name="debt_entry_date">Дата запису</string>
+    <string name="due_reminder_on">Нагадування ввімкнено</string>
+    <string name="debt_delete_with_repayments_question">Борг і всі його погашення буде видалено.</string>
+    <string name="debt_calendar_input">Ввести дату</string>
+    <string name="debt_calendar_show">Показати календар</string>
+    <string name="debt_date_input_format">Формат дати: %1$s</string>
+    <string name="debt_date_input_nonexistent">Такої дати немає.</string>
+    <string name="debt_date_input_range">Виберіть дату в дозволених межах.</string>
+</resources>

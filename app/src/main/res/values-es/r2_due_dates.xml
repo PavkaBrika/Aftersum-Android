@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Vencimiento y recordatorio</string>
+    <string name="due_date">Vencimiento: %1$s</string>
+    <string name="due_overdue">Vencido desde %1$s</string>
+    <string name="due_today">Vence hoy · %1$s</string>
+    <string name="due_permission_denied">Permite las notificaciones para recibir recordatorios.</string>
+    <string name="due_notification_settings">Ajustes de notificaciones</string>
+    <string name="due_future_required">Para activar el aviso elige hoy o una fecha posterior.</string>
+    <string name="due_off">Recordatorio desactivado</string>
+    <string name="due_channel">Avisos de deudas</string>
+    <string name="due_notification_title">Vence una deuda</string>
+    <string name="due_today_notification_title">Hoy vence una deuda</string>
+    <string name="due_notification_text">¿Ya se pagó? Márcala como saldada</string>
+    <string name="due_missing">Deuda eliminada</string>
+    <string name="due_apply">Aplicar</string>
+    <string name="due_save_failed">No se guardó el vencimiento. Reintenta.</string>
+    <string name="debt_delete_question">¿Eliminar esta deuda?</string>
+    <string name="due_optional">Opcional</string>
+    <string name="debt_entry_date">Fecha del registro</string>
+    <string name="due_reminder_on">Recordatorio activado</string>
+    <string name="debt_delete_with_repayments_question">Se borrarán la deuda y todos sus pagos.</string>
+    <string name="debt_calendar_input">Ingresar fecha</string>
+    <string name="debt_calendar_show">Mostrar calendario</string>
+    <string name="debt_date_input_format">Usa el formato %1$s</string>
+    <string name="debt_date_input_nonexistent">La fecha no existe.</string>
+    <string name="debt_date_input_range">Elige una fecha dentro del intervalo permitido.</string>
+</resources>

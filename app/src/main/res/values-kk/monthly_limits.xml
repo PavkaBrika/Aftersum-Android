@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Айлық лимиттер</string>
+    <string name="limits_start">Санатты таңдап, айлық лимит қойыңыз. Әр санатқа бөлек лимит қоюға болады.</string>
+    <string name="limit_over">Артық: %1$s</string>
+    <string name="limit_left">Қалды: %1$s</string>
+    <string name="limit_progress">%2$s сомасынан %1$s жұмсалды</string>
+    <string name="limit_remaining">Осы айда қалды</string>
+    <string name="limit_excess">Лимиттен асты</string>
+    <string name="limit_plan">Айлық лимит</string>
+    <string name="limit_delete">Лимитті жою</string>
+    <string name="limit_delete_explanation">Шығыстар журналда қалады.</string>
+    <string name="limit_no_purchases">Бұл айда мұнда шығыс жоқ.</string>
+    <string name="limit_no_categories">Бұл валютада басқа белсенді шығыс санаты жоқ. Валютаны өзгертіңіз немесе шығыстарға санат қосыңыз.</string>
+    <string name="limit_renewal">Лимит ай сайын бірдей. Айдың бірінші күні шығыс нөлден саналады.</string>
+    <string name="finance_compare_expenses">Шығыстарды салыстыру</string>
+    <string name="limits_short">Лимиттер</string>
+    <string name="limits_available">Лимит қою</string>
+    <string name="limit_new">Лимит қосу</string>
+    <string name="limit_will_exceed">Осы шығыспен лимиттен %1$s асып кетесіз</string>
+    <string name="limit_already_over">Лимиттен %1$s асып кеттіңіз</string>
+    <string name="limit_after">Сақтаған соң лимиттен %1$s асады</string>
+</resources>

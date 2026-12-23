@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Жаңа журнал</string>
+    <string name="journal_operation_entry">Жазба</string>
+    <string name="journal_operation_debt">Қарыз</string>
+    <string name="journal_create_failed">Жазба сақталмады</string>
+    <string name="debt_due_before_entry">Мерзім жазба күнінен ерте болмауы керек.</string>
+</resources>

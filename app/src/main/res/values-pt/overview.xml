@@ -1,0 +1,84 @@
+<resources>
+    <string name="overview_title">Visão geral</string>
+    <string name="overview_urgent_debts">Dívidas a vencer</string>
+    <string name="overview_urgent_goals">Metas com prazo</string>
+    <string name="overview_expense_invite">Aqui aparecerá o gráfico de despesas. Comece pela última compra.</string>
+    <string name="overview_debt_invite">Emprestou ou pegou dinheiro emprestado? Anote o valor e o vencimento.</string>
+    <string name="overview_goal_invite">Escolha uma meta. Cada depósito mostra quanto falta.</string>
+    <string-array name="overview_morning">
+        <item>Bom dia!</item>
+        <item>Como vai a manhã?</item>
+        <item>Por onde começamos hoje?</item>
+        <item>Quais os planos de hoje?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Boa tarde!</item>
+        <item>Como vai o dia?</item>
+        <item>Tem um minuto?</item>
+        <item>Novidades hoje?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Boa noite!</item>
+        <item>Como foi seu dia?</item>
+        <item>Hora de fazer as contas?</item>
+        <item>Como vai a noite?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Boa noite!</item>
+        <item>O que vamos registrar?</item>
+        <item>Por onde começamos?</item>
+        <item>Tem dois minutos?</item>
+    </string-array>
+    <string name="overview_both">Vamos conferir as dívidas e economias.</string>
+    <string name="overview_late_goal">Como vão suas economias?</string>
+    <string name="overview_soon_goal">Confira quanto já guardou.</string>
+    <string name="overview_late_loan">Já quitou? Registre.</string>
+    <string name="overview_soon_loan">Veja quem deve quanto.</string>
+    <string name="overview_first">Comece com uma compra, dívida ou meta.</string>
+    <string name="overview_evening_hint">Vamos somar os gastos de hoje.</string>
+    <string name="overview_night_hint">Comece pela última compra do dia.</string>
+    <string name="overview_open_both">Confira dívidas e depósitos.</string>
+    <string name="overview_open_loans">Pagou uma parte? Registre aqui.</string>
+    <string name="overview_open_goals">Confira suas economias.</string>
+    <string name="overview_purchases">Registre as compras antes que esqueça.</string>
+    <string name="overview_done">Faça uma pausa!</string>
+    <string name="overview_repay">Pagar</string>
+    <string name="overview_collect">Receber</string>
+    <string name="overview_tomorrow">Amanhã</string>
+    <string name="overview_remaining">Restam %1$s</string>
+    <string name="overview_saved">%1$s de %2$s</string>
+    <string name="overview_collapse">Recolher lista</string>
+    <string name="overview_expanded">Expandido</string>
+    <string name="overview_collapsed">Recolhido</string>
+    <string name="overview_currencies">Moedas</string>
+    <string name="overview_debt_currencies">Dívidas por moeda</string>
+    <string name="overview_finance_currencies">Finanças por moeda</string>
+    <string name="overview_load_error">Falha ao carregar a visão geral.</string>
+    <string name="overview_month">Este mês</string>
+    <string name="overview_week">7 dias</string>
+    <string name="overview_thirty">30 dias</string>
+    <string name="overview_invalid">Escolha ao menos dois dias, terminando até hoje.</string>
+    <string name="overview_daily">Em %1$s</string>
+    <string name="overview_cumulative">Desde o início</string>
+    <string name="overview_chart">Gastos diários</string>
+    <plurals name="overview_late">
+        <item quantity="one">%1$d dia de atraso</item>
+        <item quantity="many">%1$d dias de atraso</item>
+        <item quantity="other">%1$d dias de atraso</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">Em %1$d dia</item>
+        <item quantity="many">Em %1$d dias</item>
+        <item quantity="other">Em %1$d dias</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Mostrar mais %1$d empréstimo</item>
+        <item quantity="many">Mostrar mais %1$d empréstimos</item>
+        <item quantity="other">Mostrar mais %1$d empréstimos</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Mostrar mais %1$d meta</item>
+        <item quantity="many">Mostrar mais %1$d metas</item>
+        <item quantity="other">Mostrar mais %1$d metas</item>
+    </plurals>
+</resources>

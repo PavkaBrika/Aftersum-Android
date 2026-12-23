@@ -1,0 +1,12 @@
+Consulte as despesas do mês e veja quanto gastou em transportes ou em refeições. Abra uma categoria para rever cada compra, a data e as notas que guardou.
+
+Despesas e receitas
+Registe os movimentos no telemóvel e consulte os totais do dia, da semana, do mês ou do ano. Pode criar categorias próprias e escolher a cor e o emoji.
+
+Dinheiro que emprestou ou pediu emprestado
+Procure uma pessoa pelo nome para saber quanto lhe deve ou quanto tem a receber. Registe um pagamento parcial no empréstimo a que corresponde. Pode definir um lembrete para a data de vencimento, partilhar o resumo ou guardar o histórico num ficheiro Excel (.xls).
+
+Objetivos de poupança
+Indique o montante que quer poupar, a moeda e o valor que já tem de parte. Registe as entregas e os levantamentos para acompanhar o progresso.
+
+Os registos ficam no telemóvel. Pode usar a aplicação sem iniciar sessão, proteger o acesso com PIN ou biometria e criar manualmente uma cópia de segurança no Google Drive.

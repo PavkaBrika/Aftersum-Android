@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Місячні ліміти</string>
+    <string name="limits_start">Виберіть категорію та задайте місячний ліміт. Кожна може мати свій.</string>
+    <string name="limit_over">Перевищення: %1$s</string>
+    <string name="limit_left">Залишилося %1$s</string>
+    <string name="limit_progress">Витрачено %1$s з %2$s</string>
+    <string name="limit_remaining">Залишок на місяць</string>
+    <string name="limit_excess">Ліміт перевищено</string>
+    <string name="limit_plan">Місячний ліміт</string>
+    <string name="limit_delete">Видалити ліміт</string>
+    <string name="limit_delete_explanation">Витрати залишаться в журналі.</string>
+    <string name="limit_no_purchases">Цього місяця тут немає витрат.</string>
+    <string name="limit_no_categories">Інших активних категорій витрат у цій валюті немає. Змініть валюту чи додайте категорію у витратах.</string>
+    <string name="limit_renewal">Ліміт щомісяця однаковий. З першого числа витрати рахуються з нуля.</string>
+    <string name="finance_compare_expenses">Порівняти витрати</string>
+    <string name="limits_short">Ліміти</string>
+    <string name="limits_available">Задати ліміт</string>
+    <string name="limit_new">Додати ліміт</string>
+    <string name="limit_will_exceed">З цією витратою ліміт буде перевищено на %1$s</string>
+    <string name="limit_already_over">Ліміт уже перевищено на %1$s</string>
+    <string name="limit_after">Після збереження перевищення складе %1$s</string>
+</resources>

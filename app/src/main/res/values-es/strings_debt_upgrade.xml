@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">Deudas tras la actualización</string>
+    <string name="debt_upgrade_intro">Tus registros siguen aquí. Así puedes encontrarlos.</string>
+    <string name="debt_upgrade_got_it">Entendido</string>
+    <string name="debt_upgrade_currency_topic">Deudas por moneda</string>
+    <string name="debt_upgrade_currency_notice">Cambia la moneda en la tarjeta de saldo para ver otras deudas.</string>
+    <string name="debt_upgrade_history_topic">Diario</string>
+    <string name="debt_upgrade_history_notice">Tus anotaciones anteriores están en «Diario» dentro de cada perfil.</string>
+    <string name="debt_upgrade_currency_hint">Deudas en otras monedas</string>
+    <string name="debt_upgrade_currency_description">Cambia la moneda para ver tus otras deudas.</string>
+    <string name="debt_upgrade_open_currencies">Abrir lista de monedas</string>
+    <string name="debt_upgrade_history_hint">Tus anotaciones están en el diario</string>
+    <string name="debt_upgrade_history_description">Abre «Diario» para ver las anotaciones de versiones anteriores.</string>
+    <string name="debt_upgrade_open_journal">Abrir diario</string>
+    <string name="debt_upgrade_close_notice">Cerrar aviso de actualización</string>
+    <string name="debt_upgrade_close_currency_hint">Cerrar sugerencia de moneda</string>
+    <string name="debt_upgrade_close_history_hint">Cerrar sugerencia del diario</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Uygulamadan çıkınca kilitle</string>
+    <string name="pin_lock_immediately">Hemen</string>
+    <string name="pin_lock_30_seconds">30 saniye sonra</string>
+    <string name="pin_lock_1_minute">1 dakika sonra</string>
+    <string name="pin_lock_5_minutes">5 dakika sonra</string>
+    <string name="pin_lock_delay_explanation">Android uygulamayı arka planda kapatırsa PIN tekrar gerekir.</string>
+</resources>

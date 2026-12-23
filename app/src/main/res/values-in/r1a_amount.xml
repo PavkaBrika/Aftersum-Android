@@ -1,0 +1,3 @@
+<resources>
+    <string name="invalid_decimal_amount">Gunakan titik atau koma dan jumlah desimal sesuai mata uang.</string>
+</resources>

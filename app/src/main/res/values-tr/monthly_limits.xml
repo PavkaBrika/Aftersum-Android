@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Aylık limitler</string>
+    <string name="limits_start">Kategori seçip aylık limit belirleyin. Her kategoriye ayrı limit koyabilirsiniz.</string>
+    <string name="limit_over">Aşım: %1$s</string>
+    <string name="limit_left">Kalan %1$s</string>
+    <string name="limit_progress">%2$s tutarından %1$s harcandı</string>
+    <string name="limit_remaining">Bu ay kalan</string>
+    <string name="limit_excess">Limit aşıldı</string>
+    <string name="limit_plan">Aylık limit</string>
+    <string name="limit_delete">Limiti sil</string>
+    <string name="limit_delete_explanation">Giderler günlükte kalacak.</string>
+    <string name="limit_no_purchases">Bu ay burada gider yok.</string>
+    <string name="limit_no_categories">Bu para biriminde başka etkin gider kategorisi yok. Para birimini değiştirin veya Giderler’e kategori ekleyin.</string>
+    <string name="limit_renewal">Limit her ay aynıdır. Harcama ayın ilk günü sıfırdan başlar.</string>
+    <string name="finance_compare_expenses">Giderleri karşılaştır</string>
+    <string name="limits_short">Limitler</string>
+    <string name="limits_available">Limit belirle</string>
+    <string name="limit_new">Limit ekle</string>
+    <string name="limit_will_exceed">Bu giderle limit %1$s aşılacak</string>
+    <string name="limit_already_over">Limit zaten %1$s aşıldı</string>
+    <string name="limit_after">Kaydedince limit %1$s aşılacak</string>
+</resources>

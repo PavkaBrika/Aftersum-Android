@@ -1,0 +1,7 @@
+<resources>
+    <string name="pin_recovery_message">O Android vai pedir que confirme a sua identidade. Depois defina um novo PIN para a aplicação.</string>
+    <string name="pin_save_failed_title">PIN não guardado</string>
+    <string name="pin_save_failed_message">O PIN anterior não mudou. Introduza novamente.</string>
+    <string name="pin_recovery_unavailable">O Android não confirmou a sua identidade. Configure o bloqueio do ecrã e tente novamente. O PIN não mudou.</string>
+    <string name="pin_recovery_mismatch">Os PINs não coincidem. Introduza o novo novamente.</string>
+</resources>

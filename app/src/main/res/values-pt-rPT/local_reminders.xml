@@ -1,0 +1,17 @@
+<resources>
+    <string name="reminder_finance_offer_title">Lembrar de registar transações?</string>
+    <string name="reminder_notifications_off">Notificações do Android desativadas. Preferências guardadas.</string>
+    <string name="reminder_expense_notification_title">Registar despesa</string>
+    <string name="reminder_income_notification_title">Registar receita</string>
+    <string name="reminder_goal_notification_alt">Registe e veja quanto falta</string>
+    <string name="reminder_pause_goal_alt">Pode alterar o valor e a data do objetivo</string>
+    <string name="reminder_pause_debt_alt">Registe o valor e eu faço as contas</string>
+    <string name="reminder_pause_expense">Qual foi a sua última compra?</string>
+    <string name="finance_check_alt_title">Um café, uma passagem de autocarro…</string>
+    <string name="finance_log_alt">Almoço, renda, salário… Por onde começar?</string>
+    <string name="debt_deadlines_detail">Só recebe os seus próprios lembretes na data de vencimento das dívidas atuais e futuras. As escolhas individuais mantêm-se.</string>
+    <string name="goal_group">Reveja os seus objetivos</string>
+    <string name="goal_group_detail">Os seus lembretes de objetivos num só lugar</string>
+    <string name="debt_due_offer">Receber um aviso às %1$s no vencimento das dívidas atuais e futuras? Só o utilizador recebe o aviso. Pode mudar a hora de cada dívida.</string>
+    <string name="reminder_after_save">Ativa ao guardar</string>
+</resources>

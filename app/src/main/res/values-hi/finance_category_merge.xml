@@ -1,0 +1,21 @@
+<resources>
+    <string name="finance_duplicate_last_expense">पिछला खर्च: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">पिछली आय: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">कोई लेन-देन नहीं</string>
+    <string name="finance_duplicate_category_actions">विकल्प: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">लेन-देन देखें</string>
+    <string name="finance_duplicate_history_title">%1$s के लेन-देन</string>
+    <string name="finance_duplicate_close">बंद करें</string>
+    <string name="finance_duplicate_merge_action">दूसरी श्रेणी से मिलाएँ</string>
+    <string name="finance_duplicate_merge_title">श्रेणियाँ मिलाएँ</string>
+    <string name="finance_duplicate_choose_target">रखने के लिए श्रेणी चुनें।</string>
+    <string name="finance_duplicate_keep">रखी जाने वाली श्रेणी</string>
+    <string name="finance_duplicate_target_archived">संग्रहित रहेगी</string>
+    <string name="finance_duplicate_merge_retry">श्रेणियाँ या लेन-देन बदले हैं। जाँचकर फिर कोशिश करें।</string>
+    <string name="finance_duplicate_merge_confirm">मिलाएँ</string>
+    <string name="finance_removed_category_limits">हटाई गई श्रेणी की मासिक सीमाएँ भी मिट जाएँगी।</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">इस श्रेणी में %d लेन-देन ले जाया जाएगा। दूसरी श्रेणी हट जाएगी।</item>
+        <item quantity="other">इस श्रेणी में %d लेन-देन ले जाए जाएँगे। दूसरी श्रेणी हट जाएगी।</item>
+    </plurals>
+</resources>

@@ -1,0 +1,80 @@
+<resources>
+    <string name="overview_title">Шолу</string>
+    <string name="overview_urgent_debts">Мерзімі келген қарыздар</string>
+    <string name="overview_urgent_goals">Мерзімі келген мақсаттар</string>
+    <string name="overview_expense_invite">Мұнда шығыс диаграммасы шығады. Соңғы сатып алудан бастаңыз.</string>
+    <string name="overview_debt_invite">Қарыз бердіңіз бе, алдыңыз ба? Сомасы мен мерзімін жазыңыз.</string>
+    <string name="overview_goal_invite">Мақсат таңдаңыз. Әр жарнадан соң қанша қалғанын көресіз.</string>
+    <string-array name="overview_morning">
+        <item>Қайырлы таң!</item>
+        <item>Таң қалай басталды?</item>
+        <item>Бүгін неден бастаймыз?</item>
+        <item>Бүгінгі жоспар қандай?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Қайырлы күн!</item>
+        <item>Күніңіз қалай өтіп жатыр?</item>
+        <item>Бір минутыңыз бар ма?</item>
+        <item>Бүгін не жаңалық?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Қайырлы кеш!</item>
+        <item>Күніңіз қалай өтті?</item>
+        <item>Есептейік пе?</item>
+        <item>Кешіңіз қалай өтіп жатыр?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Қайырлы кеш!</item>
+        <item>Не жазамыз?</item>
+        <item>Неден бастаймыз?</item>
+        <item>Бірер минутыңыз бар ма?</item>
+    </string-array>
+    <string name="overview_both">Қарыздар мен жинақтарды қарайық.</string>
+    <string name="overview_late_goal">Жинақ қалай өсіп жатыр?</string>
+    <string name="overview_soon_goal">Жиналған соманы қарайық.</string>
+    <string name="overview_late_loan">Есеп айырыстыңыз ба? Жазайық.</string>
+    <string name="overview_soon_loan">Кім қанша қарыз екенін көрейік.</string>
+    <string name="overview_first">Сатып алудан, қарыздан не мақсаттан бастаңыз.</string>
+    <string name="overview_evening_hint">Бүгінгі шығысты есептейік.</string>
+    <string name="overview_night_hint">Бүгінгі соңғы сатып алудан бастаңыз.</string>
+    <string name="overview_open_both">Қарыз бен жарналарды тексерейік.</string>
+    <string name="overview_open_loans">Бір бөлігі өтелді ме? Осында жазыңыз.</string>
+    <string name="overview_open_goals">Жинақты тексерейік.</string>
+    <string name="overview_purchases">Ұмытпай тұрып сатып алғанды жазайық.</string>
+    <string name="overview_done">Демалып алыңыз!</string>
+    <string name="overview_repay">Қайтару</string>
+    <string name="overview_collect">Қайтарып алу</string>
+    <string name="overview_tomorrow">Ертең</string>
+    <string name="overview_remaining">Қалды: %1$s</string>
+    <string name="overview_saved">%1$s / %2$s</string>
+    <string name="overview_collapse">Тізімді жинау</string>
+    <string name="overview_expanded">Жайылған</string>
+    <string name="overview_collapsed">Жиналған</string>
+    <string name="overview_currencies">Валюталар</string>
+    <string name="overview_debt_currencies">Валюта бойынша қарыздар</string>
+    <string name="overview_finance_currencies">Валюта бойынша қаржы</string>
+    <string name="overview_load_error">Шолу жүктелмеді.</string>
+    <string name="overview_month">Осы ай</string>
+    <string name="overview_week">7 күн</string>
+    <string name="overview_thirty">30 күн</string>
+    <string name="overview_invalid">Кемінде екі күн таңдаңыз. Соңы бүгіннен кеш болмасын.</string>
+    <string name="overview_daily">Күні: %1$s</string>
+    <string name="overview_cumulative">Басынан бері</string>
+    <string name="overview_chart">Күнделікті шығыс</string>
+    <plurals name="overview_late">
+        <item quantity="one">%1$d күн кешікті</item>
+        <item quantity="other">%1$d күн кешікті</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">%1$d күн кейін</item>
+        <item quantity="other">%1$d күн кейін</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Тағы %1$d қарыз көрсету</item>
+        <item quantity="other">Тағы %1$d қарыз көрсету</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Тағы %1$d мақсат көрсету</item>
+        <item quantity="other">Тағы %1$d мақсат көрсету</item>
+    </plurals>
+</resources>

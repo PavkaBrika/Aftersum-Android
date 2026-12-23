@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">दोनों फ़ॉर्मैट में दिया और लिया गया उधार शामिल है।</string>
+    <string name="statement_preview">सारांश देखें</string>
+    <string name="statement_send">भेजें</string>
+    <string name="statement_title">उधार का सारांश</string>
+    <string name="statement_you_owe">आपको मुझे %1$s लौटाने हैं</string>
+    <string name="statement_i_owe">मुझे आपको %1$s लौटाने हैं</string>
+    <string name="statement_even">शेष — %1$s</string>
+    <string name="statement_all">लेन-देन:</string>
+    <string name="statement_entry">प्रविष्टि · %1$s</string>
+    <string name="statement_lent">मैंने आपको %1$s उधार दिए</string>
+    <string name="statement_borrowed">आपने मुझे %1$s उधार दिए</string>
+    <string name="statement_repaid">चुकाया — %1$s</string>
+    <string name="statement_remaining">बाकी — %1$s</string>
+    <string name="statement_include_settled">चुकाया गया उधार शामिल करें</string>
+    <string name="statement_include_journal">जर्नल की प्रविष्टियाँ शामिल करें</string>
+    <string name="statement_empty">कोई मेल खाता लेन-देन नहीं मिला</string>
+    <string name="statement_payment">वापसी — %1$s</string>
+</resources>

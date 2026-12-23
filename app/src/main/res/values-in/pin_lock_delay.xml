@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Kunci setelah keluar aplikasi</string>
+    <string name="pin_lock_immediately">Segera</string>
+    <string name="pin_lock_30_seconds">Setelah 30 detik</string>
+    <string name="pin_lock_1_minute">Setelah 1 menit</string>
+    <string name="pin_lock_5_minutes">Setelah 5 menit</string>
+    <string name="pin_lock_delay_explanation">Jika Android menutup aplikasi di latar belakang, PIN diperlukan lagi.</string>
+</resources>

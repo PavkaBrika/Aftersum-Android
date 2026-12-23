@@ -1,0 +1,12 @@
+<resources>
+    <string name="remove_ads_restore_hint">Introduza o código de recuperação</string>
+    <string name="remove_ads_forgot_code_draft">A aplicação de e-mail vai abrir um rascunho para %1$s. Preencha-o e envie-o.</string>
+    <string name="remove_ads_support_amount_error">Introduza o valor da compra em rublos</string>
+    <string name="remove_ads_connection_error">Não foi possível verificar a compra. Verifique a ligação e tente novamente.</string>
+    <string name="remove_ads_check_retry">Verifique a ligação e tente novamente.</string>
+    <string name="remove_ads_payment_status_hint">Se houve cobrança, verifique o status antes de pagar novamente.</string>
+    <string name="remove_ads_offer_consent">Ao pagar, aceita os &lt;a href=\"%1$s\"&gt;termos de compra (em russo)&lt;/a&gt;.</string>
+    <string name="remove_ads_settings_benefit">Mais espaço para registos, sem pausas para anúncios.</string>
+    <string name="remove_ads_moved">Acesso transferido para outro dispositivo. Introduza o código de recuperação para trazê-lo de volta.</string>
+    <string name="remove_ads_transfer_wait">Transfira uma vez a cada 7 dias. Introduza o código novamente após %1$s (hora local).</string>
+</resources>

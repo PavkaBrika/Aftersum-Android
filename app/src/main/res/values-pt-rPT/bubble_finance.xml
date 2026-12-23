@@ -1,0 +1,15 @@
+<resources>
+    <string name="finance_add_expense">Registar despesa</string>
+    <string name="finance_add_income">Registar receita</string>
+    <string name="finance_empty_period">Sem registos neste período.</string>
+    <string name="finance_save_entry">Guardar transação</string>
+    <string name="finance_save_another">Guardar e adicionar mais</string>
+    <string name="finance_expense_saved">Despesa guardada: %1$s</string>
+    <string name="finance_income_saved">Receita guardada: %1$s</string>
+    <string name="finance_expense_saved_in">Despesa guardada: %1$s · “%2$s”</string>
+    <string name="finance_income_saved_in">Receita guardada: %1$s · “%2$s”</string>
+    <string name="finance_save_category">Guardar categoria</string>
+    <string name="finance_delete_empty_category_message">“%1$s” não tem transações e será eliminada.</string>
+    <string name="finance_delete_entry">Eliminar transação</string>
+    <string name="finance_quick_entry">Registo rápido</string>
+</resources>

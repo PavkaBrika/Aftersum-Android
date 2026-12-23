@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Қош келдіңіз!\nAftersum</string>
+    <string name="first_entry_welcome_description">Кіріс пен шығысты жазып, қарызды қадағалаңыз және мақсатыңызға ақша жинаңыз.</string>
+    <string name="first_entry_start">Бастау</string>
+    <string name="first_entry_restore">Сақтық көшірмеден қалпына келтіру</string>
+    <string name="first_entry_file">Файл</string>
+    <string name="first_entry_title">Неден бастағыңыз келеді?</string>
+    <string name="first_entry_expense_description">Ақшаңыз қайда кеткенін көріңіз</string>
+    <string name="first_entry_income_description">Жалақы мен басқа кірістерді бақылаңыз</string>
+    <string name="first_entry_debt_description">Кім кімге қанша қарыз екенін біліңіз</string>
+    <string name="first_entry_goal_description">Қанша жинау қалғанын көріңіз</string>
+    <string name="first_entry_skip">Өткізіп жіберу</string>
+    <string name="first_entry_add_debt">Қарызды жазу</string>
+    <string name="first_entry_expense_title">Алғашқы сатып алуды жазыңыз.</string>
+    <string name="first_entry_expense_hint">Күнделікті шығыстар санат бойынша осында көрінеді.</string>
+    <string name="first_entry_income_title">Алғашқы кірісті жазыңыз.</string>
+    <string name="first_entry_income_hint">Қанша және қайдан түскенін көріңіз.</string>
+    <string name="first_entry_debt_title">Қарыз бердіңіз бе, әлде алдыңыз ба?</string>
+    <string name="first_entry_debt_hint">Қарыз қалдығын көріңіз.</string>
+    <string name="first_entry_goal_title">Неге ақша жинап жүрсіз?</string>
+    <string name="first_entry_goal_hint">Соманы белгілеп, жарналарды бақылаңыз.</string>
+    <string name="first_entry_add_tip">Қосу үшін басыңыз.</string>
+</resources>

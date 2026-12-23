@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Otrzymana spłata</string>
+    <string name="repayment_paid">Moja spłata</string>
+    <string name="debt_lent">Udzielona pożyczka</string>
+    <string name="debt_borrowed">Zaciągnięta pożyczka</string>
+    <string name="debt_remaining_to_receive">Do odbioru</string>
+    <string name="debt_remaining_to_repay">Do spłaty</string>
+    <string name="debt_remaining">Pozostało: %1$s %2$s</string>
+    <string name="debt_repaid">Spłacono: %1$s %2$s</string>
+    <string name="repayment_context">Pierwotny dług: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Użyj pozostałej kwoty</string>
+    <string name="repayment_invalid">Wpisz kwotę powyżej zera z dozwoloną liczbą miejsc po przecinku.</string>
+    <string name="repayment_over">Spłata przekracza pozostałe %1$s %2$s. Wpisz niższą kwotę.</string>
+    <string name="repayment_save_failed">Nie zapisano spłaty. Spróbuj ponownie.</string>
+    <string name="repayment_settled_confirmation">Dług spłacony</string>
+    <string name="repayment_reveal">Otwórz historię</string>
+    <string name="repayment_closed">Spłacono w całości</string>
+    <string name="repayment_amount">Kwota spłaty</string>
+    <string name="repayment_delete">Usuń zapis spłaty</string>
+    <string name="repayment_deleted">Usunięto zapis spłaty</string>
+    <string name="repayment_undo">Przywróć</string>
+    <string name="repayment_delete_confirm">Kwota spłaty wróci do salda zadłużenia.</string>
+    <string name="repayment_edit_amount">Zmień kwotę</string>
+    <string name="repayment_edit_limit">Maksymalna kwota</string>
+    <string name="repayment_edit_over">Wpisz najwyżej %1$s %2$s.</string>
+</resources>

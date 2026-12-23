@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Nowy dziennik</string>
+    <string name="journal_operation_entry">Wpis</string>
+    <string name="journal_operation_debt">Pożyczka</string>
+    <string name="journal_create_failed">Nie zapisano wpisu</string>
+    <string name="debt_due_before_entry">Termin spłaty nie może poprzedzać daty wpisu.</string>
+</resources>

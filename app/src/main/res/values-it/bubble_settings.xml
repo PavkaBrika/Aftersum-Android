@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_currency">Valuta</string>
+    <string name="settings_data_security">Dati e sicurezza</string>
+    <string name="pin_on">PIN attivo</string>
+    <string name="pin_off">PIN disattivato</string>
+    <string name="enable_pin">Imposta PIN</string>
+    <string name="disable_pin">Disattiva PIN</string>
+    <string name="backup_local_title">Backup su file</string>
+    <string name="settings_rating">Valuta %1$d/5</string>
+    <string name="settings_no_handler">Nessuna app per questa azione.</string>
+    <string name="backup_formats">Drive / File</string>
+    <string name="settings_reminders_detail">Finanze, debiti e obiettivi</string>
+</resources>

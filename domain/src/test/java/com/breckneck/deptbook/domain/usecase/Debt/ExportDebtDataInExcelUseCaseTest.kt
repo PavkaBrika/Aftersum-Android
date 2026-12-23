@@ -13,6 +13,29 @@ import java.util.Locale
 import java.util.TimeZone
 
 class ExportDebtDataInExcelUseCaseTest {
+    @Test fun localizedWorkbookPreservesNumbersDatesAndNotesForExcelFormulas() {
+        val note = "İpek · Әлия · Ґанок · ख़र्च · Cà phê"
+        val day = "2026-02-28"
+        for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN".split(" ")) {
+            val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, Locale.forLanguageTag(tag))
+            val out = ByteArrayOutputStream()
+            val rows = listOf("100", "-30", "999999999999999999.99").map {
+                DebtWorkbookRow(day, it.toBigDecimal(), note)
+            }
+            ExportDebtDataInExcelUseCase().write(rows, "Anna", "RUB", listOf("1", "RUB", "3"), date, out)
+            HSSFWorkbook(out.toByteArray().inputStream()).use { book ->
+                val sheet = book.getSheetAt(0)
+                val total = sheet.createRow(4).createCell(1)
+                total.cellFormula = "SUM(B2:B3)"
+                assertEquals(70.0, book.creationHelper.createFormulaEvaluator().evaluate(total).numberValue, tag)
+                assertEquals("+999999999999999999.99", sheet.getRow(3).getCell(1).stringCellValue, tag)
+                assertEquals(note, sheet.getRow(1).getCell(2).stringCellValue, tag)
+                date.timeZone = TimeZone.getTimeZone("UTC")
+                assertEquals(date.format(java.util.Date.from(java.time.Instant.parse("2026-02-28T00:00:00Z"))), sheet.getRow(1).getCell(0).stringCellValue, tag)
+            }
+        }
+    }
+
     @Test fun `exports calculable amounts and preserves excess precision as text`() {
         val amounts = listOf(
             "57.21", "-12.34", "0", "0.00125", "1234567890123.45", "999999999999999999.99",

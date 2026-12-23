@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">रोज़</string>
+    <string name="reminder_month_selection">31 में से %1$d चुने</string>
+    <string name="reminder_settings_hint">बाद में सेटिंग से रिमाइंडर चालू कर सकते हैं</string>
+</resources>

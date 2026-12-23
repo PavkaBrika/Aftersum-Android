@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Бұл атаумен шығыс санаты бар</string>
+    <string name="finance_income_name_taken">Бұл атаумен кіріс санаты бар</string>
+    <string name="finance_name_match_archived">%1$s мұрағатта</string>
+    <string name="finance_name_matches_archived">Мұндай санаттар мұрағатта бар</string>
+    <string name="finance_use_matching_category">%1$s таңдау</string>
+    <string name="finance_restore_and_use_category">Қалпына келтіріп таңдау</string>
+    <string name="finance_restore_matching_category_named">“%1$s” · Қалпына келтіріп таңдау</string>
+</resources>

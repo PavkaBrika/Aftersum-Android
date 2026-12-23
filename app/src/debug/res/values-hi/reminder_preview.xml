@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">टेस्ट सूचनाएँ</string>
+    <string name="dev_delay">15 सेकंड बाद भेजें</string>
+    <string name="dev_preview_hint">भेजने के लिए संदेश पर टैप करें। टाइमर ऐप का प्रोसेस चलने तक काम करते हैं। लिंक पहले उपलब्ध रिकॉर्ड या उनका सेक्शन खोलते हैं।</string>
+    <string name="dev_clear_previews">टेस्ट सूचनाएँ और टाइमर हटाएँ</string>
+    <string name="dev_pending">लंबित — %1$d</string>
+    <string name="dev_blocked">Android ऐसी सूचनाएँ रोकता है</string>
+    <string name="dev_queued">15 सेकंड में टेस्ट सूचना</string>
+    <string name="dev_snooze">15 सेकंड बाद दोहराएँ</string>
+    <string name="dev_preview_failed">टेस्ट सूचना नहीं भेजी गई</string>
+    <string name="dev_real_schedule">ऐप के अगले अलार्म</string>
+    <string name="dev_no_schedule">कोई अलार्म तय नहीं है</string>
+    <string name="dev_empty_day">वित्त · आज कोई रिकॉर्ड नहीं</string>
+    <string name="dev_recorded_day">वित्त · आज रिकॉर्ड हैं</string>
+    <string name="dev_goal_week">लक्ष्य · समय सीमा से एक हफ़्ता पहले</string>
+    <string name="dev_goal_due">लक्ष्य · अंतिम दिन</string>
+    <string name="dev_group">दो लक्ष्य एक साथ</string>
+    <string name="dev_pause_expense">अंतराल के बाद · खर्च</string>
+    <string name="dev_pause_income">अंतराल के बाद · आय</string>
+    <string name="dev_pause_debts">अंतराल के बाद · उधार</string>
+    <string name="dev_pause_goal">अंतराल के बाद · लक्ष्य</string>
+    <string name="dev_day7">दिन 7 · पहली सूचना</string>
+    <string name="dev_day10">दिन 10 · अगली सूचना</string>
+    <string name="dev_repeat_debt">उधार का रिमाइंडर दोबारा</string>
+    <string name="dev_rules_off">शेड्यूल और समय सीमा बंद हैं। वापस आने का कोई रिमाइंडर देय नहीं।</string>
+    <string name="dev_no_eligible">कोई पात्र समय सीमा या सक्रिय रिमाइंडर नहीं।</string>
+    <string name="dev_disabled_debts">अलग-अलग उधार के लिए बंद — %1$d</string>
+    <string name="dev_goal_cancel">दोहराव रद्द। लक्ष्य पूरे हुए या हटा दिए गए।</string>
+    <string name="dev_debt_cancel">दोहराव रद्द। उधार चुकाया या हटाया गया।</string>
+</resources>

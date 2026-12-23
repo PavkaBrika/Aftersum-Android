@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Тестові сповіщення</string>
+    <string name="dev_delay">Надіслати за 15 с</string>
+    <string name="dev_preview_hint">Натисніть повідомлення, щоб надіслати. Таймери працюють, поки активний процес застосунку. Посилання відкривають перші доступні записи або їхній розділ.</string>
+    <string name="dev_clear_previews">Очистити тестові сповіщення й таймери</string>
+    <string name="dev_pending">У черзі — %1$d</string>
+    <string name="dev_blocked">Android блокує такі сповіщення</string>
+    <string name="dev_queued">Тестове сповіщення за 15 с</string>
+    <string name="dev_snooze">Повторити за 15 с</string>
+    <string name="dev_preview_failed">Не вдалося надіслати тестове сповіщення</string>
+    <string name="dev_real_schedule">Наступні сигнали застосунку</string>
+    <string name="dev_no_schedule">Немає запланованих сигналів</string>
+    <string name="dev_empty_day">Фінанси · сьогодні без записів</string>
+    <string name="dev_recorded_day">Фінанси · сьогодні є записи</string>
+    <string name="dev_goal_week">Ціль · за тиждень до строку</string>
+    <string name="dev_goal_due">Ціль · у день завершення</string>
+    <string name="dev_group">Дві цілі разом</string>
+    <string name="dev_pause_expense">Після перерви · Витрати</string>
+    <string name="dev_pause_income">Після перерви · Доходи</string>
+    <string name="dev_pause_debts">Після перерви · Борги</string>
+    <string name="dev_pause_goal">Після перерви · Ціль</string>
+    <string name="dev_day7">День 7 · перше сповіщення</string>
+    <string name="dev_day10">День 10 · повтор</string>
+    <string name="dev_repeat_debt">Повтор нагадування про борг</string>
+    <string name="dev_rules_off">Розклади й строки вимкнено. Нагадувань про повернення немає.</string>
+    <string name="dev_no_eligible">Немає відповідних строків або активних нагадувань.</string>
+    <string name="dev_disabled_debts">Вимкнено для окремих боргів — %1$d</string>
+    <string name="dev_goal_cancel">Повтор скасовано. Цілі досягнуто або видалено.</string>
+    <string name="dev_debt_cancel">Повтор скасовано. Борг погашено або видалено.</string>
+</resources>

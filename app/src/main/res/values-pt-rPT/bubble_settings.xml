@@ -1,0 +1,5 @@
+<resources>
+    <string name="backup_local_title">Cópia para ficheiro</string>
+    <string name="settings_no_handler">Nenhuma aplicação disponível para esta ação.</string>
+    <string name="backup_formats">Drive / Ficheiro</string>
+</resources>

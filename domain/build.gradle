@@ -24,6 +24,8 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.10.1'
 
     //Test
+    // POI's formula evaluator is used only by the workbook round-trip tests.
+    testRuntimeOnly 'org.apache.commons:commons-math3:3.6.1'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.0'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'org.mockito:mockito-core:5.12.0'

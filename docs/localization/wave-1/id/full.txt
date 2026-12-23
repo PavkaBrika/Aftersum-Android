@@ -1,0 +1,12 @@
+Berapa biaya makan minggu ini? Berapa lagi yang perlu kamu tabung untuk liburan? Lihat catatan keuangan sehari-hari di Aftersum.
+
+Pengeluaran dan pemasukan
+Masukkan nominal, tanggal, dan kategori. Tambahkan catatan bila perlu. Lihat total harian, mingguan, bulanan, atau tahunan. Buka kategori untuk memeriksa setiap transaksi.
+
+Utang dan piutang
+Catat uang yang kamu pinjam dan uang yang kamu pinjamkan secara terpisah. Misalnya, kamu meminjamkan Rp500.000 kepada Rani. Saat Rani mengembalikan Rp150.000, catat pembayaran pada pinjaman itu. Sisa piutangmu Rp350.000. Atur pengingat jatuh tempo, bagikan ringkasan, atau simpan riwayat dalam file Excel (.xls).
+
+Tujuan menabung
+Pilih jumlah dan mata uang, lalu masukkan saldo awal. Catat setoran dan penarikan untuk melihat berapa lagi yang harus ditabung.
+
+Data tersimpan di perangkat. Kamu bisa memakai aplikasi tanpa masuk ke akun, mengunci akses dengan PIN atau biometrik, dan mencadangkan data secara manual ke Google Drive.

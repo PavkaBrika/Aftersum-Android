@@ -1,0 +1,6 @@
+<resources>
+    <string name="overview_debt_invite">Emprestou dinheiro ou pediu emprestado? Registe o valor e o prazo.</string>
+    <string name="overview_late_loan">Já pagou? Registe.</string>
+    <string name="overview_open_loans">Pagou uma parte? Registe aqui.</string>
+    <string name="overview_purchases">Registe as compras antes que esqueça.</string>
+</resources>

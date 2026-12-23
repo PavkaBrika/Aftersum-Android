@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Chi gần nhất: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Thu gần nhất: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Chưa có giao dịch</string>
+    <string name="finance_duplicate_category_actions">Thao tác: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Xem giao dịch</string>
+    <string name="finance_duplicate_history_title">Giao dịch trong %1$s</string>
+    <string name="finance_duplicate_close">Đóng</string>
+    <string name="finance_duplicate_merge_action">Gộp với danh mục khác</string>
+    <string name="finance_duplicate_merge_title">Gộp danh mục</string>
+    <string name="finance_duplicate_choose_target">Chọn danh mục muốn giữ.</string>
+    <string name="finance_duplicate_keep">Danh mục giữ lại</string>
+    <string name="finance_duplicate_target_archived">Vẫn được lưu trữ</string>
+    <string name="finance_duplicate_merge_retry">Danh mục hoặc giao dịch đã đổi. Hãy kiểm tra và thử lại.</string>
+    <string name="finance_duplicate_merge_confirm">Gộp</string>
+    <string name="finance_removed_category_limits">Hạn mức tháng của danh mục bị xóa cũng sẽ bị xóa.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="other">Chuyển %d giao dịch vào danh mục này và xóa danh mục kia.</item>
+    </plurals>
+</resources>

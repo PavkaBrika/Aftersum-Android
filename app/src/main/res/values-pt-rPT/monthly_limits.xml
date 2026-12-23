@@ -1,0 +1,4 @@
+<resources>
+    <string name="limit_delete">Eliminar limite</string>
+    <string name="limit_after">Após guardar, o excesso será de %1$s</string>
+</resources>

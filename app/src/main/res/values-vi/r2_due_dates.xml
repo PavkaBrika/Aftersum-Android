@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Hạn trả và lời nhắc</string>
+    <string name="due_date">Hạn trả: %1$s</string>
+    <string name="due_overdue">Quá hạn từ %1$s</string>
+    <string name="due_today">Đến hạn hôm nay · %1$s</string>
+    <string name="due_permission_denied">Cho phép thông báo để nhận lời nhắc.</string>
+    <string name="due_notification_settings">Cài đặt thông báo</string>
+    <string name="due_future_required">Chọn hôm nay hoặc ngày sau để bật lời nhắc.</string>
+    <string name="due_off">Đã tắt lời nhắc</string>
+    <string name="due_channel">Nhắc trả nợ</string>
+    <string name="due_notification_title">Nợ đến hạn</string>
+    <string name="due_today_notification_title">Hôm nay có nợ đến hạn</string>
+    <string name="due_notification_text">Đã trả xong? Đánh dấu đã trả</string>
+    <string name="due_missing">Đã xóa khoản nợ</string>
+    <string name="due_apply">Áp dụng</string>
+    <string name="due_save_failed">Không lưu được hạn trả. Hãy thử lại.</string>
+    <string name="debt_delete_question">Xóa khoản nợ này?</string>
+    <string name="due_optional">Không bắt buộc</string>
+    <string name="debt_entry_date">Ngày ghi</string>
+    <string name="due_reminder_on">Đã bật lời nhắc</string>
+    <string name="debt_delete_with_repayments_question">Khoản nợ và mọi lần trả sẽ bị xóa.</string>
+    <string name="debt_calendar_input">Nhập ngày</string>
+    <string name="debt_calendar_show">Hiện lịch</string>
+    <string name="debt_date_input_format">Dùng định dạng %1$s</string>
+    <string name="debt_date_input_nonexistent">Ngày không tồn tại.</string>
+    <string name="debt_date_input_range">Chọn ngày trong phạm vi cho phép.</string>
+</resources>

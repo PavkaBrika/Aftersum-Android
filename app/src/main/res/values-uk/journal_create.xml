@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Новий журнал</string>
+    <string name="journal_operation_entry">Запис</string>
+    <string name="journal_operation_debt">Позика</string>
+    <string name="journal_create_failed">Запис не збережено</string>
+    <string name="debt_due_before_entry">Строк не може передувати даті запису.</string>
+</resources>

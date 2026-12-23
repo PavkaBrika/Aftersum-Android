@@ -27,6 +27,25 @@ class PersonDebtHistoryTest {
         assertEquals(0, actual.compareTo(BigDecimal(expected)), "Expected $expected, got $actual")
     }
 
+    @Test fun oppositeLoansKeepTheirOwnPaymentsWhenSettlementIsUndone() {
+        val first = lent.copy(sum = BigDecimal("100"))
+        val second = borrowed.copy(sum = BigDecimal("-100"))
+        val partial = payment(first, 3, "-30", "2026-10-05")
+        val rows = listOf(first, second, partial)
+        assertAmount("70", PersonDebtHistory.from(rows).loan(first.id)!!.remaining)
+        assertAmount("100", PersonDebtHistory.from(rows).loan(second.id)!!.remaining)
+        val both = rows + payment(second, 4, "30", "2026-10-06")
+        val final = payment(first, 5, "-70", "2026-10-07")
+        val closed = PersonDebtHistory.from(both + final)
+        assertEquals(first, closed.settledLoans.single().original)
+        assertEquals(second, closed.openLoans.single().original)
+        val reopened = PersonDebtHistory.from(both + final.copy(cancelled = true))
+        assertEquals(2, reopened.openLoans.size)
+        reopened.openLoans.forEach { assertAmount("70", it.remaining) }
+        assertTrue(reopened.includesEntry(partial, Filter.POSITIVE))
+        assertTrue(reopened.includesEntry(both.last(), Filter.NEGATIVE))
+    }
+
     @Test fun `mixed card uses separate exact balances and stable movement keys`() {
         val income = lent.copy(id = 10, sum = BigDecimal("18000"), recordedAsLoan = false)
         val supplies = borrowed.copy(id = 11, sum = BigDecimal("-3200"), recordedAsLoan = false)

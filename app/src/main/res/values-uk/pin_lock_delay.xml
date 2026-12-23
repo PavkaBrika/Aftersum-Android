@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Блокування після виходу</string>
+    <string name="pin_lock_immediately">Одразу</string>
+    <string name="pin_lock_30_seconds">За 30 секунд</string>
+    <string name="pin_lock_1_minute">За хвилину</string>
+    <string name="pin_lock_5_minutes">За 5 хвилин</string>
+    <string name="pin_lock_delay_explanation">Якщо Android закриє застосунок у фоні, знадобиться PIN.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="statement_share_scope">Ambos os formatos incluem o que emprestou e o que pediu emprestado.</string>
+    <string name="statement_preview">Pré-visualização do resumo</string>
+    <string name="statement_you_owe">Deve-me %1$s</string>
+    <string name="statement_i_owe">Devo-lhe %1$s</string>
+    <string name="statement_entry">Registo · %1$s</string>
+    <string name="statement_lent">Emprestei-lhe %1$s</string>
+    <string name="statement_borrowed">Emprestou-me %1$s</string>
+    <string name="statement_include_journal">Incluir registos do diário</string>
+</resources>

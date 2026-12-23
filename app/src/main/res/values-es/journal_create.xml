@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Nuevo diario</string>
+    <string name="journal_operation_entry">Anotación</string>
+    <string name="journal_operation_debt">Préstamo</string>
+    <string name="journal_create_failed">No se guardó el registro</string>
+    <string name="debt_due_before_entry">El vencimiento no puede ser anterior al registro.</string>
+</resources>

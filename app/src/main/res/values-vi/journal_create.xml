@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Nhật ký mới</string>
+    <string name="journal_operation_entry">Ghi chép</string>
+    <string name="journal_operation_debt">Khoản vay</string>
+    <string name="journal_create_failed">Không lưu được bản ghi</string>
+    <string name="debt_due_before_entry">Hạn trả không được trước ngày ghi.</string>
+</resources>

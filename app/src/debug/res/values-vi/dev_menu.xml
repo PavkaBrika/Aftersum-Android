@@ -1,0 +1,122 @@
+<resources>
+    <string name="dev_menu">Trình đơn nhà phát triển</string>
+    <string name="dev_test_ads">Quảng cáo thử</string>
+    <string name="dev_demo_data">Tải dữ liệu mẫu</string>
+    <string name="dev_demo_data_detail">Hai loại tiền, các bản ghi cũ và một khoản vay đã trả một phần</string>
+    <string name="dev_demo_data_replacing">Đang thay dữ liệu trên máy…</string>
+    <string name="dev_demo_data_replaced">Xem dữ liệu mẫu trong mục Nợ.</string>
+    <string name="dev_demo_data_failed">Không tải được dữ liệu mẫu. Hãy thử lại.</string>
+    <string name="dev_report_data">Thêm dữ liệu báo cáo</string>
+    <string name="dev_report_data_detail">12.000 giao dịch, 100 danh mục chi và 100 danh mục thu, 132 người và 40 mục tiêu. Giữ nguyên dữ liệu cũ.</string>
+    <string name="dev_report_data_adding">Đang thêm dữ liệu…</string>
+    <string name="dev_report_data_added">Dữ liệu đã có trong Tài chính, Nợ và Mục tiêu.</string>
+    <string name="dev_report_data_already_added">Đã thêm dữ liệu trước đó.</string>
+    <string name="dev_report_data_debt">Khoản vay</string>
+    <string name="dev_report_data_journal">Nhật ký</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Thực phẩm</item>
+        <item>Taxi</item>
+        <item>Cà phê</item>
+        <item>Quần áo</item>
+        <item>Nhà cửa</item>
+        <item>Sức khỏe</item>
+        <item>Giáo dục</item>
+        <item>Quà tặng</item>
+        <item>Đi lại</item>
+        <item>Du lịch</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Lương</item>
+        <item>Tiền thưởng</item>
+        <item>Hoàn tiền</item>
+        <item>Tiền lãi</item>
+        <item>Việc tự do</item>
+        <item>Tiền thuê</item>
+        <item>Bán hàng</item>
+        <item>Cổ tức</item>
+        <item>Quà tặng</item>
+        <item>Hoàn tiền mua sắm</item>
+    </string-array>
+    <string name="dev_report_data_goal">Mục tiêu tiết kiệm</string>
+    <string name="dev_report_data_note">Giao dịch thử</string>
+    <string name="dev_replace_message">Dữ liệu mẫu sẽ thay thế mọi khoản nợ, mục nhật ký, dữ liệu tài chính và mục tiêu trên máy.</string>
+    <string name="dev_replace_confirm">Thay dữ liệu</string>
+    <string name="dev_replay_upgrade">Xem lại mẹo sau cập nhật</string>
+    <string name="dev_replay_upgrade_detail">Mở mục Nợ và hiển thị thông báo cùng mẹo phù hợp với dữ liệu hiện có.</string>
+    <string name="dev_demo_store">Cửa hàng mẫu</string>
+    <string name="dev_demo_supplier">Nhà cung cấp mẫu</string>
+    <string name="dev_demo_sale">Bán hàng</string>
+    <string name="dev_demo_supplies">Vật tư</string>
+    <string name="dev_demo_order">Thanh toán đơn hàng</string>
+    <string name="dev_test_ads_purchase_hint">Giao dịch còn hiệu lực nên quảng cáo bị ẩn.</string>
+    <string name="dev_test_purchase">Mua thử lần nữa</string>
+    <string name="dev_test_purchase_detail">Bật lại quảng cáo thử để thử thanh toán lần nữa.</string>
+    <string name="dev_test_purchase_message">Aftersum sẽ xóa giao dịch thử trên máy này và bật lại quảng cáo thử. Giữ mã khôi phục cũ để khôi phục giao dịch sau này.</string>
+    <string name="dev_test_purchase_confirm">Đặt lại trên máy này</string>
+    <string name="dev_test_purchase_resetting">Đang đặt lại giao dịch thử…</string>
+    <string name="dev_test_purchase_reset">Đã bật quảng cáo thử. Có thể mua lại tùy chọn bỏ quảng cáo trong cài đặt.</string>
+    <string name="dev_test_purchase_failed">Không đặt lại được giao dịch thử. Hãy thử lại.</string>
+    <string name="dev_ads_section">Quảng cáo</string>
+    <string name="dev_show_paywall">Hiện đề nghị mua</string>
+    <string name="dev_interstitial_paywall">Hiện đề nghị thay quảng cáo xen kẽ</string>
+    <string name="dev_interstitial_paywall_detail">Hoạt động khi tắt quảng cáo thử.</string>
+    <string name="dev_ad_removal_banner">Thay biểu ngữ quảng cáo bằng đề nghị bỏ quảng cáo</string>
+    <string name="dev_purchases_section">Giao dịch mua</string>
+    <string name="dev_other_section">Khác</string>
+    <string name="dev_ads_interstitial_status">Trạng thái quảng cáo xen kẽ</string>
+    <string name="dev_ads_banner_status">Trạng thái biểu ngữ bỏ quảng cáo</string>
+    <string name="dev_ads_autopaywall_status">Trạng thái đề nghị tự động</string>
+    <string name="dev_ads_status_off">Đã tắt quảng cáo thử.</string>
+    <string name="dev_ads_status_purchased">Đang áp dụng chế độ bỏ quảng cáo.</string>
+    <string name="dev_purchase_unavailable">Không thể thanh toán.</string>
+    <string name="dev_ads_checking_checkout">Đang kiểm tra khả năng thanh toán.</string>
+    <string name="dev_ads_first_useful_visit">Đang chờ khoản nợ, giao dịch hoặc mục tiêu đầu tiên.</string>
+    <string name="dev_ads_waiting_for_new_visit">Đã ghi thao tác. Để ứng dụng chạy nền ít nhất %1$d phút rồi quay lại.</string>
+    <string name="dev_ads_banner_preview_status">Đang xem trước biểu ngữ.</string>
+    <string name="dev_ads_banner_this_visit">Đã lên lịch cho phiên này.</string>
+    <string name="dev_ads_banner_shown">Đã hiện trong phiên này.</string>
+    <string name="dev_ads_banner_slot_pending">Đang chờ vị trí quảng cáo sẵn sàng.</string>
+    <string name="dev_ads_autopaywall_preview_status">Tạm dừng hiển thị tự động khi xem trước biểu ngữ.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Biểu ngữ đề nghị đã hiện trong phiên này.</string>
+    <string name="dev_ads_autopaywall_action">Lưu khoản nợ, giao dịch hoặc mục tiêu trong phiên này.</string>
+    <string name="dev_ads_autopaywall_cooldown">Tạm nghỉ sau lần hiển thị tự động đến %2$s ngày %1$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Đang chờ xác nhận giao dịch.</string>
+    <string name="dev_ads_interstitial_cooldown">Chờ 30 giây sau khi đóng quảng cáo. Thao tác phù hợp tiếp theo có thể kích hoạt hiển thị.</string>
+    <string name="dev_ads_interstitial_limit">Đã đạt giới hạn toàn màn hình cho tiến trình này.</string>
+    <string name="dev_ads_interstitial_showing">Đang mở đề nghị hoặc quảng cáo toàn màn hình.</string>
+    <string name="dev_ads_interstitial_ready">Sẵn sàng khi xong việc tiếp theo.</string>
+    <string name="dev_ads_interstitial_paywall_ready">Đề nghị thử sẽ mở vào lần đủ điều kiện tới.</string>
+    <string name="dev_ads_interstitial_pending">Đang tải quảng cáo xen kẽ.</string>
+    <string name="dev_ads_autopaywall_ready">Sẽ thay quảng cáo toàn màn hình đủ điều kiện tiếp theo.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Chế độ thử bỏ qua lịch đề nghị thông thường.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Đang chờ đủ điều kiện hiện quảng cáo xen kẽ.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Đã lên lịch biểu ngữ đề nghị cho phiên này.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="other">Còn %1$d thao tác trước khi có thể hiện quảng cáo xen kẽ.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="other">Sau %1$d lượt truy cập đủ điều kiện.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Hiện hướng dẫn khi mở lần sau</string>
+    <string name="dev_replay_onboarding_scheduled">Đã hẹn cho lần khởi động nguội tới</string>
+    <string name="dev_clear_records">Xóa mọi bản ghi</string>
+    <string name="dev_clear_records_message">Xóa mọi khoản thu, chi, người, khoản nợ, mục nhật ký, mục tiêu và tiền gửi trên máy? Mẹo từng mục sẽ hiện lại. Danh mục, cài đặt và bản sao lưu vẫn còn.</string>
+    <string name="dev_clear_records_clearing">Đang xóa bản ghi…</string>
+    <string name="dev_clear_records_done">Đã xóa mọi bản ghi</string>
+    <string name="dev_clear_records_failed">Không xóa được bản ghi</string>
+    <string name="dev_show_purchase_screen">Mở màn hình mua</string>
+    <string name="dev_ads_interstitial_retry">Đang chờ lần tự tải tiếp theo.</string>
+    <string name="dev_max_ad_stage">Mức quảng cáo cao nhất</string>
+    <string name="dev_max_ad_stage_hint">Thử mọi định dạng mà không cần chờ 10 ngày. Tiến độ thực không đổi.</string>
+    <string name="dev_ads_stage">Mức quảng cáo</string>
+    <string name="dev_ad_stage_quiet">Không có quảng cáo cho đến khi quay lại vào ngày khác sau bản ghi đầu.</string>
+    <string name="dev_ad_stage_banner">Chỉ biểu ngữ bên dưới.</string>
+    <string name="dev_ad_stage_once">Biểu ngữ và tối đa 1 quảng cáo toàn màn hình mỗi 24 giờ.</string>
+    <string name="dev_ad_stage_twice">Biểu ngữ và tối đa 2 quảng cáo toàn màn hình mỗi 24 giờ.</string>
+    <string name="dev_ad_stage_inline">Biểu ngữ trong danh sách ở các thẻ chính và tối đa 2 quảng cáo toàn màn hình mỗi 24 giờ.</string>
+    <string name="dev_ads_stage_block">Mức này tắt quảng cáo toàn màn hình.</string>
+    <string name="dev_ads_frequency">Đã đạt giới hạn phiên hoặc 24 giờ, hoặc chưa đủ 4 giờ từ quảng cáo trước.</string>
+    <string name="dev_ads_quiet_time">Chờ ít nhất 30 giây sau khi mở và 5 giây sau khi lưu.</string>
+    <string name="dev_ads_webview">Phiên bản Android System WebView này không hiển thị được biểu ngữ.</string>
+    <string name="dev_ads_low_memory">Giới hạn bộ nhớ quá thấp cho quảng cáo toàn màn hình.</string>
+</resources>

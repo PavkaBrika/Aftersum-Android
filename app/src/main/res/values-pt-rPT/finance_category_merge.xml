@@ -1,0 +1,8 @@
+<resources>
+    <string name="finance_removed_category_limits">Os limites mensais da categoria eliminada também serão removidos.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">Será movida %d transação para esta categoria. A outra será eliminada.</item>
+        <item quantity="many">Serão movidas %d transações para esta categoria. A outra será eliminada.</item>
+        <item quantity="other">Serão movidas %d transações para esta categoria. A outra será eliminada.</item>
+    </plurals>
+</resources>

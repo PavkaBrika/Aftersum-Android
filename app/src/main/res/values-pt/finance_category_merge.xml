@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Última despesa: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Última receita: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Sem transações</string>
+    <string name="finance_duplicate_category_actions">Ações: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Ver transações</string>
+    <string name="finance_duplicate_history_title">Transações em %1$s</string>
+    <string name="finance_duplicate_close">Fechar</string>
+    <string name="finance_duplicate_merge_action">Mesclar com outra categoria</string>
+    <string name="finance_duplicate_merge_title">Mesclar categorias</string>
+    <string name="finance_duplicate_choose_target">Escolha a categoria a manter.</string>
+    <string name="finance_duplicate_keep">Categoria a manter</string>
+    <string name="finance_duplicate_target_archived">Continua arquivada</string>
+    <string name="finance_duplicate_merge_retry">As categorias ou transações mudaram. Revise e tente novamente.</string>
+    <string name="finance_duplicate_merge_confirm">Mesclar</string>
+    <string name="finance_removed_category_limits">Os limites mensais da categoria excluída também serão removidos.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">Será movida %d transação para esta categoria. A outra será excluída.</item>
+        <item quantity="many">Serão movidas %d transações para esta categoria. A outra será excluída.</item>
+        <item quantity="other">Serão movidas %d transações para esta categoria. A outra será excluída.</item>
+    </plurals>
+</resources>

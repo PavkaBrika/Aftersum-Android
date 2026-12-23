@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">PIN’i unuttunuz mu?</string>
+    <string name="pin_recovery_message">Android kimliğinizi doğrulamanızı ister. Sonra uygulama için yeni PIN belirleyin.</string>
+    <string name="pin_unavailable">PIN okunamadı. Parmak izi açıksa onu kullanın. Aksi halde şu seçeneğe dokunun: “PIN’i unuttunuz mu?”</string>
+    <string name="pin_save_failed_title">PIN kaydedilemedi</string>
+    <string name="pin_save_failed_message">PIN değişmedi. Tekrar girin.</string>
+    <string name="pin_recovery_verify">Kimliği doğrula</string>
+    <string name="pin_recovery_system_description">Yeni Aftersum PIN’i için kimliğinizi doğrulayın.</string>
+    <string name="pin_recovery_unavailable">Android kimliğinizi doğrulayamadı. Ekran kilidi ayarlayıp tekrar deneyin. PIN değişmedi.</string>
+    <string name="pin_recovery_cancelled">Doğrulama iptal edildi. PIN değişmedi.</string>
+    <string name="pin_recovery_mismatch">PIN’ler eşleşmedi. Yeni PIN’i tekrar girin.</string>
+</resources>

@@ -1,0 +1,12 @@
+es-419|es-MX|MXN|50|Sofía|Viaje a Oaxaca|Café
+es-ES|es-ES|EUR|3|Lucía|Viaje a Cádiz|Café
+pt-BR|pt-BR|BRL|10|Lívia|Viagem a Recife|Café
+pt-PT|pt-PT|EUR|2|Leonor|Viagem ao Porto|Café
+tr-TR|tr-TR|TRY|60|İpek|İzmir tatili|Kahve
+kk|kk-KZ|KZT|500|Әлия|Алматыға сапар|Кофе
+uk|uk-UA|UAH|40|Софія|Подорож до Львова|Кава
+pl-PL|pl-PL|PLN|8|Łucja|Wyjazd do Gdańska|Kawa
+it-IT|it-IT|EUR|2|Giulia|Viaggio a Roma|Caffè
+id|id-ID|IDR|12000|Rani|Liburan ke Bali|Kopi
+hi-IN|hi-IN|INR|75|रीमा|जयपुर की यात्रा|कॉफ़ी
+vi|vi-VN|VND|15000|Lan|Đi Đà Nẵng|Cà phê

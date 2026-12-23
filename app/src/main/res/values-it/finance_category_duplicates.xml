@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Esiste già una categoria di uscite con questo nome</string>
+    <string name="finance_income_name_taken">Esiste già una categoria di entrate con questo nome</string>
+    <string name="finance_name_match_archived">%1$s è in archivio</string>
+    <string name="finance_name_matches_archived">Ci sono categorie omonime in archivio</string>
+    <string name="finance_use_matching_category">Seleziona %1$s</string>
+    <string name="finance_restore_and_use_category">Ripristina e seleziona</string>
+    <string name="finance_restore_matching_category_named">Ripristina e seleziona “%1$s”</string>
+</resources>

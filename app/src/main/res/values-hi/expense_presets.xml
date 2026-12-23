@@ -1,0 +1,6 @@
+<resources>
+    <string name="preset_transport">यातायात</string>
+    <string name="preset_shopping">खरीदारी</string>
+    <string name="preset_dining">कैफ़े और रेस्तराँ</string>
+    <string name="preset_communications">संचार</string>
+</resources>

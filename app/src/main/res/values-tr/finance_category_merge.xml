@@ -1,0 +1,21 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Son gider: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Son gelir: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">İşlem yok</string>
+    <string name="finance_duplicate_category_actions">İşlemler: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">İşlemleri göster</string>
+    <string name="finance_duplicate_history_title">%1$s işlemleri</string>
+    <string name="finance_duplicate_close">Kapat</string>
+    <string name="finance_duplicate_merge_action">Başka kategoriyle birleştir</string>
+    <string name="finance_duplicate_merge_title">Kategorileri birleştir</string>
+    <string name="finance_duplicate_choose_target">Kalacak kategoriyi seçin.</string>
+    <string name="finance_duplicate_keep">Kalacak kategori</string>
+    <string name="finance_duplicate_target_archived">Arşivde kalır</string>
+    <string name="finance_duplicate_merge_retry">Kategori veya işlemler değişti. Kontrol edip tekrar deneyin.</string>
+    <string name="finance_duplicate_merge_confirm">Birleştir</string>
+    <string name="finance_removed_category_limits">Silinen kategorinin aylık limitleri de silinecek.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">Bu kategoriye %d işlem taşınacak. Diğer kategori silinecek.</item>
+        <item quantity="other">Bu kategoriye %d işlem taşınacak. Diğer kategori silinecek.</item>
+    </plurals>
+</resources>

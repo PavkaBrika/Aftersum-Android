@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">Przywróć wpisy sprzed ostatniego przywracania na tym telefonie.</string>
+    <string name="backup_confirm_restore">Zastąp wpisy</string>
+    <string name="backup_confirm_restore_title">Przywrócić tę kopię?</string>
+    <string name="backup_goal_reminders_warning">Zastąpienie wpisów usuwa harmonogramy wpłat. Cofnięcie przywracania ich nie odzyska. Ustaw ponownie przypomnienia dla każdego celu.</string>
+    <string name="backup_drive_choose">Wybierz kopię z Dysku Google</string>
+    <string name="backup_drive_versions_hint">Wybierz najnowszą lub poprzednią kopię. Po zapisie nowa staje się najnowsza, a dotychczasowa zastępuje poprzednią. Dotknij karty, aby zobaczyć szczegóły.</string>
+    <string name="backup_drive_latest">Najnowsza kopia</string>
+    <string name="backup_drive_previous">Poprzednia kopia</string>
+    <string name="backup_before_restore">Wpisy sprzed ostatniego przywracania</string>
+    <string name="backup_drive_empty">Brak kopii na tym koncie. Najpierw zapisz kopię na Dysku Google.</string>
+    <string name="backup_file_invalid">Kopia uszkodzona, niepełna lub nieobsługiwana. Wybierz inny plik.</string>
+    <string name="backup_file_read_failed">Nie odczytano pliku. Sprawdź dostęp i ponów próbę.</string>
+    <string name="backup_copy_unreadable">Nie odczytano kopii. Wybierz inną.</string>
+    <string name="backup_drive_save_confirm">Konto: %1$s\n\nZapisać wpisy na Dysku Google? Nowa kopia będzie najnowsza, a dotychczasowa zastąpi poprzednią.\n\nWpisy w telefonie się nie zmienią.</string>
+    <string name="backup_file_saved">Zapisano plik kopii</string>
+    <string name="backup_drive_saved">Zapisano kopię na Dysku Google</string>
+    <string name="backup_records_restored">Przywrócono wpisy</string>
+    <string name="backup_wait">Poczekaj na zakończenie operacji</string>
+    <string name="backup_drive_connecting">Łączenie z Dyskiem Google…</string>
+    <string name="backup_drive_retry">Połącz ponownie</string>
+    <string name="backup_drive_connection_failed">Błąd połączenia. Dotknij, by spróbować ponownie.</string>
+    <string name="backup_back_to_copies">Wróć do kopii</string>
+</resources>

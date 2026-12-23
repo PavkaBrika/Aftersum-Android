@@ -1,0 +1,12 @@
+Bu hafta markete ne kadar harcadın? Bir arkadaşına verdiğin borcun ne kadarı geri geldi? Aftersum ile hem günlük harcamalarını hem de kişisel borçlarını takip edebilirsin.
+
+Gelir ve giderler
+Tutarı, tarihi ve kategoriyi seç. İstersen not ekle. Günlük, haftalık, aylık veya yıllık toplamları incele. Bir kategoriye dokunarak o kategorideki işlemleri görebilirsin.
+
+Borç ve alacaklar
+Kime borç verdiğini ve kimden borç aldığını ayrı ayrı kaydet. Örneğin 1.000 TL verdin ve 300 TL geri aldın. Ödemeyi ilgili borca eklediğinde kalan alacağın 700 TL olur. Vade için hatırlatma ayarla, özeti paylaş veya kişiyle olan işlem geçmişini Excel dosyası (.xls) olarak kaydet.
+
+Birikim hedefleri
+Hedef tutarı ve para birimini seç. Para ekledikçe ya da çektikçe kaydet ve hedefine ne kadar kaldığını gör.
+
+Kayıtların cihazında saklanır. Oturum açmadan kullanabilir, uygulamayı PIN veya biyometriyle kilitleyebilir ve Google Drive’a elle yedek alabilirsin.

@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_currency">Moneda</string>
+    <string name="settings_data_security">Datos y seguridad</string>
+    <string name="pin_on">PIN activado</string>
+    <string name="pin_off">PIN desactivado</string>
+    <string name="enable_pin">Configurar PIN</string>
+    <string name="disable_pin">Desactivar PIN</string>
+    <string name="backup_local_title">Copia en archivo</string>
+    <string name="settings_rating">Calificar con %1$d/5</string>
+    <string name="settings_no_handler">Ninguna app admite esta acción.</string>
+    <string name="backup_formats">Drive / Archivo</string>
+    <string name="settings_reminders_detail">Finanzas, deudas y metas</string>
+</resources>

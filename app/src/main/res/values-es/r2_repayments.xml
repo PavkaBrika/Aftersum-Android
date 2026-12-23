@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Cobro recibido</string>
+    <string name="repayment_paid">Pago realizado</string>
+    <string name="debt_lent">Presté</string>
+    <string name="debt_borrowed">Pedí prestado</string>
+    <string name="debt_remaining_to_receive">Por cobrar</string>
+    <string name="debt_remaining_to_repay">Por devolver</string>
+    <string name="debt_remaining">Pendiente: %1$s %2$s</string>
+    <string name="debt_repaid">Pagado: %1$s %2$s</string>
+    <string name="repayment_context">Deuda inicial: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Usar el saldo pendiente</string>
+    <string name="repayment_invalid">Ingresa un importe positivo con los decimales que admite la moneda.</string>
+    <string name="repayment_over">El pago supera el saldo de %1$s %2$s. Reduce el importe.</string>
+    <string name="repayment_save_failed">No se guardó el pago. Vuelve a intentarlo.</string>
+    <string name="repayment_settled_confirmation">Deuda saldada</string>
+    <string name="repayment_reveal">Ver historial</string>
+    <string name="repayment_closed">Pago completo</string>
+    <string name="repayment_amount">Importe del pago</string>
+    <string name="repayment_delete">Eliminar registro de pago</string>
+    <string name="repayment_deleted">Registro de pago eliminado</string>
+    <string name="repayment_undo">Restaurar</string>
+    <string name="repayment_delete_confirm">El importe del pago se sumará al saldo pendiente.</string>
+    <string name="repayment_edit_amount">Editar importe</string>
+    <string name="repayment_edit_limit">Importe máximo</string>
+    <string name="repayment_edit_over">Ingresa hasta %1$s %2$s.</string>
+</resources>
