@@ -2,7 +2,6 @@ package com.breckneck.debtbook.finance
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,7 +15,7 @@ import androidx.core.graphics.toColorInt
 import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
-import com.breckneck.debtbook.core.ui.theme.LocalDebtBookDarkTheme
+import com.breckneck.debtbook.core.ui.theme.bubbleBadgeShape
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -34,13 +33,10 @@ internal fun financeRecordLabel(direction: FinanceCategoryState): Int =
 @Composable
 internal fun financeActionColors(direction: FinanceCategoryState): ButtonColors {
     val colors = bubbleColors()
-    if (direction == FinanceCategoryState.INCOME) {
-        return ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onAction)
-    }
-    return if (LocalDebtBookDarkTheme.current) {
-        ButtonDefaults.buttonColors(containerColor = Color(0xFFF1AD99), contentColor = Color(0xFF3F2020))
+    return if (direction == FinanceCategoryState.INCOME) {
+        ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onAction)
     } else {
-        ButtonDefaults.buttonColors(containerColor = Color(0xFF783B39), contentColor = Color(0xFFFFF4EB))
+        ButtonDefaults.buttonColors(containerColor = colors.outgoingOnPaper, contentColor = colors.paper)
     }
 }
 
@@ -49,8 +45,8 @@ internal fun financeOverviewTabColors(direction: FinanceCategoryState): ButtonCo
     if (direction == FinanceCategoryState.EXPENSE) return financeActionColors(direction)
     val colors = bubbleColors()
     return ButtonDefaults.buttonColors(
-        containerColor = colors.selectedTab,
-        contentColor = if (LocalDebtBookDarkTheme.current) colors.onAction else colors.onMint,
+        containerColor = colors.mint,
+        contentColor = colors.onMint,
     )
 }
 
@@ -72,12 +68,15 @@ internal fun FinanceDirection(
 }
 
 @Composable
-internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLanguage().execute(name, state, LocalContext.current)
+internal fun FinanceCategory.localizedName() = GetFinanceCategoryNameInLocalLanguage().execute(this, LocalContext.current)
 
 @Composable
 internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modifier) {
-    Box(modifier.size(38.dp).background(category.badgeColor, CircleShape), contentAlignment = Alignment.Center) {
-        Text(String(Character.toChars(category.image)), color = Color.Black)
+    Box(
+        modifier.size(38.dp).background(category.badgeColor, bubbleBadgeShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(categoryGlyph(category.image), color = Color.Black)
     }
 }
 
@@ -96,13 +95,22 @@ internal fun FinanceDatePicker(
     day: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    allowed: ClosedRange<String>? = null,
+    confirmModifier: @Composable (Boolean) -> Modifier = { Modifier },
 ) = WithRegionalCalendarLocale { dateFormatter ->
     val compact = LocalConfiguration.current.let { it.screenWidthDp < 380 || it.screenHeightDp < 560 || it.fontScale > 1.2f }
-    val picker = rememberDatePickerState(initialSelectedDateMillis = LedgerDate.pickerMillis(day),
+    val dates = androidx.compose.runtime.remember(allowed) {
+        if (allowed == null) DatePickerDefaults.AllDates else object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = LedgerDate.dayFromPickerMillis(utcTimeMillis) in allowed
+            override fun isSelectableYear(year: Int) = year in allowed.start.take(4).toInt()..allowed.endInclusive.take(4).toInt()
+        }
+    }
+    val picker = rememberDatePickerState(selectableDates = dates, initialSelectedDateMillis = LedgerDate.pickerMillis(day),
         initialDisplayMode = if (compact) DisplayMode.Input else DisplayMode.Picker)
+    val selected = picker.selectedDateMillis?.let(LedgerDate::dayFromPickerMillis)
+        ?.takeIf { allowed == null || it in allowed }
     DatePickerDialog(onDismissRequest = onDismiss, confirmButton = {
-        TextButton({ picker.selectedDateMillis?.let { onSelect(LedgerDate.dayFromPickerMillis(it)) } },
-            enabled = picker.selectedDateMillis != null) { Text(stringResource(android.R.string.ok)) }
+        TextButton({ selected?.let(onSelect) }, confirmModifier(selected != null), enabled = selected != null) { Text(stringResource(android.R.string.ok)) }
     }, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }) {
         DatePicker(picker, dateFormatter = dateFormatter, showModeToggle = !compact)
     }

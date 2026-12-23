@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">Nesplacené dluhy</string>
+    <string name="settled_debts">Splacené dluhy</string>
+    <string name="no_open_debts">Žádné nesplacené dluhy</string>
+    <string name="no_settled_debts">Žádné splacené dluhy</string>
+    <string name="journal_no_matching_entries">Žádné odpovídající záznamy v deníku</string>
+    <string name="opening_adjustment">Úprava počátečního zůstatku · %1$s %2$s</string>
+    <string name="journal_entry_delete_question">Smazat tento záznam z deníku?</string>
+</resources>

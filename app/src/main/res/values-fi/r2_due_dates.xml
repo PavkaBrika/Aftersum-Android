@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Eräpäivä ja muistutus</string>
+    <string name="due_date">Eräpäivä: %1$s</string>
+    <string name="due_overdue">Eräpäivä on mennyt · %1$s</string>
+    <string name="due_today">Erääntyy tänään · %1$s</string>
+    <string name="due_permission_denied">Salli ilmoitukset, jotta saat muistutuksia.</string>
+    <string name="due_notification_settings">Ilmoitusasetukset</string>
+    <string name="due_future_required">Ota muistutus käyttöön valitsemalla tämä päivä tai myöhempi päivä.</string>
+    <string name="due_off">Muistutus pois</string>
+    <string name="due_channel">Velkamuistutukset</string>
+    <string name="due_notification_title">Velka erääntyy</string>
+    <string name="due_today_notification_title">Velka erääntyy tänään</string>
+    <string name="due_notification_text">Onko velka hoidettu? Merkitse se maksetuksi</string>
+    <string name="due_missing">Velka on poistettu</string>
+    <string name="due_apply">Käytä</string>
+    <string name="due_save_failed">Eräpäivän tallennus epäonnistui. Yritä uudelleen.</string>
+    <string name="debt_delete_question">Poistetaanko velka?</string>
+    <string name="due_optional">Valinnainen</string>
+    <string name="debt_entry_date">Tapahtumapäivä</string>
+    <string name="due_reminder_on">Muistutus käytössä</string>
+    <string name="debt_delete_with_repayments_question">Velka ja kaikki sen lyhennykset poistetaan.</string>
+    <string name="debt_calendar_input">Anna päivämäärä</string>
+    <string name="debt_calendar_show">Näytä kalenteri</string>
+    <string name="debt_date_input_format">Käytä päivämäärämuotoa %1$s</string>
+    <string name="debt_date_input_nonexistent">Päivämäärää ei ole olemassa.</string>
+    <string name="debt_date_input_range">Valitse päivä sallitulta aikaväliltä.</string>
+</resources>

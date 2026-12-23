@@ -1,45 +1,70 @@
 package com.breckneck.debtbook.finance.main
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PieChartOutline
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntryScreen
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.navigation.LocalEntrySearchMotion
+import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.MainTab
+import com.breckneck.debtbook.core.navigation.adSections
+import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.onboarding.FirstAddTip
 import com.breckneck.debtbook.core.onboarding.FirstEntryHint
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.finance.*
+import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
@@ -47,6 +72,33 @@ import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.text.SimpleDateFormat
 import kotlinx.coroutines.launch
+
+@Composable
+private fun FinanceActions(tracking: FinanceTracking, compare: () -> Unit, limits: () -> Unit) {
+    val colors = bubbleColors()
+    BubbleGroup {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            @Composable
+            fun Action(label: Int, icon: ImageVector, action: EntryAction, click: () -> Unit) {
+                Row(
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp)
+                        .then(tracking.visible(action)).clickable(role = Role.Button) {
+                            tracking.pressed(action)
+                            click()
+                        }.padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, null, Modifier.size(21.dp), tint = colors.action)
+                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = colors.ink)
+                }
+            }
+            Action(R.string.finance_compare_expenses, Icons.Outlined.BarChart, EntryAction.OPEN_COMPARISON, compare)
+            VerticalDivider(Modifier.padding(vertical = 12.dp), color = colors.border)
+            Action(R.string.limits_title, Icons.Outlined.AccountBalanceWallet, EntryAction.OPEN_LIMITS, limits)
+        }
+    }
+}
 
 private val filters = listOf(null) + financeDirections
 
@@ -58,12 +110,20 @@ internal fun Modifier.activeFinancePage(active: Boolean): Modifier =
 internal fun FinanceScreen(
     vm: FinanceViewModel,
     hostInsets: PaddingValues,
+    analytics: EntryAnalytics,
+    tabVisit: Int,
+    active: Boolean,
+    onQuickAdd: (FinanceCategory, String) -> Unit,
     onAdd: (FinanceCategoryState, String, String) -> Unit,
-    onEdit: (FinanceRow) -> Unit,
+    onOpenForm: (FinanceRow, FinanceEntryAction) -> Unit,
     onAnalytics: (FinanceCategoryState) -> Unit,
+    onCompare: () -> Unit,
+    onLimits: () -> Unit,
     onCurrencyClick: (String, List<String>) -> Unit,
+    onSearch: () -> Unit,
     onImportCsv: () -> Unit,
     claimAddTip: () -> Boolean,
+    onPeriodSelected: (FinancePeriod) -> Unit,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
 ) {
     val state by vm.summary.collectAsState()
@@ -87,8 +147,20 @@ internal fun FinanceScreen(
     val empty = !state.hasEntries && state.hasTotals && !state.failed
     val layout = LocalLayoutDirection.current
     val header = rememberFeedHeader()
-    val end = if (landscape) 88.dp else 16.dp
     val addDirection = selected ?: FinanceCategoryState.EXPENSE
+
+    val shortcuts by vm.shortcuts.collectAsState()
+    val choices = shortcuts[state.currency to addDirection]?.categories.orEmpty()
+    val end = if (landscape) bubbleAddFabSize + 32.dp else 16.dp
+    val tracking = key(tabVisit, pager.settledPage) {
+        rememberFinanceTracking(analytics, EntryScreen.FINANCES, active && !pager.isScrollInProgress)
+    }
+    val shortcut = rememberExpenseShortcut()
+    val dial = remember(analytics, state.currency, addDirection) { FinanceDialState(analytics) }
+    val showBolt = choices.isNotEmpty() || shortcut.showInQuickMenu
+    LaunchedEffect(dial, showBolt) {
+        if (!showBolt) dial.close()
+    }
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
@@ -99,7 +171,8 @@ internal fun FinanceScreen(
         // inset after the picker closes. Sheets own their keyboard insets.
         modifier = Modifier.consumeWindowInsets(WindowInsets.ime).feedScroll(header),
         scrollBehindBarsWithIme = true,
-        // In short landscape windows even the section title can sit underneath the FAB.
+        // The entire column sits in the end gutter on short landscape screens.
+        fabBesideContent = landscape,
         contentPadding = PaddingValues(start = 16.dp, end = end, bottom = 16.dp),
         // Scaffold measures the collapsing header and passes its height as scrollable
         // padding. The feed can draw through the gaps between the pinned controls.
@@ -110,14 +183,37 @@ internal fun FinanceScreen(
                 top = hostInsets.calculateTopPadding(),
             )) {
                 Column(Modifier.collapsingBlock(header, overview = true)) {
-                    val title: @Composable () -> Unit = {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            BubbleRootTitle(stringResource(R.string.finances), Modifier.weight(1f))
-                            BubbleActionsMenu(stringResource(R.string.csv_finance_menu), diameter = 48.dp) { dismiss ->
-                                BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
-                                    dismiss()
-                                    onImportCsv()
-                                })
+                    val actions: @Composable () -> Unit = {
+                        val searchMotion = LocalEntrySearchMotion.current
+                        BubbleActionsMenu(
+                            stringResource(R.string.csv_finance_menu), diameter = 48.dp,
+                            modifier = Modifier.onGloballyPositioned {
+                                searchMotion?.origin?.value = Rect(it.positionInWindow(), it.size.toSize())
+                            }.graphicsLayer { alpha = if (searchMotion?.progress == null) 1f else 0f },
+                            trailingAction = {
+                                val interactions = rememberButtonInteractions()
+                                IconButton(onSearch, Modifier.size(48.dp).buttonPressScale(interactions)
+                                    .then(tracking.visible(EntryAction.OPEN_SEARCH)), interactionSource = interactions) {
+                                    Icon(Icons.Outlined.Search, stringResource(R.string.operation_search), tint = colors.ink)
+                                }
+                            },
+                        ) { dismiss ->
+                            BubbleActionItem(stringResource(R.string.csv_title), Icons.Outlined.FileUpload, onClick = {
+                                dismiss()
+                                onImportCsv()
+                            })
+                            if (shortcut.canPin) {
+                                val context = LocalContext.current
+                                val action = EntryAction.PIN_EXPENSE_MENU
+                                BubbleActionItem(
+                                    stringResource(R.string.expense_shortcut_pin), Icons.AutoMirrored.Outlined.AddToHomeScreen,
+                                    modifier = tracking.menuAction(action),
+                                    onClick = {
+                                        dismiss()
+                                        tracking.pressed(action)
+                                        ExpenseShortcut.request(context, action)
+                                    },
+                                )
                             }
                         }
                     }
@@ -129,12 +225,15 @@ internal fun FinanceScreen(
                         Row(Modifier.fillMaxWidth().padding(top = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(.38f)) { title() }
+                            Column(Modifier.weight(.38f)) {
+                                BubbleRootTitle(stringResource(R.string.finances), fitWidth = true)
+                                actions()
+                            }
                             Box(Modifier.weight(.62f)) { overview() }
                         }
                     } else {
                         Spacer(Modifier.height(bubbleRootTitleTopPadding))
-                        title()
+                        BubbleRootTitleWithMenu(stringResource(R.string.finances), actions)
                         if (hasBalance) {
                             Spacer(Modifier.height(bubbleRootBalanceSpacing))
                             overview()
@@ -147,12 +246,13 @@ internal fun FinanceScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.collapsingBlock(header, overview = false)) {
+                    FinanceActions(tracking, onCompare, onLimits)
                     if (state.hasEntries && state.hasTotals) {
                         reminderOffer {
                             if (compact && !landscape) header.revealOffer()
                         }
                         BubbleSectionTitle(stringResource(R.string.finance_entries),
-                            autoSize = TextAutoSize.StepBased(12.sp, 21.sp)) {
+                            autoSize = MaxFirstTextAutoSize(12.sp, 21.sp)) {
                             TextButton(
                                 { onAnalytics(selected ?: state.selection.analyticsDirection) },
                                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -164,10 +264,7 @@ internal fun FinanceScreen(
                         }
                     }
                 }
-                val active = selected?.let { financeActionColors(it) } ?: ButtonDefaults.buttonColors(
-                    containerColor = colors.action, contentColor = colors.onAction,
-                )
-                BubbleDirectionTabs(filters, selected, active.containerColor, true, { filter ->
+                BubbleDirectionTabs(filters, selected, colors.ink, true, { filter ->
                     scope.launch { pager.animateScrollToPage(filters.indexOf(filter)) }
                 }, modifier = Modifier.padding(vertical = 4.dp)) { filter, checked ->
                     val label = when (filter) {
@@ -176,30 +273,52 @@ internal fun FinanceScreen(
                         FinanceCategoryState.INCOME -> R.string.revenues
                     }
                     Text(stringResource(label), modifier = Modifier.padding(horizontal = 3.dp),
-                        maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 14.sp),
-                        color = if (checked) active.contentColor else colors.ink,
+                        maxLines = 1, autoSize = MaxFirstTextAutoSize(9.sp, 14.sp),
+                        color = if (checked) colors.paper else colors.muted,
+                        fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 }
             }
             BubbleStatusBarScrim(hostInsets)
         },
         floatingActionButton = {
-            FirstAddTip(
-                claimAddTip, sectionReady = !state.loading,
-                besideButton = state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
-            ) { tip ->
-                BubbleAddFab(
-                    stringResource(financeRecordLabel(addDirection)),
-                    {
-                        val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
-                        onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
-                    },
-                    Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
-                )
+            Column(tracking.visible(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AnimatedVisibility(
+                    visible = showBolt,
+                    enter = fadeIn() + scaleIn(initialScale = .9f),
+                    exit = fadeOut() + scaleOut(targetScale = .9f),
+                ) {
+                    val button = if (dial.expanded) {
+                        tracking.menuAction(EntryAction.CLOSE_MENU)
+                    } else {
+                        tracking.visible(EntryAction.OPEN_MENU)
+                    }
+                    FinanceBolt(dial, choices, button) { onQuickAdd(it, state.currency) }
+                }
+                FirstAddTip(
+                    claimAddTip, sectionReady = !state.loading && choices.isEmpty(),
+                    besideButton = shortcut.showInQuickMenu || state.hasEntries && (compact || state.period.interval != FinanceInterval.DAY),
+                ) { tip ->
+                    BubbleAddFab(
+                        stringResource(financeRecordLabel(addDirection)),
+                        {
+                            val currency = if (state.hasEntries) state.currency else vm.defaultCurrency()
+                            onAdd(addDirection, state.period.entryDay(LedgerDate.today()), currency)
+                        },
+                        Modifier.testTag("addFinanceButton"), showLabel = !landscape, pulse = empty || tip,
+                        cornerRadius = bubbleListCornerRadius,
+                    )
+                }
             }
         },
         tabs = { BubbleScreenTabs(MainTab.FINANCES) },
     ) { padding ->
+        val allDays = state.selection.days
+        val after = remember(allDays) { InlinePlacement.finances(allDays.values) }
+        val banner = rememberInlineBanner(
+            AdScreen.Finances, padding,
+            eligible = !state.loading && !state.failed && filters[pager.settledPage] == null && after != null,
+        )
         HorizontalPager(
             state = pager, modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
             verticalAlignment = Alignment.Top,
@@ -207,6 +326,18 @@ internal fun FinanceScreen(
             val direction = filters[page]
             val days = state.selection.daysFor(direction)
             val list = key(state.currency, state.period, version) { rememberLazyListState() }
+            // LazyColumn anchors the old first row by ID after an insertion. At the top
+            // show the new first row instead, but leave readers further down in place.
+            val firstId = days.values.firstOrNull()?.firstOrNull()?.entry?.id
+            var previousFirstId by remember(list) { mutableStateOf(firstId) }
+            SideEffect {
+                if (previousFirstId != firstId) {
+                    if (previousFirstId != null && !list.canScrollBackward && !list.isScrollInProgress) {
+                        list.requestScrollToItem(0)
+                    }
+                    previousFirstId = firstId
+                }
+            }
             LaunchedEffect(pager.settledPage, list) {
                 if (page != pager.settledPage) list.scrollToItem(0)
             }
@@ -227,14 +358,20 @@ internal fun FinanceScreen(
                         }
                     }
                     days.isEmpty() -> item { EmptyFinancePeriod() }
-                    else -> financeDays(days, today, showDates = state.period.interval != FinanceInterval.DAY) { actionId = it.entry.id }
+                    else -> financeDays(
+                        days, today, showDates = state.period.interval != FinanceInterval.DAY,
+                        bannerAfter = after,
+                        banner = if (direction == null) banner else null,
+                    ) { actionId = it.entry.id }
                 }
             }
         }
     }
+    FinanceDialMenu(dial, choices, tracking, shortcut.showInQuickMenu) { onQuickAdd(it, state.currency) }
     if (choosingPeriod) {
         FinancePeriodSheet(state.period, onApply = {
             vm.choosePeriod(it)
+            onPeriodSelected(it)
             choosingPeriod = false
         }, onDismiss = { choosingPeriod = false })
     }
@@ -244,7 +381,7 @@ internal fun FinanceScreen(
         }
         if (row != null) {
             FinanceEntrySheet(row.entry, row.category.localizedName(), row.category.state, state.deleting,
-                state.deleteFailed, onEdit = { actionId = null; onEdit(row) },
+                state.deleteFailed, onOpenForm = { action -> actionId = null; onOpenForm(row, action) },
                 onDelete = { vm.delete(row.entry) }, onDismiss = { actionId = null; vm.clearDeleteError() })
         } else if (!state.loading) LaunchedEffect(id) { actionId = null }
     }
@@ -273,16 +410,26 @@ internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
     showDates: Boolean = true,
+    // No field in the feed, an empty field for recent entries, a term for matches.
+    search: String? = null,
+    bannerAfter: Int? = null,
+    banner: (@Composable () -> Unit)? = null,
+    // A comparison can show the same day and operation in two overlapping ranges.
+    keyPrefix: String = "",
+    entryModifier: @Composable () -> Modifier = { Modifier },
     onClick: (FinanceRow) -> Unit,
 ) {
     val firstDay = days.keys.firstOrNull()
+    var offset = 0
     days.forEach { (day, rows) ->
-        if (showDates) item(day, contentType = "day") {
+        if (showDates) item("$keyPrefix${rows.first().entry.currency}:$day", contentType = "day") {
             val colors = bubbleColors()
             Row(Modifier.fillMaxWidth().padding(top = if (day == firstDay) 8.dp else 14.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(dayHeading(day, today), Modifier.weight(1f), color = colors.muted,
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.labelLarge.bubbleHeading())
+                // A preview can contain several currencies and only part of the day.
+                if (search == "") return@Row
                 val total = remember(rows) { rows.signedTotal() }
                 val sign = when (total.signum()) {
                     1 -> "+"
@@ -292,35 +439,67 @@ internal fun LazyListScope.financeDays(
                 Text(sign + total.abs().financeMoney(rows.first().entry.currency),
                     Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
                     style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
-                    color = colors.muted.copy(alpha = .87f), textAlign = TextAlign.End)
+                    color = colors.muted,
+                    textAlign = TextAlign.End)
             }
         }
-        itemsIndexed(rows, key = { _, row -> row.entry.id }, contentType = { _, _ -> "entry" }) { index, row ->
-            val colors = bubbleColors()
-            val expense = row.category.state == FinanceCategoryState.EXPENSE
-            val name = row.category.localizedName()
-            val note = row.entry.info?.takeIf { it.isNotBlank() }
-            val stackAmount = with(LocalDensity.current) {
-                fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
-            }
-            val amount: @Composable () -> Unit = {
-                Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
-                    if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
-                    autoSize = TextAutoSize.StepBased(10.sp, 16.sp),
-                    color = if (expense) colors.danger else colors.action, fontWeight = FontWeight.Bold)
-            }
-            BubbleGroupedRow(index, rows.size, Modifier.animateItem()) {
-                BubbleListRow(
-                    Modifier.clickable { onClick(row) }.padding(12.dp),
-                    leading = { CategoryBadge(row.category) },
-                    trailing = if (stackAmount) null else ({ amount() }),
-                ) {
-                    Text(note ?: name, fontWeight = FontWeight.SemiBold)
-                    if (note != null) Text(name, color = colors.muted, style = MaterialTheme.typography.bodySmall)
-                    if (stackAmount) amount()
+        adSections(rows.size, bannerAfter?.minus(offset), banner) { start, count ->
+            items(count, key = {
+                val id = rows[start + it].entry.id
+                if (keyPrefix.isEmpty()) id else "$keyPrefix$id"
+            }, contentType = { "entry" }) { index ->
+                val row = rows[start + index]
+                // In a short search viewport keep the date in the row instead of a separate heading.
+                val inlineDate = if (search != null && !showDates) dayHeading(day, today) else null
+                val gap = if (inlineDate != null && start + index == rows.lastIndex) 8.dp else 0.dp
+                BubbleGroupedRow(index, count, Modifier.animateItem().padding(bottom = gap).then(entryModifier())) {
+                    FinanceEntryRow(row, search, inlineDate) { onClick(row) }
                 }
             }
         }
+        offset += rows.size
+    }
+}
+
+@Composable
+internal fun FinanceRow.categoryWithArchiveLabel(): String {
+    val name = category.localizedName()
+    return if (category.archived) "$name · ${stringResource(R.string.csv_archived_category)}" else name
+}
+
+@Composable
+private fun FinanceEntryRow(row: FinanceRow, search: String?, inlineDate: String?, onClick: () -> Unit) {
+    val colors = bubbleColors()
+    val expense = row.category.state == FinanceCategoryState.EXPENSE
+    val name = if (search != null) row.categoryWithArchiveLabel() else row.category.localizedName()
+    val note = row.entry.info?.takeIf { it.isNotBlank() }
+    val stackAmount = with(LocalDensity.current) {
+        fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
+    }
+    val amount: @Composable () -> Unit = {
+        Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
+            if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
+            autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
+            color = if (expense) colors.ink else colors.incomingOnPaper,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+    }
+    BubbleListRow(
+        Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = if (inlineDate == null) 12.dp else 5.dp),
+        leading = { CategoryBadge(row.category) },
+        trailing = if (stackAmount) null else ({ amount() }),
+    ) {
+        if (!search.isNullOrEmpty() && note != null) HighlightedComment(note, search)
+        else Text(note ?: name, fontWeight = FontWeight.Medium)
+        if (note != null || search != null) {
+            val label = if (search != null) {
+                val type = stringResource(if (expense) R.string.operation_expense else R.string.operation_income)
+                val category = if (note != null) "$type · $name" else type
+                if (inlineDate != null) "${row.entry.currency} · $inlineDate · $category" else category
+            } else name
+            Text(label, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
+        if (stackAmount) amount()
     }
 }
 
@@ -340,7 +519,7 @@ internal fun FinanceCategoryRow(
         trailing = {
             Text(
                 row.amount.financeMoney(currency),
-                Modifier.widthIn(max = 144.dp), autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
+                Modifier.widthIn(max = 144.dp), autoSize = MaxFirstTextAutoSize(10.sp, 14.sp),
                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
             )
             if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)

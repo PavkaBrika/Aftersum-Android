@@ -22,6 +22,7 @@ class App: Application() {
 
     private val debugAds by lazy { DebugAdsSettings(this) }
     internal val testAdsEnabled get() = debugAds.enabled
+    internal val debugMaxAdStage get() = debugAds.maxStage
     internal val debugAdRemovalBannerEnabled get() = debugAds.adRemovalBannerEnabled
     internal val debugInterstitialPaywallEnabled get() = debugAds.interstitialPaywallEnabled
     private var adsInitialization: CompletableDeferred<Unit>? = null
@@ -45,6 +46,10 @@ class App: Application() {
 
     internal fun setTestAdsEnabled(enabled: Boolean) {
         if (BuildConfig.DEBUG) debugAds.setEnabled(enabled)
+    }
+
+    internal fun setDebugMaxAdStage(enabled: Boolean) {
+        if (BuildConfig.DEBUG) debugAds.setMaxStage(enabled)
     }
 
     internal fun setDebugAdRemovalBannerEnabled(enabled: Boolean) {

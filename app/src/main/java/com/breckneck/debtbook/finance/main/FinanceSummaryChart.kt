@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleBalancePalette
 import com.breckneck.debtbook.finance.badgeColor
@@ -111,7 +112,7 @@ internal fun FinanceSummaryChart(
         remember(sectors, textMeasurer, sectorStyle, formatter) {
             sectors.map { sector ->
                 if (sector.sweep < 24f) null else {
-                    val symbol = String(Character.toChars(sector.row.category.image))
+                    val symbol = categoryGlyph(sector.row.category.image)
                     val percent = formatter.format(sector.row.percent.movePointLeft(2))
                     textMeasurer.measure("$symbol $percent", sectorStyle, softWrap = false, maxLines = 1)
                 }

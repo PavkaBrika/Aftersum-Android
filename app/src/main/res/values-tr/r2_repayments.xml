@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Geri ödeme aldım</string>
+    <string name="repayment_paid">Geri ödedim</string>
+    <string name="debt_lent">Borç verdim</string>
+    <string name="debt_borrowed">Borç aldım</string>
+    <string name="debt_remaining_to_receive">Kalan alacağım</string>
+    <string name="debt_remaining_to_repay">Kalan borcum</string>
+    <string name="debt_remaining">Kalan: %1$s %2$s</string>
+    <string name="debt_repaid">Ödenen: %1$s %2$s</string>
+    <string name="repayment_context">İlk borç: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Kalan tutarı kullan</string>
+    <string name="repayment_invalid">Sıfırdan büyük bir tutar girin. Para biriminin ondalık basamak sınırını aşmayın.</string>
+    <string name="repayment_over">Ödeme kalan %1$s %2$s tutarını aşıyor. Daha düşük bir tutar girin.</string>
+    <string name="repayment_save_failed">Ödeme kaydedilemedi. Tekrar deneyin.</string>
+    <string name="repayment_settled_confirmation">Borç kapandı</string>
+    <string name="repayment_reveal">Geçmişi aç</string>
+    <string name="repayment_closed">Tamamı ödendi</string>
+    <string name="repayment_amount">Ödeme tutarı</string>
+    <string name="repayment_delete">Ödeme kaydını sil</string>
+    <string name="repayment_deleted">Ödeme kaydı silindi</string>
+    <string name="repayment_undo">Geri yükle</string>
+    <string name="repayment_delete_confirm">Ödeme tutarı kalan borca eklenecek.</string>
+    <string name="repayment_edit_amount">Tutarı düzenle</string>
+    <string name="repayment_edit_limit">En yüksek tutar</string>
+    <string name="repayment_edit_over">En fazla %1$s %2$s girin.</string>
+</resources>

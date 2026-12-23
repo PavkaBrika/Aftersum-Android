@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings.dev
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +27,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.core.AdPromotionStatus
+import com.breckneck.debtbook.settings.ads.adActionExposure
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -57,6 +60,7 @@ internal fun DevMenuScreen(
     onReplay: () -> Unit,
 ) {
     val adsEnabled by vm.testAdsEnabled.collectAsStateWithLifecycle()
+    val maxStage by vm.maxAdStage.collectAsStateWithLifecycle()
     val bannerEnabled by vm.adRemovalBannerEnabled.collectAsStateWithLifecycle()
     val interstitialPaywallEnabled by vm.interstitialPaywallEnabled.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -70,11 +74,11 @@ internal fun DevMenuScreen(
         }
     }
     val status by vm.demoDataStatus.collectAsStateWithLifecycle()
-    val edgeStatus by vm.edgeDataStatus.collectAsStateWithLifecycle()
+    val reportStatus by vm.reportDataStatus.collectAsStateWithLifecycle()
     val resetStatus by vm.resetStatus.collectAsStateWithLifecycle()
     val clearStatus by vm.clearRecordsStatus.collectAsStateWithLifecycle()
     val replayPending by vm.replayPending.collectAsStateWithLifecycle()
-    val changingData = status == DemoDataStatus.REPLACING || edgeStatus == EdgeDataStatus.ADDING ||
+    val changingData = status == DemoDataStatus.REPLACING || reportStatus == ReportDataStatus.ADDING ||
         clearStatus == ClearRecordsStatus.CLEARING
     var confirmDataChange by rememberSaveable { mutableStateOf<DataChange?>(null) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -85,12 +89,12 @@ internal fun DevMenuScreen(
         DemoDataStatus.REPLACED -> R.string.dev_demo_data_replaced
         DemoDataStatus.FAILED -> R.string.dev_demo_data_failed
     }
-    val edgeDetail = when (edgeStatus) {
-        null -> R.string.dev_edge_data_detail
-        EdgeDataStatus.ADDING -> R.string.dev_edge_data_adding
-        EdgeDataStatus.ADDED -> R.string.dev_edge_data_added
-        EdgeDataStatus.ALREADY_ADDED -> R.string.dev_edge_data_already_added
-        EdgeDataStatus.FAILED -> R.string.dev_demo_data_failed
+    val reportDetail = when (reportStatus) {
+        null -> R.string.dev_report_data_detail
+        ReportDataStatus.ADDING -> R.string.dev_report_data_adding
+        ReportDataStatus.ADDED -> R.string.dev_report_data_added
+        ReportDataStatus.ALREADY_ADDED -> R.string.dev_report_data_already_added
+        ReportDataStatus.FAILED -> R.string.dev_demo_data_failed
     }
     val clearDetail = when (clearStatus) {
         null -> null
@@ -125,6 +129,17 @@ internal fun DevMenuScreen(
                     checked = adsEnabled,
                 ) {
                     vm.setTestAdsEnabled(!adsEnabled)
+                }
+                HorizontalDivider(color = colors.border)
+                Box(Modifier.adActionExposure(vm.entryAnalytics, EntryAction.TOGGLE_MAX_AD_STAGE)) {
+                    SettingsRow(
+                        stringResource(R.string.dev_max_ad_stage),
+                        detail = stringResource(R.string.dev_max_ad_stage_hint),
+                        checked = maxStage,
+                    ) {
+                        vm.entryAnalytics.actionPressed(EntryAction.TOGGLE_MAX_AD_STAGE)
+                        vm.setMaxAdStage(!maxStage)
+                    }
                 }
                 HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.dev_show_paywall), onClick = onShowPaywall)
@@ -164,8 +179,8 @@ internal fun DevMenuScreen(
                     detail = stringResource(R.string.dev_replay_upgrade_detail), enabled = !changingData, onClick = onReplay)
                 HorizontalDivider(color = colors.border)
                 SettingsRow(
-                    stringResource(R.string.dev_edge_data), detail = stringResource(edgeDetail),
-                    enabled = !changingData, onClick = vm::addEdgeToEdgeData,
+                    stringResource(R.string.dev_report_data), detail = stringResource(reportDetail),
+                    enabled = !changingData, onClick = vm::addReportData,
                 )
                 HorizontalDivider(color = colors.border)
                 SettingsRow(

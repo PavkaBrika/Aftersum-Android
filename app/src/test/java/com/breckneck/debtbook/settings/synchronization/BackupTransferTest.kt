@@ -17,6 +17,37 @@ class BackupTransferTest {
         listOf(DebtDomain(id, amount.toBigDecimal(), id, null, "2026-01-01")),
         emptyList(), emptyList(), emptyList(), emptyList(),
     )
+    @Test fun photoAndAmountsSurviveLanguageRoundTrip() = runBlocking {
+        val original = java.util.Locale.getDefault()
+        val photo = "aW1hZ2U="
+        val photos = object : BackupTransfer.BackupPhotos {
+            override fun read(path: String) = photo.also { assertEquals("/local/photo", path) }
+            override fun validate(encoded: String) = assertEquals(photo, encoded)
+            override fun write(encoded: String) = "/local/photo".also { validate(encoded) }
+            override fun discard(path: String) = fail("Unexpected discard")
+        }
+        val source = snapshot(1, "1234.5").copy(goalList = listOf(
+            Goal(3, "رحلة 台北", BigDecimal.TEN.stripTrailingZeros(), BigDecimal.ZERO, "EUR", "/local/photo", Date(1), null),
+        ))
+        var current = source
+        val transfer = BackupTransfer({ current }, { current = it }, photos = photos)
+        try {
+            var saved = ""
+            for (tag in listOf("ru-RU", "ar-EG", "zh-TW", "ru-RU")) {
+                java.util.Locale.setDefault(java.util.Locale.forLanguageTag(tag))
+                if (saved.isNotEmpty()) {
+                    current = snapshot(2, "1")
+                    transfer.restore { saved }
+                    assertEquals(source, current)
+                }
+                transfer.upload { saved = it }
+                assertEquals(photo, codec.decode(saved).photos[3])
+            }
+        } finally {
+            java.util.Locale.setDefault(original)
+        }
+    }
+
     @Test fun `A then restore B then upload reads B and retains A`() = runBlocking {
         var current = snapshot(1, "10.01")
         val original = current
@@ -45,7 +76,7 @@ class BackupTransferTest {
         val transfer = BackupTransfer({ snapshot(1, "10.01") }, { replaces++ }, { retained++ })
         val valid = codec.encode(snapshot(1, "10.01"))
         for (content in listOf("not json", "null", "{}", "[]", valid.dropLast(1),
-            valid.replace("\"formatVersion\":${BackupCodec.VERSION}", "\"formatVersion\":99"),
+            valid.replace("\"formatVersion\":${BackupCodec.BASE_VERSION}", "\"formatVersion\":99"),
             valid.replace("\"idHuman\":1", "\"idHuman\":99"))) {
             try { transfer.restore { content }; fail("Invalid backup accepted") } catch (_: Exception) { }
         }

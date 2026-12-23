@@ -6,6 +6,8 @@
     <string name="finance_open_category_shares">View shares by category</string>
     <string name="finance_collapse_shares">Collapse category shares</string>
     <string name="finance_next_sector">Next segment</string>
+    <string name="finance_previous_day">Previous day</string>
+    <string name="finance_next_day">Next day</string>
     <string name="finance_previous">Previous period</string>
     <string name="finance_next">Next period</string>
     <string name="finance_current_period">Back to current period</string>
@@ -14,7 +16,13 @@
     <string name="finance_new_expense">New expense</string>
     <string name="finance_new_income">New income</string>
     <string name="finance_save_entry">Save transaction</string>
+    <string name="finance_save_another">Save and add another</string>
+    <string name="finance_expense_saved">Expense of %1$s saved</string>
+    <string name="finance_income_saved">Income of %1$s saved</string>
+    <string name="finance_expense_saved_in">Expense of %1$s saved in “%2$s”</string>
+    <string name="finance_income_saved_in">Income of %1$s saved in “%2$s”</string>
     <string name="finance_save_category">Save category</string>
+    <string name="finance_repeat_today">Repeat today</string>
     <string name="finance_edit_entry">Edit transaction</string>
     <string name="finance_category_actions">Actions for “%1$s”</string>
     <string name="finance_edit_category">Edit category</string>
@@ -54,4 +62,7 @@
     <string name="finance_analytics">Analytics</string>
     <string name="finance_yesterday">Yesterday</string>
     <string name="finance_today">Today</string>
+    <string name="finance_quick_entry">Quick entry</string>
+    <string name="finance_quick_details">More details</string>
+    <string name="finance_quick_collapse">Show less</string>
 </resources>

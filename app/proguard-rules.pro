@@ -28,7 +28,7 @@
 }
 
 # BackupCodec writes these records with Gson and reads the existing JSON keys explicitly.
--keepclassmembers,allowoptimization class com.breckneck.deptbook.domain.model.AppDataLists,com.breckneck.deptbook.domain.model.HumanDomain,com.breckneck.deptbook.domain.model.DebtDomain,com.breckneck.deptbook.domain.model.Finance,com.breckneck.deptbook.domain.model.FinanceCategory,com.breckneck.deptbook.domain.model.Goal,com.breckneck.deptbook.domain.model.GoalDeposit,com.breckneck.deptbook.domain.model.JournalEntry {
+-keepclassmembers,allowoptimization class com.breckneck.deptbook.domain.model.AppDataLists,com.breckneck.deptbook.domain.model.HumanDomain,com.breckneck.deptbook.domain.model.DebtDomain,com.breckneck.deptbook.domain.model.Finance,com.breckneck.deptbook.domain.model.FinanceCategory,com.breckneck.deptbook.domain.model.Goal,com.breckneck.deptbook.domain.model.GoalDeposit,com.breckneck.deptbook.domain.model.JournalEntry,com.breckneck.deptbook.domain.model.ExpenseLimit {
     !static !transient <fields>;
 }
 -keepclassmembers,allowoptimization enum com.breckneck.deptbook.domain.model.CardMode,com.breckneck.deptbook.domain.util.FinanceCategoryState {

@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">الأيقونة واللون</string>
+    <string name="emoji_tab_transport">المواصلات</string>
+    <string name="category_appearance_done">تم</string>
+    <string name="emoji_tab_sport">الرياضة</string>
+    <string name="emoji_tab_tech">التقنية</string>
+    <string name="emoji_tab_travel">السفر</string>
+    <string name="emoji_tab_pets">الحيوانات الأليفة</string>
+</resources>

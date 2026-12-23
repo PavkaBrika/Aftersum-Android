@@ -39,13 +39,25 @@ internal fun BubbleHint(
             }
         },
     ) {
-        TextButton(
-            onClick = onAction,
-            enabled = enabled,
-            colors = ButtonDefaults.textButtonColors(contentColor = colors.onMint),
-        ) {
-            Text(stringResource(action), Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold)
-            if (opensDestination) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp))
-        }
+        BubbleNoticeAction(action, onAction, enabled = enabled, opensDestination = opensDestination)
+    }
+}
+
+@Composable
+internal fun BubbleNoticeAction(
+    @StringRes label: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    opensDestination: Boolean = true,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+    ) {
+        Text(stringResource(label), Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold)
+        if (opensDestination) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp))
     }
 }

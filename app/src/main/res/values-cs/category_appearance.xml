@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Ikona a barva</string>
+    <string name="emoji_tab_transport">Doprava</string>
+    <string name="category_appearance_done">Hotovo</string>
+    <string name="emoji_tab_sport">Sport</string>
+    <string name="emoji_tab_tech">Technika</string>
+    <string name="emoji_tab_travel">Cestování</string>
+    <string name="emoji_tab_pets">Domácí mazlíčci</string>
+</resources>

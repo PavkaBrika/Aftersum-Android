@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Jurnal baru</string>
+    <string name="journal_operation_entry">Catatan</string>
+    <string name="journal_operation_debt">Pinjaman</string>
+    <string name="journal_create_failed">Catatan gagal disimpan</string>
+    <string name="debt_due_before_entry">Jatuh tempo tidak boleh sebelum tanggal catatan.</string>
+</resources>

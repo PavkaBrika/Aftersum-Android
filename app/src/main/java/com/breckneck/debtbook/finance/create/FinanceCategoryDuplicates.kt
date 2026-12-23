@@ -18,7 +18,7 @@ internal class FinanceCategoryDuplicates @Inject constructor(
 ) {
     private val localizer = GetFinanceCategoryNameInLocalLanguage()
 
-    fun label(category: FinanceCategory): String = localizer.execute(category.name, category.state, context)
+    fun label(category: FinanceCategory): String = localizer.execute(category, context)
 
     fun describe(options: List<FinanceCategoryOption>): List<FinanceCategoryOption> {
         val keys = options.associate { option -> option.category.id to option.category.nameKeys(::label) }

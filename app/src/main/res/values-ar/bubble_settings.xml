@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">المظهر</string>
+    <string name="settings_currency">العملة</string>
+    <string name="settings_data_security">البيانات والأمان</string>
+    <string name="pin_on">رمز PIN مفعّل</string>
+    <string name="pin_off">رمز PIN غير مفعّل</string>
+    <string name="enable_pin">تعيين رمز PIN</string>
+    <string name="disable_pin">تعطيل رمز PIN</string>
+    <string name="backup_local_title">نسخة احتياطية في ملف</string>
+    <string name="settings_rating">تقييم \u2066%1$d\u2069 من 5</string>
+    <string name="settings_no_handler">لا يوجد تطبيق متاح لهذا الإجراء.</string>
+    <string name="backup_formats">Drive / ملف</string>
+    <string name="settings_reminders_detail">المالية والديون والأهداف</string>
+</resources>

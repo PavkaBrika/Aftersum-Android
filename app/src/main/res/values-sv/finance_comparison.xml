@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Jämförelse av utgifter</string>
+    <string name="comparison_dates">Datum</string>
+    <string name="comparison_change_dates">Ändra datum</string>
+    <string name="comparison_two_periods">Två perioder</string>
+    <string name="comparison_around_payday">Före och efter lönedagen</string>
+    <string name="comparison_first">Första perioden</string>
+    <string name="comparison_second">Andra perioden</string>
+    <string name="comparison_before">Före lönedagen</string>
+    <string name="comparison_after">Från lönedagen</string>
+    <string name="comparison_payday">Lönedag</string>
+    <string name="comparison_duration">Dagar per period</string>
+    <string name="comparison_payday_hint">Den andra perioden börjar på lönedagen.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Välj två olika perioder.</string>
+    <string name="comparison_overlap">Överlappande dagar räknas med i båda summorna.</string>
+    <string name="comparison_unequal">Perioderna är olika långa. Jämförelsen gäller totala utgifter.</string>
+    <string name="comparison_more">Högre utgifter under andra perioden</string>
+    <string name="comparison_less">Lägre utgifter under andra perioden</string>
+    <string name="comparison_same">Oförändrade utgifter</string>
+    <string name="comparison_no_entries">Inga poster</string>
+    <string name="comparison_missing">Välj två perioder med registrerade utgifter i den här valutan.</string>
+    <string name="finance_comparison_shortened">Båda perioderna slutar på samma kalenderdag. Senare dagar räknas inte.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Chủ đề</string>
+    <string name="settings_currency">Tiền tệ</string>
+    <string name="settings_data_security">Dữ liệu và bảo mật</string>
+    <string name="pin_on">Đã bật PIN</string>
+    <string name="pin_off">Đã tắt PIN</string>
+    <string name="enable_pin">Đặt PIN</string>
+    <string name="disable_pin">Tắt PIN</string>
+    <string name="backup_local_title">Sao lưu ra tệp</string>
+    <string name="settings_rating">Đánh giá %1$d/5</string>
+    <string name="settings_no_handler">Không có ứng dụng phù hợp.</string>
+    <string name="backup_formats">Drive / Tệp</string>
+    <string name="settings_reminders_detail">Tài chính, nợ và mục tiêu</string>
+</resources>

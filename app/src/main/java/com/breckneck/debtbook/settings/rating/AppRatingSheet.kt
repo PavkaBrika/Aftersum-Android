@@ -35,14 +35,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleIconButton
+import com.breckneck.debtbook.core.ui.components.BubbleSheetCloseButton
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
+import com.breckneck.debtbook.core.ui.components.sheetVerticalInsets
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 internal data class AppRatingState(
     val fromSettings: Boolean,
@@ -65,6 +68,7 @@ internal fun AppRatingSheet(
     DebtBookBottomSheet(
         onDismiss = onDismiss,
         gesturesEnabled = false,
+        contentHandlesVerticalInsets = true,
         containerColor = colors.background,
         contentColor = colors.ink,
         properties = ModalBottomSheetProperties(
@@ -75,7 +79,7 @@ internal fun AppRatingSheet(
         BackHandler(enabled = state.writingReview, onBack = onBackToRating)
 
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).sheetVerticalInsets()
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -96,9 +100,9 @@ internal fun AppRatingSheet(
                 Text(
                     text = stringResource(title),
                     modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge.bubbleHeading(),
                 )
+                if (LocalFullHeightSheet.current) BubbleSheetCloseButton(onDismiss)
             }
 
             if (state.writingReview) {

@@ -40,6 +40,124 @@ class PaymentsTest(unittest.TestCase):
             "/v1/remove-ads/checkout", headers=HEADERS, json={"priceKopecks": price},
         ).get_json()
 
+    def activate(self, number, code=CODE, action="restore", replace=None, client=None):
+        response = (client or self.client).post(
+            "/v1/remove-ads", headers={"Authorization": f"Bearer {code}"},
+            json={"device": self.device(number), "action": action, "replace": replace},
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.get_json()
+
+    @staticmethod
+    def device(number):
+        return {"hash": hashlib.sha256(str(number).encode()).hexdigest(), "model": f"Phone {number}"}
+
+    def paid_on_first_phone(self):
+        order = self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json={
+            "device": self.device(1), "priceKopecks": PRICE_KOPECKS,
+        }).get_json()
+        self.assertEqual(self.activate(3)["state"], "pending")
+        self.assertEqual(self.notify(order["orderNumber"]).status_code, 200)
+        return order["orderNumber"]
+
+    def test_device_access_migrates_on_update_and_cannot_be_bypassed_by_old_clients(self):
+        invoice = self.start_order()
+        self.notify(invoice)
+        self.assertEqual(self.status(), "owned")
+        self.assertEqual(self.activate(1, action="status")["state"], "owned")
+        self.assertEqual(self.client.get("/v1/remove-ads", headers=HEADERS).status_code, 409)
+        self.assertEqual(self.client.post("/v1/remove-ads/checkout", headers=HEADERS,
+                                          json={"priceKopecks": PRICE_KOPECKS}).status_code, 409)
+        self.assertEqual(self.activate(2)["state"], "owned")
+        for bad in (None, {}, {"hash": "a", "model": "x"}, {"hash": "f" * 64, "model": "a\nb"}):
+            self.assertEqual(self.client.post("/v1/remove-ads", headers=HEADERS,
+                                              json={"device": bad, "action": "restore"}).status_code, 400)
+        self.assertEqual(self.activate(3)["state"], "device_limit")
+
+    def test_upgraded_pending_checkout_reserves_only_the_first_paying_device(self):
+        invoice = self.start_order()
+        for phone in (1, 2):
+            order = self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json={
+                "device": self.device(phone), "priceKopecks": PRICE_KOPECKS,
+            }).get_json()
+            self.assertEqual(order["state"], "pending")
+            self.assertEqual(order["orderNumber"], invoice)
+        self.notify(invoice)
+        self.assertEqual(self.client.get("/v1/remove-ads", headers=HEADERS).status_code, 409)
+        self.assertEqual(self.activate(3)["state"], "owned")
+        self.assertEqual(self.activate(1)["state"], "owned")
+        self.assertEqual(self.activate(2)["state"], "device_limit")
+
+    def test_legacy_gift_migrates_without_spending_its_first_transfer(self):
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("INSERT INTO remove_ads_gifts (code_hash) VALUES (?)",
+                       (hashlib.sha256(CODE.encode()).hexdigest(),))
+        self.assertEqual(self.status(), "owned")
+        self.assertEqual(self.activate(1, action="status")["state"], "owned")
+        self.assertEqual(self.client.get("/v1/remove-ads", headers=HEADERS).status_code, 409)
+        options = self.activate(2)
+        self.assertEqual(options["retryAt"], 0)
+        self.assertEqual(len(options["devices"]), 1)
+        self.assertEqual(self.activate(2, CODE, "transfer", options["devices"][0]["slot"])["state"], "owned")
+
+    def test_aliases_share_both_slots_and_seven_day_cooldown(self):
+        invoice = self.paid_on_first_phone()
+        alias = self.issue_recovery_code(invoice).output.strip().replace("-", "")
+        self.assertEqual(self.activate(2, alias)["state"], "owned")
+        self.assertEqual(self.activate(2)["state"], "owned")
+        denied = self.activate(3)
+        self.assertEqual(denied["state"], "device_limit")
+        self.assertEqual(denied["retryAt"], 0)
+        self.assertEqual(sorted(d["model"] for d in denied["devices"]), ["Phone 1", "Phone 2"])
+        self.assertNotIn(self.device(1)["hash"], json.dumps(denied))
+        first = next(d["slot"] for d in denied["devices"] if d["model"] == "Phone 1")
+        self.assertEqual(self.activate(3, action="transfer", replace="0" * 32)["state"], "device_limit")
+        start = 1_800_000_000
+        with patch("device_access.time.time", return_value=start):
+            self.assertEqual(self.activate(3, alias, "transfer", first)["state"], "owned")
+            self.assertEqual(self.activate(3, alias, "transfer", first)["state"], "owned")
+            self.assertEqual(self.activate(1, action="status")["state"], "moved")
+            self.assertEqual(self.activate(2, action="status")["state"], "owned")
+        later = create_app(self.database, self.gateway).test_client()
+        with patch("device_access.time.time", return_value=start + 604799):
+            locked = self.activate(1, client=later)
+            self.assertEqual(locked["retryAt"], start + 604800)
+            target = locked["devices"][0]["slot"]
+            self.assertEqual(self.activate(1, CODE, "transfer", target), locked)
+        with patch("device_access.time.time", return_value=start + 604800):
+            self.assertEqual(self.activate(1, CODE, "transfer", first)["state"], "device_limit")
+            self.assertEqual(self.activate(1, CODE, "transfer", target)["state"], "owned")
+        self.assertEqual(self.refund(invoice, PRICE_KOPECKS, "refund").exit_code, 0)
+        self.assertEqual(self.activate(1, alias)["state"], "refunded")
+        self.assertEqual(self.activate(3)["state"], "refunded")
+
+    def test_concurrent_restores_and_transfers_preserve_two_paid_slots(self):
+        self.paid_on_first_phone()
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            results = list(workers.map(lambda n: self.activate(n, client=self.app.test_client()), range(2, 8)))
+            self.assertEqual(sum(r["state"] == "owned" for r in results), 1)
+            devices = self.activate(9)["devices"]
+            def move(n):
+                return self.activate(n, CODE, "transfer", devices[n % 2]["slot"], client=self.app.test_client())
+            results = list(workers.map(move, range(10, 16)))
+        self.assertEqual(sum(r["state"] == "owned" for r in results), 1)
+        self.assertEqual(len(self.activate(9)["devices"]), 2)
+
+    def test_gift_has_one_slot_and_cannot_be_restored_through_checkout(self):
+        with patch("service.secrets.token_hex", return_value=CODE):
+            self.assertEqual(self.app.test_cli_runner().invoke(args=["issue-gift-code"]).exit_code, 0)
+        self.assertEqual(self.client.get("/v1/remove-ads", headers=HEADERS).status_code, 409)
+        self.assertEqual(self.activate(1)["state"], "owned")
+        second = self.activate(2)
+        self.assertEqual(len(second["devices"]), 1)
+        self.assertEqual(self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json={
+            "priceKopecks": PRICE_KOPECKS, "device": self.device(2),
+        }).get_json()["state"], "moved")
+        self.assertEqual(self.activate(2, CODE, "transfer", second["devices"][0]["slot"])["state"], "owned")
+        self.assertEqual(self.activate(1, action="status")["state"], "moved")
+        self.assertGreater(self.activate(1)["retryAt"], 0)
+        self.assertEqual(self.outbox(), [])
+
     def start_order(self):
         url = self.checkout()["checkoutUrl"]
         return parse_qs(urlsplit(url).query)["InvId"][0]
@@ -172,6 +290,23 @@ class PaymentsTest(unittest.TestCase):
         reopened = create_app(self.database, self.gateway).test_client()
         self.assertEqual(self.checkout(client=reopened), first)
 
+    def test_status_and_late_payment_after_leaving_checkout(self):
+        body = {"device": self.device(1), "priceKopecks": PRICE_KOPECKS}
+        first = self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json=body).get_json()
+        invoice = first["orderNumber"]
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("UPDATE robokassa_orders SET created_at = datetime('now', '-1 day') WHERE invoice_id = ?",
+                       (invoice,))
+
+        pending = self.activate(1, action="status")
+        self.assertEqual(pending["state"], "pending")
+        self.assertEqual(pending["orderNumber"], invoice)
+        self.assertNotIn("checkoutUrl", pending)
+        retry = self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json=body).get_json()
+        self.assertEqual(retry["orderNumber"], invoice)
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        self.assertEqual(self.activate(1, action="status")["state"], "owned")
+
     def test_concurrent_checkout_creates_one_invoice(self):
         with ThreadPoolExecutor(max_workers=6) as executor:
             results = list(executor.map(lambda _: self.checkout(client=self.app.test_client()), range(12)))
@@ -275,6 +410,46 @@ class PaymentsTest(unittest.TestCase):
         self.assertEqual(self.notify(invoice).status_code, 200)
         for code in (CODE, *codes):
             self.assertEqual(self.status(code), "refunded")
+
+    def test_gift_survives_restart_without_order_or_revenue(self):
+        with closing(sqlite3.connect(self.database)) as db:
+            db.execute("DROP TABLE remove_ads_gifts")
+        app = create_app(self.database, self.gateway)
+        with patch("service.secrets.token_hex", return_value=CODE) as token:
+            result = app.test_cli_runner().invoke(args=["issue-gift-code"])
+        self.assertEqual(result.exit_code, 0)
+        token.assert_called_once_with(16)
+        self.assertEqual(result.output.strip(), "01234567-89abcdef-01234567-89abcdef")
+        self.assertEqual(self.status(OTHER_CODE), "available")
+        client = create_app(self.database, self.gateway).test_client()
+        expected = {"state": "owned", "priceKopecks": PRICE_KOPECKS, "mode": "test"}
+        self.assertEqual(self.activate(1, client=client), expected)
+        self.assertEqual(self.client.post("/v1/remove-ads/checkout", headers=HEADERS, json={
+            "priceKopecks": PRICE_KOPECKS, "device": self.device(1),
+            "analytics": {"screen": "paywall", "appMetricaDeviceId": "123"},
+        }).get_json(), expected)
+        self.assertEqual(self.activate(1, action="status"), expected)
+        with closing(sqlite3.connect(self.database)) as db:
+            self.assertEqual(db.execute("SELECT code_hash FROM remove_ads_gifts").fetchall(),
+                             [(hashlib.sha256(CODE.encode()).hexdigest(),)])
+            for table in ("robokassa_orders", "robokassa_recovery_codes", "appmetrica_order_context"):
+                self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {table}").fetchone(), (0,))
+        self.assertEqual(self.outbox(), [])
+
+    def test_gifts_and_paid_codes_cannot_shadow_each_other(self):
+        invoice = self.start_order()
+        self.assertEqual(self.notify(invoice).status_code, 200)
+        recovery, gift = "a" * 32, "b" * 32
+        with patch("service.secrets.token_hex", side_effect=[recovery, CODE, recovery, gift, gift, OTHER_CODE]):
+            self.assertEqual(self.issue_recovery_code(invoice).exit_code, 0)
+            result = self.app.test_cli_runner().invoke(args=["issue-gift-code"])
+            self.assertEqual(result.output.strip().replace("-", ""), gift)
+            result = self.issue_recovery_code(invoice)
+            self.assertEqual(result.output.strip().replace("-", ""), OTHER_CODE)
+        self.assertEqual(self.refund(invoice, PRICE_KOPECKS, "fixture").exit_code, 0)
+        for code in (CODE, recovery, OTHER_CODE):
+            self.assertEqual(self.status(code), "refunded")
+        self.assertEqual(self.activate(1, gift)["state"], "owned")
 
     def test_issue_recovery_code_requires_confirmed_payment_with_remaining_amount(self):
         invoice = self.start_order()

@@ -73,6 +73,7 @@ internal data class HabitReminderState(
 
 }
 
+internal val Delivery.offersExpense get() = !first.afterPause && first.target.kind == ReminderKind.FINANCE
 internal val ReminderKind.isFinance get() = this == ReminderKind.FINANCE || this == ReminderKind.EXPENSE || this == ReminderKind.INCOME
 
 /** Installation-local; none of these preferences belong in a ledger backup. */

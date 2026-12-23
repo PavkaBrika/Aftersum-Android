@@ -27,9 +27,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.screenAnimationsEnabled
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -139,6 +141,7 @@ class BubbleDebtJourneyTest {
         val rowTag = hasTestTag("person-$anna")
         compose.awaitTag("peopleList").performScrollToNode(rowTag)
         val row = compose.onNode(rowTag).assertIsDisplayed()
+        compose.onNodeWithText("А", useUnmergedTree = true).assertIsDisplayed()
         row.assertHasClickAction().assert(!SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
         capture("people-chevron")
         row.performTouchInput { click(centerRight - Offset(23.dp.toPx(), 0f)) }
@@ -282,6 +285,7 @@ class BubbleDebtJourneyTest {
         closeSoftKeyboard()
         val suggestion = compose.awaitTag("debtPerson-$euro").performScrollTo()
         val suggestions = compose.awaitTag("debtPersonSuggestions")
+        compose.onNodeWithText("C", useUnmergedTree = true).assertIsDisplayed()
         val bounds = suggestions.fetchSemanticsNode().boundsInRoot
         compose.mainClock.autoAdvance = false
         try {
@@ -439,11 +443,11 @@ class BubbleDebtJourneyTest {
         compose.onNodeWithTag("record-$anna").assertDoesNotExist()
         control("sortButton").performClick()
         text(context.getString(R.string.debt_history_order)).assertIsDisplayed()
-        val choice = text(context.getString(R.string.debt_order_amount_lowest)).performScrollTo()
+        val choice = text(context.getString(R.string.debt_order_amount_lowest)).scrollIntoViewIfNeeded()
         choice.performClick()
         text(context.getString(R.string.debt_history_order)).assertDoesNotExist()
         control("sortButton").performClick()
-        text(context.getString(R.string.debt_order_amount_lowest)).performScrollTo().assertIsSelected()
+        text(context.getString(R.string.debt_order_amount_lowest)).scrollIntoViewIfNeeded().assertIsSelected()
         pressBack()
 
         add.performClick()
@@ -546,6 +550,69 @@ class BubbleDebtJourneyTest {
         capture("people-order")
         pressBack()
         sheetTitle.assertDoesNotExist()
+    }
+
+    @Test fun peopleAndCurrencySearchExpandAndCollapseAtTheTappedIcon() {
+        balance("+18 300")
+        fun checkSearch(label: Int, name: String) {
+            val button = compose.onNode(hasContentDescription(context.getString(label)) and hasClickAction() and !hasSetTextAction())
+            val origin = button.fetchSemanticsNode().boundsInWindow.center
+            val field = compose.onNode(hasSetTextAction())
+            val close = compose.onNodeWithContentDescription(context.getString(R.string.close_currency_search))
+            fun checkAnchor(icon: SemanticsNodeInteraction = close) {
+                val center = icon.fetchSemanticsNode().boundsInWindow.center
+                assertEquals(origin.x, center.x, 1f)
+                assertEquals(origin.y, center.y, 1f)
+            }
+
+            val animate = context.screenAnimationsEnabled()
+            compose.mainClock.autoAdvance = false
+            try {
+                button.performSemanticsAction(SemanticsActions.OnClick)
+                compose.mainClock.advanceTimeBy(128)
+                field.assertIsFocused()
+                checkAnchor()
+                val opening = field.fetchSemanticsNode().boundsInWindow.center.x
+                capture("$name-opening")
+                compose.mainClock.advanceTimeBy(240)
+                val expanded = field.fetchSemanticsNode().boundsInWindow.center.x
+                if (animate) assertTrue(kotlin.math.abs(opening - origin.x) < kotlin.math.abs(expanded - origin.x))
+                checkAnchor()
+                capture("$name-open")
+                close.performSemanticsAction(SemanticsActions.OnClick)
+                compose.mainClock.advanceTimeBy(128)
+                if (animate) {
+                    checkAnchor(button)
+                    val closing = field.fetchSemanticsNode().boundsInWindow.center.x
+                    assertTrue(kotlin.math.abs(closing - origin.x) < kotlin.math.abs(expanded - origin.x))
+                    capture("$name-closing")
+                }
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            fun tapIcon() = compose.onRoot().performTouchInput { click(origin) }
+            repeat(2) {
+                button.assertIsDisplayed()
+                compose.mainClock.autoAdvance = false
+                try {
+                    tapIcon()
+                    compose.mainClock.advanceTimeBy(80)
+                    field.assertIsFocused().performTextInput("Mi")
+                } finally {
+                    compose.mainClock.autoAdvance = true
+                }
+                field.assertTextContains("Mi")
+                tapIcon()
+                field.assertTextEquals("")
+                tapIcon()
+            }
+            button.assertIsDisplayed()
+        }
+        checkSearch(R.string.find_person, "people-search")
+        compose.onNode(hasText("RUB") and hasClickAction()).performClick()
+        compose.awaitRoute("Currencies")
+        awaitCurrencyScreen()
+        checkSearch(R.string.search_currency, "currency-search")
     }
 
     @Test fun searchReplacesTheHeaderAndRestoresTheBalanceOnBack() {
@@ -672,9 +739,9 @@ class BubbleDebtJourneyTest {
 
     @Test fun balanceAndLoanColorsFollowTheirOwnDirections() {
         val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
-        val green = if (dark) 0xFF314E39.toInt() else 0xFFDBEDCD.toInt()
-        val red = if (dark) 0xFF4B352F.toInt() else 0xFFF9E5D9.toInt()
-        val neutral = if (dark) 0xFF2C3B30.toInt() else 0xFFE9EDE2.toInt()
+        val incoming = if (dark) 0xFF314E39.toInt() else 0xFFDBEDCD.toInt()
+        val outgoing = if (dark) 0xFF333234.toInt() else 0xFFF6ECE8.toInt()
+        val neutral = if (dark) 0xFF29343B.toInt() else 0xFFE7EBEE.toInt()
         fun checkFill(tag: String, expected: Int) {
             val node = compose.onNodeWithTag(tag, useUnmergedTree = true)
             node.performScrollTo().assertIsDisplayed()
@@ -696,8 +763,10 @@ class BubbleDebtJourneyTest {
             }
         }
         fun checkBalance(label: Int, amount: String, expectedColor: Int) {
-            val card = compose.awaitTag("personBalanceCard")
-            card.assertIsDisplayed()
+            // A longer history can open with its first loan visible and the balance offscreen.
+            compose.awaitTag("addDebtButton")
+            compose.awaitTag("personHistory").performScrollToIndex(0)
+            compose.awaitTag("personBalanceCard").assertIsDisplayed()
             val panel = hasAnyAncestor(hasTestTag("personBalanceCard"))
             compose.onNode(panel and hasText(context.getString(label) + " · RUB"), useUnmergedTree = true).assertExists()
             compose.onNode(panel and hasText("$amount\u00a0₽"), useUnmergedTree = true).assertExists()
@@ -705,7 +774,7 @@ class BubbleDebtJourneyTest {
         }
 
         person()
-        checkBalance(R.string.show_positive, "12 400", green)
+        checkBalance(R.string.show_positive, "12 400", incoming)
         pressBack()
         val borrowed = anna + 100
         dao.saveDebt(Debt(borrowed, (-12400).toBigDecimal(), anna, "Borrowed", today, recordedAsLoan = true))
@@ -714,13 +783,13 @@ class BubbleDebtJourneyTest {
         pressBack()
         dao.saveDebt(Debt(borrowed + 1, (-2500).toBigDecimal(), anna, null, today, recordedAsLoan = true))
         person()
-        checkBalance(R.string.show_negative, "2 500", red)
+        checkBalance(R.string.show_negative, "2 500", outgoing)
         capture("balance-debit")
         remainingAmount(anna, "12 400")
-        checkFill("loanRemaining-$anna", green)
+        checkFill("loanRemaining-$anna", incoming)
         capture("remaining-credit")
         remainingAmount(borrowed, "12 400", R.string.debt_remaining_to_repay)
-        checkFill("loanRemaining-$borrowed", red)
+        checkFill("loanRemaining-$borrowed", outgoing)
         capture("remaining-debit")
     }
 
@@ -767,7 +836,7 @@ class BubbleDebtJourneyTest {
         remainingAmount(anna, MoneyDisplay.formatExact(principal, "RUB"))
         compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         compose.onNodeWithTag("repay-$anna").assertIsDisplayed().performClick()
-        compose.awaitTag("repaymentFullButton").performScrollTo().performClick()
+        compose.awaitTag("repaymentFullButton").scrollIntoViewIfNeeded().performClick()
         compose.onNodeWithTag("repaymentAmountInput").assertTextContains(DecimalInput.format(principal, currency = "RUB"))
         compose.onNodeWithTag("repaymentSaveButton").performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).size == 2 }
@@ -790,11 +859,13 @@ class BubbleDebtJourneyTest {
         val nameField = compose.awaitTag("editDebtPersonName")
         capture("person-edit")
         nameField.performTextReplacement("Anna QA")
+        compose.onNodeWithText("AQ", useUnmergedTree = true).assertExists()
         compose.awaitTag("saveDebtPerson").performSemanticsAction(SemanticsActions.OnClick)
         compose.awaitRoute("DebtPerson")
         compose.waitUntil(8000) { dao.getHuman(anna)?.name == "Anna QA" }
         val renamedTitle = compose.onNode(hasText("Anna QA") and !hasSetTextAction())
         compose.waitUntil(8000) { renamedTitle.isDisplayed() }
+        compose.onNodeWithText("AQ", useUnmergedTree = true).assertIsDisplayed()
         manage(R.string.person_delete_action)
         compose.awaitTag("personDeleteSheet").assertIsDisplayed()
         text(context.getString(R.string.person_delete_title, "Anna QA")).assertIsDisplayed()
@@ -980,6 +1051,8 @@ class BubbleDebtJourneyTest {
 
         compose.awaitTag("bottomTab-settings").performClick()
         compose.awaitRoute("Settings")
+        // Scroll the next tile into view so the floating tab bar cannot intercept the tap.
+        compose.onNode(hasText(context.getString(R.string.pin_code_lock)) and hasClickAction()).performScrollTo()
         compose.onNode(hasText(context.getString(R.string.synchronization)) and hasClickAction())
             .performScrollTo().performClick()
         compose.awaitRoute("Backup")
@@ -1032,14 +1105,20 @@ class BubbleDebtJourneyTest {
             try {
                 open()
                 compose.mainClock.advanceTimeBy(112)
-                val incoming = compose.onNodeWithTag(form).fetchSemanticsNode()
+                val incoming = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
                 assertTrue("Incoming form is between its start and end positions",
-                    incoming.boundsInRoot.left > 0f && incoming.boundsInRoot.left < width * .3f)
-                compose.mainClock.advanceTimeBy(350)
+                    incoming > 0f && incoming < width * .3f)
+                compose.mainClock.advanceTimeBy(80)
+                val entering = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("The form keeps moving towards the origin", entering > 0f && entering < incoming)
+                compose.mainClock.advanceTimeBy(270)
                 returnFromForm()
                 compose.mainClock.advanceTimeBy(120)
-                assertTrue("Outgoing form has a horizontal offset",
-                    compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left > 0f)
+                val leaving = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("Outgoing form has a horizontal offset", leaving > 0f)
+                compose.mainClock.advanceTimeBy(80)
+                val outgoing = compose.onNodeWithTag(form).fetchSemanticsNode().boundsInRoot.left
+                assertTrue("The form slides across the screen", outgoing > leaving && outgoing > width * .3f)
                 assertTrue(compose.routeIsVisible(previous))
             } finally {
                 compose.mainClock.autoAdvance = true
@@ -1095,7 +1174,7 @@ class BubbleDebtJourneyTest {
         compose.onNode(bar).assertIsDisplayed()
     }
 
-    @Test fun personTransitionWaitsForItsLoadingFrame() {
+    @Test fun personTransitionFinishesWhileHistoryIsStillLoading() {
         Assume.assumeTrue("System animator scale is disabled", context.screenAnimationsEnabled())
         compose.awaitRoute("Debts")
         val row = compose.awaitTag("person-$anna")
@@ -1111,18 +1190,16 @@ class BubbleDebtJourneyTest {
                 compose.mainClock.advanceTimeByFrame()
                 compose.onAllNodesWithTag("DebtPerson").fetchSemanticsNodes(false).isNotEmpty()
             }
-            compose.mainClock.advanceTimeBy(112)
-            assertEquals("Incoming position before a slow read can show its loader",
-                width * .3f, history.fetchSemanticsNode().boundsInRoot.left, 2f)
+            compose.mainClock.advanceTimeBy(80)
+            val moving = history.fetchSemanticsNode().boundsInRoot.left
+            assertTrue("History starts moving without waiting for the database", moving > 0f && moving < width * .3f)
             compose.onNodeWithTag("personHistoryLoading").assertDoesNotExist()
 
-            compose.waitUntil(5_000) {
-                compose.mainClock.advanceTimeByFrame()
-                compose.onAllNodesWithTag("personHistoryLoading").fetchSemanticsNodes(false).isNotEmpty()
-            }
-            compose.mainClock.advanceTimeBy(96)
-            val moving = history.fetchSemanticsNode().boundsInRoot.left
-            assertTrue("The loading screen is moving into position", moving > 0f && moving < width * .3f)
+            compose.mainClock.advanceTimeBy(288)
+            compose.onNode(hasTestTag("DebtPerson") and SemanticsMatcher.expectValue(RouteResumed, true))
+                .assertIsDisplayed()
+            compose.onNodeWithTag("personHistoryLoading").assertIsDisplayed()
+            compose.onNodeWithTag("personBalanceCard").assertDoesNotExist()
         } finally {
             database.endTransaction()
             compose.mainClock.autoAdvance = true

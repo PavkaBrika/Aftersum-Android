@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">離開應用程式後鎖定</string>
+    <string name="pin_lock_immediately">立即</string>
+    <string name="pin_lock_30_seconds">30 秒後</string>
+    <string name="pin_lock_1_minute">1 分鐘後</string>
+    <string name="pin_lock_5_minutes">5 分鐘後</string>
+    <string name="pin_lock_delay_explanation">若 Android 在背景關閉應用程式，需再次輸入 PIN 碼。</string>
+</resources>

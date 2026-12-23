@@ -1,0 +1,76 @@
+<resources>
+    <string name="overview_title">總覽</string>
+    <string name="overview_urgent_debts">還款期限</string>
+    <string name="overview_urgent_goals">目標期限</string>
+    <string name="overview_expense_invite">這裡會顯示支出圖表。先記下最近一筆消費吧。</string>
+    <string name="overview_debt_invite">有借出或借入款項嗎？記下金額和還款日。</string>
+    <string name="overview_goal_invite">設定存錢目標，每記一筆存款就能看到還差多少。</string>
+    <string-array name="overview_morning">
+        <item>早安！</item>
+        <item>今天早上過得好嗎？</item>
+        <item>今天先記哪一筆？</item>
+        <item>今天有什麼計畫？</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>午安！</item>
+        <item>今天過得順利嗎？</item>
+        <item>有一分鐘的時間嗎？</item>
+        <item>今天有什麼新鮮事？</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>晚上好！</item>
+        <item>今天過得好嗎？</item>
+        <item>來算算今天的收支吧！</item>
+        <item>今晚過得如何？</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>晚安！</item>
+        <item>要記哪一筆？</item>
+        <item>從哪裡開始？</item>
+        <item>有幾分鐘嗎？</item>
+    </string-array>
+    <string name="overview_both">來看看借貸和存款。</string>
+    <string name="overview_late_goal">看看存錢進度如何。</string>
+    <string name="overview_soon_goal">快速看一下存款。</string>
+    <string name="overview_late_loan">已經還清了嗎？記下來吧。</string>
+    <string name="overview_soon_loan">確認誰欠誰多少錢。</string>
+    <string name="overview_first">從一筆消費、借貸或目標開始。</string>
+    <string name="overview_evening_hint">算算今天花了多少。</string>
+    <string name="overview_night_hint">從今天最後一筆消費開始。</string>
+    <string name="overview_open_both">看看借貸和存錢紀錄。</string>
+    <string name="overview_open_loans">有部分還款嗎？在這裡記一筆。</string>
+    <string name="overview_open_goals">查看存款。</string>
+    <string name="overview_purchases">趁還記得，記下買了什麼。</string>
+    <string name="overview_done">休息一下吧！</string>
+    <string name="overview_repay">應還</string>
+    <string name="overview_collect">應收</string>
+    <string name="overview_tomorrow">明天</string>
+    <string name="overview_remaining">剩餘 %1$s</string>
+    <string name="overview_saved">%1$s / %2$s</string>
+    <string name="overview_collapse">收合清單</string>
+    <string name="overview_expanded">已展開</string>
+    <string name="overview_collapsed">已收合</string>
+    <string name="overview_currencies">幣別</string>
+    <string name="overview_debt_currencies">依幣別查看借貸</string>
+    <string name="overview_finance_currencies">依幣別查看收支</string>
+    <string name="overview_load_error">無法載入總覽。</string>
+    <string name="overview_month">本月</string>
+    <string name="overview_week">7 天</string>
+    <string name="overview_thirty">30 天</string>
+    <string name="overview_invalid">請選擇至少兩天，結束日不得晚於今天。</string>
+    <string name="overview_daily">%1$s 的支出</string>
+    <string name="overview_cumulative">期間累計</string>
+    <string name="overview_chart">每日支出</string>
+    <plurals name="overview_late">
+        <item quantity="other">逾期 %1$d 天</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="other">還有 %1$d 天</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="other">再顯示 %1$d 筆借貸紀錄</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="other">再顯示 %1$d 個目標</item>
+    </plurals>
+</resources>

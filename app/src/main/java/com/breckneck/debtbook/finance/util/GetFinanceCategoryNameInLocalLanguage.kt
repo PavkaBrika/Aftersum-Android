@@ -2,12 +2,25 @@ package com.breckneck.debtbook.finance.util
 
 import android.content.Context
 import androidx.core.content.ContextCompat
+import com.breckneck.deptbook.domain.model.ExpensePreset
+import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.model.expensePreset
 import com.breckneck.debtbook.R
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.incomesCategoryEnglishNameList
 import com.breckneck.deptbook.domain.util.revenuesCategoryEnglishNameList
 
 class GetFinanceCategoryNameInLocalLanguage {
+
+    fun execute(category: FinanceCategory, context: Context): String {
+        val preset = category.expensePreset() ?: return execute(category.name, category.state, context)
+        return context.getString(when (preset) {
+            ExpensePreset.TRANSPORT -> R.string.preset_transport
+            ExpensePreset.SHOPPING -> R.string.preset_shopping
+            ExpensePreset.DINING -> R.string.preset_dining
+            ExpensePreset.COMMUNICATIONS -> R.string.preset_communications
+        })
+    }
 
     fun execute(financeName: String, state: FinanceCategoryState, context: Context): String {
         when (state) {

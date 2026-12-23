@@ -168,6 +168,11 @@ class FinanceOnboardingFlowTest {
             compose.awaitRoute("FinanceForm")
             node(hasText(str(R.string.expenses)) and isSelected()).assertIsDisplayed()
             chooseDate(yesterday)
+            node(hasContentDescription(str(R.string.finance_next_day))).performScrollTo().performClick()
+            node(hasText(dayLabel(LedgerDate.today())) and hasClickAction()).assertIsDisplayed()
+            node(hasContentDescription(str(R.string.finance_previous_day))).performClick()
+            node(hasText(dayLabel(yesterday)) and hasClickAction()).assertIsDisplayed()
+            capture("expense-date")
             pickCategory(cafe)
             node(hasContentDescription(str(R.string.select_currency)) and hasClickAction()).performClick()
             compose.awaitRoute("Currencies")
@@ -265,8 +270,10 @@ class FinanceOnboardingFlowTest {
             }
             clock.advanceTimeBy(96)
             compose.onNode(resumed).assertDoesNotExist()
-            // Allow for layout and frame rounding beyond the normal 280 ms navigation tween.
-            clock.advanceTimeBy(400)
+            // The original 280 ms motion must still be running past the short-transition threshold.
+            clock.advanceTimeBy(128)
+            compose.onNode(resumed).assertDoesNotExist()
+            clock.advanceTimeBy(144)
             compose.onNode(resumed).assertIsDisplayed()
         } finally {
             clock.autoAdvance = true

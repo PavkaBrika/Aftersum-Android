@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Thema</string>
+    <string name="settings_currency">Valuta</string>
+    <string name="settings_data_security">Gegevens en beveiliging</string>
+    <string name="pin_on">Pincode aan</string>
+    <string name="pin_off">Pincode uit</string>
+    <string name="enable_pin">Pincode instellen</string>
+    <string name="disable_pin">Pincode uitschakelen</string>
+    <string name="backup_local_title">Back-upbestand</string>
+    <string name="settings_rating">%1$d van 5 geven</string>
+    <string name="settings_no_handler">Er is geen app voor deze actie.</string>
+    <string name="backup_formats">Drive / Bestand</string>
+    <string name="settings_reminders_detail">Geldzaken, schulden en doelen</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="journal_no_matching_entries">Nenhum registo correspondente no diário</string>
+    <string name="journal_entry_delete_question">Eliminar este registo do diário?</string>
+    <string name="settled_debts">Dívidas pagas</string>
+    <string name="no_settled_debts">Sem dívidas pagas</string>
+</resources>

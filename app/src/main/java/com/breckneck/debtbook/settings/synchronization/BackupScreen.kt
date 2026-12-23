@@ -213,6 +213,10 @@ internal fun BackupRestoreSheets(
                     if (current.legacy) Text(stringResource(R.string.backup_legacy_warning,
                         TimeZone.getDefault().displayName, current.legacyFinanceCurrency))
                     Text(stringResource(R.string.recover_all_data_from_the_cloud_this_will_delete_the_current_application_data))
+                    BubbleNoticeCard(
+                        title = stringResource(R.string.reminder_goal_list),
+                        description = stringResource(R.string.backup_goal_reminders_warning),
+                    )
                     if (copies != null) BubbleOutlinedButton(close, Modifier.fillMaxWidth(), active) {
                         Text(stringResource(R.string.backup_back_to_copies))
                     }
@@ -237,6 +241,6 @@ private fun previewDetails(preview: RestorePreview): String {
     val date = preview.createdAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, regionalDateLocale()).format(Date(it)) } ?: stringResource(R.string.backup_unknown_date)
     return stringResource(
         R.string.backup_preview, date, preview.operationCount, preview.debtCount,
-        preview.goalCount, preview.photoCount,
+        preview.goalCount, preview.photoCount, preview.expenseLimitCount,
     )
 }

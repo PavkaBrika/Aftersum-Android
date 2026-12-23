@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">마지막 복원 전에 이 휴대전화에 있던 기록을 되살립니다.</string>
+    <string name="backup_confirm_restore">기록 교체</string>
+    <string name="backup_confirm_restore_title">이 백업에서 복원할까요?</string>
+    <string name="backup_goal_reminders_warning">기록을 교체하면 목표별 저축 알림이 삭제돼요. 복원을 취소해도 알림은 돌아오지 않으니 각 목표의 상세 화면에서 다시 설정하세요.</string>
+    <string name="backup_drive_choose">Google 드라이브 백업 선택</string>
+    <string name="backup_drive_versions_hint">최신 백업과 바로 이전 백업 중 하나를 선택하세요. 새로 백업하면 기존 최신 백업이 이전 백업이 되고 그보다 오래된 백업은 덮어써요. 카드를 누르면 세부 정보를 볼 수 있어요.</string>
+    <string name="backup_drive_latest">최신 백업</string>
+    <string name="backup_drive_previous">이전 백업</string>
+    <string name="backup_before_restore">마지막 복원 전 기록</string>
+    <string name="backup_drive_empty">이 계정에 백업이 없어요. 먼저 Google 드라이브에 백업하세요.</string>
+    <string name="backup_file_invalid">백업이 손상됐거나 일부 데이터가 없거나 지원되지 않는 형식이에요. 다른 백업 파일을 선택하세요.</string>
+    <string name="backup_file_read_failed">파일을 읽지 못했어요. 접근 권한을 확인하고 다시 시도하세요.</string>
+    <string name="backup_copy_unreadable">백업을 읽지 못했어요. 다른 백업을 선택하세요.</string>
+    <string name="backup_drive_save_confirm">계정: %1$s\n\n이 휴대전화의 기록을 Google 드라이브에 백업할까요? 새 백업이 최신 백업이 돼요. 기존 최신 백업은 이전 백업으로 바뀌어 그보다 오래된 백업을 덮어써요.\n\n휴대전화의 기록은 그대로 유지돼요.</string>
+    <string name="backup_file_saved">백업 파일을 저장했어요</string>
+    <string name="backup_drive_saved">Google 드라이브에 백업했어요</string>
+    <string name="backup_records_restored">기록을 복원했어요</string>
+    <string name="backup_wait">작업이 끝날 때까지 기다려 주세요</string>
+    <string name="backup_drive_connecting">Google 드라이브 연결 중…</string>
+    <string name="backup_drive_retry">다시 연결</string>
+    <string name="backup_drive_connection_failed">연결하지 못했어요. 눌러서 다시 시도하세요.</string>
+    <string name="backup_back_to_copies">백업으로 돌아가기</string>
+</resources>

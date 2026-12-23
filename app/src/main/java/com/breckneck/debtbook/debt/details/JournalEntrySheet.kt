@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,6 +44,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.components.ConfirmationBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleTextFieldRow
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
@@ -72,10 +74,10 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
     val amountError = if (error == JournalSaveError.AMOUNT) stringResource(R.string.repayment_invalid) else null
     val title = stringResource(if (draft.id == 0) R.string.journal_new_entry else R.string.journal_edit_entry)
     val amountFill by animateColorAsState(
-        if (draft.positive) colors.mint else colors.dangerContainer, tween(200), label = "Journal amount background",
+        if (draft.positive) colors.mint else colors.outgoingContainer, tween(200), label = "Journal amount background",
     )
     val amountInk by animateColorAsState(
-        if (draft.positive) colors.onMint else colors.danger, tween(200), label = "Journal amount color",
+        if (draft.positive) colors.onMint else colors.outgoingOnPaper, tween(200), label = "Journal amount color",
     )
     DebtBookBottomSheet(
         onDismiss = vm::closeJournalDraft,
@@ -84,18 +86,19 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !busy, shouldDismissOnClickOutside = !busy),
     ) {
         val focus = LocalFocusManager.current
+        val doubleTapTimeout = LocalViewConfiguration.current.doubleTapTimeoutMillis
         Column(
             Modifier.fillMaxWidth().padding(16.dp).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BubbleSheetHeader(title, vm::closeJournalDraft, enabled = !busy)
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState(), enabled = LocalFullHeightSheet.current),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BubbleDirectionTabs(
                     listOf(true, false), draft.positive,
-                    if (draft.positive) colors.action else colors.dangerContainer,
+                    if (draft.positive) colors.action else colors.outgoingContainer,
                     !busy, { positive -> vm.updateJournalDraft { it.copy(positive = positive) } },
                     tabModifier = { positive -> Modifier.testTag(if (positive) "journalPlus" else "journalMinus") },
                 ) { positive, active ->
@@ -103,7 +106,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                         when {
                             !active -> colors.ink
                             positive -> colors.onAction
-                            else -> colors.danger
+                            else -> colors.outgoingOnPaper
                         },
                         tween(200), label = "Journal tab color",
                     )
@@ -151,7 +154,7 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                 Text(stringResource(R.string.history_change_failed), color = colors.danger, style = MaterialTheme.typography.bodySmall)
             }
             BubbleButton(
-                { vm.saveJournalDraft(amount.text.toString(), comment.text.toString()) },
+                { vm.saveJournalDraft(amount.text.toString(), comment.text.toString(), doubleTapTimeout) },
                 Modifier.fillMaxWidth().testTag("journalSave"), enabled = !busy,
             ) {
                 Text(stringResource(R.string.journal_save_entry))

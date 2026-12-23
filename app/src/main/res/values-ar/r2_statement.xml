@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">يشمل التنسيقان ما أقرضته وما اقترضته.</string>
+    <string name="statement_preview">معاينة الكشف</string>
+    <string name="statement_send">إرسال</string>
+    <string name="statement_title">كشف الديون</string>
+    <string name="statement_you_owe">تبقّى لي عندك \u2066%1$s\u2069</string>
+    <string name="statement_i_owe">تبقّى لك عندي \u2066%1$s\u2069</string>
+    <string name="statement_even">الرصيد — \u2066%1$s\u2069</string>
+    <string name="statement_all">المعاملات:</string>
+    <string name="statement_entry">قيد · \u2066%1$s\u2069</string>
+    <string name="statement_lent">أقرضتك \u2066%1$s\u2069</string>
+    <string name="statement_borrowed">اقترضت منك \u2066%1$s\u2069</string>
+    <string name="statement_repaid">المسدّد — \u2066%1$s\u2069</string>
+    <string name="statement_remaining">المتبقي — \u2066%1$s\u2069</string>
+    <string name="statement_include_settled">تضمين الديون المسدّدة</string>
+    <string name="statement_include_journal">تضمين قيود السجل</string>
+    <string name="statement_empty">لا توجد معاملات مطابقة</string>
+    <string name="statement_payment">دفعة سداد — \u2066%1$s\u2069</string>
+</resources>

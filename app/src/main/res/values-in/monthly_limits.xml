@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Batas bulanan</string>
+    <string name="limits_start">Pilih kategori dan tetapkan batas bulanan. Setiap kategori bisa punya batas sendiri.</string>
+    <string name="limit_over">Lewat batas sebesar %1$s</string>
+    <string name="limit_left">Sisa %1$s</string>
+    <string name="limit_progress">Terpakai %1$s dari %2$s</string>
+    <string name="limit_remaining">Sisa bulan ini</string>
+    <string name="limit_excess">Melebihi batas</string>
+    <string name="limit_plan">Batas bulanan</string>
+    <string name="limit_delete">Hapus batas</string>
+    <string name="limit_delete_explanation">Pengeluaran tetap di jurnal.</string>
+    <string name="limit_no_purchases">Belum ada pengeluaran di sini bulan ini.</string>
+    <string name="limit_no_categories">Tidak ada lagi kategori pengeluaran aktif untuk mata uang ini. Ganti mata uang atau tambah kategori di Pengeluaran.</string>
+    <string name="limit_renewal">Batas sama setiap bulan. Pengeluaran dihitung dari nol setiap tanggal satu.</string>
+    <string name="finance_compare_expenses">Bandingkan pengeluaran</string>
+    <string name="limits_short">Batas</string>
+    <string name="limits_available">Atur batas</string>
+    <string name="limit_new">Tambah batas</string>
+    <string name="limit_will_exceed">Pengeluaran ini akan melebihi batas sebesar %1$s</string>
+    <string name="limit_already_over">Sudah melebihi batas sebesar %1$s</string>
+    <string name="limit_after">Setelah disimpan, batas terlampaui sebesar %1$s</string>
+</resources>

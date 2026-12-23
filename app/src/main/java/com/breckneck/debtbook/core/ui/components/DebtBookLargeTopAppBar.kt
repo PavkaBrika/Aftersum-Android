@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
 /**
  * Project-standard collapsing top bar.
@@ -52,6 +54,7 @@ fun DebtBookLargeTopAppBar(
             title = {
                 Text(
                     text = title,
+                    style = LocalTextStyle.current.bubbleHeading(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

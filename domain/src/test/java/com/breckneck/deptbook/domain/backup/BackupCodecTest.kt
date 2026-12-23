@@ -22,6 +22,50 @@ class BackupCodecTest {
     )
     private fun encoded() = codec.encode(fixture(), mapOf(5 to "aW1hZ2U="), 1794700800123L)
 
+    @Test fun localeSwitchKeepsPortableCategoriesAndUserData() {
+        val original = Locale.getDefault()
+        val data = fixture()
+        val goal = data.goalList.single().copy(
+            savedSum = 260.toBigDecimal().stripTrailingZeros(), openingAdjustment = java.math.BigDecimal.ZERO,
+        )
+        val sample = data.copy(
+            goalList = listOf(goal),
+            goalDepositList = listOf(200, 100, -40).mapIndexed { i, value ->
+                GoalDeposit(i + 1, value.toBigDecimal().stripTrailingZeros(), goal.creationDate, goal.id, isInitial = i == 0)
+            },
+            financeCategoryList = listOf(
+                data.financeCategoryList.single().copy(name = "Shopping", preset = true),
+                data.financeCategoryList.single().copy(id = 8, name = "İpek · Әлия · Ґанок · ख़र्च · Cà phê · علي · 台北 · 민지 · Dvořák · Åsa"),
+            ),
+        )
+        try {
+            Locale.setDefault(Locale.US)
+            val file = codec.encode(sample)
+            for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN ja-JP ko-KR nl-NL sv-SE nb-NO no-NO da-DK fi-FI cs-CZ ar-EG zh-TW".split(" ")) {
+                Locale.setDefault(Locale.forLanguageTag(tag))
+                val restored = codec.decode(file).data
+                assertEquals(sample, restored, tag)
+                val target = restored.goalList.single()
+                assertEquals(0, (target.sum - target.savedSum).compareTo(740.toBigDecimal()), tag)
+                assertEquals(sample, codec.decode(codec.encode(restored)).data, tag)
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test fun `only built in categories retain translated labels after restore`() {
+        val original = fixture()
+        val row = original.financeCategoryList.single().copy(name = "Shopping", preset = true)
+        val root = JsonParser.parseString(codec.encode(original.copy(financeCategoryList = listOf(row)))).asJsonObject
+        val restored = codec.decode(root.toString()).data.financeCategoryList.single()
+        assertEquals(row, restored)
+        assertEquals(ExpensePreset.SHOPPING, restored.expensePreset())
+        assertTrue(categoryNameKey("Покупки") in restored.expensePreset()!!.keys)
+        root.getAsJsonObject("data").getAsJsonArray("financeCategoryList")[0].asJsonObject.remove("preset")
+        assertNull(codec.decode(root.toString()).data.financeCategoryList.single().expensePreset())
+    }
+
     @Test fun `versioned round trip is lossless for every table and metadata`() {
         val text = encoded()
         assertTrue(text.contains("\"sum\":\"999999999999999999.98\""))
@@ -171,10 +215,41 @@ class BackupCodecTest {
         assertThrows(IllegalArgumentException::class.java) { codec.decode(valid.replace("JOURNAL", "INVALID_MODE")) }
     }
 
+    @Test fun `only copies with limits require v8 and each rule has a unique expense owner`() {
+        val original = fixture()
+        val limits = listOf(
+            ExpenseLimit(4, "EUR", "999999999999999999.99".toBigDecimal()),
+            ExpenseLimit(4, "JPY", "1".toBigDecimal()),
+        )
+        val book = original.copy(
+            expenseLimits = limits,
+            financeCategoryList = original.financeCategoryList.map { it.copy(archived = true) },
+        )
+        val valid = codec.encode(book)
+        val decoded = codec.decode(valid)
+        assertEquals(8, decoded.recordCount)
+        assertEquals(book, decoded.data)
+        assertEquals(8, JsonParser.parseString(valid).asJsonObject.get("formatVersion").asInt)
+        assertFalse(encoded().contains("expenseLimits"))
+        assertTrue(codec.decode(encoded()).data.expenseLimits.isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { codec.encode(book.copy(expenseLimits = limits + limits)) }
+        for (corrupt in listOf(
+            valid.replace("\"formatVersion\":8", "\"formatVersion\":7"),
+            valid.replace("\"expenseLimits\":", "\"extraTable\":[],\"expenseLimits\":"),
+            valid.replace("\"categoryId\":4", "\"categoryId\":1"),
+            valid.replace("\"state\":\"EXPENSE\"", "\"state\":\"INCOME\""),
+            valid.replace("\"expenseLimits\"", "\"missing\""),
+            valid.replace("\"amount\":\"1\"", "\"amount\":\"1.1\""),
+            valid.replace("\"recordCount\":8", "\"recordCount\":6"),
+        )) {
+            assertThrows(IllegalArgumentException::class.java) { codec.decode(corrupt) }
+        }
+    }
+
     @Test fun `unsupported corrupt and incomplete envelopes are rejected`() {
         val valid = encoded()
         val bad = listOf(
-            valid.replace("\"formatVersion\":${BackupCodec.VERSION}", "\"formatVersion\":99"),
+            valid.replace("\"formatVersion\":${BackupCodec.BASE_VERSION}", "\"formatVersion\":99"),
             valid.replace("\"recordCount\":6", "\"recordCount\":7"),
             valid.replace("\"calendarDay\":\"2026-11-15\"", "\"calendarDay\":\"2026-02-30\""),
             valid.replace("\"idHuman\":1", "\"idHuman\":99"),

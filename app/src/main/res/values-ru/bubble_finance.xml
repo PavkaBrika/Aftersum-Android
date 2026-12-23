@@ -6,6 +6,8 @@
     <string name="finance_open_category_shares">Показать доли по категориям</string>
     <string name="finance_collapse_shares">Свернуть доли категорий</string>
     <string name="finance_next_sector">Следующий сектор</string>
+    <string name="finance_previous_day">Предыдущий день</string>
+    <string name="finance_next_day">Следующий день</string>
     <string name="finance_previous">Предыдущий период</string>
     <string name="finance_next">Следующий период</string>
     <string name="finance_current_period">К текущему периоду</string>
@@ -14,7 +16,13 @@
     <string name="finance_new_expense">Новый расход</string>
     <string name="finance_new_income">Новый доход</string>
     <string name="finance_save_entry">Сохранить операцию</string>
+    <string name="finance_save_another">Сохранить и добавить ещё</string>
+    <string name="finance_expense_saved">Расход %1$s сохранён</string>
+    <string name="finance_income_saved">Доход %1$s сохранён</string>
+    <string name="finance_expense_saved_in">Расход %1$s сохранён в «%2$s»</string>
+    <string name="finance_income_saved_in">Доход %1$s сохранён в «%2$s»</string>
     <string name="finance_save_category">Сохранить категорию</string>
+    <string name="finance_repeat_today">Повторить сегодня</string>
     <string name="finance_edit_entry">Редактировать операцию</string>
     <string name="finance_category_actions">Действия с категорией «%1$s»</string>
     <string name="finance_edit_category">Редактировать категорию</string>
@@ -54,4 +62,7 @@
     <string name="finance_analytics">Аналитика</string>
     <string name="finance_yesterday">Вчера</string>
     <string name="finance_today">Сегодня</string>
+    <string name="finance_quick_entry">Быстрая запись</string>
+    <string name="finance_quick_details">Подробнее</string>
+    <string name="finance_quick_collapse">Свернуть</string>
 </resources>

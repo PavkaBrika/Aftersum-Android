@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Bloqueio ao sair do app</string>
+    <string name="pin_lock_immediately">Imediatamente</string>
+    <string name="pin_lock_30_seconds">Após 30 segundos</string>
+    <string name="pin_lock_1_minute">Após 1 minuto</string>
+    <string name="pin_lock_5_minutes">Após 5 minutos</string>
+    <string name="pin_lock_delay_explanation">Se o Android fechar o app em segundo plano, o PIN será solicitado de novo.</string>
+</resources>

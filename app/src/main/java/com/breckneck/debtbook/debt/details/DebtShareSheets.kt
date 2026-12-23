@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -22,9 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -38,7 +34,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
-import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
+import com.breckneck.debtbook.core.ui.components.BubbleSheetLayout
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.components.bubbleSwitchColors
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.statement.formatCardJournalStatement
@@ -78,7 +75,6 @@ internal fun DebtShareSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DebtStatementSheet(
     vm: DebtDetailsViewModel,
@@ -96,7 +92,6 @@ internal fun DebtStatementSheet(
     val mode by vm.cardMode.observeAsState()
     val journal by vm.journal.observeAsState()
     val inJournal = mode == CardMode.JOURNAL
-    var closing by rememberSaveable { mutableStateOf(false) }
     val resources = LocalResources.current
     val dateLocale = regionalDateLocale()
     val currency = vm.humanCurrency.orEmpty()
@@ -106,23 +101,31 @@ internal fun DebtStatementSheet(
         } else formatPersonDebtStatement(resources, name, currency, it, dateLocale)
     }
 
-    DebtBookBottomSheet(onDismiss, Modifier.testTag("debtStatementSheet"),
-        containerColor = colors.background, contentColor = colors.ink, hideRequested = closing) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BubbleSheetHeader(stringResource(R.string.statement_preview), { closing = true }, enabled = !closing,
-                closeModifier = Modifier.testTag("closeDebtStatement"))
-            if (!inJournal) {
-                StatementOptions(vm, includeSettled, includeJournal, !closing, onIncludeSettled, onIncludeJournal)
-            }
-            Column(Modifier.weight(1f, fill = false).testTag("statementScroll")
-                .animateContentSize(tween(240), alignment = Alignment.TopStart).verticalScroll(rememberScrollState())) {
+    BubbleBottomSheet(onDismiss, Modifier.testTag("debtStatementSheet"), scrollState = null) { enabled, close ->
+        BubbleSheetLayout(
+            header = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BubbleSheetHeader(stringResource(R.string.statement_preview), close, enabled = enabled, floating = LocalFullHeightSheet.current,
+                        closeModifier = Modifier.testTag("closeDebtStatement"))
+                    if (!inJournal) {
+                        StatementOptions(vm, includeSettled, includeJournal, enabled, onIncludeSettled, onIncludeJournal)
+                    }
+                }
+            },
+            footer = {
+                BubbleButton({ text?.let { onSend(name, it) } }, Modifier.fillMaxWidth().testTag("sendDebtStatement"),
+                    enabled = text != null && enabled) { Text(stringResource(R.string.statement_send)) }
+            },
+        ) { padding ->
+            Column(Modifier.fillMaxWidth().testTag("statementScroll")
+                .animateContentSize(tween(240), alignment = Alignment.TopStart)
+                .verticalScroll(rememberScrollState(), enabled = LocalFullHeightSheet.current)
+                .padding(padding)) {
                 BubbleGroup {
                     Text(text ?: stringResource(if (state == DebtDetailsState.ERROR) R.string.history_load_failed else R.string.loading),
                         Modifier.fillMaxWidth().testTag("statementText").padding(14.dp), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            BubbleButton({ text?.let { onSend(name, it) } }, Modifier.fillMaxWidth().testTag("sendDebtStatement"),
-                enabled = text != null && !closing) { Text(stringResource(R.string.statement_send)) }
         }
     }
 }

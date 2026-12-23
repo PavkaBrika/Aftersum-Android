@@ -43,6 +43,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleHint
 import com.breckneck.debtbook.core.ui.components.inlineEnter
 import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import kotlinx.coroutines.delay
 
 private const val NoticeDismissDelayMillis = 1_500L
@@ -94,7 +95,7 @@ internal fun DebtUpgradeNotice(topics: DebtUpgradeTopics, onDismiss: () -> Unit)
 @Composable
 private fun DebtUpgradeTopic(@StringRes title: Int, @StringRes description: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall.bubbleHeading())
         Text(stringResource(description), style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
     }
 }

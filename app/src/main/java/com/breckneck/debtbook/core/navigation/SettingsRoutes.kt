@@ -30,6 +30,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.auth.AuthorizationViewModel
 import com.breckneck.debtbook.auth.allowedPINAction
 import com.breckneck.debtbook.auth.screen.PinEntryScreen
@@ -56,6 +57,8 @@ import com.breckneck.debtbook.settings.synchronization.BackupRoute
 import com.breckneck.deptbook.domain.util.PINCodeAction
 import kotlinx.coroutines.flow.first
 
+internal const val SETTINGS_TAB_VISIT = "settingsTabVisit"
+
 internal fun NavGraphBuilder.settingsDestinations(
     nav: NavHostController,
     insets: @Composable () -> PaddingValues,
@@ -73,6 +76,7 @@ internal fun NavGraphBuilder.settingsDestinations(
         val theme by main.appTheme.observeAsState()
         val pinEnabled by main.isPINCodeEnabled.observeAsState(false)
         val adRemovalPurchased by activity.removeAdsPurchase.owned.collectAsStateWithLifecycle()
+        val price by activity.removeAdsPurchase.offerPrice.collectAsStateWithLifecycle()
         Surface(color = bubbleColors().background, contentColor = bubbleColors().ink) {
             SettingsScreen(
                 hostInsets = insets(),
@@ -81,16 +85,22 @@ internal fun NavGraphBuilder.settingsDestinations(
                 theme = AppTheme.fromPreference(theme),
                 pinEnabled = pinEnabled,
                 adRemovalPurchased = adRemovalPurchased,
+                adRemovalPrice = price.takeIf { activity.canOfferAdRemoval },
+                tabVisit = entry.savedStateHandle[SETTINGS_TAB_VISIT] ?: 0,
+                analytics = activity.entryAnalytics,
                 onBackup = { openFromUser(Backup, activity) },
                 onRate = { if (isCurrent) main.showAppRating(fromSettings = true) },
                 onAppSecurity = { openFromUser(AppSecurity, activity) },
                 onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
                 onAppearance = { openFromUser(Appearance, activity) },
                 onRemoveAds = if (activity.removeAdsPurchase.available) ({
-                    open(
-                        if (activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
-                        else RemoveAds(placement = PaywallPlacement.Settings),
-                    )
+                    if (isCurrent) {
+                        if (!adRemovalPurchased) activity.entryAnalytics.actionPressed(EntryAction.OPEN_AD_REMOVAL)
+                        open(
+                            if (activity.canOfferAdRemoval) RemoveAdsPaywall(PaywallPlacement.Settings)
+                            else RemoveAds(placement = PaywallPlacement.Settings),
+                        )
+                    }
                 }) else null,
                 devMenuRow = devMenuRow(),
                 onExternal = { action -> if (isCurrent) activity.openSettingsLink(action) },
@@ -182,7 +192,6 @@ internal fun NavGraphBuilder.settingsDestinations(
                 }
             },
             restore = { replacePaywall(RemoveAds(PurchaseScreenReason.Restore, placement)) },
-            checkStatus = { replacePaywall(RemoveAds(PurchaseScreenReason.StatusCheck, placement)) },
         )
     }
 

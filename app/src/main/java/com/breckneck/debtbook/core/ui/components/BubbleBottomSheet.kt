@@ -2,6 +2,9 @@ package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,17 +32,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 
-/** Pass a null [scrollState] when the content provides its own scrollable region. */
+/** Pass a null [scrollState] for a [BubbleSheetLayout] that owns scrolling and padding. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BubbleBottomSheet(
@@ -65,17 +70,25 @@ internal fun BubbleBottomSheet(
         hideRequested = closing,
         modifier = modifier,
         sheetState = sheetState,
+        gesturesEnabled = dismissEnabled,
+        contentHandlesVerticalInsets = true,
         shape = shape,
         containerColor = colors.background,
         contentColor = colors.ink,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (scrollState != null) Modifier.verticalScroll(scrollState) else Modifier)
-                .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) { content(dismissEnabled && !closing) { closeRequested = true } }
+        val enabled = dismissEnabled && !closing
+        val close = { closeRequested = true }
+        if (scrollState == null) {
+            content(enabled, close)
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .verticalScroll(scrollState, enabled = LocalFullHeightSheet.current)
+                    .sheetVerticalInsets()
+                    .padding(contentPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { content(enabled, close) }
+        }
     }
 }
 
@@ -86,17 +99,29 @@ internal fun BubbleSheetHeader(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     closeModifier: Modifier = Modifier,
+    floating: Boolean = false,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val colors = bubbleColors()
+        val label = Modifier.weight(1f).wrapContentWidth(Alignment.Start)
         Text(
             title,
-            Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            modifier = (if (floating) label
+                .dropShadow(CircleShape, BubbleElevation.PillShadow)
+                .background(colors.headerBubble, CircleShape)
+                .border(1.dp, colors.border, CircleShape)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+            else label).semantics { heading() },
+            style = (if (floating) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).bubbleHeading(),
         )
-        BubbleIconButton(onClick = onClose, modifier = closeModifier, enabled = enabled, diameter = 42.dp) {
-            Icon(Icons.Outlined.Close, stringResource(R.string.cancel), Modifier.size(20.dp))
-        }
+        BubbleSheetCloseButton(onClose, closeModifier, enabled)
+    }
+}
+
+@Composable
+internal fun BubbleSheetCloseButton(onClose: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    BubbleIconButton(onClick = onClose, modifier = modifier, enabled = enabled, diameter = 42.dp) {
+        Icon(Icons.Outlined.Close, stringResource(R.string.cancel), Modifier.size(20.dp))
     }
 }
 

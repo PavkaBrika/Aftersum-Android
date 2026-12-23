@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">保存できませんでした。内容を確認してやり直してください。</string>
+    <string name="form_retry">再試行</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Расход</string>
+    <string name="expense_shortcut_pin">Ярлык «Расход»</string>
+    <string name="expense_shortcut_pin_hint">Добавить на\nрабочий стол</string>
+    <string name="expense_shortcut_unavailable">Не удалось добавить ярлык на рабочий стол.</string>
+    <string name="expense_shortcut_continue">Продолжите начатую запись.</string>
+</resources>

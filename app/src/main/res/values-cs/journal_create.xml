@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Nový deník</string>
+    <string name="journal_operation_entry">Záznam</string>
+    <string name="journal_operation_debt">Půjčka</string>
+    <string name="journal_create_failed">Záznam se nepodařilo uložit</string>
+    <string name="debt_due_before_entry">Splatnost nesmí předcházet datu záznamu.</string>
+</resources>

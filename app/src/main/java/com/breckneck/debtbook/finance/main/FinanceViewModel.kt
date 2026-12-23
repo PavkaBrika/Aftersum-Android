@@ -15,6 +15,7 @@ import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWit
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.SetFinanceCurrency
+import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -44,8 +45,10 @@ internal data class FinanceTotals(
 
 internal data class FinanceRow(val entry: Finance, val category: FinanceCategory, val day: String)
 
+internal val newestFirst = compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id }
+
 internal fun MutableList<FinanceRow>.groupByDay(): Map<String, List<FinanceRow>> {
-    sortWith(compareByDescending<FinanceRow> { it.day }.thenByDescending { it.entry.id })
+    sortWith(newestFirst)
     return groupBy { it.day }
 }
 
@@ -86,13 +89,47 @@ internal data class FinanceSummary(
     val loading: Boolean get() = !hasTotals && !failed
 }
 
-private class FinanceEntries(val categories: List<FinanceCategoryWithFinances>) {
-    val currencies = categories.asSequence()
-        .flatMap { it.financeList.asSequence() }
-        .map { it.currency }
-        .distinct()
-        .sorted()
-        .toList()
+internal data class FinanceShortcuts(
+    val categories: List<FinanceCategory>,
+    val amounts: Map<Int, List<BigDecimal>>,
+)
+
+private fun Finance.inPeriod(days: ClosedRange<String>) =
+    (calendarDay ?: LedgerDate.fromDate(date)) in days
+
+internal fun frequentCategories(
+    groups: List<FinanceCategoryWithFinances>,
+    days: ClosedRange<String>,
+): Map<Pair<String, FinanceCategoryState>, FinanceShortcuts> {
+    val counts = mutableMapOf<Pair<String, FinanceCategoryState>, MutableMap<Int, Int>>()
+    val categories = groups.associateBy { it.financeCategory.id }
+    for ((category, _, _, entries) in groups) {
+        if (category.archived) continue
+        for (entry in entries) {
+            // Period queries also return legacy entries with no calendarDay.
+            if (!entry.inPeriod(days)) continue
+            val usage = counts.getOrPut(entry.currency to category.state) { mutableMapOf() }
+            usage[category.id] = (usage[category.id] ?: 0) + 1
+        }
+    }
+    return counts.mapValues { (key, usage) ->
+        val top = usage.keys.sortedWith(compareByDescending<Int> { usage[it] }.thenBy { it }).take(3)
+        FinanceShortcuts(
+            categories = top.map { categories.getValue(it).financeCategory },
+            amounts = top.associateWith { id ->
+                val entries = categories.getValue(id).financeList
+                val sums = entries.asSequence()
+                    .filter { it.currency == key.first && it.inPeriod(days) && it.sum.signum() > 0 }
+                    .groupBy { it.sum.stripTrailingZeros() }
+                sums.keys.asSequence()
+                    .sortedWith(compareByDescending<BigDecimal> { sums.getValue(it).size }
+                        .thenByDescending { sums.getValue(it).maxOf(Finance::id) })
+                    // Never round a legacy amount to make it fit a new entry.
+                    .filter { DecimalInput.parse(it.toPlainString(), key.first) != null }
+                    .take(3).toList()
+            },
+        )
+    }
 }
 
 internal fun summarizeFinances(
@@ -154,14 +191,13 @@ class FinanceViewModel @Inject constructor(
     internal val summary = current.asStateFlow()
     private var requestedPeriod = current.value.period
     private var requestedCurrency = current.value.currency
-    private var entries: FinanceEntries? = null
+    private val entries = MutableStateFlow<FinanceEntries?>(null)
+    internal val ledger = entries.asStateFlow()
     private var load: Job? = null
-    private var calculation: Job? = null
 
     fun setCurrency(currency: String) {
         saveCurrency.execute(currency)
         requestedCurrency = currency
-        updateSummaries()
     }
 
     internal fun setDirection(direction: FinanceCategoryState?, resultVersion: Int) {
@@ -210,26 +246,21 @@ class FinanceViewModel @Inject constructor(
     }
 
     internal fun applyEntryResult(result: FinanceEntryResult) {
-        val period = requestedPeriod.including(result.day)
-        val version = current.value.resultVersion + 1
         saveCurrency.execute(result.currency)
         requestedCurrency = result.currency
-        rememberPeriod(period)
-        val filter = current.value.direction?.let { result.direction }
-        saved["direction"] = filter
-        saved[FINANCE_RESULT_VERSION] = version
+        rememberPeriod(requestedPeriod.including(result.day))
         preferences.edit {
             putString(LAST_FINANCE_ENTRY_DIRECTION, result.direction.name)
         }
-        calculation?.cancel()
-        current.value = current.value.copy(
-            direction = filter,
-            period = period,
-            currency = result.currency,
-            resultVersion = version,
-            selection = FinanceSelection(),
-            failed = false,
-        )
+
+        // refresh() publishes the period, currency, rows and totals together. Keep the
+        // visible feed and its scroll position unless the form switched the active filter.
+        val state = current.value
+        if (state.direction == null || state.direction == result.direction) return
+        val version = state.resultVersion + 1
+        saved["direction"] = result.direction
+        saved[FINANCE_RESULT_VERSION] = version
+        current.value = state.copy(direction = result.direction, resultVersion = version)
     }
 
     internal fun applyImportedPeriod(result: CsvImportedPeriod) {
@@ -240,7 +271,6 @@ class FinanceViewModel @Inject constructor(
         rememberPeriod(period)
         saved["direction"] = result.direction
         saved[FINANCE_RESULT_VERSION] = version
-        calculation?.cancel()
         current.value = current.value.copy(
             currency = result.currency, direction = result.direction, period = period,
             resultVersion = version, selection = FinanceSelection(), failed = false,
@@ -255,16 +285,15 @@ class FinanceViewModel @Inject constructor(
         current.value = current.value.copy(deleteFailed = false)
     }
 
-    internal fun delete(entry: Finance) {
+    internal fun delete(entry: Finance, fromSearch: Boolean = false) {
         if (current.value.deleting) return
         current.value = current.value.copy(deleting = true, deleteFailed = false)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { deleteFinance.execute(entry) }
-                calculation?.cancel()
-                entries = null
+                entries.value = null
                 current.value = current.value.copy(deleting = false, selection = FinanceSelection())
-                refresh()
+                if (fromSearch) refreshSearch() else refresh()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -273,43 +302,76 @@ class FinanceViewModel @Inject constructor(
         }
     }
 
-    fun refresh() {
-        val currency = getCurrency.execute(getDefaultCurrency::execute)
-        if (currency != requestedCurrency) {
-            requestedCurrency = currency
-            updateSummaries()
+    internal fun showOverview(code: String, range: com.breckneck.debtbook.overview.OverviewRange) {
+        setCurrency(code)
+        rememberPeriod(FinancePeriod(FinanceInterval.DATE_RANGE, range.start, range.end))
+        refresh()
+    }
+
+    private var quickLoad: Job? = null
+    private val frequent = MutableStateFlow<Map<Pair<String, FinanceCategoryState>, FinanceShortcuts>>(emptyMap())
+    internal val shortcuts = frequent.asStateFlow()
+
+    private fun refreshShortcuts() {
+        quickLoad?.cancel()
+        quickLoad = viewModelScope.launch {
+            try {
+                frequent.value = withContext(Dispatchers.IO) {
+                    val today = LedgerDate.today()
+                    val days = FinancePeriod(FinanceInterval.DAY, today).shifted(-29).day..today
+                    frequentCategories(getEntries.forPeriod(days).categories, days)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                frequent.value = emptyMap()
+            }
         }
+    }
+
+    fun refresh() {
+        requestedCurrency = getCurrency.execute(getDefaultCurrency::execute)
+        updateSummaries()
+        refreshShortcuts()
+    }
+
+    // Only cross-period search needs all comments. Never expose a partial ledger to search.
+    internal fun refreshSearch() = read {
+        entries.value = withContext(Dispatchers.IO) { FinanceEntries(getEntries.execute()) }
+        current.value = current.value.copy(failed = false)
+    }
+
+    internal fun releaseSearch() {
+        entries.value = null
+    }
+
+    private fun updateSummaries() {
+        val period = requestedPeriod
+        val requested = requestedCurrency
+        read {
+            val data = withContext(Dispatchers.IO) { getEntries.forPeriod(period.days()) }
+            val currency = if (requested in data.currencies) requested else {
+                val default = defaultCurrency()
+                if (default in data.currencies) default else data.currencies.firstOrNull() ?: default
+            }
+            val selection = withContext(Dispatchers.Default) { summarizeFinances(data.categories, currency, period) }
+            current.value = current.value.copy(
+                period = period, currency = currency, selection = selection,
+                availableCurrencies = data.currencies, failed = false,
+            )
+        }
+    }
+
+    private fun read(block: suspend () -> Unit) {
         load?.cancel()
         load = viewModelScope.launch {
             try {
-                entries = withContext(Dispatchers.IO) { FinanceEntries(getEntries.execute()) }
-                current.value = current.value.copy(failed = false)
-                updateSummaries()
+                block()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 current.value = current.value.copy(failed = true)
             }
-        }
-    }
-
-    private fun updateSummaries() {
-        calculation?.cancel()
-        val period = requestedPeriod
-        val data = entries
-        if (data == null) {
-            current.value = current.value.copy(period = period, currency = requestedCurrency)
-            return
-        }
-        val currency = if (requestedCurrency in data.currencies) requestedCurrency else {
-            val default = defaultCurrency()
-            if (default in data.currencies) default else data.currencies.firstOrNull() ?: default
-        }
-        calculation = viewModelScope.launch {
-            val selection = withContext(Dispatchers.Default) { summarizeFinances(data.categories, currency, period) }
-            current.value = current.value.copy(
-                period = period, currency = currency, selection = selection, availableCurrencies = data.currencies,
-            )
         }
     }
 }

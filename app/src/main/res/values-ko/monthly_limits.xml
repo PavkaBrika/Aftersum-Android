@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">월별 한도</string>
+    <string name="limits_start">카테고리를 선택하고 월 한도를 정하세요. 카테고리별로 다르게 설정할 수 있어요.</string>
+    <string name="limit_over">%1$s 초과</string>
+    <string name="limit_left">%1$s 남음</string>
+    <string name="limit_progress">%2$s 중 %1$s 지출</string>
+    <string name="limit_remaining">이번 달 남은 금액</string>
+    <string name="limit_excess">예산 초과</string>
+    <string name="limit_plan">월 한도</string>
+    <string name="limit_delete">한도 삭제</string>
+    <string name="limit_delete_explanation">모든 지출은 장부에 남아요.</string>
+    <string name="limit_no_purchases">이번 달에는 아직 이 카테고리에 지출을 기록하지 않았어요.</string>
+    <string name="limit_no_categories">이 통화로 한도를 설정할 수 있는 지출 카테고리가 더 없어요. 통화를 바꾸거나 ‘지출’에서 카테고리를 추가하세요.</string>
+    <string name="limit_renewal">매달 같은 한도가 적용돼요. 매월 1일부터 지출을 새로 합산해요.</string>
+    <string name="finance_compare_expenses">지출 비교</string>
+    <string name="limits_short">한도</string>
+    <string name="limits_available">한도 설정</string>
+    <string name="limit_new">한도 추가</string>
+    <string name="limit_will_exceed">이 지출로 한도를 %1$s 초과해요</string>
+    <string name="limit_already_over">이미 한도를 %1$s 초과했어요</string>
+    <string name="limit_after">저장 후 초과 금액: %1$s</string>
+</resources>

@@ -26,6 +26,7 @@ import com.breckneck.debtbook.auth.AuthSession
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.routeIsVisible
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
@@ -48,7 +49,7 @@ import org.junit.Rule
 import org.junit.Test
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney offer|visits|currency|warm-finance|allow|deny|goals|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+/** Run with -e localReminderJourney offer|visits|currency|quick-expense|warm-finance|allow|deny|goals|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -63,8 +64,8 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("currency", "warm-finance", "visits", "offer", "allow", "deny", "goals", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
-        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "warm-finance", "visits", "offer", "goals", "goal-settings", "goal-due", "goal-copy", "allow"))
+        assumeTrue(mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "allow", "deny", "goals", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "goals", "goal-settings", "goal-due", "goal-copy", "allow"))
         if (mode == "goal-due") assumeTrue(context.resources.configuration.screenWidthDp < 380)
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
@@ -75,7 +76,7 @@ class LocalReminderJourneyTest {
         }
         context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
             .putBoolean("ads_disabled", true).putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
-        val seeded = mode == "currency" || mode == "warm-finance"
+        val seeded = mode in listOf("currency", "quick-expense", "warm-finance")
         if (seeded) {
             val now = System.currentTimeMillis()
             dao.insertFinanceCategory(FinanceCategoryData(0, "Journey currency", FinanceCategoryStateData.EXPENSE, "#E6B772", 0x1F4DA))
@@ -95,6 +96,7 @@ class LocalReminderJourneyTest {
         assertQuiet()
         when (mode) {
             "currency" -> currencyJourney()
+            "quick-expense" -> quickExpenseJourney()
             "warm-finance" -> warmFinanceJourney()
             "visits" -> financeOfferJourney(checkVisits = true)
             "offer" -> financeOfferJourney()
@@ -107,6 +109,38 @@ class LocalReminderJourneyTest {
             "income-pause" -> financePauseCopy(FinanceCategoryStateData.INCOME)
             else -> fullJourney(allow = mode == "allow")
         }
+    }
+
+    private fun quickExpenseJourney() {
+        check(ui.allowed)
+        val today = cal.day(System.currentTimeMillis())
+        reminders.clock = { cal.at(today, 1) }
+        compose.onNodeWithContentDescription(context.getString(R.string.finance_previous)).performClick()
+        reminders.saveRule(ReminderTarget(ReminderKind.FINANCE), ReminderCadence.DAILY, 127, 1437)
+        compose.waitUntil(12_000) { ui.state.armed?.slot?.minute == 1437 }
+        fireArmed()
+        val posted = awaitPostedCopy(HabitReminderCopy.CHECK).first
+        assertEquals(listOf(R.string.finance_add_expense, R.string.snooze_hour).map { context.getString(it) },
+            posted.actions.map { it.title.toString() })
+        assertNotEquals(posted.contentIntent, posted.actions.first().actionIntent)
+        val shortcut = posted.actions.first().actionIntent
+        if (InstrumentationRegistry.getArguments().getString("quickExpensePin") == "true") {
+            lockAppViaSettings()
+            openPostedNotification(posted, "FinanceForm", shortcut)
+        } else {
+            shortcut.send()
+            compose.awaitRoute("FinanceForm")
+        }
+        compose.waitUntil(10_000) {
+            var visible = false
+            onResumedLauncherActivity {
+                visible = androidx.core.view.ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+            }
+            visible
+        }
+        compose.onNode(hasText(context.getString(R.string.sum)) and hasSetTextAction()).assertIsFocused()
+        completeExpense(today)
     }
 
     private fun currencyJourney() {
@@ -164,9 +198,13 @@ class LocalReminderJourneyTest {
         act(R.string.expenses)
         compose.awaitTag("addFinanceButton").performClick()
         compose.awaitRoute("FinanceForm")
+        completeExpense(today)
+    }
+
+    private fun completeExpense(today: Long) {
         enter(R.string.sum, "105")
         act(R.string.category)
-        action("Journey currency").performScrollTo().performClick()
+        action("Journey currency").scrollIntoViewIfNeeded().performClick()
         compose.waitUntil(12_000) { compose.onAllNodes(hasText("Journey currency")).fetchSemanticsNodes(false).size == 1 }
         action(context.getString(R.string.finance_save_entry))
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
@@ -237,7 +275,7 @@ class LocalReminderJourneyTest {
         compose.awaitTag("weekday7").performClick().assertIsOn()
         compose.awaitTag("weekday5").assertIsOn()
         act(R.string.reminder_monthly)
-        compose.awaitTag("monthDay31").performScrollTo().performClick().assertIsOn()
+        compose.awaitTag("monthDay31").scrollIntoViewIfNeeded().performClick().assertIsOn()
         compose.awaitTag("monthDay1").assertIsOn()
         compose.awaitTag("monthDay15").performClick().assertIsOn()
         compose.awaitTag("monthDay1").performClick().assertIsOff()
@@ -252,7 +290,7 @@ class LocalReminderJourneyTest {
         act(R.string.reminder_monthly)
         compose.awaitTag("monthDay31").assertIsOn()
         compose.awaitTag("monthDay15").assertIsOn()
-        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
         respondToPermission(allow = true)
         compose.awaitRoute("GoalDetails")
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.cadence == ReminderCadence.MONTHLY && ui.state.armed != null }
@@ -267,7 +305,7 @@ class LocalReminderJourneyTest {
         openGoalEditor()
         compose.awaitTag("monthDay31").assertIsOn()
         compose.awaitTag("monthDay15").assertIsOn()
-        action(context.getString(R.string.reminder_disable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_disable)).scrollIntoViewIfNeeded().performClick()
         compose.awaitRoute("GoalDetails")
         openSettings()
         assertDeadlineSwitches()
@@ -290,7 +328,7 @@ class LocalReminderJourneyTest {
         compose.awaitTag("weekday5").assertIsOn()
         assertWeekSummary(1, 5)
         compose.offerCapture("weeklyPair")
-        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
         respondToPermission(allow = true)
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.selectedDays == listOf(1, 5) }
         openSettings()
@@ -308,7 +346,7 @@ class LocalReminderJourneyTest {
         edit()
         compose.awaitTag("weekday1").assertIsOn()
         compose.awaitTag("weekday3").performClick()
-        action(context.getString(R.string.due_apply)).performScrollTo().performClick()
+        action(context.getString(R.string.due_apply)).scrollIntoViewIfNeeded().performClick()
         compose.waitUntil(12_000) { ui.state.goalRule(id)?.selectedDays == listOf(1, 3, 5) }
         compose.awaitRoute("Reminders")
     }
@@ -335,7 +373,7 @@ class LocalReminderJourneyTest {
     private fun scheduledGoalCopy() {
         addGoal()
         openGoalEditor()
-        action(context.getString(R.string.reminder_enable)).performScrollTo().performClick()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
         respondToPermission(allow = true)
         compose.awaitRoute("GoalDetails")
         compose.waitUntil(12_000) { ui.state.armed?.slot?.afterPause == false }
@@ -483,7 +521,7 @@ class LocalReminderJourneyTest {
             openSettings()
             act(R.string.reminder_finance)
             compose.awaitTag("financeReminderSheet").assertIsDisplayed()
-            action(context.getString(R.string.reminder_disable)).performScrollTo().performClick()
+            action(context.getString(R.string.reminder_disable)).scrollIntoViewIfNeeded().performClick()
             compose.waitUntil(12_000) { ui.state.financeRule == null && text(R.string.reminder_settings_hint).isDisplayed() }
             compose.offerCapture("disabledHint")
             pressBack()
@@ -509,7 +547,7 @@ class LocalReminderJourneyTest {
         compose.awaitRoute("FinanceForm")
         enter(R.string.sum, "12")
         act(R.string.category)
-        action(name).performScrollTo().performClick()
+        action(name).scrollIntoViewIfNeeded().performClick()
         compose.waitUntil(12_000) {
             compose.onAllNodes(hasText(name) and hasAnyAncestor(hasTestTag("FinanceForm")))
                 .fetchSemanticsNodes(false).size == 1 &&
@@ -685,12 +723,16 @@ class LocalReminderJourneyTest {
         return posted to checkNotNull(pair).first
     }
 
-    private fun openPostedNotification(posted: Notification, route: String) {
+    private fun openPostedNotification(
+        posted: Notification,
+        route: String,
+        pending: android.app.PendingIntent = posted.contentIntent,
+    ) {
         val fromShade = InstrumentationRegistry.getArguments().getString("localReminderTap") == "shade"
         if (fromShade) {
             shell("cmd statusbar expand-notifications") // Device acceptance: tap the real notification.
         } else if (Build.VERSION.SDK_INT < 29) {
-            posted.contentIntent.send()
+            pending.send()
         } else {
             val automation = inst.uiAutomation
             val options = ActivityOptions.makeBasic()
@@ -700,7 +742,7 @@ class LocalReminderJourneyTest {
             // Send the actual posted PendingIntent; no activity or navigation is injected by this test.
             automation.adoptShellPermissionIdentity("android.permission.START_ACTIVITIES_FROM_BACKGROUND")
             try {
-                posted.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
+                pending.send(context, 0, null, null, null, null, options.toBundle())
             } finally {
                 automation.dropShellPermissionIdentity()
             }

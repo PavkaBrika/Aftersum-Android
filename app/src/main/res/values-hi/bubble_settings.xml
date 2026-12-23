@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">थीम</string>
+    <string name="settings_currency">मुद्रा</string>
+    <string name="settings_data_security">डेटा और सुरक्षा</string>
+    <string name="pin_on">पिन चालू</string>
+    <string name="pin_off">पिन बंद</string>
+    <string name="enable_pin">पिन सेट करें</string>
+    <string name="disable_pin">पिन बंद करें</string>
+    <string name="backup_local_title">फ़ाइल बैकअप</string>
+    <string name="settings_rating">%1$d/5 रेटिंग दें</string>
+    <string name="settings_no_handler">इस काम के लिए कोई ऐप नहीं है।</string>
+    <string name="backup_formats">Drive / फ़ाइल</string>
+    <string name="settings_reminders_detail">वित्त, उधार और लक्ष्य</string>
+</resources>

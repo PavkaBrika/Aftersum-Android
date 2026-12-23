@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Přijatá splátka</string>
+    <string name="repayment_paid">Odeslaná splátka</string>
+    <string name="debt_lent">Půjčka ode mě</string>
+    <string name="debt_borrowed">Půjčka pro mě</string>
+    <string name="debt_remaining_to_receive">Zbývá mi dostat</string>
+    <string name="debt_remaining_to_repay">Zbývá mi splatit</string>
+    <string name="debt_remaining">Zbývá: %1$s %2$s</string>
+    <string name="debt_repaid">Splaceno: %1$s %2$s</string>
+    <string name="repayment_context">Původní půjčka: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Použít zbývající částku</string>
+    <string name="repayment_invalid">Zadejte kladnou částku s povoleným počtem desetinných míst pro tuto měnu.</string>
+    <string name="repayment_over">Splátka přesahuje zbývající dluh %1$s %2$s. Zadejte nižší částku.</string>
+    <string name="repayment_save_failed">Splátku se nepodařilo uložit. Zkuste to znovu.</string>
+    <string name="repayment_settled_confirmation">Dluh je splacen</string>
+    <string name="repayment_reveal">Otevřít historii</string>
+    <string name="repayment_closed">Zcela splaceno</string>
+    <string name="repayment_amount">Výše splátky</string>
+    <string name="repayment_delete">Smazat záznam o splátce</string>
+    <string name="repayment_deleted">Záznam o splátce byl smazán</string>
+    <string name="repayment_undo">Obnovit</string>
+    <string name="repayment_delete_confirm">Částka splátky se přičte zpět ke zbývajícímu dluhu.</string>
+    <string name="repayment_edit_amount">Upravit částku</string>
+    <string name="repayment_edit_limit">Maximální částka</string>
+    <string name="repayment_edit_over">Zadejte nejvýše %1$s %2$s.</string>
+</resources>

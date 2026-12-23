@@ -1,5 +1,6 @@
 package database
 
+import com.breckneck.deptbook.domain.model.DepositRemoval
 import java.math.BigDecimal
 import com.breckneck.deptbook.domain.util.compareTo
 import com.breckneck.deptbook.domain.util.RepaymentPolicy
@@ -11,6 +12,7 @@ import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import java.util.UUID
 import androidx.room.*
 import entity.Debt
+import entity.ExpenseLimitData
 import entity.FinanceCategoryData
 import entity.FinanceData
 import entity.GoalData
@@ -318,6 +320,13 @@ interface AppDao {
     @Query("SELECT * from financedata")
     fun getAllFinances(): List<FinanceData>
 
+    @Query("SELECT DISTINCT currency FROM FinanceData ORDER BY currency")
+    fun financeCurrencies(): List<String>
+
+    // Legacy rows have no calendar day. Resolve them in the same local time zone as the feed.
+    @Query("""SELECT * FROM FinanceData WHERE calendarDay BETWEEN :first AND :last OR calendarDay IS NULL""")
+    fun financePeriodRows(first: String, last: String): List<FinanceData>
+
     @Query("SELECT * from financedata WHERE financeCategoryId = :categoryId ORDER BY date DESC")
     suspend fun getFinanceByCategoryId(categoryId: Int): List<FinanceData>
 
@@ -375,6 +384,31 @@ interface AppDao {
         check(updateFinance(finance) == 1) { "Finance entry no longer exists" }
     }
 
+    @Query("SELECT * FROM ExpenseLimitData ORDER BY categoryId, currency")
+    fun expenseLimits(): List<ExpenseLimitData>
+
+    @Query("SELECT * FROM ExpenseLimitData WHERE categoryId = :categoryId AND currency = :currency")
+    fun expenseLimit(categoryId: Int, currency: String): ExpenseLimitData?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun saveExpenseLimit(limit: ExpenseLimitData)
+
+    @Insert
+    fun insertExpenseLimits(limits: List<ExpenseLimitData>)
+
+    @Query("DELETE FROM ExpenseLimitData WHERE categoryId = :categoryId AND currency = :currency")
+    fun deleteExpenseLimit(categoryId: Int, currency: String): Int
+
+    // Legacy timestamps have no calendarDay and are resolved in local time, as on the finance feed.
+    @Query("""
+        SELECT entry.* FROM ExpenseLimitData AS rule
+        JOIN FinanceData AS entry ON entry.financeCategoryId = rule.categoryId AND entry.currency = rule.currency
+        WHERE (:categoryId IS NULL OR rule.categoryId = :categoryId)
+            AND (:currency IS NULL OR rule.currency = :currency)
+            AND (entry.calendarDay BETWEEN :month || '-01' AND :month || '-31' OR entry.calendarDay IS NULL)
+    """)
+    fun monthlyLimitEntries(month: String, categoryId: Int?, currency: String?): List<FinanceData>
+
     //Finance category
     @Query("SELECT * FROM financecategorydata")
     fun getAllFinanceCategories(): List<FinanceCategoryData>
@@ -384,12 +418,16 @@ interface AppDao {
 
     @Query(
         """
-        SELECT category.*, EXISTS(
-            SELECT 1 FROM FinanceData WHERE financeCategoryId = category.id
-        ) AS hasTransactions
+        SELECT category.*, COUNT(entry.id) > 0 AS hasTransactions,
+            EXISTS(SELECT 1 FROM ExpenseLimitData WHERE categoryId = category.id) AS hasExpenseLimit
         FROM FinanceCategoryData AS category
-        WHERE state = :state
-        ORDER BY category.id
+        LEFT JOIN FinanceData AS entry ON entry.financeCategoryId = category.id
+        WHERE category.state = :state
+        GROUP BY category.id
+        ORDER BY category.archived,
+            CASE WHEN category.archived = 0 THEN COUNT(entry.id) ELSE 0 END DESC,
+            CASE WHEN category.archived = 0 AND category.state = 1 AND category.name = 'Food' THEN 0 ELSE 1 END,
+            category.id
         """,
     )
     fun listFinanceCategoryOptions(state: FinanceCategoryStateData): List<FinanceCategoryDataWithUsage>
@@ -427,7 +465,12 @@ interface AppDao {
         return true
     }
 
-    @Query("UPDATE FinanceCategoryData SET name = :name, color = :color, image = :image WHERE id = :id AND archived = 0")
+    @Query("""
+        UPDATE FinanceCategoryData
+        SET preset = CASE WHEN name = :name THEN preset ELSE 0 END,
+            name = :name, color = :color, image = :image
+        WHERE id = :id AND archived = 0
+    """)
     fun updateActiveFinanceCategory(id: Int, name: String, color: String, image: Int): Int
 
     @Query("UPDATE FinanceCategoryData SET archived = :archived WHERE id = :id AND archived != :archived")
@@ -517,6 +560,19 @@ interface AppDao {
         return updatedBalance >= goal.sum
     }
 
+    @Transaction
+    fun removeGoalDeposit(removal: DepositRemoval): Boolean {
+        val goal = requireNotNull(getGoal(removal.goalId))
+        val rows = getGoalDepositsByGoalId(goal.id)
+        val current = DepositRemoval.preview(
+            goal.id, removal.deposit?.id, goal.currency, goal.openingAdjustment, rows.map(GoalDepositData::toDomain),
+        )
+        require(current == removal) { "Deposit or savings changed since confirmation" }
+        removal.deposit?.let { deposit -> deleteGoalDeposit(rows.single { it.id == deposit.id }) }
+        updateGoal(goal.copy(savedSum = removal.balanceAfter, openingAdjustment = removal.openingAfter))
+        return goal.savedSum < goal.sum && removal.balanceAfter >= goal.sum
+    }
+
     @Query("SELECT * FROM GoalData")
     fun getAllGoals(): List<GoalData>
 
@@ -571,6 +627,7 @@ interface AppDao {
         goals: List<GoalData>,
         goalDeposits: List<GoalDepositData>,
         journalEntries: List<JournalEntryData> = emptyList(),
+        expenseLimits: List<ExpenseLimitData> = emptyList(),
     ) {
         RepaymentPolicy.validate(debts.map { it.toDomain() })
         // Delete children before parents to respect FK constraints
@@ -588,6 +645,7 @@ interface AppDao {
         insertAllDebts(debts)
         insertAllFinances(finances)
         insertAllGoalDeposits(goalDeposits)
+        insertExpenseLimits(expenseLimits)
     }
 }
 

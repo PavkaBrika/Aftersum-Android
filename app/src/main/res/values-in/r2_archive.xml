@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">Utang belum lunas</string>
+    <string name="settled_debts">Utang lunas</string>
+    <string name="no_open_debts">Tidak ada utang tersisa</string>
+    <string name="no_settled_debts">Belum ada utang lunas</string>
+    <string name="journal_no_matching_entries">Tidak ada catatan jurnal yang cocok</string>
+    <string name="opening_adjustment">Penyesuaian saldo awal · %1$s %2$s</string>
+    <string name="journal_entry_delete_question">Hapus catatan jurnal ini?</string>
+</resources>

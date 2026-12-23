@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Обидва формати містять надані й отримані позики.</string>
+    <string name="statement_preview">Перегляд зведення</string>
+    <string name="statement_send">Надіслати</string>
+    <string name="statement_title">Зведення боргів</string>
+    <string name="statement_you_owe">Ви винні мені %1$s</string>
+    <string name="statement_i_owe">Маю повернути вам %1$s</string>
+    <string name="statement_even">Баланс — %1$s</string>
+    <string name="statement_all">Операції:</string>
+    <string name="statement_entry">Запис · %1$s</string>
+    <string name="statement_lent">Від мене в борг: %1$s</string>
+    <string name="statement_borrowed">Від вас у борг: %1$s</string>
+    <string name="statement_repaid">Погашено — %1$s</string>
+    <string name="statement_remaining">Залишок — %1$s</string>
+    <string name="statement_include_settled">Включити погашені борги</string>
+    <string name="statement_include_journal">Включити записи журналу</string>
+    <string name="statement_empty">Немає відповідних операцій</string>
+    <string name="statement_payment">Погашення — %1$s</string>
+</resources>

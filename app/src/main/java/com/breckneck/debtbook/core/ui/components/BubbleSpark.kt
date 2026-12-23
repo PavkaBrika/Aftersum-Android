@@ -1,9 +1,6 @@
 package com.breckneck.debtbook.core.ui.components
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-
-internal val BubbleSparkColor = Color(0xFFD9F3AD)
 
 internal fun bubbleSparkPath(radius: Float): Path {
     val inner = radius * .13f

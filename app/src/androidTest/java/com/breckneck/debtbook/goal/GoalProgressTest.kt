@@ -10,8 +10,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.goal.main.mapper.toUi
@@ -74,6 +76,52 @@ class GoalProgressTest {
             assertEquals(compact, height(), 0f)
             assertTrue(check.fetchSemanticsNodes().isNotEmpty())
             assertTrue(bar.fetchSemanticsNodes().isEmpty())
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test fun coverShrinksTowardsTheStartAndStaysSquareOnReturn() {
+        val goal = Goal(
+            name = "Kyoto", sum = 30000.toBigDecimal(), savedSum = 24000.toBigDecimal(),
+            currency = "RUB", photoPath = null, creationDate = Date(), goalDate = null,
+        )
+        val photo = "android.resource://android/${android.R.drawable.ic_menu_gallery}"
+        val card = mutableStateOf(goal.toUi().copy(photoPath = photo))
+        val visit = mutableIntStateOf(0)
+        compose.setContent {
+            key(visit.intValue) {
+                GoalItem(card.value, {}, {}, {}, Modifier.testTag("goal"))
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val image = compose.onNodeWithContentDescription(context.getString(R.string.goal_s_photo), useUnmergedTree = true)
+        val expanded = image.fetchSemanticsNode().boundsInRoot
+        val side = with(compose.density) { 44.dp.toPx() }
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnIdle { card.value = goal.copy(savedSum = goal.sum).toUi().copy(photoPath = photo) }
+            var previous = expanded
+            var shrinkingFrames = 0
+            repeat(36) {
+                compose.mainClock.advanceTimeBy(32)
+                val frame = image.fetchSemanticsNode().boundsInRoot
+                assertEquals(expanded.left, frame.left, 1f)
+                assertTrue(frame.width <= previous.width && frame.height <= previous.height)
+                if (frame.width < previous.width && frame.width > side) shrinkingFrames++
+                previous = frame
+            }
+            assertTrue(shrinkingFrames >= 3)
+            assertEquals(side, previous.width, 1f)
+            assertEquals(side, previous.height, 1f)
+            val height = compose.onNodeWithTag("goal").fetchSemanticsNode().boundsInRoot.height
+            compose.runOnIdle { visit.intValue++ }
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals(previous, image.fetchSemanticsNode().boundsInRoot)
+            compose.runOnIdle { card.value = card.value.copy(photoPath = null) }
+            compose.mainClock.advanceTimeByFrame()
+            image.assertDoesNotExist()
+            assertEquals(height, compose.onNodeWithTag("goal").fetchSemanticsNode().boundsInRoot.height, 1f)
         } finally {
             compose.mainClock.autoAdvance = true
         }

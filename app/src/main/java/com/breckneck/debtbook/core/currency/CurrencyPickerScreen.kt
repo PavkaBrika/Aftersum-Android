@@ -37,6 +37,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleSearchField
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.components.currencyChoices
 import com.breckneck.debtbook.core.ui.components.normalizeCurrencySearch
+import com.breckneck.debtbook.core.ui.components.rememberSearchProgress
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsChoiceRow
 import java.util.Locale
@@ -56,6 +57,7 @@ internal fun CurrencyPickerScreen(
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
     var searching by rememberSaveable { mutableStateOf(false) }
+    val expansion = rememberSearchProgress(searching)
     var query by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -91,18 +93,21 @@ internal fun CurrencyPickerScreen(
                 title = title,
                 onBack = onBack,
                 hostInsets = hostInsets,
-                titleContent = if (searching) {
-                    {
+                titleContent = if (expansion != null) {
+                    { diameter ->
                         BubbleSearchField(
                             label = stringResource(R.string.search_currency),
                             query = query,
                             onQueryChange = ::updateQuery,
-                            onClearOrClose = { if (query.isEmpty()) closeSearch() else updateQuery("") },
+                            onClose = ::closeSearch,
+                            expansion = expansion,
+                            diameter = diameter,
+                            onReopen = if (searching) null else ({ searching = true }),
                         )
                     }
                 } else null,
                 action = { diameter ->
-                    if (!searching) {
+                    if (expansion == null) {
                         BubbleIconButton(
                             onClick = { searching = true },
                             diameter = diameter,

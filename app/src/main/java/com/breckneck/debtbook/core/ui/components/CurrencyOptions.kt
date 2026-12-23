@@ -61,7 +61,7 @@ internal fun currencyLabel(code: String): String {
 }
 
 internal fun String.normalizeCurrencySearch(): String =
-    Normalizer.normalize(trim().lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(combiningMarks, "")
+    Normalizer.normalize(trim().lowercase(Locale.ROOT).replace('ı', 'i'), Normalizer.Form.NFD).replace(combiningMarks, "")
 
 private val combiningMarks = Regex("\\p{M}+")
 private val countryCodes = Locale.getISOCountries().toSet()

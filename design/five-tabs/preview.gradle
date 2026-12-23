@@ -1,0 +1,22 @@
+// Only -I design/five-tabs/preview.gradle opts into this separate debug app.
+allprojects { p ->
+    p.pluginManager.withPlugin('com.android.application') {
+        p.androidComponents.beforeVariants(p.androidComponents.selector().all()) { variant ->
+            if (variant.buildType != 'debug') variant.enable = false
+        }
+        p.androidComponents.finalizeDsl { config ->
+            def debug = config.buildTypes.getByName('debug')
+            debug.applicationIdSuffix = '.preview'
+            debug.buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
+            debug.buildConfigField 'String', 'PAYMENTS_URL', '"https://preview.invalid"'
+            def root = p.rootProject.file('design/five-tabs/preview')
+            def sources = config.sourceSets.getByName('debug')
+            sources.manifest.srcFile(new File(root, 'AndroidManifest.xml'))
+            sources.kotlin.directories.add(root.absolutePath)
+            def assets = p.layout.buildDirectory.dir('five-tabs/assets').get().asFile
+            assets.mkdirs()
+            new File(assets, 'travel.jpg').bytes = p.rootProject.file('design/overview/travel.jpg').bytes
+            sources.assets.srcDir(assets)
+        }
+    }
+}

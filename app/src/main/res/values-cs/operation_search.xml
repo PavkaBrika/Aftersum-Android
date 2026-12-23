@@ -1,0 +1,17 @@
+<resources>
+    <string name="operation_search">Hledat transakce</string>
+    <string name="operation_keyword">Slovo v poznámce</string>
+    <string name="operation_scope">Transakce za celé období včetně archivu</string>
+    <string name="operation_recent">Poslední transakce</string>
+    <string name="operation_empty">Přidejte k transakci poznámku, abyste ji tady našli.</string>
+    <string name="operation_all_currencies">Všechny měny</string>
+    <plurals name="operation_matches">
+        <item quantity="one">Nalezena %d transakce</item>
+        <item quantity="few">Nalezeny %d transakce</item>
+        <item quantity="many">Nalezena %d transakce</item>
+        <item quantity="other">Nalezeno %d transakcí</item>
+    </plurals>
+    <string name="operation_expense">Výdaj</string>
+    <string name="operation_income">Příjem</string>
+    <string name="operation_no_match">Nic nenalezeno. Zkuste jiné slovo nebo jeho část.</string>
+</resources>

@@ -15,4 +15,6 @@ data class FinanceCategoryData(
     var image: Int,
     @ColumnInfo(defaultValue = "0")
     val archived: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val preset: Boolean = false,
 )

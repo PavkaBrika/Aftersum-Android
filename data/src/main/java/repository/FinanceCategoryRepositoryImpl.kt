@@ -6,22 +6,29 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.FinanceCategoryHistory
 import com.breckneck.deptbook.domain.model.FinanceCategoryOption
 import com.breckneck.deptbook.domain.model.FinanceCategoryWithFinances
+import com.breckneck.deptbook.domain.model.FinancePeriodEntries
 import com.breckneck.deptbook.domain.repository.FinanceCategoryRepository
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import entity.FinanceCategoryData
 import entity.FinanceData
+import entity.relations.FinanceCategoryDataWithFinanceData
 import util.FinanceCategoryStateData
 
 class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceCategoryStorage) :
     FinanceCategoryRepository {
 
+    override fun financePeriod(first: String, last: String): FinancePeriodEntries {
+        val period = financeCategoryStorage.financePeriod(first, last)
+        return FinancePeriodEntries(period.categories.map { it.toDomain() }, period.currencies)
+    }
+
     override fun getAllCategoriesWithFinances(): List<FinanceCategoryWithFinances> =
-        financeCategoryStorage.getAllCategoriesWithFinances().map { group ->
-            FinanceCategoryWithFinances(
-                financeCategory = group.financeCategoryData.toDomain(),
-                financeList = group.financeDataList.map(FinanceData::toDomain).toMutableList(),
-            )
-        }
+        financeCategoryStorage.getAllCategoriesWithFinances().map { it.toDomain() }
+
+    private fun FinanceCategoryDataWithFinanceData.toDomain() = FinanceCategoryWithFinances(
+        financeCategory = financeCategoryData.toDomain(),
+        financeList = financeDataList.mapTo(ArrayList(financeDataList.size)) { it.toDomain() },
+    )
 
     override fun getAllFinanceCategories(): List<FinanceCategory> =
         financeCategoryStorage.getAllFinanceCategories().map(FinanceCategoryData::toDomain)
@@ -38,7 +45,7 @@ class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceC
 
     override fun listCategoryOptions(state: FinanceCategoryState): List<FinanceCategoryOption> =
         financeCategoryStorage.listCategoryOptions(state.toEntity()).map {
-            FinanceCategoryOption(it.category.toDomain(), it.hasTransactions)
+            FinanceCategoryOption(it.category.toDomain(), it.hasTransactions, hasExpenseLimit = it.hasExpenseLimit)
         }
 
     override fun categoryHistory(id: Int): FinanceCategoryHistory {
@@ -73,6 +80,7 @@ internal fun FinanceCategoryData.toDomain() = FinanceCategory(
     color = color,
     image = image,
     archived = archived,
+    preset = preset,
 )
 
 internal fun FinanceCategory.toEntity() = FinanceCategoryData(
@@ -82,6 +90,7 @@ internal fun FinanceCategory.toEntity() = FinanceCategoryData(
     color = color,
     image = image,
     archived = archived,
+    preset = preset,
 )
 
 private fun FinanceCategoryState.toEntity() = when (this) {
@@ -89,7 +98,7 @@ private fun FinanceCategoryState.toEntity() = when (this) {
     FinanceCategoryState.EXPENSE -> FinanceCategoryStateData.EXPENSE
 }
 
-private fun FinanceData.toDomain() = Finance(
+internal fun FinanceData.toDomain() = Finance(
     id = id, sum = sum, info = info, financeCategoryId = financeCategoryId,
     date = date, currency = currency, calendarDay = calendarDay,
 )

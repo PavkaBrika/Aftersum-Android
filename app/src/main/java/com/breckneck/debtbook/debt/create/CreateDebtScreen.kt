@@ -103,8 +103,8 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     val directionColors = financeActionColors(if (positive) FinanceCategoryState.INCOME else FinanceCategoryState.EXPENSE)
     val saveFill by animateColorAsState(directionColors.containerColor, tween(200), label = "Save debt background")
     val saveInk by animateColorAsState(directionColors.contentColor, tween(200), label = "Save debt color")
-    val amountContainer by animateColorAsState(if (positive) colors.mint else colors.dangerContainer, tween(200), label = "Debt amount background")
-    val amountInk by animateColorAsState(if (positive) colors.onMint else colors.danger, tween(200), label = "Debt amount color")
+    val amountContainer by animateColorAsState(if (positive) colors.mint else colors.outgoingContainer, tween(200), label = "Debt amount background")
+    val amountInk by animateColorAsState(if (positive) colors.onMint else colors.outgoingOnPaper, tween(200), label = "Debt amount color")
     val active = LocalRouteActive.current
     RouteBackHandler(enabled = busy || savedOwner != null) {}
     LaunchedEffect(savedOwner, active) {
@@ -127,8 +127,10 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
             BubbleTopBar(stringResource(title), back, hostInsets, backEnabled = !busy && savedOwner == null) { diameter ->
                 if (newPerson) {
                     BubbleActionsMenu(stringResource(R.string.debt_manage), diameter, enabled = !busy && savedOwner == null) { dismiss ->
-                        val label = if (newJournal) R.string.card_switch_to_debts else R.string.card_switch_to_journal
-                        val icon = if (newJournal) Icons.AutoMirrored.Outlined.ReceiptLong else Icons.AutoMirrored.Outlined.MenuBook
+                        // Keep the selected action stable as the form switches behind the closing menu.
+                        val fromJournal = remember { newJournal }
+                        val label = if (fromJournal) R.string.card_switch_to_debts else R.string.card_switch_to_journal
+                        val icon = if (fromJournal) Icons.AutoMirrored.Outlined.ReceiptLong else Icons.AutoMirrored.Outlined.MenuBook
                         BubbleActionItem(stringResource(label), icon, onClick = {
                             dismiss()
                             createJournal = !createJournal

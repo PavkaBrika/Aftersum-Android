@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.settings.main
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,16 +37,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.settings.ads.adActionExposure
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -55,6 +56,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleScreenTabs
 import com.breckneck.debtbook.core.ui.components.bubbleRootTitleTopPadding
 import com.breckneck.debtbook.core.ui.components.currencyLabel
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.settings.SettingsRow
 
 private val SectionInset = 14.dp
@@ -74,6 +76,9 @@ internal fun SettingsScreen(
     onAppearance: () -> Unit,
     onRemoveAds: (() -> Unit)?,
     devMenuRow: (@Composable () -> Unit)?,
+    adRemovalPrice: Int? = null,
+    tabVisit: Int = 0,
+    analytics: EntryAnalytics? = null,
     onExternal: (Int) -> Unit,
 ) {
     BubbleScaffold(
@@ -89,7 +94,11 @@ internal fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
             }
             if (onRemoveAds != null && !adRemovalPurchased) {
-                SettingsAdOffer(onRemoveAds)
+                SettingsAdOffer(
+                    priceKopecks = adRemovalPrice,
+                    onClick = onRemoveAds,
+                    modifier = Modifier.adActionExposure(analytics, EntryAction.OPEN_AD_REMOVAL, tabVisit),
+                )
                 Spacer(Modifier.height(20.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -171,10 +180,10 @@ private fun SettingsCard(content: @Composable () -> Unit) {
     val colors = bubbleColors()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = colors.paper,
         contentColor = colors.ink,
-        shadowElevation = 3.dp,
+        shadowElevation = 0.dp,
         content = content,
     )
 }
@@ -188,8 +197,7 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
                 title,
                 Modifier.padding(start = SectionInset, top = SectionInset, end = SectionInset, bottom = 12.dp)
                     .semantics { heading() },
-                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium.bubbleHeading().copy(lineHeight = 20.sp),
             )
             content()
         }
@@ -248,7 +256,7 @@ private fun SettingsIcon(icon: ImageVector) {
 @Composable
 private fun SettingsTile(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
-        modifier.clip(RoundedCornerShape(20.dp)).background(bubbleColors().fill)
+        modifier.clip(RoundedCornerShape(14.dp)).background(bubbleColors().fill)
             .clickable(role = Role.Button, onClick = onClick),
     ) { content() }
 }
@@ -260,7 +268,7 @@ private fun CompactTileContent(title: String, value: String, art: Int) {
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
         TileText(title, value, Modifier.padding(horizontal = sidePadding))
         Spacer(Modifier.weight(1f))
-        Image(painterResource(art), null, Modifier.align(Alignment.End).size(96.dp, 80.dp))
+        AsyncImage(art, null, Modifier.align(Alignment.End).size(96.dp, 80.dp))
     }
 }
 
@@ -270,7 +278,7 @@ private fun WideSettingsTile(title: String, value: String, art: Int, onClick: ()
     SettingsTile(onClick, Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 92.dp), verticalAlignment = Alignment.CenterVertically) {
             TileText(title, value, Modifier.weight(1f).padding(start = 15.dp, top = 14.dp, bottom = 14.dp))
-            Image(painterResource(art), null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))
+            AsyncImage(art, null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))
         }
     }
 }
@@ -279,8 +287,7 @@ private fun WideSettingsTile(title: String, value: String, art: Int, onClick: ()
 private fun TileText(title: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 20.sp),
-            fontWeight = FontWeight.Bold,
+            title, style = MaterialTheme.typography.titleMedium.bubbleHeading().copy(fontSize = 17.sp, lineHeight = 20.sp),
         )
         Text(value, color = bubbleColors().muted, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp))
     }

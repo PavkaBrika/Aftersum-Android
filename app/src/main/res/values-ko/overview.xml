@@ -1,0 +1,76 @@
+<resources>
+    <string name="overview_title">요약</string>
+    <string name="overview_urgent_debts">상환 일정</string>
+    <string name="overview_urgent_goals">목표 기한</string>
+    <string name="overview_expense_invite">여기에 지출 차트가 표시돼요. 마지막 구매부터 기록해 보세요.</string>
+    <string name="overview_debt_invite">돈을 빌려주거나 빌렸나요? 금액과 상환일을 기록하세요.</string>
+    <string name="overview_goal_invite">저축 목표를 정하세요. 입금할 때마다 목표까지 남은 금액이 보여요.</string>
+    <string-array name="overview_morning">
+        <item>좋은 아침이에요!</item>
+        <item>아침은 잘 보내고 있나요?</item>
+        <item>오늘은 뭐부터 시작할까요?</item>
+        <item>오늘은 어떤 일정이 있나요?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>안녕하세요!</item>
+        <item>오늘 하루 어때요?</item>
+        <item>잠시 시간 있나요?</item>
+        <item>오늘은 무슨 일이 있었나요?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>좋은 저녁이에요!</item>
+        <item>오늘 하루 어땠나요?</item>
+        <item>오늘의 수입과 지출을 정리해 볼까요?</item>
+        <item>저녁은 잘 보내고 있나요?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>오늘 하루 잘 보내셨나요?</item>
+        <item>무엇을 기록할까요?</item>
+        <item>뭐부터 시작할까요?</item>
+        <item>몇 분 여유 있나요?</item>
+    </string-array>
+    <string name="overview_both">빌려준 돈과 빌린 돈, 저축액을 확인해 봐요.</string>
+    <string name="overview_late_goal">목표 금액까지 얼마나 모았는지 볼까요?</string>
+    <string name="overview_soon_goal">모은 돈을 잠깐 살펴봐요.</string>
+    <string name="overview_late_loan">이미 정산했나요? 기록해 두세요.</string>
+    <string name="overview_soon_loan">누가 누구에게 얼마를 갚아야 하는지 확인해 봐요.</string>
+    <string name="overview_first">구매, 대여·차용, 목표 중 하나로 시작하세요.</string>
+    <string name="overview_evening_hint">오늘 쓴 돈을 더해 봐요.</string>
+    <string name="overview_night_hint">오늘의 마지막 구매부터 시작하세요.</string>
+    <string name="overview_open_both">빌려준 돈과 빌린 돈, 저축 내역을 확인해 봐요.</string>
+    <string name="overview_open_loans">일부만 갚거나 돌려받았다면 여기에 기록하세요.</string>
+    <string name="overview_open_goals">저축액을 확인해 봐요.</string>
+    <string name="overview_purchases">잊기 전에 구매 내역을 기록해요.</string>
+    <string name="overview_done">잠깐 쉬어 가세요!</string>
+    <string name="overview_repay">갚을 돈</string>
+    <string name="overview_collect">받을 돈</string>
+    <string name="overview_tomorrow">내일</string>
+    <string name="overview_remaining">%1$s 남음</string>
+    <string name="overview_saved">%2$s 중 %1$s</string>
+    <string name="overview_collapse">목록 접기</string>
+    <string name="overview_expanded">펼침</string>
+    <string name="overview_collapsed">접힘</string>
+    <string name="overview_currencies">통화</string>
+    <string name="overview_debt_currencies">통화별 대여·차용</string>
+    <string name="overview_finance_currencies">통화별 수입과 지출</string>
+    <string name="overview_load_error">요약을 불러오지 못했어요.</string>
+    <string name="overview_month">이번 달</string>
+    <string name="overview_week">7일</string>
+    <string name="overview_thirty">30일</string>
+    <string name="overview_invalid">오늘까지의 기간 중 이틀 이상을 선택하세요.</string>
+    <string name="overview_daily">%1$s 당일</string>
+    <string name="overview_cumulative">시작일부터</string>
+    <string name="overview_chart">일별 지출</string>
+    <plurals name="overview_late">
+        <item quantity="other">기한 초과 %1$d일</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="other">%1$d일 후</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="other">대여·차용 %1$d건 더 보기</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="other">목표 %1$d개 더 보기</item>
+    </plurals>
+</resources>

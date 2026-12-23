@@ -1,6 +1,6 @@
 # 3D-иллюстрации DebtBook
 
-При генерации новой или обновлении существующей 3D-иконки DebtBook используй мастер-промпт ниже. Подставь описание в `SUBJECT` и приложи [готовый замок](../app/src/main/res/drawable-nodpi/settings_lock.png) как референс ракурса, материалов и света. Для набора сохраняй один и тот же референс во всех запросах.
+При генерации новой или обновлении существующей 3D-иконки DebtBook используй мастер-промпт ниже. Подставь описание в `SUBJECT`. Приложи [исходный замок](https://github.com/PavkaBrika/Aftersum-Android/blob/34b90f31ea5419eb90a842549d7d7fb510ab8586/app/src/main/res/drawable-nodpi/settings_lock.png) как референс ракурса, материалов и света. Цвет бери из таблицы. Для набора сохраняй один и тот же референс во всех запросах.
 
 ## Палитра карточек настроек
 
@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | Акцент `action` | `#204D39` | `#C5E8AC` |
 | `mint` | `#DBEDCD` | `#314E39` |
-| Фон карточки `fill` | `#E9EDE2` | `#2C3B30` |
-| Поверхность секции `paper` | `#FFFEF8` | `#243128` |
+| Фон карточки `fill` | `#E7EBEE` | `#29343B` |
+| Поверхность секции `paper` | `#FFFFFF` | `#1C2329` |
 
-Эти значения берутся из [BubbleColors.kt](../app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt). В общей схеме Material 3 акцент `tertiary` задан как `#2E6F5E` в светлой и `#8AD8C4` в тёмной теме. Для иллюстраций карточек используй Bubble.
+Это палитра [варианта 09](plans/aftersum-teal.md#green). Её значения заданы в [BubbleColors.kt](../app/src/main/java/com/breckneck/debtbook/core/ui/theme/BubbleColors.kt). [Исходники](../design/bubble/art/settings/) · [Проверка на Android](../design/five-tabs/variants/09-green-android17/). Для [колокольчика](../app/src/main/res/drawable-nodpi/settings_reminders.png) сохранён готовый PNG из основной ветки. Оба фона в таблице нужны для проверки одного комплекта PNG. При обновлении меняй цвет акцентного материала существующего объекта, сохраняя его пропорции, светотень и нейтральные поверхности.
 
 ## Мастер-промпт
 
@@ -42,11 +42,12 @@ Camera and composition:
 - If provided, use the existing padlock illustration as the style and camera reference.
 
 Colors:
-- DebtBook Bubble accents: forest green #204D39 (light theme) and soft green
-  #C5E8AC (dark theme). For one illustration that works in both themes, use
-  forest green for readable details and soft green or pale sage #DBEDCD for the body.
-- Secondary color: warm off-white #F5F5F2 or the warmer Bubble paper #FFFEF8.
-- Accent color should cover approximately 30–40% of the object.
+- Use deep green #204D39 as the base accent material, with mint #C5E8AC
+  for light accents and pale mint #DBEDCD for soft transitions as needed.
+  Use the reference for geometry, lighting and material and color.
+- Secondary material: warm off-white #F5F5F2. Preserve its natural shading.
+- For updates, preserve the existing accent placement and area.
+  For new subjects, aim for roughly 30–40% accent coverage.
 - Remaining surfaces should use neutral off-white and subtle shades of the accent color.
 - Avoid purple and lavender unless explicitly included in the application's actual palette.
 - Avoid excessive saturation and strong color gradients.
@@ -72,13 +73,14 @@ The final result should look like part of one cohesive, professionally designed
 
 | Настройка | Описание для `SUBJECT` |
 | --- | --- |
-| Тема | A thick upright circular disk with light and sage halves and embossed sun and crescent moon symbols. |
-| Валюта | Two thick overlapping coins with parallel faces, an embossed euro symbol on the rear coin and an embossed dollar symbol on the front coin. |
-| Резервная копия | A single rounded three-lobed sage cloud with an embossed upload arrow. |
-| PIN и биометрия | A rounded sage padlock with a warm off-white shackle and a simple embossed fingerprint. |
+| Тема | A thick upright circular disk with off-white and green halves and embossed sun and crescent moon symbols in the opposite color. |
+| Валюта | Two overlapping coins, an off-white rear coin with an embossed green euro symbol and a green front coin with an embossed off-white dollar symbol. |
+| Напоминания | A tilted off-white bell with a green clapper and two short rounded green sound marks above its right side. |
+| Резервная копия | A rounded off-white cloud with a green circular badge and two embossed off-white sync arrows at the bottom right. |
+| PIN и биометрия | A rounded padlock with a deep green face, a warm off-white shackle and an embossed off-white fingerprint. |
 
 ## Подготовка для Android
 
 Экспортируй карточные иллюстрации в PNG с альфа-каналом, 384 × 320 px. Проверь, что у объектов сопоставим визуальный масштаб, а прозрачные поля оставляют отступ от нижнего и правого краёв карточки. Ресурсы лежат в `app/src/main/res/drawable-nodpi/`. Один комплект используется в обеих темах.
 
-Открой вкладку «Настройки» и проверь читаемость символов в обеих темах. В прототипе изображения темы и валюты занимают 96 × 80 dp, а резервной копии и защиты входа — 108 × 90 dp. При крупном системном шрифте ширина изображений в широких карточках уменьшается до 78 dp.
+Открой вкладку «Настройки» и проверь читаемость символов в обеих темах. Изображения темы и валюты занимают 96 × 80 dp, а напоминаний, резервной копии и защиты входа — 108 × 90 dp. При масштабе шрифта выше 130% ширина изображений в широких карточках уменьшается до 78 dp.

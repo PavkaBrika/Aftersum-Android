@@ -6,7 +6,9 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
-import android.view.accessibility.AccessibilityNodeInfo
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,6 +24,7 @@ import androidx.test.filters.SdkSuppress
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.reminders.enterDebtDate
 import com.breckneck.debtbook.debt.reminders.revealDebtFormAction
@@ -61,7 +64,7 @@ class CardJournalJourneyTest {
             .putBoolean("ads_disabled", true).putBoolean("pin_code_is_enabled", false)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         dao.insertHuman(Human(store, "Магазин", BigDecimal.ZERO, "RUB"))
-        dao.insertHuman(Human(other, "Другая карточка", BigDecimal.ZERO, "RUB"))
+        dao.insertHuman(Human(other, "Oleg", BigDecimal.ZERO, "RUB"))
         dao.saveDebt(Debt(early, 18000.toBigDecimal(), store, "Выручка за неделю", "2026-11-09"))
         dao.saveDebt(Debt(early + 1, (-3200).toBigDecimal(), store, "Закупка упаковки", "2026-11-11"))
         dao.saveDebt(Debt(early + 2, 5400.toBigDecimal(), store, "Оплата заказа", "2026-11-16"))
@@ -120,29 +123,88 @@ class CardJournalJourneyTest {
         image.recycle()
     }
 
-    private fun assertSaveAboveKeyboard() {
+    private fun assertSaveAboveKeyboard(scenario: ActivityScenario<MainActivity>) {
         val automation = instrumentation.uiAutomation
         val flags = automation.serviceInfo.flags
         automation.serviceInfo = automation.serviceInfo.apply {
-            this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
-        fun saveBounds(node: AccessibilityNodeInfo): Rect? {
-            if (node.viewIdResourceName == "journalSave" && node.isVisibleToUser) {
-                return Rect().also(node::getBoundsInScreen).takeUnless(Rect::isEmpty)
-            }
-            return (0 until node.childCount).firstNotNullOfOrNull { index -> node.getChild(index)?.let(::saveBounds) }
-        }
+        val save = compose.onNodeWithTag("journalSave")
+        var stableFrames = 0
+        var lastBottom = 0f
         try {
             compose.waitUntil(8_000) {
                 val windows = automation.windows
                 val keyboard = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
                     ?.let { Rect().also(it::getBoundsInScreen).takeUnless(Rect::isEmpty) }
-                val save = windows.asSequence().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-                    .firstNotNullOfOrNull { it.root?.let(::saveBounds) }
-                keyboard != null && save != null && save.bottom <= keyboard.top
+                val node = save.fetchSemanticsNode()
+                val bottom = node.positionOnScreen.y + node.size.height
+                // Android 6 can omit the IME from accessibility windows even while it is visible.
+                var keyboardTop = keyboard?.top
+                if (keyboardTop == null) {
+                    scenario.onActivity { activity ->
+                        val decor = activity.window.decorView
+                        val frame = Rect().also(decor::getWindowVisibleDisplayFrame)
+                        if (decor.height - frame.bottom > decor.height / 5) keyboardTop = frame.bottom
+                    }
+                }
+                stableFrames = if (bottom == lastBottom && keyboardTop?.let { bottom <= it + 1f } == true) {
+                    stableFrames + 1
+                } else 0
+                lastBottom = bottom
+                stableFrames >= 5
             }
         } finally {
             automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
+        }
+    }
+
+    @Test fun doubleTapSaveReturnsToJournal() {
+        dao.saveDebt(Debt(0, 100.toBigDecimal(), other, null, testDay(0), recordedAsLoan = true))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            openPerson(other)
+            compose.awaitTag("personHistory")
+            balance(100)
+            switchMode(scenario, R.string.card_switch_to_journal)
+            compose.awaitTag("addJournalEntry").performClick()
+            compose.awaitTag("journalMinus").performClick()
+            compose.awaitTag("journalAmount").performTouchInput { click() }
+            compose.awaitTag("journalAmount").performTextInput("130")
+            if (InstrumentationRegistry.getArguments().getString("verifyJournalKeyboard") == "true") {
+                assertSaveAboveKeyboard(scenario)
+            } else {
+                closeSoftKeyboard()
+            }
+            val save = compose.awaitTag("journalSave").assertIsDisplayed().fetchSemanticsNode()
+            val x = save.positionOnScreen.x + save.size.width / 2f
+            val y = save.positionOnScreen.y + save.size.height / 2f
+            capture("before-save")
+            // A second tap can land in the activity after the dialog window disappears.
+            fun tap() {
+                val down = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+                    try {
+                        event.source = InputDevice.SOURCE_TOUCHSCREEN
+                        assertTrue(instrumentation.uiAutomation.injectInputEvent(event, false))
+                    } finally {
+                        event.recycle()
+                    }
+                }
+            }
+            val start = SystemClock.uptimeMillis()
+            tap()
+            compose.waitUntil(2_000) { SystemClock.uptimeMillis() - start >= 160 }
+            tap()
+            balance(-30)
+            capture("after-save")
+            compose.onNodeWithTag("journalEntrySheet").assertDoesNotExist()
+            assertEquals(1, dao.getAllDebtsById(other).size)
+            val entry = dao.getJournalEntries(other).single()
+            assertEquals(0, entry.amount.compareTo((-130).toBigDecimal()))
+            compose.awaitTag("journal-entry-${entry.id}").assertIsDisplayed().performClick()
+            compose.awaitTag("journalAmount").assertTextContains("130")
         }
     }
 
@@ -211,7 +273,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").performTextInput("450")
             compose.awaitTag("journalSave").assertIsDisplayed()
             if (InstrumentationRegistry.getArguments().getString("verifyJournalKeyboard") == "true") {
-                assertSaveAboveKeyboard()
+                assertSaveAboveKeyboard(scenario)
             }
             closeSoftKeyboard()
             compose.awaitTag("journalComment").performTextInput("Доставка заказа")
@@ -221,13 +283,14 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").assertTextContains("450")
             compose.awaitTag("journalComment").assertTextContains("Доставка заказа")
             val entryDay = "2026-11-15"
-            compose.awaitTag("journalDate").performScrollTo().performClick()
+            compose.awaitTag("journalDate").scrollIntoViewIfNeeded().performClick()
             compose.enterDebtDate(scenario, entryDay)
             compose.awaitTag("dueSaveButton").assertIsEnabled().performClick()
             compose.awaitTag("journalDate").assertTextContains(LedgerDate.display(entryDay))
             capture("entry")
             val save = compose.awaitTag("journalSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
             compose.runOnIdle { save(); save() }
+            awaitJournalClosed()
             compose.waitUntil(8_000) { dao.getJournalEntries(store).size == 1 }
             compose.awaitTag("cardJournal").performScrollToIndex(0)
             balance(21750)
@@ -432,14 +495,20 @@ class CardJournalJourneyTest {
                 field("debtSumEditText").assertTextContains("200")
                 field("debtInfoEditText").assertTextContains("Loan comment")
                 compose.awaitTag("setFinanceButton").assertTextContains(scenario.screenString(R.string.debt_save)).performClick()
-                compose.awaitTag("cardJournal")
-                balance(-300)
+                // A new loan opens its own row, without replacing the person's saved journal mode.
+                compose.awaitTag("personHistory")
                 val newLoan = dao.getAllDebtsById(person.id).single()
+                compose.record(newLoan.id).assertIsDisplayed()
                 assertTrue(newLoan.recordedAsLoan)
                 assertEquals("Loan comment", newLoan.info)
                 assertEquals(entryDay, newLoan.date)
                 assertEquals("JOURNAL", dao.getHuman(person.id)?.cardMode)
                 assertEquals(2, dao.getJournalEntries(person.id).size)
+
+                backToPeople()
+                openPerson(person.id)
+                compose.awaitTag("cardJournal")
+                balance(-300)
             }
         } finally {
             dao.getAllHuman().filter { it.name == name }.forEach {
@@ -473,6 +542,8 @@ class CardJournalJourneyTest {
             compose.waitUntil(8_000) { dao.getJournalEntries(other).size == 1 }
             val key = "entry-${dao.getJournalEntries(other).single().id}"
             val tag = "journal-$key"
+            awaitJournalClosed()
+            compose.awaitTag(tag)
             row(key).assertTextContains(note)
 
             switchMode(scenario, R.string.card_switch_to_debts)
@@ -550,6 +621,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalAmount").assertTextContains("12,5")
             compose.awaitTag("journalPlus").assertIsSelected()
             compose.awaitTag("journalSave").assertIsDisplayed().performClick()
+            awaitJournalClosed()
             compose.waitUntil(8_000) { dao.getJournalEntries(store).size == 1 }
         }
         ActivityScenario.launch(MainActivity::class.java).use {
@@ -603,6 +675,10 @@ class CardJournalJourneyTest {
         compose.onNodeWithText(scenario.screenString(R.string.journal_entry_delete_question)).assertIsDisplayed()
         compose.onNode(hasText(scenario.screenString(R.string.delete)) and
             hasAnyAncestor(hasTestTag("journalDeleteConfirmation"))).performClick()
+        awaitJournalClosed()
+    }
+
+    private fun awaitJournalClosed() {
         compose.waitUntil(8_000) {
             compose.onAllNodesWithTag("journalEntrySheet").fetchSemanticsNodes().isEmpty()
         }
@@ -623,6 +699,7 @@ class CardJournalJourneyTest {
             compose.awaitTag("journalComment").performTextReplacement("Early note")
             compose.awaitTag("journalSave").assertIsDisplayed().performClick()
             compose.waitUntil(8_000) { dao.getAllDebtsById(store).single { it.id == early }.info == "Early note" }
+            awaitJournalClosed()
             val debt = dao.getAllDebtsById(store).single { it.id == early }
             assertEquals(old.sum, debt.sum)
             assertEquals(old.date, debt.date)

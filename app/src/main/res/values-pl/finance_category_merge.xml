@@ -1,0 +1,23 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Ostatni wydatek: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Ostatni przychód: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Brak operacji</string>
+    <string name="finance_duplicate_category_actions">Czynności: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Pokaż operacje</string>
+    <string name="finance_duplicate_history_title">Operacje w %1$s</string>
+    <string name="finance_duplicate_close">Zamknij</string>
+    <string name="finance_duplicate_merge_action">Połącz z inną kategorią</string>
+    <string name="finance_duplicate_merge_title">Połącz kategorie</string>
+    <string name="finance_duplicate_choose_target">Wybierz kategorię do zachowania.</string>
+    <string name="finance_duplicate_keep">Kategoria do zachowania</string>
+    <string name="finance_duplicate_target_archived">Zostaje w archiwum</string>
+    <string name="finance_duplicate_merge_retry">Kategorie lub operacje się zmieniły. Sprawdź je i ponów próbę.</string>
+    <string name="finance_duplicate_merge_confirm">Połącz</string>
+    <string name="finance_removed_category_limits">Znikną też miesięczne limity usuwanej kategorii.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">Operacje do przeniesienia: %d. Druga kategoria zostanie usunięta.</item>
+        <item quantity="few">Operacje do przeniesienia: %d. Druga kategoria zostanie usunięta.</item>
+        <item quantity="many">Operacje do przeniesienia: %d. Druga kategoria zostanie usunięta.</item>
+        <item quantity="other">Operacje do przeniesienia: %d. Druga kategoria zostanie usunięta.</item>
+    </plurals>
+</resources>

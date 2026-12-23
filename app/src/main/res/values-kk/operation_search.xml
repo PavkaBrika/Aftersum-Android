@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">Операция іздеу</string>
+    <string name="operation_keyword">Пікірдегі сөз</string>
+    <string name="operation_scope">Мұрағатты қоса алғанда, барлық күндердегі операциялар</string>
+    <string name="operation_recent">Соңғы операциялар</string>
+    <string name="operation_empty">Табу үшін операцияға пікір қосыңыз.</string>
+    <string name="operation_all_currencies">Барлық валюталар</string>
+    <plurals name="operation_matches">
+        <item quantity="one">%d операция табылды.</item>
+        <item quantity="other">%d операция табылды.</item>
+    </plurals>
+    <string name="operation_expense">Шығыс</string>
+    <string name="operation_income">Кіріс</string>
+    <string name="operation_no_match">Нәтиже жоқ. Басқа сөзді не оның бөлігін енгізіңіз.</string>
+</resources>

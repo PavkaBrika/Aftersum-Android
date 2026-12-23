@@ -10,10 +10,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import java.math.BigDecimal
 
 private data class AmountLabel(val value: BigDecimal, val text: String)
@@ -65,7 +67,12 @@ fun AnimatedAmount(
             constraints = Constraints(maxWidth = constraints.maxWidth),
         )
         if (singleLine && layout.hasVisualOverflow) {
-            Text(formattedText, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize))
+            // Keep the period controls below the balance stationary when the amount shrinks to fit.
+            val lineHeight = with(LocalDensity.current) { layout.size.height.toDp() }
+            Text(
+                formattedText, Modifier.heightIn(min = lineHeight).wrapContentHeight(),
+                style = style, maxLines = 1, autoSize = MaxFirstTextAutoSize(8.sp, style.fontSize),
+            )
         } else if (layout.hasVisualOverflow || !splitCurrency) {
             // Allow wrapped amounts to keep the currency with the final group of digits.
             RollingAmount(value, formattedText, style)

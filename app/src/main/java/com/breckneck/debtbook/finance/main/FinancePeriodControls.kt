@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -40,12 +42,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
+import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -59,53 +64,84 @@ internal fun FinancePeriodControls(
 ) {
     val colors = bubbleColors()
     val today = LedgerDate.today()
-    val border = BorderStroke(1.dp, colors.border)
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = Modifier.dropShadow(shape, BubbleElevation.PillShadow),
+        shape = shape,
+        color = colors.paper,
+        contentColor = colors.ink,
+        border = BorderStroke(1.dp, colors.muted.copy(alpha = .72f)),
     ) {
-        Surface({ onStep(-1) }, Modifier.size(48.dp), shape = shape, border = border,
-            color = colors.paper, contentColor = colors.ink) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous),
-                Modifier.padding(12.dp))
-        }
-        Surface(Modifier.weight(1f), shape = shape, border = border, color = colors.paper, contentColor = colors.ink) {
-            val reset = !period.isCurrent(today)
-            Box(Modifier.height(48.dp)) {
-                Box(
-                    Modifier.fillMaxSize().padding(end = if (reset) 48.dp else 0.dp)
-                        .clickable(role = Role.Button, onClick = onSelectPeriod),
-                ) {
-                    Icon(Icons.Outlined.DateRange, null,
-                        Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp), tint = colors.muted)
-                    Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
-                        contentAlignment = Alignment.Center) {
-                        PeriodLabel(period)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface({ onStep(-1) }, Modifier.size(48.dp), shape = shape,
+                color = Color.Transparent) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.finance_previous),
+                    Modifier.padding(12.dp))
+            }
+            Surface(Modifier.weight(1f), shape = shape, color = Color.Transparent) {
+                val reset = !period.isCurrent(today)
+                Box(Modifier.height(48.dp)) {
+                    Box(
+                        Modifier.fillMaxSize().padding(end = if (reset) 48.dp else 0.dp)
+                            .clickable(role = Role.Button, onClick = onSelectPeriod),
+                    ) {
+                        Icon(Icons.Outlined.DateRange, null,
+                            Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(17.dp),
+                            tint = colors.muted)
+                        Box(Modifier.fillMaxSize().padding(start = 48.dp, end = if (reset) 0.dp else 48.dp),
+                            contentAlignment = Alignment.Center) {
+                            FinancePeriodLabel(period)
+                        }
                     }
-                }
-                if (reset) {
-                    IconButton({ onReset(period.atToday(LedgerDate.today())) },
-                        Modifier.align(Alignment.CenterEnd).size(48.dp)) {
-                        Icon(Icons.Outlined.Refresh, stringResource(R.string.finance_current_period), Modifier.size(20.dp))
+                    if (reset) {
+                        IconButton({ onReset(period.atToday(LedgerDate.today())) },
+                            Modifier.align(Alignment.CenterEnd).size(48.dp)) {
+                            Icon(Icons.Outlined.Refresh, stringResource(R.string.finance_current_period), Modifier.size(20.dp))
+                        }
                     }
                 }
             }
-        }
-        Surface({ onStep(1) }, Modifier.size(48.dp), shape = shape, border = border,
-            color = colors.paper, contentColor = colors.ink) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next),
-                Modifier.padding(12.dp))
+            Surface({ onStep(1) }, Modifier.size(48.dp), shape = shape,
+                color = Color.Transparent) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.finance_next),
+                    Modifier.padding(12.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun PeriodLabel(period: FinancePeriod) {
+internal fun FinancePeriodLabel(period: FinancePeriod, inline: Boolean = false) {
+    val style = MaterialTheme.typography.titleSmall
+    val numeric = regionalDateLocale().language == "ru" &&
+        (period.interval == FinanceInterval.DATE_RANGE || period.interval == FinanceInterval.WEEK)
+    val measurer = rememberTextMeasurer()
+    AnimatedPeriodLabel(period, Alignment.Center) { label ->
+        BoxWithConstraints {
+            // Keep each day and month together, even with large text on a compact card.
+            val minimum = if (inline) style.copy(fontSize = 12.sp) else style
+            val text = if (numeric && measurer.measure(label, minimum, softWrap = false).size.width > constraints.maxWidth) {
+                if (" – " in label) label.replace(" – ", " –\n") else label.replace(' ', '\n')
+            } else label
+            Text(text, textAlign = TextAlign.Center, maxLines = if (inline && numeric && '\n' !in text) 1 else 2, style = style,
+                autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
+        }
+    }
+}
+
+@Composable
+internal fun AnimatedPeriodLabel(
+    period: FinancePeriod,
+    alignment: Alignment,
+    content: @Composable (String) -> Unit,
+) {
     val locale = regionalDateLocale()
     val label = remember(period, locale) {
-        val days = period.days()
+        val days = if (period.interval == FinanceInterval.DAY) period.day..period.day else period.days()
         val full = period.label(locale)
         val visible = when {
             locale.language == "ru" && period.interval in listOf(FinanceInterval.DATE_RANGE, FinanceInterval.WEEK) -> {
@@ -116,7 +152,7 @@ private fun PeriodLabel(period: FinancePeriod) {
                 else "${short(start)}.${start.substring(2, 4)} – ${short(end)}.${end.substring(2, 4)}"
             }
             locale.language == "ru" && period.interval == FinanceInterval.MONTH ->
-                full.removeSuffix(" г.").replaceFirstChar { it.titlecase(locale) }
+                full.removeSuffix("г.").trimEnd().replaceFirstChar { it.titlecase(locale) }
             else -> full
         }
         PeriodLabelContent(full, visible, days.start, days.endInclusive)
@@ -126,7 +162,7 @@ private fun PeriodLabel(period: FinancePeriod) {
     AnimatedContent(
         targetState = label,
         modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(label.text) },
-        contentAlignment = Alignment.Center,
+        contentAlignment = alignment,
         contentKey = { it.text },
         transitionSpec = {
             val earlier = targetState.start < initialState.start ||
@@ -137,9 +173,7 @@ private fun PeriodLabel(period: FinancePeriod) {
         },
         label = "Period",
     ) { shown ->
-        Text(shown.visible, textAlign = TextAlign.Center, maxLines = 2,
-            style = MaterialTheme.typography.titleSmall,
-            autoSize = TextAutoSize.StepBased(10.sp, 14.sp))
+        content(shown.visible)
     }
 }
 

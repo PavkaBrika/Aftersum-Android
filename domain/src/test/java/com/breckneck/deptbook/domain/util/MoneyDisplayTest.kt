@@ -5,6 +5,23 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class MoneyDisplayTest {
+    @Test fun `groups Arabic digits by numbering system and keeps spaces for Latin digits`() {
+        val amount = "123456789.12".toBigDecimal()
+        val examples = mapOf(
+            "ar-EG" to "١٢٣٬٤٥٦٬٧٨٩٫١٢",
+            "ar-EG-u-nu-latn" to "123 456 789.12",
+            "en-US-u-nu-arab" to "١٢٣٬٤٥٦٬٧٨٩٫١٢",
+            "en-US-u-nu-arabext" to "۱۲۳٬۴۵۶٬۷۸۹٫۱۲",
+            "hi-IN-u-nu-arab" to "١٢٬٣٤٬٥٦٬٧٨٩٫١٢",
+            "hi-IN" to "12 34 56 789.12",
+        )
+        for ((tag, expected) in examples) {
+            val locale = Locale.forLanguageTag(tag)
+            assertEquals(expected, MoneyDisplay.format(amount, "USD", locale), tag)
+            assertEquals(expected, MoneyDisplay.formatExact(amount, "USD", locale), tag)
+        }
+    }
+
     @Test fun `displays kopecks and cents with two digits`() {
         val russian = Locale.forLanguageTag("ru-RU")
         assertEquals("10,50", MoneyDisplay.format("10.5".toBigDecimal(), "RUB", russian))

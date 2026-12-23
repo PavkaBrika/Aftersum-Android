@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">Nợ chưa trả hết</string>
+    <string name="settled_debts">Nợ đã trả hết</string>
+    <string name="no_open_debts">Không còn khoản nợ nào chưa trả hết</string>
+    <string name="no_settled_debts">Chưa có khoản nợ nào được trả hết</string>
+    <string name="journal_no_matching_entries">Không có mục nhật ký phù hợp</string>
+    <string name="opening_adjustment">Điều chỉnh số dư đầu kỳ · %1$s %2$s</string>
+    <string name="journal_entry_delete_question">Xóa mục nhật ký này?</string>
+</resources>

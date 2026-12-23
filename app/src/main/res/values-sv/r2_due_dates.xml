@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Förfallodatum och påminnelse</string>
+    <string name="due_date">Förfaller %1$s</string>
+    <string name="due_overdue">Förfallodatumet har passerat: %1$s</string>
+    <string name="due_today">Förfaller i dag · %1$s</string>
+    <string name="due_permission_denied">Tillåt aviseringar för att få påminnelser.</string>
+    <string name="due_notification_settings">Aviseringsinställningar</string>
+    <string name="due_future_required">Välj i dag eller ett senare datum för att slå på påminnelsen.</string>
+    <string name="due_off">Påminnelse av</string>
+    <string name="due_channel">Skuldpåminnelser</string>
+    <string name="due_notification_title">Dags för återbetalning</string>
+    <string name="due_today_notification_title">En skuld förfaller i dag</string>
+    <string name="due_notification_text">Redan betalt? Markera skulden som betald</string>
+    <string name="due_missing">Skulden har tagits bort</string>
+    <string name="due_apply">Tillämpa</string>
+    <string name="due_save_failed">Kunde inte spara förfallodatumet. Försök igen.</string>
+    <string name="debt_delete_question">Ta bort skulden?</string>
+    <string name="due_optional">Valfritt</string>
+    <string name="debt_entry_date">Postdatum</string>
+    <string name="due_reminder_on">Påminnelse på</string>
+    <string name="debt_delete_with_repayments_question">Skulden och alla återbetalningar tas bort.</string>
+    <string name="debt_calendar_input">Ange datum</string>
+    <string name="debt_calendar_show">Visa kalender</string>
+    <string name="debt_date_input_format">Använd datumformatet %1$s</string>
+    <string name="debt_date_input_nonexistent">Datumet finns inte.</string>
+    <string name="debt_date_input_range">Välj ett datum inom tillåtet intervall.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">미상환</string>
+    <string name="settled_debts">상환 완료</string>
+    <string name="no_open_debts">아직 갚거나 돌려받을 돈이 없어요</string>
+    <string name="no_settled_debts">상환 완료된 거래가 없어요</string>
+    <string name="journal_no_matching_entries">일치하는 장부 기록이 없어요</string>
+    <string name="opening_adjustment">기초 잔액 조정 · %1$s %2$s</string>
+    <string name="journal_entry_delete_question">이 장부 기록을 삭제할까요?</string>
+</resources>

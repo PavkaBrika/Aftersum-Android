@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.debt
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -13,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.closeSoftKeyboard
@@ -117,6 +119,59 @@ class PartialRepaymentScreenTest {
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         File(context.getExternalFilesDir(null), "r2-$label.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
+    }
+
+    @Test fun fullRepaymentAfterResumeRestoresListHeight() {
+        prefs.edit().putString("default_currency", "RUB").commit()
+        dao.insertHuman(Human(humanId, "Kira", BigDecimal.ZERO, "RUB"))
+        dao.saveDebt(Debt(originalId, 240.toBigDecimal(), humanId, null, "2026-12-16", recordedAsLoan = true))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.openDebts()
+            compose.waitUntil(10_000) { compose.onNodeWithText("Kira").isDisplayed() }
+            fun height(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().size.height
+            val peopleHeight = height("peopleList")
+            compose.onNodeWithText("Kira").performClick()
+            ready()
+            val historyHeight = height("personHistory")
+
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            automation.serviceInfo = automation.serviceInfo.apply {
+                flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            val task = requireNotNull(context.getSystemService(ActivityManager::class.java)).appTasks.first()
+            scenario.onActivity { it.moveTaskToBack(true) }
+            compose.waitUntil(10_000) { scenario.state == Lifecycle.State.CREATED }
+            task.moveToFront()
+            compose.waitUntil(10_000) { scenario.state == Lifecycle.State.RESUMED }
+
+            openPayment()
+            compose.awaitTag("repaymentAmountInput").performTouchInput { click() }
+            fun keyboardOpen() = automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            compose.waitUntil(10_000) { keyboardOpen() }
+            automation.waitForIdle(300, 5_000)
+            compose.awaitTag("repaymentFullButton").performTouchInput { click() }
+            compose.waitForIdle()
+            assertTrue(keyboardOpen())
+            compose.awaitTag("repaymentSaveButton").performTouchInput { click() }
+
+            val message = compose.onNodeWithText(context.getString(R.string.repayment_settled_confirmation))
+            compose.waitUntil(10_000) { message.isDisplayed() }
+            // Let the long confirmation expire without relying on emulator frame rate.
+            compose.mainClock.advanceTimeBy(11_000)
+            compose.waitUntil(10_000) { !message.isDisplayed() && !keyboardOpen() }
+            assertAmount(0)
+            compose.awaitTag("settledDebtsTab").performClick()
+            compose.waitForIdle()
+            compose.awaitTag("record-$originalId").assertIsDisplayed()
+            val actualHeight = height("personHistory")
+
+            androidx.test.espresso.Espresso.pressBack()
+            compose.awaitRoute("Debts")
+            compose.waitForIdle()
+            assertEquals(peopleHeight, height("peopleList"))
+            assertEquals(historyHeight, actualHeight)
+            compose.onNodeWithText("Kira").assertIsDisplayed()
+        }
     }
 
     @Test fun finalRepaymentRevealsExactRowWhenOpenHistoryBecomesEmpty() {

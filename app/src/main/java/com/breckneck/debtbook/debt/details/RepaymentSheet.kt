@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
@@ -32,18 +33,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
+import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
 import com.breckneck.debtbook.core.ui.components.BubbleValueRow
 import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -137,6 +141,12 @@ internal fun RepaymentEntrySheet(
             shouldDismissOnClickOutside = interactive
         )
     ) {
+        // Dismiss the IME from its owning dialog before the activity regains focus.
+        // On Android 6 the activity can otherwise retain the keyboard inset after resume.
+        val keyboard = LocalSoftwareKeyboardController.current
+        LaunchedEffect(saved) {
+            if (saved) keyboard?.hide()
+        }
         val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val verticalPadding = if (keyboardVisible) spacing.space12 else spacing.space24
         val sectionSpacing = if (keyboardVisible) spacing.space8 else spacing.space12
@@ -151,7 +161,9 @@ internal fun RepaymentEntrySheet(
         ) {
             BubbleSheetHeader(title, onDismiss, enabled = interactive)
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(scrollState, reverseScrolling = keyboardVisible),
+                Modifier.weight(1f, fill = false).verticalScroll(
+                    scrollState, enabled = LocalFullHeightSheet.current, reverseScrolling = keyboardVisible,
+                ),
                 verticalArrangement = Arrangement.spacedBy(fieldSpacing)
             ) {
                 Text(originalDebtLabel, style = MaterialTheme.typography.bodySmall, color = colors.muted)
@@ -162,6 +174,7 @@ internal fun RepaymentEntrySheet(
                 )
                 OutlinedTextField(
                     value = amount,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                     onValueChange = { if (interactive) onAmountChange(it) },
                     modifier = Modifier.fillMaxWidth().testTag("repaymentAmountInput")
                         .semantics { if (inputError != null) error(inputError) },

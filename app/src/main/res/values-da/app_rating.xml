@@ -1,0 +1,6 @@
+<resources>
+    <string name="rating_review_title">Hvad kan vi forbedre?</string>
+    <string name="rating_review_hint">Din feedback</string>
+    <string name="rating_email_subject">Feedback om Aftersum %1$s</string>
+    <string name="rating_score">Bedømmelse: %1$d/5</string>
+</resources>

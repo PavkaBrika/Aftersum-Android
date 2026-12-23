@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">Długi po aktualizacji</string>
+    <string name="debt_upgrade_intro">Wpisy są nadal tutaj. Zobacz, jak je znaleźć.</string>
+    <string name="debt_upgrade_got_it">Rozumiem</string>
+    <string name="debt_upgrade_currency_topic">Długi według waluty</string>
+    <string name="debt_upgrade_currency_notice">Zmień walutę na karcie salda, by zobaczyć inne długi.</string>
+    <string name="debt_upgrade_history_topic">Dziennik</string>
+    <string name="debt_upgrade_history_notice">Poprzednie wpisy znajdziesz na karcie „Dziennik” w profilu każdej osoby.</string>
+    <string name="debt_upgrade_currency_hint">Długi w innych walutach</string>
+    <string name="debt_upgrade_currency_description">Zmień walutę, aby zobaczyć pozostałe długi.</string>
+    <string name="debt_upgrade_open_currencies">Otwórz listę walut</string>
+    <string name="debt_upgrade_history_hint">Wpisy są w dzienniku</string>
+    <string name="debt_upgrade_history_description">Otwórz „Dziennik”, aby zobaczyć wpisy ze starszych wersji.</string>
+    <string name="debt_upgrade_open_journal">Otwórz dziennik</string>
+    <string name="debt_upgrade_close_notice">Zamknij informację o aktualizacji</string>
+    <string name="debt_upgrade_close_currency_hint">Zamknij wskazówkę o walucie</string>
+    <string name="debt_upgrade_close_history_hint">Zamknij wskazówkę o dzienniku</string>
+</resources>

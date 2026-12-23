@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.finance
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityManager
 import android.app.LocaleManager
 import android.app.UiAutomation
 import android.content.Context
@@ -13,14 +14,17 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -31,12 +35,18 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntrySource
+import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
 import com.breckneck.debtbook.core.ui.routeIsVisible
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
+import com.breckneck.debtbook.finance.main.ExpenseShortcut
 import com.breckneck.debtbook.finance.main.FINANCE_FEED_INTERVAL
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.LAST_FINANCE_ENTRY_DIRECTION
@@ -44,6 +54,7 @@ import com.breckneck.debtbook.finance.main.label
 import com.breckneck.debtbook.finance.main.weekPickerLabel
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
+import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
@@ -56,6 +67,7 @@ import java.util.TimeZone
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
+import org.junit.Assume.assumeFalse
 import util.FinanceCategoryStateData
 
 class FinanceFlowTest {
@@ -87,12 +99,12 @@ class FinanceFlowTest {
             .putString(FINANCE_FEED_INTERVAL, FinanceInterval.DAY.name).remove(LAST_FINANCE_ENTRY_DIRECTION)
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        val tab = hasText(str(R.string.finances)) and hasClickAction()
+        val tab = hasTestTag("bottomTab-finances") and hasClickAction()
         compose.waitUntil(20000) {
             compose.onAllNodes(hasTestTag("Finances") or tab)
                 .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
-        if (!compose.routeIsVisible("Finances")) act(R.string.finances)
+        if (!compose.routeIsVisible("Finances")) node(tab).performClick()
         compose.awaitRoute("Finances")
         awaitText("0".toBigDecimal().financeMoney("RUB"))
         node(hasText(str(R.string.finance_all)) and isSelected())
@@ -117,6 +129,943 @@ class FinanceFlowTest {
             }
         }
         editor.commit()
+    }
+
+    private fun addSearchEntry(name: String, icon: Int, day: String, amount: Int, currency: String, note: String,
+            archived: Boolean = false, type: FinanceCategoryStateData = FinanceCategoryStateData.EXPENSE) {
+        val id = dao.insertFinanceCategory(FinanceCategoryData(
+            0, name, type, if (archived) "#F3D4BA" else "#BFE4D7", icon, archived = archived,
+        )).toInt()
+        dao.insertFinance(FinanceData(0, amount.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+            note, id, currency, day))
+    }
+
+    private fun searchShot(name: String) {
+        compose.waitForIdle()
+        instrumentation.waitForIdleSync()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("search-$name")
+    }
+
+    private fun searchButton(): SemanticsNodeInteraction {
+        val button = node(hasContentDescription(str(R.string.operation_search)))
+        // A reminder offer can collapse the header on a short display.
+        if (!button.isDisplayed()) compose.onNodeWithTag("Finances").performTouchInput { swipeDown() }
+        return button.assertIsDisplayed()
+    }
+
+    private val searchList get() = node(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch")))
+    private val allCurrencies get() = hasText(str(R.string.operation_all_currencies))
+    private fun showCount(count: Int) {
+        node(hasText(context.resources.getQuantityString(R.plurals.operation_matches, count, count))).assertIsDisplayed()
+    }
+
+    private fun chooseSearchCurrency(label: String, count: Int) {
+        val option = hasText(label, substring = true) and hasText(count.toString()) and isSelectable()
+        val list = hasScrollToIndexAction() and hasAnyDescendant(isSelectable())
+        // Compact sheets expose the choices directly, without a scroll action.
+        if (!compose.onNode(option).isDisplayed()) node(list).performScrollToNode(option)
+        node(option).assertIsDisplayed().performClick()
+        compose.waitUntil(8000) { compose.onAllNodes(option).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun addSearchExamples() {
+        val today = LedgerDate.today()
+        val week = FinancePeriod(FinanceInterval.DAY, today)
+        addSearchEntry("Кафе", 0x2615, week.shifted(-30).day, 590, "RUB", "Обед с коллегами", archived = true)
+        addSearchEntry("Транспорт", 0x1F695, week.shifted(-10).day, 420, "RUB", "Такси в студию")
+        addSearchEntry("Транспорт", 0x1F695, week.shifted(-7).day, 780, "RUB", "Такси домой")
+        addSearchEntry("Заказы", 0x1F4BC, today, 25000, "RUB", "Съёмка в студии", type = FinanceCategoryStateData.INCOME)
+        addSearchEntry("Продукты", 0x1F951, today, 1850, "RUB", "На неделю")
+        addSearchEntry("Кафе", 0x2615, today, 960, "RUB", "Обед в студии")
+    }
+
+    @Test fun quickWordsFindOlderMatchesAndRecentEntriesRefreshAfterEditing() {
+        addSearchExamples()
+        val search = searchButton()
+        val tap = search.fetchSemanticsNode().boundsInRoot.center
+        search.performTouchInput { click() }
+        compose.awaitRoute("EntrySearch")
+        compose.onNodeWithText(str(R.string.operation_search)).assertDoesNotExist()
+        node(hasText(str(R.string.operation_scope))).assertIsDisplayed()
+        val close = node(hasContentDescription(str(R.string.close_currency_search))).fetchSemanticsNode().boundsInRoot
+        if (context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+            assertEquals(tap.x, close.center.x, 1f)
+            assertTrue(close.contains(tap))
+        }
+        val field = hasSetTextAction()
+        node(field and isFocused())
+        node(hasText("Обед") and hasClickAction()).assertIsDisplayed()
+        searchShot("words-ime")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText(str(R.string.operation_recent))).assertIsDisplayed()
+        node(hasText("Обед в студии") and hasClickAction()).assertIsDisplayed()
+        node(hasText("Съёмка") and hasClickAction()).assertIsDisplayed()
+        val fifth = hasText("Такси в студию") and hasClickAction()
+        if (!compose.onNode(fifth).isDisplayed()) {
+            searchList.performScrollToNode(fifth)
+            node(fifth).assertIsDisplayed()
+            searchList.performScrollToIndex(0)
+        }
+        compose.onNodeWithText("Обед с коллегами").assertDoesNotExist()
+        searchShot("words")
+        node(hasText("Обед") and hasClickAction()).performClick()
+        showCount(2)
+        node(field and hasText("Обед")).assertIsNotFocused()
+        compose.onNodeWithText(str(R.string.operation_recent)).assertDoesNotExist()
+        val older = hasText("Обед с коллегами") and hasClickAction()
+        node(older and hasText(str(R.string.csv_archived_category), substring = true)).assertIsDisplayed()
+        val text = node(older).fetchSemanticsNode().config[SemanticsProperties.Text]
+            .single { it.text == "Обед с коллегами" }
+        assertTrue(text.spanStyles.any { it.start == 0 && it.end == 4 && it.item.background.isSpecified })
+        searchShot("word-matches")
+        desc(R.string.clear_currency_search)
+        node(field and isFocused()).performTextReplacement("без совпадений")
+        awaitText(str(R.string.operation_no_match))
+        node(hasText("Такси") and hasClickAction()).performClick()
+        showCount(2)
+        node(field and hasText("Такси")).assertIsNotFocused()
+        compose.waitUntil(8000) {
+            activity { ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == false }
+        }
+        desc(R.string.clear_currency_search)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText("Съёмка в студии") and hasClickAction()).performClick()
+        act(R.string.finance_edit_entry)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.comment, "Фотосессия на выезде")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasText("Фотосессия на выезде") and hasClickAction()).assertIsDisplayed()
+        node(field).assertTextEquals("")
+        compose.onNodeWithText("Съёмка в студии").assertDoesNotExist()
+        desc(R.string.close_currency_search)
+        compose.awaitRoute("Finances")
+    }
+
+    @Test fun searchReportsOnlyVisibleActionsAndNeverIncludesUserText() {
+        addSearchExamples()
+        val app = context.applicationContext as App
+        val original = app.entryAnalytics
+        val events = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
+        app.entryAnalytics = EntryAnalytics(true) { name, parameters -> events.add(name to parameters) }
+        try {
+            searchButton().performClick()
+            compose.awaitRoute("EntrySearch")
+            compose.hideKeyboardBeforeBack(activity { it.window })
+            fun inspectEntry(comment: String) {
+                node(hasText(comment) and hasClickAction()).performClick()
+                val detail = hasText(comment) and !hasClickAction()
+                node(detail).assertIsDisplayed()
+                // The sheet can appear before the keyboard has handed off window focus.
+                compose.waitUntil(8000) { !activity { it.hasWindowFocus() } }
+                instrumentation.uiAutomation.waitForIdle(300, 4000)
+                back()
+                // Back starts an asynchronous sheet dismissal. Wait for the specific sheet to leave.
+                compose.waitUntil(8000) { compose.onAllNodes(detail).fetchSemanticsNodes().isEmpty() }
+            }
+            inspectEntry("Обед в студии")
+            node(hasText("Обед") and hasClickAction()).performClick()
+            showCount(2)
+            inspectEntry("Обед с коллегами")
+            compose.recreateLauncherActivity()
+            compose.awaitRoute("EntrySearch")
+            showCount(2)
+            desc(R.string.clear_currency_search)
+            node(hasText("Обед") and hasClickAction())
+            desc(R.string.close_currency_search)
+            compose.awaitRoute("Finances")
+            val screen = mapOf("screen" to "finance_search")
+            val actions = listOf("close", "select_search_word", "open_recent_entry", "clear_search", "open_search_result")
+            val expected = listOf("screen_shown" to screen) + actions.map {
+                "action_shown" to screen + ("action" to it)
+            }
+            val presses = listOf("open_recent_entry", "select_search_word", "open_search_result", "clear_search", "close")
+                .map { "action_pressed" to screen + ("action" to it) }
+            val observed = events.filter { it.second["screen"] == "finance_search" }
+            assertEquals((expected + presses).groupingBy { it }.eachCount(), observed.groupingBy { it }.eachCount())
+            assertEquals(presses, observed.filter { it.first == "action_pressed" })
+            assertEquals(1, events.count { it == "action_pressed" to mapOf("screen" to "finances", "action" to "open_search") })
+            searchButton().performClick()
+            compose.awaitRoute("EntrySearch")
+            node(hasText("Обед") and hasClickAction())
+            compose.waitForIdle()
+            assertEquals(2, events.count { it == "screen_shown" to screen })
+        } finally {
+            app.entryAnalytics = original
+        }
+    }
+
+    @Test fun searchCollapsesInPlaceAndKeepsMatchesAfterACancelledBackGesture() {
+        requirePredictiveGestures(context)
+        addSearchExamples()
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        node(hasText("Обед") and hasClickAction()).performClick()
+        showCount(2)
+        compose.waitUntil(8000) {
+            activity { ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == false }
+        }
+        val field = hasSetTextAction() and hasText("Обед")
+        val expanded = node(field).fetchSemanticsNode().boundsInRoot
+        for (cancel in listOf(true, false)) {
+            instrumentation.edgeSwipe(cancel) {
+                capture("search-gesture-$cancel")
+                assertTrue(compose.routeIsVisible("Finances"))
+                val screen = compose.onNodeWithTag("EntrySearch").fetchSemanticsNode().boundsInRoot
+                assertEquals(0f, screen.left, 1f)
+                assertTrue(compose.onNode(field).fetchSemanticsNode().boundsInRoot.left > expanded.left)
+            }
+            if (cancel) {
+                compose.waitUntil(8000) { !compose.routeIsVisible("Finances") }
+                compose.awaitRoute("EntrySearch")
+                showCount(2)
+                assertEquals(expanded.left, node(field).fetchSemanticsNode().boundsInRoot.left, 1f)
+            }
+        }
+        compose.awaitRoute("Finances")
+        searchButton()
+    }
+
+    @Test fun searchFromIncomeFindsArchivedExpensesAndKeepsTheQueryAfterChanges() {
+        val service = "Чистка кофемашины — сервис Бодро"
+        val filter = "Фильтр для кофемашины"
+        val revised = "$service, гарантия до апреля 2027"
+        val keyword = "КОФЕМАШИН"
+        addSearchEntry("Ремонт", 0x1F527, "2025-04-18", 3900, "RUB", service, archived = true)
+        addSearchEntry("Дом", 0x1F3E0, "2026-01-21", 12, "EUR", filter)
+        addSearchEntry("Зарплата", 0x1F4BC, "2026-12-10", 74000, "RUB", "Аванс", type = FinanceCategoryStateData.INCOME)
+        act(R.string.debts)
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        act(LedgerDate.display(LedgerDate.today()))
+        act(R.string.month)
+        act(R.string.finance_period_month_day)
+        chooseCalendarDay("2026-12-15")
+        act(R.string.finance_apply_period)
+        direction(R.string.revenues)
+        val december = FinancePeriod(FinanceInterval.MONTH, "2026-12-15").label(context.regionalDateLocale())
+        fun assertIncome() {
+            node(hasText(str(R.string.revenues)) and isSelected()).assertIsDisplayed()
+            node(hasText(december) and hasClickAction()).assertIsDisplayed()
+            node(hasText("RUB") and hasClickAction()).assertIsDisplayed()
+            node(hasText("Аванс") and hasClickAction()).assertIsDisplayed()
+        }
+        assertIncome()
+        searchButton()
+        searchShot("entry")
+        desc(R.string.csv_finance_menu)
+        node(hasText(str(R.string.csv_title))).assertIsDisplayed()
+        back()
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        node(hasText(str(R.string.operation_scope))).assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.operation_search)).assertDoesNotExist()
+        node(hasSetTextAction()).performTextReplacement("нет такой покупки")
+        awaitText(str(R.string.operation_no_match))
+        desc(R.string.clear_currency_search)
+        node(hasSetTextAction()).assertTextEquals("").performTextReplacement(keyword)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        showCount(2)
+        node(allCurrencies and hasClickAction()).assertIsDisplayed()
+        searchShot("results")
+        searchList.performScrollToNode(hasText(filter) and hasText("−" + 12.toBigDecimal().financeMoney("EUR")))
+        searchList.performScrollToNode(hasText(service) and hasClickAction())
+        node(hasText(service) and hasClickAction()).assertIsDisplayed()
+        searchList.performScrollToIndex(0)
+        node(allCurrencies and hasClickAction()).performClick()
+        node(allCurrencies and isSelected() and hasText("2")).assertIsDisplayed()
+        chooseSearchCurrency("RUB", 1)
+        showCount(1)
+        val rub = hasText("RUB") and hasClickAction()
+        node(rub).assertIsDisplayed()
+        node(hasTestTag("dayTotal-2025-04-18") and hasText("−" + 3900.toBigDecimal().financeMoney("RUB")))
+        compose.onNodeWithText(filter).assertDoesNotExist()
+        val second = node(hasText(service) and hasText("−" + 3900.toBigDecimal().financeMoney("RUB"))
+            and hasText(str(R.string.csv_archived_category), substring = true))
+        searchShot("rub")
+        second.performClick()
+        act(R.string.finance_edit_entry)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.comment, revised)
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction() and hasText(keyword))
+        node(rub).assertIsDisplayed()
+        node(hasText(revised) and hasClickAction()).performClick()
+        node(hasText(revised) and !hasClickAction()).assertIsDisplayed()
+        awaitText(3900.toBigDecimal().financeMoney("RUB"))
+        searchShot("saved")
+        act(R.string.delete)
+        act(R.string.delete)
+        compose.waitUntil(8000) { dao.getAllFinances().none { it.info == revised } }
+        compose.waitUntil(8000) { compose.onAllNodesWithText(revised).fetchSemanticsNodes().isEmpty() }
+        node(hasSetTextAction() and hasText(keyword))
+        node(hasText(filter) and hasClickAction()).assertIsDisplayed()
+        showCount(1)
+        compose.onNode(rub).assertDoesNotExist()
+        compose.onNode(allCurrencies).assertDoesNotExist()
+        compose.onNodeWithText("EUR ·", substring = true).assertDoesNotExist()
+        searchShot("single")
+        back()
+        compose.awaitRoute("Finances")
+        assertIncome()
+    }
+
+    @Test fun searchWaitsForTypingAndGroupsMatchingAmountsPerDayAndCurrency() {
+        val day = "2026-11-14"
+        val earlier = "2026-11-13"
+        addSearchEntry("Дом", 0x1F3E0, day, 5000, "RUB", "Продукты")
+        addSearchEntry("Транспорт", 0x1F685, earlier, 45, "EUR", "Поездка в Прагу")
+        addSearchEntry("Транспорт", 0x1F695, earlier, 820, "RUB", "Поездка — такси до вокзала")
+        addSearchEntry("Кафе", 0x2615, day, 650, "RUB", "Поездка — завтрак")
+        addSearchEntry("Возврат", 0x1F4B3, day, 200, "RUB", "Поездка — возврат за билет",
+            type = FinanceCategoryStateData.INCOME)
+
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        val field = node(hasSetTextAction())
+        compose.mainClock.autoAdvance = false
+        try {
+            field.performTextReplacement("Про")
+            compose.mainClock.advanceTimeBy(180)
+            field.performTextReplacement("Поездка")
+            compose.mainClock.advanceTimeBy(180)
+            compose.onNodeWithText("Продукты").assertDoesNotExist()
+            compose.onNodeWithText("Поездка — завтрак").assertDoesNotExist()
+            field.performImeAction()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        showCount(4)
+        node(allCurrencies and hasClickAction()).assertIsDisplayed()
+        node(hasTestTag("dayTotal-$day") and hasText("−" + 450.toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()
+        compose.onNodeWithText("Продукты").assertDoesNotExist()
+        searchShot("grouped")
+        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 820.toBigDecimal().financeMoney("RUB")))
+        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 45.toBigDecimal().financeMoney("EUR")))
+        searchList.performScrollToNode(hasText("Поездка в Прагу"))
+        node(hasText("Поездка в Прагу")).assertIsDisplayed()
+    }
+
+    @Test fun searchFiltersTenCurrenciesOnTheSameDayAndReturnsToAll() {
+        val day = "2026-10-18"
+        val cities = listOf("JPY" to "Токио", "CAD" to "Монреаль", "GBP" to "Лондон", "CHF" to "Цюрих",
+            "CZK" to "Прага", "THB" to "Бангкок", "VND" to "Ханой", "USD" to "Бостон",
+            "EUR" to "Париж", "RUB" to "Москва", "RUB" to "Казань")
+        cities.forEachIndexed { index, (code, city) ->
+            addSearchEntry("Путешествия", 0x1F3E8, day, 1000 + index, code, "Отель · $city")
+        }
+        addSearchEntry("Такси", 0x1F695, day, 120, "CNY", "До вокзала")
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement("Отель")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        showCount(11)
+        searchShot("many")
+        val tokyo = hasText("Отель · Токио") and hasClickAction()
+        searchList.performScrollToNode(tokyo)
+        node(tokyo).assertIsDisplayed()
+        searchList.performScrollToIndex(0)
+        node(allCurrencies and hasClickAction()).performClick()
+        node(allCurrencies and isSelected() and hasText("11")).assertIsDisplayed()
+        node(hasText("RUB", substring = true) and hasText("2") and isSelectable()).assertIsDisplayed()
+        compose.onNode(hasText("CNY", substring = true) and isSelectable()).assertDoesNotExist()
+        searchShot("picker")
+        chooseSearchCurrency("JPY", 1)
+        node(hasText("JPY") and hasClickAction()).assertIsDisplayed()
+        showCount(1)
+        node(tokyo).assertIsDisplayed()
+        compose.onNodeWithText("Отель · Казань").assertDoesNotExist()
+        searchShot("chosen")
+        node(hasText("JPY") and hasClickAction()).performClick()
+        val allOption = allCurrencies and isSelectable()
+        node(allOption).assertIsDisplayed()
+        compose.waitUntil(8000) { !activity { it.hasWindowFocus() } }
+        instrumentation.uiAutomation.waitForIdle(300, 4000)
+        desc(R.string.cancel)
+        compose.waitUntil(8000) { compose.onAllNodes(allOption).fetchSemanticsNodes().isEmpty() }
+        node(hasText("JPY") and hasClickAction()).assertIsDisplayed()
+        node(hasText("JPY") and hasClickAction()).performClick()
+        chooseSearchCurrency(str(R.string.operation_all_currencies), 11)
+        showCount(11)
+        node(hasText("Отель · Казань") and hasClickAction()).assertIsDisplayed()
+        searchList.performScrollToNode(tokyo)
+        node(tokyo).assertIsDisplayed()
+    }
+
+    @Test fun searchKeepsPositionAcrossRecreationAndDropsAnEditedMatch() {
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, "Работа", FinanceCategoryStateData.INCOME, "#BFE4D7", 0x1F4BC,
+        )).toInt()
+        repeat(24) {
+            dao.insertFinance(FinanceData(0, 100.toBigDecimal(), Date(), "Проект №$it", category, "RUB", LedgerDate.today()))
+        }
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement("проект")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        val first = hasText("Проект №23") and hasClickAction()
+        val last = hasText("Проект №0") and hasClickAction()
+        node(first).assertIsDisplayed()
+        val list = hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("EntrySearch"))
+        node(list).performScrollToNode(last)
+        node(list).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
+        node(last).assertIsDisplayed()
+        compose.recreateLauncherActivity()
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction() and hasText("проект"))
+        // The viewport can change during recreation. We should still be near the end.
+        node(hasText("Проект №1") and hasClickAction()).assertIsDisplayed()
+        node(list).performScrollToNode(last)
+        node(last).assertIsDisplayed().performClick()
+        act(R.string.finance_edit_entry)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.comment, "Аванс")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasText("Проект №1") and hasClickAction()).assertIsDisplayed()
+        compose.waitUntil(8000) { compose.onAllNodes(last).fetchSemanticsNodes().isEmpty() }
+        node(hasSetTextAction()).performTextReplacement("аванс")
+        node(hasText("Аванс") and hasClickAction()).assertIsDisplayed()
+        searchShot("keyboard")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
+    }
+
+    @Test fun quickEntryReportsOnlyVisibleActionsOncePerOpening() {
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        val app = context.applicationContext as App
+        val original = app.entryAnalytics
+        val events = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
+        app.entryAnalytics = EntryAnalytics(true) { name, parameters -> events.add(name to parameters) }
+        val feed = mapOf("screen" to "finances")
+        val sheet = mapOf("screen" to "finance_quick_entry")
+        fun shown(screen: Map<String, String>, action: String) = "action_shown" to screen + ("action" to action)
+        fun press(screen: Map<String, String>, action: String) = "action_pressed" to screen + ("action" to action)
+        val offerShortcut = ExpenseShortcut.canPin(context) && !app.onboarding.expenseShortcutAdded.value
+        val header = listOf(
+            "screen_shown" to feed, shown(feed, "open_search"),
+            shown(feed, "compare_expenses"), shown(feed, "open_limits"),
+        )
+        val expected = header.toMutableList()
+        if (offerShortcut) expected += shown(feed, "open_quick_menu")
+        fun checkEvents() {
+            compose.waitForIdle()
+            // Sibling controls can become visible in the same frame in either order.
+            assertEquals(expected.groupingBy { it }.eachCount(), events.groupingBy { it }.eachCount())
+            assertEquals(expected.filter { it.first == "action_pressed" }, events.filter { it.first == "action_pressed" })
+        }
+        try {
+            act(R.string.finances)
+            compose.awaitRoute("Finances")
+            searchButton()
+            if (offerShortcut) node(hasContentDescription(str(R.string.finance_quick_entry))).assertIsDisplayed()
+            checkEvents()
+            act(R.string.debts)
+            compose.awaitRoute("Debts")
+            addSearchEntry(books, 0x1F4DA, LedgerDate.today(), 250, "RUB", note)
+            val category = dao.getAllFinances().single { it.info == note }.financeCategoryId
+            repeat(12) {
+                dao.insertFinance(FinanceData(0, 250.toBigDecimal(), Date(), "Item $it", category, "RUB", LedgerDate.today()))
+            }
+            act(R.string.finances)
+            compose.awaitRoute("Finances")
+            val bolt = hasContentDescription(str(R.string.finance_quick_entry))
+            node(bolt).assertIsDisplayed()
+            searchButton()
+            expected += header
+            expected += shown(feed, "open_quick_menu")
+            checkEvents()
+            summaryList().performScrollToIndex(10).performScrollToIndex(0)
+            checkEvents()
+            fun openMenu() {
+                node(bolt).performClick()
+                expected += press(feed, "open_quick_menu")
+                expected += shown(feed, "close_quick_menu")
+                expected += shown(feed, "select_quick_category")
+                if (offerShortcut) expected += shown(feed, "pin_expense")
+                checkEvents()
+            }
+            openMenu()
+            back()
+            checkEvents()
+            openMenu()
+            node(hasText(books) and hasAnyAncestor(hasTestTag("quickMenu"))).performClick()
+            expected += press(feed, "select_quick_category")
+            expected += "screen_shown" to sheet
+            expected += shown(sheet, "select_suggested_amount")
+            node(hasSetTextAction() and isFocused())
+            checkEvents()
+            node(hasText(250.toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(isDialog())).performClick()
+            expected += press(sheet, "select_suggested_amount")
+            expected += shown(sheet, "save")
+            checkEvents()
+            act(R.string.finance_quick_details)
+            expected += press(sheet, "show_details")
+            for (action in listOf("hide_details", "pick_date", "previous_day", "next_day")) {
+                expected += shown(sheet, action)
+            }
+            checkEvents()
+            desc(R.string.finance_previous_day)
+            expected += press(sheet, "previous_day")
+            act(R.string.finance_quick_collapse)
+            expected += press(sheet, "hide_details")
+            act(R.string.finance_quick_details)
+            expected += press(sheet, "show_details")
+            checkEvents()
+            val orientation = activity { it.requestedOrientation }
+            try {
+                activity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                compose.waitUntil(10_000) {
+                    onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
+                }
+                // The configuration can change before placement. A short keyboard viewport may fit just one field.
+                val fields = listOf(str(R.string.comment), "250").map { label ->
+                    node(hasSetTextAction() and hasText(label))
+                }
+                compose.waitUntil(8000) { fields.any { it.isDisplayed() } }
+                fields.forEach { it.scrollIntoViewIfNeeded() }
+                checkEvents()
+            } finally {
+                activity { it.requestedOrientation = orientation }
+            }
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT } == true
+            }
+            node(hasText(str(R.string.finance_quick_collapse)))
+            checkEvents()
+            node(hasContentDescription(str(R.string.cancel)) and hasAnyAncestor(isDialog())).performClick()
+            expected += press(sheet, "close")
+            node(bolt).assertIsDisplayed()
+            checkEvents()
+            activity { it.moveTaskToBack(true) }
+            compose.waitUntil(10_000) { onActivity { true } == null }
+            context.startActivity(requireNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)))
+            compose.awaitRoute("Finances")
+            node(bolt).assertIsDisplayed()
+            checkEvents()
+        } finally {
+            app.entryAnalytics = original
+        }
+    }
+
+    @Test fun monthlyLimitSurvivesNavigationAndWarnsBeforeRecording() {
+        val name = "Маршрут"
+        addSearchEntry(name, 0x1F68C, LedgerDate.today(), 1850, "RUB", note)
+        val category = dao.getAllFinances().single { it.info == note }.financeCategoryId
+        fun amount(resource: Int, sum: Int) = context.getString(resource, sum.toBigDecimal().financeMoney("RUB"))
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        awaitText(str(R.string.limits_available) + " · RUB")
+        node(hasTestTag("monthlyLimits")).performScrollToNode(hasText(name))
+        act(name)
+        node(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("3000")
+        node(hasText(str(R.string.limit_new)) and hasAnyAncestor(isDialog())).performClick()
+        awaitText(amount(R.string.limit_left, 1150))
+        assertEquals(0, dao.expenseLimit(category, "RUB")!!.amount.compareTo(3000.toBigDecimal()))
+        act(name)
+        awaitText(str(R.string.limit_remaining))
+        act(R.string.finance_add_expense)
+        compose.awaitRoute("FinanceForm")
+        input(R.string.sum, "1500")
+        awaitText(amount(R.string.limit_will_exceed, 350))
+        assertEquals(1, dao.getAllFinances().count { it.financeCategoryId == category })
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("FinanceLimits")
+        awaitText(str(R.string.limit_excess))
+        back()
+        awaitText(amount(R.string.limit_over, 350))
+        back()
+        compose.awaitRoute("Finances")
+        act(R.string.overview_title)
+        compose.awaitRoute("Overview")
+        node(hasTestTag("overviewList")).performScrollToNode(hasText(str(R.string.limits_short)))
+        act(R.string.limits_short)
+        compose.awaitRoute("FinanceLimits")
+        act(name)
+        act(R.string.limit_delete)
+        node(hasText(str(R.string.delete)) and hasAnyAncestor(isDialog())).performClick()
+        awaitText(str(R.string.limits_available) + " · RUB")
+        assertNull(dao.expenseLimit(category, "RUB"))
+        assertEquals(2, dao.getAllFinances().count { it.financeCategoryId == category })
+    }
+
+    @Test fun quickEntryWarnsWhenLimitIsAlreadyExceeded() {
+        val name = "Завтраки"
+        addSearchEntry(name, 0x2615, LedgerDate.today(), 960, "RUB", note)
+        val category = dao.getAllFinances().single { it.info == note }.financeCategoryId
+        dao.saveExpenseLimit(entity.ExpenseLimitData(category, "RUB", 800.toBigDecimal()))
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        desc(R.string.finance_quick_entry)
+        node(hasText(name) and hasAnyAncestor(hasTestTag("quickMenu"))).performClick()
+        awaitText(context.getString(R.string.limit_already_over, 160.toBigDecimal().financeMoney("RUB")))
+        node(hasSetTextAction() and isFocused()).performTextInput("350")
+        node(hasText("510", substring = true) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        node(hasContentDescription(str(R.string.cancel)) and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(1, dao.getAllFinances().count { it.financeCategoryId == category })
+    }
+
+    @Test fun quickExpenseSavesTodayAndEditsDateAndCommentInline() {
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        addSearchEntry(books, 0x1F4DA, yesterday, 250, "RUB", note)
+        val earlier = FinancePeriod(FinanceInterval.DAY, today).shifted(-2).day
+        val booksId = dao.getAllFinances().single { it.info == note }.financeCategoryId
+        for (value in listOf(470, 600, 250)) {
+            dao.insertFinance(FinanceData(0, value.toBigDecimal(), requireNotNull(LedgerDate.localDate(earlier)),
+                null, booksId, "RUB", earlier))
+        }
+        addSearchEntry("Кафе", 0x2615, today, 10, "RUB", "Coffee")
+        addSearchEntry("Такси", 0x1F695, today, 25, "RUB", "Ride")
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        direction(R.string.expenses)
+        desc(R.string.finance_previous)
+        total("250")
+        val quickButton = hasContentDescription(str(R.string.finance_quick_entry))
+        val quickBounds = node(quickButton).fetchSemanticsNode().boundsInRoot
+        val addBounds = node(hasTestTag("addFinanceButton")).fetchSemanticsNode().boundsInRoot
+        assertTrue(quickBounds.bottom < addBounds.top)
+        assertEquals(addBounds.right, quickBounds.right, 1f)
+        capture("quick-closed")
+        desc(R.string.finance_quick_entry)
+        val shortcut = hasText(books) and hasClickAction() and hasAnyAncestor(hasTestTag("quickMenu"))
+        node(shortcut).assertIsDisplayed()
+        compose.waitForIdle()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("quick-menu")
+        back()
+        compose.onNode(hasTestTag("quickMenu")).assertDoesNotExist()
+        desc(R.string.finance_quick_entry)
+        node(shortcut).performClick()
+        node(hasSetTextAction() and isFocused()).assertIsFocused().performTextInput("350")
+        compose.waitForIdle()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        val saveButton = hasText(str(R.string.finance_add_expense)) and hasAnyAncestor(isDialog())
+        val save = node(saveButton).assertIsEnabled().assertIsDisplayed()
+        capture("quick-sheet")
+        save.performClick()
+        total("385")
+        val created = dao.getAllFinances().single { it.calendarDay == today && it.sum.compareTo(350.toBigDecimal()) == 0 }
+        assertEquals(dao.getAllFinances().single { it.info == note }.financeCategoryId, created.financeCategoryId)
+        assertEquals("RUB", created.currency)
+        val bolt = node(quickButton)
+        val origin = bolt.fetchSemanticsNode().boundsInRoot.center
+        bolt.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(800)
+        val target = node(shortcut).fetchSemanticsNode().boundsInRoot.center
+        compose.onNode(hasContentDescription(str(R.string.cancel))).performTouchInput {
+            moveTo(center + target - origin)
+            up()
+        }
+        node(hasSetTextAction() and isFocused()).assertIsFocused().performTextInput("125")
+        val date = hasText(str(R.string.finance_entry_date))
+        val comment = hasSetTextAction() and hasText(str(R.string.comment))
+        compose.onNode(date).assertDoesNotExist()
+        compose.onNode(comment).assertDoesNotExist()
+        node(hasText(250.toBigDecimal().financeMoney("RUB")) and hasAnyAncestor(isDialog())).performClick()
+        val amount = node(hasSetTextAction() and hasText("250")).assertIsFocused()
+        val automation = instrumentation.uiAutomation
+        val flags = automation.serviceInfo.flags
+        try {
+            automation.serviceInfo = automation.serviceInfo.apply {
+                this.flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+            fun keyboardVisible() = automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            compose.waitUntil(5_000) { keyboardVisible() }
+            val savePosition = node(saveButton).fetchSemanticsNode().positionOnScreen
+            node(hasText(str(R.string.finance_quick_details))).performTouchInput { click() }
+            compose.waitForIdle()
+            amount.assertIsFocused()
+            assertTrue("Opening details dismissed the keyboard", keyboardVisible())
+            val after = node(saveButton).fetchSemanticsNode().positionOnScreen
+            assertEquals(savePosition.x, after.x, 2f)
+            assertEquals(savePosition.y, after.y, 2f)
+            val field = node(comment).assertIsDisplayed().fetchSemanticsNode()
+            assertTrue("Save overlaps the comment", field.positionOnScreen.y + field.size.height <= after.y + 1f)
+            capture("quick-keyboard-details")
+        } finally {
+            automation.serviceInfo = automation.serviceInfo.apply { this.flags = flags }
+        }
+        compose.onNodeWithTag("FinanceForm").assertDoesNotExist()
+        node(date).assertIsDisplayed()
+        desc(R.string.finance_previous_day)
+        node(comment).assertIsDisplayed().performTextInput("New book")
+        act(R.string.finance_quick_collapse)
+        compose.onNode(comment).assertDoesNotExist()
+        act(R.string.finance_quick_details)
+        node(comment and hasText("New book")).assertIsDisplayed()
+        capture("quick-details")
+        act(R.string.finance_quick_collapse)
+        node(saveButton).performClick()
+        total("500")
+        val second = dao.getAllFinances().single { it.info == "New book" }
+        assertEquals(yesterday, second.calendarDay)
+        assertEquals(0, second.sum.compareTo(250.toBigDecimal()))
+        desc(R.string.finance_quick_entry)
+        node(shortcut).performClick()
+        act(R.string.finance_quick_details)
+        node(comment).assert(!hasText("New book"))
+    }
+
+    @Test fun shortcutMenuFollowsTheCurrentLauncherWithoutRecentCategories() {
+        val bolt = hasContentDescription(str(R.string.finance_quick_entry))
+        val pin = hasText(str(R.string.expense_shortcut_pin)) and hasClickAction()
+        val supported = ExpenseShortcut.canPin(context)
+        val added = (context.applicationContext as App).onboarding.expenseShortcutAdded.value
+        desc(R.string.csv_finance_menu)
+        node(hasText(str(R.string.csv_title))).assertIsDisplayed()
+        if (supported) node(pin).assertIsDisplayed() else compose.onNode(pin).assertDoesNotExist()
+        back()
+        for (filter in listOf(R.string.expenses, R.string.revenues)) {
+            direction(filter)
+            node(hasText(str(filter)) and isSelected())
+            if (supported && !added) {
+                node(bolt).assertIsDisplayed().performClick()
+                val shortcut = node(pin and hasAnyAncestor(hasTestTag("quickMenu")))
+                shortcut.assertIsEnabled().assertIsDisplayed().assert(hasText(str(R.string.expense_shortcut_pin_hint)))
+                back()
+                compose.onNode(hasTestTag("quickMenu")).assertDoesNotExist()
+            } else {
+                compose.onNode(bolt).assertDoesNotExist()
+            }
+        }
+        assertEquals(baselineEntries, dao.getAllFinances().map { it.id })
+    }
+
+    @Test fun confirmedShortcutLeavesOnlyCategoriesInQuickEntry() {
+        val app = context.applicationContext as App
+        assumeTrue(ExpenseShortcut.canPin(context))
+        assumeTrue(app.onboarding.expenseShortcutAdded.value)
+        addSearchEntry(books, 0x1F4DA, LedgerDate.today(), 250, "RUB", note)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        desc(R.string.finance_quick_entry)
+        node(hasText(books) and hasAnyAncestor(hasTestTag("quickMenu"))).assertIsDisplayed()
+        compose.onNode(hasText(str(R.string.expense_shortcut_pin))).assertDoesNotExist()
+        back()
+        desc(R.string.csv_finance_menu)
+        node(hasText(str(R.string.csv_title))).assertIsDisplayed()
+        node(hasText(str(R.string.expense_shortcut_pin))).assertIsDisplayed().assertHasClickAction()
+        back()
+    }
+
+    @Test fun shortcutRowIsSeparateFromDragTargetsAndKeepsAQuickDraft() {
+        assumeTrue(ExpenseShortcut.canPin(context))
+        assumeFalse((context.applicationContext as App).onboarding.expenseShortcutAdded.value)
+        addSearchEntry(books, 0x1F4DA, LedgerDate.today(), 250, "RUB", note)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        total("250")
+        val bolt = node(hasContentDescription(str(R.string.finance_quick_entry)))
+        val origin = bolt.fetchSemanticsNode().boundsInRoot.center
+        val menu = hasAnyAncestor(hasTestTag("quickMenu"))
+        val category = hasText(books) and hasClickAction() and menu
+        bolt.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(800)
+        val pin = node(hasText(str(R.string.expense_shortcut_pin)) and menu).assertIsDisplayed()
+        val target = pin.fetchSemanticsNode().boundsInRoot
+        assertTrue(target.bottom < node(category).fetchSemanticsNode().boundsInRoot.top)
+        compose.onNode(hasContentDescription(str(R.string.cancel))).performTouchInput {
+            moveTo(center + target.center - origin)
+            up()
+        }
+        compose.onNode(hasTestTag("quickMenu")).assertDoesNotExist()
+        compose.onNode(isDialog()).assertDoesNotExist()
+        bolt.performClick()
+        node(category).performClick()
+        node(hasSetTextAction() and isFocused()).performTextInput("420")
+        instrumentation.startActivitySync(ExpenseShortcut.intent(context))
+        compose.awaitRoute("Finances")
+        node(hasAnyAncestor(isDialog()) and hasSetTextAction() and hasText("420"))
+        compose.onNodeWithTag("FinanceForm").assertDoesNotExist()
+        assertEquals(1, dao.getAllFinances().count { it.info == note })
+    }
+
+    private fun launchExpense() {
+        val intent = ExpenseShortcut.intent(context)
+        assertNull(intent.data)
+        assertNull(intent.extras)
+        instrumentation.startActivitySync(intent)
+        compose.awaitRoute("FinanceForm")
+    }
+
+    @Test fun expenseShortcutUsesTodayAndPreservesBothTheOldReportAndDraft() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 26)
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        addSearchEntry(books, 0x1F4DA, today, 120, "RUB", "Ранее")
+        addSearchEntry("Аванс", 0x1F4BC, yesterday, 7000, "RUB", "Оплата", type = FinanceCategoryStateData.INCOME)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        direction(R.string.revenues)
+        desc(R.string.finance_previous)
+        total("7000")
+        val before = dao.getAllFinances().size
+        launchExpense()
+        awaitText(str(R.string.finance_new_expense))
+        node(hasText(str(R.string.expenses)) and isSelected())
+        categoryField()
+        awaitText(LedgerDate.display(today))
+        act(R.string.finance_save_entry)
+        awaitText(str(R.string.repayment_invalid))
+        compose.awaitRoute("FinanceForm")
+        assertEquals(before, dao.getAllFinances().size)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
+        node(hasText(str(R.string.revenues)) and isSelected())
+        total("7000")
+        assertEquals(before, dao.getAllFinances().size)
+
+        launchExpense()
+        input(R.string.sum, "180")
+        input(R.string.comment, "На обеде")
+        pickCategory(books)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        launchExpense()
+        categoryField(books)
+        node(hasSetTextAction() and hasText("180"))
+        node(hasSetTextAction() and hasText("На обеде"))
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("shortcut-draft")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        node(hasText(str(R.string.expenses)) and isSelected())
+        total("300")
+        assertEquals(before + 1, dao.getAllFinances().size)
+        val saved = dao.getAllFinances().single { it.info == "На обеде" }
+        assertEquals(today, saved.calendarDay)
+        assertEquals("RUB", saved.currency)
+    }
+
+    @Test fun shortcutDoesNotReplaceAnUnfinishedIncomeFromYesterday() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 26)
+        val yesterday = FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day
+        direction(R.string.revenues)
+        desc(R.string.finance_previous)
+        awaitText(LedgerDate.display(yesterday))
+        node(hasTestTag("addFinanceButton")).performClick()
+        compose.awaitRoute("FinanceForm")
+        input(R.string.sum, "970")
+        input(R.string.comment, "Предоплата")
+        launchExpense()
+        awaitText(str(R.string.finance_new_income))
+        awaitText(LedgerDate.display(yesterday))
+        node(hasSetTextAction() and hasText("970"))
+        node(hasSetTextAction() and hasText("Предоплата"))
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
+        assertEquals(baselineEntries, dao.getAllFinances().map { it.id })
+    }
+
+    @Test fun repeatYesterdayExpenseFromFeedCreatesOnlyTheEditedCopyToday() {
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        addSearchEntry(books, 0x1F4DA, yesterday, 250, "RUB", note)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        direction(R.string.expenses)
+        desc(R.string.finance_previous)
+        total("250")
+        val original = dao.getAllFinances().single { it.info == note }
+        act(note)
+        act(R.string.finance_repeat_today)
+        compose.awaitRoute("FinanceForm")
+        awaitText(str(R.string.finance_new_expense))
+        categoryField(books)
+        node(hasSetTextAction() and hasText("250"))
+        node(hasSetTextAction() and hasText(note))
+        input(R.string.sum, "275")
+        compose.recreateLauncherActivity()
+        compose.awaitRoute("FinanceForm")
+        node(hasSetTextAction() and hasText("275"))
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("275")
+        val rows = dao.getAllFinances().filter { it.info == note }
+        assertEquals(2, rows.size)
+        assertEquals(original, rows.single { it.id == original.id })
+        val copy = rows.single { it.id != original.id }
+        assertEquals(today, copy.calendarDay)
+        assertEquals(original.financeCategoryId, copy.financeCategoryId)
+        assertEquals("RUB", copy.currency)
+        assertEquals(0, copy.sum.compareTo(275.toBigDecimal()))
+    }
+
+    @Test fun repeatIncomeFromHistoryAllowsCancelAndSameDayCopy() {
+        val name = "Consulting"
+        addSearchEntry(name, 0x1F4BC, LedgerDate.today(), 700, "RUB", note, type = FinanceCategoryStateData.INCOME)
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        direction(R.string.revenues)
+        total("700")
+        openPeriod(name)
+        fun repeatIncome() {
+            act(note)
+            act(R.string.finance_repeat_today)
+            compose.awaitRoute("FinanceForm")
+            awaitText(str(R.string.finance_new_income))
+            categoryField(name)
+        }
+        repeatIncome()
+        back()
+        compose.awaitRoute("FinanceHistory")
+        assertEquals(1, dao.getAllFinances().count { it.info == note })
+        repeatIncome()
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("FinanceHistory")
+        total("1400")
+        assertEquals(2, dao.getAllFinances().count { it.info == note })
+    }
+
+    @Test fun repeatArchivedSearchResultRequiresActiveCategory() {
+        addSearchEntry("Archived", 0x1F527, "2025-04-18", 19, "EUR", note, archived = true)
+        dao.insertFinanceCategory(FinanceCategoryData(0, books, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA))
+        act(R.string.debts)
+        compose.awaitRoute("Debts")
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement(note)
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        showCount(1)
+        node(hasText(note) and hasClickAction() and !hasSetTextAction()).performClick()
+        act(R.string.finance_repeat_today)
+        compose.awaitRoute("FinanceForm")
+        awaitText("EUR")
+        act(R.string.finance_save_entry)
+        awaitText(str(R.string.finance_category_not_selected))
+        assertEquals(1, dao.getAllFinances().count { it.info == note })
+        pickCategory(books)
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction() and hasText(note))
+        showCount(2)
+        val copy = dao.getAllFinances().single { it.info == note && it.calendarDay == LedgerDate.today() }
+        assertEquals("EUR", copy.currency)
+        assertEquals(books, dao.getAllFinanceCategories().single { it.id == copy.financeCategoryId }.name)
     }
 
     @Test fun dayTotalReflectsEditingToZeroAndDeletingAnExpense() {
@@ -144,6 +1093,67 @@ class FinanceFlowTest {
         act(R.string.delete)
         act(R.string.delete)
         checkDay("+" + 3180.toBigDecimal().financeMoney("RUB"))
+    }
+
+    @Test fun returningToCurrentMonthDatesFeedAndCategoryExpensesToday() {
+        val today = LedgerDate.today()
+        val month = FinancePeriod(FinanceInterval.MONTH, today)
+        val locale = context.regionalDateLocale()
+        val todayLabel = LedgerDate.display(today, locale)
+        fun checkEntryDate() {
+            val field = hasText(str(R.string.finance_entry_date)) and hasClickAction()
+            node(field).performScrollTo().assertIsDisplayed().assert(hasText(todayLabel))
+        }
+        fun revisitMonth() {
+            desc(R.string.finance_previous)
+            awaitText(month.shifted(-1).label(locale))
+            desc(R.string.finance_next)
+            awaitText(month.label(locale))
+        }
+
+        direction(R.string.expenses)
+        act(todayLabel)
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        awaitText(month.label(locale))
+        revisitMonth()
+        act(R.string.finance_add_expense)
+        compose.awaitRoute("FinanceForm")
+        checkEntryDate()
+        currency("RUB", R.string.usd, returnRoute = "FinanceForm")
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "6.30")
+        compose.waitForIdle()
+        instrumentation.uiAutomation.waitForIdle(400, 4000)
+        capture("current-month-expense")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("Finances")
+        total("6.30", "USD")
+        assertEquals(today, dao.getAllFinances().single { it.id !in baselineEntries }.calendarDay)
+
+        openPeriod(str(R.string.food))
+        revisitMonth()
+        act(R.string.finance_add_entry)
+        compose.awaitRoute("FinanceForm")
+        categoryField(str(R.string.food))
+        checkEntryDate()
+        input(R.string.sum, "5.55")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("FinanceHistory")
+        val dayTotal = "−" + "11.85".toBigDecimal().financeMoney("USD")
+        node(hasTestTag("dayTotal-$today") and hasText(dayTotal)).assertIsDisplayed()
+        val saved = dao.getAllFinances().filter { it.id !in baselineEntries }
+        assertEquals(listOf(today, today), saved.map { it.calendarDay })
+        capture("current-month-history")
+
+        returnToFeed()
+        act(month.label(locale))
+        act(R.string.day)
+        act(R.string.finance_period_day)
+        chooseCalendarDay(today)
+        act(R.string.finance_apply_period)
+        awaitText(todayLabel)
+        total("11.85", "USD")
     }
 
     @Test fun relaunchUsesTheCurrentWeekButRecreationKeepsThePreviousWeek() {
@@ -428,6 +1438,44 @@ class FinanceFlowTest {
         node(hasText(str(R.string.finance_all)) and isSelected())
     }
 
+    @Test fun savingAnExpenseKeepsTheVisibleFeedInPlace() {
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, books, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        val today = LedgerDate.today()
+        repeat(20) {
+            dao.insertFinance(FinanceData(0, 10.toBigDecimal(), Date(), "Item $it", category, "RUB", today))
+        }
+        act(R.string.debts)
+        act(R.string.finances)
+        compose.awaitRoute("Finances")
+        awaitText(200.toBigDecimal().financeMoney("RUB"))
+
+        fun saveExpense() {
+            act(R.string.finance_add_expense)
+            pickCategory(str(R.string.food))
+            input(R.string.sum, "17")
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("Finances")
+        }
+
+        // total() scrolls to the top, which would hide a lost scroll position.
+        saveExpense()
+        awaitText(217.toBigDecimal().financeMoney("RUB"))
+        val first = node(hasText("−" + 17.toBigDecimal().financeMoney("RUB")) and hasClickAction())
+        val filter = node(hasText(str(R.string.finance_all)) and isSelected())
+        assertTrue(first.fetchSemanticsNode().boundsInRoot.top >= filter.fetchSemanticsNode().boundsInRoot.bottom)
+
+        summaryList().performScrollToIndex(8)
+        val row = hasText("Item 11") and hasClickAction()
+        val top = node(row).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+
+        saveExpense()
+        awaitText(234.toBigDecimal().financeMoney("RUB"))
+        val updated = compose.onNode(row).assertIsDisplayed().fetchSemanticsNode()
+        assertEquals(top, updated.boundsInRoot.top, 1f)
+    }
+
     @Test fun longFeedKeepsLargeAmountsAndLastOperationAccessible() {
         val category = dao.insertFinanceCategory(FinanceCategoryData(
             0, "Покупки", FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4E6,
@@ -456,11 +1504,330 @@ class FinanceFlowTest {
         list.performScrollToNode(last)
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
         val row = node(last).assertIsDisplayed()
-        assertTrue(row.fetchSemanticsNode().boundsInRoot.bottom <=
-            compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot.top + 1f)
+        val bounds = row.fetchSemanticsNode().boundsInRoot
+        val add = compose.onNodeWithTag("addFinanceButton").fetchSemanticsNode().boundsInRoot
+        val bolt = node(hasContentDescription(str(R.string.finance_quick_entry))).fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds.bottom <= bolt.top + 1f || bounds.right <= bolt.left)
+        assertFalse(bounds.overlaps(add))
         capture("last")
         row.performTouchInput { click() }
         node(hasText(str(R.string.finance_edit_entry)) and hasClickAction())
+    }
+
+    @Test fun frequentExpensePrecedesFoodAndLastPresetIsSelectable() {
+        val categories = dao.getAllFinanceCategories().filter { it.preset }
+        val transportLabel = str(R.string.preset_transport)
+        val communicationsLabel = str(R.string.preset_communications)
+        val transport = categories.single { it.name == "Transport" }
+        dao.insertFinance(FinanceData(0, 1.toBigDecimal(), Date(), null, transport.id, "EUR", LedgerDate.today()))
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        val first = node(hasText(transportLabel) and hasClickAction()).assertIsDisplayed()
+        val food = node(hasText(str(R.string.food)) and hasClickAction()).assertIsDisplayed()
+        assertTrue(first.fetchSemanticsNode().boundsInWindow.top < food.fetchSemanticsNode().boundsInWindow.top)
+        // Scroll through the trailing padding as well, so the pinned action clears the last row.
+        node(hasTestTag("categoryChoices")).performTouchInput {
+            swipe(start = percentOffset(.5f, .72f), end = percentOffset(.5f, .18f), durationMillis = 180)
+        }
+        val last = node(hasText(communicationsLabel) and hasClickAction()).assertIsDisplayed()
+        val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
+        assertTrue(last.fetchSemanticsNode().boundsInWindow.bottom <= create.fetchSemanticsNode().boundsInWindow.top)
+        last.performClick()
+        categoryField(communicationsLabel)
+    }
+
+    @Test fun categoryNeedsOnlyAName() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        val name = "Утренний кофе"
+        input(R.string.name, name)
+        node(hasText("☕") and hasText(str(R.string.category_appearance))).assertIsDisplayed()
+        capture("coffee-preview")
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        val selectedCategory = categoryField(name)
+        compose.waitUntil(5000) { selectedCategory.isDisplayed() }
+        val saved = dao.getAllFinanceCategories().single { it.name == name }
+        assertEquals(0x2615, saved.image)
+        assertEquals("#BCAAA4", saved.color)
+    }
+
+    private fun selectIconGroup(label: Int) {
+        val option = hasText(str(label)) and hasClickAction()
+        compose.onNodeWithTag("emojiGroups").performScrollToNode(option)
+        node(option).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test fun compactCategoryPickerSettlesAfterFastSwipe() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        for (duration in listOf(45L, 80L, 125L)) {
+            openCategoryPicker()
+            val list = node(hasTestTag("categoryChoices"))
+            list.performTouchInput { swipeDown(durationMillis = duration) }
+            compose.waitUntil(3000) { compose.onAllNodesWithTag("categoryChoices").fetchSemanticsNodes().isEmpty() }
+            categoryField().assertIsDisplayed()
+        }
+    }
+
+    @Test fun compactCategoryPickerStillClosesOnBack() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        openCategoryPicker()
+        node(hasTestTag("categoryChoices")).assertIsDisplayed()
+        back()
+        compose.onNodeWithTag("categoryChoices").assertDoesNotExist()
+        categoryField().assertIsDisplayed()
+    }
+
+    private fun assertSheetListFillsWindow(list: SemanticsNodeInteraction, label: String) {
+        val bounds = list.fetchSemanticsNode().boundsInRoot
+        val window = activity { it.window.decorView.height }
+        assertEquals(0f, bounds.top, 1f)
+        assertEquals(window.toFloat(), bounds.bottom, 1f)
+        list.performTouchInput {
+            swipe(start = percentOffset(.5f, .6f), end = percentOffset(.5f, .34f), durationMillis = 650)
+        }
+        compose.waitForIdle()
+        capture(label)
+        assertEquals(bounds, list.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test fun fullSheetsKeepScrollGesturesAndCancelOnSystemBack() {
+        repeat(24) { index ->
+            dao.insertFinanceCategory(FinanceCategoryData(
+                0, "Expense $index", FinanceCategoryStateData.EXPENSE, "#DBEDCD", 0x1F4DA,
+            ))
+        }
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        val picker = node(hasTestTag("categoryChoices"))
+        picker.performTouchInput { swipeDown() }
+        picker.assertIsDisplayed()
+        assertSheetListFillsWindow(picker, "category-list")
+        back()
+        picker.assertDoesNotExist()
+        categoryField().assertIsDisplayed()
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        input(R.string.name, "Кофе")
+        act(R.string.category_appearance)
+        val icons = node(hasTestTag("categoryIcons"))
+        icons.performTouchInput { swipeDown() }
+        icons.assertIsDisplayed()
+        assertSheetListFillsWindow(icons, "appearance-list")
+        selectIconGroup(R.string.emoji_tab_sport)
+        node(hasText("⚽") and hasClickAction()).assertIsDisplayed().performClick()
+        selectIconGroup(R.string.emoji_tab_tech)
+        node(hasText("📱") and hasClickAction()).assertIsDisplayed().performClick()
+        selectIconGroup(R.string.emoji_tab_pets)
+        node(hasText("🐶") and hasClickAction()).assertIsDisplayed().performClick()
+        capture("appearance-pets")
+        back()
+        icons.assertDoesNotExist()
+        node(hasText("☕") and hasText(str(R.string.category_appearance))).assertIsDisplayed()
+        desc(R.string.back)
+        compose.awaitRoute("FinanceForm")
+        desc(R.string.cancel)
+        categoryField().assertExists()
+    }
+
+    @Test fun manualOverridesSurviveNameChangesIndependently() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        openCategoryPicker()
+        act(R.string.create_new_category)
+        input(R.string.name, "Кофе")
+        act(R.string.category_appearance)
+        node(hasContentDescription(context.getString(R.string.finance_color, 6))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
+        input(R.string.name, "Пицца")
+        act(R.string.category_appearance)
+        node(hasText("🍕") and isSelected()).assertIsDisplayed()
+        node(hasText("🍔") and hasClickAction()).performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
+        input(R.string.name, "Такси")
+        act(R.string.finance_save_category)
+        compose.awaitRoute("FinanceForm")
+        val saved = dao.getAllFinanceCategories().single { it.name == "Такси" }
+        assertEquals(0x1F354, saved.image)
+        assertEquals("#90CAF9", saved.color)
+    }
+
+    @Test fun pastingGroupedAmountReplacesSelectedExpenseAndSavesExactValue() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        pickCategory(str(R.string.food))
+        val copied = "1 234.56"
+        input(R.string.comment, copied)
+        val comment = node(hasText(str(R.string.comment)) and hasSetTextAction())
+        comment.performClick().performTextInputSelection(TextRange(0, copied.length))
+        comment.performSemanticsAction(SemanticsActions.CopyText)
+
+        input(R.string.sum, "5")
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        amount.performClick().performTextInputSelection(TextRange(0, 1))
+        amount.performSemanticsAction(SemanticsActions.PasteText)
+        awaitText("1234.56")
+        capture("pasted-amount")
+        act(R.string.finance_save_entry)
+        total("1234.56")
+        awaitText(copied)
+        capture("pasted-feed")
+        val saved = dao.getAllFinances().single { it.id !in baselineEntries }
+        assertEquals(copied, saved.info)
+        assertEquals("1234.56".toBigDecimal(), saved.sum)
+    }
+
+    @Test fun amountOnlyAcceptsCompleteThousandsGroupsAndCurrencyPrecision() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+        fun replaceAndCheck(input: String, expected: String) {
+            amount.performTextReplacement(input)
+            amount.assertTextContains(expected)
+        }
+        replaceAndCheck("1234.56", "1234.56")
+        replaceAndCheck("1\u00A0234", "1234")
+        replaceAndCheck("1\u202F234\u202F567,89", "1234567,89")
+        for (invalid in listOf("12 34", "12  345", "1.2 34", "1 234.567", "1 234 567 890 123 456 789")) {
+            replaceAndCheck(invalid, "1234567,89")
+        }
+    }
+
+    @Test fun saveAnotherAnalyticsCountsOpeningsAndAcceptedClicks() {
+        val app = context.applicationContext as App
+        val previous = app.entryAnalytics
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
+        val action = mapOf("screen" to "finance_form", "action" to "save_and_add_another")
+        val shown = "action_shown" to action
+        val pressed = "action_pressed" to action
+        app.entryAnalytics = EntryAnalytics(true) { name, parameters ->
+            if (parameters["screen"] != "finances") events.add(name to parameters)
+        }
+        try {
+            direction(R.string.expenses)
+            assertTrue(events.isEmpty())
+            act(R.string.finance_add_expense)
+            val button = hasText(str(R.string.finance_save_another)) and hasClickAction()
+            node(button).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(listOf(shown), events) }
+            val orientation = activity { it.requestedOrientation }
+            activity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE } == true
+            }
+            compose.awaitRoute("FinanceForm")
+            node(hasSetTextAction() and hasText(str(R.string.comment))).performScrollTo()
+            node(hasSetTextAction() and hasText(str(R.string.sum))).performScrollTo()
+            activity { it.requestedOrientation = orientation }
+            compose.waitUntil(10_000) {
+                onActivity { it.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT } == true
+            }
+            compose.awaitRoute("FinanceForm")
+            val task = requireNotNull(context.getSystemService(ActivityManager::class.java)).appTasks.first()
+            activity { it.moveTaskToBack(true) }
+            compose.waitUntil(10_000) { onActivity { true } == null }
+            task.moveToFront()
+            compose.awaitRoute("FinanceForm")
+            currency("RUB", R.string.eur, returnRoute = "FinanceForm")
+            act(R.string.finance_save_another) // Validation fails, but the click counts.
+            awaitText(str(R.string.repayment_invalid))
+            compose.runOnIdle { assertEquals(listOf(shown, pressed), events) }
+            pickCategory(str(R.string.food))
+            input(R.string.sum, "42")
+            input(R.string.comment, note)
+            node(button).performSemanticsAction(SemanticsActions.OnClick) { click ->
+                click()
+                click() // Same frame, before Compose disables the button.
+            }
+            categoryField()
+            desc(R.string.back)
+            compose.awaitRoute("Finances")
+            awaitText(note)
+            editEntry(note)
+            compose.awaitRoute("FinanceForm")
+            compose.onNode(button).assertDoesNotExist()
+            desc(R.string.back)
+            compose.awaitRoute("Finances")
+            compose.runOnIdle { assertEquals(listOf(shown, pressed, pressed), events) }
+            act(R.string.finance_add_expense)
+            node(button).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(listOf(shown, pressed, pressed, shown), events) }
+        } finally {
+            app.entryAnalytics = previous
+        }
+    }
+
+    @Test fun saveAnotherAnalyticsDoesNotRequireAWorkingSdk() {
+        val disabled = EntryAnalytics(false) { _, _ -> fail("Disabled analytics called the sender") }
+        val failing = EntryAnalytics(true) { _, _ -> error("Unavailable SDK") }
+        for (analytics in listOf(disabled, failing)) {
+            analytics.saveAnotherShown()
+            analytics.saveAnotherPressed()
+            analytics.entrySaved(
+                EntryType.INCOME,
+                EntrySource.MAIN,
+                action = EntryAction.SAVE_ANOTHER,
+            )
+        }
+    }
+
+    @Test fun saveAnotherExpenseClearsFieldsAndFinishesWithBothPurchases() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "42")
+        input(R.string.comment, note)
+        node(hasText(str(R.string.finance_save_another))).assertIsDisplayed().performClick()
+
+        categoryField()
+        node(hasSetTextAction() and hasText(str(R.string.sum)) and isFocused()).assertIsDisplayed()
+        compose.onNodeWithText("42").assertDoesNotExist()
+        compose.onNodeWithText(note).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.repayment_invalid)).assertDoesNotExist()
+        val message = context.getString(R.string.finance_expense_saved, 42.toBigDecimal().financeMoney("RUB"))
+        val confirmation = node(hasText(message)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val amount = node(hasSetTextAction() and hasText(str(R.string.sum))).fetchSemanticsNode().boundsInRoot
+        assertEquals(amount.left, confirmation.left, 1f)
+        assertEquals(amount.right, confirmation.right, 1f)
+        node(hasContentDescription(str(R.string.back))).assertIsEnabled()
+        capture("next-expense")
+        val title = node(hasText(str(R.string.finance_new_expense))).assertIsDisplayed()
+        assertTrue(title.fetchSemanticsNode().boundsInRoot.width < confirmation.width)
+        compose.onNodeWithText(message).assertDoesNotExist()
+        input(R.string.sum, "15")
+        pickCategory(str(R.string.food))
+        act(R.string.finance_save_entry)
+        total("57")
+        val created = dao.getAllFinances().filter { it.id !in baselineEntries }
+        assertEquals(2, created.size)
+        assertEquals(note, created.single { it.sum.toInt() == 42 }.info)
+        assertTrue(created.single { it.sum.toInt() == 15 }.info.isNullOrEmpty())
+    }
+
+    @Test fun backAfterSaveAnotherShowsIncomeInItsCurrencyAndDay() {
+        direction(R.string.revenues)
+        act(R.string.finance_add_income)
+        currency("RUB", R.string.eur, returnRoute = "FinanceForm")
+        desc(R.string.finance_previous_day)
+        pickCategory(str(R.string.salary))
+        input(R.string.sum, "17,50")
+        act(R.string.finance_save_another)
+        categoryField()
+        node(hasText(str(R.string.revenues)) and isSelected())
+        awaitText("EUR")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("Finances")
+        total("17.5", "EUR")
+        val entry = dao.getAllFinances().single { it.id !in baselineEntries }
+        assertEquals(FinancePeriod(FinanceInterval.DAY, LedgerDate.today()).shifted(-1).day, entry.calendarDay)
     }
 
     @Test fun expenseRoundTripAndExactPeriodBalances() {
@@ -471,32 +1838,15 @@ class FinanceFlowTest {
         openCategoryPicker()
         act(R.string.create_new_category)
         node(hasSetTextAction() and hasText(str(R.string.name))).performTextReplacement(books)
-        val iconSetLabel = str(R.string.finance_icon_set)
-        val foodLabel = str(R.string.emoji_tab_food)
-        val iconSetField = hasText(iconSetLabel) and hasClickAction()
-        val sheetHeader = hasText(iconSetLabel) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        act(iconSetLabel)
-        node(sheetHeader).assertIsDisplayed()
-        node(hasText(foodLabel) and isSelected()).assertIsDisplayed()
-        instrumentation.uiAutomation.waitForIdle(260, 4000)
-        capture("icon-set")
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
+        selectIconGroup(R.string.emoji_tab_food)
+        node(hasText("☕") and hasClickAction()).performClick()
         desc(R.string.cancel)
-        compose.waitUntil(8000) { compose.onAllNodes(sheetHeader).fetchSemanticsNodes().isEmpty() }
-        node(iconSetField and hasText(foodLabel))
-        act(iconSetLabel)
-        act(R.string.emoji_tab_education)
-        node(iconSetField and hasText(str(R.string.emoji_tab_education)))
-        act("📚")
-        val saveCategory = node(hasText(str(R.string.finance_save_category)) and hasClickAction())
-        val color = compose.onNodeWithContentDescription(context.getString(R.string.finance_color, 10)).performScrollTo()
-        val covered = color.fetchSemanticsNode().boundsInWindow.bottom - saveCategory.fetchSemanticsNode().boundsInWindow.top
-        if (covered > 0f) {
-            val formScroll = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-            compose.onNode(formScroll).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + 8f) }
-        }
-        assertTrue("The color must be fully above the save button",
-            color.fetchSemanticsNode().boundsInWindow.bottom <= saveCategory.fetchSemanticsNode().boundsInWindow.top)
-        color.assertIsDisplayed().performClick()
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
+        node(hasContentDescription(context.getString(R.string.finance_color, 10))).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         categoryField(books)
@@ -573,7 +1923,7 @@ class FinanceFlowTest {
         compose.onNodeWithContentDescription(categoryActionsDescription(source)).assertDoesNotExist()
         compose.onNodeWithText("Archived target").assertDoesNotExist()
         compose.onNodeWithText("Other type").assertDoesNotExist()
-        back()
+        desc(R.string.cancel)
         categoryField(source).assertExists()
 
         pickCategory(destination)
@@ -1008,6 +2358,55 @@ class FinanceFlowTest {
         total("18.75", "EUR")
     }
 
+    @Test fun historyConfirmsIncomeAndExpenseSavedInOtherCategories() {
+        direction(R.string.expenses)
+        act(R.string.finance_add_expense)
+        currency("RUB", R.string.usd, returnRoute = "FinanceForm")
+        pickCategory(str(R.string.food))
+        input(R.string.sum, "3.40")
+        input(R.string.comment, "LastSnack")
+        act(R.string.finance_save_entry)
+        total("3.40", "USD")
+        openPeriod(str(R.string.food))
+
+        fun saveElsewhere(category: String, amount: String, comment: String, income: Boolean) {
+            act(R.string.finance_add_entry)
+            categoryField(str(R.string.food))
+            if (income) direction(R.string.revenues)
+            input(R.string.sum, amount)
+            pickCategory(category)
+            input(R.string.comment, comment)
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("FinanceHistory")
+            total("3.40", "USD")
+            awaitText("LastSnack")
+            val money = amount.toBigDecimal().financeMoney("USD")
+            val message = if (income) R.string.finance_income_saved_in else R.string.finance_expense_saved_in
+            node(hasText(context.getString(message, money, category))).assertIsDisplayed()
+            capture("history-$comment")
+            val saved = dao.getAllFinances().single { it.info == comment }
+            assertEquals(0, saved.sum.compareTo(amount.toBigDecimal()))
+            assertEquals("USD", saved.currency)
+        }
+        saveElsewhere(str(R.string.salary), "55.60", "SideShift", income = true)
+        saveElsewhere(str(R.string.other), "2.25", "Taxi", income = false)
+        act(R.string.finance_add_entry)
+        categoryField(str(R.string.food))
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        back()
+        compose.awaitRoute("FinanceHistory")
+        compose.onNodeWithText("2.25".toBigDecimal().financeMoney("USD"), substring = true).assertDoesNotExist()
+        returnToFeed()
+        total("5.65", "USD")
+        openPeriod(str(R.string.other))
+        awaitText("Taxi")
+        returnToFeed()
+        direction(R.string.revenues)
+        total("55.60", "USD")
+        openPeriod(str(R.string.salary))
+        awaitText("SideShift")
+    }
+
     @Test fun doubleTapSaveAboveKeyboardReturnsToCategoryHistory() {
         val category = "Gift expenses"
         val categoryId = dao.insertFinanceCategory(FinanceCategoryData(
@@ -1136,11 +2535,9 @@ class FinanceFlowTest {
         act(R.string.finance_add_expense)
         openCategoryPicker()
         compose.onNodeWithContentDescription(categoryActionsDescription(books)).assertDoesNotExist()
-        node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
-            .performScrollTo().performClick()
-        node(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
-            .performScrollTo().performClick()
-        node(hasText(books) and hasClickAction()).performScrollTo().performClick()
+        clickCategoryRow(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
+        clickCategoryRow(hasContentDescription(context.getString(R.string.finance_restore_category_named, books)))
+        clickCategoryRow(hasText(books) and hasClickAction())
         categoryField(books).assertExists()
         assertFalse(dao.getAllFinanceCategories().single { it.id == categoryId }.archived)
     }
@@ -1207,9 +2604,10 @@ class FinanceFlowTest {
         compose.awaitRoute("FinanceCategoryForm")
         desc(R.string.back)
         compose.awaitRoute("FinanceForm")
-        node(hasText(category) and isSelected()).assertIsDisplayed()
+        val selection = node(hasText(category) and isSelected())
+        compose.waitUntil(5000) { selection.isDisplayed() }
 
-        back()
+        desc(R.string.cancel)
         compose.onNodeWithText(str(R.string.create_new_category)).assertDoesNotExist()
         categoryField(category).assertIsDisplayed()
         awaitText("125")
@@ -1321,12 +2719,15 @@ class FinanceFlowTest {
         act(R.string.finance_edit_category)
         compose.awaitRoute("FinanceCategoryForm")
         input(R.string.name, newName)
+        act(R.string.category_appearance)
+        node(hasText("📚") and isSelected()).assertIsDisplayed()
         node(hasText("🎓") and hasClickAction()).performScrollTo().performClick()
         node(hasContentDescription(context.getString(R.string.finance_color, 1)) and hasClickAction()).performScrollTo().performClick()
+        node(hasText(str(R.string.category_appearance_done))).assertIsDisplayed().performClick()
         act(R.string.finance_save_category)
         compose.awaitRoute("FinanceForm")
         node(hasText(newName) and isSelected()).assertIsDisplayed()
-        back()
+        desc(R.string.cancel)
         categoryField(newName).assertIsDisplayed()
         awaitText("125")
         awaitText(note)
@@ -1462,7 +2863,7 @@ class FinanceFlowTest {
         act(R.string.finance_add_income)
         openCategoryPicker()
         val archiveToggle = node(hasText(str(R.string.finance_archived_categories)) and hasClickAction())
-            .performScrollTo().assertIsDisplayed()
+            .assertIsDisplayed()
         val create = node(hasText(str(R.string.create_new_category)) and hasClickAction()).assertIsDisplayed()
         val archiveList = compose.onNodeWithTag("financeArchivedCategoryList")
         archiveList.assertDoesNotExist()
@@ -1512,6 +2913,9 @@ class FinanceFlowTest {
                 .getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
         }
         assertTrue(save.fetchSemanticsNode().boundsInWindow.bottom <= keyboardTop + 1)
+        val form = node(hasScrollAction() and hasAnyDescendant(hasText(str(R.string.comment))))
+        assertTrue("The form should scroll behind the pinned actions while the keyboard is visible",
+            form.fetchSemanticsNode().boundsInWindow.bottom >= save.fetchSemanticsNode().boundsInWindow.bottom)
         val category = categoryField().assertIsDisplayed()
         assertTrue(category.fetchSemanticsNode().boundsInWindow.bottom <= save.fetchSemanticsNode().boundsInWindow.top)
         val comment = node(hasText(str(R.string.comment)) and hasSetTextAction()).performScrollTo()
@@ -1569,6 +2973,17 @@ class FinanceFlowTest {
 
             compose.hideKeyboardBeforeBack(activity { it.window })
             amount.assertTextContains("123.45")
+            // A row behind the pinned actions is still inside the scrollable viewport.
+            val field = categoryField()
+            val saveTop = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
+                .fetchSemanticsNode().boundsInRoot.top
+            val covered = field.fetchSemanticsNode().boundsInRoot.bottom - saveTop
+            if (covered > 0f) {
+                val clearance = with(compose.density) { 8.dp.toPx() }
+                node(hasScrollAction() and hasAnyDescendant(hasText(str(R.string.category))))
+                    .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + clearance) }
+            }
+            assertTrue(field.fetchSemanticsNode().boundsInRoot.bottom <= saveTop + 1f)
             pickCategory(category)
             act(R.string.finance_save_entry)
             compose.awaitRoute("Finances")
@@ -1856,7 +3271,7 @@ class FinanceFlowTest {
     }
     private fun categoryActionsDescription(label: String) = context.getString(R.string.finance_category_actions, label)
     private fun requestCategoryRemoval(label: String) {
-        node(hasContentDescription(categoryActionsDescription(label)) and hasClickAction()).performScrollTo().performClick()
+        clickCategoryRow(hasContentDescription(categoryActionsDescription(label)) and hasClickAction())
         val remove = node(hasText(str(R.string.finance_remove_category)) and hasClickAction())
         compose.onNodeWithText(str(R.string.delete_category)).assertDoesNotExist()
         compose.onNodeWithText(str(R.string.finance_archive_category)).assertDoesNotExist()
@@ -1867,10 +3282,27 @@ class FinanceFlowTest {
         compose.waitUntil(8000) { actions.fetchSemanticsNodes().isEmpty() }
     }
     private fun pickCategory(label: String) {
-        openCategoryPicker()
-        node(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
-            .performScrollTo().performClick()
+        // IME dismissal can move the field between scrolling and a coordinate tap.
+        node(hasText(str(R.string.category)) and hasClickAction()).performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        clickCategoryRow(hasText(label) and hasClickAction() and !hasText(str(R.string.category)))
         categoryField(label)
+    }
+
+    private fun clickCategoryRow(matcher: SemanticsMatcher) {
+        val choice = node(matcher)
+        val list = node(hasTestTag("categoryChoices"))
+        // When the keyboard closes, a short list can lose its scroll action entirely.
+        compose.waitUntil(8_000) {
+            activity { ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == false }
+        }
+        if (SemanticsActions.ScrollBy in list.fetchSemanticsNode().config) {
+            // Rows behind either overlay are still inside the scrollable viewport.
+            val row = choice.fetchSemanticsNode()
+            val distance = row.positionInRoot.y + row.size.height / 2f - list.fetchSemanticsNode().boundsInRoot.center.y
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+        }
+        choice.assertIsDisplayed().performClick()
     }
     private fun input(label: Int, value: String) {
         node(hasSetTextAction() and hasText(str(label))).performScrollTo().performTextReplacement(value)

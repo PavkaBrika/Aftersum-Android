@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.settings
 
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.core.ui.routeIsVisible
 import android.app.Activity
 import android.app.Instrumentation
@@ -8,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.PatternMatcher
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -25,6 +27,8 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.debt.openDebts
+import com.breckneck.debtbook.reminders.HabitReminders
+import com.breckneck.debtbook.settings.main.AppTheme
 import com.breckneck.debtbook.settings.synchronization.SynchronizationViewModel
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
@@ -34,6 +38,9 @@ import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.*
+import com.breckneck.deptbook.domain.reminders.ReminderCadence
+import com.breckneck.deptbook.domain.reminders.ReminderKind
+import com.breckneck.deptbook.domain.reminders.ReminderTarget
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -54,8 +61,13 @@ class BackupScreenTest {
         compose.waitUntil(10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         return compose.onNode(matcher)
     }
+    private fun openBackup() {
+        // A coordinate tap at the bottom of the viewport can hit the floating tab bar.
+        action(R.string.synchronization).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+    }
+
     private fun closeSheet() = compose.onNodeWithContentDescription(context.getString(R.string.cancel))
-        .performScrollTo().performClick()
+        .scrollIntoViewIfNeeded().performClick()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val prefs get() = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
     private lateinit var originalPrefs: Map<String, *>
@@ -145,7 +157,7 @@ class BackupScreenTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 val signIn = action(R.string.sign_in_with_google)
                 lateinit var vm: SynchronizationViewModel
                 scenario.onActivity { activity ->
@@ -176,7 +188,7 @@ class BackupScreenTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             action(R.string.settings).performClick()
-            action(R.string.synchronization).performScrollTo().performClick()
+            openBackup()
             action(R.string.backup_export_file).assertIsEnabled()
             compose.awaitRoute("Backup")
             for (cancel in listOf(true, false)) {
@@ -218,6 +230,7 @@ class BackupScreenTest {
             humanList = listOf(HumanDomain(1, "Anna", BigDecimal("900"), "RUB", BigDecimal.ZERO)),
             debtList = listOf(firstLoan, secondLoan, repayment, cancelledRepayment),
             financeList = listOf(Finance(1, BigDecimal("12"), date, null, 1)),
+            expenseLimits = listOf(ExpenseLimit(1, "USD", BigDecimal("15"))),
             goalList = List(3) { index ->
                 Goal(index + 1, "Goal ${index + 1}", BigDecimal("100"), BigDecimal.ZERO, "USD", null, date, null)
             },
@@ -228,8 +241,8 @@ class BackupScreenTest {
                 id = 5, sum = BigDecimal("-50"), operationId = "preview-payment-3",
             ),
         )
-        val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0).substringAfter('\n')
-        val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0).substringAfter('\n')
+        val emptyDetails = context.getString(R.string.backup_preview, "", 0, 0, 0, 0, 0).substringAfter('\n')
+        val mixedDetails = context.getString(R.string.backup_preview, "", 1, 2, 3, 0, 1).substringAfter('\n')
         val codec = BackupCodec()
         val file = File(context.cacheDir, "preview-count.json")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -239,13 +252,13 @@ class BackupScreenTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 val cases = listOf(empty to emptyDetails, mixed to mixedDetails, withAnotherRepayment to mixedDetails)
                 for ((data, details) in cases) {
                     file.writeText(codec.encode(data))
                     action(R.string.backup_import_file).performClick()
-                    action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
-                    compose.onNodeWithText(details, substring = true).performScrollTo().assertIsDisplayed()
+                    action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
+                    compose.onNodeWithText(details, substring = true).scrollIntoViewIfNeeded()
                     closeSheet()
                     action(R.string.backup_import_file).assertIsEnabled()
                 }
@@ -268,7 +281,7 @@ class BackupScreenTest {
             repo.replaceAllAppData(current)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 val restore = action(R.string.backup_import_file)
                 file.writeText("""{"export":""")
                 val invalid = Uri.fromFile(file)
@@ -287,7 +300,7 @@ class BackupScreenTest {
                 file.writeText(BackupCodec().encode(incoming))
                 restore.assertIsEnabled()
                 scenario.onActivity { it.backupFixtureModel().restoreFile(invalid) }
-                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
                 compose.onNodeWithText(context.getString(R.string.backup_file_read_failed)).assertDoesNotExist()
                 closeSheet()
                 assertEquals(current, repo.getAllAppData())
@@ -326,7 +339,7 @@ class BackupScreenTest {
                 .performScrollTo().assertIsDisplayed()
             assertEquals(empty, repository.getAllAppData())
             selectOnboardingFile(BackupCodec().encode(snapshot(900027, "19")), R.string.backup_confirm_restore)
-            action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+            action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
             assertEquals(empty, repository.getAllAppData())
             closeSheet()
             compose.onboardingAction(context, R.string.first_entry_file).assertIsDisplayed()
@@ -344,7 +357,7 @@ class BackupScreenTest {
         withEmptyBookForFirstRunBackup(context, repository) { empty ->
             compose.openFirstRunRestore(context)
             selectOnboardingFile(BackupCodec().encode(empty), R.string.backup_confirm_restore)
-            action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+            action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
             compose.recreateLauncherActivity()
             action(R.string.backup_confirm_restore).performScrollTo().performClick()
             compose.awaitRoute("Finances")
@@ -401,10 +414,14 @@ class BackupScreenTest {
         val repo = AppDataRepositoryImpl(context); val original = repo.getAllAppData()
         val oldTheme = prefs.getString("app_theme", null)
         val dark = InstrumentationRegistry.getArguments().getString("r1bTheme") == "dark"
-        prefs.edit().putString("app_theme", context.getString(if (dark) R.string.dark_theme else R.string.light_theme)).commit()
+        prefs.edit().putString("app_theme", if (dark) AppTheme.DARK.name else AppTheme.LIGHT.name).commit()
         val oldAuthorization = prefs.getBoolean("is_authorized", false)
         prefs.edit().putBoolean("is_authorized", false).commit()
-        val a = snapshot(900025, "0.1")
+        val goal = Goal(1, "NorthLight", BigDecimal("500"), BigDecimal("150"), "EUR", null, Date(), null)
+        val a = snapshot(900025, "0.1").copy(goalList = listOf(goal))
+        val reminders = HabitReminders.get(context)
+        val target = ReminderTarget(ReminderKind.GOAL, goal.id)
+        fun hasSchedule() = reminders.ui.value.state.rules.any { it.target == target }
         val incoming = snapshot(900026, "999999999999999999.99")
         val b = incoming.copy(
             humanList = incoming.humanList.map { it.copy(cardMode = CardMode.JOURNAL) },
@@ -414,9 +431,11 @@ class BackupScreenTest {
         val file = File(context.cacheDir, "r1b-ui-import.json").apply { writeText(BackupCodec().encode(b)) }
         try {
             repo.replaceAllAppData(a)
+            reminders.saveRule(target, ReminderCadence.WEEKLY, dayMask = 1, minute = 6 * 60 + 20)
+            await { hasSchedule() }
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 action(R.string.settings).performClick()
-                action(R.string.synchronization).performScrollTo().performClick()
+                openBackup()
                 action(R.string.backup_import_file).assertIsEnabled()
                 action(R.string.backup_export_file).assertIsEnabled()
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -428,13 +447,16 @@ class BackupScreenTest {
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
                 assertEquals(a, repo.getAllAppData())
                 action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.reminder_goal_list)).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.backup_goal_reminders_warning)).assertIsDisplayed()
                 capture("fix-backup-preview.png")
                 closeSheet()
                 compose.waitUntil(5000) { vm.restorePreview.value == null }
                 assertEquals(a, repo.getAllAppData())
+                assertTrue(hasSchedule())
                 scenario.onActivity { vm.restoreFile(Uri.fromFile(file)) }
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
-                action(R.string.backup_confirm_restore).performScrollTo().assertIsDisplayed()
+                action(R.string.backup_confirm_restore).scrollIntoViewIfNeeded()
                 scenario.recreate()
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 scenario.onActivity { activity ->
@@ -446,12 +468,14 @@ class BackupScreenTest {
                     vm.isRestoring.value == false && repo.getAllAppData().humanList.firstOrNull()?.id == 900026
                 }
                 assertEquals(b, repo.getAllAppData())
+                assertFalse(hasSchedule())
                 compose.onNodeWithText(context.getString(R.string.backup_records_restored)).assertIsDisplayed()
                 action(R.string.backup_restore_previous_local).performScrollTo().performClick()
                 await { vm.restorePreview.value != null && vm.isRestoring.value == false }
                 action(R.string.backup_confirm_restore).performScrollTo().performClick()
-                await { repo.getAllAppData().humanList.firstOrNull()?.id == 900025 }
+                await { vm.isRestoring.value == false && repo.getAllAppData().humanList.firstOrNull()?.id == 900025 }
                 assertEquals(a, repo.getAllAppData())
+                assertFalse(hasSchedule())
                 val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
                 File(context.getExternalFilesDir(null), "r1b-backup-screen.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 bitmap.recycle()

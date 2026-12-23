@@ -1,0 +1,128 @@
+<resources>
+    <string name="dev_menu">Nabídka vývojáře</string>
+    <string name="dev_test_ads">Testovací reklamy</string>
+    <string name="dev_demo_data">Načíst ukázková data</string>
+    <string name="dev_demo_data_detail">Dvě měny, starší záznamy a částečně splacená půjčka</string>
+    <string name="dev_demo_data_replacing">Nahrazování místních dat…</string>
+    <string name="dev_demo_data_replaced">Ukázková data najdete v sekci Dluhy.</string>
+    <string name="dev_demo_data_failed">Načtení ukázkových dat selhalo. Zkuste to znovu.</string>
+    <string name="dev_report_data">Přidat data pro přehledy</string>
+    <string name="dev_report_data_detail">12 000 transakcí, 100 výdajových a 100 příjmových kategorií, 132 osob a 40 cílů. Původní záznamy zůstanou.</string>
+    <string name="dev_report_data_adding">Přidávání dat pro přehledy…</string>
+    <string name="dev_report_data_added">Data pro přehledy jsou ve Financích, Dluzích a Cílech.</string>
+    <string name="dev_report_data_already_added">Data pro přehledy už byla přidána.</string>
+    <string name="dev_report_data_debt">Půjčka</string>
+    <string name="dev_report_data_journal">Deník</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Potraviny</item>
+        <item>Taxi</item>
+        <item>Káva</item>
+        <item>Oblečení</item>
+        <item>Bydlení</item>
+        <item>Zdraví</item>
+        <item>Vzdělání</item>
+        <item>Dárky</item>
+        <item>Doprava</item>
+        <item>Cestování</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Mzda</item>
+        <item>Odměna</item>
+        <item>Vratka</item>
+        <item>Úroky</item>
+        <item>Práce na volné noze</item>
+        <item>Nájem</item>
+        <item>Prodej</item>
+        <item>Dividendy</item>
+        <item>Dárky</item>
+        <item>Odměna za nákup</item>
+    </string-array>
+    <string name="dev_report_data_goal">Cíl spoření</string>
+    <string name="dev_report_data_note">Testovací transakce</string>
+    <string name="dev_replace_message">Ukázková data nahradí všechny místní dluhy, záznamy v deníku, finanční údaje a cíle.</string>
+    <string name="dev_replace_confirm">Nahradit data</string>
+    <string name="dev_replay_upgrade">Znovu zobrazit tipy k aktualizaci</string>
+    <string name="dev_replay_upgrade_detail">Otevře Dluhy a ukáže oznámení a tipy podle aktuálních dat.</string>
+    <string name="dev_demo_store">Ukázkový obchod</string>
+    <string name="dev_demo_supplier">Ukázkový dodavatel</string>
+    <string name="dev_demo_sale">Prodej</string>
+    <string name="dev_demo_supplies">Potřeby</string>
+    <string name="dev_demo_order">Platba objednávky</string>
+    <string name="dev_test_ads_purchase_hint">Reklamy jsou skryté díky aktivnímu nákupu funkce „Odstranit reklamy“.</string>
+    <string name="dev_test_purchase">Zahájit nový testovací nákup</string>
+    <string name="dev_test_purchase_detail">Zapne testovací reklamy pro další test platby.</string>
+    <string name="dev_test_purchase_message">Aftersum na tomto zařízení zapomene testovací nákup a znovu zapne testovací reklamy. Pro pozdější obnovení nákupu si uschovejte původní kód pro obnovení.</string>
+    <string name="dev_test_purchase_confirm">Resetovat na tomto zařízení</string>
+    <string name="dev_test_purchase_resetting">Resetování testovacího nákupu…</string>
+    <string name="dev_test_purchase_reset">Testovací reklamy jsou zapnuté. V nastavení můžete znovu koupit odstranění reklam.</string>
+    <string name="dev_test_purchase_failed">Resetování testovacího nákupu selhalo. Zkuste to znovu.</string>
+    <string name="dev_ads_section">Reklamy</string>
+    <string name="dev_show_paywall">Zobrazit nabídku nákupu</string>
+    <string name="dev_interstitial_paywall">Zobrazit nabídku místo vsunuté reklamy</string>
+    <string name="dev_interstitial_paywall_detail">Funguje při vypnutých testovacích reklamách.</string>
+    <string name="dev_ad_removal_banner">Místo reklamy zobrazit banner s nabídkou odstranění reklam</string>
+    <string name="dev_purchases_section">Nákupy</string>
+    <string name="dev_other_section">Ostatní</string>
+    <string name="dev_ads_interstitial_status">Stav vsunuté reklamy</string>
+    <string name="dev_ads_banner_status">Stav banneru s nabídkou odstranění reklam</string>
+    <string name="dev_ads_autopaywall_status">Stav automatické nabídky</string>
+    <string name="dev_ads_status_off">Testovací reklamy jsou vypnuté.</string>
+    <string name="dev_ads_status_purchased">Odstranění reklam je aktivní.</string>
+    <string name="dev_purchase_unavailable">Platba není dostupná.</string>
+    <string name="dev_ads_checking_checkout">Ověřuje se dostupnost platby.</string>
+    <string name="dev_ads_first_useful_visit">Čeká se na uložení prvního dluhu, transakce nebo cíle.</string>
+    <string name="dev_ads_waiting_for_new_visit">Akce zaznamenána. Ponechte aplikaci na pozadí po dobu alespoň %1$d min a pak se vraťte.</string>
+    <string name="dev_ads_banner_preview_status">Náhled banneru je zapnutý.</string>
+    <string name="dev_ads_banner_this_visit">Naplánováno na tuto návštěvu.</string>
+    <string name="dev_ads_banner_shown">Zobrazeno při této návštěvě.</string>
+    <string name="dev_ads_banner_slot_pending">Čeká se, až bude reklamní plocha připravená.</string>
+    <string name="dev_ads_autopaywall_preview_status">Při náhledu banneru je automatické zobrazení pozastaveno.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Banner nabídky se už při této návštěvě zobrazil.</string>
+    <string name="dev_ads_autopaywall_action">Během této návštěvy uložte dluh, transakci nebo cíl.</string>
+    <string name="dev_ads_autopaywall_cooldown">Po posledním automatickém zobrazení se čeká do %1$s v %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Čeká se na potvrzení rozpracovaného nákupu.</string>
+    <string name="dev_ads_interstitial_cooldown">Po zavření reklamy počkejte 30 sekund. Další vyhovující akce může spustit zobrazení.</string>
+    <string name="dev_ads_interstitial_limit">V tomto procesu aplikace už byl dosažen limit zobrazení přes celou obrazovku.</string>
+    <string name="dev_ads_interstitial_showing">Je otevřena nabídka nebo reklama přes celou obrazovku.</string>
+    <string name="dev_ads_interstitial_ready">Připraveno po dokončení dalšího úkolu.</string>
+    <string name="dev_ads_interstitial_paywall_ready">Při dalším vhodném zobrazení se otevře testovací nabídka.</string>
+    <string name="dev_ads_interstitial_pending">Čeká se na načtení vsunuté reklamy.</string>
+    <string name="dev_ads_autopaywall_ready">Nahradí další vhodnou celoobrazovkovou reklamu.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Testovací režim přeskočí běžný plán nabídky.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Čeká se na splnění podmínek pro zobrazení vsunuté reklamy.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Banner nabídky je naplánován na tuto návštěvu.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">Než se může zobrazit vsunutá reklama, zbývá %1$d akce.</item>
+        <item quantity="few">Než se může zobrazit vsunutá reklama, zbývají %1$d akce.</item>
+        <item quantity="many">Než se může zobrazit vsunutá reklama, zbývá %1$d akce.</item>
+        <item quantity="other">Než se může zobrazit vsunutá reklama, zbývá %1$d akcí.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">Za %1$d vyhovující návštěvu.</item>
+        <item quantity="few">Za %1$d vyhovující návštěvy.</item>
+        <item quantity="many">Za %1$d vyhovující návštěvy.</item>
+        <item quantity="other">Za %1$d vyhovujících návštěv.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Zobrazit úvod při příštím spuštění</string>
+    <string name="dev_replay_onboarding_scheduled">Naplánováno na příští studený start</string>
+    <string name="dev_clear_records">Smazat všechny záznamy</string>
+    <string name="dev_clear_records_message">Smazat ze zařízení všechny příjmy, výdaje, osoby, dluhy, záznamy deníku, cíle a vklady? Tipy se znovu zobrazí. Kategorie, nastavení a zálohy zůstanou.</string>
+    <string name="dev_clear_records_clearing">Mazání záznamů…</string>
+    <string name="dev_clear_records_done">Všechny záznamy smazány</string>
+    <string name="dev_clear_records_failed">Záznamy se nepodařilo smazat</string>
+    <string name="dev_show_purchase_screen">Otevřít obrazovku nákupu</string>
+    <string name="dev_ads_interstitial_retry">Čeká se na další automatické načtení.</string>
+    <string name="dev_max_ad_stage">Nejvyšší úroveň reklam</string>
+    <string name="dev_max_ad_stage_hint">Vyzkoušejte všechny formáty bez desetidenního čekání. Skutečný postup se nezmění.</string>
+    <string name="dev_ads_stage">Úroveň reklam</string>
+    <string name="dev_ad_stage_quiet">Reklamy se mohou zobrazit až při návratu v některý další den po prvním záznamu.</string>
+    <string name="dev_ad_stage_banner">Jen spodní banner.</string>
+    <string name="dev_ad_stage_once">Banner a nejvýše jedna celoobrazovková reklama za 24 hodin.</string>
+    <string name="dev_ad_stage_twice">Banner a nejvýše dvě celoobrazovkové reklamy za 24 hodin.</string>
+    <string name="dev_ad_stage_inline">Bannery v seznamech hlavních karet a nejvýše dvě celoobrazovkové reklamy za 24 hodin.</string>
+    <string name="dev_ads_stage_block">Na této úrovni jsou celoobrazovkové reklamy vypnuté.</string>
+    <string name="dev_ads_frequency">Byl dosažen limit na jednu návštěvu nebo za 24 hodin, případně od poslední reklamy ještě neuplynuly 4 hodiny.</string>
+    <string name="dev_ads_quiet_time">Po otevření počkejte aspoň 30 sekund a po uložení 5 sekund.</string>
+    <string name="dev_ads_webview">Tato verze Android System WebView neumí zobrazit reklamní bannery.</string>
+    <string name="dev_ads_low_memory">Limit paměti aplikace je pro celoobrazovkové reklamy příliš nízký.</string>
+</resources>

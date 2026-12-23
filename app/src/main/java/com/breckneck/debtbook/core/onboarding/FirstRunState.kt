@@ -9,6 +9,8 @@ import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import database.AppDataBase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -48,6 +50,15 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
         ),
     )
     private var sectionResetGeneration = 0
+    private val shortcutAdded = MutableStateFlow(preferences.getBoolean(EXPENSE_SHORTCUT_ADDED, false))
+    val expenseShortcutAdded = shortcutAdded.asStateFlow()
+
+    // A successful pin ends the one-time offer, even if the launcher later removes the icon.
+    fun recordExpenseShortcutAdded() {
+        if (shortcutAdded.compareAndSet(expect = false, update = true)) {
+            preferences.edit { putBoolean(EXPENSE_SHORTCUT_ADDED, true) }
+        }
+    }
 
     fun couldShowChoice(existingInstallation: Boolean): Boolean {
         val current = progress
@@ -112,6 +123,7 @@ internal class FirstRunState @Inject constructor(@ApplicationContext private val
     }
 
     private companion object {
+        const val EXPENSE_SHORTCUT_ADDED = "expense_shortcut_added"
         const val SHOWN_ADD_TIPS = "shown_add_tips"
     }
 

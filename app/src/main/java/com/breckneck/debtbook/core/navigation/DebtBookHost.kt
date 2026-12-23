@@ -40,6 +40,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,13 +64,21 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.overview.Action
+import com.breckneck.debtbook.overview.OverviewRange
+import com.breckneck.debtbook.overview.OverviewAnalytics
+import com.breckneck.debtbook.overview.Placement
+import com.breckneck.debtbook.overview.SurfaceName
+import com.breckneck.debtbook.BuildConfig
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.AdScreen
+import com.breckneck.debtbook.core.BannerPlacement
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.MainViewModel
 import com.breckneck.debtbook.core.notice.EmergencyNoticeDialog
@@ -101,6 +111,7 @@ internal fun DebtBookHost(
 ) {
     val navigator = remember { ScreenNavigator() }
     val nav = rememberNavController(navigator)
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val animate = activity.screenAnimationsEnabled()
     val currentEntry by nav.currentBackStackEntryAsState()
     val firstRunMotion = remember { FirstRunNavigationMotion() }
@@ -115,7 +126,17 @@ internal fun DebtBookHost(
     LaunchedEffect(nav) {
         activity.onGraphReady(nav)
         // A restored task or reminder entry can set up the graph without a launcher tab visit.
+        var previous = nav.currentDestination
         nav.currentBackStackEntryFlow.drop(if (launchTab == null) 1 else 0).collect { entry ->
+            // Closing a review is a natural break. Entering a detail or an editor isn't.
+            val finishedReview = previous?.let {
+                it.isScreen<DebtPerson>() || it.isScreen<FinanceAnalytics>() ||
+                    it.isScreen<FinanceHistory>() || it.isScreen<GoalDetails>()
+            } == true
+            previous = entry.destination
+            if (finishedReview && entry.destination.mainTab()?.persisted == true) {
+                activity.onRecordReviewFinished(entry)
+            }
             entry.destination.mainTab()?.takeIf { it.persisted }?.let { selected ->
                 preferences.edit { putString(MainActivity.LAST_TAB, selected.key) }
             }
@@ -125,6 +146,8 @@ internal fun DebtBookHost(
     DebtBookTheme {
         // The hint belongs to this session, including restored tabs and editors.
         val financeVisit = rememberSaveable { java.util.UUID.randomUUID().toString() }
+        // Only an explicit multi-day feed selection may replace the chart range.
+        var pendingRange by rememberSaveable { mutableStateOf<OverviewRange?>(null) }
         val snackbar = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val showSnackbar: (String) -> Unit = { message ->
@@ -132,11 +155,30 @@ internal fun DebtBookHost(
         }
         var tabPixels by remember { mutableIntStateOf(0) }
         val tabHeight = with(LocalDensity.current) { tabPixels.toDp() }
+        val placement by activity.bannerPlacement.collectAsStateWithLifecycle()
+        val promoPreview = if (BuildConfig.DEBUG) {
+            val enabled by (activity.application as App)
+                .debugAdRemovalBannerEnabled.collectAsStateWithLifecycle()
+            enabled
+        } else false
+        // Reserve the slot before the navigation transition finishes. Otherwise the SDK
+        // may count a banner on the destination underneath its fullscreen activity.
+        val banner = when {
+            activity.fullscreenReserved -> BannerPlacement.Hidden
+            promoPreview -> BannerPlacement.Promotion
+            else -> placement
+        }
+        val screenBanner = remember(currentEntry, banner, bannerHidden, activity) {
+            if (!banner.hasInlineAd || bannerHidden) null
+            else currentEntry?.destination?.adScreen()?.takeIf(InlinePlacement::supports)
+                ?.let { ScreenBanner(activity, it) }
+        }
         DebtBookLayout(banner = { onSize ->
-            MainBannerSlot(activity, bannerHidden, onSize)
+            MainBannerSlot(activity, bannerHidden, banner, promoPreview, onSize)
         }) { padding, bannerHeight ->
             val insets by rememberUpdatedState(padding)
             CompositionLocalProvider(
+                LocalScreenBanner provides screenBanner,
                 LocalHostedTabBarHeight provides tabHeight,
                 LocalShowSnackbar provides showSnackbar,
                 LocalSnackbarVisible provides (snackbar.currentSnackbarData != null),
@@ -152,7 +194,11 @@ internal fun DebtBookHost(
                             hiltViewModel<DebtViewModel>(entry).isSearching.observeAsState(false).value
                         if (!searching) {
                             HostedTabBar(tab, bannerHeight, onSize = { tabPixels = it }) { selected ->
-                                if (nav.currentDestination.mainTab() != null && nav.selectTab(selected)) {
+                                if (nav.currentBackStackEntry != entry) return@HostedTabBar
+                                if (selected == MainTab.OVERVIEW && tab != selected) {
+                                    OverviewAnalytics(SurfaceName.OVERVIEW).press(Action.OPEN_OVERVIEW, Placement.BOTTOM_BAR)
+                                }
+                                if (nav.selectTab(selected)) {
                                     nav.currentBackStackEntry?.let(activity::onUserNavigation)
                                 }
                             }
@@ -161,16 +207,16 @@ internal fun DebtBookHost(
                     enterTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> EnterTransition.None
-                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
+                            targetState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
-                            else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
+                            else -> slideInHorizontally(tween(280)) { forward * it * 3 / 10 } + fadeIn(tween(280))
                         }
                     },
                     exitTransition = {
                         when {
                             isAdRemovalHandoff(initialState.destination, targetState.destination) -> ExitTransition.None
-                            targetState.destination.hasRoute<RemoveAdsPaywall>() ->
+                            targetState.destination.isScreen<RemoveAdsPaywall>() ->
                                 ExitTransition.KeepUntilTransitionsFinished
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
                             else -> fadeOut(tween(280), targetAlpha = .65f)
@@ -178,24 +224,25 @@ internal fun DebtBookHost(
                     },
                     popEnterTransition = {
                         when {
-                            initialState.destination.hasRoute<RemoveAdsPaywall>() -> EnterTransition.None
+                            initialState.destination.isScreen<RemoveAdsPaywall>() -> EnterTransition.None
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
                             else -> fadeIn(tween(280), initialAlpha = .65f)
                         }
                     },
                     popExitTransition = {
                         when {
-                            initialState.destination.hasRoute<RemoveAdsPaywall>() ->
+                            initialState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
-                            else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
+                            else -> slideOutHorizontally(tween(280)) { forward * it } + fadeOut(tween(110, delayMillis = 170))
                         }
                     },
                 ) {
                     val screenInsets = @Composable { insets }
                     onboardingDestinations(nav, screenInsets, activity, animate, firstRunMotion)
+                    overviewDestination(nav, screenInsets, activity) { pendingRange.also { pendingRange = null } }
                     debtDestinations(nav, screenInsets, activity)
-                    financeDestinations(nav, screenInsets, activity, visit = financeVisit)
+                    financeDestinations(nav, screenInsets, activity, visit = financeVisit) { pendingRange = it }
                     goalDestinations(nav, screenInsets, activity)
                     settingsDestinations(nav, screenInsets, activity, main)
                     currencyDestination(nav, screenInsets)
@@ -203,7 +250,7 @@ internal fun DebtBookHost(
             }
             val controls = when (currentEntry?.destination.mainTab()) {
                 null -> bubbleAddFabSize // Leave the bottom action accessible in editors.
-                MainTab.SETTINGS -> tabHeight
+                MainTab.SETTINGS, MainTab.OVERVIEW -> tabHeight
                 else -> tabHeight + bubbleAddFabSize + 16.dp
             }
             SnackbarHost(
@@ -226,9 +273,8 @@ internal fun DebtBookHost(
         val rating = main.appRating
         val automaticRatingDue by main.automaticRatingDue.collectAsStateWithLifecycle(initialValue = false)
         val canShowDialog = lifecycleState == Lifecycle.State.RESUMED && activity.canAccessApp()
-        val entry by nav.currentBackStackEntryAsState()
-        val entryState = entry?.lifecycle?.currentStateAsState()?.value
-        val entryReady = entryState == Lifecycle.State.RESUMED && entry?.destination.isRecordScreen()
+        val entryState = currentEntry?.lifecycle?.currentStateAsState()?.value
+        val entryReady = entryState == Lifecycle.State.RESUMED && currentEntry?.destination.isRecordScreen()
         val canShowAutomaticRating = canShowDialog && entryReady && LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(automaticRatingDue, canShowAutomaticRating, notice, rating) {
             if (automaticRatingDue && canShowAutomaticRating && notice == null && rating == null) {
@@ -254,17 +300,17 @@ internal fun DebtBookHost(
 }
 
 private fun NavDestination?.hidesBanner(): Boolean = this?.run {
-    hasRoute<RemoveAdsPaywall>() || hasRoute<RemoveAds>() ||
-        isOnboardingRoot() || hasRoute<OnboardingExample>()
+    isScreen<RemoveAdsPaywall>() || isScreen<RemoveAds>() ||
+        isOnboardingRoot() || isScreen<OnboardingExample>()
 } == true
 
 internal fun NavDestination?.allowsInterstitial() =
-    isRecordScreen() || mainTab() != null || this?.hasRoute<Appearance>() == true
+    isRecordScreen() || mainTab() != null || this?.isScreen<Appearance>() == true
 
 internal fun NavDestination?.isRecordScreen() = this?.run {
-    hasRoute<Debts>() || hasRoute<DebtPerson>() ||
-        hasRoute<Finances>() || hasRoute<FinanceHistory>() ||
-        hasRoute<Goals>() || hasRoute<GoalDetails>()
+    isScreen<Debts>() || isScreen<DebtPerson>() ||
+        isScreen<Finances>() || isScreen<FinanceHistory>() ||
+        isScreen<Goals>() || isScreen<GoalDetails>()
 } == true
 
 @Composable
@@ -274,15 +320,16 @@ private fun DebtBookLayout(
 ) {
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val direction = LocalLayoutDirection.current
     val safePadding = safe.asPaddingValues()
     val ime = WindowInsets.ime
     val bottom = safe.only(WindowInsetsSides.Bottom).union(ime)
     var bannerPixels by remember { mutableIntStateOf(0) }
     val bannerHeight = with(density) { bannerPixels.toDp() }
     val contentPadding = PaddingValues.Absolute(
-        left = safePadding.calculateLeftPadding(LayoutDirection.Ltr),
+        left = safePadding.calculateLeftPadding(direction),
         top = safePadding.calculateTopPadding(),
-        right = safePadding.calculateRightPadding(LayoutDirection.Ltr),
+        right = safePadding.calculateRightPadding(direction),
         bottom = bannerHeight +
             if (ime.getBottom(density) > WindowInsets.navigationBars.getBottom(density)) 0.dp
             else safePadding.calculateBottomPadding(),
@@ -316,17 +363,34 @@ private fun BoxScope.HostedTabBar(
     }
 }
 
+internal fun NavDestination.adScreen(): AdScreen = when {
+    isScreen<Overview>() -> AdScreen.Overview
+    isScreen<Debts>() -> AdScreen.Debts
+    isScreen<DebtPerson>() -> AdScreen.Person
+    isScreen<Finances>() -> AdScreen.Finances
+    isScreen<FinanceAnalytics>() -> AdScreen.Analytics
+    isScreen<FinanceComparison>() -> AdScreen.Comparison
+    isScreen<FinanceLimits>() -> AdScreen.Limits
+    isScreen<FinanceHistory>() -> AdScreen.History
+    isScreen<Goals>() -> AdScreen.Goals
+    isScreen<GoalDetails>() -> AdScreen.Goal
+    isScreen<Settings>() -> AdScreen.Settings
+    isScreen<Appearance>() -> AdScreen.Appearance
+    else -> AdScreen.Other
+}
+
 internal fun NavDestination?.mainTab(): MainTab? = when {
     this == null -> null
-    hasRoute<Debts>() -> MainTab.DEBTS
-    hasRoute<Finances>() -> MainTab.FINANCES
-    hasRoute<Goals>() -> MainTab.GOALS
-    hasRoute<Settings>() -> MainTab.SETTINGS
+    isScreen<Overview>() -> MainTab.OVERVIEW
+    isScreen<Debts>() -> MainTab.DEBTS
+    isScreen<Finances>() -> MainTab.FINANCES
+    isScreen<Goals>() -> MainTab.GOALS
+    isScreen<Settings>() -> MainTab.SETTINGS
     else -> null
 }
 
 private fun isAdRemovalHandoff(from: NavDestination, to: NavDestination) =
-    from.hasRoute<RemoveAdsPaywall>() && to.hasRoute<RemoveAds>()
+    from.isScreen<RemoveAdsPaywall>() && to.isScreen<RemoveAds>()
 
 private fun isTabTransition(from: NavDestination, to: NavDestination) =
     from.mainTab() != null && to.mainTab() != null
@@ -345,6 +409,16 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
             inclusive = true
             saveState = true
         }
+    }
+    // Restoring a tab also restores its impressions. Selecting it again starts a new visit.
+    val visitKey = when (tab) {
+        MainTab.OVERVIEW -> OVERVIEW_VISIT
+        MainTab.FINANCES -> FINANCE_TAB_VISIT
+        MainTab.SETTINGS -> SETTINGS_TAB_VISIT
+        else -> null
+    }
+    if (visitKey != null) currentBackStackEntry?.savedStateHandle?.let { state ->
+        state[visitKey] = (state.get<Int>(visitKey) ?: 0) + 1
     }
     return true
 }

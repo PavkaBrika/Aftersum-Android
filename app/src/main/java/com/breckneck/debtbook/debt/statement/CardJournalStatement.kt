@@ -22,7 +22,7 @@ internal fun formatCardJournalStatement(
 ): String = buildString {
     val locale = resources.statementLocale()
     appendLine(resources.getString(R.string.statement_title))
-    appendLine(name)
+    appendLine(name.statementPart(locale))
     appendLine(statement.balanceLabel(resources, currency))
     appendLine()
     appendLine(resources.getString(if (fullJournal) R.string.journal_all_entries else R.string.statement_all))
@@ -31,8 +31,8 @@ internal fun formatCardJournalStatement(
     if (statement.movements.isEmpty() && !hasAdjustment) append(resources.getString(R.string.statement_empty))
     for ((index, row) in statement.movements.withIndex()) {
         if (index > 0 || hasAdjustment) appendLine().appendLine()
-        append(LedgerDate.display(row.day, dateLocale)).append(" · ")
-            .append(row.effectiveAmount.statementMoney(currency, locale, signed = true))
+        append(LedgerDate.display(row.day, dateLocale).statementPart(locale)).append(" · ")
+            .append(row.effectiveAmount.statementMoney(currency, locale, signed = true).statementPart(locale))
         for (line in row.statementDescription(resources, currency, dateLocale)) appendLine().append(line)
     }
 }
@@ -57,6 +57,10 @@ internal fun JournalMovement.statementDescription(resources: Resources, currency
     }
     comment?.takeIf { it.isNotBlank() }?.let(::add)
 }
+
+// Isolate whole fields only in the text being shared. Never change stored names or numeric cells.
+internal fun String.statementPart(locale: Locale): String =
+    if (locale.language == "ar") "\u2068$this\u2069" else this
 
 internal fun Resources.statementLocale(): Locale = ConfigurationCompat.getLocales(configuration)[0] ?: Locale.getDefault()
 

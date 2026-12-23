@@ -13,6 +13,7 @@
     <string name="finance_duplicate_target_archived">Restera archivée</string>
     <string name="finance_duplicate_merge_retry">Les catégories ou les opérations ont changé. Vérifiez-les et réessayez.</string>
     <string name="finance_duplicate_merge_confirm">Fusionner</string>
+    <string name="finance_removed_category_limits">Les plafonds mensuels de la catégorie supprimée seront également supprimés.</string>
     <plurals name="finance_duplicate_merge_count">
         <item quantity="one">%d opération sera transférée dans cette catégorie. L’autre catégorie sera supprimée.</item>
         <item quantity="other">%d opérations seront transférées dans cette catégorie. L’autre catégorie sera supprimée.</item>

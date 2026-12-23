@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import entity.Debt
+import entity.ExpenseLimitData
 import entity.FinanceCategoryData
 import entity.FinanceData
 import entity.GoalData
@@ -17,8 +18,8 @@ import util.DATA_BASE_NAME
 
 
 @Database(
-    entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class, JournalEntryData::class],
-    version = 24
+    entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class, JournalEntryData::class, ExpenseLimitData::class],
+    version = 26
 )
 @TypeConverters(Converters::class)
 abstract class AppDataBase : RoomDatabase() {
@@ -52,6 +53,7 @@ abstract class AppDataBase : RoomDatabase() {
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                         DatabaseMigrations.insertInitialFinanceCategoryData(db)
+                        DatabaseMigrations.addExpensePresets(db)
                     }
                 }).build()
 

@@ -79,7 +79,7 @@ internal class FinanceCsvImport(
         transaction: DataTransaction,
         @ApplicationContext context: Context,
     ) : this(finances, categories, transaction, { category ->
-        GetFinanceCategoryNameInLocalLanguage().execute(category.name, category.state, context)
+        GetFinanceCategoryNameInLocalLanguage().execute(category, context)
     })
 
     fun preview(filename: String, csv: FinanceCsv): CsvPreview =

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Android 15 handles edge-to-edge windows for our target SDK. -->
+    <style name="DebtbookWindowTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+</resources>

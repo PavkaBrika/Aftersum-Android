@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Не збережено. Перевірте дані й повторіть.</string>
+    <string name="form_retry">Спробувати ще</string>
+</resources>

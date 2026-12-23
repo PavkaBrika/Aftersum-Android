@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Pembayaran diterima</string>
+    <string name="repayment_paid">Pembayaran yang saya lakukan</string>
+    <string name="debt_lent">Saya meminjamkan</string>
+    <string name="debt_borrowed">Saya meminjam</string>
+    <string name="debt_remaining_to_receive">Sisa piutang</string>
+    <string name="debt_remaining_to_repay">Sisa utang</string>
+    <string name="debt_remaining">Sisa: %1$s %2$s</string>
+    <string name="debt_repaid">Dibayar: %1$s %2$s</string>
+    <string name="repayment_context">Utang awal: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Gunakan seluruh sisa pinjaman</string>
+    <string name="repayment_invalid">Masukkan jumlah positif dengan angka desimal sesuai mata uang.</string>
+    <string name="repayment_over">Pembayaran melebihi sisa %1$s %2$s. Kurangi jumlahnya.</string>
+    <string name="repayment_save_failed">Gagal menyimpan pembayaran. Coba lagi.</string>
+    <string name="repayment_settled_confirmation">Utang lunas</string>
+    <string name="repayment_reveal">Buka riwayat</string>
+    <string name="repayment_closed">Lunas</string>
+    <string name="repayment_amount">Jumlah pembayaran</string>
+    <string name="repayment_delete">Hapus catatan pembayaran</string>
+    <string name="repayment_deleted">Catatan pembayaran dihapus</string>
+    <string name="repayment_undo">Pulihkan</string>
+    <string name="repayment_delete_confirm">Jumlah pembayaran akan ditambahkan kembali ke sisa utang.</string>
+    <string name="repayment_edit_amount">Ubah jumlah</string>
+    <string name="repayment_edit_limit">Jumlah maksimum</string>
+    <string name="repayment_edit_over">Masukkan maksimal %1$s %2$s.</string>
+</resources>

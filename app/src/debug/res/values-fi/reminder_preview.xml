@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Testi-ilmoitukset</string>
+    <string name="dev_delay">Lähetä 15 sekunnin kuluttua</string>
+    <string name="dev_preview_hint">Lähetä viesti napauttamalla. Ajastimet toimivat sovellusprosessin ajan. Linkit avaavat ensimmäisen saatavilla olevan kirjauksen tai sen osion.</string>
+    <string name="dev_clear_previews">Tyhjennä testi-ilmoitukset ja ajastimet</string>
+    <string name="dev_pending">Odottaa – %1$d</string>
+    <string name="dev_blocked">Android estää tämän ilmoitustyypin</string>
+    <string name="dev_queued">Testi-ilmoitus 15 sekunnin kuluttua</string>
+    <string name="dev_snooze">Toista 15 sekunnin kuluttua</string>
+    <string name="dev_preview_failed">Testi-ilmoituksen lähetys epäonnistui</string>
+    <string name="dev_real_schedule">Seuraavat sovellushälytykset</string>
+    <string name="dev_no_schedule">Ei ajastettuja hälytyksiä</string>
+    <string name="dev_empty_day">Talous · ei kirjauksia tänään</string>
+    <string name="dev_recorded_day">Talous · kirjauksia tänään</string>
+    <string name="dev_goal_week">Tavoite · viikko ennen määräpäivää</string>
+    <string name="dev_goal_due">Tavoite · määräpäivänä</string>
+    <string name="dev_group">Kaksi tavoitetta yhdessä</string>
+    <string name="dev_pause_expense">Tauon jälkeen · menot</string>
+    <string name="dev_pause_income">Tauon jälkeen · tulot</string>
+    <string name="dev_pause_debts">Tauon jälkeen · velat</string>
+    <string name="dev_pause_goal">Tauon jälkeen · tavoite</string>
+    <string name="dev_day7">Päivä 7 · ensimmäinen ilmoitus</string>
+    <string name="dev_day10">Päivä 10 · jatkoilmoitus</string>
+    <string name="dev_repeat_debt">Velkamuistutuksen toisto</string>
+    <string name="dev_rules_off">Ajoitetut muistutukset ja määräpäivämuistutukset eivät ole käytössä. Paluumuistutusta ei ole tulossa.</string>
+    <string name="dev_no_eligible">Ei soveltuvia määräpäiviä eikä aktiivisia muistutuksia.</string>
+    <string name="dev_disabled_debts">Poistettu käytöstä velkakohtaisesti – %1$d</string>
+    <string name="dev_goal_cancel">Toisto peruttu. Tavoitteet on saavutettu tai poistettu.</string>
+    <string name="dev_debt_cancel">Toisto peruttu. Velka on maksettu tai poistettu.</string>
+</resources>

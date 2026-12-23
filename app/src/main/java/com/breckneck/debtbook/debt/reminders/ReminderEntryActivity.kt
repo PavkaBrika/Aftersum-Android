@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.breckneck.debtbook.auth.ActivityAuthGate
 import com.breckneck.debtbook.auth.AuthSession
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.enableBubbleEdgeToEdge
 import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.deptbook.domain.usecase.Settings.GetPINCodeEnabled
 import com.breckneck.deptbook.domain.usecase.Settings.GetPinLockDelay
@@ -24,6 +25,7 @@ class ReminderEntryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableBubbleEdgeToEdge()
         gate.onCreate(savedInstanceState)
     }
     override fun onStart() { super.onStart(); gate.onStart() }
@@ -42,7 +44,9 @@ class ReminderEntryActivity : AppCompatActivity() {
                 putExtra("reminderBook", intent.data?.pathSegments?.firstOrNull())
                 putExtra(DebtReminders.EXTRA_TOKEN, intent.getStringExtra(DebtReminders.EXTRA_TOKEN))
                 putExtra(MainActivity.REMINDER_REQUEST, UUID.randomUUID().toString())
-                if (action == HabitReminders.OPEN) {
+                if (action == HabitReminders.OPEN || action == HabitReminders.ADD_EXPENSE) {
+                    putExtra(HabitReminders.ADD_EXPENSE, action == HabitReminders.ADD_EXPENSE)
+                    action = HabitReminders.OPEN
                     putExtra("delivery", intent.data?.lastPathSegment)
                     putExtra(HabitReminders.EXTRA_KIND, intent.getStringExtra(HabitReminders.EXTRA_KIND))
                     putExtra(HabitReminders.EXTRA_GOAL, intent.getIntExtra(HabitReminders.EXTRA_GOAL, 0))

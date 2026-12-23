@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">같은 이름의 지출 카테고리가 있어요</string>
+    <string name="finance_income_name_taken">같은 이름의 수입 카테고리가 있어요</string>
+    <string name="finance_name_match_archived">보관된 카테고리: %1$s</string>
+    <string name="finance_name_matches_archived">보관함에 같은 이름의 카테고리가 있어요</string>
+    <string name="finance_use_matching_category">%1$s 선택</string>
+    <string name="finance_restore_and_use_category">복원 후 선택</string>
+    <string name="finance_restore_matching_category_named">%1$s 복원 후 선택</string>
+</resources>

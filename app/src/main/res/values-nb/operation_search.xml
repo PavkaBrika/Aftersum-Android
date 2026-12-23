@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">Søk i transaksjoner</string>
+    <string name="operation_keyword">Ord i kommentaren</string>
+    <string name="operation_scope">Transaksjoner fra alle datoer, også fra arkivet</string>
+    <string name="operation_recent">Nylige transaksjoner</string>
+    <string name="operation_empty">Legg til en kommentar for å finne transaksjonen her.</string>
+    <string name="operation_all_currencies">Alle valutaer</string>
+    <plurals name="operation_matches">
+        <item quantity="one">Fant %d transaksjon</item>
+        <item quantity="other">Fant %d transaksjoner</item>
+    </plurals>
+    <string name="operation_expense">Utgift</string>
+    <string name="operation_income">Inntekt</string>
+    <string name="operation_no_match">Ingen treff. Prøv et annet ord eller deler av det.</string>
+</resources>

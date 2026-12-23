@@ -4,10 +4,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,11 +19,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+
+@Composable
+internal fun Modifier.bubbleActionsSurface(): Modifier {
+    val colors = bubbleColors()
+    return dropShadow(CircleShape, BubbleElevation.PillShadow)
+        .clip(CircleShape)
+        .background(colors.headerBubble)
+        .border(1.dp, colors.border, CircleShape)
+}
 
 @Composable
 internal fun BubbleActionsMenu(
@@ -34,39 +42,40 @@ internal fun BubbleActionsMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingAction: (@Composable () -> Unit)? = null,
+    trailingAction: (@Composable () -> Unit)? = null,
     onOpen: () -> Unit = {},
     items: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
     val colors = bubbleColors()
-    var expanded by remember { mutableStateOf(false) }
-    val open = { onOpen(); expanded = true }
-    val dismiss = { expanded = false }
+    var menu by remember(enabled) { mutableStateOf<BubbleMenuMotion?>(null) }
+    val open = {
+        if (enabled && menu == null) {
+            onOpen()
+            menu = BubbleMenuMotion()
+        }
+    }
+    // Hand off the whole surface, including the neighbouring icon, to the translucent popup.
+    val trigger = Modifier.graphicsLayer { alpha = 1f - (menu?.cover ?: 0f) }
     Box(modifier) {
-        if (leadingAction == null) {
-            BubbleIconButton(open, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
+        if (leadingAction == null && trailingAction == null) {
+            BubbleIconButton(open, trigger, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
                 Icon(Icons.Outlined.MoreHoriz, description)
             }
         } else {
             Row(
-                Modifier.height(diameter)
-                    .dropShadow(CircleShape, BubbleElevation.PillShadow)
-                    .clip(CircleShape)
-                    .background(colors.headerBubble)
-                    .border(1.dp, colors.border, CircleShape),
+                trigger.height(diameter).bubbleActionsSurface(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                leadingAction()
+                leadingAction?.invoke()
                 IconButton(open, enabled = enabled, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.MoreHoriz, description, tint = colors.ink)
                 }
+                trailingAction?.invoke()
             }
         }
-        DropdownMenu(
-            expanded = expanded, onDismissRequest = dismiss,
-            shape = RoundedCornerShape(18.dp),
-            containerColor = colors.paper,
-            shadowElevation = BubbleElevation.Menu,
-        ) { items(dismiss) }
+        menu?.let { motion ->
+            BubbleMenuPopup(motion, diameter, onClosed = { menu = null }, items = items)
+        }
     }
 }
 

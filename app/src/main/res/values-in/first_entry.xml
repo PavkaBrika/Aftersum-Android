@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Selamat datang di\nAftersum</string>
+    <string name="first_entry_welcome_description">Catat pengeluaran dan pemasukan, pantau utang piutang, dan sisihkan uang untuk mencapai tujuan Anda.</string>
+    <string name="first_entry_start">Mulai</string>
+    <string name="first_entry_restore">Pulihkan dari cadangan</string>
+    <string name="first_entry_file">File</string>
+    <string name="first_entry_title">Mau mulai dari mana?</string>
+    <string name="first_entry_expense_description">Lihat ke mana uang Anda pergi</string>
+    <string name="first_entry_income_description">Catat gaji dan pemasukan lain</string>
+    <string name="first_entry_debt_description">Ingat siapa berutang berapa dan kepada siapa</string>
+    <string name="first_entry_goal_description">Pantau sisa yang perlu ditabung</string>
+    <string name="first_entry_skip">Lewati</string>
+    <string name="first_entry_add_debt">Catat utang</string>
+    <string name="first_entry_expense_title">Catat pembelian pertama.</string>
+    <string name="first_entry_expense_hint">Pengeluaran harian per kategori akan muncul di sini.</string>
+    <string name="first_entry_income_title">Catat pemasukan pertama.</string>
+    <string name="first_entry_income_hint">Lihat jumlah dan sumber pemasukan.</string>
+    <string name="first_entry_debt_title">Meminjamkan atau meminjam uang?</string>
+    <string name="first_entry_debt_hint">Lihat sisa utang.</string>
+    <string name="first_entry_goal_title">Menabung untuk apa?</string>
+    <string name="first_entry_goal_hint">Tentukan jumlah yang ingin ditabung dan pantau setiap setoran.</string>
+    <string name="first_entry_add_tip">Ketuk untuk menambah.</string>
+</resources>

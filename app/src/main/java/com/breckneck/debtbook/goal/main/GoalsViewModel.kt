@@ -35,6 +35,13 @@ class GoalsViewModel @Inject constructor(
 ) : ViewModel(), ContainerHost<GoalsState, GoalsSideEffect> {
 
     private var domainGoals: List<Goal> = emptyList()
+    private var started = false
+
+    fun onStart() {
+        // Orbit loads on first subscription. A return from a form or another tab needs fresh data.
+        if (started) loadGoals()
+        started = true
+    }
 
     override val container = container<GoalsState, GoalsSideEffect>(
         initialState = GoalsState(),
@@ -82,11 +89,14 @@ class GoalsViewModel @Inject constructor(
     private suspend fun Syntax<GoalsState, GoalsSideEffect>.readGoals() {
         reduce { state.copy(loadFailed = false) }
         try {
-            val goals = withContext(Dispatchers.IO) { getAllGoals.execute() }
+            val (goals, rows) = withContext(Dispatchers.IO) {
+                val items = getAllGoals.execute()
+                items to items.map { it.toUi() }
+            }
             domainGoals = goals
             reduce {
                 state.copy(
-                    goalList = goals.map { it.toUi() },
+                    goalList = rows,
                     listState = if (goals.isEmpty()) ListState.EMPTY else ListState.RECEIVED,
                 )
             }

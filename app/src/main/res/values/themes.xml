@@ -1,18 +1,14 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <!-- Base application theme. -->
-    <style name="Theme.Debtbook" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/black</item>
-        <item name="colorPrimaryVariant">@color/gray</item>
-        <item name="colorOnPrimary">@color/black</item>
-        <!-- Secondary brand color: mint accent. -->
-        <item name="colorSecondary">@color/mint</item>
-        <item name="colorSecondaryVariant">@color/mint</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
-        <!-- Customize your theme here. -->
+    <style name="Theme.Debtbook" parent="DebtbookWindowTheme">
+        <item name="colorPrimary">@color/bubble_action</item>
+        <item name="colorPrimaryVariant">@color/bubble_action</item>
+        <item name="colorOnPrimary">@color/bubble_on_action</item>
+        <item name="colorSecondary">@color/bubble_action</item>
+        <item name="colorSecondaryVariant">@color/bubble_action</item>
+        <item name="colorOnSecondary">@color/bubble_on_action</item>
         <item name="android:fontFamily">@font/roboto</item>
-        <item name="android:textColor">@color/black</item>
+        <item name="android:windowBackground">@color/bubble_window_background</item>
+        <item name="android:textColor">@color/bubble_ink</item>
     </style>
 </resources>

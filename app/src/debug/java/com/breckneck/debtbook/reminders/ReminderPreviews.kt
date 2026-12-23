@@ -130,6 +130,7 @@ internal object ReminderPreviews {
             open.getBooleanExtra("repeat", false)) HabitReminderCopy.SCHEDULED_GOAL.text(false) else case.text(alternate)
         app.getSystemService(NotificationManager::class.java).notify(TAG, id, app.reminderNotification(
             case.channel, copy, tap, repeat, R.string.dev_snooze,
+            expense = if (case.kind == ReminderKind.FINANCE && !case.pause) app.expenseAction(open) else null,
         ))
     }
 

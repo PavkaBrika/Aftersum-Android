@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,11 +71,12 @@ internal fun <T> BubbleDirectionTabs(
             }
         }
     } else {
+        val shape = RoundedCornerShape(16.dp)
+        val segment = RoundedCornerShape(12.dp)
         val indicator by animateColorAsState(indicatorColor, tween(200), label = "Direction color")
         BoxWithConstraints(
             modifier.fillMaxWidth()
-                .shadow(BubbleElevation.Card, CircleShape, clip = false)
-                .clip(CircleShape)
+                .clip(shape)
                 .background(colors.fill)
                 .padding(4.dp),
         ) {
@@ -85,11 +85,11 @@ internal fun <T> BubbleDirectionTabs(
             Box(Modifier.matchParentSize()) {
                 Box(
                     Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(width).fillMaxHeight()
-                        .drawBehind { drawRoundRect(indicator, cornerRadius = CornerRadius(size.minDimension / 2)) },
+                        .drawBehind { drawRoundRect(indicator, cornerRadius = CornerRadius(12.dp.toPx())) },
                 )
             }
             Row(Modifier.fillMaxWidth().selectableGroup()) {
-                directions.forEach { tab(it, Modifier.weight(1f).clip(CircleShape)) }
+                directions.forEach { tab(it, Modifier.weight(1f).clip(segment)) }
             }
         }
     }

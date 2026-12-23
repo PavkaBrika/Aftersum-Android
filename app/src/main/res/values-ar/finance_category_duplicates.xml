@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">توجد فئة مصروفات بهذا الاسم</string>
+    <string name="finance_income_name_taken">توجد فئة دخل بهذا الاسم</string>
+    <string name="finance_name_match_archived">«\u2068%1$s\u2069» في الأرشيف</string>
+    <string name="finance_name_matches_archived">توجد فئات بهذا الاسم في الأرشيف</string>
+    <string name="finance_use_matching_category">اختيار \u2068%1$s\u2069</string>
+    <string name="finance_restore_and_use_category">استعادة واختيار</string>
+    <string name="finance_restore_matching_category_named">استعادة «\u2068%1$s\u2069» واختيارها</string>
+</resources>

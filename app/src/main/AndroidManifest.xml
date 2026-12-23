@@ -46,6 +46,7 @@
     </queries>
 
     <application
+        android:localeConfig="@xml/locales_config"
         android:name=".app.App"
         android:allowBackup="true"
         android:fullBackupContent="@xml/full_backup_rules"
@@ -95,6 +96,8 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity="" />
+
+        <receiver android:name=".finance.main.ExpenseShortcutPinned" android:exported="false" />
 
         <receiver android:name=".debt.reminders.DebtReminderReceiver" android:exported="false">
             <intent-filter>

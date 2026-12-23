@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Výdajová kategorie s tímto názvem už existuje</string>
+    <string name="finance_income_name_taken">Příjmová kategorie s tímto názvem už existuje</string>
+    <string name="finance_name_match_archived">Kategorie „%1$s“ je v archivu</string>
+    <string name="finance_name_matches_archived">V archivu jsou stejnojmenné kategorie</string>
+    <string name="finance_use_matching_category">Vybrat „%1$s“</string>
+    <string name="finance_restore_and_use_category">Obnovit a vybrat</string>
+    <string name="finance_restore_matching_category_named">Obnovit a vybrat „%1$s“</string>
+</resources>

@@ -37,7 +37,6 @@ import com.breckneck.debtbook.goal.create.screen.CreateGoalsScreen
 import com.breckneck.debtbook.goal.details.GoalDetailsEffect
 import com.breckneck.debtbook.goal.details.GoalDetailsScreen
 import com.breckneck.debtbook.goal.details.GoalDetailsViewModel
-import com.breckneck.debtbook.goal.main.GoalsAction
 import com.breckneck.debtbook.goal.main.GoalsSideEffect
 import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
@@ -55,8 +54,8 @@ internal fun NavGraphBuilder.goalDestinations(
     destination<Goals>(nav) {
         val vm = hiltViewModel<GoalsViewModel>(entry)
         val view = LocalView.current
+        RefreshOnStart(vm::onStart)
         WhileResumed {
-            vm.onAction(GoalsAction.RefreshAfterNavigation(null))
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
                     GoalsSideEffect.DepositSaved -> activity.onRecordSaved(entry) {

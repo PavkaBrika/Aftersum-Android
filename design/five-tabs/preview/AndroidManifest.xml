@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:label="Aftersum Preview"
+        android:allowBackup="false"
+        android:networkSecurityConfig="@xml/emulator_network_security"
+        tools:replace="android:label,android:allowBackup">
+        <receiver android:name=".reminders.PreviewSnoozeReceiver" android:exported="false" />
+
+        <!-- Keep the production app's launcher and payment links out of this APK. -->
+        <activity android:name=".auth.AuthorizationActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Debtbook.Launcher"
+            android:screenOrientation="portrait"
+            tools:node="replace" />
+        <activity android:name=".overview.PreviewActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Debtbook.Launcher"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            tools:replace="android:authorities" />
+    </application>
+</manifest>

@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Powiadomienia testowe</string>
+    <string name="dev_delay">Wyślij za 15 s</string>
+    <string name="dev_preview_hint">Dotknij wiadomości, by ją wysłać. Minutniki działają, dopóki działa proces aplikacji. Linki otwierają pierwsze dostępne wpisy lub ich sekcję.</string>
+    <string name="dev_clear_previews">Wyczyść powiadomienia i minutniki testowe</string>
+    <string name="dev_pending">Oczekujące — %1$d</string>
+    <string name="dev_blocked">Android blokuje takie powiadomienia</string>
+    <string name="dev_queued">Powiadomienie testowe za 15 s</string>
+    <string name="dev_snooze">Powtórz za 15 s</string>
+    <string name="dev_preview_failed">Nie wysłano powiadomienia testowego</string>
+    <string name="dev_real_schedule">Najbliższe alarmy aplikacji</string>
+    <string name="dev_no_schedule">Brak zaplanowanych alarmów</string>
+    <string name="dev_empty_day">Finanse · dziś bez wpisów</string>
+    <string name="dev_recorded_day">Finanse · dziś z wpisami</string>
+    <string name="dev_goal_week">Cel · tydzień przed terminem</string>
+    <string name="dev_goal_due">Cel · w wyznaczonym dniu</string>
+    <string name="dev_group">Dwa cele razem</string>
+    <string name="dev_pause_expense">Po przerwie · Wydatki</string>
+    <string name="dev_pause_income">Po przerwie · Przychody</string>
+    <string name="dev_pause_debts">Po przerwie · Długi</string>
+    <string name="dev_pause_goal">Po przerwie · Cel</string>
+    <string name="dev_day7">Dzień 7 · pierwsze powiadomienie</string>
+    <string name="dev_day10">Dzień 10 · kolejne powiadomienie</string>
+    <string name="dev_repeat_debt">Powtórzenie przypomnienia o długu</string>
+    <string name="dev_rules_off">Harmonogramy i przypomnienia o terminach są wyłączone. Brak oczekujących przypomnień o powrocie.</string>
+    <string name="dev_no_eligible">Brak odpowiednich terminów i aktywnych przypomnień.</string>
+    <string name="dev_disabled_debts">Długi z wyłączonymi przypomnieniami — %1$d</string>
+    <string name="dev_goal_cancel">Anulowano powtórzenie. Cele osiągnięto lub usunięto.</string>
+    <string name="dev_debt_cancel">Anulowano powtórzenie. Dług spłacono lub usunięto.</string>
+</resources>

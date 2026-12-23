@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -215,7 +216,7 @@ private fun ringLabels(
     fun label(i: Int, center: Offset, anchor: Offset? = null, width: Int = Constraints.Infinity): RingLabel {
         val title = measure(names[i], style, width)
         val name = if (title.isLineEllipsized(0)) {
-            val symbol = String(Character.toChars(sectors[i].row.category.image))
+            val symbol = categoryGlyph(sectors[i].row.category.image)
             if (glyphs.hasGlyph(symbol)) measure(symbol, style, width) else title
         } else title
         val percent = measure(shares[i], shareStyle)

@@ -18,6 +18,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import database.AppDataBase
 import entity.GoalData
@@ -44,7 +45,7 @@ class CompletedGoalJourneyTest {
         savedPreferences = prefs.all
         val dark = InstrumentationRegistry.getArguments().getString("bubbleTheme") == "dark"
         prefs.edit().putBoolean("pin_code_is_enabled", false).putBoolean("ads_disabled", true)
-            .putString("app_theme", context.getString(if (dark) R.string.dark_theme else R.string.light_theme))
+            .putString("app_theme", if (dark) "DARK" else "LIGHT")
             .putInt("debts_quantity_for_app_rate_dialog_show", Int.MAX_VALUE).commit()
     }
 
@@ -66,8 +67,72 @@ class CompletedGoalJourneyTest {
         editor.commit()
     }
 
-    @Test fun reachesTargetAndOpensTheSameConfirmationFromListAndHistory() {
-        val name = "Наушники"
+    @Test fun removingDepositsAndWithdrawalRecalculatesSavingsAndGoalStatus() {
+        val name = "Travel fund"
+        val id = seed(name, "100", "0", "EUR")
+        val now = System.currentTimeMillis()
+        listOf(70, -50, 80).forEachIndexed { index, amount ->
+            dao.addGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), Date(now - (2 - index) * 86_400_000L), id))
+        }
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_reached))
+        fun remove(amount: Int, action: Int, expected: Int) {
+            val label = amount.toBigDecimal().formatGoalMoney("EUR", showPlus = true)
+            val row = hasText(label) and hasClickAction()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(row)
+            compose.onNode(row).performClick()
+            waitText(str(action))
+            val balance = expected.toBigDecimal().formatGoalMoney("EUR")
+            compose.onNode(hasAnyAncestor(isDialog()) and hasText(balance, substring = true)).assertIsDisplayed()
+            capture("remove-$amount")
+            text(action).performClick()
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            assertEquals(expected, dao.getGoal(id)!!.savedSum.intValueExact())
+        }
+        remove(70, R.string.goal_delete_deposit, 30)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(str(R.string.goal_top_up)))
+        text(R.string.goal_top_up).assertIsEnabled()
+        assertEquals(listOf(-50, 80), dao.getGoalDepositsByGoalId(id).map { it.sum.intValueExact() }.sorted())
+        remove(80, R.string.goal_delete_deposit, -50)
+        backTo("Goals")
+        waitText((-50).toBigDecimal().formatGoalMoney("EUR"))
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        waitText(str(R.string.goal_withdraw))
+        text(R.string.goal_withdraw).assertIsNotEnabled()
+        remove(-50, R.string.goal_delete_withdrawal, 0)
+        assertTrue(dao.getGoalDepositsByGoalId(id).isEmpty())
+    }
+
+    @Test fun deletingWithdrawalCompletesGoalAndRemovingLegacyBalanceReopensIt() {
+        val name = "Legacy savings"
+        val id = seed(name, "100", "100", "EUR")
+        dao.addGoalDeposit(GoalDepositData(0, (-25).toBigDecimal(), Date(), id))
+        openGoals(name)
+        compose.onNodeWithText(name).performClick()
+        compose.awaitRoute("GoalDetails")
+        val list = compose.onNode(hasScrollToIndexAction())
+        fun deleteRow(label: Int, action: Int) {
+            list.performScrollToNode(hasText(str(label)))
+            text(label).performClick()
+            waitText(str(action))
+            text(action).performClick()
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        }
+        deleteRow(R.string.goal_withdrawal, R.string.goal_delete_withdrawal)
+        list.performScrollToNode(hasText(str(R.string.goal_reached)))
+        assertEquals(100, dao.getGoal(id)!!.savedSum.intValueExact())
+        deleteRow(R.string.goal_opening_adjustment, R.string.goal_delete_adjustment)
+        list.performScrollToNode(hasText(str(R.string.goal_empty_history)))
+        list.performScrollToNode(hasText(str(R.string.goal_top_up)))
+        text(R.string.goal_top_up).assertIsEnabled()
+        assertEquals(0, dao.getGoal(id)!!.savedSum.signum())
+        assertEquals(0, dao.getGoal(id)!!.openingAdjustment.signum())
+    }
+
+    private fun portraitCover(): File {
         val file = File.createTempFile("cover", ".png", context.cacheDir).also { cover = it }
         val width = 120
         val height = 240
@@ -77,7 +142,40 @@ class CompletedGoalJourneyTest {
         val bitmap = Bitmap.createBitmap(portrait, width, height, Bitmap.Config.ARGB_8888)
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
-        val id = seed(name, "18000", "12000", "RUB", file.path)
+        return file
+    }
+
+    @Test fun nextGoalFollowsTheCoverWithoutAnExtraGap() {
+        val id = seed("Kyoto", "30000", "24000", "RUB", portraitCover().path)
+        val nextId = seed("Cabin", "18000", "4500", "RUB")
+        openGoals("Kyoto")
+        val first = compose.onNodeWithTag("goal-card-$id")
+        val next = compose.onNodeWithTag("goal-card-$nextId")
+        fun gap(): Float {
+            val card = first.fetchSemanticsNode()
+            return next.fetchSemanticsNode().positionInWindow.y - card.positionInWindow.y - card.size.height
+        }
+        val initialGap = gap()
+        val height = first.fetchSemanticsNode().size.height
+        compose.onNode(hasText(str(R.string.goal_top_up)) and hasAnyAncestor(hasTestTag("goal-card-$id"))).performClick()
+        compose.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) {
+            it(AnnotatedString("6000"))
+        }
+        val title = compose.onAllNodesWithText(str(R.string.goal_add_money))
+        val top = title.fetchSemanticsNodes().single().positionInWindow.y
+        val heights = mutableSetOf<Int>()
+        checkSheetExit(title, top, compose.onNodeWithTag("goal_adjustment_confirm"),
+            { dao.getGoalDepositsByGoalId(id).isNotEmpty() }) {
+            heights.add(first.fetchSemanticsNode().size.height)
+            assertEquals("The next card should follow the fold", initialGap, gap(), 1f)
+        }
+        val compact = first.fetchSemanticsNode().size.height
+        assertTrue(heights.any { it in (compact + 1) until height })
+    }
+
+    @Test fun reachesTargetAndOpensTheSameConfirmationFromListAndHistory() {
+        val name = "Наушники"
+        val id = seed(name, "18000", "12000", "RUB", portraitCover().path)
         dao.addGoalDeposit(GoalDepositData(0, 5000.toBigDecimal(), Date(), id))
         dao.addGoalDeposit(GoalDepositData(0, (-500).toBigDecimal(), Date(), id))
         openGoals(name)
@@ -104,15 +202,19 @@ class CompletedGoalJourneyTest {
         val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasContentDescription(str(R.string.goal_s_photo))))
         val viewportHeight = form.fetchSemanticsNode().boundsInRoot.height
         form.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, viewportHeight) }
-        val preview = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val formPhoto = compose.onNode(
+            hasContentDescription(str(R.string.goal_s_photo)) and hasAnyAncestor(hasTestTag("GoalForm")),
+            useUnmergedTree = true,
+        )
+        val preview = formPhoto.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals(photo.width, preview.width, 1f)
         assertEquals(photo.height, preview.height, 1f)
         if (listPixels != null) {
             compose.waitUntil(8000) {
-                val pixels = photoNode.captureToImage().toPixelMap()
+                val pixels = formPhoto.captureToImage().toPixelMap()
                 pixels[pixels.width / 2, pixels.height / 2].blue > .9f
             }
-            val previewPixels = photoNode.captureToImage().toPixelMap()
+            val previewPixels = formPhoto.captureToImage().toPixelMap()
             for (sample in listOf(1, 2, 3)) {
                 val listColor = listPixels[listPixels.width / 2, listPixels.height * sample / 4]
                 val previewColor = previewPixels[previewPixels.width / 2, previewPixels.height * sample / 4]
@@ -129,7 +231,17 @@ class CompletedGoalJourneyTest {
         waitText(caption)
         capture("list")
         text(R.string.goal_top_up).assertDoesNotExist()
-        compose.onNodeWithContentDescription(str(R.string.goal_s_photo)).assertDoesNotExist()
+        val thumbnail = photoNode.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(with(compose.density) { 44.dp.toPx() }, thumbnail.width, 1f)
+        assertEquals(thumbnail.width, thumbnail.height, 1f)
+        assertTrue(thumbnail.right <= compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left)
+        if (listPixels != null) {
+            val center = listPixels[listPixels.width / 2, listPixels.height / 2]
+            val pixels = photoNode.captureToImage().toPixelMap()
+            val cropped = pixels[pixels.width / 2, pixels.height / 2]
+            assertEquals(center.green, cropped.green, .02f)
+            assertEquals(center.blue, cropped.blue, .02f)
+        }
         val history = dao.getGoalDepositsByGoalId(id)
         assertEquals(3, history.size)
 
@@ -506,8 +618,8 @@ class CompletedGoalJourneyTest {
     }
 
     private fun confirmAdjustment() {
-        compose.onNodeWithTag("goal_adjustment_confirm").performScrollTo()
-            .assertIsDisplayed().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("goal_adjustment_confirm").scrollIntoViewIfNeeded()
+            .assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("goal_adjustment_confirm").fetchSemanticsNodes().isEmpty() }
     }
 

@@ -1,0 +1,3 @@
+<resources>
+    <string name="invalid_decimal_amount">Inserisci un importo. Separa i decimali con un punto o una virgola e rispetta il limite previsto per questa valuta.</string>
+</resources>

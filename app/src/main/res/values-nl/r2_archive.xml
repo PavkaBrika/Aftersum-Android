@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">Openstaande schulden</string>
+    <string name="settled_debts">Afgeloste schulden</string>
+    <string name="no_open_debts">Geen openstaande schulden</string>
+    <string name="no_settled_debts">Geen afgeloste schulden</string>
+    <string name="journal_no_matching_entries">Geen passende boekingen</string>
+    <string name="opening_adjustment">Correctie beginsaldo · %1$s %2$s</string>
+    <string name="journal_entry_delete_question">Deze boeking verwijderen?</string>
+</resources>

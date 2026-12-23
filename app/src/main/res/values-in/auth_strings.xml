@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Lupa PIN?</string>
+    <string name="pin_recovery_message">Android akan meminta verifikasi identitas. Lalu atur PIN aplikasi yang baru.</string>
+    <string name="pin_unavailable">PIN tidak terbaca. Gunakan sidik jari jika sudah aktif. Jika tidak, ketuk “Lupa PIN?”</string>
+    <string name="pin_save_failed_title">PIN tidak disimpan</string>
+    <string name="pin_save_failed_message">PIN tidak berubah. Masukkan lagi.</string>
+    <string name="pin_recovery_verify">Verifikasi identitas</string>
+    <string name="pin_recovery_system_description">Verifikasi identitas untuk mengatur PIN Aftersum baru.</string>
+    <string name="pin_recovery_unavailable">Android gagal memverifikasi identitas. Atur kunci layar dan coba lagi. PIN tidak berubah.</string>
+    <string name="pin_recovery_cancelled">Verifikasi dibatalkan. PIN tidak berubah.</string>
+    <string name="pin_recovery_mismatch">PIN tidak cocok. Ulangi PIN baru.</string>
+</resources>

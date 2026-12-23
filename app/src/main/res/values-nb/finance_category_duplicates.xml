@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">En utgiftskategori med dette navnet finnes allerede</string>
+    <string name="finance_income_name_taken">En inntektskategori med dette navnet finnes allerede</string>
+    <string name="finance_name_match_archived">«%1$s» er arkivert</string>
+    <string name="finance_name_matches_archived">Kategorier med dette navnet er arkivert</string>
+    <string name="finance_use_matching_category">Velg %1$s</string>
+    <string name="finance_restore_and_use_category">Gjenopprett og velg</string>
+    <string name="finance_restore_matching_category_named">Gjenopprett og velg %1$s</string>
+</resources>

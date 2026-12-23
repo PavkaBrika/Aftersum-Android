@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">主題</string>
+    <string name="settings_currency">幣別</string>
+    <string name="settings_data_security">資料與安全性</string>
+    <string name="pin_on">已啟用 PIN 碼</string>
+    <string name="pin_off">未啟用 PIN 碼</string>
+    <string name="enable_pin">設定 PIN 碼</string>
+    <string name="disable_pin">停用 PIN 碼</string>
+    <string name="backup_local_title">備份至檔案</string>
+    <string name="settings_rating">評 %1$d 分（滿分 5 分）</string>
+    <string name="settings_no_handler">沒有可執行這項操作的應用程式。</string>
+    <string name="backup_formats">雲端硬碟 / 檔案</string>
+    <string name="settings_reminders_detail">收支、借貸與目標</string>
+</resources>

@@ -12,4 +12,17 @@
     <string name="dev_clear_records_done">Alle Einträge gelöscht</string>
     <string name="dev_clear_records_failed">Einträge konnten nicht gelöscht werden</string>
     <string name="dev_show_purchase_screen">Kaufbildschirm öffnen</string>
+    <string name="dev_max_ad_stage">Höchste Werbestufe</string>
+    <string name="dev_max_ad_stage_hint">Alle Formate sofort testen. Die tatsächliche Stufe bleibt erhalten.</string>
+    <string name="dev_ads_stage">Werbestufe</string>
+    <string name="dev_ad_stage_quiet">Keine Werbung bis zum nächsten Besuch an einem späteren Tag nach dem ersten Eintrag.</string>
+    <string name="dev_ad_stage_banner">Nur das untere Banner.</string>
+    <string name="dev_ad_stage_once">Banner und bis zu eine Vollbildanzeige in 24 Stunden.</string>
+    <string name="dev_ad_stage_twice">Banner und bis zu zwei Vollbildanzeigen in 24 Stunden.</string>
+    <string name="dev_ad_stage_inline">Banner in den Listen der Hauptansichten und bis zu zwei Vollbildanzeigen in 24 Stunden.</string>
+    <string name="dev_ads_stage_block">Auf dieser Stufe gibt es keine Vollbildanzeigen.</string>
+    <string name="dev_ads_frequency">Limit pro Besuch oder für 24 Stunden erreicht oder weniger als 4 Stunden seit der letzten Anzeige.</string>
+    <string name="dev_ads_quiet_time">Mindestens 30 Sekunden nach dem Öffnen und 5 Sekunden nach dem Speichern warten.</string>
+    <string name="dev_ads_webview">Diese Version von Android System WebView zeigt keine Werbebanner an.</string>
+    <string name="dev_ads_low_memory">Das Speicherlimit der App ist für Vollbildanzeigen zu niedrig.</string>
 </resources>

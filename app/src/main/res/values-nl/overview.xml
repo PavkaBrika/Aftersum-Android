@@ -1,0 +1,80 @@
+<resources>
+    <string name="overview_title">Overzicht</string>
+    <string name="overview_urgent_debts">Schulden met vervaldatum</string>
+    <string name="overview_urgent_goals">Doelen met einddatum</string>
+    <string name="overview_expense_invite">Hier komt je uitgavengrafiek. Begin met je laatste aankoop.</string>
+    <string name="overview_debt_invite">Geld uitgeleend of geleend? Noteer het bedrag en de vervaldatum.</string>
+    <string name="overview_goal_invite">Kies waarvoor je spaart. Na elke storting zie je hoeveel er nog nodig is.</string>
+    <string-array name="overview_morning">
+        <item>Goedemorgen!</item>
+        <item>Hoe verloopt je ochtend?</item>
+        <item>Waar beginnen we vandaag mee?</item>
+        <item>Wat staat er vandaag op de planning?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Goedemiddag!</item>
+        <item>Hoe verloopt je dag?</item>
+        <item>Een minuutje?</item>
+        <item>Wat is er nieuw vandaag?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Goedenavond!</item>
+        <item>Hoe was je dag?</item>
+        <item>Tijd om de balans op te maken?</item>
+        <item>Hoe is je avond?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Goedenavond!</item>
+        <item>Wat zullen we noteren?</item>
+        <item>Waar beginnen we mee?</item>
+        <item>Heb je een paar minuten?</item>
+    </string-array>
+    <string name="overview_both">Bekijk je schulden en spaargeld.</string>
+    <string name="overview_late_goal">Kijk hoe het sparen gaat.</string>
+    <string name="overview_soon_goal">Kijk even naar je spaargeld.</string>
+    <string name="overview_late_loan">Al afbetaald? Noteer het dan.</string>
+    <string name="overview_soon_loan">Kijk wie nog wat moet betalen.</string>
+    <string name="overview_first">Begin met een aankoop, schuld of doel.</string>
+    <string name="overview_evening_hint">Tel je uitgaven van vandaag op.</string>
+    <string name="overview_night_hint">Begin met je laatste aankoop van vandaag.</string>
+    <string name="overview_open_both">Bekijk je schulden en stortingen.</string>
+    <string name="overview_open_loans">Een deel afgelost? Noteer het hier.</string>
+    <string name="overview_open_goals">Bekijk je spaargeld.</string>
+    <string name="overview_purchases">Noteer je aankopen nu je ze nog weet.</string>
+    <string name="overview_done">Even pauze!</string>
+    <string name="overview_repay">Terugbetalen</string>
+    <string name="overview_collect">Ontvangen</string>
+    <string name="overview_tomorrow">Morgen</string>
+    <string name="overview_remaining">Nog %1$s te sparen</string>
+    <string name="overview_saved">%1$s van %2$s</string>
+    <string name="overview_collapse">Lijst inklappen</string>
+    <string name="overview_expanded">Uitgeklapt</string>
+    <string name="overview_collapsed">Ingeklapt</string>
+    <string name="overview_currencies">Valuta’s</string>
+    <string name="overview_debt_currencies">Schulden per valuta</string>
+    <string name="overview_finance_currencies">Geldzaken per valuta</string>
+    <string name="overview_load_error">Overzicht laden mislukt.</string>
+    <string name="overview_month">Deze maand</string>
+    <string name="overview_week">7 dagen</string>
+    <string name="overview_thirty">30 dagen</string>
+    <string name="overview_invalid">Kies minstens twee dagen, tot uiterlijk vandaag.</string>
+    <string name="overview_daily">Op %1$s</string>
+    <string name="overview_cumulative">Sinds het begin</string>
+    <string name="overview_chart">Dagelijkse uitgaven</string>
+    <plurals name="overview_late">
+        <item quantity="one">%1$d dag te laat</item>
+        <item quantity="other">%1$d dagen te laat</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">Over %1$d dag</item>
+        <item quantity="other">Over %1$d dagen</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Nog %1$d lening tonen</item>
+        <item quantity="other">Nog %1$d leningen tonen</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Nog %1$d doel tonen</item>
+        <item quantity="other">Nog %1$d doelen tonen</item>
+    </plurals>
+</resources>

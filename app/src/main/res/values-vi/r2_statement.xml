@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Cả hai định dạng đều gồm tiền bạn cho vay và đi vay.</string>
+    <string name="statement_preview">Xem trước bảng kê</string>
+    <string name="statement_send">Gửi</string>
+    <string name="statement_title">Bảng kê công nợ</string>
+    <string name="statement_you_owe">Bạn còn nợ tôi %1$s</string>
+    <string name="statement_i_owe">Tôi còn nợ bạn %1$s</string>
+    <string name="statement_even">Số dư — %1$s</string>
+    <string name="statement_all">Giao dịch:</string>
+    <string name="statement_entry">Ghi chép · %1$s</string>
+    <string name="statement_lent">Tôi cho bạn vay %1$s</string>
+    <string name="statement_borrowed">Bạn cho tôi vay %1$s</string>
+    <string name="statement_repaid">Đã trả — %1$s</string>
+    <string name="statement_remaining">Còn lại — %1$s</string>
+    <string name="statement_include_settled">Gồm các khoản đã trả hết</string>
+    <string name="statement_include_journal">Gồm các mục nhật ký</string>
+    <string name="statement_empty">Không có giao dịch phù hợp</string>
+    <string name="statement_payment">Trả nợ — %1$s</string>
+</resources>

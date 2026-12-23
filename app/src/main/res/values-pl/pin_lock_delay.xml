@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Blokada po wyjściu z aplikacji</string>
+    <string name="pin_lock_immediately">Od razu</string>
+    <string name="pin_lock_30_seconds">Po 30 sekundach</string>
+    <string name="pin_lock_1_minute">Po minucie</string>
+    <string name="pin_lock_5_minutes">Po 5 minutach</string>
+    <string name="pin_lock_delay_explanation">Jeśli Android zamknie aplikację w tle, trzeba będzie ponownie podać PIN.</string>
+</resources>

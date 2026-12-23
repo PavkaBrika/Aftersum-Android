@@ -178,7 +178,7 @@
     <string name="backup_restore_previous_cloud">Ersatzsicherung</string>
     <string name="backup_operation_complete">Sicherungsvorgang abgeschlossen</string>
     <string name="backup_unknown_date">Datum unbekannt</string>
-    <string name="backup_preview">Erstellt: %1$s\nEinnahmen und Ausgaben: %2$d\nSchulden: %3$d\nZiele: %4$d\nFotos: %5$d</string>
+    <string name="backup_preview">Erstellt: %1$s\nEinnahmen und Ausgaben: %2$d\nSchulden: %3$d\nZiele: %4$d\nFotos: %5$d\nMonatslimits: %6$d</string>
     <string name="backup_legacy_warning">Diese Sicherung stammt aus einer älteren App-Version und enthält keine Fotos zu Ihren Sparzielen. Einnahmen und Ausgaben werden in %2$s wiederhergestellt, da die ältere Version die Währung nicht gespeichert hat. Für Datumsangaben gilt die Zeitzone des Telefons (%1$s).</string>
     <string name="backup_settings_hint">Sichern Sie Ihre Einträge in einer Datei oder in Google Drive oder stellen Sie sie aus einer Sicherung wieder her.</string>
     <string name="backup_drive_unavailable">Google Drive ist auf diesem Gerät nicht verfügbar. Verwenden Sie eine Sicherungsdatei.</string>
@@ -222,6 +222,7 @@
     <string name="goal_monthly_contribution">Monatliche Sparrate</string>
     <string name="goal_contribution_remaining">Noch %1$s zu sparen bis %2$s</string>
     <string name="goal_first_contribution_date">Erster Einzahlungstermin</string>
+    <string name="goal_contribution_single_count">%d Einzahlung</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d Einzahlung</item>
         <item quantity="other">%d Einzahlungen · eine pro Monat</item>
@@ -231,6 +232,12 @@
     <string name="goal_contribution_record_hint">Erfassen Sie die Einzahlung anschließend über „Einzahlen“.</string>
     <string name="goal_created">Erstellt am</string>
     <string name="goal_deposit">Einzahlung</string>
+    <string name="goal_delete_deposit">Einzahlung löschen</string>
+    <string name="goal_delete_withdrawal">Entnahme löschen</string>
+    <string name="goal_delete_initial">Anfangsbetrag löschen</string>
+    <string name="goal_delete_adjustment">Anpassung löschen</string>
+    <string name="goal_delete_movement_message">%1$s vom %2$s\nGuthaben nach dem Löschen: %3$s</string>
+    <string name="goal_delete_adjustment_message">%1$s\nGuthaben nach dem Löschen: %2$s</string>
     <string name="goal_withdrawal">Entnahme</string>
     <string name="goal_empty_history">Einzahlungen und Entnahmen werden hier angezeigt.</string>
     <string name="goal_empty_list">Noch keine Sparziele.</string>
