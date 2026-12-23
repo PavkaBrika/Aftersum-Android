@@ -23,7 +23,6 @@ import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.DecimalInput
 import com.breckneck.deptbook.domain.util.LedgerDate
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import database.AppDataBase
 import database.DatabaseMigrations
 import entity.Debt
@@ -283,7 +282,7 @@ class DebtBalanceReleaseTest {
     }
 
     private fun adjustmentLabel(amount: BigDecimal) = context.getString(
-        R.string.opening_adjustment, "+${MoneyDisplay.formatExact(amount, currency)}", currency,
+        R.string.opening_adjustment, amount.financeMoney(currency, signed = true),
     )
 
     private fun personRow(id: Int): SemanticsNodeInteraction {

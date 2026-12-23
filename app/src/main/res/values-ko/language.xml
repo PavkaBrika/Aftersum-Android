@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_language">언어</string>
+    <string name="language_system">시스템 언어</string>
+    <string name="amount_ambiguous">자릿수 구분 기호 없이 금액을 입력하세요. 소수점은 ‘%1$s’ 기호를 사용하세요.</string>
+</resources>

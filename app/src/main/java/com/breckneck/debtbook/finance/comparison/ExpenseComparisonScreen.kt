@@ -248,7 +248,7 @@ private fun BigDecimal.changeDescription() = when (signum()) {
     else -> R.string.comparison_same
 }
 
-private fun BigDecimal.signed(currency: String) = (if (signum() > 0) "+" else "") + financeMoney(currency)
+private fun BigDecimal.signed(currency: String) = financeMoney(currency, signed = true)
 
 @Composable
 private fun ReportLine(ranges: ComparisonRanges, first: Boolean, amount: BigDecimal?, currency: String) {

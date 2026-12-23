@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.create
 
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.core.navigation.DebtForm
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
@@ -73,7 +74,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     var journalDebtOwnerId by rememberSaveable { mutableStateOf<Int?>(null) }
     val newJournal = newPerson && createJournal
     val journalEntry = newJournal || (existingJournal && journalDebtOwnerId != owner.id)
-    val amount = rememberTextFieldState(previous?.abs()?.let { DecimalInput.format(it, currency = currency) }.orEmpty())
+    val amount = rememberTextFieldState(previous?.abs()?.let { DecimalInput.format(it, currency = currency, locale = MoneyRegion.locale) }.orEmpty())
     val note = rememberTextFieldState(args.info.orEmpty())
     var positive by rememberSaveable { mutableStateOf((previous?.signum() ?: 1) >= 0) }
     var showFieldErrors by rememberSaveable { mutableStateOf(false) }
@@ -91,8 +92,8 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
     val nameRequester = remember { BringIntoViewRequester() }
     val amountRequester = remember { BringIntoViewRequester() }
     val amountText = amount.text.toString()
-    val parsed = remember(amountText, currency, previous) { DecimalInput.parse(amountText, currency, previous?.abs()) }
-    val precisionError = fromList && parsed == null && DecimalInput.exceedsPrecision(amountText, currency)
+    val parsed = DecimalInput.parse(amountText, currency, previous?.abs(), locale = MoneyRegion.locale)
+    val precisionError = fromList && parsed == null && DecimalInput.exceedsPrecision(amountText, currency, locale = MoneyRegion.locale)
     val amountError = when {
         amountText.isBlank() -> R.string.debt_amount_required
         parsed == null || parsed.signum() < 0 -> R.string.invalid_decimal_amount

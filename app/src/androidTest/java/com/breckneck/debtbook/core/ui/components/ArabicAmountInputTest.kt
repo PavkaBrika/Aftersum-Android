@@ -1,5 +1,8 @@
 package com.breckneck.debtbook.core.ui.components
 
+import com.breckneck.deptbook.domain.util.DecimalInput
+import java.util.Locale
+import org.junit.Assert.assertNull
 import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +50,31 @@ class ArabicAmountInputTest {
             }
         }
         field.performTextReplacement("١٢٫٣")
-        compose.runOnIdle { assertEquals("12", lastEdit) }
+        compose.runOnIdle { assertEquals("12.3", lastEdit) }
+    }
+
+    @Test fun groupedPasteAndMalformedReplacementsNeverSavePreviousText() {
+        val amount = TextFieldState("55")
+        var latest = ""
+        compose.setContent { DebtBookTheme { BubbleAmountField(amount, "USD", { latest = it }) } }
+        val field = compose.onNode(hasSetTextAction())
+        field.performClick().performTextInputSelection(TextRange(0, 2))
+        field.performTextInput("1,216.52")
+        compose.runOnIdle { assertEquals("1216.52".toBigDecimal(), DecimalInput.parse(latest, locale = Locale.US)) }
+        field.performTextReplacement("1,25")
+        field.performTextInput("0")
+        compose.runOnIdle {
+            assertEquals("1,250", latest)
+            assertEquals("1250", DecimalInput.parse(latest, locale = Locale.US)?.toPlainString())
+            assertNull(DecimalInput.parse(latest, "KWD", locale = Locale.US))
+        }
+        for (bad in listOf("12 34", "1,23,4", "1,216.52x")) {
+            field.performTextReplacement(bad)
+            compose.runOnIdle {
+                assertEquals(bad, latest)
+                assertNull(DecimalInput.parse(latest, locale = Locale.US))
+            }
+        }
     }
 
     @Test fun groupedRefundCanBeEditedAfterPaste() {
@@ -58,11 +85,11 @@ class ArabicAmountInputTest {
         }
         val field = compose.onNode(hasSetTextAction() and hasText(label))
         field.performTextReplacement("١٬٢٣٤")
-        field.assertTextContains("1234")
-        field.performClick().performTextInputSelection(TextRange(4))
+        field.assertTextContains("1٬234")
+        field.performClick().performTextInputSelection(TextRange(5))
         field.performKeyInput { pressKey(Key.Backspace) }
-        field.assertTextContains("123")
-        field.performTextInput("٫٥٠")
-        field.assertTextContains("123.50")
+        field.assertTextContains("1٬23")
+        field.performTextInput("٥٫٥٠")
+        field.assertTextContains("1٬235.50")
     }
 }

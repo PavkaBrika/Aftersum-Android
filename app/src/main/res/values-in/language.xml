@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_language">Bahasa</string>
+    <string name="language_system">Bahasa sistem</string>
+    <string name="amount_ambiguous">Masukkan jumlah tanpa pemisah ribuan. Gunakan “%1$s” sebagai pemisah desimal.</string>
+</resources>

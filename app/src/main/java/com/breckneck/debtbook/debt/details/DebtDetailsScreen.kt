@@ -77,7 +77,6 @@ import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.model.JournalSort
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 import kotlinx.coroutines.delay
 
@@ -480,9 +479,9 @@ internal fun PersonDebtBalance(
                 val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
                 AnimatedAmount(amount, formatted, style = amountStyle.bubbleAmount())
                 if (adjustment.signum() != 0) {
-                    val value = MoneyDisplay.formatExact(adjustment, currency)
+                    val value = adjustment.signedMoney(currency)
                     Text(
-                        stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$value" else value, currency),
+                        stringResource(R.string.opening_adjustment, value),
                         style = typography.bodySmall,
                     )
                 }
@@ -626,7 +625,7 @@ internal fun LoanCard(
                 AnimatedLinearProgressIndicator(progress, Modifier.fillMaxWidth().testTag("repaymentProgress-${row.id}"),
                     color = accent, trackColor = colors.fill)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.debt_repaid, MoneyDisplay.formatExact(paid, currency), currency),
+                    Text(stringResource(R.string.debt_repaid, paid.financeMoney(currency)),
                         style = MaterialTheme.typography.bodySmall, color = colors.muted)
                     Text(stringResource(R.string.debt_out_of, principal.financeMoney(currency)),
                         style = MaterialTheme.typography.bodySmall, color = colors.muted)

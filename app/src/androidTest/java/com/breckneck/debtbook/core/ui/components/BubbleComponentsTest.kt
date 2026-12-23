@@ -234,7 +234,7 @@ class BubbleComponentsTest {
             }
         }
 
-        compose.onNodeWithText("−" + second.sum.financeMoney("USD")).assertIsDisplayed()
+        compose.onNodeWithText((-second.sum).financeMoney("USD")).assertIsDisplayed()
         compose.onNodeWithText("Coffee").assertHasClickAction().performClick()
         compose.runOnIdle { assertEquals(second, selected) }
     }

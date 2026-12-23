@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core
 
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -357,6 +358,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        MoneyRegion.refresh(this)
         DebtReminders.get(this).refresh()
         habitReminders.refresh()
         if (removeAdsPurchase.available && navController?.currentDestination?.isScreen<RemoveAds>() != true) {

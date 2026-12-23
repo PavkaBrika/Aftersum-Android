@@ -5,12 +5,12 @@
     <string name="debt_borrowed">Otin lainaa</string>
     <string name="debt_remaining_to_receive">Vielä saatavana</string>
     <string name="debt_remaining_to_repay">Vielä maksettavaa</string>
-    <string name="debt_remaining">Jäljellä: %1$s %2$s</string>
-    <string name="debt_repaid">Maksettu: %1$s %2$s</string>
-    <string name="repayment_context">Alkuperäinen laina: %1$s %2$s (%3$s)</string>
+    <string name="debt_remaining">Jäljellä: %1$s</string>
+    <string name="debt_repaid">Maksettu: %1$s</string>
+    <string name="repayment_context">Alkuperäinen laina: %1$s (%2$s)</string>
     <string name="repayment_full">Käytä jäljellä olevaa summaa</string>
     <string name="repayment_invalid">Anna nollaa suurempi summa. Käytä valuutalle sallittua määrää desimaaleja.</string>
-    <string name="repayment_over">Lyhennys ylittää jäljellä olevan määrän (%1$s %2$s). Anna pienempi summa.</string>
+    <string name="repayment_over">Lyhennys ylittää jäljellä olevan määrän (%1$s). Anna pienempi summa.</string>
     <string name="repayment_save_failed">Lyhennyksen tallennus epäonnistui. Yritä uudelleen.</string>
     <string name="repayment_settled_confirmation">Velka maksettu</string>
     <string name="repayment_reveal">Avaa historia</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">Lyhennyksen summa lisätään takaisin jäljellä olevaan velkaan.</string>
     <string name="repayment_edit_amount">Muokkaa summaa</string>
     <string name="repayment_edit_limit">Enimmäissumma</string>
-    <string name="repayment_edit_over">Anna enintään %1$s %2$s.</string>
+    <string name="repayment_edit_over">Anna enintään %1$s.</string>
 </resources>

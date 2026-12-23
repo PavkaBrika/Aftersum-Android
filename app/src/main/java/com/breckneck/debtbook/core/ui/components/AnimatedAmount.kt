@@ -51,8 +51,9 @@ fun AnimatedAmount(
     singleLine: Boolean = false,
 ) {
     val amountSemantics = modifier.clearAndSetSemantics { text = AnnotatedString(formattedText) }
-    val separator = formattedText.indexOf('\u00a0')
-    val splitCurrency = separator in 1 until formattedText.lastIndex && formattedText[separator - 1].isDigit()
+    // Grouping spaces belong to the number. A prefix stays in the stationary text layer.
+    val separator = formattedText.indexOfLast(Char::isDigit) + 1
+    val splitCurrency = separator in 1 until formattedText.length && formattedText[separator].isWhitespace()
     if (!splitCurrency && !singleLine) {
         RollingAmount(value, formattedText, style, amountSemantics)
         return

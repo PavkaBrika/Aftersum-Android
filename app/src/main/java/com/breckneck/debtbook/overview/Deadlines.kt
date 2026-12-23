@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.overview
 
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -143,11 +144,32 @@ internal fun GoalRow(goal: GoalUi, today: String, navigate: (OverviewTarget) -> 
     DeadlineRow(day, today, goal.name, caption,
         goal.photoPath, Modifier.action(Action.OPEN_GOAL, Placement.URGENT_GOALS) { navigate(OverviewTarget.Details(goal.goalId)) },
         amount = {
-            Text(stringResource(R.string.overview_remaining, goal.remainingAmount), color = bubbleColors().ink,
-                textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold)
+            RemainingAmount(goal)
         },
         progress = { GoalProgress(goal) },
     )
+}
+
+@Composable
+private fun RemainingAmount(goal: GoalUi) {
+    val amount = goal.remainingAmount
+    val caption = stringResource(R.string.overview_remaining, amount)
+    val style = LocalTextStyle.current.copy(fontWeight = FontWeight.SemiBold, color = bubbleColors().ink)
+    BoxWithConstraints {
+        val width = rememberTextMeasurer().measure(amount, style = style, softWrap = false).size.width
+        if (width <= constraints.maxWidth) {
+            Text(caption, style = style, textAlign = TextAlign.End)
+        } else {
+            // Keep the amount intact even at large font scales or with a very long balance.
+            Column(horizontalAlignment = Alignment.End) {
+                val before = caption.substringBefore(amount).trim()
+                val after = caption.substringAfter(amount).trim()
+                if (before.isNotEmpty()) Text(before, style = style)
+                AnimatedAmount(goal.totalValue - goal.savedValue, amount, style = style, singleLine = true)
+                if (after.isNotEmpty()) Text(after, style = style)
+            }
+        }
+    }
 }
 
 @Composable

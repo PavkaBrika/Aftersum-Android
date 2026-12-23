@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.reminders.*
 import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -210,7 +211,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
             id = movement?.id ?: 0,
             requestId = (movement as? JournalMovement.Entry)?.row?.requestId ?: UUID.randomUUID().toString(),
             positive = amount == null || amount.signum() >= 0,
-            amount = amount?.let { DecimalInput.format(it.abs()) }.orEmpty(),
+            amount = amount?.let { DecimalInput.format(it.abs(), locale = MoneyRegion.locale) }.orEmpty(),
             comment = movement?.comment.orEmpty(),
             day = movement?.day ?: LedgerDate.today(),
         )
@@ -238,7 +239,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         _journalDraft.value = draft
         val early = draft.kind == JournalKind.EARLY
         val unchangedAmount = draft.positive == draft.originalPositive && draft.amount == draft.originalAmount
-        val magnitude = DecimalInput.parse(draft.amount, humanCurrency)?.takeIf { it.signum() > 0 }
+        val magnitude = DecimalInput.parse(draft.amount, humanCurrency, locale = MoneyRegion.locale)?.takeIf { it.signum() > 0 }
         if (magnitude == null && !(early && unchangedAmount)) {
             _journalError.value = JournalSaveError.AMOUNT
             return
@@ -420,7 +421,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     internal fun editRepayment(debt: DebtDomain) {
         if (_isDeleting.value == true || debt.repaymentOfId == null || debt.cancelled) return
         val available = repaymentLimit(debt) ?: return
-        repaymentAmount.value = DecimalInput.format(debt.sum.abs())
+        repaymentAmount.value = DecimalInput.format(debt.sum.abs(), locale = MoneyRegion.locale)
         repaymentError.value = null
         repaymentRemaining.value = available
         repaymentDebtId.value = debt.id
@@ -451,8 +452,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         val editing = debt.repaymentOfId != null
         repaymentRemaining.value = rest
         val text = repaymentAmount.value.orEmpty()
-        val amount = DecimalInput.parse(text, humanCurrency, previous = rest)
-            ?: debt.sum.abs().takeIf { editing }?.let { DecimalInput.parse(text, humanCurrency, previous = it) }
+        val amount = DecimalInput.parse(text, humanCurrency, previous = rest, locale = MoneyRegion.locale)
+            ?: debt.sum.abs().takeIf { editing }?.let { DecimalInput.parse(text, humanCurrency, previous = it, locale = MoneyRegion.locale) }
         val error = repaymentValidationError(amount, rest)
         if (error != null) {
             if (error == RepaymentError.EXCEEDS_REMAINING) feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)

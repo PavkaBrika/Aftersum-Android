@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.limits
 
+import com.breckneck.debtbook.common.MoneyRegion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,8 +39,8 @@ internal fun LimitEditor(
     val initial = rememberSaveable { state.revision }
     val saved = state.revision > initial
     val tracking = rememberFinanceTracking(vm.analytics, EntryScreen.LIMIT_EDITOR, active && !saved)
-    val amount = rememberTextFieldState(existing?.let { DecimalInput.format(it.amount, currency = currency) }.orEmpty())
-    val number = DecimalInput.parse(amount.text.toString(), currency)?.takeIf { it.signum() > 0 }
+    val amount = rememberTextFieldState(existing?.let { DecimalInput.format(it.amount, currency = currency, locale = MoneyRegion.locale) }.orEmpty())
+    val number = DecimalInput.parse(amount.text.toString(), currency, previous = existing?.amount, locale = MoneyRegion.locale)?.takeIf { it.signum() > 0 }
     val invalid = amount.text.isNotEmpty() && number == null
     val focus = remember { FocusRequester() }
     BubbleBottomSheet(
@@ -86,7 +87,7 @@ internal fun LimitEditor(
                     val error = if (invalid) stringResource(R.string.repayment_invalid) else null
                     BubbleAmountField(
                         amount, currency, {}, Modifier.focusRequester(focus), label = stringResource(R.string.limit_plan),
-                        acceptEdits = enabled, allowSign = false, errorMessage = error,
+                        acceptEdits = enabled, errorMessage = error,
                     )
                     AnimatedVisibility(invalid || state.changeFailed, enter = inlineEnter(), exit = inlineExit) {
                         Text(error ?: stringResource(R.string.save_failed_retry), color = bubbleColors().danger)

@@ -431,12 +431,7 @@ internal fun LazyListScope.financeDays(
                 // A preview can contain several currencies and only part of the day.
                 if (search == "") return@Row
                 val total = remember(rows) { rows.signedTotal() }
-                val sign = when (total.signum()) {
-                    1 -> "+"
-                    -1 -> "−"
-                    else -> ""
-                }
-                Text(sign + total.abs().financeMoney(rows.first().entry.currency),
+                Text(total.financeMoney(rows.first().entry.currency, signed = true),
                     Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
                     style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
                     color = colors.muted,
@@ -477,7 +472,7 @@ private fun FinanceEntryRow(row: FinanceRow, search: String?, inlineDate: String
         fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
     }
     val amount: @Composable () -> Unit = {
-        Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
+        Text((if (expense) -row.entry.sum.abs() else row.entry.sum.abs()).financeMoney(row.entry.currency, signed = true),
             if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
             autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
             color = if (expense) colors.ink else colors.incomingOnPaper,

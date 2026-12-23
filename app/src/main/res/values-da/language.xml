@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_language">Sprog</string>
+    <string name="language_system">Systemsprog</string>
+    <string name="amount_ambiguous">Angiv beløbet uden tusindtalsseparator. Brug »%1$s« som decimaltegn.</string>
+</resources>

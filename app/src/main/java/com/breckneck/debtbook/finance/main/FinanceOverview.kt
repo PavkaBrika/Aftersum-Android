@@ -29,7 +29,7 @@ internal fun FinanceOverview(
     title: String = stringResource(R.string.finance_period_total),
 ) {
     val net = if (income != null && expenses != null) income - expenses else null
-    val formatted = net?.let { (if (it.signum() > 0) "+" else "") + it.financeMoney(currency) } ?: "…"
+    val formatted = net?.let { it.financeMoney(currency, signed = true) } ?: "…"
 
     BalanceSummaryCard(
         title = title,

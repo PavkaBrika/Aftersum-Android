@@ -369,7 +369,7 @@ class FinanceFlowTest {
         showCount(2)
         node(allCurrencies and hasClickAction()).assertIsDisplayed()
         searchShot("results")
-        searchList.performScrollToNode(hasText(filter) and hasText("−" + 12.toBigDecimal().financeMoney("EUR")))
+        searchList.performScrollToNode(hasText(filter) and hasText((-12).toBigDecimal().financeMoney("EUR")))
         searchList.performScrollToNode(hasText(service) and hasClickAction())
         node(hasText(service) and hasClickAction()).assertIsDisplayed()
         searchList.performScrollToIndex(0)
@@ -379,9 +379,9 @@ class FinanceFlowTest {
         showCount(1)
         val rub = hasText("RUB") and hasClickAction()
         node(rub).assertIsDisplayed()
-        node(hasTestTag("dayTotal-2025-04-18") and hasText("−" + 3900.toBigDecimal().financeMoney("RUB")))
+        node(hasTestTag("dayTotal-2025-04-18") and hasText((-3900).toBigDecimal().financeMoney("RUB")))
         compose.onNodeWithText(filter).assertDoesNotExist()
-        val second = node(hasText(service) and hasText("−" + 3900.toBigDecimal().financeMoney("RUB"))
+        val second = node(hasText(service) and hasText((-3900).toBigDecimal().financeMoney("RUB"))
             and hasText(str(R.string.csv_archived_category), substring = true))
         searchShot("rub")
         second.performClick()
@@ -440,11 +440,11 @@ class FinanceFlowTest {
         compose.hideKeyboardBeforeBack(activity { it.window })
         showCount(4)
         node(allCurrencies and hasClickAction()).assertIsDisplayed()
-        node(hasTestTag("dayTotal-$day") and hasText("−" + 450.toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()
+        node(hasTestTag("dayTotal-$day") and hasText((-450).toBigDecimal().financeMoney("RUB"))).assertIsDisplayed()
         compose.onNodeWithText("Продукты").assertDoesNotExist()
         searchShot("grouped")
-        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 820.toBigDecimal().financeMoney("RUB")))
-        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText("−" + 45.toBigDecimal().financeMoney("EUR")))
+        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText((-820).toBigDecimal().financeMoney("RUB")))
+        searchList.performScrollToNode(hasTestTag("dayTotal-$earlier") and hasText((-45).toBigDecimal().financeMoney("EUR")))
         searchList.performScrollToNode(hasText("Поездка в Прагу"))
         node(hasText("Поездка в Прагу")).assertIsDisplayed()
     }
@@ -1083,7 +1083,7 @@ class FinanceFlowTest {
         act(R.string.month)
         act(R.string.finance_apply_period)
         fun checkDay(label: String) = node(hasTestTag("dayTotal-$day") and hasText(label)).assertIsDisplayed()
-        checkDay("+" + 1920.toBigDecimal().financeMoney("RUB"))
+        checkDay(1920.toBigDecimal().financeMoney("RUB", signed = true))
         editEntry("Lunch")
         input(R.string.sum, "3180")
         act(R.string.finance_save_entry)
@@ -1092,7 +1092,7 @@ class FinanceFlowTest {
         act("Lunch")
         act(R.string.delete)
         act(R.string.delete)
-        checkDay("+" + 3180.toBigDecimal().financeMoney("RUB"))
+        checkDay(3180.toBigDecimal().financeMoney("RUB", signed = true))
     }
 
     @Test fun returningToCurrentMonthDatesFeedAndCategoryExpensesToday() {
@@ -1140,7 +1140,7 @@ class FinanceFlowTest {
         input(R.string.sum, "5.55")
         act(R.string.finance_save_entry)
         compose.awaitRoute("FinanceHistory")
-        val dayTotal = "−" + "11.85".toBigDecimal().financeMoney("USD")
+        val dayTotal = "-11.85".toBigDecimal().financeMoney("USD")
         node(hasTestTag("dayTotal-$today") and hasText(dayTotal)).assertIsDisplayed()
         val saved = dao.getAllFinances().filter { it.id !in baselineEntries }
         assertEquals(listOf(today, today), saved.map { it.calendarDay })
@@ -1258,7 +1258,7 @@ class FinanceFlowTest {
         node(hasText("Чек 0") and hasClickAction()).assertIsDisplayed()
         node(hasText(november.label(locale)) and hasClickAction()).assertIsDisplayed()
         node(verticalList).performScrollToIndex(0)
-        node(hasTestTag("dayTotal-2026-11-12") and hasText("−" + 1200.toBigDecimal().financeMoney("RUB")))
+        node(hasTestTag("dayTotal-2026-11-12") and hasText((-1200).toBigDecimal().financeMoney("RUB")))
             .assertIsDisplayed()
         act(november.label(locale))
         act(R.string.finance_date_range)
@@ -1322,7 +1322,7 @@ class FinanceFlowTest {
         act(LedgerDate.display(today))
         act(R.string.month)
         act(R.string.finance_apply_period)
-        val net = "+" + 30000.toBigDecimal().financeMoney("RUB")
+        val net = 30000.toBigDecimal().financeMoney("RUB", signed = true)
         awaitText(net)
         node(hasText(str(R.string.finance_all)) and isSelected())
         fun shot(name: String) {
@@ -1332,7 +1332,7 @@ class FinanceFlowTest {
         fun checkDay(sum: String) {
             node(hasTestTag("dayTotal-$today") and hasText(sum)).assertIsDisplayed()
         }
-        if (today != first) checkDay("+" + 1920.toBigDecimal().financeMoney("RUB"))
+        if (today != first) checkDay(1920.toBigDecimal().financeMoney("RUB", signed = true))
         fun assertFeedReachesEdges() {
             val window = feedWindow().fetchSemanticsNode().boundsInRoot
             val feed = summaryList().fetchSemanticsNode().boundsInRoot
@@ -1344,9 +1344,9 @@ class FinanceFlowTest {
         assertFeedReachesEdges()
         shot("feed")
         direction(R.string.expenses)
-        if (today != first) checkDay("−" + 4080.toBigDecimal().financeMoney("RUB"))
+        if (today != first) checkDay((-4080).toBigDecimal().financeMoney("RUB"))
         direction(R.string.revenues)
-        if (today != first) checkDay("+" + 6000.toBigDecimal().financeMoney("RUB"))
+        if (today != first) checkDay(6000.toBigDecimal().financeMoney("RUB", signed = true))
         direction(R.string.finance_all)
         val analytics = hasText(str(R.string.finance_analytics)) and hasClickAction()
         node(analytics).performClick()
@@ -1363,7 +1363,7 @@ class FinanceFlowTest {
         awaitText("Обед")
         awaitText("Ужин с друзьями")
         compose.onNodeWithText("Прошлый месяц").assertDoesNotExist()
-        if (today != first) checkDay("−" + 1260.toBigDecimal().financeMoney("RUB"))
+        if (today != first) checkDay((-1260).toBigDecimal().financeMoney("RUB"))
         shot("cafe")
         desc(R.string.finance_previous)
         total("900")
@@ -1424,7 +1424,7 @@ class FinanceFlowTest {
         pickCategory(str(R.string.salary))
         act(R.string.finance_save_entry)
         compose.awaitRoute("Finances")
-        awaitText("+" + 32500.toBigDecimal().financeMoney("RUB"))
+        awaitText(32500.toBigDecimal().financeMoney("RUB", signed = true))
         node(hasText(str(R.string.finance_all)) and isSelected())
         // Even after recording income, All defaults to expense.
         node(addFromAll).performClick()
@@ -1434,7 +1434,7 @@ class FinanceFlowTest {
         pickCategory("Кафе")
         act(R.string.finance_save_entry)
         compose.awaitRoute("Finances")
-        awaitText("+" + 32000.toBigDecimal().financeMoney("RUB"))
+        awaitText(32000.toBigDecimal().financeMoney("RUB", signed = true))
         node(hasText(str(R.string.finance_all)) and isSelected())
     }
 
@@ -1462,7 +1462,7 @@ class FinanceFlowTest {
         // total() scrolls to the top, which would hide a lost scroll position.
         saveExpense()
         awaitText(217.toBigDecimal().financeMoney("RUB"))
-        val first = node(hasText("−" + 17.toBigDecimal().financeMoney("RUB")) and hasClickAction())
+        val first = node(hasText((-17).toBigDecimal().financeMoney("RUB")) and hasClickAction())
         val filter = node(hasText(str(R.string.finance_all)) and isSelected())
         assertTrue(first.fetchSemanticsNode().boundsInRoot.top >= filter.fetchSemanticsNode().boundsInRoot.bottom)
 
@@ -1673,7 +1673,7 @@ class FinanceFlowTest {
         val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
         amount.performClick().performTextInputSelection(TextRange(0, 1))
         amount.performSemanticsAction(SemanticsActions.PasteText)
-        awaitText("1234.56")
+        amount.assertTextContains(copied)
         capture("pasted-amount")
         act(R.string.finance_save_entry)
         total("1234.56")
@@ -1684,20 +1684,23 @@ class FinanceFlowTest {
         assertEquals("1234.56".toBigDecimal(), saved.sum)
     }
 
-    @Test fun amountOnlyAcceptsCompleteThousandsGroupsAndCurrencyPrecision() {
+    @Test fun malformedAmountKeepsTheWholeDraftAndCannotSavePreviousValue() {
         direction(R.string.expenses)
         act(R.string.finance_add_expense)
         val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
-        fun replaceAndCheck(input: String, expected: String) {
+        pickCategory(str(R.string.food))
+        for (input in listOf("1234.56", "1\u00A0234", "1\u202F234\u202F567,89", "12 34", "12  345", "1.2 34",
+            "1 234.567", "1 234 567 890 123 456 789", "1,216.52x")) {
             amount.performTextReplacement(input)
-            amount.assertTextContains(expected)
+            amount.assertTextContains(input)
         }
-        replaceAndCheck("1234.56", "1234.56")
-        replaceAndCheck("1\u00A0234", "1234")
-        replaceAndCheck("1\u202F234\u202F567,89", "1234567,89")
-        for (invalid in listOf("12 34", "12  345", "1.2 34", "1 234.567", "1 234 567 890 123 456 789")) {
-            replaceAndCheck(invalid, "1234567,89")
-        }
+        act(R.string.finance_save_entry)
+        amount.assertTextContains("1,216.52x")
+        assertTrue(dao.getAllFinances().none { it.id !in baselineEntries })
+        amount.performTextReplacement("1 216.52")
+        act(R.string.finance_save_entry)
+        total("1216.52")
+        assertEquals("1216.52".toBigDecimal(), dao.getAllFinances().single { it.id !in baselineEntries }.sum)
     }
 
     @Test fun saveAnotherAnalyticsCountsOpeningsAndAcceptedClicks() {
@@ -1981,7 +1984,7 @@ class FinanceFlowTest {
         direction(R.string.revenues)
         incomeTab.assertIsSelected()
         total("90")
-        awaitText("+" + 45.toBigDecimal().financeMoney("RUB"))
+        awaitText(45.toBigDecimal().financeMoney("RUB", signed = true))
         act(R.string.finance_analytics)
         compose.awaitRoute("FinanceAnalytics")
         val share = java.text.NumberFormat.getInstance(context.regionalDateLocale()).format(66.7)
@@ -2051,7 +2054,7 @@ class FinanceFlowTest {
         currentPeriodAction.performTouchInput { click(Offset(8.dp.toPx(), center.y)) }
         awaitText(LedgerDate.display(today))
         total("45")
-        awaitText("+" + 45.toBigDecimal().financeMoney("RUB"))
+        awaitText(45.toBigDecimal().financeMoney("RUB", signed = true))
         compose.onNode(currentPeriod).assertDoesNotExist()
 
         desc(R.string.finance_previous)
@@ -2254,7 +2257,7 @@ class FinanceFlowTest {
         act(R.string.finances)
         openPeriod("Кафе")
         total("1530")
-        node(hasTestTag("dayTotal-${today.day}") and hasText("−" + 1530.toBigDecimal().financeMoney("RUB")))
+        node(hasTestTag("dayTotal-${today.day}") and hasText((-1530).toBigDecimal().financeMoney("RUB")))
         instrumentation.uiAutomation.waitForIdle(400, 4000)
         capture("category-today")
         val previous = node(hasContentDescription(str(R.string.finance_previous)))
@@ -2324,8 +2327,8 @@ class FinanceFlowTest {
         total("5")
         val today = LedgerDate.today()
         val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
-        node(hasTestTag("dayTotal-$today") and hasText("−" + 3.toBigDecimal().financeMoney("RUB")))
-        node(hasTestTag("dayTotal-$yesterday") and hasText("−" + 2.toBigDecimal().financeMoney("RUB")))
+        node(hasTestTag("dayTotal-$today") and hasText((-3).toBigDecimal().financeMoney("RUB")))
+        node(hasTestTag("dayTotal-$yesterday") and hasText((-2).toBigDecimal().financeMoney("RUB")))
         awaitText(str(R.string.finance_today))
         awaitText(str(R.string.finance_yesterday))
         act(R.string.finance_add_entry)
@@ -2348,7 +2351,7 @@ class FinanceFlowTest {
         total("17.5", "EUR")
         openPeriod(str(R.string.salary))
         node(hasText(str(R.string.salary)) and hasText("EUR")).assertIsDisplayed()
-        node(hasTestTag("dayTotal-$today") and hasText("+" + "17.50".toBigDecimal().financeMoney("EUR")))
+        node(hasTestTag("dayTotal-$today") and hasText("17.50".toBigDecimal().financeMoney("EUR", signed = true)))
         editEntry(str(R.string.salary))
         awaitText(str(R.string.salary))
         input(R.string.sum, "18,75")
@@ -2454,7 +2457,7 @@ class FinanceFlowTest {
 
         compose.awaitRoute("FinanceHistory")
         total("34.55", "USD")
-        awaitText("−" + "5.55".toBigDecimal().financeMoney("USD"))
+        awaitText("-5.55".toBigDecimal().financeMoney("USD"))
         val entries = dao.getAllFinances().filter { it.financeCategoryId == categoryId }
         assertEquals(2, entries.size)
         assertEquals(1, entries.count { it.sum.compareTo("5.55".toBigDecimal()) == 0 })

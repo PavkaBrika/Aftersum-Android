@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.finance.financeMoney
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -54,7 +55,6 @@ import com.breckneck.deptbook.domain.usecase.Debt.DebtWorkbookRow
 import com.breckneck.deptbook.domain.usecase.Debt.ExportDebtDataInExcelUseCase
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -288,7 +288,7 @@ private fun DebtSheets(
                 ConfirmationBottomSheet(
                     title = action,
                     message = if (repayment) listOfNotNull(
-                        "${MoneyDisplay.formatExact(debt.sum.abs(), currency)} $currency · ${regionalDate(debt.date)}",
+                        "${debt.sum.abs().financeMoney(currency)} · ${regionalDate(debt.date)}",
                         original?.let { context.originalDebtLabel(it, currency) },
                         original?.info?.trim()?.takeIf(String::isNotEmpty),
                         stringResource(R.string.repayment_delete_confirm),

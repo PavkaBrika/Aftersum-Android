@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_language">Язык</string>
+    <string name="language_system">Как в системе</string>
+    <string name="amount_ambiguous">Введите сумму без разделителей разрядов. Для дробной части используйте знак «%1$s».</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_language">Idioma</string>
+    <string name="language_system">Idioma do sistema</string>
+    <string name="amount_ambiguous">Introduza o montante sem separar os milhares. Use «%1$s» como separador decimal.</string>
+</resources>

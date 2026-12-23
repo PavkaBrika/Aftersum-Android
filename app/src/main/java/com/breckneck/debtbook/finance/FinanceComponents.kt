@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance
 
+import com.breckneck.debtbook.common.MoneyRegion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -23,7 +24,6 @@ import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
-import java.util.Currency
 
 internal val financeDirections = listOf(FinanceCategoryState.EXPENSE, FinanceCategoryState.INCOME)
 
@@ -82,12 +82,8 @@ internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modif
 
 internal val FinanceCategory.badgeColor: Color get() = Color(color.toColorInt())
 
-internal fun BigDecimal.financeMoney(currency: String): String {
-    val symbol = if (currency == "RUB") "₽" else runCatching {
-        Currency.getInstance(currency).symbol
-    }.getOrDefault(currency)
-    return MoneyDisplay.formatExact(this, currency) + "\u00a0" + symbol
-}
+internal fun BigDecimal.financeMoney(currency: String, signed: Boolean = false): String =
+    MoneyDisplay.withSymbol(this, currency, MoneyRegion.locale, signed = signed, exact = true)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

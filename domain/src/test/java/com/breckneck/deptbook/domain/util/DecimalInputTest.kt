@@ -1,7 +1,6 @@
 package com.breckneck.deptbook.domain.util
 
 import java.math.BigDecimal
-
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.util.Locale
@@ -16,31 +15,29 @@ class DecimalInputTest {
             assertEquals("123456789012345678.25", MoneyPolicy.stored(exact))
         }
         val india = Locale.forLanguageTag("hi-IN")
-        assertEquals("-1 23 45 678.25", MoneyDisplay.format(BigDecimal("-12345678.25"), "INR", india))
-        assertEquals("12 345", MoneyDisplay.formatExact(BigDecimal("12345"), "INR", india))
+        assertEquals("-1,23,45,678.25", MoneyDisplay.format(BigDecimal("-12345678.25"), "INR", india))
+        assertEquals("12,345", MoneyDisplay.formatExact(BigDecimal("12345"), "INR", india))
         val vietnam = Locale.forLanguageTag("vi-VN")
-        assertEquals("1 200 000", MoneyDisplay.format(BigDecimal("1200000"), "VND", vietnam))
-        assertEquals("1 200 000,25", MoneyDisplay.format(BigDecimal("1200000.25"), "VND", vietnam))
+        assertEquals("1.200.000", MoneyDisplay.format(BigDecimal("1200000"), "VND", vietnam))
+        assertEquals("1.200.000,25", MoneyDisplay.format(BigDecimal("1200000.25"), "VND", vietnam))
     }
 
     @Test fun devanagariInputPreservesPrecisionAndDoesNotChangeCsvSyntax() {
-        assertTrue(DecimalInput.isEditable("१२३.४५", "INR"))
+        assertEquals("123.45", DecimalInput.normalize("१२३.४५"))
         assertEquals(BigDecimal("123.45"), DecimalInput.parse("१२३.४५", "INR"))
-        assertNull(DecimalInput.parse("१२३.४५६", "INR"))
+        assertNull(DecimalInput.parse("१२३.४५६", "INR", locale = Locale.US))
         assertNull(DecimalInput.parse("१२३x", "INR"))
         assertNull(MoneyPolicy.parse("१२३.४५", "INR"))
     }
 
     @Test fun `currency changes allow deleting excess decimals without allowing new ones`() {
         assertTrue(DecimalInput.exceedsPrecision("9,25", "JPY"))
-        assertTrue(DecimalInput.isEditable("9,2", "JPY", previous = "9,25"))
         assertTrue(DecimalInput.exceedsPrecision("9,2", "JPY"))
-        assertFalse(DecimalInput.isEditable("9,25", "JPY", previous = "9,2"))
-        assertFalse(DecimalInput.isEditable("9,3", "JPY", previous = "9,25"))
-        assertNull(DecimalInput.parse("9,2", "JPY"))
-        assertFalse(DecimalInput.exceedsPrecision("9.00", "JPY"))
+        assertNull(DecimalInput.parse("9,25", "JPY"))
+        assertNull(DecimalInput.parse("9,3", "JPY"))
+        assertTrue(DecimalInput.exceedsPrecision("9.00", "JPY"))
         assertFalse(DecimalInput.exceedsPrecision("9.125", "KWD"))
-        assertTrue(DecimalInput.exceedsPrecision("9.125", "USD"))
+        assertTrue(DecimalInput.exceedsPrecision("9.125", "USD", Locale.US))
         assertFalse(DecimalInput.exceedsPrecision("9,", "USD"))
     }
 
@@ -49,7 +46,7 @@ class DecimalInputTest {
             assertEquals(0, ("12.34".toBigDecimal().stripTrailingZeros()).compareTo(DecimalInput.parse(input)!!))
         }
         assertEquals(0, (-"12.34".toBigDecimal().stripTrailingZeros()).compareTo(DecimalInput.parse("-12,34")!!))
-        for (invalid in listOf("12,34x", "12.34x", "1,234", "1.234,56", "1,234.56", "1 234", "1\u00a0234", "1e3", "NaN", "Infinity", "12,", ".", "", "--12", "9".repeat(400))) {
+        for (invalid in listOf("12,34x", "12.34x", "1e3", "NaN", "Infinity", "12,", ".", "", "--12", "9".repeat(400))) {
             assertNull(DecimalInput.parse(invalid), invalid)
         }
     }
@@ -63,9 +60,31 @@ class DecimalInputTest {
     }
 
     @Test fun `partial input allowed while typing but not on save`() {
-        assertTrue(DecimalInput.isEditable("12,"))
+        assertEquals("12,", DecimalInput.normalize("12,"))
         assertNull(DecimalInput.parse("12,"))
-        assertFalse(DecimalInput.isEditable("12,345"))
-        assertFalse(DecimalInput.isEditable("1,2.3"))
+        assertEquals("12345", DecimalInput.parse("12,345", locale = Locale.US)?.toPlainString())
+        assertNull(DecimalInput.parse("1,2.3"))
+    }
+
+    @Test fun groupsAndFractionsAreResolvedBeforeTrimmingZeros() {
+        fun read(text: String, code: String = "USD", locale: Locale = Locale.US) =
+            DecimalInput.parse(text, code, locale = locale)?.toPlainString()
+        assertEquals("1250", read("1,250"))
+        assertEquals("1216.52", read("1,216.52"))
+        assertEquals("1216.52", read("1.216,52", "EUR", Locale.GERMANY))
+        assertEquals("1234567.5", read("१२,३४,५६७.५०", "INR", Locale.forLanguageTag("hi-IN")))
+        assertNull(read("1,250", "KWD"))
+        assertEquals("1.25", read("1.250", "KWD"))
+        assertEquals("1.25", read("1,25"))
+        assertEquals("999999999999999999", read("999,999,999,999,999,999"))
+        for (bad in listOf("1.250", "12 34", "1,23,4", "1,216.52x", "1.216,52", "9".repeat(19))) {
+            assertNull(read(bad), bad)
+        }
+        assertNull(read("10.0", "JPY"))
+        assertNull(read("1,000.000", "USD"))
+        assertEquals("0.00001".toBigDecimal(), DecimalInput.parse("0.00001", "USD", "0.00001".toBigDecimal(), Locale.US))
+        val old = BigDecimal("1.234")
+        assertEquals(old, DecimalInput.parse("1,234", "USD", old, Locale.GERMANY))
+        assertEquals("1234", DecimalInput.parse("1,234", "USD", old, Locale.US)?.toPlainString())
     }
 }

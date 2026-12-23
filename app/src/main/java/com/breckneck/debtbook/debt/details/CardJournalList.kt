@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.finance.financeMoney
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +53,6 @@ import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.JournalKind
 import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.model.JournalSort
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 
 @Composable
 internal fun CardJournalList(
@@ -158,7 +158,7 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
         JournalKind.LOAN -> listOfNotNull(
             type.takeIf { note != null },
             debt?.loan?.let { stringResource(R.string.debt_remaining,
-                MoneyDisplay.formatExact(it.remaining, currency), currency) },
+                it.remaining.financeMoney(currency)) },
             debt?.row?.dueDay?.let { "${stringResource(R.string.debt_deadline)} ${regionalDate(it)}" },
         ).joinToString(" · ")
         JournalKind.REPAYMENT -> listOfNotNull(debt?.loan?.original?.info, note).joinToString(" · ")

@@ -55,7 +55,7 @@ import java.math.BigDecimal
 
 private val debtSearchButtonSize = 48.dp
 
-internal fun BigDecimal.signedMoney(currency: String) = (if (signum() > 0) "+" else "") + financeMoney(currency)
+internal fun BigDecimal.signedMoney(currency: String) = financeMoney(currency, signed = true)
 
 @Composable
 internal fun localDay(): String {

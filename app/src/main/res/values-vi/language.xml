@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="language_system">Theo hệ thống</string>
+    <string name="amount_ambiguous">Nhập số tiền không có dấu phân cách hàng nghìn. Dùng “%1$s” làm dấu thập phân.</string>
+</resources>
