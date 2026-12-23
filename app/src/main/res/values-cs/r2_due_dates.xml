@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Splatnost a připomenutí</string>
+    <string name="due_date">Splatnost: %1$s</string>
+    <string name="due_overdue">Po splatnosti od %1$s</string>
+    <string name="due_today">Splatné dnes · %1$s</string>
+    <string name="due_permission_denied">Pro připomenutí povolte oznámení.</string>
+    <string name="due_notification_settings">Nastavení oznámení</string>
+    <string name="due_future_required">Pro zapnutí připomenutí vyberte dnešek nebo pozdější datum.</string>
+    <string name="due_off">Připomenutí vypnuto</string>
+    <string name="due_channel">Připomenutí dluhů</string>
+    <string name="due_notification_title">Dluh je splatný</string>
+    <string name="due_today_notification_title">Dnes je splatný dluh</string>
+    <string name="due_notification_text">Už je splaceno? Označte dluh jako splacený</string>
+    <string name="due_missing">Dluh byl smazán</string>
+    <string name="due_apply">Použít</string>
+    <string name="due_save_failed">Datum splatnosti se nepodařilo uložit. Zkuste to znovu.</string>
+    <string name="debt_delete_question">Smazat tento dluh?</string>
+    <string name="due_optional">Volitelné</string>
+    <string name="debt_entry_date">Datum záznamu</string>
+    <string name="due_reminder_on">Připomenutí zapnuto</string>
+    <string name="debt_delete_with_repayments_question">Dluh se smaže včetně všech splátek.</string>
+    <string name="debt_calendar_input">Zadat datum</string>
+    <string name="debt_calendar_show">Zobrazit kalendář</string>
+    <string name="debt_date_input_format">Použijte formát data %1$s</string>
+    <string name="debt_date_input_nonexistent">Toto datum neexistuje.</string>
+    <string name="debt_date_input_range">Vyberte datum v povoleném rozmezí.</string>
+</resources>

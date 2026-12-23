@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Testmeldingen</string>
+    <string name="dev_delay">Na 15 seconden versturen</string>
+    <string name="dev_preview_hint">Tik om een bericht te versturen. Timers lopen zolang het app-proces actief is. Links openen de eerste beschikbare boeking of de bijbehorende sectie.</string>
+    <string name="dev_clear_previews">Testmeldingen en timers wissen</string>
+    <string name="dev_pending">In afwachting — %1$d</string>
+    <string name="dev_blocked">Android blokkeert dit type melding</string>
+    <string name="dev_queued">Testmelding over 15 seconden</string>
+    <string name="dev_snooze">Over 15 seconden herhalen</string>
+    <string name="dev_preview_failed">Testmelding versturen mislukt</string>
+    <string name="dev_real_schedule">Volgende app-alarmen</string>
+    <string name="dev_no_schedule">Geen alarmen gepland</string>
+    <string name="dev_empty_day">Geldzaken · vandaag niets geboekt</string>
+    <string name="dev_recorded_day">Geldzaken · vandaag geboekt</string>
+    <string name="dev_goal_week">Doel · week voor einddatum</string>
+    <string name="dev_goal_due">Doel · op einddatum</string>
+    <string name="dev_group">Twee doelen samen</string>
+    <string name="dev_pause_expense">Na pauze · uitgaven</string>
+    <string name="dev_pause_income">Na pauze · inkomsten</string>
+    <string name="dev_pause_debts">Na pauze · schulden</string>
+    <string name="dev_pause_goal">Na pauze · doel</string>
+    <string name="dev_day7">Dag 7 · eerste melding</string>
+    <string name="dev_day10">Dag 10 · vervolgmelding</string>
+    <string name="dev_repeat_debt">Betaalherinnering herhalen</string>
+    <string name="dev_rules_off">Schema’s en deadlines staan uit. Geen herinnering om terug te keren.</string>
+    <string name="dev_no_eligible">Geen geschikte datums of actieve herinneringen.</string>
+    <string name="dev_disabled_debts">Per schuld uitgeschakeld — %1$d</string>
+    <string name="dev_goal_cancel">Herhaling geannuleerd. Doelen bereikt of verwijderd.</string>
+    <string name="dev_debt_cancel">Herhaling geannuleerd. Schuld afgelost of verwijderd.</string>
+</resources>

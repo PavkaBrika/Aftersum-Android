@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Testovací oznámení</string>
+    <string name="dev_delay">Odeslat za 15 sekund</string>
+    <string name="dev_preview_hint">Zprávu odešlete klepnutím. Časovače běží po dobu běhu procesu aplikace. Odkazy otevřou první dostupný záznam nebo jeho sekci.</string>
+    <string name="dev_clear_previews">Vymazat testovací oznámení a časovače</string>
+    <string name="dev_pending">Čeká – %1$d</string>
+    <string name="dev_blocked">Android blokuje tento typ oznámení</string>
+    <string name="dev_queued">Testovací oznámení za 15 sekund</string>
+    <string name="dev_snooze">Opakovat za 15 sekund</string>
+    <string name="dev_preview_failed">Testovací oznámení se nepodařilo odeslat</string>
+    <string name="dev_real_schedule">Další alarmy aplikace</string>
+    <string name="dev_no_schedule">Žádné naplánované alarmy</string>
+    <string name="dev_empty_day">Finance · dnes bez záznamů</string>
+    <string name="dev_recorded_day">Finance · dnešní záznamy</string>
+    <string name="dev_goal_week">Cíl · týden před termínem</string>
+    <string name="dev_goal_due">Cíl · v den termínu</string>
+    <string name="dev_group">Dva cíle najednou</string>
+    <string name="dev_pause_expense">Po přestávce · výdaje</string>
+    <string name="dev_pause_income">Po přestávce · příjmy</string>
+    <string name="dev_pause_debts">Po přestávce · dluhy</string>
+    <string name="dev_pause_goal">Po přestávce · cíl</string>
+    <string name="dev_day7">7. den · první oznámení</string>
+    <string name="dev_day10">10. den · další oznámení</string>
+    <string name="dev_repeat_debt">Opakování připomenutí dluhu</string>
+    <string name="dev_rules_off">Plány a termíny jsou vypnuté. Připomenutí návratu není na řadě.</string>
+    <string name="dev_no_eligible">Žádné vyhovující termíny ani aktivní připomenutí.</string>
+    <string name="dev_disabled_debts">Vypnuto u jednotlivých dluhů – %1$d</string>
+    <string name="dev_goal_cancel">Opakování zrušeno. Cíle byly splněny nebo smazány.</string>
+    <string name="dev_debt_cancel">Opakování zrušeno. Dluh byl splacen nebo smazán.</string>
+</resources>

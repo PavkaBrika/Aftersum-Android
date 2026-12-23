@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">忘記 PIN 碼？</string>
+    <string name="pin_recovery_message">Android 會要求驗證身分，之後請為應用程式設定新的 PIN 碼。</string>
+    <string name="pin_unavailable">無法讀取已儲存的 PIN 碼。若已啟用指紋解鎖，請使用指紋，否則請點選「忘記 PIN 碼？」。</string>
+    <string name="pin_save_failed_title">未儲存 PIN 碼</string>
+    <string name="pin_save_failed_message">原本的 PIN 碼設定未變更，請重新輸入。</string>
+    <string name="pin_recovery_verify">驗證身分</string>
+    <string name="pin_recovery_system_description">請驗證身分以設定新的 Aftersum PIN 碼。</string>
+    <string name="pin_recovery_unavailable">Android 無法驗證身分。請設定裝置螢幕鎖定後再試一次。PIN 碼未變更。</string>
+    <string name="pin_recovery_cancelled">已取消驗證，PIN 碼未變更。</string>
+    <string name="pin_recovery_mismatch">兩次輸入不一致，請重新輸入新的 PIN 碼。</string>
+</resources>

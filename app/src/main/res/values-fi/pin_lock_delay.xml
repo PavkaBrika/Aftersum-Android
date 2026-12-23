@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Lukitus sovelluksesta poistuttaessa</string>
+    <string name="pin_lock_immediately">Heti</string>
+    <string name="pin_lock_30_seconds">30 sekunnin kuluttua</string>
+    <string name="pin_lock_1_minute">Minuutin kuluttua</string>
+    <string name="pin_lock_5_minutes">5 minuutin kuluttua</string>
+    <string name="pin_lock_delay_explanation">Jos Android sulkee sovelluksen taustalla, tarvitset PIN-koodin uudelleen.</string>
+</resources>

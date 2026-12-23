@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Testnotifikationer</string>
+    <string name="dev_delay">Send efter 15 sekunder</string>
+    <string name="dev_preview_hint">Tryk på en besked for at sende den. Timere kører, mens appens proces lever. Links åbner første tilgængelige post eller dens sektion.</string>
+    <string name="dev_clear_previews">Ryd testnotifikationer og timere</string>
+    <string name="dev_pending">Afventer – %1$d</string>
+    <string name="dev_blocked">Android blokerer denne type notifikation</string>
+    <string name="dev_queued">Testnotifikation om 15 sekunder</string>
+    <string name="dev_snooze">Gentag om 15 sekunder</string>
+    <string name="dev_preview_failed">Kunne ikke sende testnotifikation</string>
+    <string name="dev_real_schedule">Kommende appalarmer</string>
+    <string name="dev_no_schedule">Ingen planlagte alarmer</string>
+    <string name="dev_empty_day">Økonomi · ingen poster i dag</string>
+    <string name="dev_recorded_day">Økonomi · poster i dag</string>
+    <string name="dev_goal_week">Mål · en uge før fristen</string>
+    <string name="dev_goal_due">Mål · på måldatoen</string>
+    <string name="dev_group">To mål sammen</string>
+    <string name="dev_pause_expense">Efter pause · udgifter</string>
+    <string name="dev_pause_income">Efter pause · indtægter</string>
+    <string name="dev_pause_debts">Efter pause · gæld</string>
+    <string name="dev_pause_goal">Efter pause · mål</string>
+    <string name="dev_day7">Dag 7 · første notifikation</string>
+    <string name="dev_day10">Dag 10 · opfølgning</string>
+    <string name="dev_repeat_debt">Gentag gældspåmindelse</string>
+    <string name="dev_rules_off">Planer og frister er slået fra. Ingen påmindelse om at vende tilbage.</string>
+    <string name="dev_no_eligible">Ingen relevante frister eller aktive påmindelser.</string>
+    <string name="dev_disabled_debts">Slået fra for enkelte gældsposter – %1$d</string>
+    <string name="dev_goal_cancel">Gentagelse annulleret. Mål nået eller slettet.</string>
+    <string name="dev_debt_cancel">Gentagelse annulleret. Gælden er betalt eller slettet.</string>
+</resources>

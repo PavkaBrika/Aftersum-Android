@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">Testaviseringar</string>
+    <string name="dev_delay">Skicka efter 15 sekunder</string>
+    <string name="dev_preview_hint">Tryck på ett meddelande för att skicka det. Tidtagarna körs så länge appens process lever. Länkar öppnar första tillgängliga posten eller dess avsnitt.</string>
+    <string name="dev_clear_previews">Rensa testaviseringar och tidtagare</string>
+    <string name="dev_pending">Väntande – %1$d</string>
+    <string name="dev_blocked">Android blockerar den här typen av avisering</string>
+    <string name="dev_queued">Testavisering om 15 sekunder</string>
+    <string name="dev_snooze">Upprepa om 15 sekunder</string>
+    <string name="dev_preview_failed">Kunde inte skicka testavisering</string>
+    <string name="dev_real_schedule">Kommande applarm</string>
+    <string name="dev_no_schedule">Inga larm schemalagda</string>
+    <string name="dev_empty_day">Ekonomi · inga poster i dag</string>
+    <string name="dev_recorded_day">Ekonomi · poster i dag</string>
+    <string name="dev_goal_week">Mål · en vecka före måldagen</string>
+    <string name="dev_goal_due">Mål · på måldagen</string>
+    <string name="dev_group">Två mål samtidigt</string>
+    <string name="dev_pause_expense">Efter uppehåll · utgifter</string>
+    <string name="dev_pause_income">Efter uppehåll · inkomster</string>
+    <string name="dev_pause_debts">Efter uppehåll · skulder</string>
+    <string name="dev_pause_goal">Efter uppehåll · mål</string>
+    <string name="dev_day7">Dag 7 · första avisering</string>
+    <string name="dev_day10">Dag 10 · uppföljning</string>
+    <string name="dev_repeat_debt">Upprepad skuldpåminnelse</string>
+    <string name="dev_rules_off">Scheman och datum är avstängda. Ingen återkomstpåminnelse väntar.</string>
+    <string name="dev_no_eligible">Inga aktuella datum eller aktiva påminnelser.</string>
+    <string name="dev_disabled_debts">Avstängda per skuld – %1$d</string>
+    <string name="dev_goal_cancel">Upprepning avbruten. Målen är nådda eller borttagna.</string>
+    <string name="dev_debt_cancel">Upprepning avbruten. Skulden är betald eller borttagen.</string>
+</resources>

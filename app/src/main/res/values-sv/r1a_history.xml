@@ -1,0 +1,6 @@
+<resources>
+    <string name="history_load_failed">Kunde inte läsa in historiken. Försök igen eller byt sortering. Om det inte hjälper, öppna historiken på nytt från skuldlistan.</string>
+    <string name="history_retry">Försök igen</string>
+    <string name="history_change_failed">Ändringen misslyckades. Kontrollera historiken innan du försöker igen.</string>
+    <string name="backup_transfer_failed">Åtgärden misslyckades. Kontrollera filåtkomst, ledigt utrymme eller anslutningen till Drive och försök igen. Skadade eller ofullständiga säkerhetskopior och format som inte stöds kan inte återställas.</string>
+</resources>

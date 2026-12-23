@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Pincode vergeten?</string>
+    <string name="pin_recovery_message">Android vraagt je je identiteit te bevestigen. Stel daarna een nieuwe pincode voor de app in.</string>
+    <string name="pin_unavailable">De opgeslagen pincode is onleesbaar. Gebruik je vingerafdruk als die al is ingesteld. Tik anders op ‘Pincode vergeten?’.</string>
+    <string name="pin_save_failed_title">Pincode niet opgeslagen</string>
+    <string name="pin_save_failed_message">Je vorige instelling is ongewijzigd. Voer de pincode opnieuw in.</string>
+    <string name="pin_recovery_verify">Identiteit bevestigen</string>
+    <string name="pin_recovery_system_description">Bevestig je identiteit om een nieuwe pincode voor Aftersum in te stellen.</string>
+    <string name="pin_recovery_unavailable">Android kon je identiteit niet bevestigen. Stel schermvergrendeling in en probeer opnieuw. Je pincode is niet gewijzigd.</string>
+    <string name="pin_recovery_cancelled">Bevestiging geannuleerd. Je pincode is niet gewijzigd.</string>
+    <string name="pin_recovery_mismatch">De pincodes verschillen. Voer je nieuwe pincode opnieuw in.</string>
+</resources>

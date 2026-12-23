@@ -1,0 +1,14 @@
+<resources>
+    <string name="operation_search">搜尋交易</string>
+    <string name="operation_keyword">備註關鍵字</string>
+    <string name="operation_scope">所有日期的交易，含封存資料</string>
+    <string name="operation_recent">最近交易</string>
+    <string name="operation_empty">在交易加上備註，就能在這裡找到。</string>
+    <string name="operation_all_currencies">所有幣別</string>
+    <plurals name="operation_matches">
+        <item quantity="other">找到 %d 筆交易</item>
+    </plurals>
+    <string name="operation_expense">支出</string>
+    <string name="operation_income">收入</string>
+    <string name="operation_no_match">查無結果，請試試其他字詞或部分文字。</string>
+</resources>

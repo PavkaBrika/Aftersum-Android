@@ -26,6 +26,11 @@ class DeviceCurrencyTest {
         assertEquals("INR", currency("hi"))
         assertEquals("TWD", currency("zh-Hant"))
         assertEquals("USD", currency("und"))
+        for ((tag, expected) in mapOf(
+            "ja" to "JPY", "ko" to "KRW", "nl" to "EUR", "sv" to "SEK", "nb" to "NOK",
+            "no-NO" to "NOK", "da" to "DKK", "fi" to "EUR", "cs" to "CZK", "ar" to "EGP",
+            "zh-TW" to "TWD", "ar-US" to "USD", "ja-SE" to "SEK", "ko-JP" to "JPY",
+        )) assertEquals(tag, expected, currency(tag))
     }
 
     private fun currency(tag: String) = DeviceCurrency.forLocale(Locale.forLanguageTag(tag))

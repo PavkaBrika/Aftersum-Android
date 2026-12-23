@@ -1,0 +1,19 @@
+<resources>
+    <string name="operation_search">البحث في المعاملات</string>
+    <string name="operation_keyword">كلمة في التعليق</string>
+    <string name="operation_scope">معاملات كل الفترات بما فيها المؤرشفة</string>
+    <string name="operation_recent">أحدث المعاملات</string>
+    <string name="operation_empty">أضف تعليقًا إلى المعاملة لتجدها هنا.</string>
+    <string name="operation_all_currencies">كل العملات</string>
+    <plurals name="operation_matches">
+        <item quantity="zero">عدد المعاملات المطابقة: \u2066%d\u2069</item>
+        <item quantity="one">عدد المعاملات المطابقة: \u2066%d\u2069</item>
+        <item quantity="two">عدد المعاملات المطابقة: \u2066%d\u2069</item>
+        <item quantity="few">عدد المعاملات المطابقة: \u2066%d\u2069</item>
+        <item quantity="many">عدد المعاملات المطابقة: \u2066%d\u2069</item>
+        <item quantity="other">عدد المعاملات المطابقة: \u2066%d\u2069</item>
+    </plurals>
+    <string name="operation_expense">مصروف</string>
+    <string name="operation_income">دخل</string>
+    <string name="operation_no_match">لا نتائج. جرّب كلمة أخرى أو جزءًا منها.</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">최근 지출: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">최근 수입: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">거래 없음</string>
+    <string name="finance_duplicate_category_actions">작업: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">거래 보기</string>
+    <string name="finance_duplicate_history_title">%1$s 거래 내역</string>
+    <string name="finance_duplicate_close">닫기</string>
+    <string name="finance_duplicate_merge_action">다른 카테고리와 병합</string>
+    <string name="finance_duplicate_merge_title">카테고리 병합</string>
+    <string name="finance_duplicate_choose_target">남길 카테고리를 선택하세요.</string>
+    <string name="finance_duplicate_keep">남길 카테고리</string>
+    <string name="finance_duplicate_target_archived">보관 상태 유지</string>
+    <string name="finance_duplicate_merge_retry">카테고리나 거래가 변경됐어요. 확인 후 다시 시도하세요.</string>
+    <string name="finance_duplicate_merge_confirm">병합</string>
+    <string name="finance_removed_category_limits">삭제되는 카테고리의 월 한도도 사라져요.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="other">이 카테고리로 거래 %d건을 옮기고 다른 카테고리는 삭제해요.</item>
+    </plurals>
+</resources>

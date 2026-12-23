@@ -1,0 +1,122 @@
+<resources>
+    <string name="dev_menu">개발자 메뉴</string>
+    <string name="dev_test_ads">테스트 광고</string>
+    <string name="dev_demo_data">데모 데이터 불러오기</string>
+    <string name="dev_demo_data_detail">통화 2개, 이전 기록, 일부 상환한 거래</string>
+    <string name="dev_demo_data_replacing">로컬 데이터 교체 중…</string>
+    <string name="dev_demo_data_replaced">데모 데이터가 준비됐어요. 대여·차용에서 확인하세요.</string>
+    <string name="dev_demo_data_failed">데모 데이터를 불러오지 못했어요. 다시 시도하세요.</string>
+    <string name="dev_report_data">보고서 데이터 추가</string>
+    <string name="dev_report_data_detail">거래 12,000건, 지출·수입 카테고리 각 100개, 132명, 목표 40개. 기존 기록은 유지돼요.</string>
+    <string name="dev_report_data_adding">보고서 데이터 추가 중…</string>
+    <string name="dev_report_data_added">가계부, 대여·차용, 목표에 보고서 데이터가 준비됐어요.</string>
+    <string name="dev_report_data_already_added">이미 보고서 데이터를 추가했어요.</string>
+    <string name="dev_report_data_debt">대여·차용</string>
+    <string name="dev_report_data_journal">장부</string>
+    <string-array name="dev_report_expense_categories">
+        <item>식료품</item>
+        <item>택시</item>
+        <item>커피</item>
+        <item>의류</item>
+        <item>주거</item>
+        <item>건강</item>
+        <item>교육</item>
+        <item>선물</item>
+        <item>교통</item>
+        <item>여행</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>급여</item>
+        <item>상여금</item>
+        <item>환불</item>
+        <item>이자</item>
+        <item>프리랜서 수입</item>
+        <item>임대료</item>
+        <item>매출</item>
+        <item>배당금</item>
+        <item>선물</item>
+        <item>캐시백</item>
+    </string-array>
+    <string name="dev_report_data_goal">저축 목표</string>
+    <string name="dev_report_data_note">테스트 거래</string>
+    <string name="dev_replace_message">기기의 모든 대여·차용, 장부, 가계부, 목표를 데모 데이터로 교체합니다.</string>
+    <string name="dev_replace_confirm">데이터 교체</string>
+    <string name="dev_replay_upgrade">업데이트 도움말 다시 보기</string>
+    <string name="dev_replay_upgrade_detail">대여·차용을 열고 현재 데이터에 맞는 안내와 도움말을 표시해요.</string>
+    <string name="dev_demo_store">데모 상점</string>
+    <string name="dev_demo_supplier">데모 공급업체</string>
+    <string name="dev_demo_sale">매출</string>
+    <string name="dev_demo_supplies">비품</string>
+    <string name="dev_demo_order">주문 결제</string>
+    <string name="dev_test_ads_purchase_hint">광고 제거 구매가 유효해 광고가 숨겨져요.</string>
+    <string name="dev_test_purchase">새 테스트 구매 시작</string>
+    <string name="dev_test_purchase_detail">결제를 다시 테스트할 수 있도록 테스트 광고를 켭니다.</string>
+    <string name="dev_test_purchase_message">Aftersum 앱에서 이 기기의 테스트 구매를 지우고 테스트 광고를 다시 켭니다. 나중에 복원하려면 이전 복구 코드를 저장하세요.</string>
+    <string name="dev_test_purchase_confirm">이 기기에서 초기화</string>
+    <string name="dev_test_purchase_resetting">테스트 구매 초기화 중…</string>
+    <string name="dev_test_purchase_reset">테스트 광고가 켜졌어요. 설정에서 광고 제거를 다시 구매할 수 있어요.</string>
+    <string name="dev_test_purchase_failed">테스트 구매를 초기화하지 못했어요. 다시 시도하세요.</string>
+    <string name="dev_ads_section">광고</string>
+    <string name="dev_show_paywall">구매 안내 표시</string>
+    <string name="dev_interstitial_paywall">전면 광고 대신 구매 안내 표시</string>
+    <string name="dev_interstitial_paywall_detail">테스트 광고가 꺼져 있을 때 작동해요.</string>
+    <string name="dev_ad_removal_banner">배너 광고 대신 광고 제거 배너 표시</string>
+    <string name="dev_purchases_section">구매</string>
+    <string name="dev_other_section">기타</string>
+    <string name="dev_ads_interstitial_status">전면 광고 상태</string>
+    <string name="dev_ads_banner_status">광고 제거 배너 상태</string>
+    <string name="dev_ads_autopaywall_status">구매 안내 자동 표시 상태</string>
+    <string name="dev_ads_status_off">테스트 광고가 꺼져 있어요.</string>
+    <string name="dev_ads_status_purchased">광고 제거가 활성화됐어요.</string>
+    <string name="dev_purchase_unavailable">결제할 수 없어요.</string>
+    <string name="dev_ads_checking_checkout">결제 가능 여부 확인 중이에요.</string>
+    <string name="dev_ads_first_useful_visit">첫 대여·차용, 거래 또는 목표 저장 대기 중.</string>
+    <string name="dev_ads_waiting_for_new_visit">작업을 기록했어요. 앱을 백그라운드에 %1$d분 이상 둔 뒤 돌아오세요.</string>
+    <string name="dev_ads_banner_preview_status">배너 미리보기가 켜져 있어요.</string>
+    <string name="dev_ads_banner_this_visit">이번 방문에 표시 예정이에요.</string>
+    <string name="dev_ads_banner_shown">이번 방문에 표시했어요.</string>
+    <string name="dev_ads_banner_slot_pending">광고 슬롯 준비 대기 중.</string>
+    <string name="dev_ads_autopaywall_preview_status">배너 미리보기 중에는 자동 표시가 중지돼요.</string>
+    <string name="dev_ads_autopaywall_banner_seen">이번 방문에 이미 제안 배너를 표시했어요.</string>
+    <string name="dev_ads_autopaywall_action">이번 방문에 대여·차용, 거래 또는 목표를 저장하세요.</string>
+    <string name="dev_ads_autopaywall_cooldown">마지막 자동 표시 후 %1$s %2$s까지 대기 중.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">보류 중인 구매 확인 대기 중.</string>
+    <string name="dev_ads_interstitial_cooldown">광고를 닫고 30초 기다리세요. 다음 대상 작업에서 표시될 수 있어요.</string>
+    <string name="dev_ads_interstitial_limit">이 앱 프로세스의 전체 화면 표시 한도에 도달했어요.</string>
+    <string name="dev_ads_interstitial_showing">전체 화면 제안 또는 광고가 열려 있어요.</string>
+    <string name="dev_ads_interstitial_ready">다음 작업 완료 시 표시 가능.</string>
+    <string name="dev_ads_interstitial_paywall_ready">다음 표시 조건 충족 시 테스트 구매 안내가 열려요.</string>
+    <string name="dev_ads_interstitial_pending">전면 광고 로드 대기 중.</string>
+    <string name="dev_ads_autopaywall_ready">다음 대상 전체 화면 광고를 대체해요.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">테스트 모드에서는 일반 구매 안내 일정을 무시해요.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">전면 광고 표시 조건 대기 중.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">이번 방문에 제안 배너 표시 예정.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="other">작업 %1$d회 후 전면 광고 표시 가능.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="other">조건을 충족하는 방문 %1$d회 후.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">다음 실행 시 시작 안내 표시</string>
+    <string name="dev_replay_onboarding_scheduled">다음 콜드 스타트에 예약됨</string>
+    <string name="dev_clear_records">모든 기록 삭제</string>
+    <string name="dev_clear_records_message">기기의 모든 수입, 지출, 상대, 대여·차용, 장부 기록, 목표, 입금을 삭제할까요? 섹션별 도움말이 다시 표시돼요. 카테고리, 앱 설정, 백업은 유지됩니다.</string>
+    <string name="dev_clear_records_clearing">기록 삭제 중…</string>
+    <string name="dev_clear_records_done">모든 기록을 삭제했어요</string>
+    <string name="dev_clear_records_failed">기록을 삭제하지 못했어요</string>
+    <string name="dev_show_purchase_screen">구매 화면 열기</string>
+    <string name="dev_ads_interstitial_retry">다음 자동 로드 시도 대기 중.</string>
+    <string name="dev_max_ad_stage">최고 광고 단계</string>
+    <string name="dev_max_ad_stage_hint">열흘을 기다리지 않고 모든 형식을 테스트하세요. 실제 진행 상태는 바뀌지 않아요.</string>
+    <string name="dev_ads_stage">광고 단계</string>
+    <string name="dev_ad_stage_quiet">첫 기록을 남긴 날 이후 다시 방문할 때까지 광고가 없어요.</string>
+    <string name="dev_ad_stage_banner">하단 배너만 표시.</string>
+    <string name="dev_ad_stage_once">배너 및 24시간에 최대 1회 전체 화면 광고.</string>
+    <string name="dev_ad_stage_twice">배너 및 24시간에 최대 2회 전체 화면 광고.</string>
+    <string name="dev_ad_stage_inline">주요 탭 목록 내 배너 및 24시간에 최대 2회 전체 화면 광고.</string>
+    <string name="dev_ads_stage_block">이 단계에서는 전체 화면 광고가 꺼져 있어요.</string>
+    <string name="dev_ads_frequency">방문 또는 24시간 한도에 도달했거나 마지막 광고 후 4시간이 지나지 않았어요.</string>
+    <string name="dev_ads_quiet_time">실행 후 30초, 저장 후 5초 이상 기다리세요.</string>
+    <string name="dev_ads_webview">이 Android System WebView 버전에서는 배너 광고를 표시할 수 없어요.</string>
+    <string name="dev_ads_low_memory">앱 메모리 한도가 낮아 전체 화면 광고를 표시할 수 없어요.</string>
+</resources>

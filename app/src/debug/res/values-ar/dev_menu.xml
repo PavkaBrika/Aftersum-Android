@@ -1,0 +1,132 @@
+<resources>
+    <string name="dev_menu">قائمة المطوّر</string>
+    <string name="dev_test_ads">إعلانات تجريبية</string>
+    <string name="dev_demo_data">تحميل بيانات تجريبية</string>
+    <string name="dev_demo_data_detail">عملتان وقيود سابقة وقرض مسدّد جزئيًا</string>
+    <string name="dev_demo_data_replacing">جارٍ استبدال البيانات المحلية…</string>
+    <string name="dev_demo_data_replaced">البيانات التجريبية جاهزة في «الديون».</string>
+    <string name="dev_demo_data_failed">تعذّر تحميل البيانات التجريبية. حاول مجددًا.</string>
+    <string name="dev_report_data">إضافة بيانات التقارير</string>
+    <string name="dev_report_data_detail">12,000 معاملة و100 فئة مصروفات و100 فئة دخل و132 شخصًا و40 هدفًا. تبقى السجلات الحالية.</string>
+    <string name="dev_report_data_adding">جارٍ إضافة بيانات التقارير…</string>
+    <string name="dev_report_data_added">البيانات جاهزة في «المالية» و«الديون» و«الأهداف».</string>
+    <string name="dev_report_data_already_added">أُضيفت بيانات التقارير مسبقًا.</string>
+    <string name="dev_report_data_debt">قرض</string>
+    <string name="dev_report_data_journal">السجل</string>
+    <string-array name="dev_report_expense_categories">
+        <item>البقالة</item>
+        <item>سيارة أجرة</item>
+        <item>قهوة</item>
+        <item>ملابس</item>
+        <item>المنزل</item>
+        <item>الصحة</item>
+        <item>التعليم</item>
+        <item>الهدايا</item>
+        <item>المواصلات</item>
+        <item>السفر</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>الراتب</item>
+        <item>مكافأة</item>
+        <item>مبلغ مستردّ</item>
+        <item>فوائد</item>
+        <item>عمل حرّ</item>
+        <item>إيجار</item>
+        <item>مبيعات</item>
+        <item>توزيعات أرباح</item>
+        <item>الهدايا</item>
+        <item>استرداد نقدي</item>
+    </string-array>
+    <string name="dev_report_data_goal">هدف ادّخار</string>
+    <string name="dev_report_data_note">معاملة تجريبية</string>
+    <string name="dev_replace_message">ستحلّ البيانات التجريبية محلّ كل الديون والقيود والبيانات المالية والأهداف المحلية.</string>
+    <string name="dev_replace_confirm">استبدال البيانات</string>
+    <string name="dev_replay_upgrade">إعادة عرض نصائح التحديث</string>
+    <string name="dev_replay_upgrade_detail">يفتح «الديون» ويعرض الإشعار والنصائح المناسبة للبيانات الحالية.</string>
+    <string name="dev_demo_store">متجر تجريبي</string>
+    <string name="dev_demo_supplier">مورّد تجريبي</string>
+    <string name="dev_demo_sale">مبيعات</string>
+    <string name="dev_demo_supplies">مستلزمات</string>
+    <string name="dev_demo_order">دفع قيمة الطلب</string>
+    <string name="dev_test_ads_purchase_hint">الإعلانات مخفية لأن شراء إزالتها سارٍ.</string>
+    <string name="dev_test_purchase">بدء شراء تجريبي جديد</string>
+    <string name="dev_test_purchase_detail">يعيد تفعيل الإعلانات التجريبية لاختبار الدفع مجددًا.</string>
+    <string name="dev_test_purchase_message">سينسى Aftersum عملية الشراء التجريبية على هذا الجهاز ويعيد تفعيل الإعلانات التجريبية. احتفظ برمز الاستعادة السابق لاستعادتها لاحقًا.</string>
+    <string name="dev_test_purchase_confirm">إعادة الضبط على هذا الجهاز</string>
+    <string name="dev_test_purchase_resetting">جارٍ إعادة ضبط الشراء التجريبي…</string>
+    <string name="dev_test_purchase_reset">الإعلانات التجريبية مفعّلة. يمكنك شراء إزالتها مجددًا في الإعدادات.</string>
+    <string name="dev_test_purchase_failed">تعذّرت إعادة ضبط الشراء التجريبي. أعد المحاولة.</string>
+    <string name="dev_ads_section">الإعلانات</string>
+    <string name="dev_show_paywall">عرض شاشة الشراء</string>
+    <string name="dev_interstitial_paywall">عرض شاشة الشراء بدلًا من الإعلان البيني</string>
+    <string name="dev_interstitial_paywall_detail">يعمل عند إيقاف الإعلانات التجريبية.</string>
+    <string name="dev_ad_removal_banner">عرض لافتة إزالة الإعلانات بدلًا من اللافتة الإعلانية</string>
+    <string name="dev_purchases_section">المشتريات</string>
+    <string name="dev_other_section">أخرى</string>
+    <string name="dev_ads_interstitial_status">حالة الإعلان البيني</string>
+    <string name="dev_ads_banner_status">حالة لافتة إزالة الإعلانات</string>
+    <string name="dev_ads_autopaywall_status">حالة العرض التلقائي لشاشة الشراء</string>
+    <string name="dev_ads_status_off">الإعلانات التجريبية متوقفة.</string>
+    <string name="dev_ads_status_purchased">إزالة الإعلانات مفعّلة.</string>
+    <string name="dev_purchase_unavailable">الدفع غير متاح.</string>
+    <string name="dev_ads_checking_checkout">جارٍ التحقّق من توفر الدفع.</string>
+    <string name="dev_ads_first_useful_visit">بانتظار حفظ أول دين أو معاملة أو هدف.</string>
+    <string name="dev_ads_waiting_for_new_visit">سُجّل الإجراء. اترك التطبيق في الخلفية ثم عُد إليه بعد \u2066%1$d\u2069 دقيقة على الأقل.</string>
+    <string name="dev_ads_banner_preview_status">معاينة اللافتة مفعّلة.</string>
+    <string name="dev_ads_banner_this_visit">مجدول لهذه الجلسة.</string>
+    <string name="dev_ads_banner_shown">عُرض في هذه الجلسة.</string>
+    <string name="dev_ads_banner_slot_pending">بانتظار جاهزية المساحة الإعلانية.</string>
+    <string name="dev_ads_autopaywall_preview_status">يتوقّف العرض التلقائي أثناء معاينة اللافتة.</string>
+    <string name="dev_ads_autopaywall_banner_seen">ظهرت لافتة العرض في هذه الجلسة.</string>
+    <string name="dev_ads_autopaywall_action">احفظ دينًا أو معاملة أو هدفًا في هذه الجلسة.</string>
+    <string name="dev_ads_autopaywall_cooldown">بعد آخر عرض تلقائي، يستمر الانتظار حتى \u2068%1$s\u2069 الساعة \u2068%2$s\u2069.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">بانتظار تأكيد شراء معلّق.</string>
+    <string name="dev_ads_interstitial_cooldown">انتظر 30 ثانية بعد إغلاق الإعلان. قد يظهر العرض عند الإجراء المؤهّل التالي.</string>
+    <string name="dev_ads_interstitial_limit">بُلغ حدّ العروض بملء الشاشة لهذه العملية.</string>
+    <string name="dev_ads_interstitial_showing">عرض أو إعلان مفتوح بملء الشاشة.</string>
+    <string name="dev_ads_interstitial_ready">جاهز مع إكمال المهمة التالية.</string>
+    <string name="dev_ads_interstitial_paywall_ready">سيُفتح عرض الشراء التجريبي عند أول فرصة مناسبة.</string>
+    <string name="dev_ads_interstitial_pending">بانتظار تحميل الإعلان البيني.</string>
+    <string name="dev_ads_autopaywall_ready">سيحلّ محلّ الإعلان التالي المؤهّل للعرض بملء الشاشة.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">يتجاهل وضع الاختبار الجدول المعتاد لعرض الشراء.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">بانتظار استيفاء شروط عرض الإعلان البيني.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">لافتة العرض مجدولة لهذه الجلسة.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="zero">الإجراءات المتبقية قبل إمكان عرض إعلان بيني: \u2066%1$d\u2069</item>
+        <item quantity="one">الإجراءات المتبقية قبل إمكان عرض إعلان بيني: \u2066%1$d\u2069</item>
+        <item quantity="two">الإجراءات المتبقية قبل إمكان عرض إعلان بيني: \u2066%1$d\u2069</item>
+        <item quantity="few">الإجراءات المتبقية قبل إمكان عرض إعلان بيني: \u2066%1$d\u2069</item>
+        <item quantity="many">الإجراءات المتبقية قبل إمكان عرض إعلان بيني: \u2066%1$d\u2069</item>
+        <item quantity="other">الإجراءات المتبقية قبل إمكان عرض إعلان بيني: \u2066%1$d\u2069</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="zero">الزيارات المؤهّلة المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="one">الزيارات المؤهّلة المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="two">الزيارات المؤهّلة المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="few">الزيارات المؤهّلة المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="many">الزيارات المؤهّلة المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="other">الزيارات المؤهّلة المتبقية: \u2066%1$d\u2069</item>
+    </plurals>
+    <string name="dev_replay_onboarding">عرض المقدمة عند التشغيل التالي</string>
+    <string name="dev_replay_onboarding_scheduled">مجدول للتشغيل التالي من حالة الإغلاق الكامل</string>
+    <string name="dev_clear_records">حذف كل السجلات</string>
+    <string name="dev_clear_records_message">حذف كل الدخل والمصروفات والأشخاص والديون وقيود السجل والأهداف والإيداعات على هذا الجهاز؟ ستظهر نصائح الأقسام مجددًا. ستبقى الفئات والإعدادات والنسخ الاحتياطية.</string>
+    <string name="dev_clear_records_clearing">جارٍ حذف السجلات…</string>
+    <string name="dev_clear_records_done">تم حذف كل السجلات</string>
+    <string name="dev_clear_records_failed">تعذّر حذف السجلات</string>
+    <string name="dev_show_purchase_screen">فتح شاشة الشراء</string>
+    <string name="dev_ads_interstitial_retry">بانتظار محاولة التحميل التلقائية التالية.</string>
+    <string name="dev_max_ad_stage">أعلى مستوى للإعلانات</string>
+    <string name="dev_max_ad_stage_hint">جرّب كل التنسيقات دون انتظار عشرة أيام. لن يتغيّر تقدّمك الفعلي.</string>
+    <string name="dev_ads_stage">مستوى الإعلانات</string>
+    <string name="dev_ad_stage_quiet">لا إعلانات حتى تعود في يوم لاحق بعد أول قيد.</string>
+    <string name="dev_ad_stage_banner">لافتة سفلية فقط.</string>
+    <string name="dev_ad_stage_once">لافتة وإعلان واحد بملء الشاشة كحد أقصى كل 24 ساعة.</string>
+    <string name="dev_ad_stage_twice">لافتة وإعلانان بملء الشاشة كحد أقصى كل 24 ساعة.</string>
+    <string name="dev_ad_stage_inline">لافتات ضمن قوائم التبويبات الرئيسية وإعلانان بملء الشاشة كحد أقصى كل 24 ساعة.</string>
+    <string name="dev_ads_stage_block">إعلانات ملء الشاشة متوقفة في هذا المستوى.</string>
+    <string name="dev_ads_frequency">بُلغ حدّ الجلسة أو حدّ 24 ساعة، أو لم تمرّ 4 ساعات على آخر إعلان.</string>
+    <string name="dev_ads_quiet_time">انتظر 30 ثانية على الأقل بعد الفتح و5 ثوانٍ بعد الحفظ.</string>
+    <string name="dev_ads_webview">لا يدعم إصدار Android System WebView هذا عرض اللافتات الإعلانية.</string>
+    <string name="dev_ads_low_memory">حدّ ذاكرة التطبيق منخفض جدًا لإعلانات ملء الشاشة.</string>
+</resources>

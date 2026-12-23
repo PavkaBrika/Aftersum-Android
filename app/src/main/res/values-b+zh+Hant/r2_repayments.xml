@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">收到還款</string>
+    <string name="repayment_paid">已還款</string>
+    <string name="debt_lent">我借出</string>
+    <string name="debt_borrowed">我借入</string>
+    <string name="debt_remaining_to_receive">尚待收回</string>
+    <string name="debt_remaining_to_repay">尚待償還</string>
+    <string name="debt_remaining">未還：%1$s %2$s</string>
+    <string name="debt_repaid">已還：%1$s %2$s</string>
+    <string name="repayment_context">原借款：%1$s %2$s（%3$s）</string>
+    <string name="repayment_full">填入剩餘金額</string>
+    <string name="repayment_invalid">請輸入大於零的金額，小數位數須符合幣別規定。</string>
+    <string name="repayment_over">還款金額超過未還餘額 %1$s %2$s，請調低金額。</string>
+    <string name="repayment_save_failed">無法儲存還款紀錄，請再試一次。</string>
+    <string name="repayment_settled_confirmation">已還清</string>
+    <string name="repayment_reveal">查看紀錄</string>
+    <string name="repayment_closed">全數還清</string>
+    <string name="repayment_amount">還款金額</string>
+    <string name="repayment_delete">刪除還款紀錄</string>
+    <string name="repayment_deleted">已刪除還款紀錄</string>
+    <string name="repayment_undo">還原</string>
+    <string name="repayment_delete_confirm">這筆還款金額會加回未還餘額。</string>
+    <string name="repayment_edit_amount">編輯金額</string>
+    <string name="repayment_edit_limit">金額上限</string>
+    <string name="repayment_edit_over">請輸入不超過 %1$s %2$s 的金額。</string>
+</resources>

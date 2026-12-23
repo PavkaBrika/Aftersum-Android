@@ -1,0 +1,6 @@
+<resources>
+    <string name="history_load_failed">Geschiedenis laden mislukt. Probeer opnieuw of sorteer anders. Werkt dat niet, open de geschiedenis dan opnieuw vanuit de schuldenlijst.</string>
+    <string name="history_retry">Opnieuw proberen</string>
+    <string name="history_change_failed">Wijziging mislukt. Controleer de geschiedenis voordat je het opnieuw probeert.</string>
+    <string name="backup_transfer_failed">Back-upactie mislukt. Controleer bestandstoegang, vrije ruimte of de verbinding met Drive en probeer opnieuw. Beschadigde, onvolledige of niet-ondersteunde back-ups kun je niet terugzetten.</string>
+</resources>

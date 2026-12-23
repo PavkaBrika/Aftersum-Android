@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">アイコンと色</string>
+    <string name="emoji_tab_transport">交通費</string>
+    <string name="category_appearance_done">完了</string>
+    <string name="emoji_tab_sport">スポーツ</string>
+    <string name="emoji_tab_tech">テクノロジー</string>
+    <string name="emoji_tab_travel">旅行</string>
+    <string name="emoji_tab_pets">ペット</string>
+</resources>

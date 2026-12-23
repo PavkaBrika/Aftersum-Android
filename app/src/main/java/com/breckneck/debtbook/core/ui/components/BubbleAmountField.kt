@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +54,7 @@ internal fun ungroupAmount(text: CharSequence, locale: java.util.Locale): CharSe
 }
 
 private val removeGrouping = InputTransformation.byValue { _, proposed ->
-    ungroupAmount(proposed, java.util.Locale.getDefault())
+    ungroupAmount(DecimalInput.normalize(proposed.toString()), java.util.Locale.getDefault())
 }
 
 @Composable
@@ -74,7 +75,7 @@ internal fun BubbleAmountField(
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
 ) {
-    val amountStyle = MaterialTheme.typography.displaySmall.copy(color = contentColor, fontWeight = FontWeight.SemiBold)
+    val amountStyle = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr, color = contentColor, fontWeight = FontWeight.SemiBold)
     val shape = RoundedCornerShape(25.dp)
     BasicTextField(
         state = state,

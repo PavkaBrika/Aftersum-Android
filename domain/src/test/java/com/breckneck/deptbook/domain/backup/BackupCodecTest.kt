@@ -35,13 +35,13 @@ class BackupCodecTest {
             },
             financeCategoryList = listOf(
                 data.financeCategoryList.single().copy(name = "Shopping", preset = true),
-                data.financeCategoryList.single().copy(id = 8, name = "İpek · Әлия · Ґанок · ख़र्च · Cà phê"),
+                data.financeCategoryList.single().copy(id = 8, name = "İpek · Әлия · Ґанок · ख़र्च · Cà phê · علي · 台北 · 민지 · Dvořák · Åsa"),
             ),
         )
         try {
             Locale.setDefault(Locale.US)
             val file = codec.encode(sample)
-            for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN".split(" ")) {
+            for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN ja-JP ko-KR nl-NL sv-SE nb-NO no-NO da-DK fi-FI cs-CZ ar-EG zh-TW".split(" ")) {
                 Locale.setDefault(Locale.forLanguageTag(tag))
                 val restored = codec.decode(file).data
                 assertEquals(sample, restored, tag)

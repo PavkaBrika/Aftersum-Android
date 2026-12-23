@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">테스트 알림</string>
+    <string name="dev_delay">15초 후 보내기</string>
+    <string name="dev_preview_hint">메시지를 눌러 보내세요. 앱 프로세스가 살아 있는 동안만 타이머가 작동해요. 링크는 첫 기록이나 해당 섹션을 엽니다.</string>
+    <string name="dev_clear_previews">테스트 알림 및 타이머 지우기</string>
+    <string name="dev_pending">대기 중 — %1$d</string>
+    <string name="dev_blocked">Android에서 이 유형의 알림을 차단해요</string>
+    <string name="dev_queued">15초 후 테스트 알림</string>
+    <string name="dev_snooze">15초 후 반복</string>
+    <string name="dev_preview_failed">테스트 알림을 보내지 못했어요</string>
+    <string name="dev_real_schedule">예정된 앱 알람</string>
+    <string name="dev_no_schedule">예약된 알람 없음</string>
+    <string name="dev_empty_day">가계부 · 오늘 기록 없음</string>
+    <string name="dev_recorded_day">가계부 · 오늘 기록 있음</string>
+    <string name="dev_goal_week">목표 · 기한 일주일 전</string>
+    <string name="dev_goal_due">목표 · 기한 당일</string>
+    <string name="dev_group">목표 두 개 함께</string>
+    <string name="dev_pause_expense">휴식 후 · 지출</string>
+    <string name="dev_pause_income">휴식 후 · 수입</string>
+    <string name="dev_pause_debts">휴식 후 · 대여·차용</string>
+    <string name="dev_pause_goal">휴식 후 · 목표</string>
+    <string name="dev_day7">7일 차 · 첫 알림</string>
+    <string name="dev_day10">10일 차 · 후속 알림</string>
+    <string name="dev_repeat_debt">상환 알림 반복</string>
+    <string name="dev_rules_off">일정 및 기한 알림이 꺼져 있고 예정된 재방문 알림이 없어요.</string>
+    <string name="dev_no_eligible">해당 기한이나 활성 알림이 없어요.</string>
+    <string name="dev_disabled_debts">개별 알림을 끈 거래 — %1$d</string>
+    <string name="dev_goal_cancel">반복 취소. 목표가 달성되거나 삭제됐어요.</string>
+    <string name="dev_debt_cancel">반복 취소. 상환이 끝났거나 거래가 삭제됐어요.</string>
+</resources>

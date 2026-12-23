@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Porovnání výdajů</string>
+    <string name="comparison_dates">Data</string>
+    <string name="comparison_change_dates">Změnit data</string>
+    <string name="comparison_two_periods">Dvě období</string>
+    <string name="comparison_around_payday">Před výplatou a po ní</string>
+    <string name="comparison_first">První období</string>
+    <string name="comparison_second">Druhé období</string>
+    <string name="comparison_before">Před výplatou</string>
+    <string name="comparison_after">Od výplaty</string>
+    <string name="comparison_payday">Den výplaty</string>
+    <string name="comparison_duration">Počet dní v období</string>
+    <string name="comparison_payday_hint">Druhé období začíná dnem výplaty.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Vyberte dvě různá období.</string>
+    <string name="comparison_overlap">Překrývající se dny se započítají do obou součtů.</string>
+    <string name="comparison_unequal">Období jsou různě dlouhá. Porovnávají se celkové výdaje.</string>
+    <string name="comparison_more">Ve druhém období byly výdaje vyšší</string>
+    <string name="comparison_less">Ve druhém období byly výdaje nižší</string>
+    <string name="comparison_same">Výdaje se nezměnily</string>
+    <string name="comparison_no_entries">Žádné záznamy</string>
+    <string name="comparison_missing">Vyberte dvě období s výdaji v této měně.</string>
+    <string name="finance_comparison_shortened">Obě období končí stejným kalendářním dnem. Další dny se nepočítají.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">Obetalda skulder</string>
+    <string name="settled_debts">Betalda skulder</string>
+    <string name="no_open_debts">Inga obetalda skulder</string>
+    <string name="no_settled_debts">Inga betalda skulder</string>
+    <string name="journal_no_matching_entries">Inga matchande journalposter</string>
+    <string name="opening_adjustment">Justering av ingående saldo · %1$s %2$s</string>
+    <string name="journal_entry_delete_question">Ta bort den här journalposten?</string>
+</resources>

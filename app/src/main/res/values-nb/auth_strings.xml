@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Glemt PIN-koden?</string>
+    <string name="pin_recovery_message">Android ber deg bekrefte identiteten din. Velg så en ny PIN-kode for appen.</string>
+    <string name="pin_unavailable">Kunne ikke lese lagret PIN-kode. Bruk fingeravtrykk hvis det er aktivert. Ellers trykker du på «Glemt PIN-koden?».</string>
+    <string name="pin_save_failed_title">PIN-koden ble ikke lagret</string>
+    <string name="pin_save_failed_message">Den gamle innstillingen gjelder fortsatt. Tast inn PIN-koden på nytt.</string>
+    <string name="pin_recovery_verify">Bekreft identitet</string>
+    <string name="pin_recovery_system_description">Bekreft identiteten din for å velge ny PIN-kode for Aftersum.</string>
+    <string name="pin_recovery_unavailable">Android kunne ikke bekrefte identiteten din. Sett opp skjermlås og prøv igjen. PIN-koden er uendret.</string>
+    <string name="pin_recovery_cancelled">Bekreftelsen ble avbrutt. PIN-koden er uendret.</string>
+    <string name="pin_recovery_mismatch">Kodene er ulike. Tast inn den nye PIN-koden på nytt.</string>
+</resources>

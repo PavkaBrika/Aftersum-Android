@@ -1,0 +1,6 @@
+<resources>
+    <string name="preset_transport">Doprava</string>
+    <string name="preset_shopping">Nákupy</string>
+    <string name="preset_dining">Kavárny a restaurace</string>
+    <string name="preset_communications">Telefon a internet</string>
+</resources>

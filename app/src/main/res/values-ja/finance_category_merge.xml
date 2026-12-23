@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">前回の支出：%1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">前回の収入：%1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">取引なし</string>
+    <string name="finance_duplicate_category_actions">操作：%1$s、%2$s</string>
+    <string name="finance_duplicate_view_entries">取引を表示</string>
+    <string name="finance_duplicate_history_title">「%1$s」の取引</string>
+    <string name="finance_duplicate_close">閉じる</string>
+    <string name="finance_duplicate_merge_action">別のカテゴリーと統合</string>
+    <string name="finance_duplicate_merge_title">カテゴリーを統合</string>
+    <string name="finance_duplicate_choose_target">残すカテゴリーを選んでください。</string>
+    <string name="finance_duplicate_keep">残すカテゴリー</string>
+    <string name="finance_duplicate_target_archived">アーカイブのまま</string>
+    <string name="finance_duplicate_merge_retry">カテゴリーか取引が変更されました。確認してからやり直してください。</string>
+    <string name="finance_duplicate_merge_confirm">統合</string>
+    <string name="finance_removed_category_limits">削除するカテゴリーの月間上限も消えます。</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="other">このカテゴリーに%d件の取引を移し、もう一方を削除します。</item>
+    </plurals>
+</resources>

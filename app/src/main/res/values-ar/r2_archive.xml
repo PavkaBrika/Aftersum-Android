@@ -1,0 +1,9 @@
+<resources>
+    <string name="open_debts">ديون قائمة</string>
+    <string name="settled_debts">ديون مسدّدة</string>
+    <string name="no_open_debts">لا ديون قائمة</string>
+    <string name="no_settled_debts">لا ديون مسدّدة</string>
+    <string name="journal_no_matching_entries">لا قيود مطابقة في السجل</string>
+    <string name="opening_adjustment">تسوية الرصيد الافتتاحي · \u2066%1$s %2$s\u2069</string>
+    <string name="journal_entry_delete_question">حذف هذا القيد من السجل؟</string>
+</resources>

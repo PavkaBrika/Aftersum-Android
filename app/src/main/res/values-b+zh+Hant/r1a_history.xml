@@ -1,0 +1,6 @@
+<resources>
+    <string name="history_load_failed">無法載入紀錄。請重試或更改排序方式。若仍失敗，請回到借貸清單重新開啟。</string>
+    <string name="history_retry">再試一次</string>
+    <string name="history_change_failed">無法完成變更，請先查看紀錄再重試。</string>
+    <string name="backup_transfer_failed">備份操作失敗。請檢查檔案權限、可用空間或雲端硬碟連線後再試一次。損毀、不完整或不支援的備份無法還原。</string>
+</resources>

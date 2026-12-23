@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Kunne ikke lagre. Sjekk opplysningene og prøv igjen.</string>
+    <string name="form_retry">Prøv igjen</string>
+</resources>

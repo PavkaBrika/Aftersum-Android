@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">返済日と通知</string>
+    <string name="due_date">返済日：%1$s</string>
+    <string name="due_overdue">%1$s から期限超過</string>
+    <string name="due_today">本日が返済日 · %1$s</string>
+    <string name="due_permission_denied">リマインダーを受け取るには通知を許可してください。</string>
+    <string name="due_notification_settings">通知設定</string>
+    <string name="due_future_required">通知をオンにするには今日以降の日付を選んでください。</string>
+    <string name="due_off">通知オフ</string>
+    <string name="due_channel">貸し借りの通知</string>
+    <string name="due_notification_title">返済期日です</string>
+    <string name="due_today_notification_title">今日が返済日の貸し借りがあります</string>
+    <string name="due_notification_text">精算済みなら完済にできます</string>
+    <string name="due_missing">この貸し借りは削除されました</string>
+    <string name="due_apply">適用</string>
+    <string name="due_save_failed">返済日を保存できませんでした。再試行してください。</string>
+    <string name="debt_delete_question">この貸し借りを削除しますか？</string>
+    <string name="due_optional">任意</string>
+    <string name="debt_entry_date">取引日</string>
+    <string name="due_reminder_on">通知オン</string>
+    <string name="debt_delete_with_repayments_question">この貸し借りとその返済記録をすべて削除します。</string>
+    <string name="debt_calendar_input">日付を入力</string>
+    <string name="debt_calendar_show">カレンダーを表示</string>
+    <string name="debt_date_input_format">日付の形式：%1$s</string>
+    <string name="debt_date_input_nonexistent">存在しない日付です。</string>
+    <string name="debt_date_input_range">指定の範囲内で日付を選んでください。</string>
+</resources>

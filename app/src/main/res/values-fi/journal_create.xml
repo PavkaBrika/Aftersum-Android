@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Uusi päiväkirja</string>
+    <string name="journal_operation_entry">Kirjaus</string>
+    <string name="journal_operation_debt">Laina</string>
+    <string name="journal_create_failed">Kirjauksen tallennus epäonnistui</string>
+    <string name="debt_due_before_entry">Valitse eräpäiväksi tapahtumapäivä tai myöhempi päivä.</string>
+</resources>

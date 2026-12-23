@@ -1,0 +1,80 @@
+<resources>
+    <string name="overview_title">Yhteenveto</string>
+    <string name="overview_urgent_debts">Erääntyvät velat</string>
+    <string name="overview_urgent_goals">Tavoitteiden määräpäivät</string>
+    <string name="overview_expense_invite">Näet menokaaviosi tässä. Aloita viime ostoksestasi.</string>
+    <string name="overview_debt_invite">Annoitko vai otitko lainaa? Kirjaa summa ja eräpäivä.</string>
+    <string name="overview_goal_invite">Valitse säästökohde. Jokaisen talletuksen jälkeen näet, paljonko vielä puuttuu.</string>
+    <string-array name="overview_morning">
+        <item>Hyvää huomenta!</item>
+        <item>Miten aamu sujuu?</item>
+        <item>Mistä tänään aloitetaan?</item>
+        <item>Mitä tänään on luvassa?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Hyvää päivää!</item>
+        <item>Miten päivä sujuu?</item>
+        <item>Onko minuutti aikaa?</item>
+        <item>Mitä uutta tänään?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Hyvää iltaa!</item>
+        <item>Miten päiväsi meni?</item>
+        <item>Katsotaanko päivän tilanne?</item>
+        <item>Miten ilta sujuu?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Hyvää iltaa!</item>
+        <item>Mitä kirjataan?</item>
+        <item>Mistä aloitetaan?</item>
+        <item>Onko pari minuuttia aikaa?</item>
+    </string-array>
+    <string name="overview_both">Tarkistetaan velat ja säästöt.</string>
+    <string name="overview_late_goal">Katsotaan, miten säästäminen sujuu.</string>
+    <string name="overview_soon_goal">Vilkaistaan säästöjäsi.</string>
+    <string name="overview_late_loan">Jo maksettu? Merkitään se muistiin.</string>
+    <string name="overview_soon_loan">Tarkistetaan, kuka on velkaa ja paljonko.</string>
+    <string name="overview_first">Aloita ostoksesta, velasta tai tavoitteesta.</string>
+    <string name="overview_evening_hint">Lasketaan päivän menot yhteen.</string>
+    <string name="overview_night_hint">Aloita päivän viimeisestä ostoksesta.</string>
+    <string name="overview_open_both">Tarkistetaan velat ja talletukset.</string>
+    <string name="overview_open_loans">Maksoitko osan velasta? Kirjaa se tähän.</string>
+    <string name="overview_open_goals">Tarkistetaan säästösi.</string>
+    <string name="overview_purchases">Kirjataan ostokset, kun ne ovat vielä muistissa.</string>
+    <string name="overview_done">Pidä hengähdystauko!</string>
+    <string name="overview_repay">Maksettavaa</string>
+    <string name="overview_collect">Saatavaa</string>
+    <string name="overview_tomorrow">Huomenna</string>
+    <string name="overview_remaining">Jäljellä %1$s</string>
+    <string name="overview_saved">%1$s / %2$s</string>
+    <string name="overview_collapse">Supista luettelo</string>
+    <string name="overview_expanded">Laajennettu</string>
+    <string name="overview_collapsed">Supistettu</string>
+    <string name="overview_currencies">Valuutat</string>
+    <string name="overview_debt_currencies">Velat valuutoittain</string>
+    <string name="overview_finance_currencies">Talous valuutoittain</string>
+    <string name="overview_load_error">Yhteenvedon lataus epäonnistui.</string>
+    <string name="overview_month">Tämä kuukausi</string>
+    <string name="overview_week">7 päivää</string>
+    <string name="overview_thirty">30 päivää</string>
+    <string name="overview_invalid">Valitse vähintään kaksi päivää. Jakso saa päättyä viimeistään tänään.</string>
+    <string name="overview_daily">Päivä: %1$s</string>
+    <string name="overview_cumulative">Alusta alkaen</string>
+    <string name="overview_chart">Päivittäiset menot</string>
+    <plurals name="overview_late">
+        <item quantity="one">%1$d päivä myöhässä</item>
+        <item quantity="other">%1$d päivää myöhässä</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">%1$d päivän kuluttua</item>
+        <item quantity="other">%1$d päivän kuluttua</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Näytä vielä %1$d laina</item>
+        <item quantity="other">Näytä vielä %1$d lainaa</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Näytä vielä %1$d tavoite</item>
+        <item quantity="other">Näytä vielä %1$d tavoitetta</item>
+    </plurals>
+</resources>

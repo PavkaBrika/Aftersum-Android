@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">アプリを離れてからロックするまで</string>
+    <string name="pin_lock_immediately">すぐに</string>
+    <string name="pin_lock_30_seconds">30秒後</string>
+    <string name="pin_lock_1_minute">1分後</string>
+    <string name="pin_lock_5_minutes">5分後</string>
+    <string name="pin_lock_delay_explanation">Android がバックグラウンドでアプリを終了すると、再度 PIN が必要になります。</string>
+</resources>

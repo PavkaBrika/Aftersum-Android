@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">PIN を忘れた場合</string>
+    <string name="pin_recovery_message">Android で本人確認をした後、アプリの新しい PIN を設定してください。</string>
+    <string name="pin_unavailable">保存済みの PIN を読み取れません。指紋認証を設定済みなら指紋で解除し、未設定なら「PIN を忘れた場合」をタップしてください。</string>
+    <string name="pin_save_failed_title">PIN を保存できませんでした</string>
+    <string name="pin_save_failed_message">以前の PIN 設定は変わっていません。もう一度入力してください。</string>
+    <string name="pin_recovery_verify">本人確認</string>
+    <string name="pin_recovery_system_description">Aftersum の新しい PIN を設定するには本人確認が必要です。</string>
+    <string name="pin_recovery_unavailable">Android で本人確認ができませんでした。画面ロックを設定して再試行してください。PIN は変更されていません。</string>
+    <string name="pin_recovery_cancelled">本人確認をキャンセルしました。PIN は変更されていません。</string>
+    <string name="pin_recovery_mismatch">PIN が一致しません。新しい PIN を再入力してください。</string>
+</resources>

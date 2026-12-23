@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
@@ -77,7 +79,13 @@ internal fun BubbleTextFieldRow(
         enabled = enabled,
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = keyboardOptions,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(
+            color = colors.ink,
+            textDirection = when (keyboardOptions.keyboardType) {
+                KeyboardType.Decimal, KeyboardType.Ascii -> TextDirection.Ltr
+                else -> TextDirection.Content
+            },
+        ),
         cursorBrush = SolidColor(colors.ink),
         decorator = { editor ->
             BubbleFieldRow(icon, label, trailing = trailing) {

@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">Joka päivä</string>
+    <string name="reminder_month_selection">Valittu %1$d / 31</string>
+    <string name="reminder_settings_hint">Voit ottaa muistutukset käyttöön myöhemmin asetuksissa</string>
+</resources>

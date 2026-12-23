@@ -22,7 +22,8 @@ class LocalizedCategoryImportTest {
         val preset = FinanceCategory(77, "Shopping", FinanceCategoryState.EXPENSE, "#FFFFFF", 0, preset = true)
         val categories = mock<FinanceCategoryRepository>()
         whenever(categories.getAllFinanceCategories()).thenReturn(listOf(preset))
-        for (label in listOf("Compras", "Zakupy", "Belanja", "खरीदारी")) {
+        for (label in listOf("Compras", "Zakupy", "Belanja", "खरीदारी", "التسوّق", "購物", "買い物",
+            "쇼핑", "Winkelen", "Ostokset", "Nákupy")) {
             val importer = FinanceCsvImport(mock(), categories, mock()) { if (it.preset) label else it.name }
             val csv = parseFinanceCsv("date,amount,currency,category\n2026-05-01,-5,EUR,$label\n2026-05-02,-6,EUR,Shopping")
             val preview = importer.preview("test.csv", csv)

@@ -1,0 +1,122 @@
+<resources>
+    <string name="dev_menu">開発者メニュー</string>
+    <string name="dev_test_ads">テスト広告</string>
+    <string name="dev_demo_data">デモデータを読み込む</string>
+    <string name="dev_demo_data_detail">2通貨、過去の記録、一部返済済みの貸し借り</string>
+    <string name="dev_demo_data_replacing">端末のデータを置換中…</string>
+    <string name="dev_demo_data_replaced">デモデータを「貸し借り」で確認できます。</string>
+    <string name="dev_demo_data_failed">デモデータを読み込めません。再試行してください。</string>
+    <string name="dev_report_data">レポート用データを追加</string>
+    <string name="dev_report_data_detail">取引12,000件、支出・収入各100カテゴリー、132人、目標40件。既存の記録は残ります。</string>
+    <string name="dev_report_data_adding">レポート用データを追加中…</string>
+    <string name="dev_report_data_added">家計・貸し借り・目標にレポート用データを追加しました。</string>
+    <string name="dev_report_data_already_added">レポート用データは追加済みです。</string>
+    <string name="dev_report_data_debt">貸し借り</string>
+    <string name="dev_report_data_journal">帳簿</string>
+    <string-array name="dev_report_expense_categories">
+        <item>食料品</item>
+        <item>タクシー</item>
+        <item>コーヒー</item>
+        <item>衣類</item>
+        <item>住まい</item>
+        <item>健康</item>
+        <item>教育</item>
+        <item>贈り物</item>
+        <item>交通費</item>
+        <item>旅行</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>給与</item>
+        <item>賞与</item>
+        <item>返金</item>
+        <item>利息</item>
+        <item>フリーランス</item>
+        <item>家賃</item>
+        <item>売上</item>
+        <item>配当金</item>
+        <item>贈り物</item>
+        <item>キャッシュバック</item>
+    </string-array>
+    <string name="dev_report_data_goal">貯金の目標</string>
+    <string name="dev_report_data_note">テスト取引</string>
+    <string name="dev_replace_message">端末の貸し借り、帳簿、家計、目標をすべてデモデータで置き換えます。</string>
+    <string name="dev_replace_confirm">データを置き換える</string>
+    <string name="dev_replay_upgrade">更新のヒントを再表示</string>
+    <string name="dev_replay_upgrade_detail">「貸し借り」を開き、現在のデータに応じた案内とヒントを表示します。</string>
+    <string name="dev_demo_store">デモ店舗</string>
+    <string name="dev_demo_supplier">デモ仕入先</string>
+    <string name="dev_demo_sale">売上</string>
+    <string name="dev_demo_supplies">備品</string>
+    <string name="dev_demo_order">注文の支払い</string>
+    <string name="dev_test_ads_purchase_hint">広告削除の購入が有効なため広告は表示されません。</string>
+    <string name="dev_test_purchase">新しいテスト購入を開始</string>
+    <string name="dev_test_purchase_detail">テスト広告を再度オンにして決済を再テストします。</string>
+    <string name="dev_test_purchase_message">Aftersum はこの端末のテスト購入をリセットし、テスト広告を再開します。後で復元する場合は以前の復元コードを保存してください。</string>
+    <string name="dev_test_purchase_confirm">この端末でリセット</string>
+    <string name="dev_test_purchase_resetting">テスト購入をリセット中…</string>
+    <string name="dev_test_purchase_reset">テスト広告はオンです。設定から広告削除を再購入できます。</string>
+    <string name="dev_test_purchase_failed">テスト購入をリセットできません。再試行してください。</string>
+    <string name="dev_ads_section">広告</string>
+    <string name="dev_show_paywall">購入案内を表示</string>
+    <string name="dev_interstitial_paywall">インタースティシャル広告の代わりに購入案内を表示</string>
+    <string name="dev_interstitial_paywall_detail">テスト広告がオフのときに動作します。</string>
+    <string name="dev_ad_removal_banner">バナー広告の代わりに広告削除バナーを表示</string>
+    <string name="dev_purchases_section">購入</string>
+    <string name="dev_other_section">その他</string>
+    <string name="dev_ads_interstitial_status">インタースティシャル広告の状態</string>
+    <string name="dev_ads_banner_status">広告削除バナーの状態</string>
+    <string name="dev_ads_autopaywall_status">購入案内の自動表示状態</string>
+    <string name="dev_ads_status_off">テスト広告はオフです。</string>
+    <string name="dev_ads_status_purchased">広告削除は有効です。</string>
+    <string name="dev_purchase_unavailable">決済は利用できません。</string>
+    <string name="dev_ads_checking_checkout">決済の可否を確認中です。</string>
+    <string name="dev_ads_first_useful_visit">最初の貸し借り、取引、目標の保存待ちです。</string>
+    <string name="dev_ads_waiting_for_new_visit">操作を記録しました。%1$d分以上バックグラウンドにしてから戻ってください。</string>
+    <string name="dev_ads_banner_preview_status">バナープレビューはオンです。</string>
+    <string name="dev_ads_banner_this_visit">今回の利用中に表示予定です。</string>
+    <string name="dev_ads_banner_shown">今回の利用中に表示済みです。</string>
+    <string name="dev_ads_banner_slot_pending">広告枠の準備待ちです。</string>
+    <string name="dev_ads_autopaywall_preview_status">バナープレビュー中は自動表示を停止します。</string>
+    <string name="dev_ads_autopaywall_banner_seen">今回は案内バナーを表示済みです。</string>
+    <string name="dev_ads_autopaywall_action">今回の利用中に貸し借り、取引、目標のいずれかを保存してください。</string>
+    <string name="dev_ads_autopaywall_cooldown">前回の自動表示から %1$s %2$s まで待機中です。</string>
+    <string name="dev_ads_autopaywall_checkout_pending">保留中の購入の確認待ちです。</string>
+    <string name="dev_ads_interstitial_cooldown">広告を閉じて30秒待ってください。次の対象操作で表示される場合があります。</string>
+    <string name="dev_ads_interstitial_limit">このプロセスでの全画面表示が上限に達しました。</string>
+    <string name="dev_ads_interstitial_showing">全画面の案内か広告が開いています。</string>
+    <string name="dev_ads_interstitial_ready">次の操作完了時に表示できます。</string>
+    <string name="dev_ads_interstitial_paywall_ready">次の対象表示でテスト購入案内を開きます。</string>
+    <string name="dev_ads_interstitial_pending">インタースティシャル広告の読み込み待ちです。</string>
+    <string name="dev_ads_autopaywall_ready">次の対象全画面広告を置き換えます。</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">テストモードでは通常の購入案内の予定を無視します。</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">インタースティシャル広告の表示条件待ちです。</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">今回の利用中に案内バナーを表示予定です。</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="other">あと%1$d回の操作でインタースティシャル広告を表示できます。</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="other">対象となる利用があと%1$d回。</item>
+    </plurals>
+    <string name="dev_replay_onboarding">次回起動時に初回ガイドを表示</string>
+    <string name="dev_replay_onboarding_scheduled">次回のコールドスタート時に表示予定</string>
+    <string name="dev_clear_records">すべての記録を削除</string>
+    <string name="dev_clear_records_message">この端末の収入、支出、相手、貸し借り、帳簿の記録、目標、入金をすべて削除しますか？ 各画面のヒントが再表示されます。カテゴリー、設定、バックアップは残ります。</string>
+    <string name="dev_clear_records_clearing">記録を削除中…</string>
+    <string name="dev_clear_records_done">記録をすべて削除しました</string>
+    <string name="dev_clear_records_failed">記録を削除できませんでした</string>
+    <string name="dev_show_purchase_screen">購入画面を開く</string>
+    <string name="dev_ads_interstitial_retry">次回の自動読み込み待ちです。</string>
+    <string name="dev_max_ad_stage">広告の最終段階</string>
+    <string name="dev_max_ad_stage_hint">10日待たずに全形式を試せます。実際の進行状況は変わりません。</string>
+    <string name="dev_ads_stage">広告の段階</string>
+    <string name="dev_ad_stage_quiet">初回記録の翌日以降に再訪するまで広告は出ません。</string>
+    <string name="dev_ad_stage_banner">下部バナーのみ。</string>
+    <string name="dev_ad_stage_once">バナーと24時間に最大1回の全画面広告。</string>
+    <string name="dev_ad_stage_twice">バナーと24時間に最大2回の全画面広告。</string>
+    <string name="dev_ad_stage_inline">メインタブ内のバナーと24時間に最大2回の全画面広告。</string>
+    <string name="dev_ads_stage_block">この段階では全画面広告はオフです。</string>
+    <string name="dev_ads_frequency">今回または24時間の上限に達したか、前回の広告から4時間未満です。</string>
+    <string name="dev_ads_quiet_time">起動後30秒以上、保存後5秒以上待ってください。</string>
+    <string name="dev_ads_webview">この Android System WebView ではバナー広告を表示できません。</string>
+    <string name="dev_ads_low_memory">メモリ上限が低いため全画面広告を表示できません。</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Välkommen till\nAftersum</string>
+    <string name="first_entry_welcome_description">Följ inkomster, utgifter och skulder och spara till dina mål.</string>
+    <string name="first_entry_start">Kom igång</string>
+    <string name="first_entry_restore">Återställ från säkerhetskopia</string>
+    <string name="first_entry_file">Fil</string>
+    <string name="first_entry_title">Vad vill du börja med?</string>
+    <string name="first_entry_expense_description">Se vart pengarna tar vägen</string>
+    <string name="first_entry_income_description">Följ lön och andra inkomster</string>
+    <string name="first_entry_debt_description">Håll koll på vem som är skyldig vem vad</string>
+    <string name="first_entry_goal_description">Se hur mycket du har kvar att spara</string>
+    <string name="first_entry_skip">Hoppa över</string>
+    <string name="first_entry_add_debt">Registrera skuld</string>
+    <string name="first_entry_expense_title">Registrera ditt första köp.</string>
+    <string name="first_entry_expense_hint">Här visas dina dagliga utgifter per kategori.</string>
+    <string name="first_entry_income_title">Registrera din första inkomst.</string>
+    <string name="first_entry_income_hint">Se hur mycket du fick in och varifrån.</string>
+    <string name="first_entry_debt_title">Lånat ut eller lånat pengar?</string>
+    <string name="first_entry_debt_hint">Se hur mycket som återstår att betala.</string>
+    <string name="first_entry_goal_title">Vad sparar du till?</string>
+    <string name="first_entry_goal_hint">Välj ett målbelopp och följ dina insättningar.</string>
+    <string name="first_entry_add_tip">Tryck här för att lägga till.</string>
+</resources>

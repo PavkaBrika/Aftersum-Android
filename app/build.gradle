@@ -316,3 +316,33 @@ dependencies {
     implementation "org.orbit-mvi:orbit-compose:10.0.0"
     testImplementation "org.orbit-mvi:orbit-test:10.0.0"
 }
+
+// Android does not consistently map legacy no-NO to nb. Keep one editable translation.
+abstract class LegacyBokmalResources extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getTranslations()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @Inject
+    abstract FileSystemOperations getFileSystem()
+
+    @TaskAction
+    void generate() {
+        fileSystem.sync {
+            from translations
+            into outputDir
+            eachFile { path = "values-no-rNO/$name" }
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def legacy = tasks.register("generate${variant.name.capitalize()}LegacyBokmal", LegacyBokmalResources) {
+        translations.from(fileTree('src/main/res/values-nb'))
+        if (variant.buildType == 'debug') translations.from(fileTree('src/debug/res/values-nb'))
+    }
+    variant.sources.res.addGeneratedSourceDirectory(legacy, { it.outputDir })
+}

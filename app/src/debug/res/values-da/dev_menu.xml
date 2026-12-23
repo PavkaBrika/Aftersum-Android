@@ -1,0 +1,124 @@
+<resources>
+    <string name="dev_menu">Udviklermenu</string>
+    <string name="dev_test_ads">Testreklamer</string>
+    <string name="dev_demo_data">Indlæs demodata</string>
+    <string name="dev_demo_data_detail">To valutaer, tidligere poster og et delvist tilbagebetalt lån</string>
+    <string name="dev_demo_data_replacing">Erstatter lokale data…</string>
+    <string name="dev_demo_data_replaced">Demodata er klar under Gæld.</string>
+    <string name="dev_demo_data_failed">Kunne ikke indlæse demodata. Prøv igen.</string>
+    <string name="dev_report_data">Tilføj rapportdata</string>
+    <string name="dev_report_data_detail">12.000 posteringer, 100 udgifts- og 100 indtægtskategorier, 132 personer og 40 mål. Eksisterende poster bevares.</string>
+    <string name="dev_report_data_adding">Tilføjer rapportdata…</string>
+    <string name="dev_report_data_added">Rapportdata er klar i Økonomi, Gæld og Mål.</string>
+    <string name="dev_report_data_already_added">Rapportdata er allerede tilføjet.</string>
+    <string name="dev_report_data_debt">Lån</string>
+    <string name="dev_report_data_journal">Journal</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Dagligvarer</item>
+        <item>Taxa</item>
+        <item>Kaffe</item>
+        <item>Tøj</item>
+        <item>Bolig</item>
+        <item>Sundhed</item>
+        <item>Uddannelse</item>
+        <item>Gaver</item>
+        <item>Transport</item>
+        <item>Rejser</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Løn</item>
+        <item>Bonus</item>
+        <item>Refusion</item>
+        <item>Renter</item>
+        <item>Freelancearbejde</item>
+        <item>Leje</item>
+        <item>Salg</item>
+        <item>Udbytte</item>
+        <item>Gaver</item>
+        <item>Købsbonus</item>
+    </string-array>
+    <string name="dev_report_data_goal">Opsparingsmål</string>
+    <string name="dev_report_data_note">Testpostering</string>
+    <string name="dev_replace_message">Al lokal gæld, alle journalposter, økonomidata og mål erstattes med demodata.</string>
+    <string name="dev_replace_confirm">Erstat data</string>
+    <string name="dev_replay_upgrade">Vis opdateringstips igen</string>
+    <string name="dev_replay_upgrade_detail">Åbner Gæld og viser besked og tip til aktuelle data.</string>
+    <string name="dev_demo_store">Demobutik</string>
+    <string name="dev_demo_supplier">Demoleverandør</string>
+    <string name="dev_demo_sale">Salg</string>
+    <string name="dev_demo_supplies">Materialer</string>
+    <string name="dev_demo_order">Ordrebetaling</string>
+    <string name="dev_test_ads_purchase_hint">Et aktivt køb af reklamefrihed skjuler reklamer.</string>
+    <string name="dev_test_purchase">Start nyt testkøb</string>
+    <string name="dev_test_purchase_detail">Slår testreklamer til, så du kan teste betaling igen.</string>
+    <string name="dev_test_purchase_message">Aftersum glemmer testkøbet på enheden og slår testreklamer til igen. Gem den gamle kode, hvis du vil gendanne købet senere.</string>
+    <string name="dev_test_purchase_confirm">Nulstil på denne enhed</string>
+    <string name="dev_test_purchase_resetting">Nulstiller testkøbet…</string>
+    <string name="dev_test_purchase_reset">Testreklamer er slået til. Du kan købe reklamefrihed igen i Indstillinger.</string>
+    <string name="dev_test_purchase_failed">Kunne ikke nulstille testkøbet. Prøv igen.</string>
+    <string name="dev_ads_section">Reklamer</string>
+    <string name="dev_show_paywall">Vis købstilbud</string>
+    <string name="dev_interstitial_paywall">Vis købstilbud i stedet for mellemannonce</string>
+    <string name="dev_interstitial_paywall_detail">Virker, når testreklamer er slået fra.</string>
+    <string name="dev_ad_removal_banner">Vis banner for reklamefrihed i stedet for reklamebanner</string>
+    <string name="dev_purchases_section">Køb</string>
+    <string name="dev_other_section">Andet</string>
+    <string name="dev_ads_interstitial_status">Status for mellemannonce</string>
+    <string name="dev_ads_banner_status">Status for banner om reklamefrihed</string>
+    <string name="dev_ads_autopaywall_status">Status for automatisk købstilbud</string>
+    <string name="dev_ads_status_off">Testreklamer er slået fra.</string>
+    <string name="dev_ads_status_purchased">Reklamefrihed er aktiv.</string>
+    <string name="dev_purchase_unavailable">Betaling er ikke mulig.</string>
+    <string name="dev_ads_checking_checkout">Tjekker, om betaling er mulig.</string>
+    <string name="dev_ads_first_useful_visit">Venter på første gemte gældspost, postering eller mål.</string>
+    <string name="dev_ads_waiting_for_new_visit">Handling registreret. Lad appen køre i baggrunden i mindst %1$d minutter, og vend tilbage.</string>
+    <string name="dev_ads_banner_preview_status">Forhåndsvisning af banner er slået til.</string>
+    <string name="dev_ads_banner_this_visit">Planlagt til dette besøg.</string>
+    <string name="dev_ads_banner_shown">Vist under dette besøg.</string>
+    <string name="dev_ads_banner_slot_pending">Venter på en klar annonceplads.</string>
+    <string name="dev_ads_autopaywall_preview_status">Automatisk visning er sat på pause under forhåndsvisning af banneret.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Tilbudsbanneret er allerede vist under dette besøg.</string>
+    <string name="dev_ads_autopaywall_action">Gem gæld, en postering eller et mål under besøget.</string>
+    <string name="dev_ads_autopaywall_cooldown">Pause efter seneste automatiske visning til %1$s kl. %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Afventer bekræftelse af et igangværende køb.</string>
+    <string name="dev_ads_interstitial_cooldown">Vent 30 sekunder efter lukning. Næste gyldige handling kan udløse visning.</string>
+    <string name="dev_ads_interstitial_limit">Grænsen for fuldskærmsvisninger i processen er nået.</string>
+    <string name="dev_ads_interstitial_showing">Et tilbud eller en reklame vises i fuld skærm.</string>
+    <string name="dev_ads_interstitial_ready">Klar, når næste opgave er udført.</string>
+    <string name="dev_ads_interstitial_paywall_ready">Næste gyldige visning åbner testtilbuddet.</string>
+    <string name="dev_ads_interstitial_pending">Venter på indlæsning af mellemannonce.</string>
+    <string name="dev_ads_autopaywall_ready">Erstatter næste relevante fuldskærmsreklame.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Testtilstand springer den normale tilbudsplan over.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Venter på, at mellemannoncen kan vises.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Tilbudsbanneret er planlagt til dette besøg.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">%1$d handling tilbage, før en mellemannonce kan vises.</item>
+        <item quantity="other">%1$d handlinger tilbage, før en mellemannonce kan vises.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">Om %1$d gyldigt besøg.</item>
+        <item quantity="other">Om %1$d gyldige besøg.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Vis introduktion ved næste start</string>
+    <string name="dev_replay_onboarding_scheduled">Planlagt til næste koldstart</string>
+    <string name="dev_clear_records">Slet alle poster</string>
+    <string name="dev_clear_records_message">Slet alle indtægter, udgifter, personer, gældsposter, journalposter, mål og indbetalinger på enheden? Tip vises igen. Kategorier, indstillinger og sikkerhedskopier bevares.</string>
+    <string name="dev_clear_records_clearing">Sletter poster…</string>
+    <string name="dev_clear_records_done">Alle poster slettet</string>
+    <string name="dev_clear_records_failed">Kunne ikke slette posterne</string>
+    <string name="dev_show_purchase_screen">Åbn købsskærm</string>
+    <string name="dev_ads_interstitial_retry">Venter på næste automatiske indlæsningsforsøg.</string>
+    <string name="dev_max_ad_stage">Højeste reklametrin</string>
+    <string name="dev_max_ad_stage_hint">Prøv alle formater uden at vente ti dage. Din faktiske status ændres ikke.</string>
+    <string name="dev_ads_stage">Reklametrin</string>
+    <string name="dev_ad_stage_quiet">Ingen reklamer før et nyt besøg en senere dag efter første post.</string>
+    <string name="dev_ad_stage_banner">Kun bundbanner.</string>
+    <string name="dev_ad_stage_once">Banner og højst én fuldskærmsreklame pr. 24 timer.</string>
+    <string name="dev_ad_stage_twice">Banner og højst to fuldskærmsreklamer pr. 24 timer.</string>
+    <string name="dev_ad_stage_inline">Bannere i hovedfanernes lister og højst to fuldskærmsreklamer pr. 24 timer.</string>
+    <string name="dev_ads_stage_block">Fuldskærmsreklamer er slået fra på dette trin.</string>
+    <string name="dev_ads_frequency">Grænsen pr. besøg eller 24 timer er nået, eller der er gået under 4 timer siden sidste reklame.</string>
+    <string name="dev_ads_quiet_time">Vent mindst 30 sekunder efter åbning og 5 efter lagring.</string>
+    <string name="dev_ads_webview">Denne version af Android System WebView kan ikke vise reklamebannere.</string>
+    <string name="dev_ads_low_memory">Hukommelsesgrænsen er for lav til fuldskærmsreklamer.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">已有同名支出類別</string>
+    <string name="finance_income_name_taken">已有同名收入類別</string>
+    <string name="finance_name_match_archived">「%1$s」已封存</string>
+    <string name="finance_name_matches_archived">封存區中有同名類別</string>
+    <string name="finance_use_matching_category">選擇 %1$s</string>
+    <string name="finance_restore_and_use_category">還原並選擇</string>
+    <string name="finance_restore_matching_category_named">還原並選擇「%1$s」</string>
+</resources>

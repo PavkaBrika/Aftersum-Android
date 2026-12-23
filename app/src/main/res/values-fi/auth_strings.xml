@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Unohtuiko PIN-koodi?</string>
+    <string name="pin_recovery_message">Android pyytää vahvistamaan henkilöllisyytesi. Aseta sitten sovellukselle uusi PIN-koodi.</string>
+    <string name="pin_unavailable">Tallennettua PIN-koodia ei voitu lukea. Käytä sormenjälkeä, jos se on jo käytössä. Muussa tapauksessa napauta ”Unohtuiko PIN-koodi?”.</string>
+    <string name="pin_save_failed_title">PIN-koodia ei tallennettu</string>
+    <string name="pin_save_failed_message">Aiempi asetus on ennallaan. Anna PIN-koodi uudelleen.</string>
+    <string name="pin_recovery_verify">Vahvista henkilöllisyys</string>
+    <string name="pin_recovery_system_description">Vahvista henkilöllisyytesi ja aseta Aftersum-sovellukselle uusi PIN-koodi.</string>
+    <string name="pin_recovery_unavailable">Android ei voinut vahvistaa henkilöllisyyttäsi. Aseta näytön lukitus ja yritä uudelleen. PIN-koodi ei muuttunut.</string>
+    <string name="pin_recovery_cancelled">Vahvistus peruttu. PIN-koodi ei muuttunut.</string>
+    <string name="pin_recovery_mismatch">Koodit eivät täsmää. Anna uusi PIN-koodi uudelleen.</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_currency">Valuta</string>
+    <string name="settings_data_security">Data och säkerhet</string>
+    <string name="pin_on">PIN-kod på</string>
+    <string name="pin_off">PIN-kod av</string>
+    <string name="enable_pin">Ange PIN-kod</string>
+    <string name="disable_pin">Stäng av PIN-kod</string>
+    <string name="backup_local_title">Säkerhetskopia i fil</string>
+    <string name="settings_rating">Ge %1$d av 5</string>
+    <string name="settings_no_handler">Ingen app kan utföra åtgärden.</string>
+    <string name="backup_formats">Drive / Fil</string>
+    <string name="settings_reminders_detail">Ekonomi, skulder och mål</string>
+</resources>

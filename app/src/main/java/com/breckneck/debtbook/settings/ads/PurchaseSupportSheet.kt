@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.net.toUri
 import androidx.core.os.ConfigurationCompat
@@ -109,6 +110,7 @@ internal fun PurchaseSupportSheet(
         BubbleSheetHeader(stringResource(topic.title), close, enabled = enabled)
         OutlinedTextField(
             value = orderNumber,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
             onValueChange = { if (it.length <= 16 && it.all(Char::isDigit)) editedOrder = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.remove_ads_support_order)) },
@@ -123,6 +125,7 @@ internal fun PurchaseSupportSheet(
         if (refund) {
             OutlinedTextField(
                 value = amountText,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                 onValueChange = { if (DecimalInput.isEditable(it, "RUB")) editedAmount = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.remove_ads_support_amount)) },

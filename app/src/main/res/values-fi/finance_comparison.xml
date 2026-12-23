@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Menojen vertailu</string>
+    <string name="comparison_dates">Päivämäärät</string>
+    <string name="comparison_change_dates">Muuta päivämääriä</string>
+    <string name="comparison_two_periods">Kaksi jaksoa</string>
+    <string name="comparison_around_payday">Ennen ja jälkeen palkkapäivän</string>
+    <string name="comparison_first">Ensimmäinen jakso</string>
+    <string name="comparison_second">Toinen jakso</string>
+    <string name="comparison_before">Ennen palkkapäivää</string>
+    <string name="comparison_after">Palkkapäivästä alkaen</string>
+    <string name="comparison_payday">Palkkapäivä</string>
+    <string name="comparison_duration">Päiviä jaksossa</string>
+    <string name="comparison_payday_hint">Toinen jakso alkaa palkkapäivänä.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Valitse kaksi eri jaksoa.</string>
+    <string name="comparison_overlap">Päällekkäiset päivät lasketaan mukaan molempiin summiin.</string>
+    <string name="comparison_unequal">Jaksot ovat eripituisia. Vertailu perustuu kokonaismenoihin.</string>
+    <string name="comparison_more">Toisella jaksolla enemmän menoja</string>
+    <string name="comparison_less">Toisella jaksolla vähemmän menoja</string>
+    <string name="comparison_same">Menot ennallaan</string>
+    <string name="comparison_no_entries">Ei kirjauksia</string>
+    <string name="comparison_missing">Valitse kaksi jaksoa, joilla on menoja tässä valuutassa.</string>
+    <string name="finance_comparison_shortened">Jaksot päättyvät samaan kalenteripäivään. Myöhemmät päivät jätetään pois.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

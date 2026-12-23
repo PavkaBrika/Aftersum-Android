@@ -1,0 +1,96 @@
+<resources>
+    <string name="overview_title">نظرة عامة</string>
+    <string name="overview_urgent_debts">ديون مستحقة</string>
+    <string name="overview_urgent_goals">أهداف اقترب موعدها</string>
+    <string name="overview_expense_invite">سيظهر هنا رسم لمصروفاتك. ابدأ بآخر عملية شراء.</string>
+    <string name="overview_debt_invite">أقرضت أم اقترضت؟ سجّل المبلغ وموعد السداد.</string>
+    <string name="overview_goal_invite">حدّد ما تدّخر لأجله. بعد كل إيداع سترى كم بقي.</string>
+    <string-array name="overview_morning">
+        <item>صباح الخير!</item>
+        <item>كيف صباحك؟</item>
+        <item>بمَ نبدأ اليوم؟</item>
+        <item>ماذا لدينا اليوم؟</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>طاب يومك!</item>
+        <item>كيف يسير يومك؟</item>
+        <item>لديك دقيقة؟</item>
+        <item>ما الجديد اليوم؟</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>مساء الخير!</item>
+        <item>كيف كان يومك؟</item>
+        <item>نراجع حصيلة اليوم؟</item>
+        <item>كيف تمضي أمسيتك؟</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>مساء الخير!</item>
+        <item>ماذا نسجّل؟</item>
+        <item>بمَ نبدأ؟</item>
+        <item>لديك دقيقتان؟</item>
+    </string-array>
+    <string name="overview_both">لنراجع ديونك ومدّخراتك.</string>
+    <string name="overview_late_goal">لنرَ كيف تتقدّم في الادّخار.</string>
+    <string name="overview_soon_goal">لنلقِ نظرة سريعة على مدّخراتك.</string>
+    <string name="overview_late_loan">تم السداد؟ لنسجّله.</string>
+    <string name="overview_soon_loan">لنتأكّد ممن يدين لمن وبكم.</string>
+    <string name="overview_first">ابدأ بعملية شراء أو دين أو هدف.</string>
+    <string name="overview_evening_hint">لنجمع مصروفات اليوم.</string>
+    <string name="overview_night_hint">ابدأ بآخر مشتريات اليوم.</string>
+    <string name="overview_open_both">لنراجع الديون والإيداعات.</string>
+    <string name="overview_open_loans">سدّدت جزءًا من دين؟ سجّله هنا.</string>
+    <string name="overview_open_goals">لنراجع مدّخراتك.</string>
+    <string name="overview_purchases">لنسجّل المشتريات قبل أن ننساها.</string>
+    <string name="overview_done">خذ قسطًا من الراحة!</string>
+    <string name="overview_repay">سداد</string>
+    <string name="overview_collect">تحصيل</string>
+    <string name="overview_tomorrow">غدًا</string>
+    <string name="overview_remaining">المتبقي \u2068%1$s\u2069</string>
+    <string name="overview_saved">\u2068%1$s\u2069 من \u2068%2$s\u2069</string>
+    <string name="overview_collapse">طيّ القائمة</string>
+    <string name="overview_expanded">موسّع</string>
+    <string name="overview_collapsed">مطوي</string>
+    <string name="overview_currencies">العملات</string>
+    <string name="overview_debt_currencies">الديون حسب العملة</string>
+    <string name="overview_finance_currencies">المالية حسب العملة</string>
+    <string name="overview_load_error">تعذّر تحميل النظرة العامة.</string>
+    <string name="overview_month">هذا الشهر</string>
+    <string name="overview_week">7 أيام</string>
+    <string name="overview_thirty">30 يومًا</string>
+    <string name="overview_invalid">اختر يومين على الأقل، على ألا تنتهي الفترة بعد اليوم.</string>
+    <string name="overview_daily">يوم \u2068%1$s\u2069</string>
+    <string name="overview_cumulative">منذ البداية</string>
+    <string name="overview_chart">الإنفاق اليومي</string>
+    <plurals name="overview_late">
+        <item quantity="zero">أيام التأخير: \u2066%1$d\u2069</item>
+        <item quantity="one">أيام التأخير: \u2066%1$d\u2069</item>
+        <item quantity="two">أيام التأخير: \u2066%1$d\u2069</item>
+        <item quantity="few">تأخير \u2066%1$d\u2069 أيام</item>
+        <item quantity="many">تأخير \u2066%1$d\u2069 يومًا</item>
+        <item quantity="other">تأخير \u2066%1$d\u2069 يوم</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="zero">الأيام المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="one">الأيام المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="two">الأيام المتبقية: \u2066%1$d\u2069</item>
+        <item quantity="few">بعد \u2066%1$d\u2069 أيام</item>
+        <item quantity="many">بعد \u2066%1$d\u2069 يومًا</item>
+        <item quantity="other">بعد \u2066%1$d\u2069 يوم</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="zero">عرض المزيد من القروض (\u2066%1$d\u2069)</item>
+        <item quantity="one">عرض المزيد من القروض (\u2066%1$d\u2069)</item>
+        <item quantity="two">عرض المزيد من القروض (\u2066%1$d\u2069)</item>
+        <item quantity="few">عرض المزيد من القروض (\u2066%1$d\u2069)</item>
+        <item quantity="many">عرض المزيد من القروض (\u2066%1$d\u2069)</item>
+        <item quantity="other">عرض المزيد من القروض (\u2066%1$d\u2069)</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="zero">عرض المزيد من الأهداف (\u2066%1$d\u2069)</item>
+        <item quantity="one">عرض المزيد من الأهداف (\u2066%1$d\u2069)</item>
+        <item quantity="two">عرض المزيد من الأهداف (\u2066%1$d\u2069)</item>
+        <item quantity="few">عرض المزيد من الأهداف (\u2066%1$d\u2069)</item>
+        <item quantity="many">عرض المزيد من الأهداف (\u2066%1$d\u2069)</item>
+        <item quantity="other">عرض المزيد من الأهداف (\u2066%1$d\u2069)</item>
+    </plurals>
+</resources>

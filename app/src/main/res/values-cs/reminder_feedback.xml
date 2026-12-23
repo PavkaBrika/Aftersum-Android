@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">Každý den</string>
+    <string name="reminder_month_selection">Vybráno %1$d z 31</string>
+    <string name="reminder_settings_hint">Připomenutí můžete později zapnout v nastavení</string>
+</resources>
