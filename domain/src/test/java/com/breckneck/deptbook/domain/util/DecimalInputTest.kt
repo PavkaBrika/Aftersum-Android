@@ -23,6 +23,14 @@ class DecimalInputTest {
         assertEquals("1 200 000,25", MoneyDisplay.format(BigDecimal("1200000.25"), "VND", vietnam))
     }
 
+    @Test fun devanagariInputPreservesPrecisionAndDoesNotChangeCsvSyntax() {
+        assertTrue(DecimalInput.isEditable("१२३.४५", "INR"))
+        assertEquals(BigDecimal("123.45"), DecimalInput.parse("१२३.४५", "INR"))
+        assertNull(DecimalInput.parse("१२३.४५६", "INR"))
+        assertNull(DecimalInput.parse("१२३x", "INR"))
+        assertNull(MoneyPolicy.parse("१२३.४५", "INR"))
+    }
+
     @Test fun `currency changes allow deleting excess decimals without allowing new ones`() {
         assertTrue(DecimalInput.exceedsPrecision("9,25", "JPY"))
         assertTrue(DecimalInput.isEditable("9,2", "JPY", previous = "9,25"))

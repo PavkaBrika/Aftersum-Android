@@ -9,10 +9,10 @@ object DecimalInput {
     private val arabicGroups = Regex("[+-]?[0-9]{1,3}(?:٬[0-9]{3}){1,5}(?:[.][0-9]+)?")
 
     fun normalize(text: String): String {
-        if (text.none { it in '٠'..'٩' || it in '۰'..'۹' || it == '٫' || it == '٬' }) return text
-        val value = buildString {
+        if (text.none { it in '०'..'९' || it in '٠'..'٩' || it in '۰'..'۹' || it == '٫' || it == '٬' }) return text
+        val value = buildString(text.length) {
             for (c in text) append(when (c) {
-                in '٠'..'٩', in '۰'..'۹' -> c.digitToInt().digitToChar()
+                in '०'..'९', in '٠'..'٩', in '۰'..'۹' -> c.digitToInt().digitToChar()
                 '٫' -> '.'
                 else -> c
             })

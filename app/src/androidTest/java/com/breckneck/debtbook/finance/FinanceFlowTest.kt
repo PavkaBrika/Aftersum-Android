@@ -1513,9 +1513,8 @@ class FinanceFlowTest {
 
     @Test fun frequentExpensePrecedesFoodAndLastPresetIsSelectable() {
         val categories = dao.getAllFinanceCategories().filter { it.preset }
-        val language = androidx.core.os.ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language.orEmpty()
-        val transportLabel = com.breckneck.deptbook.domain.model.ExpensePreset.TRANSPORT.label(language)
-        val communicationsLabel = com.breckneck.deptbook.domain.model.ExpensePreset.COMMUNICATIONS.label(language)
+        val transportLabel = str(R.string.preset_transport)
+        val communicationsLabel = str(R.string.preset_communications)
         val transport = categories.single { it.name == "Transport" }
         dao.insertFinance(FinanceData(0, 1.toBigDecimal(), Date(), null, transport.id, "EUR", LedgerDate.today()))
         direction(R.string.expenses)

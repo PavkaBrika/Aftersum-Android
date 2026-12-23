@@ -44,7 +44,8 @@ private val groupedAmount = Regex("[+-]?[0-9]{1,3}(?:[ \u00A0\u202F][0-9]{3}){1,
 private val indianAmount = Regex("[+-]?[0-9]{1,2}(?:[ \u00A0\u202F][0-9]{2}){1,7}[ \u00A0\u202F][0-9]{3}(?:[.,][0-9]+)?")
 private val indianCommaAmount = Regex("[+-]?[0-9]{1,2}(?:,[0-9]{2}){1,7},[0-9]{3}(?:[.][0-9]+)?")
 
-internal fun ungroupAmount(text: CharSequence, locale: java.util.Locale): CharSequence {
+internal fun ungroupAmount(input: CharSequence, locale: java.util.Locale): String {
+    val text = DecimalInput.normalize(input.toString())
     if (groupedAmount.matches(text)) return text.filterNot(Char::isWhitespace)
     if (locale.language == "hi" && (locale.country.isEmpty() || locale.country == "IN")) {
         if (indianAmount.matches(text)) return text.filterNot(Char::isWhitespace)
@@ -53,8 +54,8 @@ internal fun ungroupAmount(text: CharSequence, locale: java.util.Locale): CharSe
     return text
 }
 
-private val removeGrouping = InputTransformation.byValue { _, proposed ->
-    ungroupAmount(DecimalInput.normalize(proposed.toString()), java.util.Locale.getDefault())
+internal val amountInput = InputTransformation.byValue { _, proposed ->
+    ungroupAmount(proposed, java.util.Locale.getDefault())
 }
 
 @Composable
@@ -84,7 +85,7 @@ internal fun BubbleAmountField(
             .background(containerColor, shape)
             .semantics { if (errorMessage != null) error(errorMessage) },
         // Keep the input connection alive until the modal leaves the window, also when a save is pending.
-        inputTransformation = removeGrouping.then(validatedInput({
+        inputTransformation = amountInput.then(validatedInput({
             acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) &&
                 DecimalInput.isEditable(it, currency, previous = state.text)
         }, onValueChange)),

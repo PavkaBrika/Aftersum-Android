@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,12 +70,14 @@ internal fun BubbleTextFieldRow(
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+    beforeValidation: InputTransformation? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
+    val validation = validatedInput(accepts, onChange)
     BasicTextField(
         state = state,
-        inputTransformation = validatedInput(accepts, onChange),
+        inputTransformation = beforeValidation?.then(validation) ?: validation,
         modifier = modifier.fillMaxWidth().semantics { if (errorMessage != null) error(errorMessage) },
         enabled = enabled,
         lineLimits = TextFieldLineLimits.SingleLine,
