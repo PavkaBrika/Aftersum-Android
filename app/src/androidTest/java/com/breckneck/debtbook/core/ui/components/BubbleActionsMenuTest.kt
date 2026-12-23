@@ -76,7 +76,7 @@ class BubbleActionsMenuTest {
         }
     }
 
-    @Test fun shortMenuKeepsTheTitleBesideItAndReturnsItToCentre() {
+    @Test fun shortMenuOpensOverTheStationaryTitle() {
         compose.setContent {
             DebtBookTheme {
                 Box(Modifier.fillMaxSize()) {
@@ -94,14 +94,14 @@ class BubbleActionsMenuTest {
         compose.onNodeWithContentDescription("More").performClick()
         val item = compose.onNodeWithText("Журнал").assertIsDisplayed().fetchSemanticsNode()
         val heading = title.assertIsDisplayed().fetchSemanticsNode()
-        val gap = with(compose.density) { 8.dp.roundToPx() }
-        assertTrue(heading.positionOnScreen.x + heading.size.width + gap <= item.positionOnScreen.x + 1)
-        assertTrue(item.positionOnScreen.y < heading.positionOnScreen.y + heading.size.height)
+        assertEquals(original, heading.positionOnScreen)
+        assertTrue(item.positionOnScreen.x < original.x + heading.size.width)
+        assertTrue(item.positionOnScreen.y < original.y + heading.size.height / 2)
         pressBack()
         assertEquals(original, title.assertIsDisplayed().fetchSemanticsNode().positionOnScreen)
     }
 
-    @Test fun longLabelLeavesRoomForBackAndTitleAtLargeFontScale() {
+    @Test fun wideMenuStaysAtTheTopAndClearsBackAtLargeFontScale() {
         val label = "Удалить карточку человека"
         var backLabel = ""
         compose.setContent {
@@ -132,7 +132,8 @@ class BubbleActionsMenuTest {
         assertTrue("Menu must clear Back by 8 dp", item.positionOnScreen.x >= leftLimit - 1)
         val heading = title.assertIsDisplayed().fetchSemanticsNode()
         assertEquals(original, heading.positionOnScreen)
-        assertTrue(item.positionOnScreen.y >= original.y + heading.size.height + gap - 1)
+        assertTrue(item.positionOnScreen.y < back.positionOnScreen.y + back.size.height / 2)
+        assertTrue(item.positionOnScreen.x < original.x + heading.size.width)
     }
 
     @Test fun secondDownOnTheOldTriggerCannotChooseTheRevealingRow() {

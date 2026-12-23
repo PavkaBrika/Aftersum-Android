@@ -34,33 +34,29 @@ class BubbleMenuPositionTest {
         assertEquals(Rect(0f, 0f, 96f, 48f), motion.origin)
     }
 
-    @Test fun inlineMenuMovesTheTitleOnlyByTheMissingSpace() = runTest {
-        val bar = BubbleBarMenu().also {
-            it.motion = motion
-            it.maxWidthPx = 272
-            it.titleSize = IntSize(112, 48)
-        }
-        place(IntRect(296, 32, 344, 80), IntSize(152, 52))
-        assertEquals(0f, bar.titleShift(96, 8), .001f)
-        motion.progress.snapTo(1f)
-        assertEquals(56f, bar.titleShift(96, 8), .001f)
-        assertEquals(0f, bar.titleShift(156, 8), .001f)
-        bar.maxWidthPx--
-        assertTrue(!bar.sharesRow(152, 8))
-        assertEquals(0f, bar.titleShift(96, 8), .001f)
-    }
-
-    @Test fun wideMenuClearsTheTitleBeforeGrowingAndRetracesItsPath() = runTest {
-        place(IntRect(248, 32, 344, 80), IntSize(232, 300))
-        val size = Size(232f, 300f)
+    @Test fun sharedPillExpandsAlongBothAxesFromTheSameCornerInBothDirections() = runTest {
+        val size = Size(232f, 244f)
+        place(IntRect(248, 32, 344, 80), IntSize(232, 244))
         for (step in (0..20) + (19 downTo 0)) {
             motion.progress.snapTo(step / 20f)
-            val bounds = motion.bounds(size, 56f)
+            val bounds = motion.bounds(size)
             assertEquals(232f, bounds.right, .001f)
-            assertTrue(bounds.left >= motion.origin.left || bounds.top >= 56f)
-            if (step == 20) assertEquals(Rect(0f, 56f, 232f, 300f), bounds)
+            assertEquals(0f, bounds.top, .001f)
+            val horizontal = (bounds.width - motion.origin.width) / (size.width - motion.origin.width)
+            val vertical = (bounds.height - motion.origin.height) / (size.height - motion.origin.height)
+            assertEquals(horizontal, vertical, .001f)
+            if (step == 20) assertEquals(Rect(0f, 0f, 232f, 244f), bounds)
         }
-        assertEquals(motion.origin, motion.bounds(size, 56f))
+        assertEquals(motion.origin, motion.bounds(size))
+    }
+
+    @Test fun shortMenuGrowsFromTheCircleWithoutDroppingBelowIt() = runTest {
+        place(IntRect(296, 32, 344, 80), IntSize(184, 52))
+        motion.progress.snapTo(.5f)
+        val bounds = motion.bounds(Size(184f, 52f))
+        assertEquals(0f, bounds.top, .001f)
+        assertEquals(184f, bounds.right, .001f)
+        assertTrue(bounds.width > 48f && bounds.height > 48f)
     }
 
     @Test fun rowNearTheBottomGrowsUpFromItsVisibleCircleInsideTheTouchTarget() {
