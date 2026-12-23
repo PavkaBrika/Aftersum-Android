@@ -31,10 +31,16 @@ object DecimalInput {
         return amount.scale() > MoneyPolicy.scale(currency)
     }
 
-    fun isEditable(text: String, currency: String = "USD", previous: CharSequence = ""): Boolean =
+    fun isEditable(text: String, currency: String = "USD", previous: CharSequence = ""): Boolean {
+        val normalized = normalize(text)
         // After a currency change, allow backspacing through the old fractional part.
-        (text.length < previous.length && previous.startsWith(text)) ||
-            Regex("[+-]?[0-9]{0,18}(?:[.,][0-9]{0,${MoneyPolicy.scale(currency)}})?").matches(normalize(text))
+        if (normalized.length < previous.length) {
+            val old = normalize(previous.toString())
+            if (normalized.length < old.length && old.startsWith(normalized)) return true
+        }
+        return Regex("[+-]?[0-9]{0,18}(?:[.,][0-9]{0,${MoneyPolicy.scale(currency)}})?").matches(normalized)
+    }
+
     fun format(value: BigDecimal, locale: Locale = Locale.getDefault(), currency: String? = null): String {
         val exact = value.stripTrailingZeros()
         val padded = if (exact.scale() > 0 && currency != null) {

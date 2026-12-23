@@ -126,7 +126,10 @@ internal fun PurchaseSupportSheet(
             OutlinedTextField(
                 value = amountText,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
-                onValueChange = { if (DecimalInput.isEditable(it, "RUB")) editedAmount = it },
+                onValueChange = {
+                    val normalized = DecimalInput.normalize(it)
+                    if (DecimalInput.isEditable(normalized, "RUB")) editedAmount = normalized
+                },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.remove_ads_support_amount)) },
                 suffix = { Text("₽") },

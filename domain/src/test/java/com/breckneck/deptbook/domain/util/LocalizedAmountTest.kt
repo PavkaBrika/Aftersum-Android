@@ -25,6 +25,15 @@ class LocalizedAmountTest {
         assertNull(MoneyPolicy.parse("١٢٣٤٫٥٠"))
     }
 
+    @Test fun deletingFractionAfterCurrencyChangeComparesNormalizedAmounts() {
+        val original = DecimalInput.format("12.34".toBigDecimal(), Locale.forLanguageTag("ar-EG"), "USD")
+        assertTrue(DecimalInput.isEditable("12.3", "JPY", previous = original))
+        assertTrue(DecimalInput.isEditable("١٢٫", "JPY", previous = "12.3"))
+        assertFalse(DecimalInput.isEditable("12.4", "JPY", previous = original))
+        assertFalse(DecimalInput.isEditable("12.34", "JPY", previous = "12٫3"))
+        assertNull(DecimalInput.parse("12.3", "JPY"))
+    }
+
     @Test fun languageChangesPreserveBalancesAndCurrency() {
         for (tag in "ar-EG zh-TW ja-JP ko-KR nl-NL sv-SE nb-NO no-NO da-DK fi-FI cs-CZ".split(" ")) {
             val locale = Locale.forLanguageTag(tag)
