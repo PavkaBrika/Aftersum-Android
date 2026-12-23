@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.core.ui.components
 
+import com.breckneck.deptbook.domain.util.DecimalInput
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -24,6 +26,15 @@ class WaveOneInputTest {
         assertEquals("1234567.50", ungroupAmount("१२,३४,५६७.५०", india))
         assertEquals("1234567,50", ungroupAmount("१२ ३४ ५६७,५०", india))
         assertEquals("12 34", ungroupAmount("१२ ३४", india))
+    }
+
+    @Test fun arabicDisplayWithWesternDigitsCanBePastedBackIntoTheAmountField() {
+        val locale = Locale.forLanguageTag("ar-EG-u-nu-latn")
+        val amount = "6240.75".toBigDecimal()
+        val display = MoneyDisplay.format(amount, "AED", locale)
+        assertEquals("6\u202F240.75", display)
+        assertEquals(amount, DecimalInput.parse(ungroupAmount(display, locale), "AED"))
+        assertEquals("6\u202F24", ungroupAmount("6\u202F24", locale))
     }
 
     @Test fun indianGroupingAlsoSupportsArabicDigitsWithoutMixingSeparators() {

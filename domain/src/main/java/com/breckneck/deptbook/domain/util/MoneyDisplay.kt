@@ -9,10 +9,11 @@ object MoneyDisplay {
     // DecimalFormat is mutable. Keep at most one locale per worker and reset both scale limits.
     private class Formatter(val locale: Locale) {
         private val symbols = DecimalFormatSymbols(locale).apply {
-            // A space splits Arabic digits into separate bidi runs, reversing the groups in RTL.
+            // A plain space splits digit groups into separate runs in RTL, even with Latin digits.
+            // Narrow NBSP has bidi class CS and leaves NBSP for the currency boundary.
             groupingSeparator = when (zeroDigit) {
                 '\u0660', '\u06F0' -> '\u066C'
-                else -> ' '
+                else -> if (locale.language == "ar") '\u202F' else ' '
             }
         }
         val groupingSeparator = symbols.groupingSeparator

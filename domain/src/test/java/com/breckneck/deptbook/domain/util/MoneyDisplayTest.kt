@@ -1,15 +1,17 @@
 package com.breckneck.deptbook.domain.util
 
+import java.text.Bidi
 import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MoneyDisplayTest {
-    @Test fun `groups Arabic digits by numbering system and keeps spaces for Latin digits`() {
+    @Test fun `groups digits by numbering system and writing direction`() {
         val amount = "123456789.12".toBigDecimal()
         val examples = mapOf(
             "ar-EG" to "١٢٣٬٤٥٦٬٧٨٩٫١٢",
-            "ar-EG-u-nu-latn" to "123 456 789.12",
+            "ar-EG-u-nu-latn" to "123\u202F456\u202F789.12",
             "en-US-u-nu-arab" to "١٢٣٬٤٥٦٬٧٨٩٫١٢",
             "en-US-u-nu-arabext" to "۱۲۳٬۴۵۶٬۷۸۹٫۱۲",
             "hi-IN-u-nu-arab" to "١٢٬٣٤٬٥٦٬٧٨٩٫١٢",
@@ -19,6 +21,23 @@ class MoneyDisplayTest {
             val locale = Locale.forLanguageTag(tag)
             assertEquals(expected, MoneyDisplay.format(amount, "USD", locale), tag)
             assertEquals(expected, MoneyDisplay.formatExact(amount, "USD", locale), tag)
+        }
+    }
+
+    @Test fun `Arabic cards and statements keep all digit groups in one left to right run`() {
+        for (tag in listOf("ar-EG-u-nu-latn", "ar-MA-u-nu-latn", "ar-EG-u-nu-arab")) {
+            val locale = Locale.forLanguageTag(tag)
+            val whole = MoneyDisplay.format(6240.toBigDecimal(), "AED", locale)
+            val signed = MoneyDisplay.formatExact("-1242456.325".toBigDecimal(), "USD", locale)
+            assertTrue('-' in signed)
+            for (line in listOf("$whole\u00A0د.إ.", "+$whole\u00A0$", "المتبقي $signed USD")) {
+                val bidi = Bidi(line, Bidi.DIRECTION_RIGHT_TO_LEFT)
+                val first = line.indexOfFirst(Char::isDigit)
+                val last = line.indexOfLast(Char::isDigit)
+                // A plain space becomes an odd-level RTL run between otherwise LTR digits.
+                val levels = (first..last).map { bidi.getLevelAt(it) }
+                assertTrue(levels.distinct().size == 1 && levels.first() % 2 == 0, "$tag $line $levels")
+            }
         }
     }
 
