@@ -1,4 +1,4 @@
-package com.breckneck.debtbook.settings.ads
+package com.breckneck.debtbook.settings.main
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -19,7 +19,7 @@ import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.core.navigation.LocalRouteActive
 
 @Composable
-internal fun Modifier.adActionExposure(analytics: EntryAnalytics?, action: EntryAction, visit: Int = 0): Modifier {
+internal fun Modifier.settingsActionExposure(analytics: EntryAnalytics?, action: EntryAction, visit: Int = 0): Modifier {
     if (analytics == null) return this
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     var visible by remember { mutableStateOf(false) }

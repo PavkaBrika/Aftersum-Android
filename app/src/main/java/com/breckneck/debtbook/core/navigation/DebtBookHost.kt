@@ -376,6 +376,7 @@ internal fun NavDestination.adScreen(): AdScreen = when {
     isScreen<GoalDetails>() -> AdScreen.Goal
     isScreen<Settings>() -> AdScreen.Settings
     isScreen<Appearance>() -> AdScreen.Appearance
+    isScreen<Language>() -> AdScreen.Language
     else -> AdScreen.Other
 }
 

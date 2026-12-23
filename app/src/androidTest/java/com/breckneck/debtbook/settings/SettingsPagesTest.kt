@@ -1,5 +1,12 @@
 package com.breckneck.debtbook.settings
 
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.settings.main.appLanguages
+import com.breckneck.debtbook.settings.main.selectedLanguage
+import androidx.core.content.ContextCompat
+import org.xmlpull.v1.XmlPullParser
+import java.util.concurrent.CopyOnWriteArrayList
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.SemanticsMatcher
@@ -198,6 +205,69 @@ class SettingsPagesTest {
             compose.onNode(hasText(label) and hasClickAction()).assertDoesNotExist()
             compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(BuildConfig.VERSION_NAME).assertIsDisplayed()
+        }
+    }
+
+    @Test fun languagesMatchManifestAndHaveUniqueLabels() {
+        val tags = mutableListOf<String>()
+        context.resources.getXml(R.xml.locales_config).use { xml ->
+            while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType == XmlPullParser.START_TAG && xml.name == "locale") {
+                    tags += xml.getAttributeValue("http://schemas.android.com/apk/res/android", "name")
+                }
+            }
+        }
+        assertEquals(tags, appLanguages.keys.toList())
+        assertEquals(tags.size, appLanguages.values.toSet().size)
+    }
+
+    @Test fun languageSurvivesRecreationAndReportsOnlyAcceptedActions() {
+        val app = context as App
+        val original = app.entryAnalytics
+        val events = CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
+        app.entryAnalytics = EntryAnalytics(true) { name, params ->
+            if (params["action"] == "open_language" || params["screen"] == "language") events += name to params
+        }
+        val originalLocales = AppCompatDelegate.getApplicationLocales()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openSettings()
+                val tile = action(R.string.settings_language).performScrollTo().assertIsDisplayed()
+                compose.waitUntil(10_000) { events.isNotEmpty() }
+                tile.performClick()
+                assertDestination("Language")
+                val tag = if (selectedLanguage() == "ru") "de" else "ru"
+                val label = appLanguages.getValue(tag)
+                awaitNode(hasText(label)).performScrollTo().performClick()
+                awaitNode(hasText(label) and isSelected()).assertIsSelected()
+                scenario.recreate()
+                assertDestination("Language")
+                awaitNode(hasText(label) and isSelected()).performClick()
+                assertEquals(tag, selectedLanguage())
+                assertEquals("ANG", prefs.getString(currencyKey, null))
+                val system = ContextCompat.getString(context, R.string.language_system)
+                awaitNode(hasText(system)).performScrollTo().performClick()
+                compose.waitUntil(10_000) { selectedLanguage().isEmpty() }
+                assertDestination("Language")
+                contentDescription(R.string.back).performClick()
+                assertDestination("Settings")
+                action(R.string.settings_language).assertIsDisplayed()
+                val screen = mapOf("screen" to "language")
+                val open = mapOf("screen" to "settings", "action" to "open_language")
+                assertEquals(listOf(
+                    "action_shown" to open,
+                    "action_pressed" to open,
+                    "screen_shown" to screen,
+                    "action_pressed" to screen + ("action" to "select_language"),
+                    "action_pressed" to screen + ("action" to "use_system_language"),
+                    "action_pressed" to screen + ("action" to "back"),
+                ), events.toList())
+            }
+        } finally {
+            app.entryAnalytics = original
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                AppCompatDelegate.setApplicationLocales(originalLocales)
+            }
         }
     }
 

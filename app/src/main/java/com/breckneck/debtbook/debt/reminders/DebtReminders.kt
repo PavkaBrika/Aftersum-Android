@@ -59,7 +59,7 @@ class DebtReminders private constructor(private val context: Context) {
 
     private fun channel() {
         if (Build.VERSION.SDK_INT >= 26) notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.due_channel), NotificationManager.IMPORTANCE_DEFAULT))
+            NotificationChannel(CHANNEL, ContextCompat.getString(context, R.string.due_channel), NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     private fun alarm(id: Int, token: String? = null): PendingIntent = PendingIntent.getBroadcast(context, id,

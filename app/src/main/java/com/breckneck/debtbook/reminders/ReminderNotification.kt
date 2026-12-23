@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.reminders
 
+import androidx.core.content.ContextCompat
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -22,10 +23,11 @@ internal fun Context.reminderNotification(
     snoozeLabel: Int = R.string.snooze_hour,
     expense: PendingIntent? = null,
 ): Notification {
-    val body = getString(copy.body)
-    return NotificationCompat.Builder(this, channel)
+    val localized = ContextCompat.getContextForLanguage(this)
+    val body = localized.getString(copy.body)
+    return NotificationCompat.Builder(localized, channel)
         .setSmallIcon(R.drawable.ic_reminder)
-        .setContentTitle(getString(copy.title))
+        .setContentTitle(localized.getString(copy.title))
         .setContentText(body)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setAutoCancel(true)
@@ -35,8 +37,8 @@ internal fun Context.reminderNotification(
                 setOnlyAlertOnce(true)
                 setStyle(NotificationCompat.BigTextStyle().bigText(body))
             }
-            if (expense != null) addAction(R.drawable.ic_reminder, getString(R.string.finance_add_expense), expense)
-            if (snooze != null) addAction(R.drawable.ic_reminder, getString(snoozeLabel), snooze)
+            if (expense != null) addAction(R.drawable.ic_reminder, localized.getString(R.string.finance_add_expense), expense)
+            if (snooze != null) addAction(R.drawable.ic_reminder, localized.getString(snoozeLabel), snooze)
         }
         .build()
 }
