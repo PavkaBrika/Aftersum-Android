@@ -1,7 +1,7 @@
 <resources>
     <string name="limits_title">मासिक सीमाएँ</string>
     <string name="limits_start">श्रेणी चुनकर मासिक सीमा तय करें। हर श्रेणी की अलग सीमा रख सकते हैं।</string>
-    <string name="limit_over">%1$s ज़्यादा</string>
+    <string name="limit_over">सीमा से %1$s ज़्यादा</string>
     <string name="limit_left">%1$s बाकी</string>
     <string name="limit_progress">%2$s में से %1$s खर्च</string>
     <string name="limit_remaining">इस महीने बाकी</string>
@@ -16,7 +16,7 @@
     <string name="limits_short">सीमाएँ</string>
     <string name="limits_available">सीमा तय करें</string>
     <string name="limit_new">सीमा जोड़ें</string>
-    <string name="limit_will_exceed">इस खर्च से सीमा %1$s पार होगी</string>
+    <string name="limit_will_exceed">इस खर्च के बाद कुल खर्च सीमा से %1$s ज़्यादा होगा</string>
     <string name="limit_already_over">पहले ही सीमा से %1$s ज़्यादा</string>
     <string name="limit_after">सहेजने पर सीमा से %1$s ज़्यादा होगा</string>
 </resources>

@@ -1,9 +1,9 @@
 <resources>
     <string name="overview_title">Resumen</string>
-    <string name="overview_urgent_debts">Deudas por vencer</string>
+    <string name="overview_urgent_debts">Vencimientos de deudas</string>
     <string name="overview_urgent_goals">Metas con fecha límite</string>
     <string name="overview_expense_invite">Aquí verás un gráfico de gastos. Empieza con tu última compra.</string>
-    <string name="overview_debt_invite">¿Prestaste o pediste dinero? Anota el importe y el vencimiento.</string>
+    <string name="overview_debt_invite">¿Prestaste o pediste dinero prestado? Anota el importe y la fecha de vencimiento.</string>
     <string name="overview_goal_invite">Elige una meta. Con cada aporte verás cuánto falta.</string>
     <string-array name="overview_morning">
         <item>¡Buenos días!</item>
@@ -33,7 +33,7 @@
     <string name="overview_late_goal">Veamos cómo van tus ahorros.</string>
     <string name="overview_soon_goal">Veamos cuánto has ahorrado.</string>
     <string name="overview_late_loan">¿Todo saldado? Anótalo.</string>
-    <string name="overview_soon_loan">Veamos quién debe cuánto.</string>
+    <string name="overview_soon_loan">Veamos cuánto debe cada persona.</string>
     <string name="overview_first">Empieza con una compra, deuda o meta.</string>
     <string name="overview_evening_hint">Sumemos los gastos de hoy.</string>
     <string name="overview_night_hint">Empieza por la última compra del día.</string>
@@ -45,7 +45,7 @@
     <string name="overview_repay">Devolver</string>
     <string name="overview_collect">Cobrar</string>
     <string name="overview_tomorrow">Mañana</string>
-    <string name="overview_remaining">Quedan %1$s</string>
+    <string name="overview_remaining">Falta ahorrar %1$s</string>
     <string name="overview_saved">%1$s de %2$s</string>
     <string name="overview_collapse">Contraer lista</string>
     <string name="overview_expanded">Desplegado</string>
@@ -57,7 +57,7 @@
     <string name="overview_month">Este mes</string>
     <string name="overview_week">7 días</string>
     <string name="overview_thirty">30 días</string>
-    <string name="overview_invalid">Elige al menos dos días que terminen hoy o antes.</string>
+    <string name="overview_invalid">Elige un periodo de al menos dos días que termine hoy o antes.</string>
     <string name="overview_daily">El %1$s</string>
     <string name="overview_cumulative">Desde el inicio</string>
     <string name="overview_chart">Gastos diarios</string>

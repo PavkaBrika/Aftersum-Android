@@ -22,7 +22,7 @@
     <string name="dev_day7">दिन 7 · पहली सूचना</string>
     <string name="dev_day10">दिन 10 · अगली सूचना</string>
     <string name="dev_repeat_debt">उधार का रिमाइंडर दोबारा</string>
-    <string name="dev_rules_off">शेड्यूल और समय सीमा बंद हैं। वापस आने का कोई रिमाइंडर देय नहीं।</string>
+    <string name="dev_rules_off">शेड्यूल और अंतिम तारीख के रिमाइंडर बंद हैं। ऐप पर लौटने का कोई रिमाइंडर तय नहीं है।</string>
     <string name="dev_no_eligible">कोई पात्र समय सीमा या सक्रिय रिमाइंडर नहीं।</string>
     <string name="dev_disabled_debts">अलग-अलग उधार के लिए बंद — %1$d</string>
     <string name="dev_goal_cancel">दोहराव रद्द। लक्ष्य पूरे हुए या हटा दिए गए।</string>

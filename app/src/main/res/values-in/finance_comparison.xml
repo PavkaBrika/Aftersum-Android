@@ -9,17 +9,17 @@
     <string name="comparison_before">Sebelum gajian</string>
     <string name="comparison_after">Sejak gajian</string>
     <string name="comparison_payday">Hari gajian</string>
-    <string name="comparison_duration">Hari per periode</string>
+    <string name="comparison_duration">Jumlah hari per periode</string>
     <string name="comparison_payday_hint">Periode kedua mulai pada hari gajian.</string>
     <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
     <string name="comparison_identical">Pilih dua periode berbeda.</string>
-    <string name="comparison_overlap">Hari yang sama dihitung di kedua total.</string>
+    <string name="comparison_overlap">Pengeluaran pada tanggal yang beririsan masuk dalam total kedua periode.</string>
     <string name="comparison_unequal">Durasi berbeda. Perbandingan memakai total pengeluaran.</string>
     <string name="comparison_more">Pengeluaran naik di periode kedua</string>
     <string name="comparison_less">Pengeluaran turun di periode kedua</string>
     <string name="comparison_same">Pengeluaran tetap</string>
     <string name="comparison_no_entries">Tidak ada catatan</string>
     <string name="comparison_missing">Pilih dua periode dengan pengeluaran dalam mata uang ini.</string>
-    <string name="finance_comparison_shortened">Kedua periode berakhir pada tanggal yang sama. Hari berikutnya tidak dihitung.</string>
+    <string name="finance_comparison_shortened">Kedua periode berakhir pada tanggal yang sama dalam bulan masing-masing. Hari-hari setelahnya tidak dihitung.</string>
     <string name="finance_comparison_amounts">%1$s → %2$s</string>
 </resources>

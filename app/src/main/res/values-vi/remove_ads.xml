@@ -29,7 +29,7 @@
     <string name="remove_ads_payment_problem">Lỗi thanh toán</string>
     <string name="remove_ads_payment_problem_email_subject">Aftersum — Lỗi thanh toán</string>
     <string name="remove_ads_payment_problem_email_body">Vui lòng kiểm tra khoản thanh toán gỡ quảng cáo trong Aftersum.</string>
-    <string name="remove_ads_payment_problem_instructions">Nếu đã bị trừ tiền, nhập ngày giờ. Gửi thư nháp mở trong email tới %1$s. Chúng tôi sẽ kiểm tra và trả lời.</string>
+    <string name="remove_ads_payment_problem_instructions">Nếu bạn đã bị trừ tiền, hãy nhập ngày và giờ. Ứng dụng email sẽ mở thư nháp gửi tới %1$s. Hãy gửi thư để chúng tôi kiểm tra khoản thanh toán và phản hồi.</string>
     <string name="remove_ads_refund_instructions">Email sẽ mở thư nháp gửi tới %1$s. Đính kèm biên lai nếu có rồi gửi. Chúng tôi sẽ xét và trả lời. Nếu đủ điều kiện, tiền sẽ được hoàn qua Robokassa.</string>
     <string name="remove_ads_refund_terms_summary">Bạn có thể yêu cầu hoàn tiền không cần lý do trong 7 ngày theo lịch, không tính ngày mua. Điều kiện riêng áp dụng nếu chưa được cấp quyền hoặc tính năng bị lỗi.</string>
     <string name="remove_ads_refund_terms">Điều kiện hoàn tiền (tiếng Nga)</string>
@@ -51,13 +51,13 @@
     <string name="remove_ads_connection_error">Không thể kiểm tra giao dịch. Kiểm tra kết nối rồi thử lại.</string>
     <string name="remove_ads_check_failed">Không thể kiểm tra giao dịch</string>
     <string name="remove_ads_check_retry">Kiểm tra kết nối rồi thử lại.</string>
-    <string name="remove_ads_payment_status_hint">Nếu đã bị trừ tiền, kiểm tra trạng thái trước khi trả lại.</string>
+    <string name="remove_ads_payment_status_hint">Nếu bạn đã bị trừ tiền, hãy kiểm tra trạng thái giao dịch trước khi thanh toán lần nữa.</string>
     <string name="remove_ads_price_changed">Giá đã đổi. Xem giá mới trước khi thanh toán.</string>
     <string name="remove_ads_offer_consent">Khi thanh toán, bạn đồng ý với &lt;a href=\"%1$s\"&gt;điều khoản mua hàng (tiếng Nga)&lt;/a&gt;.</string>
     <string name="remove_ads_purchase_consent">@string/remove_ads_offer_consent</string>
     <string name="remove_ads_promo_title">Aftersum%1$skhông quảng cáo</string>
     <string name="remove_ads_settings_benefit">Thêm chỗ ghi chép, không bị quảng cáo ngắt quãng.</string>
-    <string name="remove_ads_promo_description">Theo dõi nợ, chi tiêu và mục tiêu không có biểu ngữ hay quảng cáo chen ngang.</string>
+    <string name="remove_ads_promo_description">Theo dõi nợ, chi tiêu và mục tiêu mà không bị quảng cáo dạng biểu ngữ hay quảng cáo xen kẽ làm gián đoạn.</string>
     <string name="remove_ads_lifetime_price">%1$s trọn đời</string>
     <string name="remove_ads_device_limit">Tối đa hai thiết bị</string>
     <string name="remove_ads_promo_close">Đóng ưu đãi</string>

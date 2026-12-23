@@ -4,5 +4,6 @@
     <string name="due_save_failed">Falha ao guardar o vencimento. Tente novamente.</string>
     <string name="debt_delete_question">Eliminar esta dívida?</string>
     <string name="debt_entry_date">Data do registo</string>
-    <string name="debt_delete_with_repayments_question">A dívida e todos os pagamentos serão eliminados.</string>
+    <string name="debt_delete_with_repayments_question">A dívida e todos os pagamentos associados serão eliminados.</string>
+    <string name="due_notification_text">A dívida já foi paga? Marque-a como paga</string>
 </resources>

@@ -3,7 +3,7 @@
     <string name="debt_people">Persone</string>
     <string name="people_order_title">Ordina</string>
     <string name="people_order_newest">Più recenti prima</string>
-    <string name="people_order_oldest">Meno recenti prima</string>
+    <string name="people_order_oldest">Prima i meno recenti</string>
     <string name="people_order_highest_balance">Saldo decrescente</string>
     <string name="people_order_lowest_balance">Saldo crescente</string>
     <string name="find_person">Cerca persona</string>
@@ -28,7 +28,7 @@
     <string name="debt_time">Ora del promemoria</string>
     <string name="debt_manage">Azioni profilo</string>
     <string name="debt_repay">Registra rimborso</string>
-    <string name="debt_future_time">Scegli un orario futuro per il promemoria.</string>
+    <string name="debt_future_time">Scegli un orario successivo a quello attuale.</string>
     <string name="debt_empty_search">Nessun risultato. Prova un altro nome.</string>
     <string name="debt_person_balance">Saldo</string>
     <string name="debt_tomorrow">Scade domani</string>

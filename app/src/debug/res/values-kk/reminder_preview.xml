@@ -22,7 +22,7 @@
     <string name="dev_day7">7-күн · алғашқы хабарландыру</string>
     <string name="dev_day10">10-күн · қайталау</string>
     <string name="dev_repeat_debt">Қарызды қайта еске салу</string>
-    <string name="dev_rules_off">Кесте мен мерзімдер өшірулі. Оралу туралы еске салу жоқ.</string>
+    <string name="dev_rules_off">Кестелер мен мерзім туралы еске салғыштар өшірулі. Қолданбаға оралу туралы еске салу жоспарланбаған.</string>
     <string name="dev_no_eligible">Тиісті мерзімдер не белсенді еске салулар жоқ.</string>
     <string name="dev_disabled_debts">Жеке қарыздар үшін өшірулі — %1$d</string>
     <string name="dev_goal_cancel">Қайталау тоқтатылды. Мақсаттар орындалды не жойылды.</string>

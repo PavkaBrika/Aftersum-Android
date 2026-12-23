@@ -16,11 +16,11 @@
     <string name="finance_new_expense">Nowy wydatek</string>
     <string name="finance_new_income">Nowy przychód</string>
     <string name="finance_save_entry">Zapisz operację</string>
-    <string name="finance_save_another">Zapisz i dodaj kolejny</string>
+    <string name="finance_save_another">Zapisz i dodaj kolejną</string>
     <string name="finance_expense_saved">Zapisano wydatek: %1$s</string>
     <string name="finance_income_saved">Zapisano przychód: %1$s</string>
-    <string name="finance_expense_saved_in">Zapisano wydatek: %1$s · “%2$s”</string>
-    <string name="finance_income_saved_in">Zapisano przychód: %1$s · “%2$s”</string>
+    <string name="finance_expense_saved_in">Zapisano wydatek: %1$s · „%2$s”</string>
+    <string name="finance_income_saved_in">Zapisano przychód: %1$s · „%2$s”</string>
     <string name="finance_save_category">Zapisz kategorię</string>
     <string name="finance_repeat_today">Powtórz dzisiaj</string>
     <string name="finance_edit_entry">Edytuj operację</string>
@@ -33,9 +33,9 @@
     <string name="finance_archive">Archiwizuj</string>
     <string name="finance_archive_category">Archiwizuj kategorię</string>
     <string name="finance_archive_category_message">„%1$s” trafi do archiwum. Operacje pozostaną w historii i raportach.</string>
-    <string name="finance_delete_empty_category_message">„%1$s” nie ma operacji i zostanie usunięta.</string>
+    <string name="finance_delete_empty_category_message">Kategoria „%1$s” nie zawiera operacji i zostanie usunięta.</string>
     <string name="finance_restore_category">Przywróć</string>
-    <string name="finance_restore_category_named">Przywróć “%1$s”</string>
+    <string name="finance_restore_category_named">Przywróć „%1$s”</string>
     <string name="finance_color">Kolor %1$d</string>
     <string name="finance_entries">Operacje</string>
     <string name="finance_add_entry">Dodaj operację</string>
@@ -53,7 +53,7 @@
     <string name="finance_date_range">Zakres dat</string>
     <string name="finance_range_start">Data początkowa</string>
     <string name="finance_range_end">Data końcowa</string>
-    <string name="finance_range_invalid">Koniec nie może być przed początkiem.</string>
+    <string name="finance_range_invalid">Data końcowa nie może być wcześniejsza niż początkowa.</string>
     <string name="finance_choose_week">Wybierz tydzień</string>
     <string name="finance_previous_month">Poprzedni miesiąc</string>
     <string name="finance_next_month">Następny miesiąc</string>

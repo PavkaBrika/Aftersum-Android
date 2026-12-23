@@ -2,9 +2,9 @@
     <string name="backup_undo_hint">Поверніть записи, які були на телефоні до останнього відновлення.</string>
     <string name="backup_confirm_restore">Замінити записи</string>
     <string name="backup_confirm_restore_title">Відновити цю копію?</string>
-    <string name="backup_goal_reminders_warning">Заміна записів видаляє розклади внесків. Скасування відновлення їх не поверне. Налаштуйте нагадування в кожній цілі знову.</string>
+    <string name="backup_goal_reminders_warning">Після заміни записів розклади поповнень буде видалено. Навіть якщо скасувати відновлення, розклади не повернуться. Налаштуйте нагадування знову в деталях кожної цілі.</string>
     <string name="backup_drive_choose">Виберіть копію на Google Диску</string>
-    <string name="backup_drive_versions_hint">Виберіть останню або попередню копію. Нова стає останньою, а колишня остання замінює попередню. Торкніться картки для подробиць.</string>
+    <string name="backup_drive_versions_hint">Виберіть останню або попередню копію. Після збереження нової копії нинішня остання копія стане попередньою й замінить стару. Щоб переглянути деталі, торкніться картки.</string>
     <string name="backup_drive_latest">Остання копія</string>
     <string name="backup_drive_previous">Попередня копія</string>
     <string name="backup_before_restore">Записи до останнього відновлення</string>

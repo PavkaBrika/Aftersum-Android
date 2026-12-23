@@ -27,8 +27,8 @@
     <string name="debt_clear_date">Vadeyi kaldır</string>
     <string name="debt_time">Hatırlatma saati</string>
     <string name="debt_manage">Profil işlemleri</string>
-    <string name="debt_repay">Ödeme kaydet</string>
-    <string name="debt_future_time">İleride bir saat seçin.</string>
+    <string name="debt_repay">Geri ödeme kaydet</string>
+    <string name="debt_future_time">Hatırlatıcı için daha ileri bir saat seçin.</string>
     <string name="debt_empty_search">Sonuç yok. Başka bir ad deneyin.</string>
     <string name="debt_person_balance">Bakiye</string>
     <string name="debt_tomorrow">Vade yarın</string>

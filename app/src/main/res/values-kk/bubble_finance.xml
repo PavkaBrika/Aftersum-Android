@@ -19,8 +19,8 @@
     <string name="finance_save_another">Сақтап, тағы қосу</string>
     <string name="finance_expense_saved">Шығыс сақталды: %1$s</string>
     <string name="finance_income_saved">Кіріс сақталды: %1$s</string>
-    <string name="finance_expense_saved_in">Шығыс сақталды: %1$s · “%2$s”</string>
-    <string name="finance_income_saved_in">Кіріс сақталды: %1$s · “%2$s”</string>
+    <string name="finance_expense_saved_in">Шығыс сақталды: %1$s · «%2$s»</string>
+    <string name="finance_income_saved_in">Кіріс сақталды: %1$s · «%2$s»</string>
     <string name="finance_save_category">Санатты сақтау</string>
     <string name="finance_repeat_today">Бүгін қайталау</string>
     <string name="finance_edit_entry">Операцияны өңдеу</string>
@@ -35,7 +35,7 @@
     <string name="finance_archive_category_message">«%1$s» мұрағатталады. Операциялар тарихта және есептерде қалады.</string>
     <string name="finance_delete_empty_category_message">«%1$s» санатында операция жоқ, ол жойылады.</string>
     <string name="finance_restore_category">Қалпына келтіру</string>
-    <string name="finance_restore_category_named">“%1$s” · Қалпына келтіру</string>
+    <string name="finance_restore_category_named">«%1$s» санатын қалпына келтіру</string>
     <string name="finance_color">Түс %1$d</string>
     <string name="finance_entries">Операциялар</string>
     <string name="finance_add_entry">Операция қосу</string>
@@ -53,9 +53,9 @@
     <string name="finance_date_range">Күндер аралығы</string>
     <string name="finance_range_start">Басталу күні</string>
     <string name="finance_range_end">Аяқталу күні</string>
-    <string name="finance_range_invalid">Аяқталу күні басынан ерте болмауы керек.</string>
+    <string name="finance_range_invalid">Аяқталу күні басталу күнінен бұрын болмауы керек.</string>
     <string name="finance_choose_week">Аптаны таңдау</string>
-    <string name="finance_previous_month">Өткен ай</string>
+    <string name="finance_previous_month">Алдыңғы ай</string>
     <string name="finance_next_month">Келесі ай</string>
     <string name="finance_category_not_selected">Санат таңдалмады</string>
     <string name="finance_all">Барлығы</string>

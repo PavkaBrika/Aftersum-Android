@@ -27,7 +27,7 @@
     <string name="debt_clear_date">Xóa hạn trả</string>
     <string name="debt_time">Giờ nhắc</string>
     <string name="debt_manage">Thao tác với hồ sơ</string>
-    <string name="debt_repay">Ghi trả nợ</string>
+    <string name="debt_repay">Ghi nhận trả nợ</string>
     <string name="debt_future_time">Chọn giờ nhắc trong tương lai.</string>
     <string name="debt_empty_search">Không có kết quả. Hãy thử tên khác.</string>
     <string name="debt_person_balance">Số dư</string>
@@ -41,7 +41,7 @@
     <string name="debt_after_repayment">Còn lại sau khi trả: %1$s</string>
     <string name="debt_out_of">trên %1$s</string>
     <string name="debt_change_person">Chọn người khác</string>
-    <string name="debt_choose_matching_person">Chọn người trong danh sách phù hợp.</string>
+    <string name="debt_choose_matching_person">Chọn người từ danh sách kết quả.</string>
     <string name="debt_contacts_short">Danh bạ</string>
     <string name="debt_contact_photo_access_title">Thêm ảnh từ danh bạ?</string>
     <string name="debt_contact_photo_access_message">Cho phép truy cập danh bạ để dùng ảnh của người bạn chọn.</string>

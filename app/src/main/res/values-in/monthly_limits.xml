@@ -1,7 +1,7 @@
 <resources>
     <string name="limits_title">Batas bulanan</string>
     <string name="limits_start">Pilih kategori dan tetapkan batas bulanan. Setiap kategori bisa punya batas sendiri.</string>
-    <string name="limit_over">Melebihi %1$s</string>
+    <string name="limit_over">Lewat batas sebesar %1$s</string>
     <string name="limit_left">Sisa %1$s</string>
     <string name="limit_progress">Terpakai %1$s dari %2$s</string>
     <string name="limit_remaining">Sisa bulan ini</string>

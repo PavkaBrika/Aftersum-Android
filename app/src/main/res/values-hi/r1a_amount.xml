@@ -1,3 +1,3 @@
 <resources>
-    <string name="invalid_decimal_amount">दशमलव के लिए बिंदु या कॉमा लगाएँ। मुद्रा के लिए मान्य अंक ही रखें।</string>
+    <string name="invalid_decimal_amount">रकम दर्ज करें। दशमलव के लिए बिंदु या कॉमा लगाएँ। दशमलव के बाद उतने ही अंक रखें जितने इस मुद्रा में मान्य हैं।</string>
 </resources>

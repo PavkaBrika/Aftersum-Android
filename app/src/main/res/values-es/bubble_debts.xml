@@ -9,8 +9,8 @@
     <string name="find_person">Buscar persona</string>
     <string name="debt_no_due">Sin vencimiento</string>
     <string name="debt_today">Vence hoy</string>
-    <string name="debt_overdue">Vencido · %1$s</string>
-    <string name="debt_empty_currency">Sin coincidencias en esta moneda</string>
+    <string name="debt_overdue">Plazo vencido · %1$s</string>
+    <string name="debt_empty_currency">No se encontraron personas en esta moneda</string>
     <string name="debt_history_order">Ordenar historial</string>
     <string name="debt_order_date_newest">Fecha del registro · más recientes primero</string>
     <string name="debt_order_date_oldest">Fecha del registro · más antiguos primero</string>
@@ -28,7 +28,7 @@
     <string name="debt_time">Hora del recordatorio</string>
     <string name="debt_manage">Acciones del perfil</string>
     <string name="debt_repay">Registrar pago</string>
-    <string name="debt_future_time">Elige una hora futura para el recordatorio.</string>
+    <string name="debt_future_time">Elige una hora posterior a la actual para el recordatorio.</string>
     <string name="debt_empty_search">Sin resultados. Prueba con otro nombre.</string>
     <string name="debt_person_balance">Saldo</string>
     <string name="debt_tomorrow">Vence mañana</string>

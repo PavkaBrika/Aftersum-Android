@@ -1,12 +1,12 @@
 <resources>
     <string name="pin_recovery_title">Забули PIN?</string>
-    <string name="pin_recovery_message">Android попросить підтвердити особу. Потім задайте новий PIN для застосунку.</string>
-    <string name="pin_unavailable">Не вдалося прочитати PIN. Якщо ввімкнено відбиток, скористайтеся ним. Інакше натисніть “Забули PIN?”</string>
+    <string name="pin_recovery_message">Android попросить підтвердити вашу особу. Потім установіть новий PIN для застосунку.</string>
+    <string name="pin_unavailable">Не вдалося прочитати збережений PIN. Якщо ви вже ввімкнули розблокування за відбитком пальця, скористайтеся ним. Інакше натисніть «Забули PIN?»</string>
     <string name="pin_save_failed_title">PIN не збережено</string>
     <string name="pin_save_failed_message">PIN не змінився. Введіть ще раз.</string>
     <string name="pin_recovery_verify">Підтвердити особу</string>
-    <string name="pin_recovery_system_description">Підтвердьте особу, щоб задати новий PIN Aftersum.</string>
+    <string name="pin_recovery_system_description">Підтвердьте свою особу, щоб установити новий PIN для Aftersum.</string>
     <string name="pin_recovery_unavailable">Android не підтвердив особу. Налаштуйте блокування екрана й повторіть. PIN без змін.</string>
     <string name="pin_recovery_cancelled">Підтвердження скасовано. PIN без змін.</string>
-    <string name="pin_recovery_mismatch">Коди не збігаються. Повторіть новий PIN.</string>
+    <string name="pin_recovery_mismatch">PIN-коди не збігаються. Введіть новий PIN ще раз.</string>
 </resources>

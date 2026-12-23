@@ -1,13 +1,13 @@
 <resources>
     <string name="due_settings">Мерзім мен еске салғыш</string>
     <string name="due_date">Қайтару күні: %1$s</string>
-    <string name="due_overdue">%1$s күнінен бері кешікті</string>
+    <string name="due_overdue">Қайтару мерзімі %1$s күні өтті</string>
     <string name="due_today">Мерзімі бүгін · %1$s</string>
     <string name="due_permission_denied">Еске салғыш алу үшін хабарландыруға рұқсат беріңіз.</string>
     <string name="due_notification_settings">Хабарландыру баптаулары</string>
     <string name="due_future_required">Еске салу үшін бүгінгі не алдағы күнді таңдаңыз.</string>
     <string name="due_off">Еске салғыш өшірулі</string>
-    <string name="due_channel">Қарыз еске салғыштары</string>
+    <string name="due_channel">Қарыз туралы еске салғыштар</string>
     <string name="due_notification_title">Қарыз мерзімі келді</string>
     <string name="due_today_notification_title">Қарыз мерзімі бүгін</string>
     <string name="due_notification_text">Өтелді ме? Белгілеп қойыңыз</string>

@@ -19,7 +19,7 @@
     <string name="repayment_delete">Usuń zapis spłaty</string>
     <string name="repayment_deleted">Usunięto zapis spłaty</string>
     <string name="repayment_undo">Przywróć</string>
-    <string name="repayment_delete_confirm">Kwota spłaty wróci do salda zadłużenia.</string>
+    <string name="repayment_delete_confirm">Kwota spłaty zostanie ponownie doliczona do długu.</string>
     <string name="repayment_edit_amount">Zmień kwotę</string>
     <string name="repayment_edit_limit">Maksymalna kwota</string>
     <string name="repayment_edit_over">Wpisz najwyżej %1$s %2$s.</string>

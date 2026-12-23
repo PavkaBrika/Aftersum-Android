@@ -1,7 +1,7 @@
 <resources>
     <string name="debt_upgrade_title">अपडेट के बाद उधार</string>
     <string name="debt_upgrade_intro">रिकॉर्ड यहीं हैं। देखें इन्हें कहाँ खोजें।</string>
-    <string name="debt_upgrade_got_it">समझ गया</string>
+    <string name="debt_upgrade_got_it">ठीक है</string>
     <string name="debt_upgrade_currency_topic">मुद्रा के अनुसार उधार</string>
     <string name="debt_upgrade_currency_notice">दूसरे उधार देखने के लिए शेष के कार्ड पर मुद्रा बदलें।</string>
     <string name="debt_upgrade_history_topic">जर्नल</string>

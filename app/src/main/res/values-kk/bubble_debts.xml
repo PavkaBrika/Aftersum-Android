@@ -27,7 +27,7 @@
     <string name="debt_clear_date">Мерзімді алып тастау</string>
     <string name="debt_time">Еске салу уақыты</string>
     <string name="debt_manage">Профиль әрекеттері</string>
-    <string name="debt_repay">Қайтарымды жазу</string>
+    <string name="debt_repay">Қарыздың қайтарылғанын жазу</string>
     <string name="debt_future_time">Еске салуға алдағы уақытты таңдаңыз.</string>
     <string name="debt_empty_search">Ешкім табылмады. Басқа атты іздеңіз.</string>
     <string name="debt_person_balance">Баланс</string>
@@ -38,7 +38,7 @@
     <string name="debt_note_hint">Қарыз не үшін алынды?</string>
     <string name="debt_record_actions">Жазба әрекеттері</string>
     <string name="debt_record_remaining">Қарыз қалдығы</string>
-    <string name="debt_after_repayment">Қайтарғаннан кейін: %1$s</string>
+    <string name="debt_after_repayment">Қайтарғаннан кейінгі қалдық: %1$s</string>
     <string name="debt_out_of">/ %1$s</string>
     <string name="debt_change_person">Басқа адамды таңдау</string>
     <string name="debt_choose_matching_person">Тізімнен адамды таңдаңыз.</string>

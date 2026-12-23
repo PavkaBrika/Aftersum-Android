@@ -1,6 +1,6 @@
 <resources>
     <string name="reminders_title">रिमाइंडर</string>
-    <string name="reminder_finance">वित्त रिमाइंडर</string>
+    <string name="reminder_finance">आय और खर्च का रिमाइंडर</string>
     <string name="reminder_goal">जमा का रिमाइंडर</string>
     <string name="reminder_finance_offer_title">लेन-देन दर्ज करने की याद दिलाएँ?</string>
     <string name="reminder_finance_offer_detail">दिन और समय चुनें।</string>
@@ -18,7 +18,7 @@
     <string name="reminder_frequency">कितनी बार</string>
     <string name="reminder_time">समय</string>
     <string name="reminder_notifications_off">Android सूचनाएँ बंद हैं। रिमाइंडर सेटिंग सहेजी गई।</string>
-    <string name="reminder_system_settings">Android सूचना सेटिंग</string>
+    <string name="reminder_system_settings">Android की सूचना सेटिंग</string>
     <string name="reminder_due_list">उधार की देय तारीखें</string>
     <string name="reminder_due_blocked">Android ने देय तारीख की सूचनाएँ रोकी हैं।</string>
     <string name="reminder_no_due">जल्द आने वाली तारीख का कोई रिमाइंडर नहीं</string>
@@ -28,7 +28,7 @@
     <string name="reminder_income_notification_title">आय दर्ज करें</string>
     <string name="reminder_income_notification">आज पैसे मिले?</string>
     <string name="reminder_goal_notification_title">थोड़ी बचत का समय</string>
-    <string name="reminder_goal_notification">बचत को अगली गोल रकम तक पहुँचाएँ?</string>
+    <string name="reminder_goal_notification">थोड़े और पैसे जोड़कर बचत की रकम को अगले गोल अंक तक पहुँचाएँ?</string>
     <string name="reminder_goal_notification_alt_title">कुछ पैसे बचाए?</string>
     <string name="reminder_goal_notification_alt">दर्ज करें और देखें कितना बाकी है</string>
     <string name="reminder_pause_goal_title">गुल्लक कैसी है?</string>
@@ -36,9 +36,9 @@
     <string name="reminder_pause_goal_alt_title">योजना बदली?</string>
     <string name="reminder_pause_goal_alt">लक्ष्य की रकम और तारीख बदल सकते हैं</string>
     <string name="reminder_pause_debt_title">हिसाब बराबर?</string>
-    <string name="reminder_pause_debt">देखें कौन सा उधार चुका दिया</string>
+    <string name="reminder_pause_debt">देखें कि किन उधारों का हिसाब पूरा हो गया है</string>
     <string name="reminder_pause_debt_alt_title">कुछ उधार चुका दिया?</string>
-    <string name="reminder_pause_debt_alt">रकम लिखें, हिसाब मैं करूँगा</string>
+    <string name="reminder_pause_debt_alt">रकम दर्ज करें, बाकी हिसाब अपने आप हो जाएगा</string>
     <string name="reminder_pause_expense_title">छोटी शुरुआत करें</string>
     <string name="reminder_pause_expense">आखिरी बार क्या खरीदा?</string>
     <string name="reminder_pause_expense_alt_title">रसीद है?</string>
@@ -50,19 +50,19 @@
     <string name="reminder_schedule_detail">%1$s · %2$s</string>
     <string name="reminder_goal_list">लक्ष्य के रिमाइंडर</string>
     <string name="reminder_not_now">अभी नहीं</string>
-    <string name="reminder_daily_expense">रोज़ का खर्च रिमाइंडर</string>
-    <string name="reminder_daily_income">रोज़ की आय का रिमाइंडर</string>
+    <string name="reminder_daily_expense">रोज़ खर्च दर्ज करने का रिमाइंडर</string>
+    <string name="reminder_daily_income">रोज़ आय दर्ज करने का रिमाइंडर</string>
     <string name="finance_check_title">सब लिख लिया?</string>
     <string name="finance_check">हटाने के लिए स्वाइप करें</string>
     <string name="finance_check_alt_title">कॉफ़ी, बस का किराया…</string>
     <string name="finance_check_alt">भूलना आसान है। कुछ जोड़ना है?</string>
-    <string name="finance_log_title">याद रहते ही</string>
+    <string name="finance_log_title">भूलने से पहले</string>
     <string name="finance_log">आज की खरीद लिखें</string>
     <string name="finance_log_alt_title">थोड़ा समय है?</string>
     <string name="finance_log_alt">खाना, किराया, वेतन… पहले क्या लिखें?</string>
     <string name="goal_deadlines">लक्ष्यों की अंतिम तारीखें</string>
     <string name="goal_deadlines_detail">सभी मौजूदा और नए लक्ष्यों के लिए एक हफ़्ते पहले और अंतिम दिन।</string>
-    <string name="debt_deadlines_detail">मौजूदा और नए उधार की देय तारीख पर सिर्फ़ आपको याद दिलाया जाएगा। अलग सेटिंग बनी रहेंगी।</string>
+    <string name="debt_deadlines_detail">मौजूदा और नए उधार की देय तारीख पर सिर्फ़ आपको याद दिलाया जाएगा। हर उधार के लिए अलग से की गई सेटिंग लागू रहेंगी।</string>
     <string name="follow_default">सामान्य नियम लगाएँ</string>
     <string name="custom_time">अपना समय</string>
     <string name="goal_week_title">एक हफ़्ता बाकी</string>
@@ -78,12 +78,12 @@
     <string name="top_up_offer_detail">चुनें कि बचत की याद कब दिलानी है।</string>
     <string name="all_debt_deadlines">देय तारीख वाले सभी उधार</string>
     <string name="all_goal_deadlines">सभी लक्ष्यों की अंतिम तारीखें</string>
-    <string name="debt_due_offer">मौजूदा और नए उधार की देय तारीख पर %1$s बजे याद दिलाएँ? रिमाइंडर सिर्फ़ आपको मिलेगा। हर उधार का समय बदल सकते हैं।</string>
+    <string name="debt_due_offer">मौजूदा और नए उधार की देय तारीख पर %1$s बजे याद दिलाएँ? रिमाइंडर सिर्फ़ आपको मिलेगा। आप हर उधार के लिए रिमाइंडर का समय अलग से बदल सकते हैं।</string>
     <string name="goal_due_offer">मौजूदा और नए लक्ष्यों के लिए एक हफ़्ते पहले और अंतिम दिन 09:00 बजे याद दिलाएँ।</string>
     <string name="reminder_after_save">सहेजते ही चालू</string>
     <string name="this_debt">इस उधार का रिमाइंडर</string>
     <string name="default_debt_time">डिफ़ॉल्ट समय</string>
-    <string name="this_debt_time">इस उधार का समय</string>
+    <string name="this_debt_time">इस उधार के रिमाइंडर का समय</string>
     <string name="reset_debt_reminder">डिफ़ॉल्ट समय रखें · %1$s</string>
     <string name="reminder_repeat">दोहराएँ</string>
     <string name="reminder_short_month">महीने में न आने वाली तारीखों के लिए आखिरी दिन एक ही रिमाइंडर मिलेगा।</string>

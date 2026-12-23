@@ -1,5 +1,5 @@
 <resources>
-    <string name="settings_theme">Giao diện</string>
+    <string name="settings_theme">Chủ đề</string>
     <string name="settings_currency">Tiền tệ</string>
     <string name="settings_data_security">Dữ liệu và bảo mật</string>
     <string name="pin_on">Đã bật PIN</string>

@@ -7,4 +7,5 @@
     <string name="statement_lent">Emprestei-lhe %1$s</string>
     <string name="statement_borrowed">Emprestou-me %1$s</string>
     <string name="statement_include_journal">Incluir registos do diário</string>
+    <string name="statement_include_settled">Incluir dívidas pagas</string>
 </resources>

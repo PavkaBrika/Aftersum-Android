@@ -22,7 +22,7 @@
     <string name="dev_day7">Hari ke-7 · notifikasi pertama</string>
     <string name="dev_day10">Hari ke-10 · lanjutan</string>
     <string name="dev_repeat_debt">Ulangi pengingat utang</string>
-    <string name="dev_rules_off">Jadwal dan tenggat nonaktif. Tidak ada pengingat kembali yang jatuh tempo.</string>
+    <string name="dev_rules_off">Jadwal dan pengingat jatuh tempo nonaktif. Belum ada pengingat untuk kembali ke aplikasi.</string>
     <string name="dev_no_eligible">Tidak ada tenggat yang sesuai atau pengingat aktif.</string>
     <string name="dev_disabled_debts">Nonaktif per utang — %1$d</string>
     <string name="dev_goal_cancel">Pengulangan dibatalkan. Tujuan tercapai atau dihapus.</string>

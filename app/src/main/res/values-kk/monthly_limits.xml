@@ -18,5 +18,5 @@
     <string name="limit_new">Лимит қосу</string>
     <string name="limit_will_exceed">Осы шығыспен лимиттен %1$s асып кетесіз</string>
     <string name="limit_already_over">Лимиттен %1$s асып кеттіңіз</string>
-    <string name="limit_after">Сақтаған соң лимиттен %1$s асады</string>
+    <string name="limit_after">Сақтаған соң лимиттен %1$s асып кетесіз</string>
 </resources>

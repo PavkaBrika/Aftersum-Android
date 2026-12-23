@@ -1,5 +1,5 @@
 <resources>
-    <string name="first_entry_welcome">आपका स्वागत है\nAftersum</string>
+    <string name="first_entry_welcome">Aftersum में\nआपका स्वागत है</string>
     <string name="first_entry_welcome_description">आय और खर्च लिखें, उधार का हिसाब रखें और अपने लक्ष्यों के लिए बचत करें।</string>
     <string name="first_entry_start">शुरू करें</string>
     <string name="first_entry_restore">बैकअप से बहाल करें</string>
@@ -7,8 +7,8 @@
     <string name="first_entry_title">कहाँ से शुरू करना चाहेंगे?</string>
     <string name="first_entry_expense_description">देखें पैसे कहाँ खर्च हुए</string>
     <string name="first_entry_income_description">वेतन और अन्य आय का हिसाब रखें</string>
-    <string name="first_entry_debt_description">याद रखें किसे किससे कितने लेने हैं</string>
-    <string name="first_entry_goal_description">देखें और कितनी बचत करनी है</string>
+    <string name="first_entry_debt_description">याद रखें कि किसे किसका कितना उधार चुकाना है</string>
+    <string name="first_entry_goal_description">देखें कि आपको अभी कितनी और बचत करनी है</string>
     <string name="first_entry_skip">छोड़ें</string>
     <string name="first_entry_add_debt">उधार दर्ज करें</string>
     <string name="first_entry_expense_title">पहली खरीद दर्ज करें।</string>
@@ -18,6 +18,6 @@
     <string name="first_entry_debt_title">उधार दिया या लिया?</string>
     <string name="first_entry_debt_hint">देखें कितना लौटाना बाकी है।</string>
     <string name="first_entry_goal_title">किस लिए बचत कर रहे हैं?</string>
-    <string name="first_entry_goal_hint">रकम तय करें और जमा का हिसाब रखें।</string>
+    <string name="first_entry_goal_hint">लक्ष्य की रकम तय करें और जमा राशि का हिसाब रखें।</string>
     <string name="first_entry_add_tip">जोड़ने के लिए यहाँ टैप करें।</string>
 </resources>

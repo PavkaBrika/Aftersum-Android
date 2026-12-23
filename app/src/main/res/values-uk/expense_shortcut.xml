@@ -3,5 +3,5 @@
     <string name="expense_shortcut_pin">Ярлик витрат</string>
     <string name="expense_shortcut_pin_hint">Додати на\nголовний екран</string>
     <string name="expense_shortcut_unavailable">Не вдалося додати ярлик на головний екран.</string>
-    <string name="expense_shortcut_continue">Продовжуйте з місця зупинки.</string>
+    <string name="expense_shortcut_continue">Продовжуйте з того місця, де зупинилися.</string>
 </resources>

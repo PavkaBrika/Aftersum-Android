@@ -10,7 +10,7 @@
     <string name="debt_no_due">Sem vencimento</string>
     <string name="debt_today">Vence hoje</string>
     <string name="debt_overdue">Em atraso · %1$s</string>
-    <string name="debt_empty_currency">Ninguém encontrado nesta moeda</string>
+    <string name="debt_empty_currency">Nenhuma pessoa encontrada nesta moeda</string>
     <string name="debt_history_order">Ordenar histórico</string>
     <string name="debt_order_date_newest">Data do registro · mais recentes primeiro</string>
     <string name="debt_order_date_oldest">Data do registro · mais antigos primeiro</string>
@@ -28,7 +28,7 @@
     <string name="debt_time">Horário do lembrete</string>
     <string name="debt_manage">Ações do perfil</string>
     <string name="debt_repay">Registrar pagamento</string>
-    <string name="debt_future_time">Escolha um horário futuro para o lembrete.</string>
+    <string name="debt_future_time">Escolha um horário posterior ao atual para o lembrete.</string>
     <string name="debt_empty_search">Sem resultados. Tente outro nome.</string>
     <string name="debt_person_balance">Saldo</string>
     <string name="debt_tomorrow">Vence amanhã</string>

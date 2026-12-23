@@ -6,7 +6,7 @@
     <string name="pin_off">PIN өшірулі</string>
     <string name="enable_pin">PIN орнату</string>
     <string name="disable_pin">PIN өшіру</string>
-    <string name="backup_local_title">Файлға көшіру</string>
+    <string name="backup_local_title">Файлға сақтық көшірме жасау</string>
     <string name="settings_rating">%1$d/5 деп бағалау</string>
     <string name="settings_no_handler">Бұл әрекетке арналған қолданба жоқ.</string>
     <string name="backup_formats">Drive / Файл</string>

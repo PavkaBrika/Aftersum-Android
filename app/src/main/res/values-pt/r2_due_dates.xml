@@ -10,7 +10,7 @@
     <string name="due_channel">Lembretes de dívidas</string>
     <string name="due_notification_title">Vencimento de dívida</string>
     <string name="due_today_notification_title">Uma dívida vence hoje</string>
-    <string name="due_notification_text">Já pagou? Marque como quitada</string>
+    <string name="due_notification_text">A dívida já foi paga? Marque como quitada</string>
     <string name="due_missing">Dívida excluída</string>
     <string name="due_apply">Aplicar</string>
     <string name="due_save_failed">Falha ao salvar o vencimento. Tente de novo.</string>
@@ -18,7 +18,7 @@
     <string name="due_optional">Opcional</string>
     <string name="debt_entry_date">Data do registro</string>
     <string name="due_reminder_on">Lembrete ativado</string>
-    <string name="debt_delete_with_repayments_question">A dívida e todos os pagamentos serão excluídos.</string>
+    <string name="debt_delete_with_repayments_question">A dívida e todos os pagamentos dessa dívida serão excluídos.</string>
     <string name="debt_calendar_input">Inserir data</string>
     <string name="debt_calendar_show">Mostrar calendário</string>
     <string name="debt_date_input_format">Use o formato %1$s</string>

@@ -7,7 +7,7 @@
     <string name="dev_demo_data_replaced">नमूना डेटा उधार सेक्शन में है।</string>
     <string name="dev_demo_data_failed">नमूना लोड नहीं हुआ। फिर कोशिश करें।</string>
     <string name="dev_report_data">रिपोर्ट का डेटा जोड़ें</string>
-    <string name="dev_report_data_detail">12,000 लेनदेन, खर्च की 100 और आय की 100 श्रेणियाँ, 132 लोग और 40 लक्ष्य। पुराने रिकॉर्ड बने रहेंगे।</string>
+    <string name="dev_report_data_detail">12,000 लेन-देन, खर्च की 100 और आय की 100 श्रेणियाँ, 132 लोग और 40 लक्ष्य। पुराने रिकॉर्ड बने रहेंगे।</string>
     <string name="dev_report_data_adding">डेटा जोड़ा जा रहा है…</string>
     <string name="dev_report_data_added">वित्त, उधार और लक्ष्य में डेटा तैयार है।</string>
     <string name="dev_report_data_already_added">डेटा पहले ही जोड़ा जा चुका है।</string>
@@ -38,7 +38,7 @@
         <item>कैशबैक</item>
     </string-array>
     <string name="dev_report_data_goal">बचत का लक्ष्य</string>
-    <string name="dev_report_data_note">टेस्ट लेनदेन</string>
+    <string name="dev_report_data_note">टेस्ट लेन-देन</string>
     <string name="dev_replace_message">इस डिवाइस के सभी उधार, जर्नल रिकॉर्ड, वित्तीय डेटा और लक्ष्य नमूना डेटा से बदल जाएँगे।</string>
     <string name="dev_replace_confirm">डेटा बदलें</string>
     <string name="dev_replay_upgrade">अपडेट के सुझाव फिर दिखाएँ</string>
@@ -70,7 +70,7 @@
     <string name="dev_ads_status_purchased">विज्ञापन हटाने की सुविधा चालू है।</string>
     <string name="dev_purchase_unavailable">भुगतान उपलब्ध नहीं है।</string>
     <string name="dev_ads_checking_checkout">भुगतान की उपलब्धता जाँची जा रही है।</string>
-    <string name="dev_ads_first_useful_visit">पहले उधार, लेनदेन या लक्ष्य का इंतज़ार है।</string>
+    <string name="dev_ads_first_useful_visit">पहला उधार, लेन-देन या लक्ष्य सहेजने का इंतज़ार है।</string>
     <string name="dev_ads_waiting_for_new_visit">कार्रवाई दर्ज हुई। ऐप को कम से कम %1$d मिनट बैकग्राउंड में रखकर लौटें।</string>
     <string name="dev_ads_banner_preview_status">बैनर का प्रीव्यू चालू है।</string>
     <string name="dev_ads_banner_this_visit">इस सत्र के लिए तय है।</string>
@@ -78,7 +78,7 @@
     <string name="dev_ads_banner_slot_pending">विज्ञापन स्लॉट तैयार होने का इंतज़ार है।</string>
     <string name="dev_ads_autopaywall_preview_status">बैनर प्रीव्यू के दौरान अपने आप दिखाना रुका है।</string>
     <string name="dev_ads_autopaywall_banner_seen">ऑफ़र बैनर इस सत्र में दिख चुका है।</string>
-    <string name="dev_ads_autopaywall_action">इस सत्र में उधार, लेनदेन या लक्ष्य सहेजें।</string>
+    <string name="dev_ads_autopaywall_action">इस सत्र में उधार, लेन-देन या लक्ष्य सहेजें।</string>
     <string name="dev_ads_autopaywall_cooldown">अपने आप दिखने के बाद %1$s को %2$s तक विराम।</string>
     <string name="dev_ads_autopaywall_checkout_pending">खरीद की पुष्टि का इंतज़ार है।</string>
     <string name="dev_ads_interstitial_cooldown">विज्ञापन बंद करके 30 सेकंड रुकें। अगली पात्र कार्रवाई पर ऑफ़र दिख सकता है।</string>
@@ -118,7 +118,7 @@
     <string name="dev_ad_stage_inline">मुख्य टैब की फ़ीड में बैनर और 24 घंटे में अधिकतम 2 फ़ुल स्क्रीन विज्ञापन।</string>
     <string name="dev_ads_stage_block">इस स्तर पर फ़ुल स्क्रीन विज्ञापन बंद हैं।</string>
     <string name="dev_ads_frequency">सत्र या 24 घंटे की सीमा पूरी हुई या पिछले विज्ञापन से 4 घंटे नहीं हुए।</string>
-    <string name="dev_ads_quiet_time">खोलने के बाद कम से कम 30 और सहेजने के बाद 5 सेकंड रुकें।</string>
+    <string name="dev_ads_quiet_time">ऐप खोलने के बाद कम से कम 30 सेकंड और सहेजने के बाद 5 सेकंड रुकें।</string>
     <string name="dev_ads_webview">Android System WebView का यह वर्शन बैनर नहीं दिखा सकता।</string>
     <string name="dev_ads_low_memory">फ़ुल स्क्रीन विज्ञापन के लिए मेमोरी सीमा कम है।</string>
 </resources>

@@ -1,10 +1,10 @@
 <resources>
     <string name="overview_title">सारांश</string>
-    <string name="overview_urgent_debts">देय उधार</string>
-    <string name="overview_urgent_goals">नज़दीकी लक्ष्य</string>
+    <string name="overview_urgent_debts">उधार चुकाने की तारीखें</string>
+    <string name="overview_urgent_goals">लक्ष्यों की अंतिम तारीखें</string>
     <string name="overview_expense_invite">यहाँ खर्च का चार्ट दिखेगा। आखिरी खरीद से शुरू करें।</string>
     <string name="overview_debt_invite">उधार दिया या लिया? रकम और देय तारीख लिखें।</string>
-    <string name="overview_goal_invite">लक्ष्य चुनें। हर जमा के बाद देखें कितना बाकी है।</string>
+    <string name="overview_goal_invite">चुनें कि किस लिए बचत करनी है। हर बार पैसे जमा करने के बाद देखें कि अब कितनी और बचत करनी है।</string>
     <string-array name="overview_morning">
         <item>सुप्रभात!</item>
         <item>सुबह कैसी रही?</item>
@@ -38,18 +38,18 @@
     <string name="overview_evening_hint">आज का खर्च जोड़ें।</string>
     <string name="overview_night_hint">दिन की आखिरी खरीद से शुरू करें।</string>
     <string name="overview_open_both">उधार और जमा देखें।</string>
-    <string name="overview_open_loans">कुछ उधार चुकाया? यहाँ लिखें।</string>
+    <string name="overview_open_loans">उधार का कुछ हिस्सा चुका दिया? यहाँ दर्ज करें।</string>
     <string name="overview_open_goals">बचत देखें।</string>
     <string name="overview_purchases">भूलने से पहले खरीद लिखें।</string>
     <string name="overview_done">थोड़ा आराम करें!</string>
     <string name="overview_repay">चुकाएँ</string>
-    <string name="overview_collect">वसूलें</string>
+    <string name="overview_collect">वापस लें</string>
     <string name="overview_tomorrow">कल</string>
     <string name="overview_remaining">%1$s बाकी</string>
     <string name="overview_saved">%2$s में से %1$s</string>
     <string name="overview_collapse">सूची समेटें</string>
-    <string name="overview_expanded">विस्तृत</string>
-    <string name="overview_collapsed">संक्षिप्त</string>
+    <string name="overview_expanded">विस्तार किया गया</string>
+    <string name="overview_collapsed">समेटा गया</string>
     <string name="overview_currencies">मुद्राएँ</string>
     <string name="overview_debt_currencies">मुद्रा के अनुसार उधार</string>
     <string name="overview_finance_currencies">मुद्रा के अनुसार वित्त</string>

@@ -57,7 +57,7 @@
     <string name="overview_month">Ten miesiąc</string>
     <string name="overview_week">7 dni</string>
     <string name="overview_thirty">30 dni</string>
-    <string name="overview_invalid">Wybierz co najmniej dwa dni z końcem najpóźniej dziś.</string>
+    <string name="overview_invalid">Wybierz okres co najmniej dwóch dni kończący się najpóźniej dziś.</string>
     <string name="overview_daily">Dnia %1$s</string>
     <string name="overview_cumulative">Od początku</string>
     <string name="overview_chart">Dzienne wydatki</string>

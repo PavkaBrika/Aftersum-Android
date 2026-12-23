@@ -8,7 +8,7 @@
     <string name="finance_duplicate_close">बंद करें</string>
     <string name="finance_duplicate_merge_action">दूसरी श्रेणी से मिलाएँ</string>
     <string name="finance_duplicate_merge_title">श्रेणियाँ मिलाएँ</string>
-    <string name="finance_duplicate_choose_target">रखने के लिए श्रेणी चुनें।</string>
+    <string name="finance_duplicate_choose_target">वह श्रेणी चुनें जिसे आप रखना चाहते हैं।</string>
     <string name="finance_duplicate_keep">रखी जाने वाली श्रेणी</string>
     <string name="finance_duplicate_target_archived">संग्रहित रहेगी</string>
     <string name="finance_duplicate_merge_retry">श्रेणियाँ या लेन-देन बदले हैं। जाँचकर फिर कोशिश करें।</string>

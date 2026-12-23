@@ -19,7 +19,7 @@
     <string name="repayment_delete">Excluir registro de pagamento</string>
     <string name="repayment_deleted">Registro de pagamento excluído</string>
     <string name="repayment_undo">Restaurar</string>
-    <string name="repayment_delete_confirm">O valor pago voltará ao saldo devedor.</string>
+    <string name="repayment_delete_confirm">O valor do pagamento será somado ao saldo devedor.</string>
     <string name="repayment_edit_amount">Editar valor</string>
     <string name="repayment_edit_limit">Valor máximo</string>
     <string name="repayment_edit_over">Digite até %1$s %2$s.</string>

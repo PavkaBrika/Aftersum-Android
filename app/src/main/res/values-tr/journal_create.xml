@@ -2,6 +2,6 @@
     <string name="journal_new_card">Yeni günlük</string>
     <string name="journal_operation_entry">Kayıt</string>
     <string name="journal_operation_debt">Borç</string>
-    <string name="journal_create_failed">Kayıt yapılamadı</string>
-    <string name="debt_due_before_entry">Vade kayıt tarihinden önce olamaz.</string>
+    <string name="journal_create_failed">Günlük kaydı oluşturulamadı</string>
+    <string name="debt_due_before_entry">Vade tarihi kayıt tarihinden önce olamaz.</string>
 </resources>

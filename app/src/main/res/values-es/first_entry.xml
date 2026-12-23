@@ -5,9 +5,9 @@
     <string name="first_entry_restore">Restaurar copia de seguridad</string>
     <string name="first_entry_file">Archivo</string>
     <string name="first_entry_title">¿Por dónde quieres empezar?</string>
-    <string name="first_entry_expense_description">Mira en qué gastas</string>
+    <string name="first_entry_expense_description">Mira en qué gastaste tu dinero</string>
     <string name="first_entry_income_description">Registra el sueldo y otros ingresos</string>
-    <string name="first_entry_debt_description">Recuerda quién le debe cuánto a quién</string>
+    <string name="first_entry_debt_description">Recuerda quién debe dinero a quién y cuánto</string>
     <string name="first_entry_goal_description">Mira cuánto te falta ahorrar</string>
     <string name="first_entry_skip">Omitir</string>
     <string name="first_entry_add_debt">Registrar deuda</string>
@@ -18,6 +18,6 @@
     <string name="first_entry_debt_title">¿Prestaste o pediste dinero prestado?</string>
     <string name="first_entry_debt_hint">Consulta el saldo pendiente.</string>
     <string name="first_entry_goal_title">¿Para qué estás ahorrando?</string>
-    <string name="first_entry_goal_hint">Fija un importe y registra tus aportes.</string>
+    <string name="first_entry_goal_hint">Fija el importe de la meta y registra tus aportes.</string>
     <string name="first_entry_add_tip">Toca aquí para añadir.</string>
 </resources>

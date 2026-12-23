@@ -6,7 +6,7 @@
     <string name="first_entry_file">Arquivo</string>
     <string name="first_entry_title">Por onde quer começar?</string>
     <string name="first_entry_expense_description">Veja para onde foi seu dinheiro</string>
-    <string name="first_entry_income_description">Registre salário e outras receitas</string>
+    <string name="first_entry_income_description">Registre o salário e outras receitas</string>
     <string name="first_entry_debt_description">Lembre quem deve a quem e quanto</string>
     <string name="first_entry_goal_description">Veja quanto falta poupar</string>
     <string name="first_entry_skip">Pular</string>
@@ -18,6 +18,6 @@
     <string name="first_entry_debt_title">Emprestou ou pegou dinheiro emprestado?</string>
     <string name="first_entry_debt_hint">Confira quanto falta pagar.</string>
     <string name="first_entry_goal_title">Para que está poupando?</string>
-    <string name="first_entry_goal_hint">Defina um valor e acompanhe os depósitos.</string>
+    <string name="first_entry_goal_hint">Defina o valor da meta e acompanhe os depósitos.</string>
     <string name="first_entry_add_tip">Toque aqui para adicionar.</string>
 </resources>

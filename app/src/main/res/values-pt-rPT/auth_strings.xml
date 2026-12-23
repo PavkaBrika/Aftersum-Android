@@ -1,7 +1,9 @@
 <resources>
     <string name="pin_recovery_message">O Android vai pedir que confirme a sua identidade. Depois defina um novo PIN para a aplicação.</string>
     <string name="pin_save_failed_title">PIN não guardado</string>
-    <string name="pin_save_failed_message">O PIN anterior não mudou. Introduza novamente.</string>
+    <string name="pin_save_failed_message">O PIN anterior não foi alterado. Volte a introduzir o PIN.</string>
     <string name="pin_recovery_unavailable">O Android não confirmou a sua identidade. Configure o bloqueio do ecrã e tente novamente. O PIN não mudou.</string>
-    <string name="pin_recovery_mismatch">Os PINs não coincidem. Introduza o novo novamente.</string>
+    <string name="pin_recovery_mismatch">Os PINs não coincidem. Volte a introduzir o novo PIN.</string>
+    <string name="pin_unavailable">Não foi possível ler o PIN guardado. Se o desbloqueio por impressão digital já estiver ativo, use essa opção. Caso contrário, toque em «Esqueceu o PIN?».</string>
+    <string name="pin_recovery_system_description">Confirme a sua identidade para definir um novo PIN do Aftersum.</string>
 </resources>

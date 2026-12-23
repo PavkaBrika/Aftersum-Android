@@ -1,5 +1,5 @@
 <resources>
     <string name="reminder_every_day">Ogni giorno</string>
-    <string name="reminder_month_selection">Selezionati %1$d su 31</string>
+    <string name="reminder_month_selection">Giorni selezionati: %1$d su 31</string>
     <string name="reminder_settings_hint">Puoi attivare i promemoria più tardi nelle impostazioni</string>
 </resources>

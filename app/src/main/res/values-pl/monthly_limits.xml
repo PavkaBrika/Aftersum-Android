@@ -10,8 +10,8 @@
     <string name="limit_delete">Usuń limit</string>
     <string name="limit_delete_explanation">Wydatki zostaną w dzienniku.</string>
     <string name="limit_no_purchases">Brak wydatków w tym miesiącu.</string>
-    <string name="limit_no_categories">Brak kolejnych aktywnych kategorii w tej walucie. Zmień walutę lub dodaj kategorię w wydatkach.</string>
-    <string name="limit_renewal">Limit jest taki sam co miesiąc. Pierwszego dnia wydatki liczą się od zera.</string>
+    <string name="limit_no_categories">Nie ma już aktywnych kategorii wydatków w tej walucie. Zmień walutę lub dodaj kategorię w sekcji Wydatki.</string>
+    <string name="limit_renewal">Limit jest taki sam co miesiąc. Pierwszego dnia miesiąca liczymy wydatki od zera.</string>
     <string name="finance_compare_expenses">Porównaj wydatki</string>
     <string name="limits_short">Limity</string>
     <string name="limits_available">Ustaw limit</string>

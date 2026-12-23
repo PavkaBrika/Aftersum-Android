@@ -48,13 +48,13 @@
     <string name="dev_demo_sale">Bán hàng</string>
     <string name="dev_demo_supplies">Vật tư</string>
     <string name="dev_demo_order">Thanh toán đơn hàng</string>
-    <string name="dev_test_ads_purchase_hint">Giao dịch còn hiệu lực nên quảng cáo bị ẩn.</string>
+    <string name="dev_test_ads_purchase_hint">Quảng cáo bị ẩn vì giao dịch mua tính năng gỡ quảng cáo vẫn còn hiệu lực.</string>
     <string name="dev_test_purchase">Mua thử lần nữa</string>
     <string name="dev_test_purchase_detail">Bật lại quảng cáo thử để thử thanh toán lần nữa.</string>
     <string name="dev_test_purchase_message">Aftersum sẽ xóa giao dịch thử trên máy này và bật lại quảng cáo thử. Giữ mã khôi phục cũ để khôi phục giao dịch sau này.</string>
     <string name="dev_test_purchase_confirm">Đặt lại trên máy này</string>
     <string name="dev_test_purchase_resetting">Đang đặt lại giao dịch thử…</string>
-    <string name="dev_test_purchase_reset">Đã bật quảng cáo thử. Có thể mua lại tùy chọn bỏ quảng cáo trong cài đặt.</string>
+    <string name="dev_test_purchase_reset">Đã bật quảng cáo thử. Bạn có thể mua lại tính năng gỡ quảng cáo trong Cài đặt.</string>
     <string name="dev_test_purchase_failed">Không đặt lại được giao dịch thử. Hãy thử lại.</string>
     <string name="dev_ads_section">Quảng cáo</string>
     <string name="dev_show_paywall">Hiện đề nghị mua</string>
@@ -64,10 +64,10 @@
     <string name="dev_purchases_section">Giao dịch mua</string>
     <string name="dev_other_section">Khác</string>
     <string name="dev_ads_interstitial_status">Trạng thái quảng cáo xen kẽ</string>
-    <string name="dev_ads_banner_status">Trạng thái biểu ngữ bỏ quảng cáo</string>
+    <string name="dev_ads_banner_status">Trạng thái biểu ngữ gỡ quảng cáo</string>
     <string name="dev_ads_autopaywall_status">Trạng thái đề nghị tự động</string>
     <string name="dev_ads_status_off">Đã tắt quảng cáo thử.</string>
-    <string name="dev_ads_status_purchased">Đang áp dụng chế độ bỏ quảng cáo.</string>
+    <string name="dev_ads_status_purchased">Tính năng gỡ quảng cáo đang hoạt động.</string>
     <string name="dev_purchase_unavailable">Không thể thanh toán.</string>
     <string name="dev_ads_checking_checkout">Đang kiểm tra khả năng thanh toán.</string>
     <string name="dev_ads_first_useful_visit">Đang chờ khoản nợ, giao dịch hoặc mục tiêu đầu tiên.</string>
@@ -100,7 +100,7 @@
     <string name="dev_replay_onboarding">Hiện hướng dẫn khi mở lần sau</string>
     <string name="dev_replay_onboarding_scheduled">Đã hẹn cho lần khởi động nguội tới</string>
     <string name="dev_clear_records">Xóa mọi bản ghi</string>
-    <string name="dev_clear_records_message">Xóa mọi khoản thu, chi, người, khoản nợ, mục nhật ký, mục tiêu và tiền gửi trên máy? Mẹo từng mục sẽ hiện lại. Danh mục, cài đặt và bản sao lưu vẫn còn.</string>
+    <string name="dev_clear_records_message">Xóa tất cả khoản thu, khoản chi, hồ sơ, khoản nợ, mục nhật ký, mục tiêu và các lần nạp tiền trên thiết bị này? Mẹo trong từng mục sẽ hiện lại. Danh mục, cài đặt ứng dụng và bản sao lưu vẫn được giữ.</string>
     <string name="dev_clear_records_clearing">Đang xóa bản ghi…</string>
     <string name="dev_clear_records_done">Đã xóa mọi bản ghi</string>
     <string name="dev_clear_records_failed">Không xóa được bản ghi</string>

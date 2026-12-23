@@ -10,7 +10,7 @@
     <string name="repayment_context">Nợ ban đầu: %1$s %2$s (%3$s)</string>
     <string name="repayment_full">Dùng số tiền còn nợ</string>
     <string name="repayment_invalid">Nhập số tiền lớn hơn 0 với số chữ số thập phân mà loại tiền cho phép.</string>
-    <string name="repayment_over">Khoản trả vượt quá số dư %1$s %2$s. Hãy nhập ít hơn.</string>
+    <string name="repayment_over">Số tiền trả vượt quá dư nợ %1$s %2$s. Hãy nhập số tiền nhỏ hơn.</string>
     <string name="repayment_save_failed">Không lưu được khoản trả. Hãy thử lại.</string>
     <string name="repayment_settled_confirmation">Đã trả hết nợ</string>
     <string name="repayment_reveal">Mở lịch sử</string>

@@ -1,6 +1,6 @@
 <resources>
     <string name="expense_shortcut">Khoản chi</string>
-    <string name="expense_shortcut_pin">Lối tắt ghi chi</string>
+    <string name="expense_shortcut_pin">Lối tắt ghi khoản chi</string>
     <string name="expense_shortcut_pin_hint">Thêm vào\nmàn hình chính</string>
     <string name="expense_shortcut_unavailable">Không thể thêm lối tắt vào màn hình chính.</string>
     <string name="expense_shortcut_continue">Tiếp tục từ chỗ đã dừng.</string>

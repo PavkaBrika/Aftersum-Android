@@ -16,7 +16,7 @@
     <string name="finance_new_expense">Nova despesa</string>
     <string name="finance_new_income">Nova receita</string>
     <string name="finance_save_entry">Salvar transação</string>
-    <string name="finance_save_another">Salvar e adicionar outro</string>
+    <string name="finance_save_another">Salvar e adicionar outra</string>
     <string name="finance_expense_saved">Despesa salva: %1$s</string>
     <string name="finance_income_saved">Receita salva: %1$s</string>
     <string name="finance_expense_saved_in">Despesa salva: %1$s · “%2$s”</string>
@@ -57,7 +57,7 @@
     <string name="finance_choose_week">Escolher semana</string>
     <string name="finance_previous_month">Mês anterior</string>
     <string name="finance_next_month">Próximo mês</string>
-    <string name="finance_category_not_selected">Sem categoria</string>
+    <string name="finance_category_not_selected">Nenhuma categoria selecionada</string>
     <string name="finance_all">Todos</string>
     <string name="finance_analytics">Análise</string>
     <string name="finance_yesterday">Ontem</string>

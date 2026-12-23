@@ -68,7 +68,7 @@
     <string name="a11y_currency_picker">Mata uang: %1$s. Ketuk untuk mengubah.</string>
     <string name="person_delete_action">Hapus profil</string>
     <string name="person_delete_title">Hapus profil “%1$s”?</string>
-    <string name="person_delete_message">Semua utang dan pembayaran profil ini akan dihapus.</string>
+    <string name="person_delete_message">Semua utang dan catatan pembayaran dalam profil ini akan dihapus.</string>
     <string name="person_name">Nama orang</string>
     <string name="loading">Memuat…</string>
     <string name="synchronization">Cadangan</string>
@@ -82,7 +82,7 @@
     <string name="this_function_will_restore_your_data_from_cloud">Pilih cadangan lalu cek tanggal dan isi sebelum memulihkan.</string>
     <string name="restore_data">Pulihkan dari Google Drive</string>
     <string name="the_data_has_not_yet_been_synchronized">Belum ada cadangan di Google Drive</string>
-    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Cadangan ini mengganti catatan aplikasi.\n\nUntuk mengembalikannya, pilih “Batalkan pemulihan terakhir” sebelum memulihkan cadangan lain atau menghapus aplikasi.\n\nAgar tersimpan lebih lama, buat dulu file cadangan.</string>
+    <string name="recover_all_data_from_the_cloud_this_will_delete_the_current_application_data">Catatan di aplikasi akan diganti dengan isi cadangan ini.\n\nUntuk mengembalikan catatan saat ini, pilih “Batalkan pemulihan terakhir”. Catatan tersebut disimpan sampai Anda memulihkan cadangan lain atau menghapus aplikasi.\n\nUntuk menyimpannya lebih lama, buat file cadangan terlebih dahulu.</string>
     <string name="backup_drive_sign_out_title">Keluar dari Google Drive?</string>
     <string name="backup_drive_sign_out_message">Masuk lagi untuk menyimpan atau memulihkan cadangan Drive. Catatan di ponsel dan cadangan Drive tetap ada.</string>
     <string name="last_synchronization">Cadangan Google Drive terbaru:</string>
@@ -154,7 +154,7 @@
     <string name="authentication_success">Autentikasi berhasil</string>
     <string name="feature_unavailable">Fitur tidak tersedia</string>
     <string name="hardware_unavailable">Sensor tidak tersedia</string>
-    <string name="something_went_wrong_please_login_with_your_pin_code">Terjadi kesalahan.\nMasukkan PIN</string>
+    <string name="something_went_wrong_please_login_with_your_pin_code">Terjadi kesalahan.\nMasukkan PIN untuk membuka kunci aplikasi.</string>
     <string name="exit">Keluar</string>
     <string name="enter_your_query">Cari</string>
     <string name="your_pin_code_is_reset">PIN direset</string>
@@ -167,7 +167,7 @@
     <string name="emoji_tab_finance">Keuangan</string>
     <string name="emoji_tab_home">Rumah</string>
     <string name="emoji_tab_nature">Alam</string>
-    <string name="backup_file_hint">File mencakup catatan dan foto tujuan yang tersedia. Simpan sebelum memasang ulang aplikasi atau ganti ponsel.</string>
+    <string name="backup_file_hint">File cadangan berisi catatan dan foto tujuan tabungan yang tersedia. Simpan file ini sebelum memasang ulang aplikasi atau mengganti ponsel.</string>
     <string name="backup_export_file">Simpan file cadangan</string>
     <string name="backup_import_file">Pulihkan dari file</string>
     <string name="backup_restore_previous_local">Batalkan pemulihan terakhir</string>
@@ -175,8 +175,8 @@
     <string name="backup_operation_complete">Proses selesai</string>
     <string name="backup_unknown_date">Tanggal tidak diketahui</string>
     <string name="backup_preview">Dibuat: %1$s\nPemasukan dan pengeluaran: %2$d\nUtang: %3$d\nTujuan: %4$d\nFoto: %5$d\nBatas bulanan: %6$d</string>
-    <string name="backup_legacy_warning">Cadangan lama tidak berisi foto tujuan atau mata uang pemasukan dan pengeluaran. Nilai dipulihkan dalam %2$s. Tanggal memakai zona waktu ponsel (%1$s).</string>
-    <string name="backup_settings_hint">Cadangkan ke file atau Google Drive atau pulihkan catatan.</string>
+    <string name="backup_legacy_warning">Cadangan dari versi lama ini tidak menyertakan foto tujuan. Karena versi lama tidak menyimpan mata uang transaksi, pemasukan dan pengeluaran akan dipulihkan dalam %2$s. Tanggal mengikuti zona waktu ponsel ini (%1$s).</string>
+    <string name="backup_settings_hint">Simpan cadangan ke file atau Google Drive, atau pulihkan catatan dari cadangan.</string>
     <string name="backup_drive_unavailable">Google Drive tidak tersedia di sini. Gunakan file cadangan.</string>
     <string name="finance_currency_filter_hint">Hanya transaksi dalam mata uang terpilih yang tampil.</string>
     <string name="goal_name_hint">Menabung untuk apa?</string>
@@ -194,7 +194,7 @@
     <string name="goal_target_caption">dari %1$s</string>
     <string name="goal_target_amount">Target dana</string>
     <string name="goal_currency_picker_title">Nilai tidak berubah</string>
-    <string name="goal_currency_picker_notice">Mata uang baru berlaku untuk tujuan, tabungan, dan seluruh riwayat transaksi.</string>
+    <string name="goal_currency_picker_notice">Mata uang baru berlaku untuk target, tabungan, dan semua transaksi terkait tujuan ini.</string>
     <string name="goal_save">Simpan tujuan</string>
     <string name="goal_add_money">Setor ke tabungan tujuan</string>
     <string name="goal_withdraw_money">Tarik dari tabungan tujuan</string>
@@ -204,7 +204,7 @@
     <string name="currency_precision_title">Periksa jumlah</string>
     <string name="currency_precision_amount">Terlalu banyak desimal untuk %1$s. Ubah jumlah atau mata uang.</string>
     <string name="goal_currency_warning">Cek mata uang tujuan</string>
-    <string name="goal_target_precision">Target dana: Terlalu banyak desimal untuk %1$s. Ubah jumlah atau mata uang.</string>
+    <string name="goal_target_precision">Terlalu banyak angka desimal pada target dana untuk %1$s. Ubah jumlah atau mata uang.</string>
     <string name="goal_currency_precision">Saldo atau transaksi memiliki terlalu banyak desimal untuk %1$s. Pilih mata uang lain.</string>
     <string name="goal_amount_invalid">Masukkan jumlah positif dalam mata uang tujuan.</string>
     <string name="goal_date_optional">Tenggat tujuan · Opsional</string>
@@ -237,7 +237,7 @@
     <string name="goal_empty_history">Setoran dan penarikan akan muncul di sini.</string>
     <string name="goal_empty_list">Belum ada tujuan.</string>
     <string name="goal_opening_adjustment">Penyesuaian saldo awal</string>
-    <string name="goal_target_above_savings">Masukkan target di atas tabungan.</string>
+    <string name="goal_target_above_savings">Masukkan target yang lebih besar dari jumlah yang sudah ditabung.</string>
     <string name="goal_invalid_saved_amount">Masukkan jumlah di bawah target.</string>
     <string name="goal_top_up">Setor</string>
     <string name="goal_date_future">Pilih besok atau setelahnya.</string>
@@ -262,7 +262,7 @@
     <string name="card_balance">Saldo kartu</string>
     <string name="csv_finance_menu">Menu keuangan</string>
     <string name="csv_title">Impor transaksi dari CSV</string>
-    <string name="csv_intro">Ganti baris contoh. Tulis kode mata uang di setiap baris dan tanggal dalam format YYYY-MM-DD. Gunakan nilai positif untuk pemasukan dan negatif untuk pengeluaran.</string>
+    <string name="csv_intro">Ganti baris contoh dengan data Anda. Cantumkan kode mata uang di setiap baris dan tulis tanggal dalam format YYYY-MM-DD. Gunakan angka positif untuk pemasukan dan negatif untuk pengeluaran.</string>
     <string name="csv_preview_title">Pratinjau CSV</string>
     <string name="csv_review_hint">Periksa data sebelum menambah transaksi</string>
     <string name="csv_choose">Pilih file CSV</string>
@@ -277,7 +277,7 @@
     <string name="csv_saved">Transaksi ditambahkan</string>
     <string name="csv_view_period">Lihat periode</string>
     <string name="csv_save_failed">Gagal menambah transaksi. Data tetap sama. Coba lagi.</string>
-    <string name="csv_changed">Data berubah. Periksa pratinjau terbaru.</string>
+    <string name="csv_changed">Data keuangan Anda berubah. Periksa pratinjau terbaru.</string>
     <string name="csv_balance_title">Saldo dalam CSV</string>
     <string name="csv_duplicates_notice">Cek apakah transaksi sudah ada di Keuangan. Impor ulang membuat duplikat.</string>
     <string name="csv_new_category">Kategori baru</string>

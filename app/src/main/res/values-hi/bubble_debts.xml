@@ -9,7 +9,7 @@
     <string name="find_person">नाम खोजें</string>
     <string name="debt_no_due">कोई अंतिम तारीख नहीं</string>
     <string name="debt_today">आज देय</string>
-    <string name="debt_overdue">समय बीता · %1$s</string>
+    <string name="debt_overdue">तारीख बीत गई · %1$s</string>
     <string name="debt_empty_currency">इस मुद्रा में कोई मेल नहीं मिला</string>
     <string name="debt_history_order">इतिहास का क्रम</string>
     <string name="debt_order_date_newest">प्रविष्टि की तारीख · पहले नए</string>
@@ -27,7 +27,7 @@
     <string name="debt_clear_date">देय तारीख हटाएँ</string>
     <string name="debt_time">रिमाइंडर का समय</string>
     <string name="debt_manage">प्रोफ़ाइल विकल्प</string>
-    <string name="debt_repay">वापसी दर्ज करें</string>
+    <string name="debt_repay">उधार की वापसी दर्ज करें</string>
     <string name="debt_future_time">रिमाइंडर के लिए आगे का समय चुनें।</string>
     <string name="debt_empty_search">कोई नतीजा नहीं। दूसरा नाम आज़माएँ।</string>
     <string name="debt_person_balance">शेष</string>
@@ -44,7 +44,7 @@
     <string name="debt_choose_matching_person">सूची में से व्यक्ति चुनें।</string>
     <string name="debt_contacts_short">संपर्क</string>
     <string name="debt_contact_photo_access_title">संपर्क से फ़ोटो जोड़ें?</string>
-    <string name="debt_contact_photo_access_message">चुने हुए व्यक्ति की फ़ोटो के लिए संपर्कों का ऐक्सेस दें।</string>
+    <string name="debt_contact_photo_access_message">चुने हुए व्यक्ति की फ़ोटो इस्तेमाल करने के लिए संपर्क देखने की अनुमति दें।</string>
     <string name="debt_contact_name_only">सिर्फ़ नाम</string>
     <string name="debt_existing_people">मौजूदा प्रोफ़ाइल में उधार जोड़ें</string>
     <string name="debt_choose_photo">फ़ोटो चुनें</string>

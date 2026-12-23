@@ -1,6 +1,6 @@
 <resources>
     <string name="expense_shortcut">Gasto</string>
-    <string name="expense_shortcut_pin">Acceso directo a gastos</string>
+    <string name="expense_shortcut_pin">Acceso directo a «Gasto»</string>
     <string name="expense_shortcut_pin_hint">Añadir a la pantalla\nde inicio</string>
     <string name="expense_shortcut_unavailable">No se pudo añadir el acceso directo a la pantalla de inicio.</string>
     <string name="expense_shortcut_continue">Continúa donde lo dejaste.</string>

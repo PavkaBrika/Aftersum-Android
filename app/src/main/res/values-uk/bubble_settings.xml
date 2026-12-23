@@ -4,9 +4,9 @@
     <string name="settings_data_security">Дані й безпека</string>
     <string name="pin_on">PIN увімкнено</string>
     <string name="pin_off">PIN вимкнено</string>
-    <string name="enable_pin">Задати PIN</string>
+    <string name="enable_pin">Установити PIN</string>
     <string name="disable_pin">Вимкнути PIN</string>
-    <string name="backup_local_title">Копія у файлі</string>
+    <string name="backup_local_title">Резервна копія у файлі</string>
     <string name="settings_rating">Оцінити на %1$d/5</string>
     <string name="settings_no_handler">Немає застосунку для цієї дії.</string>
     <string name="backup_formats">Диск / Файл</string>

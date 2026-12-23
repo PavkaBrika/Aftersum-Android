@@ -1,6 +1,6 @@
 <resources>
     <string name="overview_title">Visão geral</string>
-    <string name="overview_urgent_debts">Dívidas a vencer</string>
+    <string name="overview_urgent_debts">Vencimentos de dívidas</string>
     <string name="overview_urgent_goals">Metas com prazo</string>
     <string name="overview_expense_invite">Aqui aparecerá o gráfico de despesas. Comece pela última compra.</string>
     <string name="overview_debt_invite">Emprestou ou pegou dinheiro emprestado? Anote o valor e o vencimento.</string>
@@ -32,20 +32,20 @@
     <string name="overview_both">Vamos conferir as dívidas e economias.</string>
     <string name="overview_late_goal">Como vão suas economias?</string>
     <string name="overview_soon_goal">Confira quanto já guardou.</string>
-    <string name="overview_late_loan">Já quitou? Registre.</string>
-    <string name="overview_soon_loan">Veja quem deve quanto.</string>
+    <string name="overview_late_loan">Dívida quitada? Registre o pagamento.</string>
+    <string name="overview_soon_loan">Veja quanto cada pessoa deve.</string>
     <string name="overview_first">Comece com uma compra, dívida ou meta.</string>
     <string name="overview_evening_hint">Vamos somar os gastos de hoje.</string>
     <string name="overview_night_hint">Comece pela última compra do dia.</string>
     <string name="overview_open_both">Confira dívidas e depósitos.</string>
-    <string name="overview_open_loans">Pagou uma parte? Registre aqui.</string>
+    <string name="overview_open_loans">Pagamento parcial? Registre aqui.</string>
     <string name="overview_open_goals">Confira suas economias.</string>
-    <string name="overview_purchases">Registre as compras antes que esqueça.</string>
+    <string name="overview_purchases">Registre as compras antes de esquecer.</string>
     <string name="overview_done">Faça uma pausa!</string>
     <string name="overview_repay">Pagar</string>
     <string name="overview_collect">Receber</string>
     <string name="overview_tomorrow">Amanhã</string>
-    <string name="overview_remaining">Restam %1$s</string>
+    <string name="overview_remaining">Falta poupar %1$s</string>
     <string name="overview_saved">%1$s de %2$s</string>
     <string name="overview_collapse">Recolher lista</string>
     <string name="overview_expanded">Expandido</string>
@@ -57,7 +57,7 @@
     <string name="overview_month">Este mês</string>
     <string name="overview_week">7 dias</string>
     <string name="overview_thirty">30 dias</string>
-    <string name="overview_invalid">Escolha ao menos dois dias, terminando até hoje.</string>
+    <string name="overview_invalid">Escolha um período de pelo menos dois dias que termine hoje ou antes.</string>
     <string name="overview_daily">Em %1$s</string>
     <string name="overview_cumulative">Desde o início</string>
     <string name="overview_chart">Gastos diários</string>

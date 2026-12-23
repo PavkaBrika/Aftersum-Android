@@ -32,7 +32,7 @@
     <string name="finance_archive_collapsed">Daraltıldı</string>
     <string name="finance_archive">Arşivle</string>
     <string name="finance_archive_category">Kategoriyi arşivle</string>
-    <string name="finance_archive_category_message">“%1$s” arşivlenecek. İşlemler geçmişte ve raporlarda kalacak.</string>
+    <string name="finance_archive_category_message">“%1$s” arşivlenecek. Önceki işlemler, işlem geçmişinde ve raporlarda kalacak.</string>
     <string name="finance_delete_empty_category_message">“%1$s” işlem içermediğinden silinecek.</string>
     <string name="finance_restore_category">Geri yükle</string>
     <string name="finance_restore_category_named">“%1$s” · Geri yükle</string>
@@ -53,7 +53,7 @@
     <string name="finance_date_range">Tarih aralığı</string>
     <string name="finance_range_start">Başlangıç tarihi</string>
     <string name="finance_range_end">Bitiş tarihi</string>
-    <string name="finance_range_invalid">Bitiş başlangıçtan önce olamaz.</string>
+    <string name="finance_range_invalid">Bitiş tarihi başlangıç tarihinden önce olamaz.</string>
     <string name="finance_choose_week">Hafta seç</string>
     <string name="finance_previous_month">Önceki ay</string>
     <string name="finance_next_month">Sonraki ay</string>

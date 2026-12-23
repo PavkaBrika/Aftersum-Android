@@ -2,9 +2,9 @@
     <string name="backup_undo_hint">Kembalikan catatan ponsel sebelum pemulihan terakhir.</string>
     <string name="backup_confirm_restore">Ganti catatan</string>
     <string name="backup_confirm_restore_title">Pulihkan cadangan ini?</string>
-    <string name="backup_goal_reminders_warning">Mengganti catatan menghapus jadwal setoran, meski pemulihan dibatalkan. Atur lagi pengingat di tiap tujuan.</string>
+    <string name="backup_goal_reminders_warning">Mengganti catatan akan menghapus jadwal setoran. Jadwal tidak akan kembali jika Anda mengurungkan pemulihan. Atur ulang pengingat di detail setiap tujuan.</string>
     <string name="backup_drive_choose">Pilih cadangan Google Drive</string>
-    <string name="backup_drive_versions_hint">Pilih cadangan terbaru atau sebelumnya. Cadangan baru menjadi yang terbaru dan yang lama menimpa cadangan sebelumnya. Ketuk kartu untuk detail.</string>
+    <string name="backup_drive_versions_hint">Pilih cadangan terbaru atau sebelumnya. Saat Anda menyimpan cadangan baru, cadangan yang semula paling baru akan menggantikan cadangan sebelumnya. Ketuk kartu untuk melihat detail.</string>
     <string name="backup_drive_latest">Cadangan terbaru</string>
     <string name="backup_drive_previous">Cadangan sebelumnya</string>
     <string name="backup_before_restore">Catatan sebelum pemulihan terakhir</string>

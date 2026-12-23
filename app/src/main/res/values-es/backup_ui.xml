@@ -2,9 +2,9 @@
     <string name="backup_undo_hint">Recupera los registros que había en este teléfono antes de la última restauración.</string>
     <string name="backup_confirm_restore">Reemplazar registros</string>
     <string name="backup_confirm_restore_title">¿Restaurar esta copia?</string>
-    <string name="backup_goal_reminders_warning">Al reemplazar los registros se borran los horarios de aportes, incluso si deshaces la restauración. Configura los avisos de cada meta de nuevo.</string>
+    <string name="backup_goal_reminders_warning">Al reemplazar los registros, se borrarán los recordatorios de aportes. Aunque deshagas la restauración, tendrás que volver a configurarlos en los detalles de cada meta.</string>
     <string name="backup_drive_choose">Elige una copia de Google Drive</string>
-    <string name="backup_drive_versions_hint">Elige la última copia o la anterior. Al guardar, la nueva pasa a ser la última y la que había sustituye a la anterior. Toca una tarjeta para ver detalles.</string>
+    <string name="backup_drive_versions_hint">Elige la última copia o la anterior. Al guardar una nueva, se conservan solo las dos más recientes. Toca una tarjeta para ver los detalles.</string>
     <string name="backup_drive_latest">Última copia</string>
     <string name="backup_drive_previous">Copia anterior</string>
     <string name="backup_before_restore">Registros previos a la última restauración</string>
@@ -12,8 +12,8 @@
     <string name="backup_file_invalid">Copia dañada, incompleta o incompatible. Elige otro archivo.</string>
     <string name="backup_file_read_failed">No se pudo leer el archivo. Revisa el acceso y reintenta.</string>
     <string name="backup_copy_unreadable">No se pudo leer la copia. Elige otra.</string>
-    <string name="backup_drive_save_confirm">Cuenta: %1$s\n\n¿Guardar los registros en Google Drive? La nueva copia será la última y la que había sustituirá a la anterior.\n\nLos registros del teléfono no cambiarán.</string>
-    <string name="backup_file_saved">Archivo de copia guardado</string>
+    <string name="backup_drive_save_confirm">Cuenta: %1$s\n\n¿Guardar los registros de este teléfono en Google Drive? Se conservarán la nueva copia y la más reciente de las anteriores.\n\nLos registros del teléfono no cambiarán.</string>
+    <string name="backup_file_saved">Copia de seguridad guardada en un archivo</string>
     <string name="backup_drive_saved">Copia guardada en Google Drive</string>
     <string name="backup_records_restored">Registros restaurados</string>
     <string name="backup_wait">Espera a que termine la operación</string>

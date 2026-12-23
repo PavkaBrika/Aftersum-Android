@@ -12,4 +12,6 @@
     <string name="debt_contact_photo_access_title">Adicionar foto dos contactos?</string>
     <string name="debt_contact_photo_access_message">Permita o acesso aos contactos para usar a foto da pessoa escolhida.</string>
     <string name="person_edit_failed">Não foi possível guardar o perfil.</string>
+    <string name="find_person">Procurar pessoa</string>
+    <string name="debt_future_time">Escolha uma hora posterior à atual para o lembrete.</string>
 </resources>

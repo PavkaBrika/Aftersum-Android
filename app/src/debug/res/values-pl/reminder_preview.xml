@@ -13,18 +13,18 @@
     <string name="dev_empty_day">Finanse · dziś bez wpisów</string>
     <string name="dev_recorded_day">Finanse · dziś z wpisami</string>
     <string name="dev_goal_week">Cel · tydzień przed terminem</string>
-    <string name="dev_goal_due">Cel · w dniu terminu</string>
+    <string name="dev_goal_due">Cel · w wyznaczonym dniu</string>
     <string name="dev_group">Dwa cele razem</string>
     <string name="dev_pause_expense">Po przerwie · Wydatki</string>
     <string name="dev_pause_income">Po przerwie · Przychody</string>
     <string name="dev_pause_debts">Po przerwie · Długi</string>
     <string name="dev_pause_goal">Po przerwie · Cel</string>
     <string name="dev_day7">Dzień 7 · pierwsze powiadomienie</string>
-    <string name="dev_day10">Dzień 10 · kolejne</string>
+    <string name="dev_day10">Dzień 10 · kolejne powiadomienie</string>
     <string name="dev_repeat_debt">Powtórzenie przypomnienia o długu</string>
-    <string name="dev_rules_off">Harmonogramy i terminy wyłączone. Brak przypomnienia o powrocie.</string>
+    <string name="dev_rules_off">Harmonogramy i przypomnienia o terminach są wyłączone. Brak oczekujących przypomnień o powrocie.</string>
     <string name="dev_no_eligible">Brak odpowiednich terminów i aktywnych przypomnień.</string>
-    <string name="dev_disabled_debts">Wyłączone dla poszczególnych długów — %1$d</string>
-    <string name="dev_goal_cancel">Anulowano powtórkę. Cele osiągnięto lub usunięto.</string>
-    <string name="dev_debt_cancel">Anulowano powtórkę. Dług spłacono lub usunięto.</string>
+    <string name="dev_disabled_debts">Długi z wyłączonymi przypomnieniami — %1$d</string>
+    <string name="dev_goal_cancel">Anulowano powtórzenie. Cele osiągnięto lub usunięto.</string>
+    <string name="dev_debt_cancel">Anulowano powtórzenie. Dług spłacono lub usunięto.</string>
 </resources>

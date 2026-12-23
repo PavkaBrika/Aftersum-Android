@@ -1,10 +1,10 @@
 <resources>
     <string name="overview_title">Ringkasan</string>
-    <string name="overview_urgent_debts">Utang jatuh tempo</string>
-    <string name="overview_urgent_goals">Tujuan jatuh tempo</string>
+    <string name="overview_urgent_debts">Jatuh tempo utang</string>
+    <string name="overview_urgent_goals">Tenggat tujuan</string>
     <string name="overview_expense_invite">Grafik pengeluaran akan muncul di sini. Mulai dari pembelian terakhir.</string>
     <string name="overview_debt_invite">Meminjamkan atau meminjam? Catat jumlah dan jatuh temponya.</string>
-    <string name="overview_goal_invite">Pilih tujuan. Lihat kekurangannya setelah tiap setoran.</string>
+    <string name="overview_goal_invite">Pilih tujuan menabung. Setelah setiap setoran, lihat berapa lagi yang perlu ditabung.</string>
     <string-array name="overview_morning">
         <item>Selamat pagi!</item>
         <item>Bagaimana pagi Anda?</item>

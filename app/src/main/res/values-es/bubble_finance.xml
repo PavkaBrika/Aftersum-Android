@@ -19,8 +19,8 @@
     <string name="finance_save_another">Guardar y añadir otro</string>
     <string name="finance_expense_saved">Gasto guardado: %1$s</string>
     <string name="finance_income_saved">Ingreso guardado: %1$s</string>
-    <string name="finance_expense_saved_in">Gasto guardado: %1$s · “%2$s”</string>
-    <string name="finance_income_saved_in">Ingreso guardado: %1$s · “%2$s”</string>
+    <string name="finance_expense_saved_in">Gasto guardado: %1$s · «%2$s»</string>
+    <string name="finance_income_saved_in">Ingreso guardado: %1$s · «%2$s»</string>
     <string name="finance_save_category">Guardar categoría</string>
     <string name="finance_repeat_today">Repetir hoy</string>
     <string name="finance_edit_entry">Editar movimiento</string>
@@ -35,7 +35,7 @@
     <string name="finance_archive_category_message">«%1$s» se archivará. Los movimientos seguirán en el historial y los informes.</string>
     <string name="finance_delete_empty_category_message">«%1$s» no tiene movimientos y se eliminará.</string>
     <string name="finance_restore_category">Restaurar</string>
-    <string name="finance_restore_category_named">Restaurar “%1$s”</string>
+    <string name="finance_restore_category_named">Restaurar «%1$s»</string>
     <string name="finance_color">Color %1$d</string>
     <string name="finance_entries">Movimientos</string>
     <string name="finance_add_entry">Añadir movimiento</string>
@@ -57,7 +57,7 @@
     <string name="finance_choose_week">Elegir semana</string>
     <string name="finance_previous_month">Mes anterior</string>
     <string name="finance_next_month">Mes siguiente</string>
-    <string name="finance_category_not_selected">Sin categoría</string>
+    <string name="finance_category_not_selected">Ninguna categoría seleccionada</string>
     <string name="finance_all">Todos</string>
     <string name="finance_analytics">Análisis</string>
     <string name="finance_yesterday">Ayer</string>

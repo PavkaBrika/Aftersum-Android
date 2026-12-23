@@ -5,5 +5,5 @@
     <string name="finance_name_matches_archived">इस नाम की श्रेणियाँ संग्रहित हैं</string>
     <string name="finance_use_matching_category">%1$s चुनें</string>
     <string name="finance_restore_and_use_category">बहाल करके चुनें</string>
-    <string name="finance_restore_matching_category_named">“%1$s” · बहाल करके चुनें</string>
+    <string name="finance_restore_matching_category_named">“%1$s” को बहाल करके चुनें</string>
 </resources>

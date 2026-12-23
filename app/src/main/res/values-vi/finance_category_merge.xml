@@ -13,7 +13,7 @@
     <string name="finance_duplicate_target_archived">Vẫn được lưu trữ</string>
     <string name="finance_duplicate_merge_retry">Danh mục hoặc giao dịch đã đổi. Hãy kiểm tra và thử lại.</string>
     <string name="finance_duplicate_merge_confirm">Gộp</string>
-    <string name="finance_removed_category_limits">Hạn mức tháng của danh mục bị xóa cũng sẽ bị xóa.</string>
+    <string name="finance_removed_category_limits">Khi xóa danh mục, các hạn mức hằng tháng của danh mục đó cũng sẽ bị xóa.</string>
     <plurals name="finance_duplicate_merge_count">
         <item quantity="other">Chuyển %d giao dịch vào danh mục này và xóa danh mục kia.</item>
     </plurals>

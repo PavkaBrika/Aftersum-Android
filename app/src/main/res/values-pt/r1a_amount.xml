@@ -1,3 +1,3 @@
 <resources>
-    <string name="invalid_decimal_amount">Digite o valor com ponto ou vírgula e as casas decimais permitidas para esta moeda.</string>
+    <string name="invalid_decimal_amount">Digite o valor. Separe as casas decimais com ponto ou vírgula e respeite o limite permitido para esta moeda.</string>
 </resources>

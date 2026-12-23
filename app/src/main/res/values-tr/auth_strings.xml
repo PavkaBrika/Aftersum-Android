@@ -1,7 +1,7 @@
 <resources>
     <string name="pin_recovery_title">PIN’i unuttunuz mu?</string>
-    <string name="pin_recovery_message">Android kimliğinizi doğrulamanızı ister. Sonra uygulama için yeni PIN belirleyin.</string>
-    <string name="pin_unavailable">PIN okunamadı. Parmak izi açıksa onu kullanın. Aksi halde şu seçeneğe dokunun: “PIN’i unuttunuz mu?”</string>
+    <string name="pin_recovery_message">Android, kimliğinizi doğrulamanızı isteyecek. Ardından uygulama için yeni bir PIN belirleyin.</string>
+    <string name="pin_unavailable">Kayıtlı PIN okunamadı. Parmak iziyle kilit açma etkinse bu seçeneği kullanın. Değilse “PIN’i unuttunuz mu?” seçeneğine dokunun.</string>
     <string name="pin_save_failed_title">PIN kaydedilemedi</string>
     <string name="pin_save_failed_message">PIN değişmedi. Tekrar girin.</string>
     <string name="pin_recovery_verify">Kimliği doğrula</string>
