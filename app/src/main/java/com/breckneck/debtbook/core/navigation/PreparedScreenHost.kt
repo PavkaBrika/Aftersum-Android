@@ -41,6 +41,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.createGraph
 import com.breckneck.debtbook.core.onboarding.FirstRunMotionDuration
+import com.breckneck.debtbook.core.ui.components.SearchExpansionDuration
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -120,7 +121,7 @@ internal fun PreparedScreenHost(
     val searchOrigin = remember { mutableStateOf(Rect.Zero) }
     val searchProgress = transition.animateFloat(
         transitionSpec = {
-            if (animate && isEntrySearchTransition(initialState, targetState)) tween(260) else snap()
+            if (animate && isEntrySearchTransition(initialState, targetState)) tween(SearchExpansionDuration) else snap()
         },
         label = "Finance search expansion",
     ) { if (it.destination.isScreen<EntrySearch>()) 1f else 0f }

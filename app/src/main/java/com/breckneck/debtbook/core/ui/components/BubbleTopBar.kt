@@ -69,7 +69,7 @@ internal fun BubbleTopBar(
     modifier: Modifier = Modifier,
     backEnabled: Boolean = true,
     leadingTitle: (@Composable () -> Unit)? = null,
-    titleContent: (@Composable () -> Unit)? = null,
+    titleContent: (@Composable (Dp) -> Unit)? = null,
     subtitle: String? = null,
     confirmation: String? = null,
     action: @Composable (Dp) -> Unit = { Spacer(Modifier.size(it)) },
@@ -109,14 +109,16 @@ internal fun BubbleTopBar(
             ) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
             }
-            Row(
+            if (titleContent != null) {
+                Box(Modifier.fillMaxWidth().height(bubbleHeight)) { titleContent(bubbleHeight) }
+            } else Row(
                 modifier = Modifier.height(bubbleHeight)
                     .then(if (message != null) Modifier
                         .onSizeChanged { titleWidthPx.intValue = it.width }
                         .clearAndSetSemantics {}
                         .graphicsLayer { alpha = (1f - expansion.value / .52f).coerceIn(0f, 1f) }
                     else Modifier)
-                    .then(if (titleContent == null) Modifier.semantics(mergeDescendants = true) { heading() } else Modifier.fillMaxWidth())
+                    .semantics(mergeDescendants = true) { heading() }
                     .dropShadow(CircleShape, BubbleElevation.PillShadow)
                     .background(colors.headerBubble, CircleShape)
                     .border(1.dp, colors.border, CircleShape)
@@ -124,9 +126,7 @@ internal fun BubbleTopBar(
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (titleContent != null) {
-                    titleContent()
-                } else if (subtitle != null) {
+                if (subtitle != null) {
                     leadingTitle?.invoke()
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(

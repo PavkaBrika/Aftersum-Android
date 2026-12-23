@@ -257,6 +257,9 @@ class FinanceFlowTest {
                 node(hasText(comment) and hasClickAction()).performClick()
                 val detail = hasText(comment) and !hasClickAction()
                 node(detail).assertIsDisplayed()
+                // The sheet can appear before the keyboard has handed off window focus.
+                compose.waitUntil(8000) { !activity { it.hasWindowFocus() } }
+                instrumentation.uiAutomation.waitForIdle(300, 4000)
                 back()
                 // Back starts an asynchronous sheet dismissal. Wait for the specific sheet to leave.
                 compose.waitUntil(8000) { compose.onAllNodes(detail).fetchSemanticsNodes().isEmpty() }
