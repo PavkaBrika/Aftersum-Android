@@ -4,9 +4,9 @@ Las cuentas del día a día
 Apunta gastos e ingresos en el móvil. Crea categorías con el nombre, el color y el emoji que prefieras. Consulta los totales por día, semana, mes o año.
 
 Préstamos entre particulares
-Busca a una persona por su nombre para ver cuánto te debe o cuánto le debes tú. Si te devuelve una parte, selecciona el préstamo y anota el importe recibido. Puedes añadir un vencimiento y un aviso, compartir el resumen o exportar el historial a Excel (.xls).
+Busca a una persona por su nombre para ver cuánto te debe o cuánto le debes tú. Si te devuelve una parte, selecciona el préstamo y anota el importe recibido. Puedes fijar una fecha de vencimiento y un recordatorio, compartir el resumen o exportar el historial a Excel (.xls).
 
 Ahorro para tus planes
-Indica cuánto quieres ahorrar, en qué moneda y cuánto tienes ya. Añade una foto o una fecha límite si quieres. Al apuntar las aportaciones y retiradas verás lo que te falta para alcanzar tu meta.
+Indica cuánto quieres ahorrar, en qué moneda y cuánto tienes ya. Añade una foto o una fecha límite si quieres. Apunta lo que aportas y lo que retiras para saber cuánto te falta para alcanzar tu meta.
 
-Los datos se guardan en el móvil. Puedes llevar tus cuentas sin iniciar sesión, bloquear la aplicación con PIN o biometría y hacer una copia de seguridad manual en Google Drive.
+Los datos se guardan en el móvil. Puedes llevar tus cuentas sin iniciar sesión, proteger la aplicación con un PIN o con datos biométricos y hacer una copia de seguridad manual en Google Drive.

@@ -1,12 +1,12 @@
 Ile kosztowały Cię zakupy w tym tygodniu? Ile brakuje na wakacje? W Aftersum sprawdzisz wydatki, pożyczki i postępy w oszczędzaniu.
 
 Wydatki i przychody
-Wpisz kwotę, datę i kategorię. Jeśli chcesz, dodaj notatkę. Zobacz podsumowanie dnia, tygodnia, miesiąca lub roku. Otwórz kategorię, żeby przejrzeć poszczególne transakcje.
+Wpisz kwotę, datę i kategorię. Jeśli chcesz, dodaj notatkę. Zobacz podsumowanie dnia, tygodnia, miesiąca lub roku. Otwórz kategorię, żeby przejrzeć poszczególne operacje.
 
-Kto komu jest winien pieniądze
-Zapisuj osobno pożyczki udzielone i zaciągnięte. Jeśli z pożyczonych Ani 500 zł wróciło do Ciebie 150 zł, dodaj spłatę do tej pożyczki. Ania ma Ci jeszcze oddać 350 zł. Ustaw przypomnienie, udostępnij zestawienie lub zapisz historię rozliczeń w pliku Excel (.xls).
+Kto komu i ile jest winien?
+Zapisuj osobno pożyczki udzielone i zaciągnięte. Ania pożyczyła od Ciebie 500 zł i oddała 150 zł? Zapisz tę spłatę przy jej pożyczce. Od razu zobaczysz, że Ania ma Ci jeszcze oddać 350 zł. Ustaw przypomnienie, udostępnij zestawienie lub zapisz historię rozliczeń w pliku Excel (.xls).
 
 Cele oszczędnościowe
-Wybierz kwotę i walutę, dodaj zdjęcie lub termin. Zapisuj wpłaty i wypłaty, żeby wiedzieć, ile udało się odłożyć.
+Wybierz kwotę i walutę. Możesz też dodać zdjęcie i wyznaczyć termin. Zapisuj wpłaty i wypłaty, żeby wiedzieć, ile udało się odłożyć.
 
 Dane pozostają na urządzeniu. Z aplikacji możesz korzystać bez logowania. Dostęp zabezpieczysz PIN-em lub biometrią, a kopię zapasową zapiszesz ręcznie na Dysku Google.
