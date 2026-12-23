@@ -114,11 +114,16 @@ class MoneyDisplayTest {
     @Test fun arabicBidiKeepsGroupsTogether() {
         for (tag in listOf("ar-EG-u-nu-latn", "ar-MA-u-nu-latn", "ar-EG-u-nu-arab")) {
             val locale = Locale.forLanguageTag(tag)
-            val label = MoneyDisplay.withSymbol("-1242456.325".toBigDecimal(), "AED", locale, exact = true)
-            val line = "المتبقي $label"
-            val bidi = java.text.Bidi(line, java.text.Bidi.DIRECTION_RIGHT_TO_LEFT)
-            val levels = (line.indexOfFirst(Char::isDigit)..line.indexOfLast(Char::isDigit)).map(bidi::getLevelAt)
-            assertTrue(levels.distinct().size == 1 && levels.first() % 2 == 0, "$tag $line $levels")
+            val amount = "-1242456.325".toBigDecimal()
+            val whole = MoneyDisplay.withSymbol(6240.toBigDecimal(), "AED", locale, signed = true)
+            val signed = MoneyDisplay.withSymbol(amount, "AED", locale, exact = true)
+            val statement = MoneyDisplay.withCode(amount, "USD", locale)
+            assertTrue('-' in signed)
+            for (line in listOf(whole, "المتبقي $signed", "المتبقي $statement")) {
+                val bidi = java.text.Bidi(line, java.text.Bidi.DIRECTION_RIGHT_TO_LEFT)
+                val levels = (line.indexOfFirst(Char::isDigit)..line.indexOfLast(Char::isDigit)).map(bidi::getLevelAt)
+                assertTrue(levels.distinct().size == 1 && levels.first() % 2 == 0, "$tag $line $levels")
+            }
         }
     }
 }
