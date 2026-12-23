@@ -73,6 +73,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     val editing = route.financeId > 0
     private val repeating = route.repeatFromId > 0
     private val needsSource = editing || (repeating && !saved.contains("amount"))
+    internal val originalAmount get() = original?.sum
     internal val originalCategoryId get() = original?.financeCategoryId
     internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
     internal val canChangeCurrency = !editing && (repeating || route.categoryId <= 0)

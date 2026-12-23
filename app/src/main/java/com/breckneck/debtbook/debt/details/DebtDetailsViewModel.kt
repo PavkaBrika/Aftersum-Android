@@ -452,8 +452,9 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         val editing = debt.repaymentOfId != null
         repaymentRemaining.value = rest
         val text = repaymentAmount.value.orEmpty()
-        val amount = DecimalInput.parse(text, humanCurrency, previous = rest, locale = MoneyRegion.locale)
-            ?: debt.sum.abs().takeIf { editing }?.let { DecimalInput.parse(text, humanCurrency, previous = it, locale = MoneyRegion.locale) }
+        val amount = DecimalInput.resolve(
+            text, humanCurrency, rest, MoneyRegion.locale, alternate = debt.sum.abs().takeIf { editing },
+        ).amount
         val error = repaymentValidationError(amount, rest)
         if (error != null) {
             if (error == RepaymentError.EXCEEDS_REMAINING) feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)

@@ -87,7 +87,7 @@ internal fun LimitEditor(
                     val error = if (invalid) stringResource(R.string.repayment_invalid) else null
                     BubbleAmountField(
                         amount, currency, {}, Modifier.focusRequester(focus), label = stringResource(R.string.limit_plan),
-                        acceptEdits = enabled, errorMessage = error,
+                        acceptEdits = enabled, errorMessage = error, previous = existing?.amount,
                     )
                     AnimatedVisibility(invalid || state.changeFailed, enter = inlineEnter(), exit = inlineExit) {
                         Text(error ?: stringResource(R.string.save_failed_retry), color = bubbleColors().danger)

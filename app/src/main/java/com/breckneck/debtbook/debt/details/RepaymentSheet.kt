@@ -76,6 +76,7 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain, original
         remaining = remaining,
         originalDebtLabel = LocalContext.current.originalDebtLabel(original, currency),
         paymentDay = debt.date.takeIf { debt.repaymentOfId != null },
+        previousPayment = debt.sum.abs().takeIf { debt.repaymentOfId != null },
         error = error,
         busy = busy,
         saved = saved,
@@ -101,6 +102,7 @@ internal fun RepaymentEntrySheet(
     busy: Boolean = false,
     canSubmit: Boolean = true,
     paymentDay: String? = null,
+    previousPayment: BigDecimal? = null,
 ) {
     val editing = paymentDay != null
     val title = stringResource(if (editing) R.string.repayment_edit_amount else R.string.debt_repay)
@@ -120,7 +122,7 @@ internal fun RepaymentEntrySheet(
         RepaymentError.SAVE_FAILED -> stringResource(R.string.repayment_save_failed)
         null -> null
     }
-    val inputError = ambiguousAmountMessage(amount, currency) ?: errorText?.takeUnless { error == RepaymentError.SAVE_FAILED }
+    val inputError = ambiguousAmountMessage(amount, currency, remaining, previousPayment) ?: errorText?.takeUnless { error == RepaymentError.SAVE_FAILED }
 
     DebtBookBottomSheet(
         onDismiss = {
@@ -210,7 +212,7 @@ internal fun RepaymentEntrySheet(
                         modifier = Modifier.testTag("repaymentFullButton"),
                     ) { Text(stringResource(R.string.repayment_full)) }
                 }
-                val entered = DecimalInput.parse(amount, currency, previous = remaining, locale = MoneyRegion.locale)
+                val entered = DecimalInput.resolve(amount, currency, remaining, MoneyRegion.locale, previousPayment).amount
                 if (entered != null && repaymentValidationError(entered, remaining) == null) {
                     Text(stringResource(R.string.debt_after_repayment, (remaining - entered).financeMoney(currency)), color = colors.muted)
                 }

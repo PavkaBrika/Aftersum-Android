@@ -233,6 +233,7 @@ internal fun CreateFinanceScreen(
                     vm::changeAmount,
                     modifier = Modifier.focusRequester(amountFocus).graphicsLayer { alpha = fieldAlpha.value },
                     acceptEdits = enabled,
+                    previous = vm.originalAmount,
                     errorMessage = amountError,
                     containerColor = accentContainer,
                     contentColor = accentContent,

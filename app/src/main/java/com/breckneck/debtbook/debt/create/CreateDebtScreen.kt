@@ -219,6 +219,7 @@ internal fun CreateDebtScreen(vm: CreateDebtViewModel, hostInsets: PaddingValues
                     BubbleAmountField(
                         amount, currency, {}, Modifier.testTag("debtSumEditText"),
                         acceptEdits = !busy, errorMessage = errorMessage,
+                        previous = previous?.abs(),
                         containerColor = amountContainer,
                         contentColor = amountInk,
                     ) {

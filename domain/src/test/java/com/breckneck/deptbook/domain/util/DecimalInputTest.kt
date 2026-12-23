@@ -83,8 +83,21 @@ class DecimalInputTest {
         assertNull(read("10.0", "JPY"))
         assertNull(read("1,000.000", "USD"))
         assertEquals("0.00001".toBigDecimal(), DecimalInput.parse("0.00001", "USD", "0.00001".toBigDecimal(), Locale.US))
+    }
+
+    @Test fun changingRegionsCannotMultiplyAnExactLegacyDraftByAThousand() {
         val old = BigDecimal("1.234")
-        assertEquals(old, DecimalInput.parse("1,234", "USD", old, Locale.GERMANY))
-        assertEquals("1234", DecimalInput.parse("1,234", "USD", old, Locale.US)?.toPlainString())
+        for ((from, to) in listOf(Locale.GERMANY to Locale.US, Locale.US to Locale.GERMANY)) {
+            val draft = DecimalInput.format(old, from, "USD")
+            assertEquals(old, DecimalInput.parse(draft, "USD", old, from))
+            val changed = DecimalInput.resolve(draft, "USD", old, to)
+            assertTrue(changed.ambiguous)
+            assertNull(changed.amount)
+            assertTrue(DecimalInput.resolve(draft, "USD", BigDecimal.TEN, to, alternate = old).ambiguous)
+            assertEquals(old, DecimalInput.parse(DecimalInput.format(old, to), "USD", old, to))
+            assertEquals("1234", DecimalInput.parse("1234", "USD", old, to)?.toPlainString())
+            assertEquals("1234", DecimalInput.parse(draft, "USD", BigDecimal.ONE, to)?.toPlainString())
+        }
+        assertEquals("1250", DecimalInput.parse("1,250", "USD", BigDecimal("1.25"), Locale.US)?.toPlainString())
     }
 }

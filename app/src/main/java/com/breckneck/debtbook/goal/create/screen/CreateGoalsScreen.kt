@@ -182,6 +182,7 @@ internal fun CreateGoalsContent(
                     currency = goal.currency,
                     onValueChange = { onAction(CreateGoalsAction.SumChanged(it)) },
                     acceptEdits = enabled,
+                    previous = state.previousTarget,
                     errorMessage = amountError,
                     label = stringResource(R.string.goal_target_amount),
                     imeAction = ImeAction.Next,

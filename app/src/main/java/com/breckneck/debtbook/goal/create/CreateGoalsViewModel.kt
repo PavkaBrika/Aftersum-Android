@@ -195,7 +195,8 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
             savingsScale > scale || DecimalInput.exceedsPrecision(draft.savedSum, draft.currency, locale = MoneyRegion.locale) -> SumError.SAVINGS_PRECISION
             else -> null
         }
-        return copy(goal = draft, sumError = error)
+        val previousTarget = originalGoal?.takeIf { it.currency == draft.currency }?.sum
+        return copy(goal = draft, sumError = error, previousTarget = previousTarget)
     }
 
     private fun onSumChanged(value: String) = intent {
@@ -289,8 +290,7 @@ class CreateGoalsViewModel @AssistedInject internal constructor(
         val original = originalGoal
 
         val nameError = CreateGoalsFormValidation.validateName(name)
-        val previousTarget = original?.takeIf { it.currency == goal.currency }?.sum
-        val (target, parsedSumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, previousTarget)
+        val (target, parsedSumError) = CreateGoalsFormValidation.validateSum(sumText, goal.currency, state.previousTarget)
         val sumError = when {
             parsedSumError != null -> parsedSumError
             original != null && target != null && target.compareTo(original.sum) != 0 &&

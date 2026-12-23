@@ -52,15 +52,22 @@ object DecimalInput {
 
     fun resolve(
         text: String, currency: String?, previous: BigDecimal? = null, locale: Locale = Locale.getDefault(),
+        alternate: BigDecimal? = null,
     ): Result {
         val value = normalize(text.trim())
         val ungrouped = grouped(value, locale)
-        // A configuration change can leave the previous decimal separator in an open draft.
-        // A valid local group such as 1,234 in en-US must still mean 1234 for USD.
-        if (previous != null) {
-            val stored = previous.stripTrailingZeros().toPlainString()
-            if (value.replace(',', '.') == stored && (ungrouped == null || value == normalize(format(previous, locale)))) {
-                return Result(previous)
+        // An untouched legacy fraction can become a valid group after the system region changes.
+        // Never turn 1.234 into 1234, or ignore a deliberate paste by silently restoring the old value.
+        if (previous != null || alternate != null) {
+            val canonical = value.replace(',', '.')
+            val matching = when (canonical) {
+                previous?.stripTrailingZeros()?.toPlainString() -> previous
+                alternate?.stripTrailingZeros()?.toPlainString() -> alternate
+                else -> null
+            }
+            if (matching != null) {
+                if (ungrouped != null && plain(ungrouped, currency) != null) return Result(null, ambiguous = true)
+                return Result(matching)
             }
         }
         val fraction = plain(value, currency)

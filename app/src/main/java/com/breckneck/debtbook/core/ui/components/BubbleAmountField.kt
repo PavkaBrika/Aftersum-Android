@@ -2,6 +2,7 @@ package com.breckneck.debtbook.core.ui.components
 
 import com.breckneck.debtbook.common.MoneyRegion
 import androidx.compose.animation.AnimatedVisibility
+import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,9 +49,11 @@ internal val amountInput = InputTransformation.byValue { _, proposed ->
 }
 
 @Composable
-internal fun ambiguousAmountMessage(text: String, currency: String): String? {
+internal fun ambiguousAmountMessage(
+    text: String, currency: String, previous: BigDecimal? = null, alternate: BigDecimal? = null,
+): String? {
     val locale = MoneyRegion.locale
-    if (!DecimalInput.resolve(text, currency, locale = locale).ambiguous) return null
+    if (!DecimalInput.resolve(text, currency, previous, locale, alternate).ambiguous) return null
     return stringResource(R.string.amount_ambiguous, DecimalFormatSymbols(locale).decimalSeparator.toString())
 }
 
@@ -61,6 +64,7 @@ internal fun BubbleAmountField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     acceptEdits: Boolean = true,
+    previous: BigDecimal? = null,
     errorMessage: String? = null,
     containerColor: Color = bubbleColors().mint,
     contentColor: Color = bubbleColors().onMint,
@@ -73,7 +77,7 @@ internal fun BubbleAmountField(
 ) {
     val amountStyle = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr, color = contentColor, fontWeight = FontWeight.SemiBold)
     val shape = RoundedCornerShape(25.dp)
-    val ambiguity = ambiguousAmountMessage(state.text.toString(), currency)
+    val ambiguity = ambiguousAmountMessage(state.text.toString(), currency, previous)
     val error = ambiguity ?: errorMessage
     BasicTextField(
         state = state,

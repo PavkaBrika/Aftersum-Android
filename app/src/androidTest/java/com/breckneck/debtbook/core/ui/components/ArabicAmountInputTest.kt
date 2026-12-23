@@ -2,6 +2,9 @@ package com.breckneck.debtbook.core.ui.components
 
 import com.breckneck.deptbook.domain.util.DecimalInput
 import java.util.Locale
+import java.text.DecimalFormatSymbols
+import com.breckneck.debtbook.common.MoneyRegion
+import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertNull
 import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
@@ -74,6 +77,23 @@ class ArabicAmountInputTest {
                 assertEquals(bad, latest)
                 assertNull(DecimalInput.parse(latest, locale = Locale.US))
             }
+        }
+    }
+
+    @Test fun legacyFractionThatLooksLikeAGroupRequiresClarification() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val locale = MoneyRegion.locale
+        val symbols = DecimalFormatSymbols(locale)
+        val previous = "1.234".toBigDecimal()
+        val draft = TextFieldState("1" + symbols.groupingSeparator + "234")
+        val message = context.getString(R.string.amount_ambiguous, symbols.decimalSeparator.toString())
+        compose.setContent { DebtBookTheme { BubbleAmountField(draft, "USD", {}, previous = previous) } }
+        val hint = compose.onNodeWithText(message, useUnmergedTree = true)
+        if (symbols.groupingSeparator in ".,") hint.assertExists() else hint.assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextReplacement(DecimalInput.format(previous, locale))
+        hint.assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(previous, DecimalInput.parse(draft.text.toString(), "USD", previous, locale))
         }
     }
 
