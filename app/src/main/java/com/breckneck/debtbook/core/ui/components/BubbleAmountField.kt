@@ -49,6 +49,10 @@ internal fun ungroupAmount(input: CharSequence, locale: java.util.Locale): Strin
     if (groupedAmount.matches(text)) return text.filterNot(Char::isWhitespace)
     if (locale.language == "hi" && (locale.country.isEmpty() || locale.country == "IN")) {
         if (indianAmount.matches(text)) return text.filterNot(Char::isWhitespace)
+        // A Hindi locale can also select Arabic digits and the Arabic grouping separator.
+        if ('٬' in text && ',' !in text && indianCommaAmount.matches(text.replace('٬', ','))) {
+            return text.replace("٬", "")
+        }
         if (indianCommaAmount.matches(text)) return text.filterNot { it == ',' }
     }
     return text
