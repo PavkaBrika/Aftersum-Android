@@ -238,7 +238,6 @@ internal fun NavGraphBuilder.settingsDestinations(
         val theme by vm.appTheme.observeAsState()
         AppearanceScreen(AppTheme.fromPreference(theme), insets(), ::back) { selection ->
             if (isCurrent) {
-                activity.startTickVibration()
                 vm.setAppTheme(selection.name)
                 main.getAppTheme()
             }

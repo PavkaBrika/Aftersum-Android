@@ -1,5 +1,6 @@
 <resources>
     <string name="settings_theme">Motiv</string>
+    <string name="settings_theme_preview">Náhled motivu</string>
     <string name="settings_currency">Měna</string>
     <string name="settings_data_security">Data a zabezpečení</string>
     <string name="pin_on">PIN zapnutý</string>

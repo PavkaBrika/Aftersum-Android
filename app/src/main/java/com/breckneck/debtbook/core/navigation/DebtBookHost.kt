@@ -143,7 +143,7 @@ internal fun DebtBookHost(
         }
     }
 
-    DebtBookTheme {
+    DebtBookTheme(darkTheme = activity.darkTheme) {
         // The hint belongs to this session, including restored tabs and editors.
         val financeVisit = rememberSaveable { java.util.UUID.randomUUID().toString() }
         // Only an explicit multi-day feed selection may replace the chart range.

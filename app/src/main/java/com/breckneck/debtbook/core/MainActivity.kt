@@ -197,6 +197,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.action == ExpenseShortcut.ACTION && savedInstanceState?.getBoolean(SHORTCUT_HANDLED) == true) {
             intent.action = null
         }
+        darkTheme = isNightMode()
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splash ->
@@ -316,6 +317,27 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             }
+        }
+    }
+
+    internal var darkTheme by mutableStateOf(false)
+        private set
+
+    private fun isNightMode() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // AppCompat applies overrides directly to the activity. Read the resolved mode after super.
+        val dark = isNightMode()
+        if (darkTheme == dark) return
+        darkTheme = dark
+        enableBubbleEdgeToEdge()
+        if (interstitialAdLoader != null && interstitialAttempt == null) {
+            loads.cancel()
+            interstitialAdLoader?.cancelLoading()
+            destroyInterstitialAd()
+            loads.request()
         }
     }
 
@@ -835,8 +857,6 @@ class MainActivity : AppCompatActivity() {
     private fun requestAd(request: AdLoads.Request) {
         val loader = checkNotNull(interstitialAdLoader)
         val id = if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2"
-        // AppCompat applies the user's theme to the activity, which can differ from the device.
-        val darkTheme = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         loader.loadAd(yandexAdRequest(id, darkTheme), object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
                 if (request.loaded()) this@MainActivity.interstitialAd = interstitialAd

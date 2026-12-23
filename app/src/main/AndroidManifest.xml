@@ -63,6 +63,7 @@
 
         <activity
             android:name=".core.MainActivity"
+            android:configChanges="uiMode"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:hardwareAccelerated="true"
