@@ -25,7 +25,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.*
-import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.debt.DebtUpgradeHint
 import com.breckneck.debtbook.debt.DebtUpgradeNotice
@@ -108,9 +107,17 @@ internal fun DebtListScreen(
     }
     val deadlines by vm.deadlines.observeAsState(emptyMap())
     val settled by vm.settled.observeAsState(emptySet())
-    val people by vm.resultedHumanList.observeAsState(emptyList())
+    val currentPeople by vm.resultedHumanList.observeAsState(emptyList())
     val failed by vm.loadFailed.observeAsState(false)
     val searching by vm.isSearching.observeAsState(false)
+    val expansion = rememberSearchProgress(searching)
+    // Switch lists at the crossover of the two fades. Keep the outgoing rows and their
+    // scroll position while the view model is already filtering the first keystrokes.
+    val showingResults by remember(expansion) {
+        derivedStateOf { (expansion?.value ?: 0f) >= .4f }
+    }
+    var outgoingPeople by remember(showingResults) { mutableStateOf<List<HumanDomain>?>(null) }
+    val people = if (showingResults == searching) currentPeople else outgoingPeople.orEmpty()
     val bookEmpty by vm.isBookEmpty.observeAsState()
     val showEmptyState = bookEmpty == true && !searching && !failed
     val waitingForBook = bookEmpty == null && !searching && !failed
@@ -120,7 +127,7 @@ internal fun DebtListScreen(
         },
     )
     val query by vm.query.collectAsState()
-    val filter by (if (searching) vm.searchFilter else vm.humanFilter).observeAsState(Filter.ALL)
+    val filter by (if (showingResults) vm.searchFilter else vm.humanFilter).observeAsState(Filter.ALL)
     val order = vm.humanOrder.observeAsState().value
     val orderOpen by vm.isSortDialogOpened.observeAsState(false)
     val peopleScroll = rememberLazyListState()
@@ -128,7 +135,14 @@ internal fun DebtListScreen(
     val focus = LocalFocusManager.current
     val layoutDirection = LocalLayoutDirection.current
 
+    fun openSearch() {
+        outgoingPeople = people
+        searchScroll.requestScrollToItem(0)
+        vm.onStartSearch()
+    }
+
     fun closeSearch() {
+        outgoingPeople = people
         focus.clearFocus()
         vm.onStopSearch()
     }
@@ -145,20 +159,11 @@ internal fun DebtListScreen(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         contentPadding = PaddingValues(
             start = 16.dp,
-            top = if (searching) 0.dp else bubbleRootTitleTopPadding,
+            top = bubbleRootTitleTopPadding + if (showingResults) debtSearchButtonSize + 8.dp else 0.dp,
             end = 16.dp,
             bottom = 16.dp,
         ),
-        topBar = if (searching) {
-            {
-                DebtListSearchBar(
-                    hostInsets = hostInsets,
-                    query = query,
-                    onQueryChange = ::updateQuery,
-                    onCloseSearch = ::closeSearch,
-                )
-            }
-        } else null,
+        scrollBehindBarsWithIme = true,
         statusBarScrim = true,
         floatingActionButton = if (searching) null else {
             {
@@ -184,11 +189,14 @@ internal fun DebtListScreen(
             topOverlay = debtSearchButtonSize,
         )
         LazyColumn(
-            Modifier.fillMaxSize().testTag("peopleList"),
-            state = if (searching) searchScroll else peopleScroll,
+            Modifier.fillMaxSize().testTag("peopleList").graphicsLayer {
+                val t = expansion?.value ?: 0f
+                alpha = if (showingResults) searchContentAlpha(t) else (1f - t * 2.4f).coerceAtLeast(0f)
+            },
+            state = if (showingResults) searchScroll else peopleScroll,
             contentPadding = padding,
         ) {
-            if (!searching) item(key = "title") {
+            if (!showingResults) item(key = "title") {
                 BubbleRootTitle(
                     stringResource(R.string.debts),
                     Modifier.padding(end = debtSearchButtonSize, bottom = bubbleRootBalanceSpacing),
@@ -203,7 +211,7 @@ internal fun DebtListScreen(
                 }
                 return@LazyColumn
             }
-            if (!searching) item(key = "balance") {
+            if (!showingResults) item(key = "balance") {
                 val receivable = balance?.receivable
                 val payable = balance?.payable?.abs()
                 BalanceSummaryCard(
@@ -223,7 +231,7 @@ internal fun DebtListScreen(
                     modifier = Modifier.testTag("debtBalance"),
                 )
             }
-            if (!searching) {
+            if (!showingResults) {
                 item(key = "upgradeCurrencyHint") {
                     DebtUpgradeHint(
                         transition = currencyHint,
@@ -261,7 +269,7 @@ internal fun DebtListScreen(
             if (failed) item(key = "retry") { DebtListRetry(vm::setListStateLoading) }
             if (balance == null && !failed) item(key = "loading") { BubbleListProgress() }
             if (balance != null && people.isEmpty() && !failed) item(key = "empty") {
-                BubbleGroup { Text(stringResource(if (searching && query.isNotBlank()) R.string.debt_empty_search else R.string.debt_empty_currency),
+                BubbleGroup { Text(stringResource(if (showingResults && query.isNotBlank()) R.string.debt_empty_search else R.string.debt_empty_currency),
                     Modifier.fillMaxWidth().padding(22.dp), textAlign = TextAlign.Center, color = colors.muted) }
             }
             adSections(people.size, after, banner) { start, count ->
@@ -276,16 +284,25 @@ internal fun DebtListScreen(
                 }
             }
         }
-        if (!searching && !showEmptyState && !waitingForBook) {
+        val searchPosition = Modifier.align(Alignment.TopEnd).padding(
+            start = padding.calculateStartPadding(layoutDirection),
+            end = padding.calculateEndPadding(layoutDirection),
+            top = hostInsets.calculateTopPadding() + bubbleRootTitleTopPadding,
+        )
+        if (expansion != null) {
+            BubbleSearchField(
+                label = stringResource(R.string.find_person),
+                query = query,
+                onQueryChange = ::updateQuery,
+                onClose = ::closeSearch,
+                expansion = expansion,
+                modifier = searchPosition,
+                onReopen = if (searching) null else ::openSearch,
+            )
+        } else if (!showEmptyState && !waitingForBook) {
             BubbleIconButton(
-                onClick = {
-                    searchScroll.requestScrollToItem(0)
-                    vm.onStartSearch()
-                },
-                modifier = Modifier.align(Alignment.TopEnd).padding(
-                    top = padding.calculateTopPadding(),
-                    end = padding.calculateEndPadding(layoutDirection),
-                ),
+                onClick = ::openSearch,
+                modifier = searchPosition,
                 diameter = debtSearchButtonSize,
                 containerColor = colors.paper.copy(alpha = .82f),
             ) {
@@ -355,39 +372,6 @@ private fun DebtPersonRow(
             )
             if (!inlineAmount) Box(Modifier.padding(top = 4.dp)) { amountText() }
         }
-    }
-}
-
-@Composable
-private fun DebtListSearchBar(
-    hostInsets: PaddingValues,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onCloseSearch: () -> Unit,
-) {
-    val colors = bubbleColors()
-    val direction = LocalLayoutDirection.current
-
-    Surface(
-        modifier = Modifier.fillMaxWidth()
-            .padding(
-                start = hostInsets.calculateStartPadding(direction) + 16.dp,
-                end = hostInsets.calculateEndPadding(direction) + 16.dp,
-                top = hostInsets.calculateTopPadding() + bubbleRootTitleTopPadding,
-                bottom = 8.dp,
-            ).heightIn(min = debtSearchButtonSize)
-            .dropShadow(CircleShape, BubbleElevation.PillShadow),
-        shape = CircleShape,
-        color = colors.headerBubble,
-        border = BorderStroke(1.dp, colors.border),
-    ) {
-        BubbleSearchField(
-            label = stringResource(R.string.find_person),
-            query = query,
-            onQueryChange = onQueryChange,
-            onClearOrClose = { if (query.isEmpty()) onCloseSearch() else onQueryChange("") },
-            modifier = Modifier.padding(start = 14.dp),
-        )
     }
 }
 

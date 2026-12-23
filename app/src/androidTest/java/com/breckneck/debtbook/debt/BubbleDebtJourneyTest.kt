@@ -552,6 +552,69 @@ class BubbleDebtJourneyTest {
         sheetTitle.assertDoesNotExist()
     }
 
+    @Test fun peopleAndCurrencySearchExpandAndCollapseAtTheTappedIcon() {
+        balance("+18 300")
+        fun checkSearch(label: Int, name: String) {
+            val button = compose.onNode(hasContentDescription(context.getString(label)) and hasClickAction() and !hasSetTextAction())
+            val origin = button.fetchSemanticsNode().boundsInWindow.center
+            val field = compose.onNode(hasSetTextAction())
+            val close = compose.onNodeWithContentDescription(context.getString(R.string.close_currency_search))
+            fun checkAnchor(icon: SemanticsNodeInteraction = close) {
+                val center = icon.fetchSemanticsNode().boundsInWindow.center
+                assertEquals(origin.x, center.x, 1f)
+                assertEquals(origin.y, center.y, 1f)
+            }
+
+            val animate = context.screenAnimationsEnabled()
+            compose.mainClock.autoAdvance = false
+            try {
+                button.performSemanticsAction(SemanticsActions.OnClick)
+                compose.mainClock.advanceTimeBy(128)
+                field.assertIsFocused()
+                checkAnchor()
+                val opening = field.fetchSemanticsNode().boundsInWindow.center.x
+                capture("$name-opening")
+                compose.mainClock.advanceTimeBy(240)
+                val expanded = field.fetchSemanticsNode().boundsInWindow.center.x
+                if (animate) assertTrue(kotlin.math.abs(opening - origin.x) < kotlin.math.abs(expanded - origin.x))
+                checkAnchor()
+                capture("$name-open")
+                close.performSemanticsAction(SemanticsActions.OnClick)
+                compose.mainClock.advanceTimeBy(128)
+                if (animate) {
+                    checkAnchor(button)
+                    val closing = field.fetchSemanticsNode().boundsInWindow.center.x
+                    assertTrue(kotlin.math.abs(closing - origin.x) < kotlin.math.abs(expanded - origin.x))
+                    capture("$name-closing")
+                }
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            fun tapIcon() = compose.onRoot().performTouchInput { click(origin) }
+            repeat(2) {
+                button.assertIsDisplayed()
+                compose.mainClock.autoAdvance = false
+                try {
+                    tapIcon()
+                    compose.mainClock.advanceTimeBy(80)
+                    field.assertIsFocused().performTextInput("Mi")
+                } finally {
+                    compose.mainClock.autoAdvance = true
+                }
+                field.assertTextContains("Mi")
+                tapIcon()
+                field.assertTextEquals("")
+                tapIcon()
+            }
+            button.assertIsDisplayed()
+        }
+        checkSearch(R.string.find_person, "people-search")
+        compose.onNode(hasText("RUB") and hasClickAction()).performClick()
+        compose.awaitRoute("Currencies")
+        awaitCurrencyScreen()
+        checkSearch(R.string.search_currency, "currency-search")
+    }
+
     @Test fun searchReplacesTheHeaderAndRestoresTheBalanceOnBack() {
         balance("+18 300")
         val search = compose.onNodeWithContentDescription(context.getString(R.string.find_person))

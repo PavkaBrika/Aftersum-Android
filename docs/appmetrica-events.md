@@ -106,7 +106,9 @@
 
 ### Поиск операций
 
-[Показы](../app/src/main/java/com/breckneck/debtbook/finance/FinanceTracking.kt) учитываются один раз за открытие. У [крестика](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceSearchBar.kt) два действия в зависимости от текста в поле. Для слов и строк считаем `action_shown` один раз на вид действия и `action_pressed` на каждое принятое нажатие. Очистка, смена запроса, поворот и возврат из карточки сохраняют уже учтённые показы.
+[Показы](../app/src/main/java/com/breckneck/debtbook/finance/FinanceTracking.kt) учитываются один раз за открытие. У [крестика](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) два действия в зависимости от текста в поле. Для слов и строк считаем `action_shown` один раз на вид действия и `action_pressed` на каждое принятое нажатие. Очистка, смена запроса, поворот и возврат из карточки сохраняют уже учтённые показы.
+
+Общий [компонент поиска](../app/src/main/java/com/breckneck/debtbook/core/ui/components/BubbleSearchField.kt) отвечает за анимацию и ввод. События `finance_search` отправляет экран операций. Поиск людей и валют не создаёт показов и нажатий в этой воронке.
 
 В событиях поиска есть только `screen` и, для действий, `action`. Слова, текст, сумма, валюта, дата, категория и идентификаторы записей не передаются. [Проверка состава параметров и повторов](../app/src/androidTest/java/com/breckneck/debtbook/finance/FinanceFlowTest.kt).
 
