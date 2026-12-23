@@ -3,7 +3,9 @@ const sharp = require('sharp'),
   path = require('path')
 const base = process.env.D || 'result'
 sharp.cache(false)
-const master = path.join(base, 'series')
+const profile = process.argv[3]
+const master = path.join(base, profile || 'series')
+const expected = require('./tablet.cjs').profiles[profile] || { width: 1080, height: 1920 }
 const names = require('./template.json').frames.map((a) => a.file)
 async function sheet(market, width = 360, gap = 5) {
   const dir = path.join(master, market)
@@ -12,7 +14,7 @@ async function sheet(market, width = 360, gap = 5) {
   for (const [i, name] of names.entries()) {
     let photo = sharp(path.join(dir, name + '.png'))
     const { width: w, height: H, channels: c } = await photo.metadata()
-    if (w !== 1080 || H !== 1920 || c !== 3) throw Error(name + ' has wrong format')
+    if (w !== expected.width || H !== expected.height || c !== 3) throw Error(name + ' has wrong format')
     const col = require('./locales.json')[market].rtl ? 2 - (i % 3) : i % 3
     layers.push({
       input: await photo.resize(width, h).toBuffer(),

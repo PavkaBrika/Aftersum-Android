@@ -9,10 +9,14 @@ sharp.cache(false)
 const captions = require('./locales.json')
 const market = process.argv[2] || 'en-US',
   rtl = captions[market].rtl === true
+const { profiles, detail, tablet, listDetail } = require('./tablet.cjs')
+const profile = process.argv[3]
+const deviceSize = profiles[profile] || { width: 1080, height: 1920 }
+const page = deviceSize.width
 const base = process.env.D || 'result',
-  target = path.join(base, 'series', market)
+  target = path.join(base, profile || 'series', market)
 const current = captions[market],
-  source = path.join('raw', market)
+  source = path.join(profile || 'raw', market)
 const faceName =
   current.face ||
   {
@@ -31,7 +35,7 @@ fs.mkdirSync(target, { recursive: true })
 fs.mkdirSync('layout', { recursive: true })
 const meta = []
 const cards = require('./template.json').frames
-const tau = 2 * Math.PI
+
 function curve(ctx, p, c, w) {
   ctx.save()
   ctx.strokeStyle = c
@@ -218,10 +222,16 @@ function phone(ctx, shot, device, glass, data) {
   ctx.drawImage(glass, 49, 55)
   ctx.restore()
   const [sx, sy, sw, sh, r, w] = data.pop,
-    h = (w * sh) / sw,
-    R = (w * r) / sw
+    h = (w * sh) / sw
   const px = (sx + sw / 2 + 49 - 1187 / 2) * k + fx - w / 2
   const py = (((sy + sh / 2) * 2368) / 2400 + 87 - 2513 / 2) * k + fy - h / 2
+  accent(ctx, shot, data.pop, px, py)
+  ctx.restore()
+}
+function accent(ctx, shot, pop, px, py) {
+  const [sx, sy, sw, sh, r, w] = pop
+  const h = (w * sh) / sw,
+    R = (w * r) / sw
   ctx.save()
   cast(ctx, px + 2, py + 4, w - 4, h - 7, R, 41, 21, 0.46)
   cast(ctx, px + 1, py + 3, w - 2, h - 5, R, 12, 8, 0.18)
@@ -233,7 +243,6 @@ function phone(ctx, shot, device, glass, data) {
   ctx.strokeStyle = 'rgba(255,255,255,0.20)'
   outline(ctx, px + 1, py + 1, w - 2, h - 2, R)
   ctx.stroke()
-  ctx.restore()
 }
 const rgb = async (c, f) =>
   sharp(c.toBuffer('image/png'))
@@ -247,6 +256,11 @@ function layout(w, h = 1920) {
   ctx.imageSmoothingQuality = 'high'
   return { c, ctx }
 }
+function poster(count = 1) {
+  const frame = layout(count * page, deviceSize.height)
+  if (profile) frame.ctx.scale(page / 1080, page / 1080)
+  return frame
+}
 let lightBar, darkBar
 async function barFrom(name) {
   const s = await loadImage('reference/' + name + '.png')
@@ -258,10 +272,19 @@ async function barFrom(name) {
 }
 ;(async () => {
   const skin = home + '/skins/pixel_8/'
-  const [device, glass] = await Promise.all(['back', 'mask'].map((f) => loadImage(skin + f + '.webp')))
-  ;[lightBar, darkBar] = await Promise.all(['finance', 'darkGraph'].map(barFrom))
+  let device, glass
+  if (!profile) {
+    ;[device, glass] = await Promise.all(['back', 'mask'].map((f) => loadImage(skin + f + '.webp')))
+    ;[lightBar, darkBar] = await Promise.all(['finance', 'darkGraph'].map(barFrom))
+  }
   async function read(i) {
-    const file = path.join(source, cards[i].source + '.png')
+    const file = path.join(source, (profile ? cards[i].file : cards[i].source) + '.png')
+    if (profile) {
+      const shot = await loadImage(file)
+      const pop = detail(profile, market, i)
+      const panel = await listDetail(file, shot, pop, i, profile)
+      return { d: { ...cards[i], pop, panel }, shot }
+    }
     const raw = await sharp(file).removeAlpha().raw().toBuffer()
     const pop = current.focus?.[i] || anchor(raw, names[i], rtl)
     if (!pop) throw Error('Screen check failed: ' + file)
@@ -271,22 +294,26 @@ async function barFrom(name) {
   }
   async function paint(ctx, i) {
     const { d, shot } = await read(i)
-    if (rtl && i === 0) Object.assign(d, { x: 2160 - d.x, angle: -d.angle, fx: 26 - d.fx })
-    if (rtl && i === 1) Object.assign(d, { x: 2160 - d.x, fx: -d.fx })
-    if (d.topOfFocus !== undefined) {
-      const [sx, sy, sw, sh, r, w] = d.pop
-      const cy = d.top + ((((sy + sh / 2) * 2368) / 2400 + 87) * d.width) / 1187
-      Object.assign(d, { fy: d.topOfFocus + (w * sh) / sw / 2 - cy })
+    if (profile) {
+      tablet(ctx, shot, d, i, rtl, profile, { outline, cast, accent })
+    } else {
+      if (rtl && i === 0) Object.assign(d, { x: 2160 - d.x, angle: -d.angle, fx: 26 - d.fx })
+      if (rtl && i === 1) Object.assign(d, { x: 2160 - d.x, fx: -d.fx })
+      if (d.topOfFocus !== undefined) {
+        const [sx, sy, sw, sh, r, w] = d.pop
+        const cy = d.top + ((((sy + sh / 2) * 2368) / 2400 + 87) * d.width) / 1187
+        Object.assign(d, { fy: d.topOfFocus + (w * sh) / sw / 2 - cy })
+      }
+      Object.assign(d, current.device?.[i] || {})
+      phone(ctx, shot, device, glass, d)
     }
-    Object.assign(d, current.device?.[i] || {})
-    phone(ctx, shot, device, glass, d)
     ctx.save()
     if (i === (rtl ? 0 : 1)) ctx.translate(1080, 0)
     headline(ctx, d, i)
     ctx.restore()
   }
   {
-    const { c, ctx } = layout(2160)
+    const { c, ctx } = poster(2)
     ground(ctx, 0)
     await paint(ctx, 0)
     await paint(ctx, 1)
@@ -297,22 +324,26 @@ async function barFrom(name) {
       const file = path.join(target, cards[i].file + '.png')
       await sharp(merged)
         .removeAlpha()
-        .extract({ top: 0, left: offset * 1080, width: 1080, height: 1920 })
+        .extract({ top: 0, left: offset * page, width: page, height: deviceSize.height })
         .png({ compressionLevel: market === 'ru-RU' ? 8 : 6 })
         .toFile(file)
       const single = await sharp(file).raw().toBuffer()
-      for (let y = 0; y < 1920; y++) {
-        const a = (y * 2 + offset) * 3240
-        if (!pane.subarray(a, a + 3240).equals(single.subarray(y * 3240, (y + 1) * 3240)))
+      const stride = page * 3
+      for (let y = 0; y < deviceSize.height; y++) {
+        const a = (y * 2 + offset) * stride
+        if (!pane.subarray(a, a + stride).equals(single.subarray(y * stride, (y + 1) * stride)))
           throw Error('bad split')
       }
     }
   }
   for (let i = 2; i < 6; i++) {
-    let { c, ctx } = layout(1080)
+    let { c, ctx } = poster()
     ground(ctx, i)
     await paint(ctx, i)
     await rgb(c, cards[i].file)
   }
-  fs.writeFileSync('layout/' + market + '.json', JSON.stringify(meta, null, 2))
+  fs.writeFileSync(
+    'layout/' + (profile ? profile + '-' : '') + market + '.json',
+    JSON.stringify(meta, null, 2),
+  )
 })()
